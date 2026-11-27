@@ -1,0 +1,24 @@
+name: jouleon
+description: "Jouleon – electro-thermal loss simulation for power electronics"
+publish_to: "none"
+version: 0.1.0
+
+environment:
+  sdk: ">=3.5.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # Bridge to the Rust core (crates/jouleon-ffi). Keep in sync with the Rust crate version.
+  flutter_rust_bridge: 2.13.0
+  # Added by `flutter_rust_bridge_codegen integrate` (see README):
+  # rust_lib_jouleon:
+  #   path: rust_builder
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
