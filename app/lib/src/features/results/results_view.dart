@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../rust/api.dart';
 import '../../units.dart';
 import '../../widgets/stacked_bar_chart.dart';
+import '../report/report_export.dart';
 import 'results_format.dart';
 import 'results_providers.dart';
 import 'sweep_panel.dart';
@@ -34,7 +35,14 @@ class ResultsView extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Verlustbilanz', style: theme.textTheme.titleLarge),
+          Row(
+            children: [
+              Expanded(
+                child: Text('Verlustbilanz', style: theme.textTheme.titleLarge),
+              ),
+              ReportExportButton(project: project),
+            ],
+          ),
           const SizedBox(height: 12),
           balance.when(
             loading: () => const Padding(

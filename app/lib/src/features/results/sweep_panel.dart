@@ -98,6 +98,9 @@ class _SweepPanelState extends ConsumerState<SweepPanel> {
         );
       }
     });
+    if (_request case final r? when err == null) {
+      ref.read(lastSweepRequestProvider.notifier).set(r);
+    }
   }
 
   @override

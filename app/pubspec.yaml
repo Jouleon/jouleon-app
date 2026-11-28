@@ -23,6 +23,8 @@ dependencies:
   # (created by `flutter_rust_bridge_codegen integrate`, see README).
   rust_lib_jouleon:
     path: rust_builder
+  # PDF report export (pure Dart, vector graphics). Apache-2.0.
+  pdf: ^3.13.1
 
 dev_dependencies:
   flutter_test:

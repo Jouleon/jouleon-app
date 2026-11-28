@@ -53,3 +53,16 @@ final sweepProvider = FutureProvider.autoDispose
           .sweep(r.project, r.param, r.from, r.to, r.n),
       retry: _noRetry,
     );
+
+/// Holds the last sweep the user ran, for the PDF report.
+class LastSweepRequest extends Notifier<SweepRequest?> {
+  @override
+  SweepRequest? build() => null;
+
+  /// Records [request] as the last sweep.
+  void set(SweepRequest request) => state = request;
+}
+
+/// Last sweep run in the results screen (null before the first run).
+final lastSweepRequestProvider =
+    NotifierProvider<LastSweepRequest, SweepRequest?>(LastSweepRequest.new);

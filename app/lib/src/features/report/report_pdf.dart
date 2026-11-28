@@ -1,0 +1,502 @@
+// PDF report of a project: inputs, parts, loss balance, bar chart and sweep plots.
+//
+// Every number comes from Rust (`ReportData`); this file only formats and lays out, and
+// computes the display share part/total. Charts are vector graphics (pdf widgets).
+import 'dart:math' as math;
+import 'dart:typed_data';
+
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
+
+import '../../rust/api.dart';
+import '../../units.dart';
+import '../project/project_edit.dart';
+import '../results/results_format.dart';
+import 'report_data.dart';
+
+/// Colours of the loss components (same as the results screen): conduction, switching,
+/// reverse recovery.
+const _componentColors = [
+  PdfColor.fromInt(0xFF0072B2),
+  PdfColor.fromInt(0xFFE69F00),
+  PdfColor.fromInt(0xFFCC79A7),
+];
+
+/// Series colours of the sweep plots (same as `plotPalette`).
+const _palette = [
+  PdfColor.fromInt(0xFF0072B2),
+  PdfColor.fromInt(0xFFE69F00),
+  PdfColor.fromInt(0xFF009E73),
+  PdfColor.fromInt(0xFFCC79A7),
+  PdfColor.fromInt(0xFFD55E00),
+  PdfColor.fromInt(0xFF56B4E9),
+  PdfColor.fromInt(0xFF8C6D1F),
+  PdfColor.fromInt(0xFF6A3D9A),
+];
+
+const _replacements = {
+  '–': '-',
+  '—': '-',
+  '→': '->',
+  'Δ': 'Delta ',
+  'φ': 'phi',
+  'Ω': 'Ohm',
+};
+
+/// Text for the report's standard PDF fonts (Helvetica, Latin-1 only): known symbols are
+/// spelled out (`Δ` → `Delta `, `φ` → `phi`, `–` → `-`), any other non-Latin-1 character
+/// becomes `?`.
+String pdfSafe(String s) {
+  final b = StringBuffer();
+  for (final r in s.runes) {
+    final c = String.fromCharCode(r);
+    b.write(_replacements[c] ?? (r <= 0xff ? c : '?'));
+  }
+  return b.toString();
+}
+
+/// Date and time as `2026-11-28 14:05`.
+String formatReportDate(DateTime d) {
+  String two(int v) => v.toString().padLeft(2, '0');
+  return '${d.year}-${two(d.month)}-${two(d.day)} ${two(d.hour)}:${two(d.minute)}';
+}
+
+/// Builds the PDF report of [data]. Pure: no I/O, no clock, no bridge call.
+///
+/// [compress] `false` writes uncompressed content streams (tests read the text from them).
+Future<Uint8List> buildReportPdf(ReportData data, {bool compress = true}) {
+  final p = data.project;
+  final doc = pw.Document(
+    compress: compress,
+    title: pdfSafe('Jouleon-Bericht: ${p.name}'),
+    creator: pdfSafe('Jouleon ${data.version}'),
+  );
+  doc.addPage(
+    pw.MultiPage(
+      pageFormat: PdfPageFormat.a4,
+      margin: const pw.EdgeInsets.all(40),
+      footer: (ctx) => pw.Align(
+        alignment: pw.Alignment.centerRight,
+        child: _text(
+          'Seite ${ctx.pageNumber} von ${ctx.pagesCount}',
+          size: 8,
+          color: PdfColors.grey700,
+        ),
+      ),
+      build: (ctx) => [
+        _text(p.name, size: 20, bold: true),
+        pw.SizedBox(height: 4),
+        _text(
+          'Verlustbericht · ${formatReportDate(data.date)} · '
+          'Jouleon ${data.version}',
+          size: 9,
+          color: PdfColors.grey700,
+        ),
+        _heading('Eingaben'),
+        _table(['Größe', 'Wert'], _inputRows(p), numericFrom: 1),
+        _heading('Bauteile'),
+        _table(
+          ['Platz', 'Rolle', 'Typ', 'Bibliotheksteil', 'Herkunft'],
+          _partRows(data),
+          numericFrom: 99,
+        ),
+        _heading('Verlustbilanz'),
+        _totals(data.balance),
+        pw.SizedBox(height: 10),
+        _balanceTable(data.balance),
+        pw.SizedBox(height: 12),
+        _bars(data.balance),
+        if (data.sweep case final s?) ..._sweep(s),
+      ],
+    ),
+  );
+  return doc.save();
+}
+
+pw.Widget _text(
+  String s, {
+  double size = 10,
+  bool bold = false,
+  PdfColor? color,
+}) => pw.Text(
+  pdfSafe(s),
+  style: pw.TextStyle(
+    fontSize: size,
+    fontWeight: bold ? pw.FontWeight.bold : null,
+    color: color,
+  ),
+);
+
+pw.Widget _heading(String s) => pw.Padding(
+  padding: const pw.EdgeInsets.only(top: 16, bottom: 6),
+  child: _text(s, size: 14, bold: true),
+);
+
+pw.Widget _table(
+  List<String> header,
+  List<List<String>> rows, {
+  required int numericFrom,
+}) => pw.TableHelper.fromTextArray(
+  headers: [for (final h in header) pdfSafe(h)],
+  data: [
+    for (final r in rows) [for (final c in r) pdfSafe(c)],
+  ],
+  headerStyle: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold),
+  cellStyle: const pw.TextStyle(fontSize: 9),
+  headerDecoration: const pw.BoxDecoration(color: PdfColors.grey200),
+  cellAlignments: {
+    for (var i = 0; i < header.length; i++)
+      i: i >= numericFrom ? pw.Alignment.centerRight : pw.Alignment.centerLeft,
+  },
+  cellPadding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 3),
+  border: const pw.TableBorder(
+    horizontalInside: pw.BorderSide(color: PdfColors.grey300, width: 0.5),
+    bottom: pw.BorderSide(color: PdfColors.grey500, width: 0.5),
+  ),
+);
+
+String _value(double v, String unit, {bool prefix = true}) => switch (unit) {
+  '°C' => formatCelsius(v),
+  '' => formatSiInput(v, prefix: false),
+  _ => prefix ? formatSi(v, unit) : '${formatSiInput(v, prefix: false)} $unit',
+};
+
+List<List<String>> _inputRows(ProjectDto p) {
+  final t = p.thermal;
+  final shared = t.kind == ThermalKind.sharedHeatsink;
+  return [
+    ['Projektname', p.name],
+    ['Topologie', topologyLabel(p.study.topology)],
+    for (final f in studyFields[p.study.topology]!)
+      [f.label, _value(f.get(p.study), f.unit, prefix: f.prefix)],
+    ['Kühlung', shared ? 'Gemeinsamer Kühlkörper' : 'Je Bauteil'],
+    ['T_amb', formatCelsius(t.tAmbient)],
+    if (t.rSinkAmbient case final r?)
+      ['R_th,sa (Kühlkörper - Umgebung)', formatSi(r, 'K/W')],
+    for (final d in t.devices) ...[
+      ['${d.part_}: ${shared ? 'R_th,cs' : 'R_th,ca'}', formatSi(d.rTh, 'K/W')],
+      [
+        '${d.part_}: Z_th,jc',
+        switch (d.junctionCase) {
+          null => 'aus der Bibliothek',
+          final jc => switch (jc.network) {
+            ThermalNetwork.foster =>
+              'eigenes Foster-Modell (${jc.foster.length} Glieder)',
+            ThermalNetwork.cauer =>
+              'eigenes Cauer-Modell (${jc.cauer.length} Glieder)',
+          },
+        },
+      ],
+    ],
+  ];
+}
+
+String _kindLabel(DeviceKind k) => switch (k) {
+  DeviceKind.mosfet => 'MOSFET',
+  DeviceKind.igbt => 'IGBT',
+  DeviceKind.diode => 'Diode',
+};
+
+List<List<String>> _partRows(ReportData data) {
+  final roles = {for (final d in data.balance.devices) d.id: roleLabel(d.role)};
+  return [
+    for (final part in data.project.parts)
+      () {
+        ComponentInfo? info;
+        for (final c in data.components) {
+          if (c.id == part.libraryId && c.kind == part.kind) info = c;
+        }
+        final origin = isExamplePart(part.libraryId)
+            ? examplePartMarker
+            : info == null
+            ? 'nicht in der Bibliothek'
+            : 'Bibliothek';
+        final lib = info == null
+            ? part.libraryId
+            : '${part.libraryId}\n${info.description} (${info.technology})';
+        return [
+          part.id,
+          roles[part.id] ?? '–',
+          _kindLabel(part.kind),
+          lib,
+          origin,
+        ];
+      }(),
+  ];
+}
+
+String _w(double v) => formatSi(v, 'W');
+
+pw.Widget _totals(LossBalance b) {
+  pw.Widget item(String label, String value) => pw.Column(
+    crossAxisAlignment: pw.CrossAxisAlignment.start,
+    children: [
+      _text(label, size: 8, color: PdfColors.grey700),
+      _text(value, size: 14, bold: true),
+    ],
+  );
+  return pw.Wrap(
+    spacing: 32,
+    runSpacing: 8,
+    children: [
+      item('Gesamtverluste', _w(b.totalW)),
+      if (b.tSink case final t?) item('Kühlkörper T_sink', formatCelsius(t)),
+      item(
+        'Wirkungsgrad',
+        b.efficiency == null ? '–' : formatPercent(b.efficiency!),
+      ),
+    ],
+  );
+}
+
+pw.Widget _balanceTable(LossBalance b) => _table(
+  ['Bauteil', 'Leitend', 'Schalten', 'Recovery', 'Gesamt', 'T_j', 'Anteil'],
+  [
+    for (final d in b.devices)
+      [
+        '${roleLabel(d.role)} (${d.id})',
+        _w(d.conductionW),
+        _w(d.switchingW),
+        _w(d.reverseRecoveryW),
+        _w(d.totalW),
+        formatCelsius(d.tJ),
+        formatPercent(displayShare(d.totalW, b.totalW)),
+      ],
+    ['Summe', '', '', '', _w(b.totalW), '', ''],
+  ],
+  numericFrom: 1,
+);
+
+pw.Widget _legendItem(String label, PdfColor color) => pw.Row(
+  mainAxisSize: pw.MainAxisSize.min,
+  children: [
+    pw.Container(width: 8, height: 8, color: color),
+    pw.SizedBox(width: 3),
+    _text(label, size: 8),
+  ],
+);
+
+/// Stacked bar per device: conduction, switching, reverse recovery; total at the end.
+pw.Widget _bars(LossBalance b) {
+  const barWidth = 300.0;
+  final maxTotal = b.devices.fold<double>(0, (m, d) => math.max(m, d.totalW));
+  if (!(maxTotal > 0)) return pw.SizedBox();
+  return pw.Column(
+    crossAxisAlignment: pw.CrossAxisAlignment.start,
+    children: [
+      for (final d in b.devices)
+        pw.Padding(
+          padding: const pw.EdgeInsets.symmetric(vertical: 2),
+          child: pw.Row(
+            children: [
+              pw.SizedBox(width: 90, child: _text(roleLabel(d.role), size: 8)),
+              for (final (i, v) in [
+                d.conductionW,
+                d.switchingW,
+                d.reverseRecoveryW,
+              ].indexed)
+                if (v > 0)
+                  pw.Container(
+                    width: barWidth * v / maxTotal,
+                    height: 12,
+                    color: _componentColors[i],
+                  ),
+              pw.SizedBox(width: 4),
+              _text(_w(d.totalW), size: 8),
+            ],
+          ),
+        ),
+      pw.SizedBox(height: 4),
+      pw.Wrap(
+        spacing: 12,
+        children: [
+          for (final (i, l) in [
+            'Leitend',
+            'Schalten',
+            'Reverse Recovery',
+          ].indexed)
+            _legendItem(l, _componentColors[i]),
+        ],
+      ),
+    ],
+  );
+}
+
+/// About five evenly spaced round values (1, 2, 5 × 10^k) that cover [lo, hi].
+List<double> niceTicks(double lo, double hi) {
+  if (!lo.isFinite || !hi.isFinite) return const [0, 1];
+  if (hi <= lo) {
+    final d = lo == 0 ? 1.0 : lo.abs() * 0.1;
+    lo -= d;
+    hi += d;
+  }
+  final raw = (hi - lo) / 4;
+  final mag = math.pow(10, (math.log(raw) / math.ln10).floor()).toDouble();
+  final step = [1, 2, 5, 10].map((f) => f * mag).firstWhere((s) => s >= raw);
+  final start = (lo / step).floor(), end = (hi / step).ceil();
+  return [
+    for (var i = start; i <= end; i++)
+      double.parse((i * step).toStringAsPrecision(12)),
+  ];
+}
+
+typedef _Series = ({String label, PdfColor color, List<double> y});
+
+List<pw.Widget> _sweep(ReportSweep s) {
+  final points = s.points;
+  final ok = [
+    for (final p in points)
+      if (p.balance != null) p,
+  ];
+  final failed = points.length - ok.length;
+  final xLabel = s.param.unit.isEmpty
+      ? s.param.label
+      : '${s.param.label} [${s.param.unit}]';
+  if (points.length < 2 || ok.isEmpty) {
+    return [
+      _heading('Parameter-Sweep'),
+      _text('Sweep über $xLabel: kein darstellbares Ergebnis.'),
+    ];
+  }
+  List<double> ys(double? Function(LossBalance) f) => [
+    for (final p in points)
+      (p.balance == null ? null : f(p.balance!)) ?? double.nan,
+  ];
+  double? byId(LossBalance b, String id, double Function(DeviceLoss) f) {
+    for (final d in b.devices) {
+      if (d.id == id) return f(d);
+    }
+    return null;
+  }
+
+  final devices = ok.first.balance!.devices;
+  final x = [for (final p in points) p.value];
+  return [
+    _heading('Parameter-Sweep'),
+    _text(
+      'Sweep über $xLabel von ${s.param.format(x.first)} bis '
+      '${s.param.format(x.last)}, ${points.length} Punkte'
+      '${failed > 0 ? ', davon $failed nicht berechenbar (Lücken)' : ''}.',
+      size: 9,
+    ),
+    pw.SizedBox(height: 8),
+    _plot('Verluste [W]', xLabel, s.param.format, (v) => _w(v), x, [
+      (label: 'Gesamt', color: PdfColors.black, y: ys((b) => b.totalW)),
+      for (final (i, d) in devices.indexed)
+        (
+          label: roleLabel(d.role),
+          color: _palette[i % _palette.length],
+          y: ys((b) => byId(b, d.id, (e) => e.totalW)),
+        ),
+    ], includeZero: true),
+    pw.SizedBox(height: 12),
+    _plot(
+      'Sperrschichttemperatur T_j [°C]',
+      xLabel,
+      s.param.format,
+      formatCelsius,
+      x,
+      [
+        for (final (i, d) in devices.indexed)
+          (
+            label: roleLabel(d.role),
+            color: _palette[i % _palette.length],
+            y: ys((b) => byId(b, d.id, (e) => e.tJ)),
+          ),
+      ],
+    ),
+  ];
+}
+
+pw.Widget _plot(
+  String title,
+  String xLabel,
+  String Function(double) fx,
+  String Function(double) fy,
+  List<double> x,
+  List<_Series> series, {
+  bool includeZero = false,
+}) {
+  final finite = [
+    for (final s in series)
+      for (final v in s.y)
+        if (v.isFinite) v,
+  ];
+  var lo = finite.reduce(math.min), hi = finite.reduce(math.max);
+  if (includeZero) {
+    lo = math.min(lo, 0);
+    hi = math.max(hi, 0);
+  }
+  final xTicks = niceTicks(x.first, x.last);
+  final yTicks = niceTicks(lo, hi);
+  final datasets = <pw.Dataset>[];
+  for (final s in series) {
+    // A failed point (NaN) splits the curve; only the first segment carries the legend.
+    var segment = <pw.PointChartValue>[];
+    var legend = true;
+    void flush() {
+      if (segment.isEmpty) return;
+      datasets.add(
+        pw.LineDataSet(
+          data: segment,
+          legend: legend ? pdfSafe(s.label) : null,
+          color: s.color,
+          lineWidth: 1.2,
+          drawPoints: segment.length == 1,
+          pointSize: 1.5,
+        ),
+      );
+      legend = false;
+      segment = [];
+    }
+
+    for (var k = 0; k < x.length; k++) {
+      if (s.y[k].isFinite) {
+        segment.add(pw.PointChartValue(x[k], s.y[k]));
+      } else {
+        flush();
+      }
+    }
+    flush();
+  }
+  const axisStyle = pw.TextStyle(fontSize: 7);
+  // A Container keeps title, chart and axis label on one page.
+  return pw.Container(
+    child: pw.Column(
+      crossAxisAlignment: pw.CrossAxisAlignment.start,
+      children: [
+        _text(title, size: 10, bold: true),
+        pw.SizedBox(height: 4),
+        pw.SizedBox(
+          height: 190,
+          child: pw.Chart(
+            grid: pw.CartesianGrid(
+              xAxis: pw.FixedAxis(
+                xTicks,
+                format: (v) => pdfSafe(fx(v.toDouble())),
+                textStyle: axisStyle,
+                divisions: true,
+                divisionsColor: PdfColors.grey300,
+              ),
+              yAxis: pw.FixedAxis(
+                yTicks,
+                format: (v) => pdfSafe(fy(v.toDouble())),
+                textStyle: axisStyle,
+                divisions: true,
+                divisionsColor: PdfColors.grey300,
+              ),
+            ),
+            datasets: datasets,
+            overlay: pw.ChartLegend(
+              position: pw.Alignment.topRight,
+              textStyle: axisStyle,
+              decoration: const pw.BoxDecoration(color: PdfColors.white),
+            ),
+          ),
+        ),
+        pw.SizedBox(height: 2),
+        pw.Center(child: _text(xLabel, size: 8)),
+      ],
+    ),
+  );
+}

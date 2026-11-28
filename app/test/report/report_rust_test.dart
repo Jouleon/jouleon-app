@@ -1,0 +1,63 @@
+// PDF report from the real Rust library: for the default project of every topology the report
+// holds the total loss of project_evaluate, the core version, and the example-part marker for
+// every example-* part. Needs `cargo build -p jouleon-ffi` first (see test/support/rust_library.dart).
+import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:jouleon/src/features/report/report_data.dart';
+import 'package:jouleon/src/features/report/report_pdf.dart';
+import 'package:jouleon/src/features/results/results_format.dart';
+import 'package:jouleon/src/rust/api.dart';
+import 'package:jouleon/src/rust/frb_generated.dart';
+import 'package:jouleon/src/units.dart';
+
+import '../support/rust_library.dart';
+import 'pdf_text.dart';
+
+void main() {
+  setUpAll(() async {
+    await RustLib.init(
+      externalLibrary: ExternalLibrary.open(rustLibraryPath()),
+    );
+  });
+
+  for (final topology in Topology.values) {
+    test('$topology: report of the default project', () async {
+      final project = projectNew(topology: topology);
+      final balance = await projectEvaluate(project: project);
+      final param = sweepParamsFor(topology).first;
+      final points = await projectSweep(
+        project: project,
+        param: param.param,
+        from: 1,
+        to: 10,
+        n: 5,
+      );
+      final text = pdfText(
+        await buildReportPdf(
+          ReportData(
+            project: project,
+            balance: balance,
+            version: coreVersion(),
+            date: DateTime(2026),
+            components: listComponents(),
+            sweep: ReportSweep(param: param, points: points),
+          ),
+          compress: false,
+        ),
+      );
+      expect(text, contains('Gesamtverluste ${formatSi(balance.totalW, 'W')}'));
+      expect(text, contains('Jouleon ${coreVersion()}'));
+      expect(text, contains('Parameter-Sweep'));
+      final examples = project.parts
+          .where((p) => isExamplePart(p.libraryId))
+          .length;
+      expect(examples, greaterThan(0));
+      expect(
+        RegExp(RegExp.escape(pdfSafe(examplePartMarker)))
+            .allMatches(text)
+            .length,
+        examples,
+      );
+    });
+  }
+}
