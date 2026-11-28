@@ -1,0 +1,73 @@
+// Display unit handling: parsing of user input with SI prefixes and formatting of SI values.
+//
+// This is the only place in the app that converts between SI base units and display text.
+// No physics here: values are scaled by powers of ten only.
+
+const Map<String, double> _prefixFactor = {
+  'p': 1e-12,
+  'n': 1e-9,
+  'u': 1e-6,
+  'µ': 1e-6,
+  'μ': 1e-6, // Greek mu (U+03BC), often typed instead of the micro sign.
+  'm': 1e-3,
+  '': 1.0,
+  'k': 1e3,
+  'M': 1e6,
+  'G': 1e9,
+};
+
+final RegExp _siNumber = RegExp(
+  r'^([+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)\s*([pnuµμmkMG]?)$',
+);
+
+/// Parses a number with an optional SI prefix, e.g. `200k`, `4.7µ`, `10m`, `2e5`, `0,5`.
+///
+/// Returns the value in the SI base unit, or `null` if [text] is not a number.
+/// A comma is accepted as decimal separator. `m` is milli, `M` is mega.
+double? parseSi(String text) {
+  final t = text.trim().replaceAll(',', '.');
+  final match = _siNumber.firstMatch(t);
+  if (match == null) return null;
+  final mantissa = double.tryParse(match.group(1)!);
+  if (mantissa == null) return null;
+  return mantissa * _prefixFactor[match.group(2)!]!;
+}
+
+const List<(double, String)> _prefixes = [
+  (1e9, 'G'),
+  (1e6, 'M'),
+  (1e3, 'k'),
+  (1.0, ''),
+  (1e-3, 'm'),
+  (1e-6, 'µ'),
+  (1e-9, 'n'),
+  (1e-12, 'p'),
+];
+
+/// Formats an SI [value] in [unit] with an engineering prefix and [digits] significant digits,
+/// e.g. `formatSi(0.85, 'W')` gives `850 mW`, `formatSi(2e5, 'Hz')` gives `200 kHz`.
+String formatSi(double value, String unit, {int digits = 4}) {
+  if (value.isNaN || value.isInfinite) return '$value $unit';
+  if (value == 0) return '0 $unit';
+  final mag = value.abs();
+  final (factor, prefix) = _prefixes.firstWhere(
+    (p) => mag >= p.$1 * (1 - 5e-13),
+    orElse: () => _prefixes.last,
+  );
+  final scaled = value / factor;
+  return '${_significant(scaled, digits)} $prefix$unit';
+}
+
+/// Formats a temperature in °C with one decimal, e.g. `85.3 °C`.
+String formatCelsius(double tCelsius) => '${tCelsius.toStringAsFixed(1)} °C';
+
+String _significant(double v, int digits) {
+  // Number of digits before the decimal point of |v| (v is in [1, 1000) after scaling).
+  final intDigits = v.abs() < 1 ? 1 : v.abs().floor().toString().length;
+  final decimals = (digits - intDigits).clamp(0, digits);
+  var s = v.toStringAsFixed(decimals);
+  if (s.contains('.')) {
+    s = s.replaceFirst(RegExp(r'0+$'), '').replaceFirst(RegExp(r'\.$'), '');
+  }
+  return s;
+}
