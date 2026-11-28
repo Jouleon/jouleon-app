@@ -75,6 +75,8 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(const ProviderScope(child: JouleonApp()));
+    await tester.tap(find.byKey(const Key('nav.buck')));
+    await tester.pumpAndSettle();
     expect(find.textContaining('Rust-Kern ${coreVersion()}'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('buck.calculate')));

@@ -1,0 +1,284 @@
+// Copy helpers for the generated project DTOs (they have no `copyWith`).
+//
+// Pure data mapping for the editor: no physics, no validation (that is `projectValidate` in
+// Rust). Lists are copied so an edited project never shares a list with the previous one.
+import '../../rust/api.dart';
+
+extension ProjectDtoEdit on ProjectDto {
+  ProjectDto copyWith({
+    String? name,
+    List<PartDto>? parts,
+    ThermalDto? thermal,
+    StudyDto? study,
+  }) => ProjectDto(
+    name: name ?? this.name,
+    parts: List.of(parts ?? this.parts),
+    thermal: thermal ?? this.thermal,
+    study: study ?? this.study,
+  );
+
+  /// Sets the library id of the part placement [partId].
+  ProjectDto withPartLibraryId(String partId, String libraryId) => copyWith(
+    parts: [
+      for (final p in parts)
+        p.id == partId
+            ? PartDto(id: p.id, libraryId: libraryId, kind: p.kind)
+            : p,
+    ],
+  );
+}
+
+extension ThermalDtoEdit on ThermalDto {
+  /// Copy with a new [kind]; [rSinkAmbient] (K/W) is used for a shared heat sink only.
+  ThermalDto withKind(ThermalKind kind, double? rSinkAmbient) => ThermalDto(
+    kind: kind,
+    tAmbient: tAmbient,
+    rSinkAmbient: kind == ThermalKind.sharedHeatsink ? rSinkAmbient : null,
+    devices: List.of(devices),
+  );
+
+  ThermalDto withTAmbient(double tAmbient) => ThermalDto(
+    kind: kind,
+    tAmbient: tAmbient,
+    rSinkAmbient: rSinkAmbient,
+    devices: List.of(devices),
+  );
+
+  ThermalDto withRSinkAmbient(double rSinkAmbient) => ThermalDto(
+    kind: kind,
+    tAmbient: tAmbient,
+    rSinkAmbient: rSinkAmbient,
+    devices: List.of(devices),
+  );
+
+  /// Sets the thermal resistance (K/W) of device entry [index].
+  ThermalDto withDeviceRTh(int index, double rTh) => ThermalDto(
+    kind: kind,
+    tAmbient: tAmbient,
+    rSinkAmbient: rSinkAmbient,
+    devices: [
+      for (var i = 0; i < devices.length; i++)
+        i == index
+            ? ThermalDeviceDto(
+                part_: devices[i].part_,
+                rTh: rTh,
+                junctionCase: devices[i].junctionCase,
+              )
+            : devices[i],
+    ],
+  );
+}
+
+extension BuckStudyDtoEdit on BuckStudyDto {
+  BuckStudyDto copyWith({
+    double? vIn,
+    double? vOut,
+    double? iOut,
+    double? iRipple,
+    double? fSw,
+  }) => BuckStudyDto(
+    vIn: vIn ?? this.vIn,
+    vOut: vOut ?? this.vOut,
+    iOut: iOut ?? this.iOut,
+    iRipple: iRipple ?? this.iRipple,
+    fSw: fSw ?? this.fSw,
+    highSide: highSide,
+    lowSide: lowSide,
+  );
+}
+
+extension HalfBridgeStudyDtoEdit on HalfBridgeStudyDto {
+  HalfBridgeStudyDto copyWith({
+    double? vDc,
+    double? vOut,
+    double? iLAvg,
+    double? iRipple,
+    double? fSw,
+  }) => HalfBridgeStudyDto(
+    vDc: vDc ?? this.vDc,
+    vOut: vOut ?? this.vOut,
+    iLAvg: iLAvg ?? this.iLAvg,
+    iRipple: iRipple ?? this.iRipple,
+    fSw: fSw ?? this.fSw,
+    highSide: highSide,
+    lowSide: lowSide,
+  );
+}
+
+extension B6StudyDtoEdit on B6StudyDto {
+  B6StudyDto copyWith({
+    double? vDc,
+    double? iPeak,
+    double? m,
+    double? cosPhi,
+    double? fSw,
+  }) => B6StudyDto(
+    vDc: vDc ?? this.vDc,
+    iPeak: iPeak ?? this.iPeak,
+    m: m ?? this.m,
+    cosPhi: cosPhi ?? this.cosPhi,
+    fSw: fSw ?? this.fSw,
+    igbts: List.of(igbts),
+    diodes: List.of(diodes),
+  );
+}
+
+/// One numeric input of a study form.
+class StudyField {
+  const StudyField(
+    this.key,
+    this.label,
+    this.unit,
+    this.get,
+    this.set, {
+    this.prefix = true,
+  });
+
+  /// Stable widget key suffix, e.g. `buck.fSw`.
+  final String key;
+
+  /// Symbol shown as label, e.g. `f_sw`.
+  final String label;
+
+  /// SI unit shown next to the field (empty for dimensionless).
+  final String unit;
+
+  /// Reads the value (SI unit) from the study.
+  final double Function(StudyDto) get;
+
+  /// Returns a study with the value (SI unit) replaced.
+  final StudyDto Function(StudyDto, double) set;
+
+  /// Whether input text uses SI prefixes (`false` for dimensionless numbers).
+  final bool prefix;
+}
+
+StudyDto _buck(StudyDto s, BuckStudyDto b) =>
+    StudyDto(topology: s.topology, buck: b);
+StudyDto _hb(StudyDto s, HalfBridgeStudyDto h) =>
+    StudyDto(topology: s.topology, halfBridge: h);
+StudyDto _b6(StudyDto s, B6StudyDto b) => StudyDto(topology: s.topology, b6: b);
+
+/// Numeric inputs per topology, in display order.
+final Map<Topology, List<StudyField>> studyFields = {
+  Topology.buck: [
+    StudyField(
+      'buck.vIn',
+      'V_in',
+      'V',
+      (s) => s.buck!.vIn,
+      (s, v) => _buck(s, s.buck!.copyWith(vIn: v)),
+    ),
+    StudyField(
+      'buck.vOut',
+      'V_out',
+      'V',
+      (s) => s.buck!.vOut,
+      (s, v) => _buck(s, s.buck!.copyWith(vOut: v)),
+    ),
+    StudyField(
+      'buck.iOut',
+      'I_out',
+      'A',
+      (s) => s.buck!.iOut,
+      (s, v) => _buck(s, s.buck!.copyWith(iOut: v)),
+    ),
+    StudyField(
+      'buck.iRipple',
+      'ΔI_L (Spitze-Spitze)',
+      'A',
+      (s) => s.buck!.iRipple,
+      (s, v) => _buck(s, s.buck!.copyWith(iRipple: v)),
+    ),
+    StudyField(
+      'buck.fSw',
+      'f_sw',
+      'Hz',
+      (s) => s.buck!.fSw,
+      (s, v) => _buck(s, s.buck!.copyWith(fSw: v)),
+    ),
+  ],
+  Topology.halfBridge: [
+    StudyField(
+      'halfBridge.vDc',
+      'V_dc',
+      'V',
+      (s) => s.halfBridge!.vDc,
+      (s, v) => _hb(s, s.halfBridge!.copyWith(vDc: v)),
+    ),
+    StudyField(
+      'halfBridge.vOut',
+      'V_out',
+      'V',
+      (s) => s.halfBridge!.vOut,
+      (s, v) => _hb(s, s.halfBridge!.copyWith(vOut: v)),
+    ),
+    StudyField(
+      'halfBridge.iLAvg',
+      'I_L,avg',
+      'A',
+      (s) => s.halfBridge!.iLAvg,
+      (s, v) => _hb(s, s.halfBridge!.copyWith(iLAvg: v)),
+    ),
+    StudyField(
+      'halfBridge.iRipple',
+      'ΔI_L (Spitze-Spitze)',
+      'A',
+      (s) => s.halfBridge!.iRipple,
+      (s, v) => _hb(s, s.halfBridge!.copyWith(iRipple: v)),
+    ),
+    StudyField(
+      'halfBridge.fSw',
+      'f_sw',
+      'Hz',
+      (s) => s.halfBridge!.fSw,
+      (s, v) => _hb(s, s.halfBridge!.copyWith(fSw: v)),
+    ),
+  ],
+  Topology.b6: [
+    StudyField(
+      'b6.vDc',
+      'V_dc',
+      'V',
+      (s) => s.b6!.vDc,
+      (s, v) => _b6(s, s.b6!.copyWith(vDc: v)),
+    ),
+    StudyField(
+      'b6.iPeak',
+      'Î (Phasenstrom)',
+      'A',
+      (s) => s.b6!.iPeak,
+      (s, v) => _b6(s, s.b6!.copyWith(iPeak: v)),
+    ),
+    StudyField(
+      'b6.m',
+      'm (Modulationsgrad)',
+      '',
+      (s) => s.b6!.m,
+      (s, v) => _b6(s, s.b6!.copyWith(m: v)),
+      prefix: false,
+    ),
+    StudyField(
+      'b6.cosPhi',
+      'cos φ',
+      '',
+      (s) => s.b6!.cosPhi,
+      (s, v) => _b6(s, s.b6!.copyWith(cosPhi: v)),
+      prefix: false,
+    ),
+    StudyField(
+      'b6.fSw',
+      'f_sw',
+      'Hz',
+      (s) => s.b6!.fSw,
+      (s, v) => _b6(s, s.b6!.copyWith(fSw: v)),
+    ),
+  ],
+};
+
+/// Display name of a topology.
+String topologyLabel(Topology t) => switch (t) {
+  Topology.buck => 'Buck (synchron)',
+  Topology.halfBridge => 'Halbbrücke (DC-DC)',
+  Topology.b6 => 'B6-Wechselrichter',
+};

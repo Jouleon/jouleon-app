@@ -1,0 +1,280 @@
+// Widget tests of the project workspace (P2-APP-03) with the real Rust library and an
+// in-memory file system. Needs the native library, see test/support/rust_library.dart.
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:jouleon/src/app.dart';
+import 'package:jouleon/src/features/project/project_controller.dart';
+import 'package:jouleon/src/features/project/project_io.dart';
+import 'package:jouleon/src/rust/api.dart';
+import 'package:jouleon/src/rust/frb_generated.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../support/rust_library.dart';
+
+/// Files in memory; the dialogs return the paths queued in [openPaths] / [savePaths].
+class MemoryFileSystem implements ProjectFileSystem {
+  final files = <String, String>{};
+  final openPaths = <String>[];
+  final savePaths = <String>[];
+  final suggestedNames = <String>[];
+
+  @override
+  Future<String?> pickOpenPath() async =>
+      openPaths.isEmpty ? null : openPaths.removeAt(0);
+
+  @override
+  Future<String?> pickSavePath({required String suggestedName}) async {
+    suggestedNames.add(suggestedName);
+    return savePaths.isEmpty ? null : savePaths.removeAt(0);
+  }
+
+  @override
+  Future<String> read(String path) async =>
+      files[path] ?? (throw 'no such file: $path');
+
+  @override
+  Future<void> write(String path, String contents) async =>
+      files[path] = contents;
+}
+
+class MemoryRecentStore implements RecentFilesStore {
+  List<String> paths = [];
+
+  @override
+  Future<List<String>> load() async => paths;
+
+  @override
+  Future<void> save(List<String> p) async => paths = List.of(p);
+}
+
+void main() {
+  setUpAll(() async {
+    await RustLib.init(
+      externalLibrary: ExternalLibrary.open(rustLibraryPath()),
+    );
+  });
+
+  late MemoryFileSystem fs;
+  late MemoryRecentStore recent;
+
+  Future<void> pumpApp(WidgetTester tester) async {
+    fs = MemoryFileSystem();
+    recent = MemoryRecentStore();
+    tester.view.physicalSize = const Size(1600, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          projectFileSystemProvider.overrideWithValue(fs),
+          recentFilesStoreProvider.overrideWithValue(recent),
+        ],
+        child: const JouleonApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  ProjectState state(WidgetTester tester) =>
+      ProviderScope.containerOf(tester.element(find.byType(HomeShell)))
+          .read(projectProvider);
+
+  String title(WidgetTester tester) =>
+      tester.widget<Text>(find.byKey(const Key('project.title'))).data!;
+
+  Future<void> shortcut(
+    WidgetTester tester,
+    LogicalKeyboardKey key, {
+    bool shift = false,
+  }) async {
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    if (shift) await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyEvent(key);
+    if (shift) await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pumpAndSettle();
+  }
+
+  bool calculateEnabled(WidgetTester tester) =>
+      tester
+          .widget<ButtonStyleButton>(find.byKey(const Key('project.calculate')))
+          .onPressed !=
+      null;
+
+  Future<void> enter(WidgetTester tester, String field, String text) async {
+    final f = find.byKey(Key('project.$field'));
+    await tester.ensureVisible(f);
+    await tester.enterText(f, text);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('starts with a clean default buck project', (tester) async {
+    await pumpApp(tester);
+    expect(state(tester).project.study.topology, Topology.buck);
+    expect(title(tester), isNot(startsWith('•')));
+    expect(title(tester), endsWith('nicht gespeichert'));
+    expect(calculateEnabled(tester), isTrue);
+    // Plot demo stays reachable.
+    await tester.tap(find.byKey(const Key('nav.plot')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Abtastwerte'), findsOneWidget);
+  });
+
+  testWidgets('new → edit → save → reopen gives the same project', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+
+    await shortcut(tester, LogicalKeyboardKey.keyN);
+    await tester.tap(find.byKey(const Key('dialog.new.b6')));
+    await tester.pumpAndSettle();
+    expect(state(tester).project.study.topology, Topology.b6);
+    expect(find.byKey(const Key('part.diode_c_lower')), findsOneWidget);
+
+    await enter(tester, 'name', 'Mein B6');
+    await enter(tester, 'b6.fSw', '8k');
+    await enter(tester, 'b6.cosPhi', '0,85');
+    await enter(tester, 'thermal.tAmbient', '55');
+    await enter(tester, 'thermal.rSinkAmbient', '120m');
+    expect(title(tester), startsWith('• Mein B6'));
+
+    fs.savePaths.add('/p/mein');
+    await shortcut(tester, LogicalKeyboardKey.keyS, shift: true);
+    expect(fs.suggestedNames, ['Mein B6.jouleon']);
+    expect(fs.files.keys, ['/p/mein.jouleon']);
+    expect(title(tester), 'Mein B6 — mein.jouleon');
+    expect(recent.paths, ['/p/mein.jouleon']);
+    final saved = fs.files['/p/mein.jouleon']!;
+
+    // Start over without saving the next edit, then reopen the file.
+    await enter(tester, 'b6.fSw', '1k');
+    await shortcut(tester, LogicalKeyboardKey.keyN);
+    expect(find.byKey(const Key('dialog.unsaved')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('dialog.unsaved.discard')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('dialog.new.buck')));
+    await tester.pumpAndSettle();
+    expect(state(tester).project.study.topology, Topology.buck);
+
+    fs.openPaths.add('/p/mein.jouleon');
+    await shortcut(tester, LogicalKeyboardKey.keyO);
+    final p = state(tester).project;
+    expect(projectToJson(project: p), saved);
+    expect(p.name, 'Mein B6');
+    expect(p.study.b6!.fSw, 8e3);
+    expect(p.study.b6!.cosPhi, 0.85);
+    expect(p.thermal.tAmbient, 55);
+    expect(p.thermal.rSinkAmbient, 0.12);
+    expect(title(tester), 'Mein B6 — mein.jouleon');
+    // The form shows the loaded values.
+    expect(find.widgetWithText(TextField, '8k'), findsOneWidget);
+    expect(find.widgetWithText(TextField, '120m'), findsOneWidget);
+
+    // Ctrl+S now saves in place without a dialog.
+    await enter(tester, 'b6.m', '0.8');
+    await shortcut(tester, LogicalKeyboardKey.keyS);
+    expect(fs.suggestedNames, hasLength(1));
+    expect(
+      projectFromJson(json: fs.files['/p/mein.jouleon']!).study.b6!.m,
+      0.8,
+    );
+    expect(title(tester), isNot(startsWith('•')));
+  });
+
+  testWidgets('invalid input shows the error and disables Calculate', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+
+    // Not a number: caught while parsing, Rust is not involved.
+    await enter(tester, 'buck.iOut', 'zwanzig');
+    expect(find.text('Keine Zahl'), findsOneWidget);
+    expect(calculateEnabled(tester), isFalse);
+    await enter(tester, 'buck.iOut', '25');
+    expect(calculateEnabled(tester), isTrue);
+
+    // Parsable but not finite: rejected by projectValidate, its text is shown.
+    await enter(tester, 'buck.fSw', '1e999');
+    final msg = find.byKey(const Key('project.validation'));
+    expect(msg, findsOneWidget);
+    final text = tester.widget<Text>(msg).data!;
+    expect(text, contains('not a finite number'));
+    expect(
+      () => projectValidate(project: state(tester).project),
+      throwsA(text),
+    );
+    expect(calculateEnabled(tester), isFalse);
+
+    await enter(tester, 'buck.fSw', '200k');
+    expect(msg, findsNothing);
+    expect(calculateEnabled(tester), isTrue);
+  });
+
+  testWidgets('shared heat sink needs R_th,sa before it validates', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    expect(state(tester).project.thermal.kind, ThermalKind.perDevice);
+    await tester.tap(find.text('Gemeinsamer Kühlkörper'));
+    await tester.pumpAndSettle();
+    expect(state(tester).project.thermal.kind, ThermalKind.sharedHeatsink);
+    expect(find.byKey(const Key('project.thermal.rSinkAmbient')), findsOne);
+    expect(find.byKey(const Key('project.validation')), findsOneWidget);
+    expect(calculateEnabled(tester), isFalse);
+
+    await enter(tester, 'thermal.rSinkAmbient', '0.5');
+    expect(find.byKey(const Key('project.validation')), findsNothing);
+    expect(state(tester).project.thermal.rSinkAmbient, 0.5);
+    expect(find.textContaining('R_th,cs'), findsWidgets);
+  });
+
+  testWidgets('cancel in the unsaved prompt keeps the edits', (tester) async {
+    await pumpApp(tester);
+    await enter(tester, 'buck.vIn', '60');
+    await shortcut(tester, LogicalKeyboardKey.keyO);
+    await tester.tap(find.byKey(const Key('dialog.unsaved.cancel')));
+    await tester.pumpAndSettle();
+    expect(state(tester).project.study.buck!.vIn, 60);
+    expect(state(tester).dirty, isTrue);
+
+    // Undoing the edit by hand makes the project clean again (JSON comparison).
+    await enter(tester, 'buck.vIn', '48');
+    expect(state(tester).dirty, isFalse);
+  });
+
+  testWidgets('part pickers offer only parts of the placement kind', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    final library = listComponents();
+    await tester.tap(find.byKey(const Key('part.high_side')));
+    await tester.pumpAndSettle();
+    for (final c in library) {
+      expect(
+        find.textContaining('${c.id} · '),
+        c.kind == DeviceKind.mosfet ? findsWidgets : findsNothing,
+        reason: c.id,
+      );
+    }
+  });
+
+  testWidgets('Calculate shows the results of the Rust evaluation', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await tester.tap(find.byKey(const Key('project.calculate')));
+    for (
+      var i = 0;
+      i < 50 && find.byKey(const Key('results.total')).evaluate().isEmpty;
+      i++
+    ) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump();
+    }
+    expect(find.byKey(const Key('results.total')), findsOneWidget);
+  });
+}
