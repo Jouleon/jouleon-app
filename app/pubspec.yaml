@@ -15,6 +15,8 @@ dependencies:
   material_ui: ^1.11.1
   # State management (choice recorded in app/AGENTS.md). MIT.
   flutter_riverpod: ^3.5.0
+  # Native open/save dialogs for `.jouleon` project files (desktop). BSD-3-Clause.
+  file_selector: ^1.1.0
   # Bridge to the Rust core (crates/jouleon-ffi). Keep in sync with the Rust crate version.
   flutter_rust_bridge: 2.13.0
   # Cargokit build glue that compiles crates/jouleon-ffi for each platform

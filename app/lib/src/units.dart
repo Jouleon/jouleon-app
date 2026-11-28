@@ -71,3 +71,30 @@ String _significant(double v, int digits) {
   }
   return s;
 }
+
+/// Formats an SI [value] as editable input text that [parseSi] reads back to exactly the same
+/// double, e.g. `200k`, `4.7µ`, `48`, `1e-15`. No unit and no space.
+///
+/// With [prefix] `false` (dimensionless numbers, temperatures in °C) no SI prefix is used,
+/// e.g. `0.9` instead of `900m`.
+String formatSiInput(double value, {bool prefix = true}) {
+  if (!value.isFinite || value == 0) return _plain(value);
+  if (prefix) {
+    final mag = value.abs();
+    final (factor, p) = _prefixes.firstWhere(
+      (q) => mag >= q.$1 * (1 - 5e-13),
+      orElse: () => _prefixes.last,
+    );
+    // Round off the noise of the division, then keep the text only if it is lossless.
+    final scaled = double.parse((value / factor).toStringAsPrecision(15));
+    final candidate = '${_plain(scaled)}$p';
+    if (parseSi(candidate) == value) return candidate;
+  }
+  return _plain(value);
+}
+
+/// Shortest round-trip text of [v] without a trailing `.0`.
+String _plain(double v) {
+  final s = v.toString();
+  return s.endsWith('.0') ? s.substring(0, s.length - 2) : s;
+}

@@ -1,0 +1,281 @@
+// Parameter editor of the open project: study inputs per topology, part pickers and the
+// thermal setup. Edits go to [ProjectController.update]; all checks are done by Rust.
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../rust/api.dart';
+import '../../units.dart';
+import 'project_controller.dart';
+import 'project_edit.dart';
+
+/// Text field for one SI number. Accepts SI prefixes (`200k`, `4.7µ`) and shows the unit.
+///
+/// The text is initialised from [value] once; the parent re-creates the field (via the
+/// project generation key) when another document is loaded.
+class SiField extends ConsumerStatefulWidget {
+  const SiField({
+    required this.fieldKey,
+    required this.label,
+    required this.unit,
+    required this.value,
+    required this.onChanged,
+    this.prefix = true,
+    this.helper,
+    super.key,
+  });
+
+  /// Stable id, used as widget key `project.<fieldKey>` and for the error bookkeeping.
+  final String fieldKey;
+  final String label;
+
+  /// SI unit shown as suffix.
+  final String unit;
+
+  /// Initial value in [unit]; `null` gives an empty field.
+  final double? value;
+
+  /// Called with each parsable value in [unit].
+  final ValueChanged<double> onChanged;
+  final bool prefix;
+  final String? helper;
+
+  @override
+  ConsumerState<SiField> createState() => _SiFieldState();
+}
+
+class _SiFieldState extends ConsumerState<SiField> {
+  late final _controller = TextEditingController(
+    text: widget.value == null
+        ? ''
+        : formatSiInput(widget.value!, prefix: widget.prefix),
+  );
+  String? _error;
+
+  void _changed(String text) {
+    final v = parseSi(text);
+    setState(() => _error = v == null ? 'Keine Zahl' : null);
+    ref
+        .read(projectProvider.notifier)
+        .setFieldError(widget.fieldKey, v == null);
+    if (v != null) widget.onChanged(v);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => TextField(
+    key: Key('project.${widget.fieldKey}'),
+    controller: _controller,
+    onChanged: _changed,
+    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+    decoration: InputDecoration(
+      labelText: widget.label,
+      suffixText: widget.unit.isEmpty ? null : widget.unit,
+      errorText: _error,
+      helperText: widget.helper,
+    ),
+  );
+}
+
+/// The complete editor for the current project.
+class ProjectForm extends ConsumerWidget {
+  const ProjectForm({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(projectProvider);
+    final ctl = ref.read(projectProvider.notifier);
+    final p = s.project;
+    final theme = Theme.of(context);
+    Widget heading(String t) => Padding(
+      padding: const EdgeInsets.only(top: 24, bottom: 4),
+      child: Text(t, style: theme.textTheme.titleMedium),
+    );
+
+    return Column(
+      // Re-create all fields (and their text) when another document is loaded.
+      key: ValueKey(s.generation),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TextFormField(
+          key: const Key('project.name'),
+          initialValue: p.name,
+          decoration: const InputDecoration(labelText: 'Projektname'),
+          onChanged: (v) => ctl.update(p.copyWith(name: v)),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'Topologie: ${topologyLabel(p.study.topology)}',
+          key: const Key('project.topology'),
+        ),
+        heading('Arbeitspunkt'),
+        for (final (i, f) in studyFields[p.study.topology]!.indexed)
+          SiField(
+            fieldKey: f.key,
+            label: f.label,
+            unit: f.unit,
+            prefix: f.prefix,
+            value: f.get(p.study),
+            helper: i == 0 ? 'SI-Präfixe: 200k, 4.7µ, 10m' : null,
+            onChanged: (v) {
+              final cur = ref.read(projectProvider).project;
+              ctl.update(cur.copyWith(study: f.set(cur.study, v)));
+            },
+          ),
+        heading('Bauteile'),
+        const _PartPickers(),
+        heading('Thermik'),
+        const _ThermalEditor(),
+      ],
+    );
+  }
+}
+
+class _PartPickers extends ConsumerWidget {
+  const _PartPickers();
+
+  /// Library record kind that a placement of [kind] uses: diodes use the IGBT record.
+  static DeviceKind _libraryKind(DeviceKind kind) =>
+      kind == DeviceKind.diode ? DeviceKind.igbt : kind;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final parts = ref.watch(projectProvider.select((s) => s.project.parts));
+    final library = ref.watch(libraryComponentsProvider);
+    final ctl = ref.read(projectProvider.notifier);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final part in parts)
+          Builder(
+            builder: (context) {
+              final options = library
+                  .where((c) => c.kind == _libraryKind(part.kind))
+                  .toList();
+              final known = options.any((c) => c.id == part.libraryId);
+              return DropdownButtonFormField<String>(
+                key: Key('part.${part.id}'),
+                initialValue: part.libraryId,
+                isExpanded: true,
+                decoration: InputDecoration(
+                  labelText: '${part.id} (${part.kind.name})',
+                ),
+                items: [
+                  if (!known)
+                    DropdownMenuItem(
+                      value: part.libraryId,
+                      child: Text(
+                        '${part.libraryId} · nicht in der Bibliothek',
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  for (final c in options)
+                    DropdownMenuItem(
+                      value: c.id,
+                      child: Text(
+                        '${c.id} · ${c.technology}',
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                ],
+                onChanged: (v) {
+                  if (v == null) return;
+                  final cur = ref.read(projectProvider).project;
+                  ctl.update(cur.withPartLibraryId(part.id, v));
+                },
+              );
+            },
+          ),
+      ],
+    );
+  }
+}
+
+class _ThermalEditor extends ConsumerWidget {
+  const _ThermalEditor();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final th = ref.watch(projectProvider.select((s) => s.project.thermal));
+    final ctl = ref.read(projectProvider.notifier);
+    final shared = th.kind == ThermalKind.sharedHeatsink;
+    void edit(ThermalDto Function(ThermalDto) f) {
+      final cur = ref.read(projectProvider).project;
+      ctl.update(cur.copyWith(thermal: f(cur.thermal)));
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SegmentedButton<ThermalKind>(
+          key: const Key('thermal.kind'),
+          segments: const [
+            ButtonSegment(
+              value: ThermalKind.perDevice,
+              label: Text('Je Bauteil'),
+              icon: Icon(Icons.view_module_outlined),
+            ),
+            ButtonSegment(
+              value: ThermalKind.sharedHeatsink,
+              label: Text('Gemeinsamer Kühlkörper'),
+              icon: Icon(Icons.dehaze),
+            ),
+          ],
+          selected: {th.kind},
+          onSelectionChanged: (sel) {
+            final kind = sel.single;
+            // These fields are re-created (or removed) with the kind.
+            ctl.clearFieldErrors('thermal.rSinkAmbient');
+            ctl.clearFieldErrors('thermal.rTh.');
+            edit((t) => t.withKind(kind, ctl.lastRSinkAmbient));
+          },
+        ),
+        SiField(
+          fieldKey: 'thermal.tAmbient',
+          label: 'T_amb',
+          unit: '°C',
+          prefix: false,
+          value: th.tAmbient,
+          onChanged: (v) => edit((t) => t.withTAmbient(v)),
+        ),
+        if (shared)
+          SiField(
+            fieldKey: 'thermal.rSinkAmbient',
+            label: 'R_th,sa (Kühlkörper → Umgebung)',
+            unit: 'K/W',
+            value: th.rSinkAmbient,
+            onChanged: (v) => edit((t) => t.withRSinkAmbient(v)),
+          ),
+        for (final (i, d) in th.devices.indexed)
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: SiField(
+                  // The label (and meaning) changes with the kind, so re-create the field.
+                  key: ValueKey('${th.kind.name}.$i'),
+                  fieldKey: 'thermal.rTh.$i',
+                  label: '${d.part_}: ${shared ? 'R_th,cs' : 'R_th,ca'}',
+                  unit: 'K/W',
+                  value: d.rTh,
+                  onChanged: (v) => edit((t) => t.withDeviceRTh(i, v)),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Text(switch (d.junctionCase) {
+                  null => 'Z_th,jc: Bibliothek',
+                  final jc => 'Z_th,jc: eigenes ${jc.network.name}-Netz',
+                }, style: Theme.of(context).textTheme.bodySmall),
+              ),
+            ],
+          ),
+      ],
+    );
+  }
+}

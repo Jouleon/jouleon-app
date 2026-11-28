@@ -3,7 +3,7 @@
 // buck_rust_test.dart.
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:jouleon/src/app.dart';
+import 'package:jouleon/src/features/buck/buck_page.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:jouleon/src/rust/api.dart';
 import 'package:jouleon/src/rust/frb_generated.dart';
@@ -67,7 +67,10 @@ void main() {
     tester.view.physicalSize = const Size(1280, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(const ProviderScope(child: JouleonApp()));
+    // The buck demo is no longer the start screen; pump it on its own (no project API mocked).
+    await tester.pumpWidget(
+      const ProviderScope(child: MaterialApp(home: BuckPage())),
+    );
   }
 
   testWidgets('shows core version and library parts', (tester) async {

@@ -2,6 +2,9 @@ import 'package:material_ui/material_ui.dart';
 
 import 'features/buck/buck_page.dart';
 import 'features/plot/plot_page.dart';
+import 'features/project/project_page.dart';
+import 'features/project/results_placeholder.dart';
+import 'rust/api.dart';
 
 /// Root widget. Expects `RustLib.init()` to have run and a `ProviderScope` above it.
 class JouleonApp extends StatelessWidget {
@@ -21,6 +24,14 @@ class JouleonApp extends StatelessWidget {
     );
   }
 }
+
+/// Results pane of the project workspace for the last calculated [project].
+///
+/// INTEGRATION POINT for P2-APP-04 (#91): replace the placeholder with
+/// `ResultsView(project: project)` from `features/results/results_view.dart`.
+Widget buildProjectResults(ProjectDto project) =>
+    // TODO(#91): return ResultsView(project: project);
+    ResultsPlaceholder(project: project);
 
 /// Desktop shell: navigation rail on the left, one screen per destination.
 class HomeShell extends StatefulWidget {
@@ -44,19 +55,35 @@ class _HomeShellState extends State<HomeShell> {
             labelType: NavigationRailLabelType.all,
             destinations: const [
               NavigationRailDestination(
-                icon: Icon(Icons.calculate_outlined, key: Key('nav.buck')),
-                label: Text('Buck'),
+                icon: Icon(Icons.folder_open_outlined, key: Key('nav.project')),
+                label: Text('Projekt'),
               ),
               NavigationRailDestination(
                 icon: Icon(Icons.show_chart, key: Key('nav.plot')),
                 label: Text('Plot'),
               ),
+              NavigationRailDestination(
+                icon: Icon(Icons.calculate_outlined, key: Key('nav.buck')),
+                label: Text('Buck (Demo)'),
+              ),
             ],
           ),
           const VerticalDivider(width: 1),
-          // Only the selected screen is built, so the 100 000-sample demo waveform is created
-          // on first visit of the plot screen.
-          Expanded(child: _index == 0 ? const BuckPage() : const PlotPage()),
+          // The project workspace stays alive (its state is in Riverpod anyway); the demos are
+          // built on first visit only, so the 100 000-sample waveform is created lazily.
+          Expanded(
+            child: IndexedStack(
+              index: _index == 0 ? 0 : 1,
+              children: [
+                const ProjectWorkspace(resultsBuilder: buildProjectResults),
+                switch (_index) {
+                  1 => const PlotPage(),
+                  2 => const BuckPage(),
+                  _ => const SizedBox.shrink(),
+                },
+              ],
+            ),
+          ),
         ],
       ),
     );
