@@ -267,7 +267,7 @@ void main() {
     await tester.tap(find.byKey(const Key('project.calculate')));
     for (
       var i = 0;
-      i < 50 && find.byKey(const Key('results.total')).evaluate().isEmpty;
+      i < 50 && find.byKey(const Key('results.totalW')).evaluate().isEmpty;
       i++
     ) {
       await tester.runAsync(
@@ -275,6 +275,6 @@ void main() {
       );
       await tester.pump();
     }
-    expect(find.byKey(const Key('results.total')), findsOneWidget);
+    expect(find.byKey(const Key('results.totalW')), findsOneWidget);
   });
 }

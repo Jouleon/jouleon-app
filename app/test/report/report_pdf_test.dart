@@ -1,0 +1,192 @@
+// PDF report built from fixed Rust results (no Rust): the text of the PDF must hold every
+// input value, the loss balance with units and the example-part marker. Expected text is
+// written out by hand.
+import 'package:flutter_test/flutter_test.dart';
+import 'package:jouleon/src/features/project/project_edit.dart';
+import 'package:jouleon/src/features/report/report_data.dart';
+import 'package:jouleon/src/features/report/report_pdf.dart';
+import 'package:jouleon/src/features/results/results_format.dart';
+import 'package:jouleon/src/rust/api.dart';
+
+import '../results/fixtures.dart';
+import 'pdf_text.dart';
+
+const components = [
+  ComponentInfo(
+    id: 'example-a',
+    description: 'Example 60 V MOSFET',
+    technology: 'Si',
+    kind: DeviceKind.mosfet,
+  ),
+  ComponentInfo(
+    id: 'example-b',
+    description: 'Example 60 V MOSFET B',
+    technology: 'Si',
+    kind: DeviceKind.mosfet,
+  ),
+];
+
+ReportData buckReport({ReportSweep? sweep}) => ReportData(
+  project: buckProject,
+  balance: buckBalance,
+  version: '0.1.0',
+  date: DateTime(2026, 11, 28, 14, 5),
+  components: components,
+  sweep: sweep,
+);
+
+Future<String> textOf(ReportData data) async {
+  final bytes = await buildReportPdf(data, compress: false);
+  expect(String.fromCharCodes(bytes.take(5)), '%PDF-');
+  return pdfText(bytes);
+}
+
+void expectAll(String text, List<String> parts) {
+  for (final p in parts) {
+    expect(text, contains(p), reason: 'missing "$p"');
+  }
+}
+
+void main() {
+  test('report holds header, every input value and the loss balance', () async {
+    final text = await textOf(buckReport());
+    expectAll(text, [
+      'Test-Buck',
+      '2026-11-28 14:05',
+      'Jouleon 0.1.0',
+      // Inputs: V_in, V_out, I_out, ΔI_L, f_sw, T_amb, R_th,ca per device.
+      'V_in 48 V',
+      'V_out 12 V',
+      'I_out 20 A',
+      'Delta I_L (Spitze-Spitze) 4 A',
+      'f_sw 200 kHz',
+      'T_amb 40.0 °C',
+      'hs: R_th,ca 10 K/W',
+      'ls: R_th,ca 10 K/W',
+      'Je Bauteil',
+      // Loss balance.
+      'Gesamtverluste 4.72 W',
+      'Wirkungsgrad -',
+      'High-Side (hs) 850 mW 1.5 W 0 W 2.35 W 61.0 °C 49.8 %',
+      'Low-Side (ls) 2.25 W 0 W 120 mW 2.37 W 71.0 °C 50.2 %',
+      'Summe 4.72 W',
+      // Bar chart legend.
+      'Reverse Recovery',
+    ]);
+    expect(text, isNot(contains('Parameter-Sweep')));
+    expect(text, isNot(contains('T_sink')));
+  });
+
+  test('example parts are marked as not a real datasheet', () async {
+    final text = await textOf(buckReport());
+    expect(pdfSafe(examplePartMarker), 'Beispielteil - kein echtes Datenblatt');
+    expect(
+      RegExp(RegExp.escape(pdfSafe(examplePartMarker))).allMatches(text).length,
+      2,
+    );
+    expectAll(text, ['example-a', 'Example 60 V MOSFET (Si)', 'High-Side']);
+  });
+
+  test('a part that is not an example part is not marked', () async {
+    final project = buckProject.copyWith(
+      parts: const [
+        PartDto(id: 'hs', libraryId: 'real-x', kind: DeviceKind.mosfet),
+        PartDto(id: 'ls', libraryId: 'example-b', kind: DeviceKind.mosfet),
+      ],
+    );
+    final text = await textOf(
+      ReportData(
+        project: project,
+        balance: buckBalance,
+        version: '0.1.0',
+        date: DateTime(2026),
+        components: const [
+          ComponentInfo(
+            id: 'real-x',
+            description: 'Real part',
+            technology: 'SiC',
+            kind: DeviceKind.mosfet,
+          ),
+        ],
+      ),
+    );
+    expect(
+      RegExp(RegExp.escape(pdfSafe(examplePartMarker))).allMatches(text).length,
+      1,
+    );
+    expectAll(text, ['Real part (SiC)', 'Bibliothek']);
+  });
+
+  test('shared heat sink: T_sink, efficiency and R_th,sa appear', () async {
+    final project = buckProject.copyWith(
+      thermal: const ThermalDto(
+        kind: ThermalKind.sharedHeatsink,
+        tAmbient: 25,
+        rSinkAmbient: 1.5,
+        devices: [
+          ThermalDeviceDto(part_: 'hs', rTh: 0.5),
+          ThermalDeviceDto(part_: 'ls', rTh: 0.5),
+        ],
+      ),
+    );
+    const balance = LossBalance(
+      devices: [],
+      totalW: 4.72,
+      tSink: 32.08,
+      efficiency: 0.9807,
+    );
+    final text = await textOf(
+      ReportData(
+        project: project,
+        balance: balance,
+        version: '0.1.0',
+        date: DateTime(2026),
+        components: components,
+      ),
+    );
+    expectAll(text, [
+      'Gemeinsamer Kühlkörper',
+      'T_amb 25.0 °C',
+      'R_th,sa (Kühlkörper - Umgebung) 1.5 K/W',
+      'hs: R_th,cs 500 mK/W',
+      'Kühlkörper T_sink 32.1 °C',
+      'Wirkungsgrad 98.1 %',
+    ]);
+  });
+
+  test('sweep section with plots and failed-point note', () async {
+    final points = await FakeResultsApi().sweep(
+      buckProject,
+      SweepParam.loadCurrent,
+      10,
+      50,
+      5,
+    );
+    final param = sweepParamsFor(Topology.buck).first;
+    final text = await textOf(
+      buckReport(
+        sweep: ReportSweep(param: param, points: points),
+      ),
+    );
+    expectAll(text, [
+      'Parameter-Sweep',
+      'Sweep über Laststrom [A] von 10 A bis 50 A, 5 Punkte, davon 1 nicht '
+          'berechenbar (Lücken).',
+      'Verluste [W]',
+      'Sperrschichttemperatur T_j [°C]',
+      'Gesamt',
+    ]);
+  });
+
+  test('pdfSafe spells out symbols outside Latin-1', () {
+    expect(pdfSafe('ΔI_L – cos φ → 5 Ω'), 'Delta I_L - cos phi -> 5 Ohm');
+    expect(pdfSafe('µ ° Î ü'), 'µ ° Î ü');
+    expect(pdfSafe('☃'), '?');
+  });
+
+  test('niceTicks covers the range with round steps', () {
+    expect(niceTicks(10, 50), [10, 20, 30, 40, 50]);
+    expect(niceTicks(0, 4.72), [0, 2, 4, 6]);
+    expect(niceTicks(5, 5), [4.5, 5, 5.5]);
+  });
+}

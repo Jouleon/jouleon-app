@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'features/buck/buck_page.dart';
 import 'features/plot/plot_page.dart';
 import 'features/project/project_page.dart';
-import 'features/project/results_placeholder.dart';
+import 'features/results/results_view.dart';
 import 'rust/api.dart';
 
 /// Root widget. Expects `RustLib.init()` to have run and a `ProviderScope` above it.
@@ -27,11 +27,8 @@ class JouleonApp extends StatelessWidget {
 
 /// Results pane of the project workspace for the last calculated [project].
 ///
-/// INTEGRATION POINT for P2-APP-04 (#91): replace the placeholder with
-/// `ResultsView(project: project)` from `features/results/results_view.dart`.
-Widget buildProjectResults(ProjectDto project) =>
-    // TODO(#91): return ResultsView(project: project);
-    ResultsPlaceholder(project: project);
+/// Results pane of the project screen: loss balance and sweep plots of [project].
+Widget buildProjectResults(ProjectDto project) => ResultsView(project: project);
 
 /// Desktop shell: navigation rail on the left, one screen per destination.
 class HomeShell extends StatefulWidget {

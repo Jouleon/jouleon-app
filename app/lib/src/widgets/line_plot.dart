@@ -1,20 +1,22 @@
-// Interactive line plot for long sampled series (waveforms) with pan and zoom.
+// Interactive line plot for sampled series (waveforms, sweeps) with pan, zoom and a cursor.
 //
-// The widget never sees the full series. On every view change it asks [LinePlot.decimate] for
-// the samples to draw in the visible x range at the plot's width in physical pixels; the Rust
-// side (jouleon-ffi `Waveform.decimate`) returns at most two samples (min and max) per pixel
-// column. Dart only maps those samples to pixels and draws them. No physics here.
+// The widget never sees a full long series. On every view change it asks each series'
+// [PlotSeries.decimate] for the samples to draw in the visible x range at the plot's width in
+// physical pixels; for waveforms the Rust side (jouleon-ffi `Waveform.decimate`) returns at most
+// two samples (min and max) per pixel column. Short series that live in Dart anyway (sweeps,
+// at most 10 000 points) use [samplesInRange]. Dart only maps samples to pixels and draws them.
+// No physics here.
 import 'dart:math' as math;
-import 'dart:typed_data';
-import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../units.dart';
 
-/// Samples selected for one view: x and y in the series' units, plus the y range of `y`.
+/// Samples selected for one view: x and y in the series' units, plus the y range of the
+/// samples inside the view. A non-finite y (NaN) is a gap: the line is not drawn through it.
 typedef PlotSamples = ({
   Float64List x,
   Float64List y,
@@ -23,43 +25,156 @@ typedef PlotSamples = ({
 });
 
 /// Returns the samples to draw for the visible range `[xMin, xMax]` on a plot [width] pixel
-/// columns wide (at most `2 · width` samples, in x order).
+/// columns wide (at most `2 · width` samples for long series, in x order).
 typedef PlotDecimator = PlotSamples Function(
   double xMin,
   double xMax,
   int width,
 );
 
+/// Formats an axis or read-out value (value in the series' SI unit).
+typedef PlotFormatter = String Function(double value);
+
+/// One line of a [LinePlot].
+class PlotSeries {
+  const PlotSeries({required this.label, required this.decimate, this.color});
+
+  /// Legend and read-out label; empty for an unlabelled single series.
+  final String label;
+
+  /// Source of the samples for a view, see [PlotDecimator].
+  final PlotDecimator decimate;
+
+  /// Line colour; `null` picks one from [plotPalette].
+  final Color? color;
+}
+
+/// Default series colours (colour-blind friendly, Okabe-Ito first, then extras).
+const List<Color> plotPalette = [
+  Color(0xFF0072B2),
+  Color(0xFFE69F00),
+  Color(0xFF009E73),
+  Color(0xFFCC79A7),
+  Color(0xFFD55E00),
+  Color(0xFF56B4E9),
+  Color(0xFF8C6D1F),
+  Color(0xFF6A3D9A),
+  Color(0xFF1B9E77),
+  Color(0xFFB15928),
+  Color(0xFF666666),
+  Color(0xFFE7298A),
+];
+
+/// Y range that fits the y extent of all [samples] plus [margin] (fraction of the extent) on
+/// each side. Non-finite extents (empty series, gaps only) are ignored. A flat line gets ±10 %
+/// of its value (±1 at zero); no data at all gives `[-1, 1]`.
+({double yMin, double yMax}) fitYRange(
+  Iterable<PlotSamples> samples, {
+  double margin = 0.05,
+}) {
+  var lo = double.infinity, hi = double.negativeInfinity;
+  for (final s in samples) {
+    if (s.yMin.isFinite) lo = math.min(lo, s.yMin);
+    if (s.yMax.isFinite) hi = math.max(hi, s.yMax);
+  }
+  if (!lo.isFinite || !hi.isFinite || hi < lo) return (yMin: -1, yMax: 1);
+  if (hi == lo) {
+    final d = lo == 0 ? 1.0 : lo.abs() * 0.1;
+    return (yMin: lo - d, yMax: hi + d);
+  }
+  final pad = margin * (hi - lo);
+  return (yMin: lo - pad, yMax: hi + pad);
+}
+
+/// Samples of a short series held in Dart ([x] ascending) for the view `[xMin, xMax]`: the
+/// points inside the view plus one neighbour on each side, so lines run to the plot edge.
+/// `yMin`/`yMax` cover only the finite y inside the view (NaN if there is none).
+PlotSamples samplesInRange(
+  Float64List x,
+  Float64List y,
+  double xMin,
+  double xMax,
+) {
+  var i0 = 0;
+  while (i0 < x.length && x[i0] < xMin) {
+    i0++;
+  }
+  var i1 = x.length - 1;
+  while (i1 >= 0 && x[i1] > xMax) {
+    i1--;
+  }
+  var lo = double.nan, hi = double.nan;
+  for (var i = i0; i <= i1; i++) {
+    final v = y[i];
+    if (!v.isFinite) continue;
+    if (!(v >= lo)) lo = v;
+    if (!(v <= hi)) hi = v;
+  }
+  final a = math.max(0, i0 - 1);
+  final b = math.min(x.length - 1, i1 + 1);
+  if (b < a) {
+    return (x: Float64List(0), y: Float64List(0), yMin: lo, yMax: hi);
+  }
+  return (
+    x: Float64List.sublistView(x, a, b + 1),
+    y: Float64List.sublistView(y, a, b + 1),
+    yMin: lo,
+    yMax: hi,
+  );
+}
+
 /// Line plot with mouse, trackpad and keyboard navigation (desktop first).
 ///
 /// - Drag: pan. Mouse wheel / pinch: zoom around the pointer. Double click: show all.
 /// - Keys (when focused): `+`/`-` zoom, arrow left/right pan, `0` or Home: show all.
+/// - Hover: vertical cursor with the value of every series at the nearest sample.
 ///
-/// The y axis is fixed to the range of the whole series so that panning does not rescale it.
+/// The y axis fits the visible data (min/max plus a 5 % margin) after every zoom or pan. The
+/// lock button keeps the current y range until it is released (decision of Lukas, issue #91).
 class LinePlot extends StatefulWidget {
-  const LinePlot({
+  /// Either a single [decimate] source or a list of labelled [series].
+  LinePlot({
     super.key,
-    required this.decimate,
+    PlotDecimator? decimate,
+    List<PlotSeries>? series,
     required this.xStart,
     required this.xEnd,
     this.xUnit = '',
     this.yUnit = '',
+    this.xFormat,
+    this.yFormat,
     this.sampleCount,
-  });
+    this.showStatus = true,
+    this.autofocus = true,
+  }) : assert(
+         (decimate == null) != (series == null),
+         'pass either decimate or series',
+       ),
+       series = series ?? [PlotSeries(label: '', decimate: decimate!)];
 
-  /// Source of the samples for a view, see [PlotDecimator].
-  final PlotDecimator decimate;
+  /// The lines to draw, in legend order.
+  final List<PlotSeries> series;
 
   /// First and last x of the series, in its x unit. The view never leaves this range.
   final double xStart;
   final double xEnd;
 
-  /// SI units for the axis labels, e.g. `s` and `V`.
+  /// SI units for the axis labels, e.g. `s` and `V` (used when no formatter is given).
   final String xUnit;
   final String yUnit;
 
+  /// Axis and read-out formatting; defaults to [formatSi] with [xUnit] / [yUnit].
+  final PlotFormatter? xFormat;
+  final PlotFormatter? yFormat;
+
   /// Number of samples in the whole series, shown in the status line if given.
   final int? sampleCount;
+
+  /// Whether to show the status line (sample counts, decimation time).
+  final bool showStatus;
+
+  /// Whether the plot takes keyboard focus when first shown.
+  final bool autofocus;
 
   @override
   State<LinePlot> createState() => LinePlotState();
@@ -76,11 +191,16 @@ class LinePlotState extends State<LinePlot> {
   final _focus = FocusNode(debugLabel: 'LinePlot');
 
   // Cache of the last decimation, keyed by view and width.
-  PlotSamples? _samples;
+  List<PlotSamples> _samples = const [];
   (double, double, int)? _samplesKey;
-  ({double yMin, double yMax})? _yRange;
-  int? _yRangeWidth;
   Duration _lastDecimation = Duration.zero;
+
+  // Y axis: auto-fit to the visible data unless locked.
+  ({double yMin, double yMax}) _yRange = (yMin: -1, yMax: 1);
+  bool _yLocked = false;
+
+  // Cursor position in logical px relative to the plot, null when the pointer is outside.
+  double? _cursorPx;
 
   // Gesture state.
   double _scaleStartMin = 0, _scaleStartMax = 0, _scaleStartFocusX = 0;
@@ -90,14 +210,26 @@ class LinePlotState extends State<LinePlot> {
   /// Visible x range, in the series' x unit.
   (double, double) get view => (_xMin, _xMax);
 
-  /// Samples drawn in the last frame (for tests and the status line).
-  PlotSamples? get samples => _samples;
+  /// Visible y range in the last frame, in the series' y unit.
+  ({double yMin, double yMax}) get yRange => _yRange;
 
-  /// Duration of the last [LinePlot.decimate] call, including the bridge round trip.
+  /// Whether the y range is locked (does not follow zoom and pan).
+  bool get yLocked => _yLocked;
+
+  /// Samples of the first series drawn in the last frame (for tests and the status line).
+  PlotSamples? get samples => _samples.isEmpty ? null : _samples.first;
+
+  /// Samples of every series drawn in the last frame, in series order.
+  List<PlotSamples> get allSamples => _samples;
+
+  /// Duration of the last decimation of all series, including the bridge round trips.
   Duration get lastDecimation => _lastDecimation;
 
   double get _fullSpan => widget.xEnd - widget.xStart;
   double get _minSpan => _fullSpan * 1e-6;
+
+  PlotFormatter get _fx => widget.xFormat ?? (v) => formatSi(v, widget.xUnit);
+  PlotFormatter get _fy => widget.yFormat ?? (v) => formatSi(v, widget.yUnit);
 
   /// Sets the visible range, clamped to the series and to a minimum span.
   void setView(double xMin, double xMax) {
@@ -125,6 +257,9 @@ class LinePlotState extends State<LinePlot> {
   /// Shows the whole series.
   void reset() => setView(widget.xStart, widget.xEnd);
 
+  /// Locks the y range to the current one, or releases it to follow the visible data again.
+  void setYLocked(bool locked) => setState(() => _yLocked = locked);
+
   double _xAt(double localDx) =>
       _xMin + (localDx - _axisLeft) / _plotWidth * (_xMax - _xMin);
 
@@ -132,14 +267,16 @@ class LinePlotState extends State<LinePlot> {
   void didUpdateWidget(LinePlot oldWidget) {
     super.didUpdateWidget(oldWidget);
     // A new callback may be an equal closure from a parent rebuild: drop the cache, keep the
-    // view. A new x range means a new series: show it whole.
-    if (oldWidget.decimate != widget.decimate) {
-      _samplesKey = null;
-      _yRange = null;
+    // view. A new x range means a new series: show it whole and fit y again.
+    final o = oldWidget.series, n = widget.series;
+    var changed = o.length != n.length;
+    for (var i = 0; !changed && i < n.length; i++) {
+      changed = o[i].decimate != n[i].decimate;
     }
+    if (changed) _samplesKey = null;
     if (oldWidget.xStart != widget.xStart || oldWidget.xEnd != widget.xEnd) {
       _samplesKey = null;
-      _yRange = null;
+      _yLocked = false;
       _xMin = widget.xStart;
       _xMax = widget.xEnd;
     }
@@ -151,30 +288,17 @@ class LinePlotState extends State<LinePlot> {
     super.dispose();
   }
 
-  PlotSamples _samplesFor(int columns) {
+  List<PlotSamples> _samplesFor(int columns) {
     final key = (_xMin, _xMax, columns);
     if (_samplesKey != key) {
       final sw = Stopwatch()..start();
-      _samples = widget.decimate(_xMin, _xMax, columns);
+      _samples = [
+        for (final s in widget.series) s.decimate(_xMin, _xMax, columns),
+      ];
       _lastDecimation = sw.elapsed;
       _samplesKey = key;
     }
-    return _samples!;
-  }
-
-  ({double yMin, double yMax}) _yRangeFor(int columns) {
-    if (_yRange == null || _yRangeWidth != columns) {
-      final all = widget.decimate(widget.xStart, widget.xEnd, columns);
-      var lo = all.yMin, hi = all.yMax;
-      if (!(hi > lo)) {
-        lo -= 1;
-        hi += 1;
-      }
-      final pad = 0.05 * (hi - lo);
-      _yRange = (yMin: lo - pad, yMax: hi + pad);
-      _yRangeWidth = columns;
-    }
-    return _yRange!;
+    return _samples;
   }
 
   void _onPointerSignal(PointerSignalEvent e) {
@@ -241,50 +365,73 @@ class LinePlotState extends State<LinePlot> {
     return KeyEventResult.handled;
   }
 
+  List<Color> _colors(ThemeData theme) => [
+    for (var i = 0; i < widget.series.length; i++)
+      widget.series[i].color ??
+          (widget.series.length == 1
+              ? theme.colorScheme.primary
+              : plotPalette[i % plotPalette.length]),
+  ];
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final dpr = MediaQuery.devicePixelRatioOf(context);
-    return Focus(
-      focusNode: _focus,
-      autofocus: true,
-      onKeyEvent: _onKey,
-      child: LayoutBuilder(
-        builder: (context, c) {
-          _plotWidth = math.max(1, c.maxWidth - _axisLeft);
-          // One decimation column per physical pixel.
-          final columns = math.max(1, (_plotWidth * dpr).round());
-          final yRange = _yRangeFor(columns);
-          final samples = _samplesFor(columns);
-          final status = [
-            if (widget.sampleCount != null) '${widget.sampleCount} Abtastwerte',
-            '${samples.x.length} gezeichnet',
-            'Dezimierung ${(_lastDecimation.inMicroseconds / 1000).toStringAsFixed(2)} ms',
-          ].join(' · ');
-          return Listener(
-            onPointerSignal: _onPointerSignal,
-            onPointerDown: (e) => _downX = e.localPosition.dx,
-            onPointerPanZoomStart: (e) => _downX = e.localPosition.dx,
-            child: GestureDetector(
-              onScaleStart: _onScaleStart,
-              onScaleUpdate: _onScaleUpdate,
-              onDoubleTap: reset,
-              child: Stack(
-                children: [
-                  Positioned.fill(
+    final colors = _colors(theme);
+    final showLegend =
+        widget.series.length > 1 || widget.series.first.label.isNotEmpty;
+    final plot = LayoutBuilder(
+      builder: (context, c) {
+        _plotWidth = math.max(1, c.maxWidth - _axisLeft);
+        // One decimation column per physical pixel.
+        final columns = math.max(1, (_plotWidth * dpr).round());
+        final samples = _samplesFor(columns);
+        if (!_yLocked) _yRange = fitYRange(samples);
+        final cursorX = _cursorPx == null ? null : _xAt(_cursorPx!);
+        final markers = [
+          for (final s in samples)
+            cursorX == null ? null : _nearest(s, cursorX),
+        ];
+        final drawn = samples.fold<int>(0, (n, s) => n + s.x.length);
+        final status = [
+          if (widget.sampleCount != null) '${widget.sampleCount} Abtastwerte',
+          '$drawn gezeichnet',
+          'Dezimierung ${(_lastDecimation.inMicroseconds / 1000).toStringAsFixed(2)} ms',
+        ].join(' · ');
+        return Listener(
+          onPointerSignal: _onPointerSignal,
+          onPointerDown: (e) => _downX = e.localPosition.dx,
+          onPointerPanZoomStart: (e) => _downX = e.localPosition.dx,
+          child: MouseRegion(
+            onHover: (e) {
+              final p = e.localPosition;
+              final inside =
+                  p.dx >= _axisLeft && p.dy <= c.maxHeight - _axisBottom;
+              final px = inside ? p.dx : null;
+              if (px != _cursorPx) setState(() => _cursorPx = px);
+            },
+            onExit: (_) => setState(() => _cursorPx = null),
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: GestureDetector(
+                    onScaleStart: _onScaleStart,
+                    onScaleUpdate: _onScaleUpdate,
+                    onDoubleTap: reset,
                     child: RepaintBoundary(
                       child: CustomPaint(
                         key: const Key('linePlot.paint'),
                         painter: LinePlotPainter(
-                          samples: samples,
+                          series: samples,
+                          colors: colors,
                           xMin: _xMin,
                           xMax: _xMax,
-                          yMin: yRange.yMin,
-                          yMax: yRange.yMax,
-                          xUnit: widget.xUnit,
-                          yUnit: widget.yUnit,
-                          lineColor: theme.colorScheme.primary,
+                          yMin: _yRange.yMin,
+                          yMax: _yRange.yMax,
+                          xFormat: _fx,
+                          yFormat: _fy,
                           gridColor: theme.colorScheme.outlineVariant,
+                          cursorColor: theme.colorScheme.onSurfaceVariant,
                           labelStyle: theme.textTheme.labelSmall!.copyWith(
                             color: theme.colorScheme.onSurfaceVariant,
                           ),
@@ -292,10 +439,30 @@ class LinePlotState extends State<LinePlot> {
                             left: _axisLeft,
                             bottom: _axisBottom,
                           ),
+                          cursorX: cursorX,
+                          markers: markers,
                         ),
                       ),
                     ),
                   ),
+                ),
+                Positioned(
+                  left: _axisLeft + 2,
+                  top: 2,
+                  child: IconButton(
+                    key: const Key('linePlot.yLock'),
+                    iconSize: 18,
+                    visualDensity: VisualDensity.compact,
+                    isSelected: _yLocked,
+                    tooltip: _yLocked
+                        ? 'Y-Bereich gesperrt (klicken: automatisch)'
+                        : 'Y-Bereich folgt den sichtbaren Daten (klicken: sperren)',
+                    icon: const Icon(Icons.lock_open),
+                    selectedIcon: const Icon(Icons.lock),
+                    onPressed: () => setYLocked(!_yLocked),
+                  ),
+                ),
+                if (widget.showStatus)
                   Positioned(
                     right: 8,
                     top: 4,
@@ -305,38 +472,160 @@ class LinePlotState extends State<LinePlot> {
                       style: theme.textTheme.labelSmall,
                     ),
                   ),
-                ],
-              ),
+                if (cursorX != null)
+                  _readout(theme, colors, cursorX, markers, c.maxWidth),
+              ],
             ),
-          );
-        },
+          ),
+        );
+      },
+    );
+    return Focus(
+      focusNode: _focus,
+      autofocus: widget.autofocus,
+      onKeyEvent: _onKey,
+      child: showLegend
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: plot),
+                Padding(
+                  padding: const EdgeInsets.only(left: _axisLeft, top: 4),
+                  child: Wrap(
+                    key: const Key('linePlot.legend'),
+                    spacing: 16,
+                    runSpacing: 4,
+                    children: [
+                      for (var i = 0; i < widget.series.length; i++)
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(width: 16, height: 3, color: colors[i]),
+                            const SizedBox(width: 6),
+                            Text(
+                              widget.series[i].label,
+                              style: theme.textTheme.labelMedium,
+                            ),
+                          ],
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            )
+          : plot,
+    );
+  }
+
+  Widget _readout(
+    ThemeData theme,
+    List<Color> colors,
+    double cursorX,
+    List<(double, double)?> markers,
+    double width,
+  ) {
+    final style = theme.textTheme.labelSmall;
+    String value((double, double)? m) =>
+        m == null || !m.$2.isFinite ? '–' : _fy(m.$2);
+    final rows = <Widget>[
+      Text(
+        _fx(
+          markers.firstWhere((m) => m != null, orElse: () => null)?.$1 ??
+              cursorX,
+        ),
+        style: style?.copyWith(fontWeight: FontWeight.bold),
+      ),
+      for (var i = 0; i < markers.length; i++)
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(width: 8, height: 8, color: colors[i]),
+            const SizedBox(width: 4),
+            Text(
+              widget.series[i].label.isEmpty
+                  ? value(markers[i])
+                  : '${widget.series[i].label}: ${value(markers[i])}',
+              style: style,
+            ),
+          ],
+        ),
+    ];
+    final left = _cursorPx! < width / 2;
+    return Positioned(
+      left: left ? _cursorPx! + 8 : null,
+      right: left ? null : width - _cursorPx! + 8,
+      top: 36,
+      child: IgnorePointer(
+        child: Container(
+          key: const Key('linePlot.readout'),
+          padding: const EdgeInsets.all(6),
+          decoration: BoxDecoration(
+            color: theme.colorScheme.surfaceContainerHigh.withValues(
+              alpha: 0.92,
+            ),
+            border: Border.all(color: theme.colorScheme.outlineVariant),
+            borderRadius: BorderRadius.circular(4),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: rows,
+          ),
+        ),
       ),
     );
   }
 }
 
-/// Paints grid, axis labels and the polyline of [samples]. Exposed for golden tests later.
+/// The sample of [s] whose x is nearest to [x] (x ascending), or null if [s] is empty.
+(double, double)? _nearest(PlotSamples s, double x) {
+  final n = s.x.length;
+  if (n == 0) return null;
+  var lo = 0, hi = n - 1;
+  while (hi - lo > 1) {
+    final mid = (lo + hi) >> 1;
+    if (s.x[mid] < x) {
+      lo = mid;
+    } else {
+      hi = mid;
+    }
+  }
+  final i = (x - s.x[lo]).abs() <= (s.x[hi] - x).abs() ? lo : hi;
+  return (s.x[i], s.y[i]);
+}
+
+/// Paints grid, axis labels, the polylines of [series] (broken at non-finite y) and the cursor.
+/// Exposed for golden tests.
 class LinePlotPainter extends CustomPainter {
   LinePlotPainter({
-    required this.samples,
+    required this.series,
+    required this.colors,
     required this.xMin,
     required this.xMax,
     required this.yMin,
     required this.yMax,
-    required this.xUnit,
-    required this.yUnit,
-    required this.lineColor,
+    required this.xFormat,
+    required this.yFormat,
     required this.gridColor,
     required this.labelStyle,
     required this.padding,
+    this.cursorColor = const Color(0xFF808080),
+    this.cursorX,
+    this.markers = const [],
   });
 
-  final PlotSamples samples;
+  final List<PlotSamples> series;
+  final List<Color> colors;
   final double xMin, xMax, yMin, yMax;
-  final String xUnit, yUnit;
-  final Color lineColor, gridColor;
+  final PlotFormatter xFormat, yFormat;
+  final Color gridColor, cursorColor;
   final TextStyle labelStyle;
   final EdgeInsets padding;
+
+  /// Cursor x in the series' x unit, null for no cursor.
+  final double? cursorX;
+
+  /// Per series the sample marked at the cursor, null for none.
+  final List<(double, double)?> markers;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -344,6 +633,8 @@ class LinePlotPainter extends CustomPainter {
     if (plot.width <= 0 || plot.height <= 0) return;
     final sx = plot.width / (xMax - xMin);
     final sy = plot.height / (yMax - yMin);
+    Offset at(double x, double y) =>
+        Offset(plot.left + (x - xMin) * sx, plot.bottom - (y - yMin) * sy);
 
     final grid = Paint()
       ..color = gridColor
@@ -351,32 +642,70 @@ class LinePlotPainter extends CustomPainter {
     for (final t in niceTicks(xMin, xMax, math.max(2, plot.width ~/ 110))) {
       final px = plot.left + (t - xMin) * sx;
       canvas.drawLine(Offset(px, plot.top), Offset(px, plot.bottom), grid);
-      _label(canvas, formatSi(t, xUnit), Offset(px, plot.bottom + 4), 0.5, 0);
+      _label(canvas, xFormat(t), Offset(px, plot.bottom + 4), 0.5, 0);
     }
     for (final t in niceTicks(yMin, yMax, math.max(2, plot.height ~/ 60))) {
       final py = plot.bottom - (t - yMin) * sy;
       canvas.drawLine(Offset(plot.left, py), Offset(plot.right, py), grid);
-      _label(canvas, formatSi(t, yUnit), Offset(plot.left - 6, py), 1, 0.5);
+      _label(canvas, yFormat(t), Offset(plot.left - 6, py), 1, 0.5);
     }
     canvas.drawRect(plot, grid..style = PaintingStyle.stroke);
 
-    final n = samples.x.length;
-    if (n == 0) return;
-    final pts = Float32List(2 * n);
-    for (var i = 0; i < n; i++) {
-      pts[2 * i] = plot.left + (samples.x[i] - xMin) * sx;
-      pts[2 * i + 1] = plot.bottom - (samples.y[i] - yMin) * sy;
-    }
     canvas.save();
     canvas.clipRect(plot);
-    final line = Paint()
-      ..color = lineColor
-      ..strokeWidth = 1.2
-      ..isAntiAlias = true;
-    if (n == 1) {
-      canvas.drawCircle(Offset(pts[0], pts[1]), 2, line);
-    } else {
-      canvas.drawRawPoints(ui.PointMode.polygon, pts, line);
+    for (var k = 0; k < series.length; k++) {
+      final s = series[k];
+      final n = s.x.length;
+      if (n == 0) continue;
+      final color = colors[k % colors.length];
+      final line = Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5
+        ..isAntiAlias = true;
+      final dot = Paint()..color = color;
+      // Few samples on screen: mark each one, so single points between gaps stay visible.
+      final sparse = n <= plot.width / 8;
+      final path = Path();
+      var open = false;
+      for (var i = 0; i < n; i++) {
+        final y = s.y[i];
+        if (!y.isFinite) {
+          open = false;
+          continue;
+        }
+        final p = at(s.x[i], y);
+        final isolated =
+            (i == 0 || !s.y[i - 1].isFinite) &&
+            (i == n - 1 || !s.y[i + 1].isFinite);
+        if (sparse || isolated) canvas.drawCircle(p, 2.5, dot);
+        if (open) {
+          path.lineTo(p.dx, p.dy);
+        } else {
+          path.moveTo(p.dx, p.dy);
+          open = true;
+        }
+      }
+      canvas.drawPath(path, line);
+    }
+    if (cursorX != null) {
+      final px = plot.left + (cursorX! - xMin) * sx;
+      canvas.drawLine(
+        Offset(px, plot.top),
+        Offset(px, plot.bottom),
+        Paint()
+          ..color = cursorColor
+          ..strokeWidth = 1,
+      );
+      for (var k = 0; k < markers.length; k++) {
+        final m = markers[k];
+        if (m == null || !m.$2.isFinite) continue;
+        canvas.drawCircle(
+          at(m.$1, m.$2),
+          4,
+          Paint()..color = colors[k % colors.length],
+        );
+      }
     }
     canvas.restore();
   }
@@ -392,12 +721,14 @@ class LinePlotPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(LinePlotPainter old) =>
-      !identical(old.samples, samples) ||
+      !listEquals(old.series, series) ||
+      !listEquals(old.colors, colors) ||
+      !listEquals(old.markers, markers) ||
+      old.cursorX != cursorX ||
       old.xMin != xMin ||
       old.xMax != xMax ||
       old.yMin != yMin ||
       old.yMax != yMax ||
-      old.lineColor != lineColor ||
       old.gridColor != gridColor ||
       old.labelStyle != labelStyle;
 }
