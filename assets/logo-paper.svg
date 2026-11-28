@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-labelledby="t">
+  <title id="t">JOULEON (paper)</title>
+  <!-- The mark for light backgrounds (paper #F7F3E8), without tile: the tile
+       colour becomes the ink, the accent is darkened to 3.6:1. Derived by hand
+       from logo.svg; keep the paths in sync. -->
+  <g id="mark" transform="translate(256 256) scale(0.86) translate(-256 -256)">
+    <path d="M76 370 C 88 420 140 436 170 396 C 206 350 212 220 266 174" fill="none" stroke="#2C3449" stroke-width="54" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M266 174 C 316 134 376 132 432 132" fill="none" stroke="#A27724" stroke-width="54" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

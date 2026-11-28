@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-labelledby="t">
+  <title id="t">JOULEON</title>
+  <rect width="512" height="512" rx="112" fill="#2C3449"/>
+  <!-- Everything except the background tile. generate_icons.py lifts this group
+       out on its own for the launcher icons, so keep it self-contained.
+       The heating curve of a thermal RC network: the pale stroke is the steep
+       start while the power P = I²R charges the thermal capacitance, the amber
+       tail the approach to steady state. The hook at the start makes the curve
+       a J and an integral sign: the Joule energy E = ∫P dt. -->
+  <g id="mark" transform="translate(256 256) scale(0.86) translate(-256 -256)">
+    <path d="M76 370 C 88 420 140 436 170 396 C 206 350 212 220 266 174" fill="none" stroke="#F5F1E6" stroke-width="54" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M266 174 C 316 134 376 132 432 132" fill="none" stroke="#D0A14D" stroke-width="54" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>
