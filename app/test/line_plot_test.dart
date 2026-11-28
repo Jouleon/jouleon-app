@@ -147,4 +147,72 @@ void main() {
     ]);
     expect(niceTicks(1, 1, 5), isEmpty);
   });
+
+  test('fitYRange fits min/max of all series with a margin', () {
+    PlotSamples s(double lo, double hi) =>
+        (x: Float64List(0), y: Float64List(0), yMin: lo, yMax: hi);
+    // Extent [-2, 8] over both series, 5 % of 10 on each side.
+    final r = fitYRange([s(0, 8), s(-2, 3)]);
+    expect(r.yMin, closeTo(-2.5, 1e-12));
+    expect(r.yMax, closeTo(8.5, 1e-12));
+    // Series with only gaps are ignored.
+    expect(fitYRange([s(double.nan, double.nan), s(1, 3)]), (
+      yMin: 0.9,
+      yMax: 3.1,
+    ));
+    expect(fitYRange([s(double.nan, double.nan)]), (yMin: -1.0, yMax: 1.0));
+    // Flat line: ±10 % of the value, ±1 at zero.
+    expect(fitYRange([s(5, 5)]), (yMin: 4.5, yMax: 5.5));
+    expect(fitYRange([s(0, 0)]), (yMin: -1.0, yMax: 1.0));
+  });
+
+  test('samplesInRange keeps one neighbour and ranges y inside the view', () {
+    final x = Float64List.fromList([0, 1, 2, 3, 4]);
+    final y = Float64List.fromList([10, 20, double.nan, 40, 50]);
+    final s = samplesInRange(x, y, 1.5, 3.5);
+    expect(s.x, [1, 2, 3, 4]);
+    expect((s.yMin, s.yMax), (40.0, 40.0)); // only x = 2 (gap) and 3 are inside
+    expect(samplesInRange(x, y, 0, 4).x, x);
+  });
+
+  testWidgets('y axis follows the visible data unless locked', (tester) async {
+    tester.view.physicalSize = const Size(800, 400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    // y = x: the visible y extent equals the visible x range.
+    await tester.pumpWidget(
+      MaterialApp(
+        home: LinePlot(
+          key: const Key('plot'),
+          decimate: (lo, hi, _) => (
+            x: Float64List.fromList([lo, hi]),
+            y: Float64List.fromList([lo, hi]),
+            yMin: lo,
+            yMax: hi,
+          ),
+          xStart: 0,
+          xEnd: 10,
+        ),
+      ),
+    );
+    final state = tester.state<LinePlotState>(find.byKey(const Key('plot')));
+    expect(state.yRange, (yMin: -0.5, yMax: 10.5));
+    state.setView(2, 4);
+    await tester.pump();
+    expect(state.yRange.yMin, closeTo(1.9, 1e-12));
+    expect(state.yRange.yMax, closeTo(4.1, 1e-12));
+
+    await tester.tap(find.byKey(const Key('linePlot.yLock')));
+    await tester.pump();
+    expect(state.yLocked, isTrue);
+    state.setView(6, 8);
+    await tester.pump();
+    expect(state.yRange.yMin, closeTo(1.9, 1e-12));
+
+    await tester.tap(find.byKey(const Key('linePlot.yLock')));
+    await tester.pump();
+    expect(state.yLocked, isFalse);
+    expect(state.yRange.yMin, closeTo(5.9, 1e-12));
+    expect(state.yRange.yMax, closeTo(8.1, 1e-12));
+  });
 }
