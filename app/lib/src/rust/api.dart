@@ -7,12 +7,17 @@ import 'frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// Version of the Rust core.
 String coreVersion() => RustLib.instance.api.crateApiCoreVersion();
 
-/// Lists the components of the built-in library.
+/// Lists the components of the built-in library, for part pickers.
+///
+/// Order: every MOSFET (kind [`DeviceKind::Mosfet`]), then every IGBT record (kind
+/// [`DeviceKind::Igbt`]), then the antiparallel diode of every IGBT record (kind
+/// [`DeviceKind::Diode`], same `id` as its IGBT record, because a `diode` placement references
+/// the IGBT record that holds the diode data).
 List<ComponentInfo> listComponents() =>
     RustLib.instance.api.crateApiListComponents();
 
@@ -23,6 +28,52 @@ List<ComponentInfo> listComponents() =>
 /// Async on the Dart side (runs on the bridge's worker pool), so the UI never blocks.
 Future<BuckResult> buckLosses({required BuckInput input}) =>
     RustLib.instance.api.crateApiBuckLosses(input: input);
+
+/// New project for `topology` with the default example values: the same parts, thermal setup
+/// and operating point as the v3 example files in `crates/jouleon-io/tests/data/`
+/// (`v3_buck`, `v3_half_bridge`, `v3_b6_shared_heatsink`), using `example-*` library parts.
+ProjectDto projectNew({required Topology topology}) =>
+    RustLib.instance.api.crateApiProjectNew(topology: topology);
+
+/// Reads a `.jouleon` project file (any supported format version, migrated to v3).
+ProjectDto projectFromJson({required String json}) =>
+    RustLib.instance.api.crateApiProjectFromJson(json: json);
+
+/// Writes `project` as `.jouleon` JSON (current format version). Errors if the DTO is
+/// inconsistent or the project fails the structural checks of `jouleon_io`.
+String projectToJson({required ProjectDto project}) =>
+    RustLib.instance.api.crateApiProjectToJson(project: project);
+
+/// Structural checks of `project` (consistent DTO variants, unique and resolvable ids, finite
+/// numbers). Physical validity is checked by the core in [`project_evaluate`].
+void projectValidate({required ProjectDto project}) =>
+    RustLib.instance.api.crateApiProjectValidate(project: project);
+
+/// Evaluates the project's study at its electro-thermal steady state via
+/// `jouleon_io::evaluate`. Async on the Dart side.
+Future<LossBalance> projectEvaluate({required ProjectDto project}) =>
+    RustLib.instance.api.crateApiProjectEvaluate(project: project);
+
+/// Evaluates the project at `n` linearly spaced values of `param` from `from` to `to`
+/// (both included; `n` = 1 gives `from` only), each by `jouleon_io::evaluate`. Async on the
+/// Dart side.
+///
+/// Errors (whole sweep): inconsistent or structurally invalid project, `param` not part of the
+/// topology, non-finite `from`/`to`, `n` = 0 or `n` > 10 000. A calculation that fails at one
+/// value is reported in that [`SweepPoint::error`] and the sweep continues.
+Future<List<SweepPoint>> projectSweep({
+  required ProjectDto project,
+  required SweepParam param,
+  required double from,
+  required double to,
+  required int n,
+}) => RustLib.instance.api.crateApiProjectSweep(
+  project: project,
+  param: param,
+  from: from,
+  to: to,
+  n: n,
+);
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Waveform>>
 abstract class Waveform implements RustOpaqueInterface {
@@ -59,6 +110,64 @@ abstract class Waveform implements RustOpaqueInterface {
 
   /// First x (unit of x); `0` if empty.
   double get xStart;
+}
+
+/// B6 inverter study (`jouleon_core::topology::B6OperatingPoint`). Position order of `igbts`
+/// and `diodes`: a upper, a lower, b upper, b lower, c upper, c lower.
+class B6StudyDto {
+  /// DC-link voltage in V (> 0).
+  final double vDc;
+
+  /// Peak of the sinusoidal phase current in A (≥ 0).
+  final double iPeak;
+
+  /// Modulation index, dimensionless (0 … 1).
+  final double m;
+
+  /// Power factor cos φ, dimensionless (−1 … 1).
+  final double cosPhi;
+
+  /// Switching frequency in Hz (≥ 0).
+  final double fSw;
+
+  /// Exactly six [`PartDto::id`]s of the IGBTs (kind Igbt), in position order.
+  final List<String> igbts;
+
+  /// Exactly six [`PartDto::id`]s of the diodes (kind Diode), in position order.
+  final List<String> diodes;
+
+  const B6StudyDto({
+    required this.vDc,
+    required this.iPeak,
+    required this.m,
+    required this.cosPhi,
+    required this.fSw,
+    required this.igbts,
+    required this.diodes,
+  });
+
+  @override
+  int get hashCode =>
+      vDc.hashCode ^
+      iPeak.hashCode ^
+      m.hashCode ^
+      cosPhi.hashCode ^
+      fSw.hashCode ^
+      igbts.hashCode ^
+      diodes.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is B6StudyDto &&
+          runtimeType == other.runtimeType &&
+          vDc == other.vDc &&
+          iPeak == other.iPeak &&
+          m == other.m &&
+          cosPhi == other.cosPhi &&
+          fSw == other.fSw &&
+          igbts == other.igbts &&
+          diodes == other.diodes;
 }
 
 /// Input for the buck converter loss calculation.
@@ -181,6 +290,85 @@ class BuckResult {
           totalW == other.totalW;
 }
 
+/// Synchronous buck converter study (`jouleon_core::topology::BuckOperatingPoint`).
+class BuckStudyDto {
+  /// Input voltage in V.
+  final double vIn;
+
+  /// Output voltage in V (0 < `v_out` < `v_in`).
+  final double vOut;
+
+  /// Output (inductor DC) current in A (≥ 0).
+  final double iOut;
+
+  /// Peak-to-peak inductor ripple current in A (≥ 0).
+  final double iRipple;
+
+  /// Switching frequency in Hz (> 0).
+  final double fSw;
+
+  /// [`PartDto::id`] of the high-side switch (kind Mosfet).
+  final String highSide;
+
+  /// [`PartDto::id`] of the low-side switch (kind Mosfet).
+  final String lowSide;
+
+  const BuckStudyDto({
+    required this.vIn,
+    required this.vOut,
+    required this.iOut,
+    required this.iRipple,
+    required this.fSw,
+    required this.highSide,
+    required this.lowSide,
+  });
+
+  @override
+  int get hashCode =>
+      vIn.hashCode ^
+      vOut.hashCode ^
+      iOut.hashCode ^
+      iRipple.hashCode ^
+      fSw.hashCode ^
+      highSide.hashCode ^
+      lowSide.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is BuckStudyDto &&
+          runtimeType == other.runtimeType &&
+          vIn == other.vIn &&
+          vOut == other.vOut &&
+          iOut == other.iOut &&
+          iRipple == other.iRipple &&
+          fSw == other.fSw &&
+          highSide == other.highSide &&
+          lowSide == other.lowSide;
+}
+
+/// One Cauer stage.
+class CauerElementDto {
+  /// Thermal resistance in K/W.
+  final double r;
+
+  /// Thermal capacitance in J/K.
+  final double c;
+
+  const CauerElementDto({required this.r, required this.c});
+
+  @override
+  int get hashCode => r.hashCode ^ c.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is CauerElementDto &&
+          runtimeType == other.runtimeType &&
+          r == other.r &&
+          c == other.c;
+}
+
 /// A component as shown in the app.
 class ComponentInfo {
   /// Library id, e.g. `example-si-100v`.
@@ -189,17 +377,22 @@ class ComponentInfo {
   /// Human readable description.
   final String description;
 
-  /// Semiconductor technology, e.g. `Si`, `SiC`, `GaN`.
+  /// Semiconductor technology, e.g. `Si`, `SiC`, `GaN`, `Si IGBT`.
   final String technology;
+
+  /// Device class: which project placements ([`PartDto::kind`]) may use this id.
+  final DeviceKind kind;
 
   const ComponentInfo({
     required this.id,
     required this.description,
     required this.technology,
+    required this.kind,
   });
 
   @override
-  int get hashCode => id.hashCode ^ description.hashCode ^ technology.hashCode;
+  int get hashCode =>
+      id.hashCode ^ description.hashCode ^ technology.hashCode ^ kind.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -208,7 +401,8 @@ class ComponentInfo {
           runtimeType == other.runtimeType &&
           id == other.id &&
           description == other.description &&
-          technology == other.technology;
+          technology == other.technology &&
+          kind == other.kind;
 }
 
 /// Samples of a [`Waveform`] selected for one view, see [`Waveform::decimate`].
@@ -244,4 +438,487 @@ class DecimatedSeries {
           y == other.y &&
           yMin == other.yMin &&
           yMax == other.yMax;
+}
+
+/// Device class of a placed part (mirrors `jouleon_io::PartKind`).
+enum DeviceKind {
+  /// MOSFET / HEMT switch (library: `jouleon_library::builtin`).
+  mosfet,
+
+  /// IGBT switch (library: `jouleon_library::builtin_igbts`).
+  igbt,
+
+  /// Antiparallel diode of an IGBT library record (same library id as the IGBT record).
+  diode,
+}
+
+/// Loss balance of one device.
+class DeviceLoss {
+  /// [`PartDto::id`] of the placement.
+  final String id;
+
+  /// Role in the study: `high_side`, `low_side` (buck, half bridge) or
+  /// `igbt_a_upper` … `igbt_c_lower`, `diode_a_upper` … `diode_c_lower` (B6).
+  final String role;
+
+  /// Device class of the placement.
+  final DeviceKind kind;
+
+  /// Library id of the placement.
+  final String libraryId;
+
+  /// Conduction loss in W.
+  final double conductionW;
+
+  /// Switching (turn-on + turn-off) loss in W; 0 for a diode.
+  final double switchingW;
+
+  /// Reverse-recovery loss in W; 0 for a switch.
+  final double reverseRecoveryW;
+
+  /// Sum of the three loss components above in W.
+  final double totalW;
+
+  /// Junction temperature in °C at the electro-thermal steady state.
+  final double tJ;
+
+  const DeviceLoss({
+    required this.id,
+    required this.role,
+    required this.kind,
+    required this.libraryId,
+    required this.conductionW,
+    required this.switchingW,
+    required this.reverseRecoveryW,
+    required this.totalW,
+    required this.tJ,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      role.hashCode ^
+      kind.hashCode ^
+      libraryId.hashCode ^
+      conductionW.hashCode ^
+      switchingW.hashCode ^
+      reverseRecoveryW.hashCode ^
+      totalW.hashCode ^
+      tJ.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DeviceLoss &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          role == other.role &&
+          kind == other.kind &&
+          libraryId == other.libraryId &&
+          conductionW == other.conductionW &&
+          switchingW == other.switchingW &&
+          reverseRecoveryW == other.reverseRecoveryW &&
+          totalW == other.totalW &&
+          tJ == other.tJ;
+}
+
+/// One Foster element.
+class FosterElementDto {
+  /// Thermal resistance in K/W.
+  final double r;
+
+  /// Time constant in s.
+  final double tau;
+
+  const FosterElementDto({required this.r, required this.tau});
+
+  @override
+  int get hashCode => r.hashCode ^ tau.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FosterElementDto &&
+          runtimeType == other.runtimeType &&
+          r == other.r &&
+          tau == other.tau;
+}
+
+/// Synchronous DC-DC half-bridge study (`jouleon_core::topology::HalfBridgeOperatingPoint`).
+class HalfBridgeStudyDto {
+  /// DC-rail voltage in V (> 0).
+  final double vDc;
+
+  /// Output-side voltage in V (0 < `v_out` < `v_dc`).
+  final double vOut;
+
+  /// Signed average inductor current in A (positive: buck mode, negative: boost mode).
+  final double iLAvg;
+
+  /// Peak-to-peak inductor ripple current in A (≥ 0).
+  final double iRipple;
+
+  /// Switching frequency in Hz (> 0).
+  final double fSw;
+
+  /// [`PartDto::id`] of the high-side switch (kind Mosfet).
+  final String highSide;
+
+  /// [`PartDto::id`] of the low-side switch (kind Mosfet).
+  final String lowSide;
+
+  const HalfBridgeStudyDto({
+    required this.vDc,
+    required this.vOut,
+    required this.iLAvg,
+    required this.iRipple,
+    required this.fSw,
+    required this.highSide,
+    required this.lowSide,
+  });
+
+  @override
+  int get hashCode =>
+      vDc.hashCode ^
+      vOut.hashCode ^
+      iLAvg.hashCode ^
+      iRipple.hashCode ^
+      fSw.hashCode ^
+      highSide.hashCode ^
+      lowSide.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is HalfBridgeStudyDto &&
+          runtimeType == other.runtimeType &&
+          vDc == other.vDc &&
+          vOut == other.vOut &&
+          iLAvg == other.iLAvg &&
+          iRipple == other.iRipple &&
+          fSw == other.fSw &&
+          highSide == other.highSide &&
+          lowSide == other.lowSide;
+}
+
+/// Junction-to-case thermal model. Only the list of `network` may be non-empty.
+class JunctionCaseDto {
+  /// Which network type.
+  final ThermalNetwork network;
+
+  /// Foster elements (used when `network` is Foster, else empty).
+  final List<FosterElementDto> foster;
+
+  /// Cauer elements (used when `network` is Cauer, else empty).
+  final List<CauerElementDto> cauer;
+
+  const JunctionCaseDto({
+    required this.network,
+    required this.foster,
+    required this.cauer,
+  });
+
+  @override
+  int get hashCode => network.hashCode ^ foster.hashCode ^ cauer.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is JunctionCaseDto &&
+          runtimeType == other.runtimeType &&
+          network == other.network &&
+          foster == other.foster &&
+          cauer == other.cauer;
+}
+
+/// Result of [`project_evaluate`] (mirrors `jouleon_io::ProjectResult`).
+class LossBalance {
+  /// One entry per device, in study order (buck / half bridge: high side, low side;
+  /// B6: six IGBTs, then six diodes).
+  final List<DeviceLoss> devices;
+
+  /// Total loss of all devices in W (the core's total of the topology result).
+  final double totalW;
+
+  /// Heat-sink temperature in °C for a shared heat sink, `None` for per-device paths.
+  final double? tSink;
+
+  /// Efficiency, dimensionless (0 … 1); `None` while the core does not define it.
+  final double? efficiency;
+
+  const LossBalance({
+    required this.devices,
+    required this.totalW,
+    this.tSink,
+    this.efficiency,
+  });
+
+  @override
+  int get hashCode =>
+      devices.hashCode ^ totalW.hashCode ^ tSink.hashCode ^ efficiency.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is LossBalance &&
+          runtimeType == other.runtimeType &&
+          devices == other.devices &&
+          totalW == other.totalW &&
+          tSink == other.tSink &&
+          efficiency == other.efficiency;
+}
+
+/// One placement of a library part.
+class PartDto {
+  /// Placement id, unique in the project (e.g. `high_side`), not blank.
+  final String id;
+
+  /// Library id (see [`list_components`]), e.g. `example-si-100v`.
+  final String libraryId;
+
+  /// Device class; must match the library entry and the role in the study.
+  final DeviceKind kind;
+
+  const PartDto({
+    required this.id,
+    required this.libraryId,
+    required this.kind,
+  });
+
+  @override
+  int get hashCode => id.hashCode ^ libraryId.hashCode ^ kind.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PartDto &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          libraryId == other.libraryId &&
+          kind == other.kind;
+}
+
+/// A Jouleon project as edited in the app. Mirrors `jouleon_io::Project` (format version 3);
+/// every number is SI, absolute temperatures in °C.
+class ProjectDto {
+  /// Display name of the project.
+  final String name;
+
+  /// Part placements, referenced by [`PartDto::id`].
+  final List<PartDto> parts;
+
+  /// Thermal boundary conditions and mounting.
+  final ThermalDto thermal;
+
+  /// What is calculated.
+  final StudyDto study;
+
+  const ProjectDto({
+    required this.name,
+    required this.parts,
+    required this.thermal,
+    required this.study,
+  });
+
+  @override
+  int get hashCode =>
+      name.hashCode ^ parts.hashCode ^ thermal.hashCode ^ study.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ProjectDto &&
+          runtimeType == other.runtimeType &&
+          name == other.name &&
+          parts == other.parts &&
+          thermal == other.thermal &&
+          study == other.study;
+}
+
+/// The study of a project. Exactly the field of `topology` is `Some`.
+class StudyDto {
+  /// Which topology.
+  final Topology topology;
+
+  /// Buck study, `Some` iff `topology` is Buck.
+  final BuckStudyDto? buck;
+
+  /// Half-bridge study, `Some` iff `topology` is HalfBridge.
+  final HalfBridgeStudyDto? halfBridge;
+
+  /// B6 study, `Some` iff `topology` is B6.
+  final B6StudyDto? b6;
+
+  const StudyDto({required this.topology, this.buck, this.halfBridge, this.b6});
+
+  @override
+  int get hashCode =>
+      topology.hashCode ^ buck.hashCode ^ halfBridge.hashCode ^ b6.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is StudyDto &&
+          runtimeType == other.runtimeType &&
+          topology == other.topology &&
+          buck == other.buck &&
+          halfBridge == other.halfBridge &&
+          b6 == other.b6;
+}
+
+/// Swept quantity of [`project_sweep`]. Each value replaces one field of the project; a
+/// parameter that the study's topology does not have gives an error.
+enum SweepParam {
+  /// Load current in A: buck `i_out`, half bridge `i_l_avg`, B6 `i_peak`.
+  loadCurrent,
+
+  /// Switching frequency `f_sw` in Hz (all topologies).
+  switchingFrequency,
+
+  /// Input / DC-link voltage in V: buck `v_in`, half bridge and B6 `v_dc`.
+  inputVoltage,
+
+  /// Output voltage `v_out` in V (buck, half bridge).
+  outputVoltage,
+
+  /// Peak-to-peak ripple current `i_ripple` in A (buck, half bridge).
+  rippleCurrent,
+
+  /// Modulation index `m`, dimensionless (B6).
+  modulationIndex,
+
+  /// Power factor `cos_phi`, dimensionless (B6).
+  powerFactor,
+
+  /// Ambient temperature `thermal.t_ambient` in °C (all topologies).
+  ambientTemperature,
+}
+
+/// One point of a sweep.
+class SweepPoint {
+  /// Value of the swept parameter (unit of the [`SweepParam`]).
+  final double value;
+
+  /// Loss balance at this value; `None` if the calculation failed here (see `error`).
+  final LossBalance? balance;
+
+  /// Why the calculation failed at this value (e.g. outside the core's valid range);
+  /// `None` on success.
+  final String? error;
+
+  const SweepPoint({required this.value, this.balance, this.error});
+
+  @override
+  int get hashCode => value.hashCode ^ balance.hashCode ^ error.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SweepPoint &&
+          runtimeType == other.runtimeType &&
+          value == other.value &&
+          balance == other.balance &&
+          error == other.error;
+}
+
+/// Thermal mounting of one device.
+class ThermalDeviceDto {
+  /// [`PartDto::id`] of the device.
+  final String part_;
+
+  /// Thermal resistance in K/W: case-to-ambient for [`ThermalKind::PerDevice`]
+  /// (`r_case_ambient` in the file), case-to-sink for [`ThermalKind::SharedHeatsink`]
+  /// (`r_case_sink` in the file).
+  final double rTh;
+
+  /// Junction-to-case model override; `None` uses the library part's Z_th,jc.
+  final JunctionCaseDto? junctionCase;
+
+  const ThermalDeviceDto({
+    required this.part_,
+    required this.rTh,
+    this.junctionCase,
+  });
+
+  @override
+  int get hashCode => part_.hashCode ^ rTh.hashCode ^ junctionCase.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ThermalDeviceDto &&
+          runtimeType == other.runtimeType &&
+          part_ == other.part_ &&
+          rTh == other.rTh &&
+          junctionCase == other.junctionCase;
+}
+
+/// Thermal setup of the project (mirrors `jouleon_io::ThermalSetup`).
+class ThermalDto {
+  /// Which variant.
+  final ThermalKind kind;
+
+  /// Ambient temperature in °C.
+  final double tAmbient;
+
+  /// Heat sink to ambient thermal resistance in K/W. `Some` exactly for
+  /// [`ThermalKind::SharedHeatsink`], `None` for [`ThermalKind::PerDevice`].
+  final double? rSinkAmbient;
+
+  /// One entry per device.
+  final List<ThermalDeviceDto> devices;
+
+  const ThermalDto({
+    required this.kind,
+    required this.tAmbient,
+    this.rSinkAmbient,
+    required this.devices,
+  });
+
+  @override
+  int get hashCode =>
+      kind.hashCode ^
+      tAmbient.hashCode ^
+      rSinkAmbient.hashCode ^
+      devices.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ThermalDto &&
+          runtimeType == other.runtimeType &&
+          kind == other.kind &&
+          tAmbient == other.tAmbient &&
+          rSinkAmbient == other.rSinkAmbient &&
+          devices == other.devices;
+}
+
+/// Thermal setup variant.
+enum ThermalKind {
+  /// Every device has its own path case → ambient (`r_th` = case-to-ambient).
+  perDevice,
+
+  /// All devices sit on one heat sink (`r_th` = case-to-sink, plus `r_sink_ambient`).
+  sharedHeatsink,
+}
+
+/// Network type of a junction-to-case model.
+enum ThermalNetwork {
+  /// Foster network (elements in [`JunctionCaseDto::foster`]).
+  foster,
+
+  /// Cauer ladder, first stage at the junction (elements in [`JunctionCaseDto::cauer`]).
+  cauer,
+}
+
+/// Converter topology of a project's study.
+enum Topology {
+  /// Synchronous buck converter ([`BuckStudyDto`]).
+  buck,
+
+  /// Synchronous DC-DC half bridge, MOSFET leg ([`HalfBridgeStudyDto`]).
+  halfBridge,
+
+  /// Three-phase B6 inverter with sine PWM, IGBT + diode per position ([`B6StudyDto`]).
+  b6,
 }

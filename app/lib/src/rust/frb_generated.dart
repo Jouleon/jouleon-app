@@ -69,7 +69,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => 483420722;
+  int get rustContentHash => 833122732;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -110,6 +110,24 @@ abstract class RustLibApi extends BaseApi {
   Future<void> crateApiInitApp();
 
   List<ComponentInfo> crateApiListComponents();
+
+  Future<LossBalance> crateApiProjectEvaluate({required ProjectDto project});
+
+  ProjectDto crateApiProjectFromJson({required String json});
+
+  ProjectDto crateApiProjectNew({required Topology topology});
+
+  Future<List<SweepPoint>> crateApiProjectSweep({
+    required ProjectDto project,
+    required SweepParam param,
+    required double from,
+    required double to,
+    required int n,
+  });
+
+  String crateApiProjectToJson({required ProjectDto project});
+
+  void crateApiProjectValidate({required ProjectDto project});
 
   RustArcIncrementStrongCountFnType
   get rust_arc_increment_strong_count_Waveform;
@@ -419,6 +437,166 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TaskConstMeta get kCrateApiListComponentsConstMeta =>
       const TaskConstMeta(debugName: "list_components", argNames: []);
 
+  @override
+  Future<LossBalance> crateApiProjectEvaluate({required ProjectDto project}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_box_autoadd_project_dto(project, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 12,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_loss_balance,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiProjectEvaluateConstMeta,
+        argValues: [project],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiProjectEvaluateConstMeta =>
+      const TaskConstMeta(debugName: "project_evaluate", argNames: ["project"]);
+
+  @override
+  ProjectDto crateApiProjectFromJson({required String json}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(json, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 13)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_project_dto,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiProjectFromJsonConstMeta,
+        argValues: [json],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiProjectFromJsonConstMeta =>
+      const TaskConstMeta(debugName: "project_from_json", argNames: ["json"]);
+
+  @override
+  ProjectDto crateApiProjectNew({required Topology topology}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_topology(topology, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 14)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_project_dto,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiProjectNewConstMeta,
+        argValues: [topology],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiProjectNewConstMeta =>
+      const TaskConstMeta(debugName: "project_new", argNames: ["topology"]);
+
+  @override
+  Future<List<SweepPoint>> crateApiProjectSweep({
+    required ProjectDto project,
+    required SweepParam param,
+    required double from,
+    required double to,
+    required int n,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_box_autoadd_project_dto(project, serializer);
+          sse_encode_sweep_param(param, serializer);
+          sse_encode_f_64(from, serializer);
+          sse_encode_f_64(to, serializer);
+          sse_encode_u_32(n, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 15,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_sweep_point,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiProjectSweepConstMeta,
+        argValues: [project, param, from, to, n],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiProjectSweepConstMeta => const TaskConstMeta(
+    debugName: "project_sweep",
+    argNames: ["project", "param", "from", "to", "n"],
+  );
+
+  @override
+  String crateApiProjectToJson({required ProjectDto project}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_box_autoadd_project_dto(project, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 16)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiProjectToJsonConstMeta,
+        argValues: [project],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiProjectToJsonConstMeta =>
+      const TaskConstMeta(debugName: "project_to_json", argNames: ["project"]);
+
+  @override
+  void crateApiProjectValidate({required ProjectDto project}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_box_autoadd_project_dto(project, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 17)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiProjectValidateConstMeta,
+        argValues: [project],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiProjectValidateConstMeta =>
+      const TaskConstMeta(debugName: "project_validate", argNames: ["project"]);
+
   RustArcIncrementStrongCountFnType
   get rust_arc_increment_strong_count_Waveform => wire
       .rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWaveform;
@@ -461,15 +639,74 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  B6StudyDto dco_decode_b_6_study_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 7)
+      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
+    return B6StudyDto(
+      vDc: dco_decode_f_64(arr[0]),
+      iPeak: dco_decode_f_64(arr[1]),
+      m: dco_decode_f_64(arr[2]),
+      cosPhi: dco_decode_f_64(arr[3]),
+      fSw: dco_decode_f_64(arr[4]),
+      igbts: dco_decode_list_String(arr[5]),
+      diodes: dco_decode_list_String(arr[6]),
+    );
+  }
+
+  @protected
   bool dco_decode_bool(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as bool;
   }
 
   @protected
+  B6StudyDto dco_decode_box_autoadd_b_6_study_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_b_6_study_dto(raw);
+  }
+
+  @protected
   BuckInput dco_decode_box_autoadd_buck_input(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_buck_input(raw);
+  }
+
+  @protected
+  BuckStudyDto dco_decode_box_autoadd_buck_study_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_buck_study_dto(raw);
+  }
+
+  @protected
+  double dco_decode_box_autoadd_f_64(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as double;
+  }
+
+  @protected
+  HalfBridgeStudyDto dco_decode_box_autoadd_half_bridge_study_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_half_bridge_study_dto(raw);
+  }
+
+  @protected
+  JunctionCaseDto dco_decode_box_autoadd_junction_case_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_junction_case_dto(raw);
+  }
+
+  @protected
+  LossBalance dco_decode_box_autoadd_loss_balance(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_loss_balance(raw);
+  }
+
+  @protected
+  ProjectDto dco_decode_box_autoadd_project_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_project_dto(raw);
   }
 
   @protected
@@ -508,15 +745,45 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  BuckStudyDto dco_decode_buck_study_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 7)
+      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
+    return BuckStudyDto(
+      vIn: dco_decode_f_64(arr[0]),
+      vOut: dco_decode_f_64(arr[1]),
+      iOut: dco_decode_f_64(arr[2]),
+      iRipple: dco_decode_f_64(arr[3]),
+      fSw: dco_decode_f_64(arr[4]),
+      highSide: dco_decode_String(arr[5]),
+      lowSide: dco_decode_String(arr[6]),
+    );
+  }
+
+  @protected
+  CauerElementDto dco_decode_cauer_element_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return CauerElementDto(
+      r: dco_decode_f_64(arr[0]),
+      c: dco_decode_f_64(arr[1]),
+    );
+  }
+
+  @protected
   ComponentInfo dco_decode_component_info(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 3)
-      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
     return ComponentInfo(
       id: dco_decode_String(arr[0]),
       description: dco_decode_String(arr[1]),
       technology: dco_decode_String(arr[2]),
+      kind: dco_decode_device_kind(arr[3]),
     );
   }
 
@@ -535,15 +802,118 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  DeviceKind dco_decode_device_kind(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return DeviceKind.values[raw as int];
+  }
+
+  @protected
+  DeviceLoss dco_decode_device_loss(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 9)
+      throw Exception('unexpected arr length: expect 9 but see ${arr.length}');
+    return DeviceLoss(
+      id: dco_decode_String(arr[0]),
+      role: dco_decode_String(arr[1]),
+      kind: dco_decode_device_kind(arr[2]),
+      libraryId: dco_decode_String(arr[3]),
+      conductionW: dco_decode_f_64(arr[4]),
+      switchingW: dco_decode_f_64(arr[5]),
+      reverseRecoveryW: dco_decode_f_64(arr[6]),
+      totalW: dco_decode_f_64(arr[7]),
+      tJ: dco_decode_f_64(arr[8]),
+    );
+  }
+
+  @protected
   double dco_decode_f_64(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as double;
   }
 
   @protected
+  FosterElementDto dco_decode_foster_element_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return FosterElementDto(
+      r: dco_decode_f_64(arr[0]),
+      tau: dco_decode_f_64(arr[1]),
+    );
+  }
+
+  @protected
+  HalfBridgeStudyDto dco_decode_half_bridge_study_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 7)
+      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
+    return HalfBridgeStudyDto(
+      vDc: dco_decode_f_64(arr[0]),
+      vOut: dco_decode_f_64(arr[1]),
+      iLAvg: dco_decode_f_64(arr[2]),
+      iRipple: dco_decode_f_64(arr[3]),
+      fSw: dco_decode_f_64(arr[4]),
+      highSide: dco_decode_String(arr[5]),
+      lowSide: dco_decode_String(arr[6]),
+    );
+  }
+
+  @protected
+  int dco_decode_i_32(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as int;
+  }
+
+  @protected
+  JunctionCaseDto dco_decode_junction_case_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return JunctionCaseDto(
+      network: dco_decode_thermal_network(arr[0]),
+      foster: dco_decode_list_foster_element_dto(arr[1]),
+      cauer: dco_decode_list_cauer_element_dto(arr[2]),
+    );
+  }
+
+  @protected
+  List<String> dco_decode_list_String(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_String).toList();
+  }
+
+  @protected
+  List<CauerElementDto> dco_decode_list_cauer_element_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_cauer_element_dto).toList();
+  }
+
+  @protected
   List<ComponentInfo> dco_decode_list_component_info(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_component_info).toList();
+  }
+
+  @protected
+  List<DeviceLoss> dco_decode_list_device_loss(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_device_loss).toList();
+  }
+
+  @protected
+  List<FosterElementDto> dco_decode_list_foster_element_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_foster_element_dto).toList();
+  }
+
+  @protected
+  List<PartDto> dco_decode_list_part_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_part_dto).toList();
   }
 
   @protected
@@ -562,6 +932,183 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as Uint8List;
+  }
+
+  @protected
+  List<SweepPoint> dco_decode_list_sweep_point(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_sweep_point).toList();
+  }
+
+  @protected
+  List<ThermalDeviceDto> dco_decode_list_thermal_device_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_thermal_device_dto).toList();
+  }
+
+  @protected
+  LossBalance dco_decode_loss_balance(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return LossBalance(
+      devices: dco_decode_list_device_loss(arr[0]),
+      totalW: dco_decode_f_64(arr[1]),
+      tSink: dco_decode_opt_box_autoadd_f_64(arr[2]),
+      efficiency: dco_decode_opt_box_autoadd_f_64(arr[3]),
+    );
+  }
+
+  @protected
+  String? dco_decode_opt_String(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_String(raw);
+  }
+
+  @protected
+  B6StudyDto? dco_decode_opt_box_autoadd_b_6_study_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_b_6_study_dto(raw);
+  }
+
+  @protected
+  BuckStudyDto? dco_decode_opt_box_autoadd_buck_study_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_buck_study_dto(raw);
+  }
+
+  @protected
+  double? dco_decode_opt_box_autoadd_f_64(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_f_64(raw);
+  }
+
+  @protected
+  HalfBridgeStudyDto? dco_decode_opt_box_autoadd_half_bridge_study_dto(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null
+        ? null
+        : dco_decode_box_autoadd_half_bridge_study_dto(raw);
+  }
+
+  @protected
+  JunctionCaseDto? dco_decode_opt_box_autoadd_junction_case_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_junction_case_dto(raw);
+  }
+
+  @protected
+  LossBalance? dco_decode_opt_box_autoadd_loss_balance(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_loss_balance(raw);
+  }
+
+  @protected
+  PartDto dco_decode_part_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return PartDto(
+      id: dco_decode_String(arr[0]),
+      libraryId: dco_decode_String(arr[1]),
+      kind: dco_decode_device_kind(arr[2]),
+    );
+  }
+
+  @protected
+  ProjectDto dco_decode_project_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return ProjectDto(
+      name: dco_decode_String(arr[0]),
+      parts: dco_decode_list_part_dto(arr[1]),
+      thermal: dco_decode_thermal_dto(arr[2]),
+      study: dco_decode_study_dto(arr[3]),
+    );
+  }
+
+  @protected
+  StudyDto dco_decode_study_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return StudyDto(
+      topology: dco_decode_topology(arr[0]),
+      buck: dco_decode_opt_box_autoadd_buck_study_dto(arr[1]),
+      halfBridge: dco_decode_opt_box_autoadd_half_bridge_study_dto(arr[2]),
+      b6: dco_decode_opt_box_autoadd_b_6_study_dto(arr[3]),
+    );
+  }
+
+  @protected
+  SweepParam dco_decode_sweep_param(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return SweepParam.values[raw as int];
+  }
+
+  @protected
+  SweepPoint dco_decode_sweep_point(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return SweepPoint(
+      value: dco_decode_f_64(arr[0]),
+      balance: dco_decode_opt_box_autoadd_loss_balance(arr[1]),
+      error: dco_decode_opt_String(arr[2]),
+    );
+  }
+
+  @protected
+  ThermalDeviceDto dco_decode_thermal_device_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return ThermalDeviceDto(
+      part_: dco_decode_String(arr[0]),
+      rTh: dco_decode_f_64(arr[1]),
+      junctionCase: dco_decode_opt_box_autoadd_junction_case_dto(arr[2]),
+    );
+  }
+
+  @protected
+  ThermalDto dco_decode_thermal_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return ThermalDto(
+      kind: dco_decode_thermal_kind(arr[0]),
+      tAmbient: dco_decode_f_64(arr[1]),
+      rSinkAmbient: dco_decode_opt_box_autoadd_f_64(arr[2]),
+      devices: dco_decode_list_thermal_device_dto(arr[3]),
+    );
+  }
+
+  @protected
+  ThermalKind dco_decode_thermal_kind(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return ThermalKind.values[raw as int];
+  }
+
+  @protected
+  ThermalNetwork dco_decode_thermal_network(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return ThermalNetwork.values[raw as int];
+  }
+
+  @protected
+  Topology dco_decode_topology(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return Topology.values[raw as int];
   }
 
   @protected
@@ -632,15 +1179,88 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  B6StudyDto sse_decode_b_6_study_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_vDc = sse_decode_f_64(deserializer);
+    var var_iPeak = sse_decode_f_64(deserializer);
+    var var_m = sse_decode_f_64(deserializer);
+    var var_cosPhi = sse_decode_f_64(deserializer);
+    var var_fSw = sse_decode_f_64(deserializer);
+    var var_igbts = sse_decode_list_String(deserializer);
+    var var_diodes = sse_decode_list_String(deserializer);
+    return B6StudyDto(
+      vDc: var_vDc,
+      iPeak: var_iPeak,
+      m: var_m,
+      cosPhi: var_cosPhi,
+      fSw: var_fSw,
+      igbts: var_igbts,
+      diodes: var_diodes,
+    );
+  }
+
+  @protected
   bool sse_decode_bool(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return deserializer.buffer.getUint8() != 0;
   }
 
   @protected
+  B6StudyDto sse_decode_box_autoadd_b_6_study_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_b_6_study_dto(deserializer));
+  }
+
+  @protected
   BuckInput sse_decode_box_autoadd_buck_input(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_buck_input(deserializer));
+  }
+
+  @protected
+  BuckStudyDto sse_decode_box_autoadd_buck_study_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_buck_study_dto(deserializer));
+  }
+
+  @protected
+  double sse_decode_box_autoadd_f_64(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_f_64(deserializer));
+  }
+
+  @protected
+  HalfBridgeStudyDto sse_decode_box_autoadd_half_bridge_study_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_half_bridge_study_dto(deserializer));
+  }
+
+  @protected
+  JunctionCaseDto sse_decode_box_autoadd_junction_case_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_junction_case_dto(deserializer));
+  }
+
+  @protected
+  LossBalance sse_decode_box_autoadd_loss_balance(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_loss_balance(deserializer));
+  }
+
+  @protected
+  ProjectDto sse_decode_box_autoadd_project_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_project_dto(deserializer));
   }
 
   @protected
@@ -688,15 +1308,46 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  BuckStudyDto sse_decode_buck_study_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_vIn = sse_decode_f_64(deserializer);
+    var var_vOut = sse_decode_f_64(deserializer);
+    var var_iOut = sse_decode_f_64(deserializer);
+    var var_iRipple = sse_decode_f_64(deserializer);
+    var var_fSw = sse_decode_f_64(deserializer);
+    var var_highSide = sse_decode_String(deserializer);
+    var var_lowSide = sse_decode_String(deserializer);
+    return BuckStudyDto(
+      vIn: var_vIn,
+      vOut: var_vOut,
+      iOut: var_iOut,
+      iRipple: var_iRipple,
+      fSw: var_fSw,
+      highSide: var_highSide,
+      lowSide: var_lowSide,
+    );
+  }
+
+  @protected
+  CauerElementDto sse_decode_cauer_element_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_r = sse_decode_f_64(deserializer);
+    var var_c = sse_decode_f_64(deserializer);
+    return CauerElementDto(r: var_r, c: var_c);
+  }
+
+  @protected
   ComponentInfo sse_decode_component_info(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_id = sse_decode_String(deserializer);
     var var_description = sse_decode_String(deserializer);
     var var_technology = sse_decode_String(deserializer);
+    var var_kind = sse_decode_device_kind(deserializer);
     return ComponentInfo(
       id: var_id,
       description: var_description,
       technology: var_technology,
+      kind: var_kind,
     );
   }
 
@@ -711,9 +1362,117 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  DeviceKind sse_decode_device_kind(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return DeviceKind.values[inner];
+  }
+
+  @protected
+  DeviceLoss sse_decode_device_loss(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_id = sse_decode_String(deserializer);
+    var var_role = sse_decode_String(deserializer);
+    var var_kind = sse_decode_device_kind(deserializer);
+    var var_libraryId = sse_decode_String(deserializer);
+    var var_conductionW = sse_decode_f_64(deserializer);
+    var var_switchingW = sse_decode_f_64(deserializer);
+    var var_reverseRecoveryW = sse_decode_f_64(deserializer);
+    var var_totalW = sse_decode_f_64(deserializer);
+    var var_tJ = sse_decode_f_64(deserializer);
+    return DeviceLoss(
+      id: var_id,
+      role: var_role,
+      kind: var_kind,
+      libraryId: var_libraryId,
+      conductionW: var_conductionW,
+      switchingW: var_switchingW,
+      reverseRecoveryW: var_reverseRecoveryW,
+      totalW: var_totalW,
+      tJ: var_tJ,
+    );
+  }
+
+  @protected
   double sse_decode_f_64(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return deserializer.buffer.getFloat64();
+  }
+
+  @protected
+  FosterElementDto sse_decode_foster_element_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_r = sse_decode_f_64(deserializer);
+    var var_tau = sse_decode_f_64(deserializer);
+    return FosterElementDto(r: var_r, tau: var_tau);
+  }
+
+  @protected
+  HalfBridgeStudyDto sse_decode_half_bridge_study_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_vDc = sse_decode_f_64(deserializer);
+    var var_vOut = sse_decode_f_64(deserializer);
+    var var_iLAvg = sse_decode_f_64(deserializer);
+    var var_iRipple = sse_decode_f_64(deserializer);
+    var var_fSw = sse_decode_f_64(deserializer);
+    var var_highSide = sse_decode_String(deserializer);
+    var var_lowSide = sse_decode_String(deserializer);
+    return HalfBridgeStudyDto(
+      vDc: var_vDc,
+      vOut: var_vOut,
+      iLAvg: var_iLAvg,
+      iRipple: var_iRipple,
+      fSw: var_fSw,
+      highSide: var_highSide,
+      lowSide: var_lowSide,
+    );
+  }
+
+  @protected
+  int sse_decode_i_32(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getInt32();
+  }
+
+  @protected
+  JunctionCaseDto sse_decode_junction_case_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_network = sse_decode_thermal_network(deserializer);
+    var var_foster = sse_decode_list_foster_element_dto(deserializer);
+    var var_cauer = sse_decode_list_cauer_element_dto(deserializer);
+    return JunctionCaseDto(
+      network: var_network,
+      foster: var_foster,
+      cauer: var_cauer,
+    );
+  }
+
+  @protected
+  List<String> sse_decode_list_String(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <String>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_String(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<CauerElementDto> sse_decode_list_cauer_element_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <CauerElementDto>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_cauer_element_dto(deserializer));
+    }
+    return ans_;
   }
 
   @protected
@@ -726,6 +1485,44 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var ans_ = <ComponentInfo>[];
     for (var idx_ = 0; idx_ < len_; ++idx_) {
       ans_.add(sse_decode_component_info(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<DeviceLoss> sse_decode_list_device_loss(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <DeviceLoss>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_device_loss(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<FosterElementDto> sse_decode_list_foster_element_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <FosterElementDto>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_foster_element_dto(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<PartDto> sse_decode_list_part_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <PartDto>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_part_dto(deserializer));
     }
     return ans_;
   }
@@ -752,6 +1549,242 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<SweepPoint> sse_decode_list_sweep_point(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <SweepPoint>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_sweep_point(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<ThermalDeviceDto> sse_decode_list_thermal_device_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <ThermalDeviceDto>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_thermal_device_dto(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  LossBalance sse_decode_loss_balance(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_devices = sse_decode_list_device_loss(deserializer);
+    var var_totalW = sse_decode_f_64(deserializer);
+    var var_tSink = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_efficiency = sse_decode_opt_box_autoadd_f_64(deserializer);
+    return LossBalance(
+      devices: var_devices,
+      totalW: var_totalW,
+      tSink: var_tSink,
+      efficiency: var_efficiency,
+    );
+  }
+
+  @protected
+  String? sse_decode_opt_String(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_String(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  B6StudyDto? sse_decode_opt_box_autoadd_b_6_study_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_b_6_study_dto(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  BuckStudyDto? sse_decode_opt_box_autoadd_buck_study_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_buck_study_dto(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  double? sse_decode_opt_box_autoadd_f_64(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_f_64(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  HalfBridgeStudyDto? sse_decode_opt_box_autoadd_half_bridge_study_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_half_bridge_study_dto(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  JunctionCaseDto? sse_decode_opt_box_autoadd_junction_case_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_junction_case_dto(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  LossBalance? sse_decode_opt_box_autoadd_loss_balance(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_loss_balance(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  PartDto sse_decode_part_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_id = sse_decode_String(deserializer);
+    var var_libraryId = sse_decode_String(deserializer);
+    var var_kind = sse_decode_device_kind(deserializer);
+    return PartDto(id: var_id, libraryId: var_libraryId, kind: var_kind);
+  }
+
+  @protected
+  ProjectDto sse_decode_project_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_name = sse_decode_String(deserializer);
+    var var_parts = sse_decode_list_part_dto(deserializer);
+    var var_thermal = sse_decode_thermal_dto(deserializer);
+    var var_study = sse_decode_study_dto(deserializer);
+    return ProjectDto(
+      name: var_name,
+      parts: var_parts,
+      thermal: var_thermal,
+      study: var_study,
+    );
+  }
+
+  @protected
+  StudyDto sse_decode_study_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_topology = sse_decode_topology(deserializer);
+    var var_buck = sse_decode_opt_box_autoadd_buck_study_dto(deserializer);
+    var var_halfBridge = sse_decode_opt_box_autoadd_half_bridge_study_dto(
+      deserializer,
+    );
+    var var_b6 = sse_decode_opt_box_autoadd_b_6_study_dto(deserializer);
+    return StudyDto(
+      topology: var_topology,
+      buck: var_buck,
+      halfBridge: var_halfBridge,
+      b6: var_b6,
+    );
+  }
+
+  @protected
+  SweepParam sse_decode_sweep_param(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return SweepParam.values[inner];
+  }
+
+  @protected
+  SweepPoint sse_decode_sweep_point(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_value = sse_decode_f_64(deserializer);
+    var var_balance = sse_decode_opt_box_autoadd_loss_balance(deserializer);
+    var var_error = sse_decode_opt_String(deserializer);
+    return SweepPoint(value: var_value, balance: var_balance, error: var_error);
+  }
+
+  @protected
+  ThermalDeviceDto sse_decode_thermal_device_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_part_ = sse_decode_String(deserializer);
+    var var_rTh = sse_decode_f_64(deserializer);
+    var var_junctionCase = sse_decode_opt_box_autoadd_junction_case_dto(
+      deserializer,
+    );
+    return ThermalDeviceDto(
+      part_: var_part_,
+      rTh: var_rTh,
+      junctionCase: var_junctionCase,
+    );
+  }
+
+  @protected
+  ThermalDto sse_decode_thermal_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_kind = sse_decode_thermal_kind(deserializer);
+    var var_tAmbient = sse_decode_f_64(deserializer);
+    var var_rSinkAmbient = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_devices = sse_decode_list_thermal_device_dto(deserializer);
+    return ThermalDto(
+      kind: var_kind,
+      tAmbient: var_tAmbient,
+      rSinkAmbient: var_rSinkAmbient,
+      devices: var_devices,
+    );
+  }
+
+  @protected
+  ThermalKind sse_decode_thermal_kind(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return ThermalKind.values[inner];
+  }
+
+  @protected
+  ThermalNetwork sse_decode_thermal_network(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return ThermalNetwork.values[inner];
+  }
+
+  @protected
+  Topology sse_decode_topology(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return Topology.values[inner];
+  }
+
+  @protected
   int sse_decode_u_32(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return deserializer.buffer.getUint32();
@@ -772,12 +1805,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   BigInt sse_decode_usize(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return deserializer.buffer.getBigUint64();
-  }
-
-  @protected
-  int sse_decode_i_32(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return deserializer.buffer.getInt32();
   }
 
   @protected
@@ -826,9 +1853,30 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_b_6_study_dto(B6StudyDto self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_f_64(self.vDc, serializer);
+    sse_encode_f_64(self.iPeak, serializer);
+    sse_encode_f_64(self.m, serializer);
+    sse_encode_f_64(self.cosPhi, serializer);
+    sse_encode_f_64(self.fSw, serializer);
+    sse_encode_list_String(self.igbts, serializer);
+    sse_encode_list_String(self.diodes, serializer);
+  }
+
+  @protected
   void sse_encode_bool(bool self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     serializer.buffer.putUint8(self ? 1 : 0);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_b_6_study_dto(
+    B6StudyDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_b_6_study_dto(self, serializer);
   }
 
   @protected
@@ -838,6 +1886,57 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_buck_input(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_buck_study_dto(
+    BuckStudyDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_buck_study_dto(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_f_64(double self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_f_64(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_half_bridge_study_dto(
+    HalfBridgeStudyDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_half_bridge_study_dto(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_junction_case_dto(
+    JunctionCaseDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_junction_case_dto(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_loss_balance(
+    LossBalance self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_loss_balance(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_project_dto(
+    ProjectDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_project_dto(self, serializer);
   }
 
   @protected
@@ -866,11 +1965,34 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_buck_study_dto(BuckStudyDto self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_f_64(self.vIn, serializer);
+    sse_encode_f_64(self.vOut, serializer);
+    sse_encode_f_64(self.iOut, serializer);
+    sse_encode_f_64(self.iRipple, serializer);
+    sse_encode_f_64(self.fSw, serializer);
+    sse_encode_String(self.highSide, serializer);
+    sse_encode_String(self.lowSide, serializer);
+  }
+
+  @protected
+  void sse_encode_cauer_element_dto(
+    CauerElementDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_f_64(self.r, serializer);
+    sse_encode_f_64(self.c, serializer);
+  }
+
+  @protected
   void sse_encode_component_info(ComponentInfo self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.id, serializer);
     sse_encode_String(self.description, serializer);
     sse_encode_String(self.technology, serializer);
+    sse_encode_device_kind(self.kind, serializer);
   }
 
   @protected
@@ -886,9 +2008,92 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_device_kind(DeviceKind self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_device_loss(DeviceLoss self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.id, serializer);
+    sse_encode_String(self.role, serializer);
+    sse_encode_device_kind(self.kind, serializer);
+    sse_encode_String(self.libraryId, serializer);
+    sse_encode_f_64(self.conductionW, serializer);
+    sse_encode_f_64(self.switchingW, serializer);
+    sse_encode_f_64(self.reverseRecoveryW, serializer);
+    sse_encode_f_64(self.totalW, serializer);
+    sse_encode_f_64(self.tJ, serializer);
+  }
+
+  @protected
   void sse_encode_f_64(double self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     serializer.buffer.putFloat64(self);
+  }
+
+  @protected
+  void sse_encode_foster_element_dto(
+    FosterElementDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_f_64(self.r, serializer);
+    sse_encode_f_64(self.tau, serializer);
+  }
+
+  @protected
+  void sse_encode_half_bridge_study_dto(
+    HalfBridgeStudyDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_f_64(self.vDc, serializer);
+    sse_encode_f_64(self.vOut, serializer);
+    sse_encode_f_64(self.iLAvg, serializer);
+    sse_encode_f_64(self.iRipple, serializer);
+    sse_encode_f_64(self.fSw, serializer);
+    sse_encode_String(self.highSide, serializer);
+    sse_encode_String(self.lowSide, serializer);
+  }
+
+  @protected
+  void sse_encode_i_32(int self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putInt32(self);
+  }
+
+  @protected
+  void sse_encode_junction_case_dto(
+    JunctionCaseDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_thermal_network(self.network, serializer);
+    sse_encode_list_foster_element_dto(self.foster, serializer);
+    sse_encode_list_cauer_element_dto(self.cauer, serializer);
+  }
+
+  @protected
+  void sse_encode_list_String(List<String> self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_String(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_cauer_element_dto(
+    List<CauerElementDto> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_cauer_element_dto(item, serializer);
+    }
   }
 
   @protected
@@ -900,6 +2105,39 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
       sse_encode_component_info(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_device_loss(
+    List<DeviceLoss> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_device_loss(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_foster_element_dto(
+    List<FosterElementDto> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_foster_element_dto(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_part_dto(List<PartDto> self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_part_dto(item, serializer);
     }
   }
 
@@ -936,6 +2174,208 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_list_sweep_point(
+    List<SweepPoint> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_sweep_point(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_thermal_device_dto(
+    List<ThermalDeviceDto> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_thermal_device_dto(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_loss_balance(LossBalance self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_list_device_loss(self.devices, serializer);
+    sse_encode_f_64(self.totalW, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.tSink, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.efficiency, serializer);
+  }
+
+  @protected
+  void sse_encode_opt_String(String? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_String(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_b_6_study_dto(
+    B6StudyDto? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_b_6_study_dto(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_buck_study_dto(
+    BuckStudyDto? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_buck_study_dto(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_f_64(double? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_f_64(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_half_bridge_study_dto(
+    HalfBridgeStudyDto? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_half_bridge_study_dto(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_junction_case_dto(
+    JunctionCaseDto? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_junction_case_dto(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_loss_balance(
+    LossBalance? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_loss_balance(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_part_dto(PartDto self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.id, serializer);
+    sse_encode_String(self.libraryId, serializer);
+    sse_encode_device_kind(self.kind, serializer);
+  }
+
+  @protected
+  void sse_encode_project_dto(ProjectDto self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.name, serializer);
+    sse_encode_list_part_dto(self.parts, serializer);
+    sse_encode_thermal_dto(self.thermal, serializer);
+    sse_encode_study_dto(self.study, serializer);
+  }
+
+  @protected
+  void sse_encode_study_dto(StudyDto self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_topology(self.topology, serializer);
+    sse_encode_opt_box_autoadd_buck_study_dto(self.buck, serializer);
+    sse_encode_opt_box_autoadd_half_bridge_study_dto(
+      self.halfBridge,
+      serializer,
+    );
+    sse_encode_opt_box_autoadd_b_6_study_dto(self.b6, serializer);
+  }
+
+  @protected
+  void sse_encode_sweep_param(SweepParam self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_sweep_point(SweepPoint self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_f_64(self.value, serializer);
+    sse_encode_opt_box_autoadd_loss_balance(self.balance, serializer);
+    sse_encode_opt_String(self.error, serializer);
+  }
+
+  @protected
+  void sse_encode_thermal_device_dto(
+    ThermalDeviceDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.part_, serializer);
+    sse_encode_f_64(self.rTh, serializer);
+    sse_encode_opt_box_autoadd_junction_case_dto(self.junctionCase, serializer);
+  }
+
+  @protected
+  void sse_encode_thermal_dto(ThermalDto self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_thermal_kind(self.kind, serializer);
+    sse_encode_f_64(self.tAmbient, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.rSinkAmbient, serializer);
+    sse_encode_list_thermal_device_dto(self.devices, serializer);
+  }
+
+  @protected
+  void sse_encode_thermal_kind(ThermalKind self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_thermal_network(
+    ThermalNetwork self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_topology(Topology self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
   void sse_encode_u_32(int self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     serializer.buffer.putUint32(self);
@@ -956,12 +2396,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   void sse_encode_usize(BigInt self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     serializer.buffer.putBigUint64(self);
-  }
-
-  @protected
-  void sse_encode_i_32(int self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    serializer.buffer.putInt32(self);
   }
 }
 

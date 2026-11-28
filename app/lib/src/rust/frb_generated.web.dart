@@ -49,10 +49,34 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   String dco_decode_String(dynamic raw);
 
   @protected
+  B6StudyDto dco_decode_b_6_study_dto(dynamic raw);
+
+  @protected
   bool dco_decode_bool(dynamic raw);
 
   @protected
+  B6StudyDto dco_decode_box_autoadd_b_6_study_dto(dynamic raw);
+
+  @protected
   BuckInput dco_decode_box_autoadd_buck_input(dynamic raw);
+
+  @protected
+  BuckStudyDto dco_decode_box_autoadd_buck_study_dto(dynamic raw);
+
+  @protected
+  double dco_decode_box_autoadd_f_64(dynamic raw);
+
+  @protected
+  HalfBridgeStudyDto dco_decode_box_autoadd_half_bridge_study_dto(dynamic raw);
+
+  @protected
+  JunctionCaseDto dco_decode_box_autoadd_junction_case_dto(dynamic raw);
+
+  @protected
+  LossBalance dco_decode_box_autoadd_loss_balance(dynamic raw);
+
+  @protected
+  ProjectDto dco_decode_box_autoadd_project_dto(dynamic raw);
 
   @protected
   BuckInput dco_decode_buck_input(dynamic raw);
@@ -61,16 +85,55 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BuckResult dco_decode_buck_result(dynamic raw);
 
   @protected
+  BuckStudyDto dco_decode_buck_study_dto(dynamic raw);
+
+  @protected
+  CauerElementDto dco_decode_cauer_element_dto(dynamic raw);
+
+  @protected
   ComponentInfo dco_decode_component_info(dynamic raw);
 
   @protected
   DecimatedSeries dco_decode_decimated_series(dynamic raw);
 
   @protected
+  DeviceKind dco_decode_device_kind(dynamic raw);
+
+  @protected
+  DeviceLoss dco_decode_device_loss(dynamic raw);
+
+  @protected
   double dco_decode_f_64(dynamic raw);
 
   @protected
+  FosterElementDto dco_decode_foster_element_dto(dynamic raw);
+
+  @protected
+  HalfBridgeStudyDto dco_decode_half_bridge_study_dto(dynamic raw);
+
+  @protected
+  int dco_decode_i_32(dynamic raw);
+
+  @protected
+  JunctionCaseDto dco_decode_junction_case_dto(dynamic raw);
+
+  @protected
+  List<String> dco_decode_list_String(dynamic raw);
+
+  @protected
+  List<CauerElementDto> dco_decode_list_cauer_element_dto(dynamic raw);
+
+  @protected
   List<ComponentInfo> dco_decode_list_component_info(dynamic raw);
+
+  @protected
+  List<DeviceLoss> dco_decode_list_device_loss(dynamic raw);
+
+  @protected
+  List<FosterElementDto> dco_decode_list_foster_element_dto(dynamic raw);
+
+  @protected
+  List<PartDto> dco_decode_list_part_dto(dynamic raw);
 
   @protected
   List<double> dco_decode_list_prim_f_64_loose(dynamic raw);
@@ -80,6 +143,68 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
+
+  @protected
+  List<SweepPoint> dco_decode_list_sweep_point(dynamic raw);
+
+  @protected
+  List<ThermalDeviceDto> dco_decode_list_thermal_device_dto(dynamic raw);
+
+  @protected
+  LossBalance dco_decode_loss_balance(dynamic raw);
+
+  @protected
+  String? dco_decode_opt_String(dynamic raw);
+
+  @protected
+  B6StudyDto? dco_decode_opt_box_autoadd_b_6_study_dto(dynamic raw);
+
+  @protected
+  BuckStudyDto? dco_decode_opt_box_autoadd_buck_study_dto(dynamic raw);
+
+  @protected
+  double? dco_decode_opt_box_autoadd_f_64(dynamic raw);
+
+  @protected
+  HalfBridgeStudyDto? dco_decode_opt_box_autoadd_half_bridge_study_dto(
+    dynamic raw,
+  );
+
+  @protected
+  JunctionCaseDto? dco_decode_opt_box_autoadd_junction_case_dto(dynamic raw);
+
+  @protected
+  LossBalance? dco_decode_opt_box_autoadd_loss_balance(dynamic raw);
+
+  @protected
+  PartDto dco_decode_part_dto(dynamic raw);
+
+  @protected
+  ProjectDto dco_decode_project_dto(dynamic raw);
+
+  @protected
+  StudyDto dco_decode_study_dto(dynamic raw);
+
+  @protected
+  SweepParam dco_decode_sweep_param(dynamic raw);
+
+  @protected
+  SweepPoint dco_decode_sweep_point(dynamic raw);
+
+  @protected
+  ThermalDeviceDto dco_decode_thermal_device_dto(dynamic raw);
+
+  @protected
+  ThermalDto dco_decode_thermal_dto(dynamic raw);
+
+  @protected
+  ThermalKind dco_decode_thermal_kind(dynamic raw);
+
+  @protected
+  ThermalNetwork dco_decode_thermal_network(dynamic raw);
+
+  @protected
+  Topology dco_decode_topology(dynamic raw);
 
   @protected
   int dco_decode_u_32(dynamic raw);
@@ -115,10 +240,40 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   String sse_decode_String(SseDeserializer deserializer);
 
   @protected
+  B6StudyDto sse_decode_b_6_study_dto(SseDeserializer deserializer);
+
+  @protected
   bool sse_decode_bool(SseDeserializer deserializer);
 
   @protected
+  B6StudyDto sse_decode_box_autoadd_b_6_study_dto(SseDeserializer deserializer);
+
+  @protected
   BuckInput sse_decode_box_autoadd_buck_input(SseDeserializer deserializer);
+
+  @protected
+  BuckStudyDto sse_decode_box_autoadd_buck_study_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  double sse_decode_box_autoadd_f_64(SseDeserializer deserializer);
+
+  @protected
+  HalfBridgeStudyDto sse_decode_box_autoadd_half_bridge_study_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  JunctionCaseDto sse_decode_box_autoadd_junction_case_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  LossBalance sse_decode_box_autoadd_loss_balance(SseDeserializer deserializer);
+
+  @protected
+  ProjectDto sse_decode_box_autoadd_project_dto(SseDeserializer deserializer);
 
   @protected
   BuckInput sse_decode_buck_input(SseDeserializer deserializer);
@@ -127,18 +282,63 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BuckResult sse_decode_buck_result(SseDeserializer deserializer);
 
   @protected
+  BuckStudyDto sse_decode_buck_study_dto(SseDeserializer deserializer);
+
+  @protected
+  CauerElementDto sse_decode_cauer_element_dto(SseDeserializer deserializer);
+
+  @protected
   ComponentInfo sse_decode_component_info(SseDeserializer deserializer);
 
   @protected
   DecimatedSeries sse_decode_decimated_series(SseDeserializer deserializer);
 
   @protected
+  DeviceKind sse_decode_device_kind(SseDeserializer deserializer);
+
+  @protected
+  DeviceLoss sse_decode_device_loss(SseDeserializer deserializer);
+
+  @protected
   double sse_decode_f_64(SseDeserializer deserializer);
+
+  @protected
+  FosterElementDto sse_decode_foster_element_dto(SseDeserializer deserializer);
+
+  @protected
+  HalfBridgeStudyDto sse_decode_half_bridge_study_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  int sse_decode_i_32(SseDeserializer deserializer);
+
+  @protected
+  JunctionCaseDto sse_decode_junction_case_dto(SseDeserializer deserializer);
+
+  @protected
+  List<String> sse_decode_list_String(SseDeserializer deserializer);
+
+  @protected
+  List<CauerElementDto> sse_decode_list_cauer_element_dto(
+    SseDeserializer deserializer,
+  );
 
   @protected
   List<ComponentInfo> sse_decode_list_component_info(
     SseDeserializer deserializer,
   );
+
+  @protected
+  List<DeviceLoss> sse_decode_list_device_loss(SseDeserializer deserializer);
+
+  @protected
+  List<FosterElementDto> sse_decode_list_foster_element_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<PartDto> sse_decode_list_part_dto(SseDeserializer deserializer);
 
   @protected
   List<double> sse_decode_list_prim_f_64_loose(SseDeserializer deserializer);
@@ -148,6 +348,78 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
+
+  @protected
+  List<SweepPoint> sse_decode_list_sweep_point(SseDeserializer deserializer);
+
+  @protected
+  List<ThermalDeviceDto> sse_decode_list_thermal_device_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  LossBalance sse_decode_loss_balance(SseDeserializer deserializer);
+
+  @protected
+  String? sse_decode_opt_String(SseDeserializer deserializer);
+
+  @protected
+  B6StudyDto? sse_decode_opt_box_autoadd_b_6_study_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  BuckStudyDto? sse_decode_opt_box_autoadd_buck_study_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  double? sse_decode_opt_box_autoadd_f_64(SseDeserializer deserializer);
+
+  @protected
+  HalfBridgeStudyDto? sse_decode_opt_box_autoadd_half_bridge_study_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  JunctionCaseDto? sse_decode_opt_box_autoadd_junction_case_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  LossBalance? sse_decode_opt_box_autoadd_loss_balance(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  PartDto sse_decode_part_dto(SseDeserializer deserializer);
+
+  @protected
+  ProjectDto sse_decode_project_dto(SseDeserializer deserializer);
+
+  @protected
+  StudyDto sse_decode_study_dto(SseDeserializer deserializer);
+
+  @protected
+  SweepParam sse_decode_sweep_param(SseDeserializer deserializer);
+
+  @protected
+  SweepPoint sse_decode_sweep_point(SseDeserializer deserializer);
+
+  @protected
+  ThermalDeviceDto sse_decode_thermal_device_dto(SseDeserializer deserializer);
+
+  @protected
+  ThermalDto sse_decode_thermal_dto(SseDeserializer deserializer);
+
+  @protected
+  ThermalKind sse_decode_thermal_kind(SseDeserializer deserializer);
+
+  @protected
+  ThermalNetwork sse_decode_thermal_network(SseDeserializer deserializer);
+
+  @protected
+  Topology sse_decode_topology(SseDeserializer deserializer);
 
   @protected
   int sse_decode_u_32(SseDeserializer deserializer);
@@ -160,9 +432,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   BigInt sse_decode_usize(SseDeserializer deserializer);
-
-  @protected
-  int sse_decode_i_32(SseDeserializer deserializer);
 
   @protected
   void
@@ -189,7 +458,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_String(String self, SseSerializer serializer);
 
   @protected
+  void sse_encode_b_6_study_dto(B6StudyDto self, SseSerializer serializer);
+
+  @protected
   void sse_encode_bool(bool self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_b_6_study_dto(
+    B6StudyDto self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_box_autoadd_buck_input(
@@ -198,10 +476,52 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_buck_study_dto(
+    BuckStudyDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_f_64(double self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_half_bridge_study_dto(
+    HalfBridgeStudyDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_junction_case_dto(
+    JunctionCaseDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_loss_balance(
+    LossBalance self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_project_dto(
+    ProjectDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_buck_input(BuckInput self, SseSerializer serializer);
 
   @protected
   void sse_encode_buck_result(BuckResult self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_buck_study_dto(BuckStudyDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_cauer_element_dto(
+    CauerElementDto self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_component_info(ComponentInfo self, SseSerializer serializer);
@@ -213,13 +533,64 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_device_kind(DeviceKind self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_device_loss(DeviceLoss self, SseSerializer serializer);
+
+  @protected
   void sse_encode_f_64(double self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_foster_element_dto(
+    FosterElementDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_half_bridge_study_dto(
+    HalfBridgeStudyDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_i_32(int self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_junction_case_dto(
+    JunctionCaseDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_String(List<String> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_cauer_element_dto(
+    List<CauerElementDto> self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_list_component_info(
     List<ComponentInfo> self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_list_device_loss(
+    List<DeviceLoss> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_foster_element_dto(
+    List<FosterElementDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_part_dto(List<PartDto> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_prim_f_64_loose(
@@ -240,6 +611,93 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_sweep_point(
+    List<SweepPoint> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_thermal_device_dto(
+    List<ThermalDeviceDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_loss_balance(LossBalance self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_String(String? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_b_6_study_dto(
+    B6StudyDto? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_buck_study_dto(
+    BuckStudyDto? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_f_64(double? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_half_bridge_study_dto(
+    HalfBridgeStudyDto? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_junction_case_dto(
+    JunctionCaseDto? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_loss_balance(
+    LossBalance? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_part_dto(PartDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_project_dto(ProjectDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_study_dto(StudyDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_sweep_param(SweepParam self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_sweep_point(SweepPoint self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_thermal_device_dto(
+    ThermalDeviceDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_thermal_dto(ThermalDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_thermal_kind(ThermalKind self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_thermal_network(
+    ThermalNetwork self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_topology(Topology self, SseSerializer serializer);
+
+  @protected
   void sse_encode_u_32(int self, SseSerializer serializer);
 
   @protected
@@ -250,9 +708,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_usize(BigInt self, SseSerializer serializer);
-
-  @protected
-  void sse_encode_i_32(int self, SseSerializer serializer);
 }
 
 // Section: wire_class

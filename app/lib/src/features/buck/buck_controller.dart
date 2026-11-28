@@ -2,9 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../rust/api.dart';
 
-/// Components of the built-in library (from Rust).
+/// MOSFETs of the built-in library (from Rust): the parts a buck switch can use.
 final componentsProvider = Provider<List<ComponentInfo>>(
-  (ref) => listComponents(),
+  (ref) => listComponents().where((c) => c.kind == DeviceKind.mosfet).toList(),
 );
 
 /// Version string of the Rust core.

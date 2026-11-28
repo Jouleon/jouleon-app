@@ -7,8 +7,10 @@ pub struct ComponentInfo {
     pub id: String,
     /// Human readable description.
     pub description: String,
-    /// Semiconductor technology, e.g. `Si`, `SiC`, `GaN`.
+    /// Semiconductor technology, e.g. `Si`, `SiC`, `GaN`, `Si IGBT`.
     pub technology: String,
+    /// Device class: which project placements ([`PartDto::kind`]) may use this id.
+    pub kind: DeviceKind,
 }
 
 /// Input for the buck converter loss calculation.
@@ -63,17 +65,36 @@ pub fn core_version() -> String {
     env!("CARGO_PKG_VERSION").to_string()
 }
 
-/// Lists the components of the built-in library.
+/// Lists the components of the built-in library, for part pickers.
+///
+/// Order: every MOSFET (kind [`DeviceKind::Mosfet`]), then every IGBT record (kind
+/// [`DeviceKind::Igbt`]), then the antiparallel diode of every IGBT record (kind
+/// [`DeviceKind::Diode`], same `id` as its IGBT record, because a `diode` placement references
+/// the IGBT record that holds the diode data).
 #[flutter_rust_bridge::frb(sync)]
 pub fn list_components() -> Vec<ComponentInfo> {
-    jouleon_library::builtin()
+    let igbts = jouleon_library::builtin_igbts();
+    let mosfets = jouleon_library::builtin()
         .into_iter()
         .map(|s| ComponentInfo {
             id: s.id,
             description: s.description,
             technology: s.technology,
-        })
-        .collect()
+            kind: DeviceKind::Mosfet,
+        });
+    let igbt_entries = igbts.iter().map(|r| ComponentInfo {
+        id: r.id.clone(),
+        description: r.description.clone(),
+        technology: r.technology.clone(),
+        kind: DeviceKind::Igbt,
+    });
+    let diode_entries = igbts.iter().map(|r| ComponentInfo {
+        id: r.id.clone(),
+        description: format!("Antiparallel diode of: {}", r.description),
+        technology: r.technology.clone(),
+        kind: DeviceKind::Diode,
+    });
+    mosfets.chain(igbt_entries).chain(diode_entries).collect()
 }
 
 /// Calculates losses and junction temperatures of a synchronous buck converter.
@@ -229,6 +250,375 @@ impl Waveform {
             y_max,
         }
     }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Projects (format v3 of `jouleon-io`)
+//
+// The DTOs below mirror `jouleon_io::Project` with plain structs and field-less enums only (no
+// `freezed` on the Dart side). A variant of the file format is a `kind`/`topology` enum plus
+// the fields of that variant; fields of other variants must be absent (`None` / empty), else
+// the conversion to `jouleon_io::Project` fails with a message. Mapping code lives in
+// `crate::convert`; evaluation is `jouleon_io::evaluate`, no physics here.
+// ---------------------------------------------------------------------------------------------
+
+/// Device class of a placed part (mirrors `jouleon_io::PartKind`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DeviceKind {
+    /// MOSFET / HEMT switch (library: `jouleon_library::builtin`).
+    Mosfet,
+    /// IGBT switch (library: `jouleon_library::builtin_igbts`).
+    Igbt,
+    /// Antiparallel diode of an IGBT library record (same library id as the IGBT record).
+    Diode,
+}
+
+/// Converter topology of a project's study.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Topology {
+    /// Synchronous buck converter ([`BuckStudyDto`]).
+    Buck,
+    /// Synchronous DC-DC half bridge, MOSFET leg ([`HalfBridgeStudyDto`]).
+    HalfBridge,
+    /// Three-phase B6 inverter with sine PWM, IGBT + diode per position ([`B6StudyDto`]).
+    B6,
+}
+
+/// A Jouleon project as edited in the app. Mirrors `jouleon_io::Project` (format version 3);
+/// every number is SI, absolute temperatures in °C.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ProjectDto {
+    /// Display name of the project.
+    pub name: String,
+    /// Part placements, referenced by [`PartDto::id`].
+    pub parts: Vec<PartDto>,
+    /// Thermal boundary conditions and mounting.
+    pub thermal: ThermalDto,
+    /// What is calculated.
+    pub study: StudyDto,
+}
+
+/// One placement of a library part.
+#[derive(Debug, Clone, PartialEq)]
+pub struct PartDto {
+    /// Placement id, unique in the project (e.g. `high_side`), not blank.
+    pub id: String,
+    /// Library id (see [`list_components`]), e.g. `example-si-100v`.
+    pub library_id: String,
+    /// Device class; must match the library entry and the role in the study.
+    pub kind: DeviceKind,
+}
+
+/// Thermal setup variant.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ThermalKind {
+    /// Every device has its own path case → ambient (`r_th` = case-to-ambient).
+    PerDevice,
+    /// All devices sit on one heat sink (`r_th` = case-to-sink, plus `r_sink_ambient`).
+    SharedHeatsink,
+}
+
+/// Thermal setup of the project (mirrors `jouleon_io::ThermalSetup`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct ThermalDto {
+    /// Which variant.
+    pub kind: ThermalKind,
+    /// Ambient temperature in °C.
+    pub t_ambient: f64,
+    /// Heat sink to ambient thermal resistance in K/W. `Some` exactly for
+    /// [`ThermalKind::SharedHeatsink`], `None` for [`ThermalKind::PerDevice`].
+    pub r_sink_ambient: Option<f64>,
+    /// One entry per device.
+    pub devices: Vec<ThermalDeviceDto>,
+}
+
+/// Thermal mounting of one device.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ThermalDeviceDto {
+    /// [`PartDto::id`] of the device.
+    pub part: String,
+    /// Thermal resistance in K/W: case-to-ambient for [`ThermalKind::PerDevice`]
+    /// (`r_case_ambient` in the file), case-to-sink for [`ThermalKind::SharedHeatsink`]
+    /// (`r_case_sink` in the file).
+    pub r_th: f64,
+    /// Junction-to-case model override; `None` uses the library part's Z_th,jc.
+    pub junction_case: Option<JunctionCaseDto>,
+}
+
+/// Network type of a junction-to-case model.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ThermalNetwork {
+    /// Foster network (elements in [`JunctionCaseDto::foster`]).
+    Foster,
+    /// Cauer ladder, first stage at the junction (elements in [`JunctionCaseDto::cauer`]).
+    Cauer,
+}
+
+/// Junction-to-case thermal model. Only the list of `network` may be non-empty.
+#[derive(Debug, Clone, PartialEq)]
+pub struct JunctionCaseDto {
+    /// Which network type.
+    pub network: ThermalNetwork,
+    /// Foster elements (used when `network` is Foster, else empty).
+    pub foster: Vec<FosterElementDto>,
+    /// Cauer elements (used when `network` is Cauer, else empty).
+    pub cauer: Vec<CauerElementDto>,
+}
+
+/// One Foster element.
+#[derive(Debug, Clone, PartialEq)]
+pub struct FosterElementDto {
+    /// Thermal resistance in K/W.
+    pub r: f64,
+    /// Time constant in s.
+    pub tau: f64,
+}
+
+/// One Cauer stage.
+#[derive(Debug, Clone, PartialEq)]
+pub struct CauerElementDto {
+    /// Thermal resistance in K/W.
+    pub r: f64,
+    /// Thermal capacitance in J/K.
+    pub c: f64,
+}
+
+/// The study of a project. Exactly the field of `topology` is `Some`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct StudyDto {
+    /// Which topology.
+    pub topology: Topology,
+    /// Buck study, `Some` iff `topology` is Buck.
+    pub buck: Option<BuckStudyDto>,
+    /// Half-bridge study, `Some` iff `topology` is HalfBridge.
+    pub half_bridge: Option<HalfBridgeStudyDto>,
+    /// B6 study, `Some` iff `topology` is B6.
+    pub b6: Option<B6StudyDto>,
+}
+
+/// Synchronous buck converter study (`jouleon_core::topology::BuckOperatingPoint`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct BuckStudyDto {
+    /// Input voltage in V.
+    pub v_in: f64,
+    /// Output voltage in V (0 < `v_out` < `v_in`).
+    pub v_out: f64,
+    /// Output (inductor DC) current in A (≥ 0).
+    pub i_out: f64,
+    /// Peak-to-peak inductor ripple current in A (≥ 0).
+    pub i_ripple: f64,
+    /// Switching frequency in Hz (> 0).
+    pub f_sw: f64,
+    /// [`PartDto::id`] of the high-side switch (kind Mosfet).
+    pub high_side: String,
+    /// [`PartDto::id`] of the low-side switch (kind Mosfet).
+    pub low_side: String,
+}
+
+/// Synchronous DC-DC half-bridge study (`jouleon_core::topology::HalfBridgeOperatingPoint`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct HalfBridgeStudyDto {
+    /// DC-rail voltage in V (> 0).
+    pub v_dc: f64,
+    /// Output-side voltage in V (0 < `v_out` < `v_dc`).
+    pub v_out: f64,
+    /// Signed average inductor current in A (positive: buck mode, negative: boost mode).
+    pub i_l_avg: f64,
+    /// Peak-to-peak inductor ripple current in A (≥ 0).
+    pub i_ripple: f64,
+    /// Switching frequency in Hz (> 0).
+    pub f_sw: f64,
+    /// [`PartDto::id`] of the high-side switch (kind Mosfet).
+    pub high_side: String,
+    /// [`PartDto::id`] of the low-side switch (kind Mosfet).
+    pub low_side: String,
+}
+
+/// B6 inverter study (`jouleon_core::topology::B6OperatingPoint`). Position order of `igbts`
+/// and `diodes`: a upper, a lower, b upper, b lower, c upper, c lower.
+#[derive(Debug, Clone, PartialEq)]
+pub struct B6StudyDto {
+    /// DC-link voltage in V (> 0).
+    pub v_dc: f64,
+    /// Peak of the sinusoidal phase current in A (≥ 0).
+    pub i_peak: f64,
+    /// Modulation index, dimensionless (0 … 1).
+    pub m: f64,
+    /// Power factor cos φ, dimensionless (−1 … 1).
+    pub cos_phi: f64,
+    /// Switching frequency in Hz (≥ 0).
+    pub f_sw: f64,
+    /// Exactly six [`PartDto::id`]s of the IGBTs (kind Igbt), in position order.
+    pub igbts: Vec<String>,
+    /// Exactly six [`PartDto::id`]s of the diodes (kind Diode), in position order.
+    pub diodes: Vec<String>,
+}
+
+/// Loss balance of one device.
+#[derive(Debug, Clone, PartialEq)]
+pub struct DeviceLoss {
+    /// [`PartDto::id`] of the placement.
+    pub id: String,
+    /// Role in the study: `high_side`, `low_side` (buck, half bridge) or
+    /// `igbt_a_upper` … `igbt_c_lower`, `diode_a_upper` … `diode_c_lower` (B6).
+    pub role: String,
+    /// Device class of the placement.
+    pub kind: DeviceKind,
+    /// Library id of the placement.
+    pub library_id: String,
+    /// Conduction loss in W.
+    pub conduction_w: f64,
+    /// Switching (turn-on + turn-off) loss in W; 0 for a diode.
+    pub switching_w: f64,
+    /// Reverse-recovery loss in W; 0 for a switch.
+    pub reverse_recovery_w: f64,
+    /// Sum of the three loss components above in W.
+    pub total_w: f64,
+    /// Junction temperature in °C at the electro-thermal steady state.
+    pub t_j: f64,
+}
+
+/// Result of [`project_evaluate`] (mirrors `jouleon_io::ProjectResult`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct LossBalance {
+    /// One entry per device, in study order (buck / half bridge: high side, low side;
+    /// B6: six IGBTs, then six diodes).
+    pub devices: Vec<DeviceLoss>,
+    /// Total loss of all devices in W (the core's total of the topology result).
+    pub total_w: f64,
+    /// Heat-sink temperature in °C for a shared heat sink, `None` for per-device paths.
+    pub t_sink: Option<f64>,
+    /// Efficiency, dimensionless (0 … 1); `None` while the core does not define it.
+    pub efficiency: Option<f64>,
+}
+
+/// Swept quantity of [`project_sweep`]. Each value replaces one field of the project; a
+/// parameter that the study's topology does not have gives an error.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SweepParam {
+    /// Load current in A: buck `i_out`, half bridge `i_l_avg`, B6 `i_peak`.
+    LoadCurrent,
+    /// Switching frequency `f_sw` in Hz (all topologies).
+    SwitchingFrequency,
+    /// Input / DC-link voltage in V: buck `v_in`, half bridge and B6 `v_dc`.
+    InputVoltage,
+    /// Output voltage `v_out` in V (buck, half bridge).
+    OutputVoltage,
+    /// Peak-to-peak ripple current `i_ripple` in A (buck, half bridge).
+    RippleCurrent,
+    /// Modulation index `m`, dimensionless (B6).
+    ModulationIndex,
+    /// Power factor `cos_phi`, dimensionless (B6).
+    PowerFactor,
+    /// Ambient temperature `thermal.t_ambient` in °C (all topologies).
+    AmbientTemperature,
+}
+
+/// One point of a sweep.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SweepPoint {
+    /// Value of the swept parameter (unit of the [`SweepParam`]).
+    pub value: f64,
+    /// Loss balance at this value; `None` if the calculation failed here (see `error`).
+    pub balance: Option<LossBalance>,
+    /// Why the calculation failed at this value (e.g. outside the core's valid range);
+    /// `None` on success.
+    pub error: Option<String>,
+}
+
+/// Largest number of points [`project_sweep`] accepts.
+const MAX_SWEEP_POINTS: u32 = 10_000;
+
+/// New project for `topology` with the default example values: the same parts, thermal setup
+/// and operating point as the v3 example files in `crates/jouleon-io/tests/data/`
+/// (`v3_buck`, `v3_half_bridge`, `v3_b6_shared_heatsink`), using `example-*` library parts.
+#[flutter_rust_bridge::frb(sync)]
+pub fn project_new(topology: Topology) -> ProjectDto {
+    crate::convert::from_project(&crate::convert::default_project(topology))
+}
+
+/// Reads a `.jouleon` project file (any supported format version, migrated to v3).
+#[flutter_rust_bridge::frb(sync)]
+pub fn project_from_json(json: String) -> Result<ProjectDto, String> {
+    let p = jouleon_io::Project::from_json(&json).map_err(|e| e.to_string())?;
+    Ok(crate::convert::from_project(&p))
+}
+
+/// Writes `project` as `.jouleon` JSON (current format version). Errors if the DTO is
+/// inconsistent or the project fails the structural checks of `jouleon_io`.
+#[flutter_rust_bridge::frb(sync)]
+pub fn project_to_json(project: ProjectDto) -> Result<String, String> {
+    crate::convert::to_project(&project)?
+        .to_json()
+        .map_err(|e| e.to_string())
+}
+
+/// Structural checks of `project` (consistent DTO variants, unique and resolvable ids, finite
+/// numbers). Physical validity is checked by the core in [`project_evaluate`].
+#[flutter_rust_bridge::frb(sync)]
+pub fn project_validate(project: ProjectDto) -> Result<(), String> {
+    crate::convert::to_project(&project)?
+        .validate()
+        .map_err(|e| e.to_string())
+}
+
+/// Evaluates the project's study at its electro-thermal steady state via
+/// `jouleon_io::evaluate`. Async on the Dart side.
+pub fn project_evaluate(project: ProjectDto) -> Result<LossBalance, String> {
+    let p = crate::convert::to_project(&project)?;
+    let r = jouleon_io::evaluate(&p).map_err(|e| e.to_string())?;
+    Ok(crate::convert::balance(&p, r))
+}
+
+/// Evaluates the project at `n` linearly spaced values of `param` from `from` to `to`
+/// (both included; `n` = 1 gives `from` only), each by `jouleon_io::evaluate`. Async on the
+/// Dart side.
+///
+/// Errors (whole sweep): inconsistent or structurally invalid project, `param` not part of the
+/// topology, non-finite `from`/`to`, `n` = 0 or `n` > 10 000. A calculation that fails at one
+/// value is reported in that [`SweepPoint::error`] and the sweep continues.
+pub fn project_sweep(
+    project: ProjectDto,
+    param: SweepParam,
+    from: f64,
+    to: f64,
+    n: u32,
+) -> Result<Vec<SweepPoint>, String> {
+    if !(from.is_finite() && to.is_finite()) {
+        return Err(format!("sweep range {from} … {to} is not finite"));
+    }
+    if n == 0 || n > MAX_SWEEP_POINTS {
+        return Err(format!(
+            "number of sweep points must be 1 … {MAX_SWEEP_POINTS}, got {n}"
+        ));
+    }
+    let base = crate::convert::to_project(&project)?;
+    base.validate().map_err(|e| e.to_string())?;
+    // Fails early if the topology has no such parameter.
+    crate::convert::with_param(&base, param, from)?;
+    (0..n)
+        .map(|k| {
+            // Linear spacing; the last point is `to` exactly.
+            let value = if n > 1 && k + 1 == n {
+                to
+            } else {
+                from + (to - from) * f64::from(k) / f64::from((n - 1).max(1))
+            };
+            let p = crate::convert::with_param(&base, param, value)?;
+            Ok(match jouleon_io::evaluate(&p) {
+                Ok(r) => SweepPoint {
+                    value,
+                    balance: Some(crate::convert::balance(&p, r)),
+                    error: None,
+                },
+                Err(e) => SweepPoint {
+                    value,
+                    balance: None,
+                    error: Some(e.to_string()),
+                },
+            })
+        })
+        .collect()
 }
 
 #[cfg(test)]
