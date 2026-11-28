@@ -36,8 +36,26 @@ flutter test
 flutter build linux
 ```
 
-`test/buck_rust_test.dart` calls the real Rust library (`../target/{debug,release}/libjouleon_ffi.*`,
+`test/buck_rust_test.dart` and `test/plot_rust_test.dart` call the real Rust library (`../target/{debug,release}/libjouleon_ffi.*`,
 or the path in `JOULEON_FFI_LIB`). The other tests run without Rust.
+
+## Plots
+
+`lib/src/widgets/line_plot.dart` (`LinePlot`) draws long series with pan and zoom (drag, mouse
+wheel, `+`/`-`, arrow keys, double click or `0` for the whole range). It never holds the full
+series: on every view change it asks a callback for the samples of the visible range at one
+column per physical pixel. The plot screen backs that callback with an opaque Rust `Waveform`
+(`crates/jouleon-ffi/src/api.rs`), whose `decimate` keeps the min and max sample per column
+(`crates/jouleon-ffi/src/decimate.rs`), so at most `2 · width` samples cross the bridge.
+
+Frame timing in a real app run (profile mode; on a headless Linux box wrap it in
+`xvfb-run -a`, which renders in software, so its raster times are not representative):
+
+```bash
+flutter drive --profile -d linux \
+  --driver=test_driver/perf_driver.dart --target=integration_test/plot_perf_test.dart
+# summary: build/plot_frame_timing.timeline_summary.json
+```
 
 ## After changing `crates/jouleon-ffi/src/api.rs`
 

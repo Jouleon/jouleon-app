@@ -7,7 +7,7 @@ import 'frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// Version of the Rust core.
 String coreVersion() => RustLib.instance.api.crateApiCoreVersion();
@@ -23,6 +23,43 @@ List<ComponentInfo> listComponents() =>
 /// Async on the Dart side (runs on the bridge's worker pool), so the UI never blocks.
 Future<BuckResult> buckLosses({required BuckInput input}) =>
     RustLib.instance.api.crateApiBuckLosses(input: input);
+
+// Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Waveform>>
+abstract class Waveform implements RustOpaqueInterface {
+  /// Samples to draw for the visible range `[x_min, x_max]` (unit of x) on a plot `width`
+  /// pixel columns wide: at most `2 · width` samples, min and max per column, in x order.
+  /// See [`crate::decimate::decimate_min_max`].
+  DecimatedSeries decimate({
+    required double xMin,
+    required double xMax,
+    required int width,
+  });
+
+  /// Synthetic demo signal with `n` samples over 0 … 20 ms (x in s, y in V), for the plot
+  /// prototype: a 50 Hz sine (amplitude 1 V) with a 20 kHz ripple (0.1 V) and two isolated
+  /// one-sample spikes (+1.8 V at 7 ms, −1.6 V at 13 ms) that only survive if the decimation
+  /// keeps extremes. Test data, not a simulation result.
+  static Waveform demo({required int n}) =>
+      RustLib.instance.api.crateApiWaveformDemo(n: n);
+
+  /// `true` if the waveform has no samples.
+  bool get isEmpty;
+
+  /// Number of samples (saturates at `u32::MAX`).
+  int get len;
+
+  /// Creates a waveform from samples `(x[i], y[i])`.
+  ///
+  /// Errors if the lengths differ, if a value is not finite, or if `x` is not non-decreasing.
+  factory Waveform({required List<double> x, required List<double> y}) =>
+      RustLib.instance.api.crateApiWaveformNew(x: x, y: y);
+
+  /// Last x (unit of x); `0` if empty.
+  double get xEnd;
+
+  /// First x (unit of x); `0` if empty.
+  double get xStart;
+}
 
 /// Input for the buck converter loss calculation.
 class BuckInput {
@@ -172,4 +209,39 @@ class ComponentInfo {
           id == other.id &&
           description == other.description &&
           technology == other.technology;
+}
+
+/// Samples of a [`Waveform`] selected for one view, see [`Waveform::decimate`].
+class DecimatedSeries {
+  /// x values to draw, unit of the waveform's x (e.g. s), non-decreasing.
+  final Float64List x;
+
+  /// y values to draw, unit of the waveform's y (e.g. V, A, W).
+  final Float64List y;
+
+  /// Lowest y in `y` (unit of y); `0` if `y` is empty.
+  final double yMin;
+
+  /// Highest y in `y` (unit of y); `0` if `y` is empty.
+  final double yMax;
+
+  const DecimatedSeries({
+    required this.x,
+    required this.y,
+    required this.yMin,
+    required this.yMax,
+  });
+
+  @override
+  int get hashCode => x.hashCode ^ y.hashCode ^ yMin.hashCode ^ yMax.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DecimatedSeries &&
+          runtimeType == other.runtimeType &&
+          x == other.x &&
+          y == other.y &&
+          yMin == other.yMin &&
+          yMax == other.yMax;
 }

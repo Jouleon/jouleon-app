@@ -1,10 +1,6 @@
 // End-to-end widget test against the real Rust library (crates/jouleon-ffi).
 //
-// Needs the native library built first, from the repository root:
-//   cargo build -p jouleon-ffi
-// The path can be overridden with the environment variable JOULEON_FFI_LIB.
-import 'dart:io';
-
+// Needs the native library built first, see test/support/rust_library.dart.
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,29 +9,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:jouleon/src/rust/api.dart';
 import 'package:jouleon/src/rust/frb_generated.dart';
 
-String _libraryPath() {
-  final override = Platform.environment['JOULEON_FFI_LIB'];
-  if (override != null && override.isNotEmpty) return override;
-  final name = Platform.isWindows
-      ? 'jouleon_ffi.dll'
-      : Platform.isMacOS
-      ? 'libjouleon_ffi.dylib'
-      : 'libjouleon_ffi.so';
-  // `flutter test` runs with app/ as working directory; the Cargo target dir is at the root.
-  for (final profile in ['debug', 'release']) {
-    final path = '../target/$profile/$name';
-    if (File(path).existsSync()) return path;
-  }
-  throw StateError(
-    'Rust library $name not found in ../target/{debug,release}. '
-    'Run `cargo build -p jouleon-ffi` from the repository root '
-    'or set JOULEON_FFI_LIB.',
-  );
-}
+import 'support/rust_library.dart';
 
 void main() {
   setUpAll(() async {
-    await RustLib.init(externalLibrary: ExternalLibrary.open(_libraryPath()));
+    await RustLib.init(
+      externalLibrary: ExternalLibrary.open(rustLibraryPath()),
+    );
   });
 
   test(
