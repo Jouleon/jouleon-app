@@ -6,8 +6,8 @@
 use jouleon_core::thermal::{Cauer, CauerElement, Foster, FosterElement};
 use jouleon_core::topology::{B6OperatingPoint, BuckOperatingPoint, HalfBridgeOperatingPoint};
 use jouleon_io::{
-    DeviceToAmbient, HeatsinkMount, JunctionCase, PartKind, PartRef, Project, ProjectResult, Study,
-    ThermalSetup, UnitSystem,
+    DeviceToAmbient, HeatsinkMount, JunctionCase, PartKind, PartRef, Project, ProjectResult,
+    Simulation, Study, ThermalSetup, UnitSystem,
 };
 
 use crate::api::{
@@ -157,6 +157,8 @@ pub(crate) fn to_project(d: &ProjectDto) -> Result<Project, String> {
             },
             high_side: b.high_side.clone(),
             low_side: b.low_side.clone(),
+            // Not in the DTO yet (P5-IO-02; app task #140).
+            inductor: None,
         },
         (Topology::HalfBridge, None, Some(h), None) => Study::HalfBridge {
             operating_point: HalfBridgeOperatingPoint {
@@ -192,6 +194,8 @@ pub(crate) fn to_project(d: &ProjectDto) -> Result<Project, String> {
         parts,
         thermal,
         study,
+        // The DTO has no simulation section; `ProjectFileDto` carries it (format-4 split view).
+        simulation: Simulation::default(),
     })
 }
 
@@ -240,6 +244,8 @@ pub(crate) fn from_project(p: &Project) -> ProjectDto {
             operating_point: op,
             high_side,
             low_side,
+            // Not in the DTO yet (P5-IO-02; app task #140).
+            inductor: _,
         } => StudyDto {
             buck: Some(BuckStudyDto {
                 v_in: op.v_in,
@@ -505,7 +511,9 @@ pub(crate) fn default_project(topology: Topology) -> Project {
                 },
                 high_side: "high_side".into(),
                 low_side: "low_side".into(),
+                inductor: None,
             },
+            simulation: Simulation::default(),
         },
         Topology::HalfBridge => Project {
             name: "Half bridge 800 V, D = 0.5".into(),
@@ -523,6 +531,7 @@ pub(crate) fn default_project(topology: Topology) -> Project {
                 high_side: "high_side".into(),
                 low_side: "low_side".into(),
             },
+            simulation: Simulation::default(),
         },
         Topology::B6 => {
             let igbts = B6_POSITIONS.map(|p| format!("igbt_{p}"));
@@ -563,6 +572,7 @@ pub(crate) fn default_project(topology: Topology) -> Project {
                     igbts,
                     diodes,
                 },
+                simulation: Simulation::default(),
             }
         }
     }
