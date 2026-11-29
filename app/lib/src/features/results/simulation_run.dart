@@ -53,17 +53,15 @@ class SimulationRunState {
   /// One period of waveforms of the same run (switching / shooting mode).
   final WaveformSource? waveforms;
 
-  SimulationRunState copyWith({
-    LossBalance? analytic,
-    String? analyticError,
-  }) => SimulationRunState(
-    phase: phase,
-    run: run,
-    analytic: analytic ?? this.analytic,
-    analyticError: analyticError ?? this.analyticError,
-    error: error,
-    waveforms: waveforms,
-  );
+  SimulationRunState copyWith({LossBalance? analytic, String? analyticError}) =>
+      SimulationRunState(
+        phase: phase,
+        run: run,
+        analytic: analytic ?? this.analytic,
+        analyticError: analyticError ?? this.analyticError,
+        error: error,
+        waveforms: waveforms,
+      );
 }
 
 /// Run of one project file; starts on first watch. Disposed (the run cancelled, its waveforms

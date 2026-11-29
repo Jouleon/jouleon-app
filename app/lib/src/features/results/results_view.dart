@@ -514,11 +514,7 @@ class InductorLossView extends StatelessWidget {
             ),
             item('results.inductor.total', 'Drossel gesamt', w(loss.totalW)),
             if (cmp != null)
-              item(
-                'results.inductor.compare',
-                comparisonLabel,
-                w(cmp.totalW),
-              ),
+              item('results.inductor.compare', comparisonLabel, w(cmp.totalW)),
             item(
               'results.inductor.tWinding',
               'T_Wicklung',

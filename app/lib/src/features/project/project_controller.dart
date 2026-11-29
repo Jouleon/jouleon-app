@@ -7,10 +7,16 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../rust/api.dart';
+import 'project_edit.dart';
 
 /// Library parts from Rust (all kinds); pickers filter by kind.
 final libraryComponentsProvider = Provider<List<ComponentInfo>>(
   (ref) => listComponents(),
+);
+
+/// Magnetic core materials of the built-in library, for the inductor editor.
+final magneticMaterialsProvider = Provider<List<MagneticMaterialInfo>>(
+  (ref) => listMagneticMaterials(),
 );
 
 /// Immutable snapshot of the workspace.
@@ -169,6 +175,33 @@ class ProjectController extends Notifier<ProjectState> {
       calculated: state.calculated,
       calculation: state.calculation,
     );
+  }
+
+  /// Sets (or with `null` removes) the inductor of a buck study; does nothing for other
+  /// topologies.
+  void setInductor(InductorDto? inductor) {
+    final b = state.project.study.buck;
+    if (b == null) return;
+    update(
+      state.project.copyWith(
+        study: StudyDto(
+          topology: Topology.buck,
+          buck: b.withInductor(inductor),
+        ),
+      ),
+    );
+  }
+
+  /// "In Projekt übernehmen" of the field page: writes [ac] as F_R(f) of the buck inductor,
+  /// adding the default inductor (`inductor_new`) if the study has none. Returns `false` (and
+  /// changes nothing) if the project is not a buck study.
+  bool applyAcFactor(AcFactorDto ac) {
+    final b = state.project.study.buck;
+    if (b == null) return false;
+    final ind = b.inductor ?? inductorNew();
+    clearFieldErrors('inductor.');
+    setInductor(ind.withAcFactor(ac));
+    return true;
   }
 
   /// Marks input field [key] as (not) holding unparsable text.

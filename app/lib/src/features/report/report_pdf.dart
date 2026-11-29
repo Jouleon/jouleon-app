@@ -10,6 +10,7 @@ import 'package:pdf/widgets.dart' as pw;
 
 import '../../rust/api.dart';
 import '../../units.dart';
+import '../project/inductor_form.dart' show acFactorSummary;
 import '../project/project_edit.dart';
 import '../results/results_format.dart';
 import 'report_data.dart';
@@ -104,6 +105,10 @@ Future<Uint8List> buildReportPdf(ReportData data, {bool compress = true}) {
         _totals(data.balance),
         pw.SizedBox(height: 10),
         _balanceTable(data.balance),
+        if (data.balance.inductor case final i?) ...[
+          pw.SizedBox(height: 8),
+          _inductorTable(i, data.balance.totalW),
+        ],
         pw.SizedBox(height: 12),
         _bars(data.balance),
         if (data.sweep case final s?) ..._sweep(s),
@@ -169,6 +174,28 @@ List<List<String>> _inputRows(ProjectDto p) {
     ['Topologie', topologyLabel(p.study.topology)],
     for (final f in studyFields[p.study.topology]!)
       [f.label, _value(f.get(p.study), f.unit, prefix: f.prefix)],
+    if (p.study.buck?.inductor case final i?) ...[
+      ['Drossel: L', i.l == null ? 'nicht angegeben' : formatSi(i.l!, 'H')],
+      [
+        'Drossel: V_e, A_e, N',
+        '${formatSi(i.vE, 'm³')}, ${formatSi(i.aE, 'm²')}, ${i.turns}',
+      ],
+      [
+        'Drossel: Kernmaterial',
+        switch (i.core.kind) {
+          CoreMaterialKind.library_ => '${i.core.material} (Bibliothek)',
+          CoreMaterialKind.steinmetz =>
+            'Steinmetz k = ${formatSi(i.core.k ?? 0, 'W/m³')}, α = ${i.core.alpha}, β = ${i.core.beta}',
+        },
+      ],
+      ['Drossel: R_dc,20', formatSi(i.winding.rDc20, 'Ω')],
+      ['Drossel: F_R(f)', acFactorSummary(i.winding.acFactor)],
+      [
+        'Drossel: R_th',
+        '${formatSi(i.thermal.rTh, 'K/W')} zur '
+            '${i.thermal.reference == ThermalReferenceDto.ambient ? 'Umgebung' : 'Kühlkörper'}',
+      ],
+    ],
     ['Kühlung', shared ? 'Gemeinsamer Kühlkörper' : 'Je Bauteil'],
     ['T_amb', formatCelsius(t.tAmbient)],
     if (t.rSinkAmbient case final r?)
@@ -265,6 +292,33 @@ pw.Widget _balanceTable(LossBalance b) => _table(
     ['Summe', '', '', '', _w(b.totalW), '', ''],
   ],
   numericFrom: 1,
+);
+
+pw.Widget _inductorTable(InductorLoss i, double total) => pw.Column(
+  crossAxisAlignment: pw.CrossAxisAlignment.start,
+  children: [
+    _table(
+      ['Speicherdrossel', 'Kern', 'Wicklung', 'Gesamt', 'T_Wicklung', 'Anteil'],
+      [
+        [
+          'Drossel',
+          _w(i.coreW),
+          _w(i.windingW),
+          _w(i.totalW),
+          formatCelsius(i.tWinding),
+          formatPercent(displayShare(i.totalW, total)),
+        ],
+      ],
+      numericFrom: 1,
+    ),
+    if (i.windingExtrapolated)
+      _text(
+        'Warnung: F_R-Tabelle außerhalb ihres Frequenzbereichs genutzt; '
+        '${_w(i.windingExtrapolatedW)} der Wicklungsverluste sind eine Untergrenze.',
+        size: 8,
+        color: PdfColors.red800,
+      ),
+  ],
 );
 
 pw.Widget _legendItem(String label, PdfColor color) => pw.Row(
