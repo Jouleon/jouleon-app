@@ -8,7 +8,7 @@ import 'frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `series`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// Version of the Rust core.
 String coreVersion() => RustLib.instance.api.crateApiCoreVersion();
@@ -29,6 +29,15 @@ List<ComponentInfo> listComponents() =>
 /// Async on the Dart side (runs on the bridge's worker pool), so the UI never blocks.
 Future<BuckResult> buckLosses({required BuckInput input}) =>
     RustLib.instance.api.crateApiBuckLosses(input: input);
+
+/// Magnetic core materials of the built-in library (`jouleon_library::builtin_magnetic_materials`).
+List<MagneticMaterialInfo> listMagneticMaterials() =>
+    RustLib.instance.api.crateApiListMagneticMaterials();
+
+/// Default inductor for a buck study: the values of the example file
+/// `crates/jouleon-io/tests/data/v5_buck_inductor_table.jouleon` (library material
+/// `example-ferrite`) without an AC factor (F_R ≡ 1).
+InductorDto inductorNew() => RustLib.instance.api.crateApiInductorNew();
 
 /// New project for `topology` with the default example values: the same parts, thermal setup
 /// and operating point as the v3 example files in `crates/jouleon-io/tests/data/`
@@ -106,6 +115,69 @@ Future<SimulationRun> projectRun({required ProjectFileDto file}) =>
 Future<PeriodicWaveforms> projectWaveforms({required ProjectFileDto file}) =>
     RustLib.instance.api.crateApiProjectWaveforms(file: file);
 
+/// Evaluates `file` in its own mode by `jouleon_io::evaluate_file_with_waveforms_observed`:
+/// the balance of [`project_run`] plus the waveforms of the same run (no second run), with
+/// cancel and progress through `control`. Async on the Dart side. A cancelled run returns an
+/// error and `control.is_cancelled` is `true`.
+Future<ProjectRunOutput> projectRunControlled({
+  required ProjectFileDto file,
+  required RunControl control,
+}) => RustLib.instance.api.crateApiProjectRunControlled(
+  file: file,
+  control: control,
+);
+
+/// Field map of an eddy-current template at `f` (Hz, ≥ 0) for the loop current
+/// `current_peak` (A, peak phasor): `jouleon_fem2d::templates::EddyCurrentModel::field_map`
+/// on refinement level `refinement`, decimated by the solver crate to at most
+/// `max_triangles` triangles (1 … 200 000). `quantity` must be CurrentDensity or
+/// LossDensity. Async on the Dart side.
+Future<FieldMapDto> field2DEddyFieldMap({
+  required EddyTemplateDto template,
+  required double f,
+  required FieldQuantityDto quantity,
+  required double currentPeak,
+  required int refinement,
+  required int maxTriangles,
+}) => RustLib.instance.api.crateApiField2DEddyFieldMap(
+  template: template,
+  f: f,
+  quantity: quantity,
+  currentPeak: currentPeak,
+  refinement: refinement,
+  maxTriangles: maxTriangles,
+);
+
+/// R_ac(f) of an eddy-current template: `jouleon_fem2d::templates::rac_sweep` at f = 0 and
+/// at `frequencies` (Hz, > 0, at most 255) on level `refinement`. Async on the Dart side.
+Future<RacSweepDto> field2DRacSweep({
+  required EddyTemplateDto template,
+  required List<double> frequencies,
+  required int refinement,
+}) => RustLib.instance.api.crateApiField2DRacSweep(
+  template: template,
+  frequencies: frequencies,
+  refinement: refinement,
+);
+
+/// Capacitance (and for the microstrip ε_eff, Z0) of an electrostatic template on
+/// refinement level `refinement`, plus the field map (|E| or φ, `quantity` ElectricField or
+/// Potential) with the conductor at `voltage` (V) where `jouleon-fem2d` provides one,
+/// decimated to at most `max_triangles` triangles. Async on the Dart side.
+Future<ElectrostaticResultDto> field2DElectrostatic({
+  required ElectrostaticTemplateDto template,
+  required FieldQuantityDto quantity,
+  required double voltage,
+  required int refinement,
+  required int maxTriangles,
+}) => RustLib.instance.api.crateApiField2DElectrostatic(
+  template: template,
+  quantity: quantity,
+  voltage: voltage,
+  refinement: refinement,
+  maxTriangles: maxTriangles,
+);
+
 /// Default port of the app's MCP server (same as `jouleon mcp --http`).
 int mcpDefaultPort() => RustLib.instance.api.crateApiMcpDefaultPort();
 
@@ -153,6 +225,22 @@ abstract class PeriodicWaveforms implements RustOpaqueInterface {
   List<SignalInfo> get signals;
 }
 
+// Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<RunControl>>
+abstract class RunControl implements RustOpaqueInterface {
+  /// Asks the run to stop at its next step; it then returns the error "cancelled by the
+  /// caller" and [`RunControl::is_cancelled`] is `true`.
+  void cancel();
+
+  /// `true` after [`RunControl::cancel`].
+  bool get isCancelled;
+
+  /// New control: not cancelled, no progress.
+  factory RunControl() => RustLib.instance.api.crateApiRunControlNew();
+
+  /// Latest progress of the run (zeros before the first step and in the analytic mode).
+  RunProgress get progress;
+}
+
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Waveform>>
 abstract class Waveform implements RustOpaqueInterface {
   /// Samples to draw for the visible range `[x_min, x_max]` (unit of x) on a plot `width`
@@ -188,6 +276,66 @@ abstract class Waveform implements RustOpaqueInterface {
 
   /// First x (unit of x); `0` if empty.
   double get xStart;
+}
+
+/// Source of F_R(f) (mirrors `jouleon_io::AcFactor`).
+class AcFactorDto {
+  /// Which variant.
+  final AcFactorKind kind;
+
+  /// Table: frequencies in Hz (strictly increasing); empty for the other variants.
+  final Float64List frequencies;
+
+  /// Table: F_R at `frequencies`, dimensionless; empty for the other variants.
+  final Float64List factors;
+
+  /// Dowell parameters, `Some` iff Dowell.
+  final DowellDto? dowell;
+
+  /// Field-solver specification, `Some` iff Fem2d.
+  final Fem2dAcFactorDto? fem2D;
+
+  const AcFactorDto({
+    required this.kind,
+    required this.frequencies,
+    required this.factors,
+    this.dowell,
+    this.fem2D,
+  });
+
+  @override
+  int get hashCode =>
+      kind.hashCode ^
+      frequencies.hashCode ^
+      factors.hashCode ^
+      dowell.hashCode ^
+      fem2D.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is AcFactorDto &&
+          runtimeType == other.runtimeType &&
+          kind == other.kind &&
+          frequencies == other.frequencies &&
+          factors == other.factors &&
+          dowell == other.dowell &&
+          fem2D == other.fem2D;
+}
+
+/// Variant of an [`AcFactorDto`].
+enum AcFactorKind {
+  /// F_R ≡ 1.
+  none,
+
+  /// Tabulated F_R(f) (`frequencies`, `factors`).
+  table,
+
+  /// Dowell's analytic factor (`dowell`).
+  dowell,
+
+  /// F_R(f) from a `jouleon-fem2d` template, computed on every evaluation (`fem2d`).
+  fem2D,
 }
 
 /// B6 inverter study (`jouleon_core::topology::B6OperatingPoint`). Position order of `igbts`
@@ -391,6 +539,10 @@ class BuckStudyDto {
   /// [`PartDto::id`] of the low-side switch (kind Mosfet).
   final String lowSide;
 
+  /// Output inductor whose core and winding losses are part of the balance (format v5);
+  /// `None`: ideal inductor, not in the loss balance.
+  final InductorDto? inductor;
+
   const BuckStudyDto({
     required this.vIn,
     required this.vOut,
@@ -399,6 +551,7 @@ class BuckStudyDto {
     required this.fSw,
     required this.highSide,
     required this.lowSide,
+    this.inductor,
   });
 
   @override
@@ -409,7 +562,8 @@ class BuckStudyDto {
       iRipple.hashCode ^
       fSw.hashCode ^
       highSide.hashCode ^
-      lowSide.hashCode;
+      lowSide.hashCode ^
+      inductor.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -422,7 +576,8 @@ class BuckStudyDto {
           iRipple == other.iRipple &&
           fSw == other.fSw &&
           highSide == other.highSide &&
-          lowSide == other.lowSide;
+          lowSide == other.lowSide &&
+          inductor == other.inductor;
 }
 
 /// One Cauer stage.
@@ -481,6 +636,60 @@ class ComponentInfo {
           description == other.description &&
           technology == other.technology &&
           kind == other.kind;
+}
+
+/// Core material (mirrors `jouleon_io::CoreMaterial`).
+class CoreMaterialDto {
+  /// Which variant.
+  final CoreMaterialKind kind;
+
+  /// Steinmetz: coefficient k in W/m³ (with f in Hz and B̂ in T), `Some` iff Steinmetz.
+  final double? k;
+
+  /// Steinmetz: frequency exponent α, dimensionless, `Some` iff Steinmetz.
+  final double? alpha;
+
+  /// Steinmetz: flux-density exponent β, dimensionless, `Some` iff Steinmetz.
+  final double? beta;
+
+  /// Library: material id (e.g. `example-ferrite`), `Some` iff Library.
+  final String? material;
+
+  const CoreMaterialDto({
+    required this.kind,
+    this.k,
+    this.alpha,
+    this.beta,
+    this.material,
+  });
+
+  @override
+  int get hashCode =>
+      kind.hashCode ^
+      k.hashCode ^
+      alpha.hashCode ^
+      beta.hashCode ^
+      material.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is CoreMaterialDto &&
+          runtimeType == other.runtimeType &&
+          kind == other.kind &&
+          k == other.k &&
+          alpha == other.alpha &&
+          beta == other.beta &&
+          material == other.material;
+}
+
+/// Variant of a [`CoreMaterialDto`].
+enum CoreMaterialKind {
+  /// Steinmetz parameters given in the project (`k`, `alpha`, `beta`).
+  steinmetz,
+
+  /// A material of the built-in library (`material`, see [`list_magnetic_materials`]).
+  library_,
 }
 
 /// Samples of a [`Waveform`] selected for one view, see [`Waveform::decimate`].
@@ -600,6 +809,458 @@ class DeviceLoss {
           tJ == other.tJ;
 }
 
+/// Dowell winding (mirrors `jouleon_core::losses::DowellWinding`).
+class DowellDto {
+  /// Layers per winding section m (≥ 1).
+  final int layers;
+
+  /// Conductor thickness in m (> 0).
+  final double thickness;
+
+  /// Porosity η, dimensionless (0, 1].
+  final double porosity;
+
+  /// Resistivity at 20 °C in Ω·m (> 0).
+  final double rho20;
+
+  const DowellDto({
+    required this.layers,
+    required this.thickness,
+    required this.porosity,
+    required this.rho20,
+  });
+
+  @override
+  int get hashCode =>
+      layers.hashCode ^ thickness.hashCode ^ porosity.hashCode ^ rho20.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DowellDto &&
+          runtimeType == other.runtimeType &&
+          layers == other.layers &&
+          thickness == other.thickness &&
+          porosity == other.porosity &&
+          rho20 == other.rho20;
+}
+
+/// Parameters of an eddy-current template. The dimensions the template of `kind` uses must be
+/// `Some`, all others `None`.
+class EddyTemplateDto {
+  /// Which template.
+  final EddyTemplateKind kind;
+
+  /// Wire radius in m (round wire, two wire).
+  final double? radius;
+
+  /// Radius of the coaxial return in m (round wire, tube, busbar).
+  final double? rReturn;
+
+  /// Inner radius in m (tube).
+  final double? rInner;
+
+  /// Outer radius in m (tube).
+  final double? rOuter;
+
+  /// Centre distance in m (two wire).
+  final double? distance;
+
+  /// Number of foil layers (foil winding, 1 … 32).
+  final int? layers;
+
+  /// Foil thickness or bar thickness in m (foil winding, busbar).
+  final double? thickness;
+
+  /// Insulation gap between foils in m (foil winding).
+  final double? gap;
+
+  /// Foil width (window height) or bar width in m (foil winding, busbar).
+  final double? width;
+
+  /// Conductivity of the conductor in S/m (> 0).
+  final double sigma;
+
+  /// Relative permeability of the conductor, dimensionless (> 0).
+  final double muR;
+
+  /// Mesh fineness, dimensionless ((0, 16], 1 = template default).
+  final double fineness;
+
+  const EddyTemplateDto({
+    required this.kind,
+    this.radius,
+    this.rReturn,
+    this.rInner,
+    this.rOuter,
+    this.distance,
+    this.layers,
+    this.thickness,
+    this.gap,
+    this.width,
+    required this.sigma,
+    required this.muR,
+    required this.fineness,
+  });
+
+  @override
+  int get hashCode =>
+      kind.hashCode ^
+      radius.hashCode ^
+      rReturn.hashCode ^
+      rInner.hashCode ^
+      rOuter.hashCode ^
+      distance.hashCode ^
+      layers.hashCode ^
+      thickness.hashCode ^
+      gap.hashCode ^
+      width.hashCode ^
+      sigma.hashCode ^
+      muR.hashCode ^
+      fineness.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is EddyTemplateDto &&
+          runtimeType == other.runtimeType &&
+          kind == other.kind &&
+          radius == other.radius &&
+          rReturn == other.rReturn &&
+          rInner == other.rInner &&
+          rOuter == other.rOuter &&
+          distance == other.distance &&
+          layers == other.layers &&
+          thickness == other.thickness &&
+          gap == other.gap &&
+          width == other.width &&
+          sigma == other.sigma &&
+          muR == other.muR &&
+          fineness == other.fineness;
+}
+
+/// Eddy-current conductor templates of `jouleon_fem2d::templates::eddy` (planar, per unit
+/// length, loop current with return).
+enum EddyTemplateKind {
+  /// `round_wire(radius, r_return, …)`: solid wire with a coaxial return.
+  roundWire,
+
+  /// `tube(r_inner, r_outer, r_return, …)`.
+  tube,
+
+  /// `two_wire(radius, distance, …)`: two parallel wires (proximity effect).
+  twoWire,
+
+  /// `foil_winding(layers, thickness, gap, width, …)`: Dowell's foil stack in a core window.
+  foilWinding,
+
+  /// `busbar(width, thickness, r_return, …)`: rectangular bar with a coaxial return.
+  busbar,
+}
+
+/// Result of [`field2d_electrostatic`].
+class ElectrostaticResultDto {
+  /// Capacitance per unit length C' in F/m.
+  final double cFPerM;
+
+  /// Effective permittivity, dimensionless (microstrip only).
+  final double? epsEff;
+
+  /// Characteristic impedance Z0 in Ω (microstrip only).
+  final double? z0Ohm;
+
+  /// Field map with the conductor at `voltage`; `None` where the template offers none
+  /// (microstrip).
+  final FieldMapDto? fieldMap;
+
+  const ElectrostaticResultDto({
+    required this.cFPerM,
+    this.epsEff,
+    this.z0Ohm,
+    this.fieldMap,
+  });
+
+  @override
+  int get hashCode =>
+      cFPerM.hashCode ^ epsEff.hashCode ^ z0Ohm.hashCode ^ fieldMap.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ElectrostaticResultDto &&
+          runtimeType == other.runtimeType &&
+          cFPerM == other.cFPerM &&
+          epsEff == other.epsEff &&
+          z0Ohm == other.z0Ohm &&
+          fieldMap == other.fieldMap;
+}
+
+/// Parameters of an electrostatic template; the dimensions of `kind` must be `Some`, the
+/// others `None`.
+class ElectrostaticTemplateDto {
+  /// Which template.
+  final ElectrostaticTemplateKind kind;
+
+  /// Inner conductor radius in m (coax).
+  final double? rInner;
+
+  /// Inner radius of the outer conductor in m (coax).
+  final double? rOuter;
+
+  /// Strip width in m (microstrip).
+  final double? width;
+
+  /// Substrate thickness in m (microstrip).
+  final double? height;
+
+  /// Relative permittivity of the dielectric, dimensionless (> 0).
+  final double epsR;
+
+  /// Mesh fineness, dimensionless ((0, 16]).
+  final double fineness;
+
+  const ElectrostaticTemplateDto({
+    required this.kind,
+    this.rInner,
+    this.rOuter,
+    this.width,
+    this.height,
+    required this.epsR,
+    required this.fineness,
+  });
+
+  @override
+  int get hashCode =>
+      kind.hashCode ^
+      rInner.hashCode ^
+      rOuter.hashCode ^
+      width.hashCode ^
+      height.hashCode ^
+      epsR.hashCode ^
+      fineness.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ElectrostaticTemplateDto &&
+          runtimeType == other.runtimeType &&
+          kind == other.kind &&
+          rInner == other.rInner &&
+          rOuter == other.rOuter &&
+          width == other.width &&
+          height == other.height &&
+          epsR == other.epsR &&
+          fineness == other.fineness;
+}
+
+/// Electrostatic templates of `jouleon_fem2d::templates`.
+enum ElectrostaticTemplateKind {
+  /// `coax_capacitance(r_inner, r_outer, eps_r, fineness)`: coaxial line.
+  coax,
+
+  /// `microstrip(width, height, 0, eps_r, fineness)`: zero-thickness strip on a substrate.
+  microstrip,
+}
+
+/// F_R(f) by a field-solver sweep of a foil winding (mirrors `jouleon_io::Fem2dAcFactor` with
+/// `Fem2dWindingModel::FoilWinding`, the only model of format v5).
+class Fem2dAcFactorDto {
+  /// The foil winding template.
+  final FoilWindingDto model;
+
+  /// Sweep frequencies in Hz (> 0, strictly increasing, 1 … 256).
+  final Float64List frequencies;
+
+  /// Refinement level of the solve (0 = base mesh, at most 3).
+  final int refinement;
+
+  const Fem2dAcFactorDto({
+    required this.model,
+    required this.frequencies,
+    required this.refinement,
+  });
+
+  @override
+  int get hashCode =>
+      model.hashCode ^ frequencies.hashCode ^ refinement.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is Fem2dAcFactorDto &&
+          runtimeType == other.runtimeType &&
+          model == other.model &&
+          frequencies == other.frequencies &&
+          refinement == other.refinement;
+}
+
+/// A scalar field on a triangle mesh for display, one value per triangle (from
+/// `jouleon_fem2d::FieldMap`, decimated there).
+class FieldMapDto {
+  /// The quantity of `values`.
+  final FieldQuantityDto quantity;
+
+  /// Short symbol, e.g. `|J|`.
+  final String symbol;
+
+  /// SI unit of `values`, e.g. `A/m^2`.
+  final String unit;
+
+  /// x coordinate of every vertex in m.
+  final Float64List xs;
+
+  /// y coordinate of every vertex in m.
+  final Float64List ys;
+
+  /// Vertex indices, three per triangle.
+  final Uint32List triangles;
+
+  /// One value per triangle (unit `unit`).
+  final Float64List values;
+
+  /// Region id of every triangle.
+  final Uint32List regions;
+
+  /// Smallest value (unit `unit`).
+  final double min;
+
+  /// Largest value (unit `unit`).
+  final double max;
+
+  /// Region outlines (edges between triangles of different regions and outer boundary
+  /// edges) as segments x0, y0, x1, y1 in m, four numbers per segment.
+  final Float64List outlines;
+
+  /// Triangles of the solved (fine) mesh, count; `triangles.len() / 3` after decimation.
+  final int trianglesSolved;
+
+  const FieldMapDto({
+    required this.quantity,
+    required this.symbol,
+    required this.unit,
+    required this.xs,
+    required this.ys,
+    required this.triangles,
+    required this.values,
+    required this.regions,
+    required this.min,
+    required this.max,
+    required this.outlines,
+    required this.trianglesSolved,
+  });
+
+  @override
+  int get hashCode =>
+      quantity.hashCode ^
+      symbol.hashCode ^
+      unit.hashCode ^
+      xs.hashCode ^
+      ys.hashCode ^
+      triangles.hashCode ^
+      values.hashCode ^
+      regions.hashCode ^
+      min.hashCode ^
+      max.hashCode ^
+      outlines.hashCode ^
+      trianglesSolved.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FieldMapDto &&
+          runtimeType == other.runtimeType &&
+          quantity == other.quantity &&
+          symbol == other.symbol &&
+          unit == other.unit &&
+          xs == other.xs &&
+          ys == other.ys &&
+          triangles == other.triangles &&
+          values == other.values &&
+          regions == other.regions &&
+          min == other.min &&
+          max == other.max &&
+          outlines == other.outlines &&
+          trianglesSolved == other.trianglesSolved;
+}
+
+/// Quantity of a field map (mirrors `jouleon_fem2d::FieldQuantity`).
+enum FieldQuantityDto {
+  /// Current density magnitude |J| in A/m² (eddy: peak amplitude).
+  currentDensity,
+
+  /// Ohmic loss density in W/m³ (eddy: time average).
+  lossDensity,
+
+  /// Magnetic flux density |B| in T.
+  fluxDensity,
+
+  /// Magnetic vector potential A_z in Wb/m.
+  vectorPotential,
+
+  /// Electric field magnitude |E| in V/m.
+  electricField,
+
+  /// Electric potential φ in V.
+  potential,
+}
+
+/// Parameters of `jouleon_fem2d::templates::foil_winding`.
+class FoilWindingDto {
+  /// Number of foil layers (1 … 32).
+  final int layers;
+
+  /// Foil thickness in m (> 0).
+  final double thickness;
+
+  /// Insulation gap between foils in m (≥ 0).
+  final double gap;
+
+  /// Foil width (window height) in m (> 0).
+  final double width;
+
+  /// Conductivity in S/m (> 0).
+  final double sigma;
+
+  /// Relative permeability, dimensionless (> 0).
+  final double muR;
+
+  /// Mesh fineness, dimensionless (0, 16].
+  final double fineness;
+
+  const FoilWindingDto({
+    required this.layers,
+    required this.thickness,
+    required this.gap,
+    required this.width,
+    required this.sigma,
+    required this.muR,
+    required this.fineness,
+  });
+
+  @override
+  int get hashCode =>
+      layers.hashCode ^
+      thickness.hashCode ^
+      gap.hashCode ^
+      width.hashCode ^
+      sigma.hashCode ^
+      muR.hashCode ^
+      fineness.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FoilWindingDto &&
+          runtimeType == other.runtimeType &&
+          layers == other.layers &&
+          thickness == other.thickness &&
+          gap == other.gap &&
+          width == other.width &&
+          sigma == other.sigma &&
+          muR == other.muR &&
+          fineness == other.fineness;
+}
+
 /// One Foster element.
 class FosterElementDto {
   /// Thermal resistance in K/W.
@@ -679,6 +1340,150 @@ class HalfBridgeStudyDto {
           lowSide == other.lowSide;
 }
 
+/// Inductor of a buck study (mirrors `jouleon_io::Inductor`).
+class InductorDto {
+  /// Inductance in H (> 0), informational only (the losses use the operating point's
+  /// ripple); `None` if not given.
+  final double? l;
+
+  /// Effective core volume V_e in m³ (≥ 0).
+  final double vE;
+
+  /// Effective core cross-section A_e in m² (> 0).
+  final double aE;
+
+  /// Number of turns N (≥ 1).
+  final int turns;
+
+  /// Core material.
+  final CoreMaterialDto core;
+
+  /// Winding resistance model.
+  final WindingDto winding;
+
+  /// Thermal path of the inductor.
+  final InductorThermalDto thermal;
+
+  const InductorDto({
+    this.l,
+    required this.vE,
+    required this.aE,
+    required this.turns,
+    required this.core,
+    required this.winding,
+    required this.thermal,
+  });
+
+  @override
+  int get hashCode =>
+      l.hashCode ^
+      vE.hashCode ^
+      aE.hashCode ^
+      turns.hashCode ^
+      core.hashCode ^
+      winding.hashCode ^
+      thermal.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is InductorDto &&
+          runtimeType == other.runtimeType &&
+          l == other.l &&
+          vE == other.vE &&
+          aE == other.aE &&
+          turns == other.turns &&
+          core == other.core &&
+          winding == other.winding &&
+          thermal == other.thermal;
+}
+
+/// Losses and temperature of the buck inductor (mirrors `jouleon_io::InductorResult`).
+class InductorLoss {
+  /// Core loss in W.
+  final double coreW;
+
+  /// Winding (copper) loss in W at `t_winding`.
+  final double windingW;
+
+  /// Part of `winding_w` in W evaluated with a clamped F_R table value (a lower bound);
+  /// 0 when nothing was clamped.
+  final double windingExtrapolatedW;
+
+  /// `true` when the F_R table was extrapolated (show a warning).
+  final bool windingExtrapolated;
+
+  /// Core + winding loss in W (`jouleon_io::InductorResult::total`).
+  final double totalW;
+
+  /// Winding temperature in °C.
+  final double tWinding;
+
+  /// Temperature of the thermal reference node in °C.
+  final double tRef;
+
+  /// Fixed-point iterations of the inductor's thermal coupling, count.
+  final int iterations;
+
+  const InductorLoss({
+    required this.coreW,
+    required this.windingW,
+    required this.windingExtrapolatedW,
+    required this.windingExtrapolated,
+    required this.totalW,
+    required this.tWinding,
+    required this.tRef,
+    required this.iterations,
+  });
+
+  @override
+  int get hashCode =>
+      coreW.hashCode ^
+      windingW.hashCode ^
+      windingExtrapolatedW.hashCode ^
+      windingExtrapolated.hashCode ^
+      totalW.hashCode ^
+      tWinding.hashCode ^
+      tRef.hashCode ^
+      iterations.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is InductorLoss &&
+          runtimeType == other.runtimeType &&
+          coreW == other.coreW &&
+          windingW == other.windingW &&
+          windingExtrapolatedW == other.windingExtrapolatedW &&
+          windingExtrapolated == other.windingExtrapolated &&
+          totalW == other.totalW &&
+          tWinding == other.tWinding &&
+          tRef == other.tRef &&
+          iterations == other.iterations;
+}
+
+/// Thermal path of the inductor (mirrors `jouleon_io::InductorThermal`).
+class InductorThermalDto {
+  /// Thermal resistance winding → reference node in K/W (≥ 0).
+  final double rTh;
+
+  /// The reference node.
+  final ThermalReferenceDto reference;
+
+  const InductorThermalDto({required this.rTh, required this.reference});
+
+  @override
+  int get hashCode => rTh.hashCode ^ reference.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is InductorThermalDto &&
+          runtimeType == other.runtimeType &&
+          rTh == other.rTh &&
+          reference == other.reference;
+}
+
 /// Junction-to-case thermal model. Only the list of `network` may be non-empty.
 class JunctionCaseDto {
   /// Which network type.
@@ -715,7 +1520,8 @@ class LossBalance {
   /// B6: six IGBTs, then six diodes).
   final List<DeviceLoss> devices;
 
-  /// Total loss of all devices in W (the core's total of the topology result).
+  /// Total loss in W: all devices plus, for a buck with an inductor, the inductor
+  /// (`jouleon_io::ProjectResult::total_loss`).
   final double totalW;
 
   /// Heat-sink temperature in °C for a shared heat sink, `None` for per-device paths.
@@ -724,16 +1530,25 @@ class LossBalance {
   /// Efficiency, dimensionless (0 … 1); `None` while the core does not define it.
   final double? efficiency;
 
+  /// Losses and temperature of the buck inductor; `None` without an inductor. Included in
+  /// `total_w` and `efficiency`.
+  final InductorLoss? inductor;
+
   const LossBalance({
     required this.devices,
     required this.totalW,
     this.tSink,
     this.efficiency,
+    this.inductor,
   });
 
   @override
   int get hashCode =>
-      devices.hashCode ^ totalW.hashCode ^ tSink.hashCode ^ efficiency.hashCode;
+      devices.hashCode ^
+      totalW.hashCode ^
+      tSink.hashCode ^
+      efficiency.hashCode ^
+      inductor.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -743,7 +1558,71 @@ class LossBalance {
           devices == other.devices &&
           totalW == other.totalW &&
           tSink == other.tSink &&
-          efficiency == other.efficiency;
+          efficiency == other.efficiency &&
+          inductor == other.inductor;
+}
+
+/// A magnetic core material of the built-in library, for the material picker.
+class MagneticMaterialInfo {
+  /// Library id, e.g. `example-ferrite`.
+  final String id;
+
+  /// Human readable description.
+  final String description;
+
+  /// Material class, e.g. `MnZn ferrite`.
+  final String materialType;
+
+  /// Steinmetz coefficient k in W/m³ (with f in Hz and B̂ in T).
+  final double k;
+
+  /// Steinmetz frequency exponent α, dimensionless.
+  final double alpha;
+
+  /// Steinmetz flux-density exponent β, dimensionless.
+  final double beta;
+
+  /// Lowest frequency of the fit in Hz.
+  final double fMin;
+
+  /// Highest frequency of the fit in Hz.
+  final double fMax;
+
+  const MagneticMaterialInfo({
+    required this.id,
+    required this.description,
+    required this.materialType,
+    required this.k,
+    required this.alpha,
+    required this.beta,
+    required this.fMin,
+    required this.fMax,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      description.hashCode ^
+      materialType.hashCode ^
+      k.hashCode ^
+      alpha.hashCode ^
+      beta.hashCode ^
+      fMin.hashCode ^
+      fMax.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is MagneticMaterialInfo &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          description == other.description &&
+          materialType == other.materialType &&
+          k == other.k &&
+          alpha == other.alpha &&
+          beta == other.beta &&
+          fMin == other.fMin &&
+          fMax == other.fMax;
 }
 
 /// Address of the MCP server hosted by the app (see [`mcp_start`]).
@@ -907,6 +1786,135 @@ class ProjectFileDto {
           runtimeType == other.runtimeType &&
           project == other.project &&
           simulation == other.simulation;
+}
+
+/// Result of [`project_run_controlled`]: the loss balance and, in the switching / shooting
+/// modes, the one-period waveforms of the same run.
+class ProjectRunOutput {
+  /// Loss balance, mode and solver statistics (as [`project_run`]).
+  final SimulationRun run;
+
+  /// Waveforms of the steady-state period; `None` in the analytic mode.
+  final PeriodicWaveforms? waveforms;
+
+  const ProjectRunOutput({required this.run, this.waveforms});
+
+  @override
+  int get hashCode => run.hashCode ^ waveforms.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ProjectRunOutput &&
+          runtimeType == other.runtimeType &&
+          run == other.run &&
+          waveforms == other.waveforms;
+}
+
+/// One point of an R_ac(f) sweep (mirrors `jouleon_fem2d::templates::RacPoint`).
+class RacPointDto {
+  /// Frequency in Hz.
+  final double fHz;
+
+  /// AC resistance per unit length in Ω/m.
+  final double rAcOhmPerM;
+
+  /// AC inductance per unit length in H/m.
+  final double lAcHPerM;
+
+  /// Resistance factor F_R = R_ac/R_dc, dimensionless.
+  final double fR;
+
+  /// Skin depth in m; `None` at 0 Hz (infinite).
+  final double? deltaSkinM;
+
+  const RacPointDto({
+    required this.fHz,
+    required this.rAcOhmPerM,
+    required this.lAcHPerM,
+    required this.fR,
+    this.deltaSkinM,
+  });
+
+  @override
+  int get hashCode =>
+      fHz.hashCode ^
+      rAcOhmPerM.hashCode ^
+      lAcHPerM.hashCode ^
+      fR.hashCode ^
+      deltaSkinM.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is RacPointDto &&
+          runtimeType == other.runtimeType &&
+          fHz == other.fHz &&
+          rAcOhmPerM == other.rAcOhmPerM &&
+          lAcHPerM == other.lAcHPerM &&
+          fR == other.fR &&
+          deltaSkinM == other.deltaSkinM;
+}
+
+/// Result of [`field2d_rac_sweep`].
+class RacSweepDto {
+  /// DC resistance per unit length in Ω/m (the f = 0 solve of the same model and level).
+  final double rDcOhmPerM;
+
+  /// One point per requested frequency, in request order.
+  final List<RacPointDto> points;
+
+  const RacSweepDto({required this.rDcOhmPerM, required this.points});
+
+  @override
+  int get hashCode => rDcOhmPerM.hashCode ^ points.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is RacSweepDto &&
+          runtimeType == other.runtimeType &&
+          rDcOhmPerM == other.rDcOhmPerM &&
+          points == other.points;
+}
+
+/// Progress of a running switching / shooting simulation (from the core's `Progress`).
+class RunProgress {
+  /// Total simulated time since the run started in s (all period integrations).
+  final double tSimulated;
+
+  /// Index of the current one-period integration, count.
+  final BigInt period;
+
+  /// Newton shooting iterations of the current steady-state solve, count (0 for brute force).
+  final BigInt shootingIteration;
+
+  /// Number of observer calls (accepted steps) so far, count.
+  final BigInt steps;
+
+  const RunProgress({
+    required this.tSimulated,
+    required this.period,
+    required this.shootingIteration,
+    required this.steps,
+  });
+
+  @override
+  int get hashCode =>
+      tSimulated.hashCode ^
+      period.hashCode ^
+      shootingIteration.hashCode ^
+      steps.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is RunProgress &&
+          runtimeType == other.runtimeType &&
+          tSimulated == other.tSimulated &&
+          period == other.period &&
+          shootingIteration == other.shootingIteration &&
+          steps == other.steps;
 }
 
 /// One signal of a [`PeriodicWaveforms`].
@@ -1231,6 +2239,15 @@ enum ThermalNetwork {
   cauer,
 }
 
+/// Reference node of the inductor's thermal path (mirrors `jouleon_io::ThermalReference`).
+enum ThermalReferenceDto {
+  /// The project's ambient temperature.
+  ambient,
+
+  /// The shared heat sink (analytic mode with a shared heat sink only).
+  heatsink,
+}
+
 /// Converter topology of a project's study.
 enum Topology {
   /// Synchronous buck converter ([`BuckStudyDto`]).
@@ -1241,4 +2258,32 @@ enum Topology {
 
   /// Three-phase B6 inverter with sine PWM, IGBT + diode per position ([`B6StudyDto`]).
   b6,
+}
+
+/// Winding resistance R(f, T) = R_dc,20 · (1 + α_T·(T − 20 °C)) · F_R(f) (mirrors
+/// `jouleon_io::Winding`).
+class WindingDto {
+  /// DC resistance at 20 °C in Ω (≥ 0).
+  final double rDc20;
+
+  /// Temperature coefficient of the resistivity at 20 °C in 1/K; `None`: annealed copper
+  /// (0.00393 1/K).
+  final double? alphaT;
+
+  /// AC resistance factor F_R(f).
+  final AcFactorDto acFactor;
+
+  const WindingDto({required this.rDc20, this.alphaT, required this.acFactor});
+
+  @override
+  int get hashCode => rDc20.hashCode ^ alphaT.hashCode ^ acFactor.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is WindingDto &&
+          runtimeType == other.runtimeType &&
+          rDc20 == other.rDc20 &&
+          alphaT == other.alphaT &&
+          acFactor == other.acFactor;
 }

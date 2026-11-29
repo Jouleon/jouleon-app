@@ -14,6 +14,8 @@ crate-type = ["cdylib", "staticlib", "rlib"]
 jouleon-core = { workspace = true }
 jouleon-library = { workspace = true }
 jouleon-io = { workspace = true }
+# 2D field templates of the "Feld 2D" page (P5-APP-02): field maps, R_ac(f), capacitance.
+jouleon-fem2d = { path = "../jouleon-fem2d" }
 # MCP HTTP server hosted by the desktop app (P3-APP-06); its runtime and thread stay there.
 jouleon-mcp = { workspace = true }
 # Runtime of the Dart bridge; must match the version in app/pubspec.yaml and the codegen. MIT OR Apache-2.0.

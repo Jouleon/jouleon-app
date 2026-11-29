@@ -157,8 +157,11 @@ pub(crate) fn to_project(d: &ProjectDto) -> Result<Project, String> {
             },
             high_side: b.high_side.clone(),
             low_side: b.low_side.clone(),
-            // Not in the DTO yet (P5-IO-02; app task #140).
-            inductor: None,
+            inductor: b
+                .inductor
+                .as_ref()
+                .map(crate::inductor::to_io)
+                .transpose()?,
         },
         (Topology::HalfBridge, None, Some(h), None) => Study::HalfBridge {
             operating_point: HalfBridgeOperatingPoint {
@@ -244,8 +247,7 @@ pub(crate) fn from_project(p: &Project) -> ProjectDto {
             operating_point: op,
             high_side,
             low_side,
-            // Not in the DTO yet (P5-IO-02; app task #140).
-            inductor: _,
+            inductor,
         } => StudyDto {
             buck: Some(BuckStudyDto {
                 v_in: op.v_in,
@@ -255,6 +257,7 @@ pub(crate) fn from_project(p: &Project) -> ProjectDto {
                 f_sw: op.f_sw,
                 high_side: high_side.clone(),
                 low_side: low_side.clone(),
+                inductor: inductor.as_ref().map(crate::inductor::from_io),
             }),
             ..empty(Topology::Buck)
         },
@@ -348,6 +351,7 @@ pub(crate) fn balance(p: &Project, r: ProjectResult) -> LossBalance {
         total_w: r.total_loss,
         t_sink: r.t_sink,
         efficiency: r.efficiency,
+        inductor: r.inductor.as_ref().map(crate::inductor::loss),
     }
 }
 

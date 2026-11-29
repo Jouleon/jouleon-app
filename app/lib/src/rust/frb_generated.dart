@@ -69,7 +69,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => -1105177115;
+  int get rustContentHash => -1912545616;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -97,6 +97,14 @@ abstract class RustLibApi extends BaseApi {
     required PeriodicWaveforms that,
   });
 
+  void crateApiRunControlCancel({required RunControl that});
+
+  bool crateApiRunControlIsCancelled({required RunControl that});
+
+  RunControl crateApiRunControlNew();
+
+  RunProgress crateApiRunControlProgress({required RunControl that});
+
   DecimatedSeries crateApiWaveformDecimate({
     required Waveform that,
     required double xMin,
@@ -123,9 +131,36 @@ abstract class RustLibApi extends BaseApi {
 
   String crateApiCoreVersion();
 
+  Future<FieldMapDto> crateApiField2DEddyFieldMap({
+    required EddyTemplateDto template,
+    required double f,
+    required FieldQuantityDto quantity,
+    required double currentPeak,
+    required int refinement,
+    required int maxTriangles,
+  });
+
+  Future<ElectrostaticResultDto> crateApiField2DElectrostatic({
+    required ElectrostaticTemplateDto template,
+    required FieldQuantityDto quantity,
+    required double voltage,
+    required int refinement,
+    required int maxTriangles,
+  });
+
+  Future<RacSweepDto> crateApiField2DRacSweep({
+    required EddyTemplateDto template,
+    required List<double> frequencies,
+    required int refinement,
+  });
+
+  InductorDto crateApiInductorNew();
+
   Future<void> crateApiInitApp();
 
   List<ComponentInfo> crateApiListComponents();
+
+  List<MagneticMaterialInfo> crateApiListMagneticMaterials();
 
   int crateApiMcpDefaultPort();
 
@@ -153,6 +188,11 @@ abstract class RustLibApi extends BaseApi {
 
   Future<SimulationRun> crateApiProjectRun({required ProjectFileDto file});
 
+  Future<ProjectRunOutput> crateApiProjectRunControlled({
+    required ProjectFileDto file,
+    required RunControl control,
+  });
+
   Future<List<SweepPoint>> crateApiProjectSweep({
     required ProjectDto project,
     required SweepParam param,
@@ -177,6 +217,14 @@ abstract class RustLibApi extends BaseApi {
 
   CrossPlatformFinalizerArg
   get rust_arc_decrement_strong_count_PeriodicWaveformsPtr;
+
+  RustArcIncrementStrongCountFnType
+  get rust_arc_increment_strong_count_RunControl;
+
+  RustArcDecrementStrongCountFnType
+  get rust_arc_decrement_strong_count_RunControl;
+
+  CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_RunControlPtr;
 
   RustArcIncrementStrongCountFnType
   get rust_arc_increment_strong_count_Waveform;
@@ -324,6 +372,110 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
+  void crateApiRunControlCancel({required RunControl that}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunControl(
+            that,
+            serializer,
+          );
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 5)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiRunControlCancelConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiRunControlCancelConstMeta =>
+      const TaskConstMeta(debugName: "RunControl_cancel", argNames: ["that"]);
+
+  @override
+  bool crateApiRunControlIsCancelled({required RunControl that}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunControl(
+            that,
+            serializer,
+          );
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 6)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_bool,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiRunControlIsCancelledConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiRunControlIsCancelledConstMeta =>
+      const TaskConstMeta(
+        debugName: "RunControl_is_cancelled",
+        argNames: ["that"],
+      );
+
+  @override
+  RunControl crateApiRunControlNew() {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 7)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData:
+              sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunControl,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiRunControlNewConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiRunControlNewConstMeta =>
+      const TaskConstMeta(debugName: "RunControl_new", argNames: []);
+
+  @override
+  RunProgress crateApiRunControlProgress({required RunControl that}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunControl(
+            that,
+            serializer,
+          );
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 8)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_run_progress,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiRunControlProgressConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiRunControlProgressConstMeta =>
+      const TaskConstMeta(debugName: "RunControl_progress", argNames: ["that"]);
+
+  @override
   DecimatedSeries crateApiWaveformDecimate({
     required Waveform that,
     required double xMin,
@@ -341,7 +493,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_f_64(xMin, serializer);
           sse_encode_f_64(xMax, serializer);
           sse_encode_u_32(width, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 5)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 9)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_decimated_series,
@@ -366,7 +518,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_u_32(n, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 6)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 10)!;
         },
         codec: SseCodec(
           decodeSuccessData:
@@ -393,7 +545,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             that,
             serializer,
           );
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 7)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 11)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_bool,
@@ -419,7 +571,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             that,
             serializer,
           );
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 8)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 12)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_u_32,
@@ -446,7 +598,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_list_prim_f_64_loose(x, serializer);
           sse_encode_list_prim_f_64_loose(y, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 9)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 13)!;
         },
         codec: SseCodec(
           decodeSuccessData:
@@ -473,7 +625,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             that,
             serializer,
           );
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 10)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 14)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_f_64,
@@ -499,7 +651,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             that,
             serializer,
           );
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 11)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 15)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_f_64,
@@ -525,7 +677,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 12,
+            funcId: 16,
             port: port_,
           );
         },
@@ -549,7 +701,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       SyncTask(
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 13)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 17)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_String,
@@ -566,6 +718,171 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "core_version", argNames: []);
 
   @override
+  Future<FieldMapDto> crateApiField2DEddyFieldMap({
+    required EddyTemplateDto template,
+    required double f,
+    required FieldQuantityDto quantity,
+    required double currentPeak,
+    required int refinement,
+    required int maxTriangles,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_box_autoadd_eddy_template_dto(template, serializer);
+          sse_encode_f_64(f, serializer);
+          sse_encode_field_quantity_dto(quantity, serializer);
+          sse_encode_f_64(currentPeak, serializer);
+          sse_encode_u_32(refinement, serializer);
+          sse_encode_u_32(maxTriangles, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 18,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_field_map_dto,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiField2DEddyFieldMapConstMeta,
+        argValues: [
+          template,
+          f,
+          quantity,
+          currentPeak,
+          refinement,
+          maxTriangles,
+        ],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiField2DEddyFieldMapConstMeta =>
+      const TaskConstMeta(
+        debugName: "field2d_eddy_field_map",
+        argNames: [
+          "template",
+          "f",
+          "quantity",
+          "currentPeak",
+          "refinement",
+          "maxTriangles",
+        ],
+      );
+
+  @override
+  Future<ElectrostaticResultDto> crateApiField2DElectrostatic({
+    required ElectrostaticTemplateDto template,
+    required FieldQuantityDto quantity,
+    required double voltage,
+    required int refinement,
+    required int maxTriangles,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_box_autoadd_electrostatic_template_dto(
+            template,
+            serializer,
+          );
+          sse_encode_field_quantity_dto(quantity, serializer);
+          sse_encode_f_64(voltage, serializer);
+          sse_encode_u_32(refinement, serializer);
+          sse_encode_u_32(maxTriangles, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 19,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_electrostatic_result_dto,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiField2DElectrostaticConstMeta,
+        argValues: [template, quantity, voltage, refinement, maxTriangles],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiField2DElectrostaticConstMeta =>
+      const TaskConstMeta(
+        debugName: "field2d_electrostatic",
+        argNames: [
+          "template",
+          "quantity",
+          "voltage",
+          "refinement",
+          "maxTriangles",
+        ],
+      );
+
+  @override
+  Future<RacSweepDto> crateApiField2DRacSweep({
+    required EddyTemplateDto template,
+    required List<double> frequencies,
+    required int refinement,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_box_autoadd_eddy_template_dto(template, serializer);
+          sse_encode_list_prim_f_64_loose(frequencies, serializer);
+          sse_encode_u_32(refinement, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 20,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_rac_sweep_dto,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiField2DRacSweepConstMeta,
+        argValues: [template, frequencies, refinement],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiField2DRacSweepConstMeta => const TaskConstMeta(
+    debugName: "field2d_rac_sweep",
+    argNames: ["template", "frequencies", "refinement"],
+  );
+
+  @override
+  InductorDto crateApiInductorNew() {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 21)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_inductor_dto,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiInductorNewConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiInductorNewConstMeta =>
+      const TaskConstMeta(debugName: "inductor_new", argNames: []);
+
+  @override
   Future<void> crateApiInitApp() {
     return handler.executeNormal(
       NormalTask(
@@ -574,7 +891,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 14,
+            funcId: 22,
             port: port_,
           );
         },
@@ -598,7 +915,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       SyncTask(
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 15)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 23)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_list_component_info,
@@ -615,12 +932,34 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "list_components", argNames: []);
 
   @override
+  List<MagneticMaterialInfo> crateApiListMagneticMaterials() {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 24)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_magnetic_material_info,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiListMagneticMaterialsConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiListMagneticMaterialsConstMeta =>
+      const TaskConstMeta(debugName: "list_magnetic_materials", argNames: []);
+
+  @override
   int crateApiMcpDefaultPort() {
     return handler.executeSync(
       SyncTask(
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 16)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 25)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_u_16,
@@ -643,7 +982,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_opt_String(json, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 17)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 26)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -672,7 +1011,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 18,
+            funcId: 27,
             port: port_,
           );
         },
@@ -696,7 +1035,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       SyncTask(
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 19)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 28)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_opt_box_autoadd_mcp_server_info,
@@ -721,7 +1060,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 20,
+            funcId: 29,
             port: port_,
           );
         },
@@ -749,7 +1088,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 21,
+            funcId: 30,
             port: port_,
           );
         },
@@ -774,7 +1113,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(json, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 22)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 31)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_project_file_dto,
@@ -800,7 +1139,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_topology(topology, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 23)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 32)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_project_file_dto,
@@ -825,7 +1164,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_box_autoadd_project_file_dto(file, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 24)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 33)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_String,
@@ -850,7 +1189,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_box_autoadd_project_file_dto(file, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 25)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 34)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -876,7 +1215,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(json, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 26)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 35)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_project_dto,
@@ -899,7 +1238,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_topology(topology, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 27)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 36)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_project_dto,
@@ -925,7 +1264,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 28,
+            funcId: 37,
             port: port_,
           );
         },
@@ -942,6 +1281,44 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   TaskConstMeta get kCrateApiProjectRunConstMeta =>
       const TaskConstMeta(debugName: "project_run", argNames: ["file"]);
+
+  @override
+  Future<ProjectRunOutput> crateApiProjectRunControlled({
+    required ProjectFileDto file,
+    required RunControl control,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_box_autoadd_project_file_dto(file, serializer);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunControl(
+            control,
+            serializer,
+          );
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 38,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_project_run_output,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiProjectRunControlledConstMeta,
+        argValues: [file, control],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiProjectRunControlledConstMeta =>
+      const TaskConstMeta(
+        debugName: "project_run_controlled",
+        argNames: ["file", "control"],
+      );
 
   @override
   Future<List<SweepPoint>> crateApiProjectSweep({
@@ -963,7 +1340,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 29,
+            funcId: 39,
             port: port_,
           );
         },
@@ -990,7 +1367,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_box_autoadd_project_dto(project, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 30)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 40)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_String,
@@ -1013,7 +1390,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_box_autoadd_project_dto(project, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 31)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 41)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -1041,7 +1418,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 32,
+            funcId: 42,
             port: port_,
           );
         },
@@ -1069,6 +1446,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPeriodicWaveforms;
 
   RustArcIncrementStrongCountFnType
+  get rust_arc_increment_strong_count_RunControl => wire
+      .rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunControl;
+
+  RustArcDecrementStrongCountFnType
+  get rust_arc_decrement_strong_count_RunControl => wire
+      .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunControl;
+
+  RustArcIncrementStrongCountFnType
   get rust_arc_increment_strong_count_Waveform => wire
       .rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWaveform;
 
@@ -1083,6 +1468,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return PeriodicWaveformsImpl.frbInternalDcoDecode(raw as List<dynamic>);
+  }
+
+  @protected
+  RunControl
+  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunControl(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return RunControlImpl.frbInternalDcoDecode(raw as List<dynamic>);
   }
 
   @protected
@@ -1104,6 +1498,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  RunControl
+  dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunControl(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return RunControlImpl.frbInternalDcoDecode(raw as List<dynamic>);
+  }
+
+  @protected
   Waveform
   dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWaveform(
     dynamic raw,
@@ -1122,6 +1525,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  RunControl
+  dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunControl(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return RunControlImpl.frbInternalDcoDecode(raw as List<dynamic>);
+  }
+
+  @protected
   Waveform
   dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWaveform(
     dynamic raw,
@@ -1134,6 +1546,27 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   String dco_decode_String(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as String;
+  }
+
+  @protected
+  AcFactorDto dco_decode_ac_factor_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    return AcFactorDto(
+      kind: dco_decode_ac_factor_kind(arr[0]),
+      frequencies: dco_decode_list_prim_f_64_strict(arr[1]),
+      factors: dco_decode_list_prim_f_64_strict(arr[2]),
+      dowell: dco_decode_opt_box_autoadd_dowell_dto(arr[3]),
+      fem2D: dco_decode_opt_box_autoadd_fem_2_d_ac_factor_dto(arr[4]),
+    );
+  }
+
+  @protected
+  AcFactorKind dco_decode_ac_factor_kind(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return AcFactorKind.values[raw as int];
   }
 
   @protected
@@ -1160,6 +1593,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  PeriodicWaveforms
+  dco_decode_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPeriodicWaveforms(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPeriodicWaveforms(
+      raw,
+    );
+  }
+
+  @protected
   B6StudyDto dco_decode_box_autoadd_b_6_study_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_b_6_study_dto(raw);
@@ -1178,15 +1622,59 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  DowellDto dco_decode_box_autoadd_dowell_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_dowell_dto(raw);
+  }
+
+  @protected
+  EddyTemplateDto dco_decode_box_autoadd_eddy_template_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_eddy_template_dto(raw);
+  }
+
+  @protected
+  ElectrostaticTemplateDto dco_decode_box_autoadd_electrostatic_template_dto(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_electrostatic_template_dto(raw);
+  }
+
+  @protected
   double dco_decode_box_autoadd_f_64(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as double;
   }
 
   @protected
+  Fem2dAcFactorDto dco_decode_box_autoadd_fem_2_d_ac_factor_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_fem_2_d_ac_factor_dto(raw);
+  }
+
+  @protected
+  FieldMapDto dco_decode_box_autoadd_field_map_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_field_map_dto(raw);
+  }
+
+  @protected
   HalfBridgeStudyDto dco_decode_box_autoadd_half_bridge_study_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_half_bridge_study_dto(raw);
+  }
+
+  @protected
+  InductorDto dco_decode_box_autoadd_inductor_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_inductor_dto(raw);
+  }
+
+  @protected
+  InductorLoss dco_decode_box_autoadd_inductor_loss(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_inductor_loss(raw);
   }
 
   @protected
@@ -1223,6 +1711,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ProjectFileDto dco_decode_box_autoadd_project_file_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_project_file_dto(raw);
+  }
+
+  @protected
+  int dco_decode_box_autoadd_u_32(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as int;
   }
 
   @protected
@@ -1270,8 +1764,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   BuckStudyDto dco_decode_buck_study_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 7)
-      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
+    if (arr.length != 8)
+      throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
     return BuckStudyDto(
       vIn: dco_decode_f_64(arr[0]),
       vOut: dco_decode_f_64(arr[1]),
@@ -1280,6 +1774,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       fSw: dco_decode_f_64(arr[4]),
       highSide: dco_decode_String(arr[5]),
       lowSide: dco_decode_String(arr[6]),
+      inductor: dco_decode_opt_box_autoadd_inductor_dto(arr[7]),
     );
   }
 
@@ -1307,6 +1802,27 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       technology: dco_decode_String(arr[2]),
       kind: dco_decode_device_kind(arr[3]),
     );
+  }
+
+  @protected
+  CoreMaterialDto dco_decode_core_material_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    return CoreMaterialDto(
+      kind: dco_decode_core_material_kind(arr[0]),
+      k: dco_decode_opt_box_autoadd_f_64(arr[1]),
+      alpha: dco_decode_opt_box_autoadd_f_64(arr[2]),
+      beta: dco_decode_opt_box_autoadd_f_64(arr[3]),
+      material: dco_decode_opt_String(arr[4]),
+    );
+  }
+
+  @protected
+  CoreMaterialKind dco_decode_core_material_kind(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return CoreMaterialKind.values[raw as int];
   }
 
   @protected
@@ -1349,9 +1865,149 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  DowellDto dco_decode_dowell_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return DowellDto(
+      layers: dco_decode_u_32(arr[0]),
+      thickness: dco_decode_f_64(arr[1]),
+      porosity: dco_decode_f_64(arr[2]),
+      rho20: dco_decode_f_64(arr[3]),
+    );
+  }
+
+  @protected
+  EddyTemplateDto dco_decode_eddy_template_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 13)
+      throw Exception('unexpected arr length: expect 13 but see ${arr.length}');
+    return EddyTemplateDto(
+      kind: dco_decode_eddy_template_kind(arr[0]),
+      radius: dco_decode_opt_box_autoadd_f_64(arr[1]),
+      rReturn: dco_decode_opt_box_autoadd_f_64(arr[2]),
+      rInner: dco_decode_opt_box_autoadd_f_64(arr[3]),
+      rOuter: dco_decode_opt_box_autoadd_f_64(arr[4]),
+      distance: dco_decode_opt_box_autoadd_f_64(arr[5]),
+      layers: dco_decode_opt_box_autoadd_u_32(arr[6]),
+      thickness: dco_decode_opt_box_autoadd_f_64(arr[7]),
+      gap: dco_decode_opt_box_autoadd_f_64(arr[8]),
+      width: dco_decode_opt_box_autoadd_f_64(arr[9]),
+      sigma: dco_decode_f_64(arr[10]),
+      muR: dco_decode_f_64(arr[11]),
+      fineness: dco_decode_f_64(arr[12]),
+    );
+  }
+
+  @protected
+  EddyTemplateKind dco_decode_eddy_template_kind(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return EddyTemplateKind.values[raw as int];
+  }
+
+  @protected
+  ElectrostaticResultDto dco_decode_electrostatic_result_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return ElectrostaticResultDto(
+      cFPerM: dco_decode_f_64(arr[0]),
+      epsEff: dco_decode_opt_box_autoadd_f_64(arr[1]),
+      z0Ohm: dco_decode_opt_box_autoadd_f_64(arr[2]),
+      fieldMap: dco_decode_opt_box_autoadd_field_map_dto(arr[3]),
+    );
+  }
+
+  @protected
+  ElectrostaticTemplateDto dco_decode_electrostatic_template_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 7)
+      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
+    return ElectrostaticTemplateDto(
+      kind: dco_decode_electrostatic_template_kind(arr[0]),
+      rInner: dco_decode_opt_box_autoadd_f_64(arr[1]),
+      rOuter: dco_decode_opt_box_autoadd_f_64(arr[2]),
+      width: dco_decode_opt_box_autoadd_f_64(arr[3]),
+      height: dco_decode_opt_box_autoadd_f_64(arr[4]),
+      epsR: dco_decode_f_64(arr[5]),
+      fineness: dco_decode_f_64(arr[6]),
+    );
+  }
+
+  @protected
+  ElectrostaticTemplateKind dco_decode_electrostatic_template_kind(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return ElectrostaticTemplateKind.values[raw as int];
+  }
+
+  @protected
   double dco_decode_f_64(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as double;
+  }
+
+  @protected
+  Fem2dAcFactorDto dco_decode_fem_2_d_ac_factor_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return Fem2dAcFactorDto(
+      model: dco_decode_foil_winding_dto(arr[0]),
+      frequencies: dco_decode_list_prim_f_64_strict(arr[1]),
+      refinement: dco_decode_u_32(arr[2]),
+    );
+  }
+
+  @protected
+  FieldMapDto dco_decode_field_map_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 12)
+      throw Exception('unexpected arr length: expect 12 but see ${arr.length}');
+    return FieldMapDto(
+      quantity: dco_decode_field_quantity_dto(arr[0]),
+      symbol: dco_decode_String(arr[1]),
+      unit: dco_decode_String(arr[2]),
+      xs: dco_decode_list_prim_f_64_strict(arr[3]),
+      ys: dco_decode_list_prim_f_64_strict(arr[4]),
+      triangles: dco_decode_list_prim_u_32_strict(arr[5]),
+      values: dco_decode_list_prim_f_64_strict(arr[6]),
+      regions: dco_decode_list_prim_u_32_strict(arr[7]),
+      min: dco_decode_f_64(arr[8]),
+      max: dco_decode_f_64(arr[9]),
+      outlines: dco_decode_list_prim_f_64_strict(arr[10]),
+      trianglesSolved: dco_decode_u_32(arr[11]),
+    );
+  }
+
+  @protected
+  FieldQuantityDto dco_decode_field_quantity_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return FieldQuantityDto.values[raw as int];
+  }
+
+  @protected
+  FoilWindingDto dco_decode_foil_winding_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 7)
+      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
+    return FoilWindingDto(
+      layers: dco_decode_u_32(arr[0]),
+      thickness: dco_decode_f_64(arr[1]),
+      gap: dco_decode_f_64(arr[2]),
+      width: dco_decode_f_64(arr[3]),
+      sigma: dco_decode_f_64(arr[4]),
+      muR: dco_decode_f_64(arr[5]),
+      fineness: dco_decode_f_64(arr[6]),
+    );
   }
 
   @protected
@@ -1387,6 +2043,53 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   int dco_decode_i_32(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as int;
+  }
+
+  @protected
+  InductorDto dco_decode_inductor_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 7)
+      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
+    return InductorDto(
+      l: dco_decode_opt_box_autoadd_f_64(arr[0]),
+      vE: dco_decode_f_64(arr[1]),
+      aE: dco_decode_f_64(arr[2]),
+      turns: dco_decode_u_32(arr[3]),
+      core: dco_decode_core_material_dto(arr[4]),
+      winding: dco_decode_winding_dto(arr[5]),
+      thermal: dco_decode_inductor_thermal_dto(arr[6]),
+    );
+  }
+
+  @protected
+  InductorLoss dco_decode_inductor_loss(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 8)
+      throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
+    return InductorLoss(
+      coreW: dco_decode_f_64(arr[0]),
+      windingW: dco_decode_f_64(arr[1]),
+      windingExtrapolatedW: dco_decode_f_64(arr[2]),
+      windingExtrapolated: dco_decode_bool(arr[3]),
+      totalW: dco_decode_f_64(arr[4]),
+      tWinding: dco_decode_f_64(arr[5]),
+      tRef: dco_decode_f_64(arr[6]),
+      iterations: dco_decode_u_32(arr[7]),
+    );
+  }
+
+  @protected
+  InductorThermalDto dco_decode_inductor_thermal_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return InductorThermalDto(
+      rTh: dco_decode_f_64(arr[0]),
+      reference: dco_decode_thermal_reference_dto(arr[1]),
+    );
   }
 
   @protected
@@ -1433,6 +2136,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<MagneticMaterialInfo> dco_decode_list_magnetic_material_info(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>)
+        .map(dco_decode_magnetic_material_info)
+        .toList();
+  }
+
+  @protected
   List<PartDto> dco_decode_list_part_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_part_dto).toList();
@@ -1451,9 +2164,21 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  Uint32List dco_decode_list_prim_u_32_strict(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as Uint32List;
+  }
+
+  @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as Uint8List;
+  }
+
+  @protected
+  List<RacPointDto> dco_decode_list_rac_point_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_rac_point_dto).toList();
   }
 
   @protected
@@ -1478,13 +2203,32 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   LossBalance dco_decode_loss_balance(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 4)
-      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
     return LossBalance(
       devices: dco_decode_list_device_loss(arr[0]),
       totalW: dco_decode_f_64(arr[1]),
       tSink: dco_decode_opt_box_autoadd_f_64(arr[2]),
       efficiency: dco_decode_opt_box_autoadd_f_64(arr[3]),
+      inductor: dco_decode_opt_box_autoadd_inductor_loss(arr[4]),
+    );
+  }
+
+  @protected
+  MagneticMaterialInfo dco_decode_magnetic_material_info(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 8)
+      throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
+    return MagneticMaterialInfo(
+      id: dco_decode_String(arr[0]),
+      description: dco_decode_String(arr[1]),
+      materialType: dco_decode_String(arr[2]),
+      k: dco_decode_f_64(arr[3]),
+      alpha: dco_decode_f_64(arr[4]),
+      beta: dco_decode_f_64(arr[5]),
+      fMin: dco_decode_f_64(arr[6]),
+      fMax: dco_decode_f_64(arr[7]),
     );
   }
 
@@ -1507,6 +2251,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  PeriodicWaveforms?
+  dco_decode_opt_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPeriodicWaveforms(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null
+        ? null
+        : dco_decode_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPeriodicWaveforms(
+            raw,
+          );
+  }
+
+  @protected
   B6StudyDto? dco_decode_opt_box_autoadd_b_6_study_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_b_6_study_dto(raw);
@@ -1519,9 +2276,31 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  DowellDto? dco_decode_opt_box_autoadd_dowell_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_dowell_dto(raw);
+  }
+
+  @protected
   double? dco_decode_opt_box_autoadd_f_64(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_f_64(raw);
+  }
+
+  @protected
+  Fem2dAcFactorDto? dco_decode_opt_box_autoadd_fem_2_d_ac_factor_dto(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null
+        ? null
+        : dco_decode_box_autoadd_fem_2_d_ac_factor_dto(raw);
+  }
+
+  @protected
+  FieldMapDto? dco_decode_opt_box_autoadd_field_map_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_field_map_dto(raw);
   }
 
   @protected
@@ -1532,6 +2311,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     return raw == null
         ? null
         : dco_decode_box_autoadd_half_bridge_study_dto(raw);
+  }
+
+  @protected
+  InductorDto? dco_decode_opt_box_autoadd_inductor_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_inductor_dto(raw);
+  }
+
+  @protected
+  InductorLoss? dco_decode_opt_box_autoadd_inductor_loss(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_inductor_loss(raw);
   }
 
   @protected
@@ -1556,6 +2347,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   PeriodicStatsDto? dco_decode_opt_box_autoadd_periodic_stats_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_periodic_stats_dto(raw);
+  }
+
+  @protected
+  int? dco_decode_opt_box_autoadd_u_32(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_u_32(raw);
   }
 
   @protected
@@ -1616,6 +2413,62 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     return ProjectFileDto(
       project: dco_decode_project_dto(arr[0]),
       simulation: dco_decode_simulation_dto(arr[1]),
+    );
+  }
+
+  @protected
+  ProjectRunOutput dco_decode_project_run_output(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return ProjectRunOutput(
+      run: dco_decode_simulation_run(arr[0]),
+      waveforms:
+          dco_decode_opt_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPeriodicWaveforms(
+            arr[1],
+          ),
+    );
+  }
+
+  @protected
+  RacPointDto dco_decode_rac_point_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    return RacPointDto(
+      fHz: dco_decode_f_64(arr[0]),
+      rAcOhmPerM: dco_decode_f_64(arr[1]),
+      lAcHPerM: dco_decode_f_64(arr[2]),
+      fR: dco_decode_f_64(arr[3]),
+      deltaSkinM: dco_decode_opt_box_autoadd_f_64(arr[4]),
+    );
+  }
+
+  @protected
+  RacSweepDto dco_decode_rac_sweep_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return RacSweepDto(
+      rDcOhmPerM: dco_decode_f_64(arr[0]),
+      points: dco_decode_list_rac_point_dto(arr[1]),
+    );
+  }
+
+  @protected
+  RunProgress dco_decode_run_progress(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return RunProgress(
+      tSimulated: dco_decode_f_64(arr[0]),
+      period: dco_decode_u_64(arr[1]),
+      shootingIteration: dco_decode_u_64(arr[2]),
+      steps: dco_decode_u_64(arr[3]),
     );
   }
 
@@ -1748,6 +2601,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  ThermalReferenceDto dco_decode_thermal_reference_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return ThermalReferenceDto.values[raw as int];
+  }
+
+  @protected
   Topology dco_decode_topology(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return Topology.values[raw as int];
@@ -1790,12 +2649,37 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  WindingDto dco_decode_winding_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return WindingDto(
+      rDc20: dco_decode_f_64(arr[0]),
+      alphaT: dco_decode_opt_box_autoadd_f_64(arr[1]),
+      acFactor: dco_decode_ac_factor_dto(arr[2]),
+    );
+  }
+
+  @protected
   PeriodicWaveforms
   sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPeriodicWaveforms(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return PeriodicWaveformsImpl.frbInternalSseDecode(
+      sse_decode_usize(deserializer),
+      sse_decode_i_32(deserializer),
+    );
+  }
+
+  @protected
+  RunControl
+  sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunControl(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return RunControlImpl.frbInternalSseDecode(
       sse_decode_usize(deserializer),
       sse_decode_i_32(deserializer),
     );
@@ -1826,6 +2710,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  RunControl
+  sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunControl(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return RunControlImpl.frbInternalSseDecode(
+      sse_decode_usize(deserializer),
+      sse_decode_i_32(deserializer),
+    );
+  }
+
+  @protected
   Waveform
   sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWaveform(
     SseDeserializer deserializer,
@@ -1850,6 +2746,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  RunControl
+  sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunControl(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return RunControlImpl.frbInternalSseDecode(
+      sse_decode_usize(deserializer),
+      sse_decode_i_32(deserializer),
+    );
+  }
+
+  @protected
   Waveform
   sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWaveform(
     SseDeserializer deserializer,
@@ -1866,6 +2774,32 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_list_prim_u_8_strict(deserializer);
     return utf8.decoder.convert(inner);
+  }
+
+  @protected
+  AcFactorDto sse_decode_ac_factor_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_kind = sse_decode_ac_factor_kind(deserializer);
+    var var_frequencies = sse_decode_list_prim_f_64_strict(deserializer);
+    var var_factors = sse_decode_list_prim_f_64_strict(deserializer);
+    var var_dowell = sse_decode_opt_box_autoadd_dowell_dto(deserializer);
+    var var_fem2D = sse_decode_opt_box_autoadd_fem_2_d_ac_factor_dto(
+      deserializer,
+    );
+    return AcFactorDto(
+      kind: var_kind,
+      frequencies: var_frequencies,
+      factors: var_factors,
+      dowell: var_dowell,
+      fem2D: var_fem2D,
+    );
+  }
+
+  @protected
+  AcFactorKind sse_decode_ac_factor_kind(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return AcFactorKind.values[inner];
   }
 
   @protected
@@ -1896,6 +2830,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  PeriodicWaveforms
+  sse_decode_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPeriodicWaveforms(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPeriodicWaveforms(
+      deserializer,
+    ));
+  }
+
+  @protected
   B6StudyDto sse_decode_box_autoadd_b_6_study_dto(
     SseDeserializer deserializer,
   ) {
@@ -1918,9 +2863,47 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  DowellDto sse_decode_box_autoadd_dowell_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_dowell_dto(deserializer));
+  }
+
+  @protected
+  EddyTemplateDto sse_decode_box_autoadd_eddy_template_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_eddy_template_dto(deserializer));
+  }
+
+  @protected
+  ElectrostaticTemplateDto sse_decode_box_autoadd_electrostatic_template_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_electrostatic_template_dto(deserializer));
+  }
+
+  @protected
   double sse_decode_box_autoadd_f_64(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_f_64(deserializer));
+  }
+
+  @protected
+  Fem2dAcFactorDto sse_decode_box_autoadd_fem_2_d_ac_factor_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_fem_2_d_ac_factor_dto(deserializer));
+  }
+
+  @protected
+  FieldMapDto sse_decode_box_autoadd_field_map_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_field_map_dto(deserializer));
   }
 
   @protected
@@ -1929,6 +2912,22 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_half_bridge_study_dto(deserializer));
+  }
+
+  @protected
+  InductorDto sse_decode_box_autoadd_inductor_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_inductor_dto(deserializer));
+  }
+
+  @protected
+  InductorLoss sse_decode_box_autoadd_inductor_loss(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_inductor_loss(deserializer));
   }
 
   @protected
@@ -1975,6 +2974,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_project_file_dto(deserializer));
+  }
+
+  @protected
+  int sse_decode_box_autoadd_u_32(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_u_32(deserializer));
   }
 
   @protected
@@ -2037,6 +3042,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_fSw = sse_decode_f_64(deserializer);
     var var_highSide = sse_decode_String(deserializer);
     var var_lowSide = sse_decode_String(deserializer);
+    var var_inductor = sse_decode_opt_box_autoadd_inductor_dto(deserializer);
     return BuckStudyDto(
       vIn: var_vIn,
       vOut: var_vOut,
@@ -2045,6 +3051,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       fSw: var_fSw,
       highSide: var_highSide,
       lowSide: var_lowSide,
+      inductor: var_inductor,
     );
   }
 
@@ -2069,6 +3076,30 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       technology: var_technology,
       kind: var_kind,
     );
+  }
+
+  @protected
+  CoreMaterialDto sse_decode_core_material_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_kind = sse_decode_core_material_kind(deserializer);
+    var var_k = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_alpha = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_beta = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_material = sse_decode_opt_String(deserializer);
+    return CoreMaterialDto(
+      kind: var_kind,
+      k: var_k,
+      alpha: var_alpha,
+      beta: var_beta,
+      material: var_material,
+    );
+  }
+
+  @protected
+  CoreMaterialKind sse_decode_core_material_kind(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return CoreMaterialKind.values[inner];
   }
 
   @protected
@@ -2114,9 +3145,187 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  DowellDto sse_decode_dowell_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_layers = sse_decode_u_32(deserializer);
+    var var_thickness = sse_decode_f_64(deserializer);
+    var var_porosity = sse_decode_f_64(deserializer);
+    var var_rho20 = sse_decode_f_64(deserializer);
+    return DowellDto(
+      layers: var_layers,
+      thickness: var_thickness,
+      porosity: var_porosity,
+      rho20: var_rho20,
+    );
+  }
+
+  @protected
+  EddyTemplateDto sse_decode_eddy_template_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_kind = sse_decode_eddy_template_kind(deserializer);
+    var var_radius = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_rReturn = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_rInner = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_rOuter = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_distance = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_layers = sse_decode_opt_box_autoadd_u_32(deserializer);
+    var var_thickness = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_gap = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_width = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_sigma = sse_decode_f_64(deserializer);
+    var var_muR = sse_decode_f_64(deserializer);
+    var var_fineness = sse_decode_f_64(deserializer);
+    return EddyTemplateDto(
+      kind: var_kind,
+      radius: var_radius,
+      rReturn: var_rReturn,
+      rInner: var_rInner,
+      rOuter: var_rOuter,
+      distance: var_distance,
+      layers: var_layers,
+      thickness: var_thickness,
+      gap: var_gap,
+      width: var_width,
+      sigma: var_sigma,
+      muR: var_muR,
+      fineness: var_fineness,
+    );
+  }
+
+  @protected
+  EddyTemplateKind sse_decode_eddy_template_kind(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return EddyTemplateKind.values[inner];
+  }
+
+  @protected
+  ElectrostaticResultDto sse_decode_electrostatic_result_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_cFPerM = sse_decode_f_64(deserializer);
+    var var_epsEff = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_z0Ohm = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_fieldMap = sse_decode_opt_box_autoadd_field_map_dto(deserializer);
+    return ElectrostaticResultDto(
+      cFPerM: var_cFPerM,
+      epsEff: var_epsEff,
+      z0Ohm: var_z0Ohm,
+      fieldMap: var_fieldMap,
+    );
+  }
+
+  @protected
+  ElectrostaticTemplateDto sse_decode_electrostatic_template_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_kind = sse_decode_electrostatic_template_kind(deserializer);
+    var var_rInner = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_rOuter = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_width = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_height = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_epsR = sse_decode_f_64(deserializer);
+    var var_fineness = sse_decode_f_64(deserializer);
+    return ElectrostaticTemplateDto(
+      kind: var_kind,
+      rInner: var_rInner,
+      rOuter: var_rOuter,
+      width: var_width,
+      height: var_height,
+      epsR: var_epsR,
+      fineness: var_fineness,
+    );
+  }
+
+  @protected
+  ElectrostaticTemplateKind sse_decode_electrostatic_template_kind(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return ElectrostaticTemplateKind.values[inner];
+  }
+
+  @protected
   double sse_decode_f_64(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return deserializer.buffer.getFloat64();
+  }
+
+  @protected
+  Fem2dAcFactorDto sse_decode_fem_2_d_ac_factor_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_model = sse_decode_foil_winding_dto(deserializer);
+    var var_frequencies = sse_decode_list_prim_f_64_strict(deserializer);
+    var var_refinement = sse_decode_u_32(deserializer);
+    return Fem2dAcFactorDto(
+      model: var_model,
+      frequencies: var_frequencies,
+      refinement: var_refinement,
+    );
+  }
+
+  @protected
+  FieldMapDto sse_decode_field_map_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_quantity = sse_decode_field_quantity_dto(deserializer);
+    var var_symbol = sse_decode_String(deserializer);
+    var var_unit = sse_decode_String(deserializer);
+    var var_xs = sse_decode_list_prim_f_64_strict(deserializer);
+    var var_ys = sse_decode_list_prim_f_64_strict(deserializer);
+    var var_triangles = sse_decode_list_prim_u_32_strict(deserializer);
+    var var_values = sse_decode_list_prim_f_64_strict(deserializer);
+    var var_regions = sse_decode_list_prim_u_32_strict(deserializer);
+    var var_min = sse_decode_f_64(deserializer);
+    var var_max = sse_decode_f_64(deserializer);
+    var var_outlines = sse_decode_list_prim_f_64_strict(deserializer);
+    var var_trianglesSolved = sse_decode_u_32(deserializer);
+    return FieldMapDto(
+      quantity: var_quantity,
+      symbol: var_symbol,
+      unit: var_unit,
+      xs: var_xs,
+      ys: var_ys,
+      triangles: var_triangles,
+      values: var_values,
+      regions: var_regions,
+      min: var_min,
+      max: var_max,
+      outlines: var_outlines,
+      trianglesSolved: var_trianglesSolved,
+    );
+  }
+
+  @protected
+  FieldQuantityDto sse_decode_field_quantity_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return FieldQuantityDto.values[inner];
+  }
+
+  @protected
+  FoilWindingDto sse_decode_foil_winding_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_layers = sse_decode_u_32(deserializer);
+    var var_thickness = sse_decode_f_64(deserializer);
+    var var_gap = sse_decode_f_64(deserializer);
+    var var_width = sse_decode_f_64(deserializer);
+    var var_sigma = sse_decode_f_64(deserializer);
+    var var_muR = sse_decode_f_64(deserializer);
+    var var_fineness = sse_decode_f_64(deserializer);
+    return FoilWindingDto(
+      layers: var_layers,
+      thickness: var_thickness,
+      gap: var_gap,
+      width: var_width,
+      sigma: var_sigma,
+      muR: var_muR,
+      fineness: var_fineness,
+    );
   }
 
   @protected
@@ -2154,6 +3363,60 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   int sse_decode_i_32(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return deserializer.buffer.getInt32();
+  }
+
+  @protected
+  InductorDto sse_decode_inductor_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_l = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_vE = sse_decode_f_64(deserializer);
+    var var_aE = sse_decode_f_64(deserializer);
+    var var_turns = sse_decode_u_32(deserializer);
+    var var_core = sse_decode_core_material_dto(deserializer);
+    var var_winding = sse_decode_winding_dto(deserializer);
+    var var_thermal = sse_decode_inductor_thermal_dto(deserializer);
+    return InductorDto(
+      l: var_l,
+      vE: var_vE,
+      aE: var_aE,
+      turns: var_turns,
+      core: var_core,
+      winding: var_winding,
+      thermal: var_thermal,
+    );
+  }
+
+  @protected
+  InductorLoss sse_decode_inductor_loss(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_coreW = sse_decode_f_64(deserializer);
+    var var_windingW = sse_decode_f_64(deserializer);
+    var var_windingExtrapolatedW = sse_decode_f_64(deserializer);
+    var var_windingExtrapolated = sse_decode_bool(deserializer);
+    var var_totalW = sse_decode_f_64(deserializer);
+    var var_tWinding = sse_decode_f_64(deserializer);
+    var var_tRef = sse_decode_f_64(deserializer);
+    var var_iterations = sse_decode_u_32(deserializer);
+    return InductorLoss(
+      coreW: var_coreW,
+      windingW: var_windingW,
+      windingExtrapolatedW: var_windingExtrapolatedW,
+      windingExtrapolated: var_windingExtrapolated,
+      totalW: var_totalW,
+      tWinding: var_tWinding,
+      tRef: var_tRef,
+      iterations: var_iterations,
+    );
+  }
+
+  @protected
+  InductorThermalDto sse_decode_inductor_thermal_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_rTh = sse_decode_f_64(deserializer);
+    var var_reference = sse_decode_thermal_reference_dto(deserializer);
+    return InductorThermalDto(rTh: var_rTh, reference: var_reference);
   }
 
   @protected
@@ -2236,6 +3499,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<MagneticMaterialInfo> sse_decode_list_magnetic_material_info(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <MagneticMaterialInfo>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_magnetic_material_info(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
   List<PartDto> sse_decode_list_part_dto(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -2262,10 +3539,31 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  Uint32List sse_decode_list_prim_u_32_strict(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var len_ = sse_decode_i_32(deserializer);
+    return deserializer.buffer.getUint32List(len_);
+  }
+
+  @protected
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var len_ = sse_decode_i_32(deserializer);
     return deserializer.buffer.getUint8List(len_);
+  }
+
+  @protected
+  List<RacPointDto> sse_decode_list_rac_point_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <RacPointDto>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_rac_point_dto(deserializer));
+    }
+    return ans_;
   }
 
   @protected
@@ -2313,11 +3611,38 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_totalW = sse_decode_f_64(deserializer);
     var var_tSink = sse_decode_opt_box_autoadd_f_64(deserializer);
     var var_efficiency = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_inductor = sse_decode_opt_box_autoadd_inductor_loss(deserializer);
     return LossBalance(
       devices: var_devices,
       totalW: var_totalW,
       tSink: var_tSink,
       efficiency: var_efficiency,
+      inductor: var_inductor,
+    );
+  }
+
+  @protected
+  MagneticMaterialInfo sse_decode_magnetic_material_info(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_id = sse_decode_String(deserializer);
+    var var_description = sse_decode_String(deserializer);
+    var var_materialType = sse_decode_String(deserializer);
+    var var_k = sse_decode_f_64(deserializer);
+    var var_alpha = sse_decode_f_64(deserializer);
+    var var_beta = sse_decode_f_64(deserializer);
+    var var_fMin = sse_decode_f_64(deserializer);
+    var var_fMax = sse_decode_f_64(deserializer);
+    return MagneticMaterialInfo(
+      id: var_id,
+      description: var_description,
+      materialType: var_materialType,
+      k: var_k,
+      alpha: var_alpha,
+      beta: var_beta,
+      fMin: var_fMin,
+      fMax: var_fMax,
     );
   }
 
@@ -2335,6 +3660,22 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
     if (sse_decode_bool(deserializer)) {
       return (sse_decode_String(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  PeriodicWaveforms?
+  sse_decode_opt_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPeriodicWaveforms(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPeriodicWaveforms(
+        deserializer,
+      ));
     } else {
       return null;
     }
@@ -2367,11 +3708,50 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  DowellDto? sse_decode_opt_box_autoadd_dowell_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_dowell_dto(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
   double? sse_decode_opt_box_autoadd_f_64(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     if (sse_decode_bool(deserializer)) {
       return (sse_decode_box_autoadd_f_64(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  Fem2dAcFactorDto? sse_decode_opt_box_autoadd_fem_2_d_ac_factor_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_fem_2_d_ac_factor_dto(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  FieldMapDto? sse_decode_opt_box_autoadd_field_map_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_field_map_dto(deserializer));
     } else {
       return null;
     }
@@ -2385,6 +3765,32 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
     if (sse_decode_bool(deserializer)) {
       return (sse_decode_box_autoadd_half_bridge_study_dto(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  InductorDto? sse_decode_opt_box_autoadd_inductor_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_inductor_dto(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  InductorLoss? sse_decode_opt_box_autoadd_inductor_loss(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_inductor_loss(deserializer));
     } else {
       return null;
     }
@@ -2437,6 +3843,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
     if (sse_decode_bool(deserializer)) {
       return (sse_decode_box_autoadd_periodic_stats_dto(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  int? sse_decode_opt_box_autoadd_u_32(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_u_32(deserializer));
     } else {
       return null;
     }
@@ -2502,6 +3919,57 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_project = sse_decode_project_dto(deserializer);
     var var_simulation = sse_decode_simulation_dto(deserializer);
     return ProjectFileDto(project: var_project, simulation: var_simulation);
+  }
+
+  @protected
+  ProjectRunOutput sse_decode_project_run_output(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_run = sse_decode_simulation_run(deserializer);
+    var var_waveforms =
+        sse_decode_opt_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPeriodicWaveforms(
+          deserializer,
+        );
+    return ProjectRunOutput(run: var_run, waveforms: var_waveforms);
+  }
+
+  @protected
+  RacPointDto sse_decode_rac_point_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_fHz = sse_decode_f_64(deserializer);
+    var var_rAcOhmPerM = sse_decode_f_64(deserializer);
+    var var_lAcHPerM = sse_decode_f_64(deserializer);
+    var var_fR = sse_decode_f_64(deserializer);
+    var var_deltaSkinM = sse_decode_opt_box_autoadd_f_64(deserializer);
+    return RacPointDto(
+      fHz: var_fHz,
+      rAcOhmPerM: var_rAcOhmPerM,
+      lAcHPerM: var_lAcHPerM,
+      fR: var_fR,
+      deltaSkinM: var_deltaSkinM,
+    );
+  }
+
+  @protected
+  RacSweepDto sse_decode_rac_sweep_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_rDcOhmPerM = sse_decode_f_64(deserializer);
+    var var_points = sse_decode_list_rac_point_dto(deserializer);
+    return RacSweepDto(rDcOhmPerM: var_rDcOhmPerM, points: var_points);
+  }
+
+  @protected
+  RunProgress sse_decode_run_progress(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_tSimulated = sse_decode_f_64(deserializer);
+    var var_period = sse_decode_u_64(deserializer);
+    var var_shootingIteration = sse_decode_u_64(deserializer);
+    var var_steps = sse_decode_u_64(deserializer);
+    return RunProgress(
+      tSimulated: var_tSimulated,
+      period: var_period,
+      shootingIteration: var_shootingIteration,
+      steps: var_steps,
+    );
   }
 
   @protected
@@ -2645,6 +4113,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  ThermalReferenceDto sse_decode_thermal_reference_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return ThermalReferenceDto.values[inner];
+  }
+
+  @protected
   Topology sse_decode_topology(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_i_32(deserializer);
@@ -2687,6 +4164,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  WindingDto sse_decode_winding_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_rDc20 = sse_decode_f_64(deserializer);
+    var var_alphaT = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_acFactor = sse_decode_ac_factor_dto(deserializer);
+    return WindingDto(
+      rDc20: var_rDc20,
+      alphaT: var_alphaT,
+      acFactor: var_acFactor,
+    );
+  }
+
+  @protected
   void
   sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPeriodicWaveforms(
     PeriodicWaveforms self,
@@ -2695,6 +4185,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_usize(
       (self as PeriodicWaveformsImpl).frbInternalSseEncode(move: true),
+      serializer,
+    );
+  }
+
+  @protected
+  void
+  sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunControl(
+    RunControl self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_usize(
+      (self as RunControlImpl).frbInternalSseEncode(move: true),
       serializer,
     );
   }
@@ -2727,6 +4230,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   void
+  sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunControl(
+    RunControl self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_usize(
+      (self as RunControlImpl).frbInternalSseEncode(move: false),
+      serializer,
+    );
+  }
+
+  @protected
+  void
   sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWaveform(
     Waveform self,
     SseSerializer serializer,
@@ -2753,6 +4269,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   void
+  sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunControl(
+    RunControl self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_usize(
+      (self as RunControlImpl).frbInternalSseEncode(move: null),
+      serializer,
+    );
+  }
+
+  @protected
+  void
   sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWaveform(
     Waveform self,
     SseSerializer serializer,
@@ -2771,6 +4300,22 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_ac_factor_dto(AcFactorDto self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_ac_factor_kind(self.kind, serializer);
+    sse_encode_list_prim_f_64_strict(self.frequencies, serializer);
+    sse_encode_list_prim_f_64_strict(self.factors, serializer);
+    sse_encode_opt_box_autoadd_dowell_dto(self.dowell, serializer);
+    sse_encode_opt_box_autoadd_fem_2_d_ac_factor_dto(self.fem2D, serializer);
+  }
+
+  @protected
+  void sse_encode_ac_factor_kind(AcFactorKind self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
   void sse_encode_b_6_study_dto(B6StudyDto self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_f_64(self.vDc, serializer);
@@ -2786,6 +4331,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   void sse_encode_bool(bool self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     serializer.buffer.putUint8(self ? 1 : 0);
+  }
+
+  @protected
+  void
+  sse_encode_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPeriodicWaveforms(
+    PeriodicWaveforms self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPeriodicWaveforms(
+      self,
+      serializer,
+    );
   }
 
   @protected
@@ -2816,9 +4374,54 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_dowell_dto(
+    DowellDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_dowell_dto(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_eddy_template_dto(
+    EddyTemplateDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_eddy_template_dto(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_electrostatic_template_dto(
+    ElectrostaticTemplateDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_electrostatic_template_dto(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_f_64(double self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_f_64(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_fem_2_d_ac_factor_dto(
+    Fem2dAcFactorDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_fem_2_d_ac_factor_dto(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_field_map_dto(
+    FieldMapDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_field_map_dto(self, serializer);
   }
 
   @protected
@@ -2828,6 +4431,24 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_half_bridge_study_dto(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_inductor_dto(
+    InductorDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_inductor_dto(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_inductor_loss(
+    InductorLoss self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_inductor_loss(self, serializer);
   }
 
   @protected
@@ -2885,6 +4506,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_u_32(int self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_32(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_u_64(BigInt self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_u_64(self, serializer);
@@ -2925,6 +4552,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_f_64(self.fSw, serializer);
     sse_encode_String(self.highSide, serializer);
     sse_encode_String(self.lowSide, serializer);
+    sse_encode_opt_box_autoadd_inductor_dto(self.inductor, serializer);
   }
 
   @protected
@@ -2944,6 +4572,28 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_String(self.description, serializer);
     sse_encode_String(self.technology, serializer);
     sse_encode_device_kind(self.kind, serializer);
+  }
+
+  @protected
+  void sse_encode_core_material_dto(
+    CoreMaterialDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_core_material_kind(self.kind, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.k, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.alpha, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.beta, serializer);
+    sse_encode_opt_String(self.material, serializer);
+  }
+
+  @protected
+  void sse_encode_core_material_kind(
+    CoreMaterialKind self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
   }
 
   @protected
@@ -2979,9 +4629,136 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_dowell_dto(DowellDto self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_32(self.layers, serializer);
+    sse_encode_f_64(self.thickness, serializer);
+    sse_encode_f_64(self.porosity, serializer);
+    sse_encode_f_64(self.rho20, serializer);
+  }
+
+  @protected
+  void sse_encode_eddy_template_dto(
+    EddyTemplateDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_eddy_template_kind(self.kind, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.radius, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.rReturn, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.rInner, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.rOuter, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.distance, serializer);
+    sse_encode_opt_box_autoadd_u_32(self.layers, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.thickness, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.gap, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.width, serializer);
+    sse_encode_f_64(self.sigma, serializer);
+    sse_encode_f_64(self.muR, serializer);
+    sse_encode_f_64(self.fineness, serializer);
+  }
+
+  @protected
+  void sse_encode_eddy_template_kind(
+    EddyTemplateKind self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_electrostatic_result_dto(
+    ElectrostaticResultDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_f_64(self.cFPerM, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.epsEff, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.z0Ohm, serializer);
+    sse_encode_opt_box_autoadd_field_map_dto(self.fieldMap, serializer);
+  }
+
+  @protected
+  void sse_encode_electrostatic_template_dto(
+    ElectrostaticTemplateDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_electrostatic_template_kind(self.kind, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.rInner, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.rOuter, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.width, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.height, serializer);
+    sse_encode_f_64(self.epsR, serializer);
+    sse_encode_f_64(self.fineness, serializer);
+  }
+
+  @protected
+  void sse_encode_electrostatic_template_kind(
+    ElectrostaticTemplateKind self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
   void sse_encode_f_64(double self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     serializer.buffer.putFloat64(self);
+  }
+
+  @protected
+  void sse_encode_fem_2_d_ac_factor_dto(
+    Fem2dAcFactorDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_foil_winding_dto(self.model, serializer);
+    sse_encode_list_prim_f_64_strict(self.frequencies, serializer);
+    sse_encode_u_32(self.refinement, serializer);
+  }
+
+  @protected
+  void sse_encode_field_map_dto(FieldMapDto self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_field_quantity_dto(self.quantity, serializer);
+    sse_encode_String(self.symbol, serializer);
+    sse_encode_String(self.unit, serializer);
+    sse_encode_list_prim_f_64_strict(self.xs, serializer);
+    sse_encode_list_prim_f_64_strict(self.ys, serializer);
+    sse_encode_list_prim_u_32_strict(self.triangles, serializer);
+    sse_encode_list_prim_f_64_strict(self.values, serializer);
+    sse_encode_list_prim_u_32_strict(self.regions, serializer);
+    sse_encode_f_64(self.min, serializer);
+    sse_encode_f_64(self.max, serializer);
+    sse_encode_list_prim_f_64_strict(self.outlines, serializer);
+    sse_encode_u_32(self.trianglesSolved, serializer);
+  }
+
+  @protected
+  void sse_encode_field_quantity_dto(
+    FieldQuantityDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_foil_winding_dto(
+    FoilWindingDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_32(self.layers, serializer);
+    sse_encode_f_64(self.thickness, serializer);
+    sse_encode_f_64(self.gap, serializer);
+    sse_encode_f_64(self.width, serializer);
+    sse_encode_f_64(self.sigma, serializer);
+    sse_encode_f_64(self.muR, serializer);
+    sse_encode_f_64(self.fineness, serializer);
   }
 
   @protected
@@ -3013,6 +4790,41 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   void sse_encode_i_32(int self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     serializer.buffer.putInt32(self);
+  }
+
+  @protected
+  void sse_encode_inductor_dto(InductorDto self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_opt_box_autoadd_f_64(self.l, serializer);
+    sse_encode_f_64(self.vE, serializer);
+    sse_encode_f_64(self.aE, serializer);
+    sse_encode_u_32(self.turns, serializer);
+    sse_encode_core_material_dto(self.core, serializer);
+    sse_encode_winding_dto(self.winding, serializer);
+    sse_encode_inductor_thermal_dto(self.thermal, serializer);
+  }
+
+  @protected
+  void sse_encode_inductor_loss(InductorLoss self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_f_64(self.coreW, serializer);
+    sse_encode_f_64(self.windingW, serializer);
+    sse_encode_f_64(self.windingExtrapolatedW, serializer);
+    sse_encode_bool(self.windingExtrapolated, serializer);
+    sse_encode_f_64(self.totalW, serializer);
+    sse_encode_f_64(self.tWinding, serializer);
+    sse_encode_f_64(self.tRef, serializer);
+    sse_encode_u_32(self.iterations, serializer);
+  }
+
+  @protected
+  void sse_encode_inductor_thermal_dto(
+    InductorThermalDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_f_64(self.rTh, serializer);
+    sse_encode_thermal_reference_dto(self.reference, serializer);
   }
 
   @protected
@@ -3084,6 +4896,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_list_magnetic_material_info(
+    List<MagneticMaterialInfo> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_magnetic_material_info(item, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_list_part_dto(List<PartDto> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
@@ -3115,6 +4939,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_list_prim_u_32_strict(
+    Uint32List self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    serializer.buffer.putUint32List(self);
+  }
+
+  @protected
   void sse_encode_list_prim_u_8_strict(
     Uint8List self,
     SseSerializer serializer,
@@ -3122,6 +4956,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     serializer.buffer.putUint8List(self);
+  }
+
+  @protected
+  void sse_encode_list_rac_point_dto(
+    List<RacPointDto> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_rac_point_dto(item, serializer);
+    }
   }
 
   @protected
@@ -3167,6 +5013,23 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_f_64(self.totalW, serializer);
     sse_encode_opt_box_autoadd_f_64(self.tSink, serializer);
     sse_encode_opt_box_autoadd_f_64(self.efficiency, serializer);
+    sse_encode_opt_box_autoadd_inductor_loss(self.inductor, serializer);
+  }
+
+  @protected
+  void sse_encode_magnetic_material_info(
+    MagneticMaterialInfo self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.id, serializer);
+    sse_encode_String(self.description, serializer);
+    sse_encode_String(self.materialType, serializer);
+    sse_encode_f_64(self.k, serializer);
+    sse_encode_f_64(self.alpha, serializer);
+    sse_encode_f_64(self.beta, serializer);
+    sse_encode_f_64(self.fMin, serializer);
+    sse_encode_f_64(self.fMax, serializer);
   }
 
   @protected
@@ -3186,6 +5049,23 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self != null, serializer);
     if (self != null) {
       sse_encode_String(self, serializer);
+    }
+  }
+
+  @protected
+  void
+  sse_encode_opt_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPeriodicWaveforms(
+    PeriodicWaveforms? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPeriodicWaveforms(
+        self,
+        serializer,
+      );
     }
   }
 
@@ -3216,12 +5096,51 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_opt_box_autoadd_dowell_dto(
+    DowellDto? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_dowell_dto(self, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_opt_box_autoadd_f_64(double? self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     sse_encode_bool(self != null, serializer);
     if (self != null) {
       sse_encode_box_autoadd_f_64(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_fem_2_d_ac_factor_dto(
+    Fem2dAcFactorDto? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_fem_2_d_ac_factor_dto(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_field_map_dto(
+    FieldMapDto? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_field_map_dto(self, serializer);
     }
   }
 
@@ -3235,6 +5154,32 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self != null, serializer);
     if (self != null) {
       sse_encode_box_autoadd_half_bridge_study_dto(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_inductor_dto(
+    InductorDto? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_inductor_dto(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_inductor_loss(
+    InductorLoss? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_inductor_loss(self, serializer);
     }
   }
 
@@ -3291,6 +5236,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_opt_box_autoadd_u_32(int? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_u_32(self, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_opt_box_autoadd_u_64(BigInt? self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -3339,6 +5294,45 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_project_dto(self.project, serializer);
     sse_encode_simulation_dto(self.simulation, serializer);
+  }
+
+  @protected
+  void sse_encode_project_run_output(
+    ProjectRunOutput self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_simulation_run(self.run, serializer);
+    sse_encode_opt_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPeriodicWaveforms(
+      self.waveforms,
+      serializer,
+    );
+  }
+
+  @protected
+  void sse_encode_rac_point_dto(RacPointDto self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_f_64(self.fHz, serializer);
+    sse_encode_f_64(self.rAcOhmPerM, serializer);
+    sse_encode_f_64(self.lAcHPerM, serializer);
+    sse_encode_f_64(self.fR, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.deltaSkinM, serializer);
+  }
+
+  @protected
+  void sse_encode_rac_sweep_dto(RacSweepDto self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_f_64(self.rDcOhmPerM, serializer);
+    sse_encode_list_rac_point_dto(self.points, serializer);
+  }
+
+  @protected
+  void sse_encode_run_progress(RunProgress self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_f_64(self.tSimulated, serializer);
+    sse_encode_u_64(self.period, serializer);
+    sse_encode_u_64(self.shootingIteration, serializer);
+    sse_encode_u_64(self.steps, serializer);
   }
 
   @protected
@@ -3447,6 +5441,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_thermal_reference_dto(
+    ThermalReferenceDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
   void sse_encode_topology(Topology self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.index, serializer);
@@ -3485,6 +5488,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   void sse_encode_usize(BigInt self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     serializer.buffer.putBigUint64(self);
+  }
+
+  @protected
+  void sse_encode_winding_dto(WindingDto self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_f_64(self.rDc20, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.alphaT, serializer);
+    sse_encode_ac_factor_dto(self.acFactor, serializer);
   }
 }
 
@@ -3539,6 +5550,38 @@ class PeriodicWaveformsImpl extends RustOpaque implements PeriodicWaveforms {
   /// currents.
   List<SignalInfo> get signals =>
       RustLib.instance.api.crateApiPeriodicWaveformsSignals(that: this);
+}
+
+@sealed
+class RunControlImpl extends RustOpaque implements RunControl {
+  // Not to be used by end users
+  RunControlImpl.frbInternalDcoDecode(List<dynamic> wire)
+    : super.frbInternalDcoDecode(wire, _kStaticData);
+
+  // Not to be used by end users
+  RunControlImpl.frbInternalSseDecode(BigInt ptr, int externalSizeOnNative)
+    : super.frbInternalSseDecode(ptr, externalSizeOnNative, _kStaticData);
+
+  static final _kStaticData = RustArcStaticData(
+    rustArcIncrementStrongCount:
+        RustLib.instance.api.rust_arc_increment_strong_count_RunControl,
+    rustArcDecrementStrongCount:
+        RustLib.instance.api.rust_arc_decrement_strong_count_RunControl,
+    rustArcDecrementStrongCountPtr:
+        RustLib.instance.api.rust_arc_decrement_strong_count_RunControlPtr,
+  );
+
+  /// Asks the run to stop at its next step; it then returns the error "cancelled by the
+  /// caller" and [`RunControl::is_cancelled`] is `true`.
+  void cancel() => RustLib.instance.api.crateApiRunControlCancel(that: this);
+
+  /// `true` after [`RunControl::cancel`].
+  bool get isCancelled =>
+      RustLib.instance.api.crateApiRunControlIsCancelled(that: this);
+
+  /// Latest progress of the run (zeros before the first step and in the analytic mode).
+  RunProgress get progress =>
+      RustLib.instance.api.crateApiRunControlProgress(that: this);
 }
 
 @sealed
