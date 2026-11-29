@@ -7,8 +7,8 @@ import 'frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `series`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These functions are ignored because they are not marked as `pub`: `check_map_args`, `datasheet`, `series`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// Version of the Rust core.
 String coreVersion() => RustLib.instance.api.crateApiCoreVersion();
@@ -178,6 +178,66 @@ Future<ElectrostaticResultDto> field2DElectrostatic({
   maxTriangles: maxTriangles,
 );
 
+/// As [`field2d_eddy_field_map`], cancellable with progress through `control`
+/// (`EddyCurrentModel::field_map_observed`), plus the nodal vector potential and `iso_lines`
+/// flux lines (0 … 100). The map is decimated by `jouleon-fem2d` to at most `max_triangles`
+/// (a cap below 64 for a larger mesh is an error). Async on the Dart side.
+Future<FieldMapsDto> field2DEddyFieldMapControlled({
+  required EddyTemplateDto template,
+  required double f,
+  required FieldQuantityDto quantity,
+  required double currentPeak,
+  required int refinement,
+  required int maxTriangles,
+  required int isoLines,
+  required FieldControl control,
+}) => RustLib.instance.api.crateApiField2DEddyFieldMapControlled(
+  template: template,
+  f: f,
+  quantity: quantity,
+  currentPeak: currentPeak,
+  refinement: refinement,
+  maxTriangles: maxTriangles,
+  isoLines: isoLines,
+  control: control,
+);
+
+/// As [`field2d_rac_sweep`], cancellable with progress through `control`
+/// (`jouleon_fem2d::templates::eddy::rac_sweep_observed`, one step per frequency, step 0 the
+/// DC solve). Async on the Dart side.
+Future<RacSweepDto> field2DRacSweepControlled({
+  required EddyTemplateDto template,
+  required List<double> frequencies,
+  required int refinement,
+  required FieldControl control,
+}) => RustLib.instance.api.crateApiField2DRacSweepControlled(
+  template: template,
+  frequencies: frequencies,
+  refinement: refinement,
+  control: control,
+);
+
+/// As [`field2d_electrostatic`] (coax or microstrip; both now with a field map), cancellable
+/// with progress through `control` for the field solve, plus the nodal potential φ and
+/// `iso_lines` equipotentials (0 … 100). Async on the Dart side.
+Future<ElectrostaticMapsDto> field2DElectrostaticControlled({
+  required ElectrostaticTemplateDto template,
+  required FieldQuantityDto quantity,
+  required double voltage,
+  required int refinement,
+  required int maxTriangles,
+  required int isoLines,
+  required FieldControl control,
+}) => RustLib.instance.api.crateApiField2DElectrostaticControlled(
+  template: template,
+  quantity: quantity,
+  voltage: voltage,
+  refinement: refinement,
+  maxTriangles: maxTriangles,
+  isoLines: isoLines,
+  control: control,
+);
+
 /// Default port of the app's MCP server (same as `jouleon mcp --http`).
 int mcpDefaultPort() => RustLib.instance.api.crateApiMcpDefaultPort();
 
@@ -201,6 +261,22 @@ McpServerInfo? mcpStatus() => RustLib.instance.api.crateApiMcpStatus();
 /// 16 MiB; the previous project stays then.
 void mcpSetCurrentProject({String? json}) =>
     RustLib.instance.api.crateApiMcpSetCurrentProject(json: json);
+
+// Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<FieldControl>>
+abstract class FieldControl implements RustOpaqueInterface {
+  /// Asks the solve to stop; it then returns the error "cancelled by the caller" and
+  /// [`FieldControl::is_cancelled`] is `true`.
+  void cancel();
+
+  /// `true` after [`FieldControl::cancel`].
+  bool get isCancelled;
+
+  /// New control: not cancelled, no progress.
+  factory FieldControl() => RustLib.instance.api.crateApiFieldControlNew();
+
+  /// Latest progress of the solve.
+  FieldProgress get progress;
+}
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PeriodicWaveforms>>
 abstract class PeriodicWaveforms implements RustOpaqueInterface {
@@ -527,8 +603,14 @@ class BuckStudyDto {
   /// Output (inductor DC) current in A (≥ 0).
   final double iOut;
 
-  /// Peak-to-peak inductor ripple current in A (≥ 0).
+  /// Peak-to-peak inductor ripple current in A (≥ 0). Ignored when `l` is `Some` (the
+  /// ripple then follows from L); read from a file with only `l`, it is the core's ripple
+  /// of that L (NaN if the point is invalid).
   final double iRipple;
+
+  /// Output inductance in H (> 0, format v6); `Some`: the ripple is computed from it by the
+  /// core (`BuckOperatingPoint::from_ripple_or_inductance`), `None`: `i_ripple` is used.
+  final double? l;
 
   /// Switching frequency in Hz (> 0).
   final double fSw;
@@ -548,6 +630,7 @@ class BuckStudyDto {
     required this.vOut,
     required this.iOut,
     required this.iRipple,
+    this.l,
     required this.fSw,
     required this.highSide,
     required this.lowSide,
@@ -560,6 +643,7 @@ class BuckStudyDto {
       vOut.hashCode ^
       iOut.hashCode ^
       iRipple.hashCode ^
+      l.hashCode ^
       fSw.hashCode ^
       highSide.hashCode ^
       lowSide.hashCode ^
@@ -574,6 +658,7 @@ class BuckStudyDto {
           vOut == other.vOut &&
           iOut == other.iOut &&
           iRipple == other.iRipple &&
+          l == other.l &&
           fSw == other.fSw &&
           highSide == other.highSide &&
           lowSide == other.lowSide &&
@@ -616,16 +701,30 @@ class ComponentInfo {
   /// Device class: which project placements ([`PartDto::kind`]) may use this id.
   final DeviceKind kind;
 
+  /// `true` for a generic example part (illustrative values, id `example-*`).
+  final bool isExample;
+
+  /// Datasheet the values come from, for citing a real part (e.g. in a report); `None`
+  /// for an example part.
+  final DatasheetSourceDto? datasheet;
+
   const ComponentInfo({
     required this.id,
     required this.description,
     required this.technology,
     required this.kind,
+    required this.isExample,
+    this.datasheet,
   });
 
   @override
   int get hashCode =>
-      id.hashCode ^ description.hashCode ^ technology.hashCode ^ kind.hashCode;
+      id.hashCode ^
+      description.hashCode ^
+      technology.hashCode ^
+      kind.hashCode ^
+      isExample.hashCode ^
+      datasheet.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -635,7 +734,9 @@ class ComponentInfo {
           id == other.id &&
           description == other.description &&
           technology == other.technology &&
-          kind == other.kind;
+          kind == other.kind &&
+          isExample == other.isExample &&
+          datasheet == other.datasheet;
 }
 
 /// Core material (mirrors `jouleon_io::CoreMaterial`).
@@ -655,12 +756,17 @@ class CoreMaterialDto {
   /// Library: material id (e.g. `example-ferrite`), `Some` iff Library.
   final String? material;
 
+  /// Steinmetz: optional fit range of the parameters (format v6); must be `None` for a
+  /// library material, which brings its own range.
+  final SteinmetzFitRangeDto? fitRange;
+
   const CoreMaterialDto({
     required this.kind,
     this.k,
     this.alpha,
     this.beta,
     this.material,
+    this.fitRange,
   });
 
   @override
@@ -669,7 +775,8 @@ class CoreMaterialDto {
       k.hashCode ^
       alpha.hashCode ^
       beta.hashCode ^
-      material.hashCode;
+      material.hashCode ^
+      fitRange.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -680,7 +787,8 @@ class CoreMaterialDto {
           k == other.k &&
           alpha == other.alpha &&
           beta == other.beta &&
-          material == other.material;
+          material == other.material &&
+          fitRange == other.fitRange;
 }
 
 /// Variant of a [`CoreMaterialDto`].
@@ -690,6 +798,57 @@ enum CoreMaterialKind {
 
   /// A material of the built-in library (`material`, see [`list_magnetic_materials`]).
   library_,
+}
+
+/// Datasheet reference of a real library part (mirrors `jouleon_library::DatasheetRef`).
+class DatasheetSourceDto {
+  /// Datasheet title as printed (part number and family).
+  final String title;
+
+  /// Manufacturer name.
+  final String manufacturer;
+
+  /// Manufacturer document number, if any.
+  final String? documentNumber;
+
+  /// Revision or version exactly as printed.
+  final String revision;
+
+  /// Page(s), figure(s) or table(s) the values come from.
+  final String page;
+
+  /// Where the document was obtained, if known.
+  final String? url;
+
+  const DatasheetSourceDto({
+    required this.title,
+    required this.manufacturer,
+    this.documentNumber,
+    required this.revision,
+    required this.page,
+    this.url,
+  });
+
+  @override
+  int get hashCode =>
+      title.hashCode ^
+      manufacturer.hashCode ^
+      documentNumber.hashCode ^
+      revision.hashCode ^
+      page.hashCode ^
+      url.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DatasheetSourceDto &&
+          runtimeType == other.runtimeType &&
+          title == other.title &&
+          manufacturer == other.manufacturer &&
+          documentNumber == other.documentNumber &&
+          revision == other.revision &&
+          page == other.page &&
+          url == other.url;
 }
 
 /// Samples of a [`Waveform`] selected for one view, see [`Waveform::decimate`].
@@ -958,6 +1117,43 @@ enum EddyTemplateKind {
   busbar,
 }
 
+/// Result of [`field2d_electrostatic_controlled`].
+class ElectrostaticMapsDto {
+  /// Capacitance per unit length C' in F/m (microstrip: full line).
+  final double cFPerM;
+
+  /// Effective permittivity, dimensionless (microstrip only).
+  final double? epsEff;
+
+  /// Characteristic impedance Z0 in Ω (microstrip only).
+  final double? z0Ohm;
+
+  /// Field map, potential φ and equipotentials with the conductor at the given voltage
+  /// (microstrip: half model x ≥ 0, symmetric about x = 0).
+  final FieldMapsDto maps;
+
+  const ElectrostaticMapsDto({
+    required this.cFPerM,
+    this.epsEff,
+    this.z0Ohm,
+    required this.maps,
+  });
+
+  @override
+  int get hashCode =>
+      cFPerM.hashCode ^ epsEff.hashCode ^ z0Ohm.hashCode ^ maps.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ElectrostaticMapsDto &&
+          runtimeType == other.runtimeType &&
+          cFPerM == other.cFPerM &&
+          epsEff == other.epsEff &&
+          z0Ohm == other.z0Ohm &&
+          maps == other.maps;
+}
+
 /// Result of [`field2d_electrostatic`].
 class ElectrostaticResultDto {
   /// Capacitance per unit length C' in F/m.
@@ -969,8 +1165,8 @@ class ElectrostaticResultDto {
   /// Characteristic impedance Z0 in Ω (microstrip only).
   final double? z0Ohm;
 
-  /// Field map with the conductor at `voltage`; `None` where the template offers none
-  /// (microstrip).
+  /// Field map with the conductor at `voltage` (microstrip: half model x ≥ 0, since
+  /// BETA-AI-01); `None` where the template offers none.
   final FieldMapDto? fieldMap;
 
   const ElectrostaticResultDto({
@@ -1181,6 +1377,73 @@ class FieldMapDto {
           max == other.max &&
           outlines == other.outlines &&
           trianglesSolved == other.trianglesSolved;
+}
+
+/// Field map, nodal potential and contour lines of one solve, all on the same decimated mesh.
+class FieldMapsDto {
+  /// Per-triangle quantity (as [`field2d_eddy_field_map`]).
+  final FieldMapDto map;
+
+  /// Nodal potential on the vertices of `map`.
+  final NodalFieldDto nodal;
+
+  /// Contours of `nodal` at evenly spaced levels inside [min, max]
+  /// (`NodalField::iso_levels`).
+  final List<IsoLineDto> isoLines;
+
+  const FieldMapsDto({
+    required this.map,
+    required this.nodal,
+    required this.isoLines,
+  });
+
+  @override
+  int get hashCode => map.hashCode ^ nodal.hashCode ^ isoLines.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FieldMapsDto &&
+          runtimeType == other.runtimeType &&
+          map == other.map &&
+          nodal == other.nodal &&
+          isoLines == other.isoLines;
+}
+
+/// Progress of a running field solve (from `jouleon_fem2d::SolveProgress`).
+class FieldProgress {
+  /// Fraction of the call done, dimensionless 0 … 1, non-decreasing; 1 when finished.
+  final double fraction;
+
+  /// Current step (sweep point, 0 = DC solve; 0 for a single solve), count.
+  final BigInt step;
+
+  /// Number of steps of the call, count (0 before the first report).
+  final BigInt steps;
+
+  /// Iterations of the current linear solve, count.
+  final BigInt iteration;
+
+  const FieldProgress({
+    required this.fraction,
+    required this.step,
+    required this.steps,
+    required this.iteration,
+  });
+
+  @override
+  int get hashCode =>
+      fraction.hashCode ^ step.hashCode ^ steps.hashCode ^ iteration.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FieldProgress &&
+          runtimeType == other.runtimeType &&
+          fraction == other.fraction &&
+          step == other.step &&
+          steps == other.steps &&
+          iteration == other.iteration;
 }
 
 /// Quantity of a field map (mirrors `jouleon_fem2d::FieldQuantity`).
@@ -1425,6 +1688,9 @@ class InductorLoss {
   /// Fixed-point iterations of the inductor's thermal coupling, count.
   final int iterations;
 
+  /// Steinmetz fit-range warnings of the core loss, display text (format v6).
+  final List<String> warnings;
+
   const InductorLoss({
     required this.coreW,
     required this.windingW,
@@ -1434,6 +1700,7 @@ class InductorLoss {
     required this.tWinding,
     required this.tRef,
     required this.iterations,
+    required this.warnings,
   });
 
   @override
@@ -1445,7 +1712,8 @@ class InductorLoss {
       totalW.hashCode ^
       tWinding.hashCode ^
       tRef.hashCode ^
-      iterations.hashCode;
+      iterations.hashCode ^
+      warnings.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1459,7 +1727,8 @@ class InductorLoss {
           totalW == other.totalW &&
           tWinding == other.tWinding &&
           tRef == other.tRef &&
-          iterations == other.iterations;
+          iterations == other.iterations &&
+          warnings == other.warnings;
 }
 
 /// Thermal path of the inductor (mirrors `jouleon_io::InductorThermal`).
@@ -1482,6 +1751,28 @@ class InductorThermalDto {
           runtimeType == other.runtimeType &&
           rTh == other.rTh &&
           reference == other.reference;
+}
+
+/// One contour level of a [`NodalFieldDto`] (`jouleon_fem2d::IsoLine`).
+class IsoLineDto {
+  /// Contour value (unit of the nodal field).
+  final double level;
+
+  /// Segments x0, y0, x1, y1 in m, four numbers per segment.
+  final Float64List segments;
+
+  const IsoLineDto({required this.level, required this.segments});
+
+  @override
+  int get hashCode => level.hashCode ^ segments.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is IsoLineDto &&
+          runtimeType == other.runtimeType &&
+          level == other.level &&
+          segments == other.segments;
 }
 
 /// Junction-to-case thermal model. Only the list of `network` may be non-empty.
@@ -1534,12 +1825,18 @@ class LossBalance {
   /// `total_w` and `efficiency`.
   final InductorLoss? inductor;
 
+  /// Model validity warnings, display text (format v6, `jouleon_io::loss_warning_message`):
+  /// inductor core outside its Steinmetz fit range, analytic buck beyond the CCM boundary.
+  /// The values are computed anyway.
+  final List<String> warnings;
+
   const LossBalance({
     required this.devices,
     required this.totalW,
     this.tSink,
     this.efficiency,
     this.inductor,
+    required this.warnings,
   });
 
   @override
@@ -1548,7 +1845,8 @@ class LossBalance {
       totalW.hashCode ^
       tSink.hashCode ^
       efficiency.hashCode ^
-      inductor.hashCode;
+      inductor.hashCode ^
+      warnings.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1559,7 +1857,8 @@ class LossBalance {
           totalW == other.totalW &&
           tSink == other.tSink &&
           efficiency == other.efficiency &&
-          inductor == other.inductor;
+          inductor == other.inductor &&
+          warnings == other.warnings;
 }
 
 /// A magnetic core material of the built-in library, for the material picker.
@@ -1645,6 +1944,53 @@ class McpServerInfo {
           runtimeType == other.runtimeType &&
           port == other.port &&
           url == other.url;
+}
+
+/// Nodal potential of a field solve on the vertices of the accompanying [`FieldMapDto`]
+/// (mirrors `jouleon_fem2d::NodalField`): A_z in Wb/m (eddy current: Re(Â)·I at ωt = 0;
+/// contours = flux lines) or φ in V (electrostatics; contours = equipotentials).
+class NodalFieldDto {
+  /// VectorPotential or Potential.
+  final FieldQuantityDto quantity;
+
+  /// SI unit of `values`, e.g. `Wb/m`.
+  final String unit;
+
+  /// One value per vertex of the map (`xs`, `ys`), unit `unit`.
+  final Float64List values;
+
+  /// Smallest value (unit `unit`).
+  final double min;
+
+  /// Largest value (unit `unit`).
+  final double max;
+
+  const NodalFieldDto({
+    required this.quantity,
+    required this.unit,
+    required this.values,
+    required this.min,
+    required this.max,
+  });
+
+  @override
+  int get hashCode =>
+      quantity.hashCode ^
+      unit.hashCode ^
+      values.hashCode ^
+      min.hashCode ^
+      max.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is NodalFieldDto &&
+          runtimeType == other.runtimeType &&
+          quantity == other.quantity &&
+          unit == other.unit &&
+          values == other.values &&
+          min == other.min &&
+          max == other.max;
 }
 
 /// One placement of a library part.
@@ -2061,6 +2407,59 @@ class SimulationRun {
           balance == other.balance &&
           mode == other.mode &&
           periodic == other.periodic;
+}
+
+/// Range a set of Steinmetz parameters was fitted in (mirrors
+/// `jouleon_core::losses::SteinmetzFitRange`); every bound optional and inclusive. Outside it
+/// the loss is still computed and a warning is returned.
+class SteinmetzFitRangeDto {
+  /// Lowest fitted frequency in Hz.
+  final double? fMin;
+
+  /// Highest fitted frequency in Hz.
+  final double? fMax;
+
+  /// Lowest fitted peak flux density in T.
+  final double? bPeakMin;
+
+  /// Highest fitted peak flux density in T.
+  final double? bPeakMax;
+
+  /// Lowest fitted core temperature in °C.
+  final double? tMin;
+
+  /// Highest fitted core temperature in °C.
+  final double? tMax;
+
+  const SteinmetzFitRangeDto({
+    this.fMin,
+    this.fMax,
+    this.bPeakMin,
+    this.bPeakMax,
+    this.tMin,
+    this.tMax,
+  });
+
+  @override
+  int get hashCode =>
+      fMin.hashCode ^
+      fMax.hashCode ^
+      bPeakMin.hashCode ^
+      bPeakMax.hashCode ^
+      tMin.hashCode ^
+      tMax.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SteinmetzFitRangeDto &&
+          runtimeType == other.runtimeType &&
+          fMin == other.fMin &&
+          fMax == other.fMax &&
+          bPeakMin == other.bPeakMin &&
+          bPeakMax == other.bPeakMax &&
+          tMin == other.tMin &&
+          tMax == other.tMax;
 }
 
 /// The study of a project. Exactly the field of `topology` is `Some`.
