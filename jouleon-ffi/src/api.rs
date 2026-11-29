@@ -234,21 +234,13 @@ impl Waveform {
     /// See [`crate::decimate::decimate_min_max`].
     #[flutter_rust_bridge::frb(sync)]
     pub fn decimate(&self, x_min: f64, x_max: f64, width: u32) -> DecimatedSeries {
-        let d = crate::decimate::decimate_min_max(&self.x, &self.y, x_min, x_max, width as usize);
-        let (y_min, y_max) = if d.y.is_empty() {
-            (0.0, 0.0)
-        } else {
-            d.y.iter()
-                .fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), &v| {
-                    (lo.min(v), hi.max(v))
-                })
-        };
-        DecimatedSeries {
-            x: d.x,
-            y: d.y,
-            y_min,
-            y_max,
-        }
+        series(crate::decimate::decimate_min_max(
+            &self.x,
+            &self.y,
+            x_min,
+            x_max,
+            width as usize,
+        ))
     }
 }
 
@@ -621,6 +613,249 @@ pub fn project_sweep(
         .collect()
 }
 
+// ---------------------------------------------------------------------------------------------
+// Project files with simulation mode (format v4 of `jouleon-io`)
+//
+// `ProjectFileDto` is `ProjectDto` plus the `simulation` section, so that saving keeps the
+// mode and solver options. Evaluation is `jouleon_io::evaluate_file`; the one-period
+// waveforms come from `jouleon_core::circuit::templates::simulate_periodic` with the inputs of
+// `jouleon_io::periodic_inputs`. Mapping code lives in `crate::sim`; no physics here.
+// ---------------------------------------------------------------------------------------------
+
+/// Simulation mode of a project (mirrors `jouleon_io::SimulationMode`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SimulationModeDto {
+    /// Mode 1: closed-form losses of `jouleon_core::topology`.
+    Analytic,
+    /// Mode 2: template circuit integrated period after period until it repeats.
+    Switching,
+    /// Mode 3: periodic steady state of the template circuit by Newton shooting.
+    Shooting,
+}
+
+/// The `simulation` section of a project file (mirrors `jouleon_io::Simulation`). `None`
+/// means the default stated in `jouleon_io::Simulation`; options the mode does not use are
+/// kept and ignored.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SimulationDto {
+    /// Which calculation [`project_run`] does.
+    pub mode: SimulationModeDto,
+    /// Switching mode: simulated time budget in s (> 0).
+    pub t_stop: Option<f64>,
+    /// Relative local-truncation-error tolerance, dimensionless (> 0).
+    pub rel_tol: Option<f64>,
+    /// Switching mode: maximum number of periods (≥ 1).
+    pub max_periods: Option<u64>,
+    /// Steady-state tolerance on the scaled residual, dimensionless (> 0).
+    pub ss_tol: Option<f64>,
+    /// Largest integration step in s (> 0).
+    pub h_max: Option<f64>,
+    /// Buck / half bridge, modes 2 and 3: output capacitance in F (> 0), required there.
+    pub c_out: Option<f64>,
+    /// B6, modes 2 and 3: output (fundamental) frequency in Hz (> 0), required there.
+    pub f_out: Option<f64>,
+}
+
+/// A whole project file: project inputs plus simulation section (mirrors
+/// `jouleon_io::ProjectFile`, format version 4).
+#[derive(Debug, Clone, PartialEq)]
+pub struct ProjectFileDto {
+    /// Parts, thermal setup and study.
+    pub project: ProjectDto,
+    /// Simulation mode and solver options.
+    pub simulation: SimulationDto,
+}
+
+/// Solver statistics of a switching / shooting run (mirrors `jouleon_io::PeriodicStats`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct PeriodicStatsDto {
+    /// Steady-state period T in s.
+    pub period: f64,
+    /// Newton iterations of the last periodic solve (0 for brute force), count.
+    pub newton_iterations: u32,
+    /// One-period integrations of the last periodic solve, count.
+    pub period_integrations: u32,
+    /// Fixed-point iterations of the electro-thermal coupling, count.
+    pub thermal_iterations: u32,
+    /// Scaled steady-state residual max |x(T) − x₀| / max(|x₀|, 1), dimensionless.
+    pub residual: f64,
+    /// Energy-balance residual of the circuit over the period in W.
+    pub energy_residual: f64,
+}
+
+/// Result of [`project_run`].
+#[derive(Debug, Clone, PartialEq)]
+pub struct SimulationRun {
+    /// Loss balance of the run (same mapping as [`project_evaluate`]).
+    pub balance: LossBalance,
+    /// The mode that produced it.
+    pub mode: SimulationModeDto,
+    /// Solver statistics; `None` for the analytic mode.
+    pub periodic: Option<PeriodicStatsDto>,
+}
+
+/// What a waveform signal measures.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SignalKind {
+    /// Node voltage against ground in V.
+    NodeVoltage,
+    /// Element current (a → b) in A.
+    ElementCurrent,
+}
+
+/// One signal of a [`PeriodicWaveforms`].
+#[derive(Debug, Clone, PartialEq)]
+pub struct SignalInfo {
+    /// Display name, `V(<node>)` or `I(<element>)` with the template's names.
+    pub name: String,
+    /// SI unit of the signal, `V` or `A`.
+    pub unit: String,
+    /// What it measures.
+    pub kind: SignalKind,
+}
+
+/// One period [0, T] of the periodic steady state of a project, held on the Rust side.
+/// Opaque in Dart: only [`PeriodicWaveforms::decimate`] results cross the bridge.
+#[flutter_rust_bridge::frb(opaque)]
+pub struct PeriodicWaveforms {
+    pub(crate) period: f64,
+    pub(crate) signals: Vec<SignalInfo>,
+    pub(crate) result: jouleon_core::circuit::SwitchingResult,
+}
+
+impl PeriodicWaveforms {
+    /// Period T in s (the x range is 0 … T).
+    #[flutter_rust_bridge::frb(sync, getter)]
+    pub fn period(&self) -> f64 {
+        self.period
+    }
+
+    /// The signals, in index order of [`Self::decimate`]: node voltages, then element
+    /// currents.
+    #[flutter_rust_bridge::frb(sync, getter)]
+    pub fn signals(&self) -> Vec<SignalInfo> {
+        self.signals.clone()
+    }
+
+    /// Number of time points per signal (saturates at `u32::MAX`).
+    #[flutter_rust_bridge::frb(sync, getter)]
+    pub fn sample_count(&self) -> u32 {
+        u32::try_from(self.result.times.len()).unwrap_or(u32::MAX)
+    }
+
+    /// Samples of signal `index` (see [`Self::signals`]) for the time range `[x_min, x_max]`
+    /// in s on a plot `width` pixel columns wide, like [`Waveform::decimate`]. Errors for an
+    /// index out of range.
+    #[flutter_rust_bridge::frb(sync)]
+    pub fn decimate(
+        &self,
+        index: u32,
+        x_min: f64,
+        x_max: f64,
+        width: u32,
+    ) -> Result<DecimatedSeries, String> {
+        let k = index as usize;
+        let nodes = self.result.node_voltages.len();
+        let y = if k < nodes {
+            &self.result.node_voltages[k]
+        } else {
+            self.result
+                .element_currents
+                .get(k - nodes)
+                .ok_or_else(|| format!("signal index {index} out of range"))?
+        };
+        let d =
+            crate::decimate::decimate_min_max(&self.result.times, y, x_min, x_max, width as usize);
+        Ok(series(d))
+    }
+}
+
+fn series(d: crate::decimate::Decimated) -> DecimatedSeries {
+    let (y_min, y_max) = if d.y.is_empty() {
+        (0.0, 0.0)
+    } else {
+        d.y.iter()
+            .fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), &v| {
+                (lo.min(v), hi.max(v))
+            })
+    };
+    DecimatedSeries {
+        x: d.x,
+        y: d.y,
+        y_min,
+        y_max,
+    }
+}
+
+/// New project file for `topology`: [`project_new`] with the analytic mode and no options.
+#[flutter_rust_bridge::frb(sync)]
+pub fn project_file_new(topology: Topology) -> ProjectFileDto {
+    ProjectFileDto {
+        project: project_new(topology),
+        simulation: crate::sim::from_simulation(&jouleon_io::Simulation::default()),
+    }
+}
+
+/// Reads a `.jouleon` file with its simulation section (older versions: analytic mode).
+#[flutter_rust_bridge::frb(sync)]
+pub fn project_file_from_json(json: String) -> Result<ProjectFileDto, String> {
+    let f = jouleon_io::ProjectFile::from_json(&json).map_err(|e| e.to_string())?;
+    Ok(crate::sim::from_file(&f))
+}
+
+/// Writes `file` as `.jouleon` JSON (current format version), keeping the simulation
+/// section. Errors like [`project_to_json`], or for a non-finite simulation option.
+#[flutter_rust_bridge::frb(sync)]
+pub fn project_file_to_json(file: ProjectFileDto) -> Result<String, String> {
+    crate::sim::to_file(&file)?
+        .to_json()
+        .map_err(|e| e.to_string())
+}
+
+/// Structural checks of `file`: [`project_validate`] plus finite simulation options.
+#[flutter_rust_bridge::frb(sync)]
+pub fn project_file_validate(file: ProjectFileDto) -> Result<(), String> {
+    let f = crate::sim::to_file(&file)?;
+    f.project.validate().map_err(|e| e.to_string())?;
+    f.simulation.validate().map_err(|e| e.to_string())
+}
+
+/// Evaluates `file` in its own mode via `jouleon_io::evaluate_file`: loss balance plus the
+/// solver statistics of the switching / shooting modes. Async on the Dart side (bridge worker
+/// pool), so the UI never blocks.
+pub fn project_run(file: ProjectFileDto) -> Result<SimulationRun, String> {
+    let f = crate::sim::to_file(&file)?;
+    let r = jouleon_io::evaluate_file(&f).map_err(|e| e.to_string())?;
+    let mode = crate::sim::mode_from_io(r.mode);
+    let periodic = r.periodic.as_ref().map(crate::sim::stats);
+    Ok(SimulationRun {
+        balance: crate::convert::balance(&f.project, r),
+        mode,
+        periodic,
+    })
+}
+
+/// One period of the periodic steady state of `file` (switching or shooting mode): core
+/// `simulate_periodic` with exactly the inputs of `jouleon_io::periodic_inputs`, i.e. the same
+/// calculation as [`project_run`], run again. Errors for the analytic mode (it has no
+/// waveforms) and with the errors of [`project_run`]. Async on the Dart side.
+pub fn project_waveforms(file: ProjectFileDto) -> Result<PeriodicWaveforms, String> {
+    use jouleon_core::circuit::PeriodicMode;
+    let f = crate::sim::to_file(&file)?;
+    let mode = match f.simulation.mode {
+        jouleon_io::SimulationMode::Analytic => {
+            return Err("the analytic mode has no waveforms".into())
+        }
+        jouleon_io::SimulationMode::Switching => PeriodicMode::BruteForce,
+        jouleon_io::SimulationMode::Shooting => PeriodicMode::Shooting,
+    };
+    let (template, t_j, opts) =
+        jouleon_io::periodic_inputs(&f.project, &f.simulation, mode).map_err(|e| e.to_string())?;
+    let r = jouleon_core::circuit::templates::simulate_periodic(&template, &t_j, &opts)
+        .map_err(|e| e.to_string())?;
+    Ok(crate::sim::waveforms(r))
+}
+
 /// Address of the MCP server hosted by the app (see [`mcp_start`]).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct McpServerInfo {
@@ -705,6 +940,103 @@ mod tests {
         assert_eq!(d.x, vec![0.0, 1.0, 2.0, 3.0]);
         assert_eq!((d.y_min, d.y_max), (-2.0, 5.0));
         assert_eq!((w.x_start(), w.x_end(), w.len()), (0.0, 3.0, 4));
+    }
+
+    const V4_BUCK_SWITCHING: &str =
+        include_str!("../../jouleon-io/tests/data/v4_buck_switching.jouleon");
+
+    /// The buck example of `jouleon-io` (format 4) in mode shooting, as the app passes it.
+    fn buck_shooting() -> ProjectFileDto {
+        let mut f = project_file_from_json(V4_BUCK_SWITCHING.into()).unwrap();
+        f.simulation.mode = SimulationModeDto::Shooting;
+        f
+    }
+
+    #[test]
+    fn project_file_round_trip_keeps_the_simulation_section() {
+        let f = project_file_from_json(V4_BUCK_SWITCHING.into()).unwrap();
+        assert_eq!(f.simulation.mode, SimulationModeDto::Switching);
+        assert_eq!(f.simulation.c_out, Some(1e-4));
+        let json = project_file_to_json(f.clone()).unwrap();
+        let expected = jouleon_io::ProjectFile::from_json(V4_BUCK_SWITCHING).unwrap();
+        assert_eq!(jouleon_io::ProjectFile::from_json(&json).unwrap(), expected);
+        assert_eq!(project_file_from_json(json).unwrap(), f);
+        // Older files and new projects are analytic without options.
+        let n = project_file_new(Topology::Buck);
+        assert_eq!(n.simulation.mode, SimulationModeDto::Analytic);
+        assert_eq!(n.simulation.c_out, None);
+        assert!(project_file_validate(n).is_ok());
+        let mut bad = f;
+        bad.simulation.h_max = Some(f64::NAN);
+        assert!(project_file_validate(bad.clone()).is_err());
+        assert!(project_file_to_json(bad).is_err());
+    }
+
+    #[test]
+    fn project_run_shooting_equals_io_evaluate_file() {
+        let dto = buck_shooting();
+        let run = project_run(dto.clone()).unwrap();
+        let file = crate::sim::to_file(&dto).unwrap();
+        let expected = jouleon_io::evaluate_file(&file).unwrap();
+        assert_eq!(run.mode, SimulationModeDto::Shooting);
+        assert_eq!(run.balance.total_w, expected.total_loss);
+        assert_eq!(run.balance.efficiency, expected.efficiency);
+        assert_eq!(run.balance.devices.len(), expected.devices.len());
+        for (d, e) in run.balance.devices.iter().zip(&expected.devices) {
+            assert_eq!(d.id, e.part);
+            assert_eq!(d.conduction_w, e.conduction);
+            assert_eq!(d.switching_w, e.switching);
+            assert_eq!(d.reverse_recovery_w, e.reverse_recovery);
+            assert_eq!(d.t_j, e.t_j);
+        }
+        let s = run.periodic.unwrap();
+        let es = expected.periodic.unwrap();
+        assert_eq!(s.period, es.period);
+        assert_eq!(s.newton_iterations as usize, es.newton_iterations);
+        assert_eq!(s.thermal_iterations as usize, es.thermal_iterations);
+        assert_eq!(s.residual, es.residual);
+        assert_eq!(s.energy_residual, es.energy_residual);
+        // Analytic mode of the same project: no statistics, same as project_evaluate.
+        let mut a = dto;
+        a.simulation.mode = SimulationModeDto::Analytic;
+        let ra = project_run(a.clone()).unwrap();
+        assert!(ra.periodic.is_none());
+        assert_eq!(ra.balance, project_evaluate(a.project).unwrap());
+    }
+
+    #[test]
+    fn project_waveforms_are_one_period_of_the_core_solution() {
+        use jouleon_core::circuit::PeriodicMode;
+        let dto = buck_shooting();
+        let w = project_waveforms(dto.clone()).unwrap();
+        let file = crate::sim::to_file(&dto).unwrap();
+        let (t, tj, o) =
+            jouleon_io::periodic_inputs(&file.project, &file.simulation, PeriodicMode::Shooting)
+                .unwrap();
+        let r = jouleon_core::circuit::templates::simulate_periodic(&t, &tj, &o).unwrap();
+        assert_eq!(w.period(), r.solution.period);
+        // 200 kHz: T = 5 µs.
+        assert!((w.period() - 5e-6).abs() < 1e-18);
+        let sig = w.signals();
+        let c = &r.template.circuit;
+        assert_eq!(sig.len(), c.nodes.len() + c.elements.len());
+        let k = sig.iter().position(|s| s.name == "I(L)").unwrap();
+        assert_eq!(
+            (sig[k].unit.as_str(), sig[k].kind),
+            ("A", SignalKind::ElementCurrent)
+        );
+        assert_eq!(sig[0].kind, SignalKind::NodeVoltage);
+        // As drawn by the app at 1920 px: at most 2 samples per column, extremes kept.
+        let d = w.decimate(k as u32, 0.0, w.period(), 1920).unwrap();
+        assert!(d.x.len() <= 2 * 1920 && !d.x.is_empty());
+        let i_l = r.solution.waveforms.current(c, "L").unwrap();
+        let max = i_l.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+        let min = i_l.iter().copied().fold(f64::INFINITY, f64::min);
+        assert_eq!((d.y_min, d.y_max), (min, max));
+        assert!(w.decimate(sig.len() as u32, 0.0, 1.0, 10).is_err());
+        let mut a = dto;
+        a.simulation.mode = SimulationModeDto::Analytic;
+        assert!(project_waveforms(a).is_err());
     }
 
     #[test]
