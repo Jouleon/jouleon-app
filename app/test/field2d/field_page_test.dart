@@ -87,6 +87,13 @@ void main() {
       text(tester, 'field.info'),
       contains('32 Dreiecke angezeigt (128 gerechnet)'),
     );
+    // Flux lines from Rust are drawn and can be switched off.
+    FieldMapViewState view() =>
+        tester.state<FieldMapViewState>(find.byKey(const Key('field.view')));
+    expect(view().widget.isoLines, hasLength(2));
+    await tester.tap(find.byKey(const Key('field.isoLines')));
+    await tester.pumpAndSettle();
+    expect(view().widget.isoLines, isEmpty);
 
     // An invalid input disables the calculation.
     await tester.enterText(find.byKey(const Key('field.radius')), 'abc');
@@ -233,10 +240,10 @@ void main() {
       expect(api.esRequests.single.width, 3e-3);
       expect(text(tester, 'field.cPerM'), '120 pF/m');
       expect(text(tester, 'field.z0'), '50 Ω');
-      expect(
-        find.text('Für diese Vorlage gibt es noch kein Feldbild.'),
-        findsOne,
-      );
+      // Microstrip now has a field image (half model) with equipotentials.
+      expect(find.byKey(const Key('field.image')), findsOneWidget);
+      expect(find.byKey(const Key('field.halfModel')), findsOneWidget);
+      expect(find.text('Äquipotentiallinien'), findsOneWidget);
       expect(find.byKey(const Key('field.sweep')), findsNothing);
 
       await selectTemplate(tester, 'coax');
@@ -250,8 +257,16 @@ void main() {
       await tester.tap(find.byKey(const Key('field.compute')));
       await tester.pump();
       expect(find.byKey(const Key('field.busy')), findsOneWidget);
+      // Progress is polled from the control.
+      await tester.pump(const Duration(milliseconds: 250));
+      expect(
+        tester.widget<Text>(find.byKey(const Key('field.progressText'))).data,
+        '50 % · Iteration 7',
+      );
       await tester.tap(find.byKey(const Key('field.cancel')));
       await tester.pump();
+      // The Rust solve itself is asked to stop.
+      expect(api.controls.last.cancelled, isTrue);
       pending.complete(gridMap(3));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('field.busy')), findsNothing);

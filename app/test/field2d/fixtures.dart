@@ -67,54 +67,110 @@ RacSweepDto fakeSweep(List<double> freqs) => RacSweepDto(
   ],
 );
 
-/// Bridge whose results the test controls; records the requests.
+/// Two straight contour lines across the grid map (test data).
+List<IsoLineDto> fakeIsoLines({double size = 1e-3}) => [
+  IsoLineDto(
+    level: 1,
+    segments: Float64List.fromList([0, size / 3, size, size / 3]),
+  ),
+  IsoLineDto(
+    level: 2,
+    segments: Float64List.fromList([0, 2 * size / 3, size, 2 * size / 3]),
+  ),
+];
+
+/// [map] with a nodal field and [fakeIsoLines].
+FieldMapsDto fakeMaps(FieldMapDto map) => FieldMapsDto(
+  map: map,
+  nodal: NodalFieldDto(
+    quantity: FieldQuantityDto.vectorPotential,
+    unit: 'Wb/m',
+    values: Float64List(map.xs.length),
+    min: 0,
+    max: 3,
+  ),
+  isoLines: fakeIsoLines(),
+);
+
+/// Control whose cancel the test can see; progress set by the test.
+class FakeFieldControl implements FieldRunControl {
+  bool cancelled = false;
+
+  @override
+  FieldProgress progress = FieldProgress(
+    fraction: 0.5,
+    step: BigInt.zero,
+    steps: BigInt.one,
+    iteration: BigInt.from(7),
+  );
+
+  @override
+  void cancel() => cancelled = true;
+}
+
+/// Bridge whose results the test controls; records the requests and the controls.
 class FakeFieldApi extends FieldApi {
   final mapRequests = <(EddyTemplateDto, double, FieldQuantityDto)>[];
   final sweepRequests = <(EddyTemplateDto, List<double>, int)>[];
   final esRequests = <ElectrostaticTemplateDto>[];
+  final controls = <FakeFieldControl>[];
   Completer<FieldMapDto>? pendingMap;
   FieldMapDto map = gridMap(4);
 
   @override
-  Future<FieldMapDto> eddyFieldMap(
+  FieldRunControl newControl() {
+    final c = FakeFieldControl();
+    controls.add(c);
+    return c;
+  }
+
+  @override
+  Future<FieldMapsDto> eddyFieldMap(
     EddyTemplateDto template, {
     required double f,
     required FieldQuantityDto quantity,
     required double currentPeak,
     required int refinement,
     required int maxTriangles,
-  }) {
+    required int isoLines,
+    required FieldRunControl control,
+  }) async {
     mapRequests.add((template, f, quantity));
-    if (pendingMap != null) return pendingMap!.future;
-    return Future.value(map);
+    final m = pendingMap != null ? await pendingMap!.future : map;
+    if ((control as FakeFieldControl).cancelled) {
+      throw 'cancelled by the caller';
+    }
+    return fakeMaps(m);
   }
 
   @override
   Future<RacSweepDto> racSweep(
     EddyTemplateDto template,
     List<double> frequencies,
-    int refinement,
-  ) async {
+    int refinement, {
+    required FieldRunControl control,
+  }) async {
     sweepRequests.add((template, frequencies, refinement));
     return fakeSweep(frequencies);
   }
 
   @override
-  Future<ElectrostaticResultDto> electrostatic(
+  Future<ElectrostaticMapsDto> electrostatic(
     ElectrostaticTemplateDto template, {
     required FieldQuantityDto quantity,
     required double voltage,
     required int refinement,
     required int maxTriangles,
+    required int isoLines,
+    required FieldRunControl control,
   }) async {
     esRequests.add(template);
-    return ElectrostaticResultDto(
+    final micro = template.kind == ElectrostaticTemplateKind.microstrip;
+    return ElectrostaticMapsDto(
       cFPerM: 1.2e-10,
-      epsEff: template.kind == ElectrostaticTemplateKind.microstrip
-          ? 3.3
-          : null,
-      z0Ohm: template.kind == ElectrostaticTemplateKind.microstrip ? 50 : null,
-      fieldMap: template.kind == ElectrostaticTemplateKind.coax ? map : null,
+      epsEff: micro ? 3.3 : null,
+      z0Ohm: micro ? 50 : null,
+      maps: fakeMaps(map),
     );
   }
 }

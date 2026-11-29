@@ -16,48 +16,85 @@ import '../project/project_edit.dart';
 import 'field_templates.dart';
 import '../../messages.dart';
 
+/// Cancel flag and progress of one field solve (the Rust `FieldControl`, or a test fake).
+abstract class FieldRunControl {
+  /// Asks the solve to stop; it then fails with "cancelled by the caller".
+  void cancel();
+
+  /// Latest progress reported by the solver.
+  FieldProgress get progress;
+}
+
+class _RustFieldControl implements FieldRunControl {
+  _RustFieldControl() : inner = FieldControl();
+
+  final FieldControl inner;
+
+  @override
+  void cancel() => inner.cancel();
+
+  @override
+  FieldProgress get progress => inner.progress;
+}
+
 /// Bridge calls of the field page; tests override [fieldApiProvider].
 class FieldApi {
   const FieldApi();
 
-  Future<FieldMapDto> eddyFieldMap(
+  /// A new control for one solve.
+  FieldRunControl newControl() => _RustFieldControl();
+
+  static FieldControl _inner(FieldRunControl c) =>
+      (c as _RustFieldControl).inner;
+
+  Future<FieldMapsDto> eddyFieldMap(
     EddyTemplateDto template, {
     required double f,
     required FieldQuantityDto quantity,
     required double currentPeak,
     required int refinement,
     required int maxTriangles,
-  }) => field2DEddyFieldMap(
+    required int isoLines,
+    required FieldRunControl control,
+  }) => field2DEddyFieldMapControlled(
     template: template,
     f: f,
     quantity: quantity,
     currentPeak: currentPeak,
     refinement: refinement,
     maxTriangles: maxTriangles,
+    isoLines: isoLines,
+    control: _inner(control),
   );
 
   Future<RacSweepDto> racSweep(
     EddyTemplateDto template,
     List<double> frequencies,
-    int refinement,
-  ) => field2DRacSweep(
+    int refinement, {
+    required FieldRunControl control,
+  }) => field2DRacSweepControlled(
     template: template,
     frequencies: Float64List.fromList(frequencies),
     refinement: refinement,
+    control: _inner(control),
   );
 
-  Future<ElectrostaticResultDto> electrostatic(
+  Future<ElectrostaticMapsDto> electrostatic(
     ElectrostaticTemplateDto template, {
     required FieldQuantityDto quantity,
     required double voltage,
     required int refinement,
     required int maxTriangles,
-  }) => field2DElectrostatic(
+    required int isoLines,
+    required FieldRunControl control,
+  }) => field2DElectrostaticControlled(
     template: template,
     quantity: quantity,
     voltage: voltage,
     refinement: refinement,
     maxTriangles: maxTriangles,
+    isoLines: isoLines,
+    control: _inner(control),
   );
 }
 
@@ -65,6 +102,9 @@ final fieldApiProvider = Provider<FieldApi>((ref) => const FieldApi());
 
 /// Largest number of triangles of a shown field map (decimated in Rust).
 const int fieldMaxTriangles = 10000;
+
+/// Number of contour lines (flux lines or equipotentials) requested from Rust.
+const int fieldIsoLines = 16;
 
 /// [n] log-spaced frequencies from [fMin] to [fMax] (Hz, both included).
 List<double> logFrequencies(double fMin, double fMax, int n) {
@@ -114,6 +154,8 @@ class FieldState {
     this.fieldErrors = const {},
     this.mapBusy = false,
     this.map,
+    this.isoLines = const [],
+    this.showIsoLines = true,
     this.mapError,
     this.electrostatic,
     this.sweepBusy = false,
@@ -163,10 +205,17 @@ class FieldState {
 
   final bool mapBusy;
   final FieldMapDto? map;
+
+  /// Contour lines of [map] from Rust: flux lines (eddy current) or equipotentials
+  /// (electrostatics).
+  final List<IsoLineDto> isoLines;
+
+  /// Whether [isoLines] are drawn.
+  final bool showIsoLines;
   final String? mapError;
 
-  /// Capacitance result of the electrostatic templates.
-  final ElectrostaticResultDto? electrostatic;
+  /// Capacitance result of the electrostatic templates (its `maps` hold [map]).
+  final ElectrostaticMapsDto? electrostatic;
 
   final bool sweepBusy;
   final FieldSweep? sweep;
@@ -191,8 +240,10 @@ class FieldState {
     Set<String>? fieldErrors,
     bool? mapBusy,
     FieldMapDto? Function()? map,
+    List<IsoLineDto>? isoLines,
+    bool? showIsoLines,
     String? Function()? mapError,
-    ElectrostaticResultDto? Function()? electrostatic,
+    ElectrostaticMapsDto? Function()? electrostatic,
     bool? sweepBusy,
     FieldSweep? Function()? sweep,
     String? Function()? sweepError,
@@ -211,6 +262,8 @@ class FieldState {
     fieldErrors: fieldErrors ?? this.fieldErrors,
     mapBusy: mapBusy ?? this.mapBusy,
     map: map != null ? map() : this.map,
+    isoLines: isoLines ?? this.isoLines,
+    showIsoLines: showIsoLines ?? this.showIsoLines,
     mapError: mapError != null ? mapError() : this.mapError,
     electrostatic: electrostatic != null ? electrostatic() : this.electrostatic,
     sweepBusy: sweepBusy ?? this.sweepBusy,
@@ -235,6 +288,19 @@ final fieldProvider = NotifierProvider<FieldController, FieldState>(
 class FieldController extends Notifier<FieldState> {
   int _mapToken = 0;
   int _sweepToken = 0;
+  FieldRunControl? _mapControl;
+  FieldRunControl? _sweepControl;
+
+  /// Progress of the running field solve or sweep (the sweep's when both run); `null` when
+  /// nothing runs.
+  FieldProgress? get progress {
+    final c = state.sweepBusy
+        ? _sweepControl
+        : state.mapBusy
+        ? _mapControl
+        : null;
+    return c?.progress;
+  }
 
   @override
   FieldState build() => FieldState.initial();
@@ -244,8 +310,7 @@ class FieldController extends Notifier<FieldState> {
   /// Selects another template; its last values stay. Results of the old one are cleared.
   void selectTemplate(FieldTemplate t) {
     if (t == state.template) return;
-    _mapToken++;
-    _sweepToken++;
+    _stopRuns();
     final eddy = templateInfo(t).eddy;
     state = state.copyWith(
       template: t,
@@ -255,6 +320,7 @@ class FieldController extends Notifier<FieldState> {
       fieldErrors: const {},
       mapBusy: false,
       map: () => null,
+      isoLines: const [],
       mapError: () => null,
       electrostatic: () => null,
       sweepBusy: false,
@@ -278,6 +344,7 @@ class FieldController extends Notifier<FieldState> {
   void setSweepRange({double? fMin, double? fMax, int? points}) =>
       state = state.copyWith(fMin: fMin, fMax: fMax, points: points);
   void setScale(ColorScale s) => state = state.copyWith(scale: s);
+  void setShowIsoLines(bool v) => state = state.copyWith(showIsoLines: v);
 
   /// Marks input field [key] as (not) holding an invalid number.
   void setFieldError(String key, bool hasError) {
@@ -287,23 +354,27 @@ class FieldController extends Notifier<FieldState> {
     state = state.copyWith(fieldErrors: e);
   }
 
-  /// Solves the field of the current template and shows its map.
+  /// Solves the field of the current template and shows its map with contour lines.
   Future<void> computeField() async {
     if (!state.valid) return;
     final token = ++_mapToken;
+    _mapControl?.cancel();
+    final control = _mapControl = _api.newControl();
     final s = state;
     state = s.copyWith(mapBusy: true, mapError: () => null);
     try {
-      FieldMapDto? map;
-      ElectrostaticResultDto? es;
+      final FieldMapsDto maps;
+      ElectrostaticMapsDto? es;
       if (s.info.eddy) {
-        map = await _api.eddyFieldMap(
+        maps = await _api.eddyFieldMap(
           eddyTemplateDto(s.template, s.currentValues),
           f: s.frequency,
           quantity: s.quantity,
           currentPeak: s.currentPeak,
           refinement: s.refinement,
           maxTriangles: fieldMaxTriangles,
+          isoLines: fieldIsoLines,
+          control: control,
         );
       } else {
         es = await _api.electrostatic(
@@ -312,13 +383,16 @@ class FieldController extends Notifier<FieldState> {
           voltage: s.voltage,
           refinement: s.refinement,
           maxTriangles: fieldMaxTriangles,
+          isoLines: fieldIsoLines,
+          control: control,
         );
-        map = es.fieldMap;
+        maps = es.maps;
       }
       if (token != _mapToken) return;
       state = state.copyWith(
         mapBusy: false,
-        map: () => map,
+        map: () => maps.map,
+        isoLines: maps.isoLines,
         electrostatic: () => es,
       );
     } catch (e) {
@@ -331,6 +405,8 @@ class FieldController extends Notifier<FieldState> {
   Future<void> computeSweep() async {
     if (!state.valid || !state.info.eddy) return;
     final token = ++_sweepToken;
+    _sweepControl?.cancel();
+    final control = _sweepControl = _api.newControl();
     final s = state;
     final freqs = logFrequencies(s.fMin, s.fMax, s.points);
     final values = Map.of(s.currentValues);
@@ -340,6 +416,7 @@ class FieldController extends Notifier<FieldState> {
         eddyTemplateDto(s.template, values),
         freqs,
         s.refinement,
+        control: control,
       );
       if (token != _sweepToken) return;
       state = state.copyWith(
@@ -361,10 +438,18 @@ class FieldController extends Notifier<FieldState> {
     }
   }
 
-  /// Drops the running field and sweep requests (their results are ignored when they come).
-  void cancel() {
+  /// Stops the running solves in Rust and drops their results.
+  void _stopRuns() {
     _mapToken++;
     _sweepToken++;
+    _mapControl?.cancel();
+    _sweepControl?.cancel();
+    _mapControl = _sweepControl = null;
+  }
+
+  /// "Abbrechen": stops the running field and sweep solves in Rust (`FieldControl.cancel`).
+  void cancel() {
+    _stopRuns();
     state = state.copyWith(mapBusy: false, sweepBusy: false);
   }
 
