@@ -10,7 +10,8 @@
 # Run `flutter build <platform> --release` in app/ first. out-dir defaults to app/build/dist/ (git-ignored).
 # The version comes from app/pubspec.yaml (scripts/package/version.sh).
 # Windows: run from Git Bash (uses PowerShell's Compress-Archive). macOS: needs hdiutil.
-# appimage: fetches pinned appimagetool + runtime (fetch-appimagetool.sh), needs curl.
+# appimage: fetches pinned appimagetool + runtime (fetch-appimagetool.sh), needs curl and
+# desktop-file-validate (package desktop-file-utils).
 # msi: needs the WiX Toolset v5 CLI on PATH (`dotnet tool install --global wix --version 5.0.2`).
 set -euo pipefail
 root="$(cd "$(dirname "$0")/../.." && pwd)"
