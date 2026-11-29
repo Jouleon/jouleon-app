@@ -360,4 +360,52 @@ void main() {
     }
     expect(find.byKey(const Key('results.totalW')), findsOneWidget);
   });
+
+  testWidgets('B6 from one IGBT + one diode sets all 12 placements', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await shortcut(tester, LogicalKeyboardKey.keyN);
+    await tester.tap(find.byKey(const Key('dialog.new.b6')));
+    await tester.pumpAndSettle();
+    final igbts = [
+      for (final c in listComponents())
+        if (c.kind == DeviceKind.igbt) c.id,
+    ];
+    final igbt = igbts.last, diode = igbts.first;
+
+    await tester.tap(find.byKey(const Key('parts.b6Uniform')));
+    await tester.pumpAndSettle();
+    Future<void> choose(String key, String id) async {
+      await tester.tap(find.byKey(Key(key)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining('$id · ').last);
+      await tester.pumpAndSettle();
+    }
+
+    await choose('dialog.b6Uniform.igbt', igbt);
+    await choose('dialog.b6Uniform.diode', diode);
+    await tester.tap(find.byKey(const Key('dialog.b6Uniform.apply')));
+    await tester.pumpAndSettle();
+
+    final parts = state(tester).project.parts;
+    expect(parts, hasLength(12));
+    for (final p in parts) {
+      expect(
+        p.libraryId,
+        p.kind == DeviceKind.igbt ? igbt : diode,
+        reason: p.id,
+      );
+    }
+    expect(state(tester).validationError, isNull);
+    // Each placement stays editable on its own afterwards.
+    await tester.ensureVisible(find.byKey(const Key('part.igbt_b_lower')));
+    await tester.tap(find.byKey(const Key('part.igbt_b_lower')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('$diode · ').last);
+    await tester.pumpAndSettle();
+    final edited = state(tester).project.parts;
+    expect(edited.firstWhere((p) => p.id == 'igbt_b_lower').libraryId, diode);
+    expect(edited.firstWhere((p) => p.id == 'igbt_a_lower').libraryId, igbt);
+  });
 }

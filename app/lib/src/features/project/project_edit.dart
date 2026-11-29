@@ -30,6 +30,27 @@ extension ProjectDtoEdit on ProjectDto {
   );
 }
 
+extension B6PartsEdit on ProjectDto {
+  /// "B6 aus einem IGBT + einer Diode": every IGBT placement gets library record [igbtId],
+  /// every diode placement [diodeId] (a diode placement uses the record of an IGBT with its
+  /// antiparallel diode). Only the library ids change; the 12 placements stay and remain
+  /// editable one by one.
+  ProjectDto withB6Parts(String igbtId, String diodeId) => copyWith(
+    parts: [
+      for (final p in parts)
+        switch (p.kind) {
+          DeviceKind.igbt => PartDto(id: p.id, libraryId: igbtId, kind: p.kind),
+          DeviceKind.diode => PartDto(
+            id: p.id,
+            libraryId: diodeId,
+            kind: p.kind,
+          ),
+          DeviceKind.mosfet => p,
+        },
+    ],
+  );
+}
+
 extension ThermalDtoEdit on ThermalDto {
   /// Copy with a new [kind]; [rSinkAmbient] (K/W) is used for a shared heat sink only.
   ThermalDto withKind(ThermalKind kind, double? rSinkAmbient) => ThermalDto(

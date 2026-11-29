@@ -171,11 +171,26 @@ class _PartPickers extends ConsumerWidget {
     final parts = ref.watch(projectProvider.select((s) => s.project.parts));
     final library = ref.watch(libraryComponentsProvider);
     final ctl = ref.read(projectProvider.notifier);
+    final isB6 = ref.watch(
+      projectProvider.select((s) => s.project.study.topology == Topology.b6),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (isB6)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton.icon(
+              key: const Key('parts.b6Uniform'),
+              icon: const Icon(Icons.auto_awesome_motion_outlined),
+              label: const Text('B6 aus einem IGBT + einer Diode …'),
+              onPressed: () => _b6Uniform(context, ref, library),
+            ),
+          ),
         for (final part in parts)
           Builder(
+            // Re-created when the library id changes from outside (the B6 action).
+            key: ValueKey('${part.id}:${part.libraryId}'),
             builder: (context) {
               final options = library
                   .where((c) => c.kind == _libraryKind(part.kind))
@@ -217,6 +232,99 @@ class _PartPickers extends ConsumerWidget {
       ],
     );
   }
+}
+
+/// Dialog of "B6 aus einem IGBT + einer Diode": one IGBT record and one diode record for all
+/// six switches and all six diodes.
+Future<void> _b6Uniform(
+  BuildContext context,
+  WidgetRef ref,
+  List<ComponentInfo> library,
+) async {
+  final igbts = library.where((c) => c.kind == DeviceKind.igbt).toList();
+  if (igbts.isEmpty) return;
+  final parts = ref.read(projectProvider).project.parts;
+  String first(DeviceKind k) {
+    final id = parts.where((p) => p.kind == k).firstOrNull?.libraryId;
+    return igbts.any((c) => c.id == id) ? id! : igbts.first.id;
+  }
+
+  var igbt = first(DeviceKind.igbt), diode = first(DeviceKind.diode);
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (context) => StatefulBuilder(
+      builder: (context, setState) {
+        DropdownButtonFormField<String> pick(
+          String key,
+          String label,
+          String value,
+          ValueChanged<String> set,
+        ) => DropdownButtonFormField<String>(
+          key: Key(key),
+          initialValue: value,
+          isExpanded: true,
+          decoration: InputDecoration(labelText: label),
+          items: [
+            for (final c in igbts)
+              DropdownMenuItem(
+                value: c.id,
+                child: Text(
+                  '${c.id} · ${c.technology}',
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+          ],
+          onChanged: (v) {
+            if (v != null) setState(() => set(v));
+          },
+        );
+        return AlertDialog(
+          key: const Key('dialog.b6Uniform'),
+          title: const Text('B6 aus einem IGBT + einer Diode'),
+          content: SizedBox(
+            width: 420,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text(
+                  'Setzt alle sechs IGBT-Plätze und alle sechs Dioden-Plätze. '
+                  'Einzelne Plätze bleiben danach änderbar.',
+                ),
+                const SizedBox(height: 12),
+                pick(
+                  'dialog.b6Uniform.igbt',
+                  'IGBT (alle 6 Schalter)',
+                  igbt,
+                  (v) => igbt = v,
+                ),
+                pick(
+                  'dialog.b6Uniform.diode',
+                  'Diode (alle 6, antiparallele Diode des Datensatzes)',
+                  diode,
+                  (v) => diode = v,
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Abbrechen'),
+            ),
+            FilledButton(
+              key: const Key('dialog.b6Uniform.apply'),
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Übernehmen'),
+            ),
+          ],
+        );
+      },
+    ),
+  );
+  if (ok != true) return;
+  final ctl = ref.read(projectProvider.notifier);
+  ctl.update(ref.read(projectProvider).project.withB6Parts(igbt, diode));
 }
 
 class _ThermalEditor extends ConsumerWidget {
