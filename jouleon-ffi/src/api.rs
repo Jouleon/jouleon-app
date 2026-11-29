@@ -1163,9 +1163,9 @@ pub fn project_run_controlled(
     control: &RunControl,
 ) -> Result<ProjectRunOutput, String> {
     let f = crate::sim::to_file(&file)?;
-    // TEMP(P5-APP-02): until jouleon-io offers evaluate_file_with_waveforms_observed.
-    let _ = &control.state;
-    let e = jouleon_io::evaluate_file_with_waveforms(&f).map_err(|e| e.to_string())?;
+    let e =
+        jouleon_io::evaluate_file_with_waveforms_observed(&f, &mut |p| control.state.observe(p))
+            .map_err(|e| e.to_string())?;
     let mode = crate::sim::mode_from_io(e.result.mode);
     let periodic = e.result.periodic.as_ref().map(crate::sim::stats);
     Ok(ProjectRunOutput {

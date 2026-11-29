@@ -317,3 +317,52 @@ fn outlines_are_region_borders_and_boundary_edges() {
     assert_eq!(o.len(), 4 * 4);
     assert!(!o.chunks(4).any(|s| s == [0.0, 0.0, 1.0, 1.0]));
 }
+
+#[test]
+fn cancel_stops_a_running_switching_simulation() {
+    // Brute force from start-up: many periods, so the run is still going when cancelled.
+    let mut dto = project_file_from_json(V5_SHOOTING.into()).unwrap();
+    dto.simulation.mode = SimulationModeDto::Switching;
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::Arc;
+    let control = Arc::new(RunControl::new());
+    let done = Arc::new(AtomicBool::new(false));
+    let (c2, d2) = (control.clone(), done.clone());
+    let canceller = std::thread::spawn(move || {
+        // Cancel once the run has made progress (or give up if it already ended).
+        while c2.progress().steps < 100 && !d2.load(Ordering::Relaxed) {
+            std::thread::yield_now();
+        }
+        c2.cancel();
+    });
+    let r = project_run_controlled(dto, &control);
+    done.store(true, Ordering::Relaxed);
+    canceller.join().unwrap();
+    let e = r.err().expect("cancelled run must fail");
+    assert!(e.contains("cancelled"), "{e}");
+    assert!(control.is_cancelled());
+    let p = control.progress();
+    assert!(p.steps >= 100 && p.t_simulated > 0.0);
+}
+
+#[test]
+fn run_state_answers_stop_only_after_cancel() {
+    use jouleon_core::circuit::Control;
+    let c = RunControl::new();
+    assert_eq!(c.progress().steps, 0);
+    // A Progress value from a real (tiny) run, so that its fields are the core's.
+    let dto = project_file_from_json(V5_SHOOTING.into()).unwrap();
+    let file = crate::sim::to_file(&dto).unwrap();
+    let mut seen = None;
+    jouleon_io::evaluate_file_with_waveforms_observed(&file, &mut |p| {
+        seen = Some(p);
+        Control::Stop
+    })
+    .unwrap_err();
+    let p = seen.unwrap();
+    assert_eq!(c.state.observe(p), Control::Continue);
+    c.cancel();
+    assert_eq!(c.state.observe(p), Control::Stop);
+    assert_eq!(c.progress().steps, 2);
+    assert_eq!(c.progress().t_simulated, p.t_simulated);
+}
