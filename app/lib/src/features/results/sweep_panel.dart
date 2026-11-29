@@ -79,21 +79,20 @@ class _SweepPanelState extends ConsumerState<SweepPanel> {
     String? err;
     if (from == null || to == null) {
       err = 'Bereich: Zahl eingeben, z. B. 5, 200k, 4.7m';
-    } else if (from == to) {
-      err = 'Start und Ende müssen verschieden sein';
+    } else if (from >= to) {
+      err = '„Von“ muss kleiner als „Bis“ sein';
     } else if (n == null || n < 2 || n > maxSweepPoints) {
       err = 'Punkte: ganze Zahl von 2 bis $maxSweepPoints';
     }
     setState(() {
       _inputError = err;
       if (err == null) {
-        // Rust sweeps from `from` to `to`; plot x must ascend, so sweep the ascending range.
-        final lo = from! < to! ? from : to, hi = from < to ? to : from;
+        // Validated above: from < to, so the plot's x ascends.
         _request = (
           project: widget.project,
           param: _param.param,
-          from: lo,
-          to: hi,
+          from: from!,
+          to: to!,
           n: n!,
         );
       }

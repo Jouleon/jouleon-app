@@ -184,6 +184,21 @@ void main() {
     expect(fake.sweeps, isEmpty);
   });
 
+  testWidgets('a sweep with Von > Bis is an input error, not swapped', (
+    tester,
+  ) async {
+    final fake = await pumpResults(tester);
+    await tester.enterText(find.byKey(const Key('sweep.from')), '20');
+    await tester.enterText(find.byKey(const Key('sweep.to')), '5');
+    await tester.tap(find.byKey(const Key('sweep.run')));
+    await tester.pump();
+    expect(
+      tester.widget<Text>(find.byKey(const Key('sweep.inputError'))).data,
+      '„Von“ muss kleiner als „Bis“ sein',
+    );
+    expect(fake.sweeps, isEmpty);
+  });
+
   test('only parameters of the topology are offered', () {
     List<SweepParam> of(Topology t) =>
         sweepParamsFor(t).map((p) => p.param).toList();
