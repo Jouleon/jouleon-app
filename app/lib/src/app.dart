@@ -4,6 +4,7 @@ import 'features/buck/buck_page.dart';
 import 'features/plot/plot_page.dart';
 import 'features/project/project_page.dart';
 import 'features/results/results_view.dart';
+import 'features/settings/settings_page.dart';
 import 'rust/api.dart';
 
 /// Root widget. Expects `RustLib.init()` to have run and a `ProviderScope` above it.
@@ -50,6 +51,10 @@ class _HomeShellState extends State<HomeShell> {
             selectedIndex: _index,
             onDestinationSelected: (i) => setState(() => _index = i),
             labelType: NavigationRailLabelType.all,
+            trailing: const Padding(
+              padding: EdgeInsets.only(top: 16),
+              child: McpStatusIndicator(),
+            ),
             destinations: const [
               NavigationRailDestination(
                 icon: Icon(Icons.folder_open_outlined, key: Key('nav.project')),
@@ -62,6 +67,10 @@ class _HomeShellState extends State<HomeShell> {
               NavigationRailDestination(
                 icon: Icon(Icons.calculate_outlined, key: Key('nav.buck')),
                 label: Text('Buck (Demo)'),
+              ),
+              NavigationRailDestination(
+                icon: Icon(Icons.settings_outlined, key: Key('nav.settings')),
+                label: Text('Einstellungen'),
               ),
             ],
           ),
@@ -76,6 +85,7 @@ class _HomeShellState extends State<HomeShell> {
                 switch (_index) {
                   1 => const PlotPage(),
                   2 => const BuckPage(),
+                  3 => const SettingsPage(),
                   _ => const SizedBox.shrink(),
                 },
               ],

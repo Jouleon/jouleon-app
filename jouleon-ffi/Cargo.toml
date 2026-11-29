@@ -14,9 +14,17 @@ crate-type = ["cdylib", "staticlib", "rlib"]
 jouleon-core = { workspace = true }
 jouleon-library = { workspace = true }
 jouleon-io = { workspace = true }
+# MCP HTTP server hosted by the desktop app (P3-APP-06); its runtime and thread stay there.
+jouleon-mcp = { workspace = true }
 # Runtime of the Dart bridge; must match the version in app/pubspec.yaml and the codegen. MIT OR Apache-2.0.
 flutter_rust_bridge = "=2.13.0"
 
 [lints.rust]
 # `#[frb]` expands to `#[cfg(frb_expand)]`, a cfg set only by flutter_rust_bridge_codegen.
 unexpected_cfgs = { level = "warn", check-cfg = ["cfg(frb_expand)"] }
+
+[dev-dependencies]
+# Builds and parses JSON-RPC messages in tests/mcp_host.rs.
+serde_json = { workspace = true }
+# Expected result of jouleon://project/current/result (the shared evaluate_project tool).
+jouleon-ai = { workspace = true }

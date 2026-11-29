@@ -7,7 +7,7 @@ import 'frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// Version of the Rust core.
 String coreVersion() => RustLib.instance.api.crateApiCoreVersion();
@@ -74,6 +74,30 @@ Future<List<SweepPoint>> projectSweep({
   to: to,
   n: n,
 );
+
+/// Default port of the app's MCP server (same as `jouleon mcp --http`).
+int mcpDefaultPort() => RustLib.instance.api.crateApiMcpDefaultPort();
+
+/// Starts the MCP server (Streamable HTTP, `jouleon-mcp`) on `127.0.0.1:port` on its own
+/// thread; `port` 0 picks a free port. A running server is stopped first, so this also changes
+/// the port. Only loopback is bound: the server has no authentication. Errors if the port
+/// cannot be bound (e.g. in use).
+Future<McpServerInfo> mcpStart({required int port}) =>
+    RustLib.instance.api.crateApiMcpStart(port: port);
+
+/// Stops the app's MCP server; does nothing if it is not running.
+Future<void> mcpStop() => RustLib.instance.api.crateApiMcpStop();
+
+/// The running MCP server, or `None` if it is stopped.
+McpServerInfo? mcpStatus() => RustLib.instance.api.crateApiMcpStatus();
+
+/// Hands the project open in the editor to the MCP server, which serves it read-only as
+/// `jouleon://project/current` (and its evaluation as `jouleon://project/current/result`).
+/// `json` is the `.jouleon` JSON from [`project_to_json`]; `None` means no project is open.
+/// Kept while the server is stopped or restarted. Errors if `json` is not JSON or larger than
+/// 16 MiB; the previous project stays then.
+void mcpSetCurrentProject({String? json}) =>
+    RustLib.instance.api.crateApiMcpSetCurrentProject(json: json);
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Waveform>>
 abstract class Waveform implements RustOpaqueInterface {
@@ -666,6 +690,28 @@ class LossBalance {
           totalW == other.totalW &&
           tSink == other.tSink &&
           efficiency == other.efficiency;
+}
+
+/// Address of the MCP server hosted by the app (see [`mcp_start`]).
+class McpServerInfo {
+  /// TCP port the server listens on (on 127.0.0.1).
+  final int port;
+
+  /// MCP endpoint URL, e.g. `http://127.0.0.1:8765/mcp`.
+  final String url;
+
+  const McpServerInfo({required this.port, required this.url});
+
+  @override
+  int get hashCode => port.hashCode ^ url.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is McpServerInfo &&
+          runtimeType == other.runtimeType &&
+          port == other.port &&
+          url == other.url;
 }
 
 /// One placement of a library part.

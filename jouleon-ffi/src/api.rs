@@ -621,6 +621,50 @@ pub fn project_sweep(
         .collect()
 }
 
+/// Address of the MCP server hosted by the app (see [`mcp_start`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct McpServerInfo {
+    /// TCP port the server listens on (on 127.0.0.1).
+    pub port: u16,
+    /// MCP endpoint URL, e.g. `http://127.0.0.1:8765/mcp`.
+    pub url: String,
+}
+
+/// Default port of the app's MCP server (same as `jouleon mcp --http`).
+#[flutter_rust_bridge::frb(sync)]
+pub fn mcp_default_port() -> u16 {
+    jouleon_mcp::http::DEFAULT_PORT
+}
+
+/// Starts the MCP server (Streamable HTTP, `jouleon-mcp`) on `127.0.0.1:port` on its own
+/// thread; `port` 0 picks a free port. A running server is stopped first, so this also changes
+/// the port. Only loopback is bound: the server has no authentication. Errors if the port
+/// cannot be bound (e.g. in use).
+pub fn mcp_start(port: u16) -> Result<McpServerInfo, String> {
+    crate::mcp_host::start(port)
+}
+
+/// Stops the app's MCP server; does nothing if it is not running.
+pub fn mcp_stop() {
+    crate::mcp_host::stop();
+}
+
+/// The running MCP server, or `None` if it is stopped.
+#[flutter_rust_bridge::frb(sync)]
+pub fn mcp_status() -> Option<McpServerInfo> {
+    crate::mcp_host::running()
+}
+
+/// Hands the project open in the editor to the MCP server, which serves it read-only as
+/// `jouleon://project/current` (and its evaluation as `jouleon://project/current/result`).
+/// `json` is the `.jouleon` JSON from [`project_to_json`]; `None` means no project is open.
+/// Kept while the server is stopped or restarted. Errors if `json` is not JSON or larger than
+/// 16 MiB; the previous project stays then.
+#[flutter_rust_bridge::frb(sync)]
+pub fn mcp_set_current_project(json: Option<String>) -> Result<(), String> {
+    crate::mcp_host::set_current_project(json)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

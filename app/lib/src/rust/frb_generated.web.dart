@@ -76,6 +76,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   LossBalance dco_decode_box_autoadd_loss_balance(dynamic raw);
 
   @protected
+  McpServerInfo dco_decode_box_autoadd_mcp_server_info(dynamic raw);
+
+  @protected
   ProjectDto dco_decode_box_autoadd_project_dto(dynamic raw);
 
   @protected
@@ -154,6 +157,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   LossBalance dco_decode_loss_balance(dynamic raw);
 
   @protected
+  McpServerInfo dco_decode_mcp_server_info(dynamic raw);
+
+  @protected
   String? dco_decode_opt_String(dynamic raw);
 
   @protected
@@ -175,6 +181,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   LossBalance? dco_decode_opt_box_autoadd_loss_balance(dynamic raw);
+
+  @protected
+  McpServerInfo? dco_decode_opt_box_autoadd_mcp_server_info(dynamic raw);
 
   @protected
   PartDto dco_decode_part_dto(dynamic raw);
@@ -205,6 +214,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Topology dco_decode_topology(dynamic raw);
+
+  @protected
+  int dco_decode_u_16(dynamic raw);
 
   @protected
   int dco_decode_u_32(dynamic raw);
@@ -271,6 +283,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   LossBalance sse_decode_box_autoadd_loss_balance(SseDeserializer deserializer);
+
+  @protected
+  McpServerInfo sse_decode_box_autoadd_mcp_server_info(
+    SseDeserializer deserializer,
+  );
 
   @protected
   ProjectDto sse_decode_box_autoadd_project_dto(SseDeserializer deserializer);
@@ -361,6 +378,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   LossBalance sse_decode_loss_balance(SseDeserializer deserializer);
 
   @protected
+  McpServerInfo sse_decode_mcp_server_info(SseDeserializer deserializer);
+
+  @protected
   String? sse_decode_opt_String(SseDeserializer deserializer);
 
   @protected
@@ -388,6 +408,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   LossBalance? sse_decode_opt_box_autoadd_loss_balance(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  McpServerInfo? sse_decode_opt_box_autoadd_mcp_server_info(
     SseDeserializer deserializer,
   );
 
@@ -420,6 +445,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Topology sse_decode_topology(SseDeserializer deserializer);
+
+  @protected
+  int sse_decode_u_16(SseDeserializer deserializer);
 
   @protected
   int sse_decode_u_32(SseDeserializer deserializer);
@@ -499,6 +527,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_loss_balance(
     LossBalance self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_mcp_server_info(
+    McpServerInfo self,
     SseSerializer serializer,
   );
 
@@ -626,6 +660,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_loss_balance(LossBalance self, SseSerializer serializer);
 
   @protected
+  void sse_encode_mcp_server_info(McpServerInfo self, SseSerializer serializer);
+
+  @protected
   void sse_encode_opt_String(String? self, SseSerializer serializer);
 
   @protected
@@ -658,6 +695,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_loss_balance(
     LossBalance? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_mcp_server_info(
+    McpServerInfo? self,
     SseSerializer serializer,
   );
 
@@ -696,6 +739,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_topology(Topology self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_u_16(int self, SseSerializer serializer);
 
   @protected
   void sse_encode_u_32(int self, SseSerializer serializer);
