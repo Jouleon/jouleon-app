@@ -11,7 +11,7 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 bundle=${1:-"$root/app/build/linux/x64/release/bundle"}
 seconds=${2:-8}
-bin="$bundle/jouleon"
+bin="$bundle/Jouleon"
 [[ -x "$bin" ]] || { echo "smoke-linux.sh: missing $bin" >&2; exit 1; }
 
 log=$(mktemp)
