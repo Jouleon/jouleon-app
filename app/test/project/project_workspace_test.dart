@@ -183,7 +183,7 @@ void main() {
     expect(title(tester), isNot(startsWith('•')));
   });
 
-  testWidgets('mode selector and solver options are stored in the v4 file', (
+  testWidgets('mode selector and solver options are stored in the v5 file', (
     tester,
   ) async {
     await pumpApp(tester);
@@ -233,7 +233,7 @@ void main() {
     await shortcut(tester, LogicalKeyboardKey.keyS);
     final json = fs.files['/p/mode.jouleon']!;
     expect(json, contains('"mode": "shooting"'));
-    expect(json, contains('"format_version": 4'));
+    expect(json, contains('"format_version": 5'));
     final f = projectFileFromJson(json: json);
     expect(f.simulation.mode, SimulationModeDto.shooting);
     expect(f.simulation.cOut, closeTo(1e-4, 1e-18));

@@ -1,15 +1,16 @@
-// Host side of integration_test/plot_perf_test.dart: writes the frame timing summary to
-// build/plot_frame_timing.timeline_summary.json.
+// Host side of the frame-timing tests in integration_test/ (plot_perf_test.dart,
+// field_perf_test.dart): writes every reported timeline to
+// build/<key>.timeline_summary.json (key e.g. plot_frame_timing, field_frame_timing).
 import 'package:flutter_driver/flutter_driver.dart' as driver;
 import 'package:integration_test/integration_test_driver.dart';
 
 Future<void> main() => integrationDriver(
   responseDataCallback: (data) async {
     if (data == null) return;
-    final timeline = driver.Timeline.fromJson(
-      data['plot_frame_timing'] as Map<String, dynamic>,
-    );
-    await driver.TimelineSummary.summarize(timeline)
-        .writeTimelineToFile('plot_frame_timing', pretty: true);
+    for (final MapEntry(:key, :value) in data.entries) {
+      final timeline = driver.Timeline.fromJson(value as Map<String, dynamic>);
+      await driver.TimelineSummary.summarize(timeline)
+          .writeTimelineToFile(key, pretty: true);
+    }
   },
 );
