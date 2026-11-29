@@ -6,8 +6,8 @@
 use jouleon_core::thermal::{Cauer, CauerElement, Foster, FosterElement};
 use jouleon_core::topology::{B6OperatingPoint, BuckOperatingPoint, HalfBridgeOperatingPoint};
 use jouleon_io::{
-    DeviceToAmbient, HeatsinkMount, JunctionCase, PartKind, PartRef, Project, ProjectResult,
-    Simulation, Study, ThermalSetup, UnitSystem,
+    BuckPoint, DeviceToAmbient, HeatsinkMount, JunctionCase, PartKind, PartRef, Project,
+    ProjectResult, Simulation, Study, ThermalSetup, UnitSystem,
 };
 
 use crate::api::{
@@ -148,11 +148,16 @@ pub(crate) fn to_project(d: &ProjectDto) -> Result<Project, String> {
     let s = &d.study;
     let study = match (s.topology, &s.buck, &s.half_bridge, &s.b6) {
         (Topology::Buck, Some(b), None, None) => Study::Buck {
-            operating_point: BuckOperatingPoint {
+            operating_point: BuckPoint {
                 v_in: b.v_in,
                 v_out: b.v_out,
                 i_out: b.i_out,
-                i_ripple: b.i_ripple,
+                i_ripple: if b.l.is_some() {
+                    None
+                } else {
+                    Some(b.i_ripple)
+                },
+                l: b.l,
                 f_sw: b.f_sw,
             },
             high_side: b.high_side.clone(),
@@ -253,7 +258,11 @@ pub(crate) fn from_project(p: &Project) -> ProjectDto {
                 v_in: op.v_in,
                 v_out: op.v_out,
                 i_out: op.i_out,
-                i_ripple: op.i_ripple,
+                // With only L the core's ripple of that L, for display.
+                i_ripple: op.i_ripple.unwrap_or_else(|| {
+                    op.operating_point().map(|o| o.i_ripple).unwrap_or(f64::NAN)
+                }),
+                l: op.l,
                 f_sw: op.f_sw,
                 high_side: high_side.clone(),
                 low_side: low_side.clone(),
@@ -352,6 +361,11 @@ pub(crate) fn balance(p: &Project, r: ProjectResult) -> LossBalance {
         t_sink: r.t_sink,
         efficiency: r.efficiency,
         inductor: r.inductor.as_ref().map(crate::inductor::loss),
+        warnings: r
+            .warnings
+            .iter()
+            .map(jouleon_io::loss_warning_message)
+            .collect(),
     }
 }
 
@@ -395,7 +409,11 @@ pub(crate) fn with_param(p: &Project, param: SweepParam, value: f64) -> Result<P
                 operating_point: o, ..
             },
             SweepParam::RippleCurrent,
-        ) => &mut o.i_ripple,
+        ) => {
+            // The swept ripple replaces an inductance given instead.
+            o.l = None;
+            o.i_ripple.insert(value)
+        }
         (
             Study::HalfBridge {
                 operating_point: o, ..
@@ -512,7 +530,8 @@ pub(crate) fn default_project(topology: Topology) -> Project {
                     i_out: 20.0,
                     i_ripple: 4.0,
                     f_sw: 200e3,
-                },
+                }
+                .into(),
                 high_side: "high_side".into(),
                 low_side: "low_side".into(),
                 inductor: None,

@@ -82,6 +82,14 @@ fn every_ac_factor_variant_round_trips() {
             alpha: Some(1.3),
             beta: Some(2.6),
             material: None,
+            fit_range: Some(SteinmetzFitRangeDto {
+                f_min: Some(1e4),
+                f_max: None,
+                b_peak_min: None,
+                b_peak_max: Some(0.3),
+                t_min: None,
+                t_max: None,
+            }),
         };
         ind.thermal.reference = ThermalReferenceDto::Heatsink;
         let json = project_file_to_json(f.clone()).unwrap();
@@ -286,7 +294,11 @@ fn electrostatic_templates() {
         .solve_refined(0)
         .unwrap();
     assert_eq!((r.c_f_per_m, r.z0_ohm), (e.c_f_per_m, Some(e.z0_ohm)));
-    assert!(r.field_map.is_none());
+    // Since BETA-AI-01 the microstrip has a field map too (half model).
+    assert_eq!(
+        r.field_map.unwrap().quantity,
+        FieldQuantityDto::ElectricField
+    );
 }
 
 #[test]
