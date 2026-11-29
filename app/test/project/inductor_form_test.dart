@@ -172,4 +172,33 @@ void main() {
     expect(t('results.inductor.total'), formatSi(expected.totalW, 'W'));
     expect(t('results.inductor.tWinding'), formatCelsius(expected.tWinding));
   });
+
+  testWidgets('a v6 Steinmetz fit range is shown and kept when k is edited', (
+    tester,
+  ) async {
+    await pumpForm(tester);
+    const path =
+        '../crates/jouleon-io/tests/data/v6_buck_inductance_fit_range.jouleon';
+    container
+        .read(projectProvider.notifier)
+        .open(File(path).readAsStringSync(), path);
+    await tester.pump();
+    expect(
+      tester.widget<Text>(find.byKey(const Key('inductor.core.fitRange'))).data,
+      'Fitbereich: f 20 kHz … 500 kHz, B̂ 50 mT … 300 mT',
+    );
+    final k = find.byKey(const Key('project.inductor.core.k'));
+    await tester.ensureVisible(k);
+    await tester.enterText(k, '2');
+    await tester.pump();
+    final core = inductor()!.core;
+    expect(core.k, 2);
+    expect(core.fitRange?.fMax, 500e3);
+    expect(core.fitRange?.bPeakMin, 0.05);
+    // The file's L is kept in the operating point as well.
+    expect(
+      container.read(projectProvider).project.study.buck!.l,
+      closeTo(15e-6, 1e-15),
+    );
+  });
 }

@@ -378,7 +378,9 @@ class _FieldImage extends ConsumerWidget {
               if (s.isoLines.isNotEmpty) ...[
                 FilterChip(
                   key: const Key('field.isoLines'),
-                  label: Text(s.info.eddy ? 'Feldlinien' : 'Äquipotentiallinien'),
+                  label: Text(
+                    s.info.eddy ? 'Feldlinien' : 'Äquipotentiallinien',
+                  ),
                   selected: s.showIsoLines,
                   onSelected: ctl.setShowIsoLines,
                 ),

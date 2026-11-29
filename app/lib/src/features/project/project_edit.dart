@@ -161,14 +161,20 @@ extension InductorDtoEdit on InductorDto {
 CoreMaterialDto libraryCore(String id) =>
     CoreMaterialDto(kind: CoreMaterialKind.library_, material: id);
 
-/// Core material with own Steinmetz parameters (k in W/m³, α and β dimensionless).
-CoreMaterialDto steinmetzCore(double k, double alpha, double beta) =>
-    CoreMaterialDto(
-      kind: CoreMaterialKind.steinmetz,
-      k: k,
-      alpha: alpha,
-      beta: beta,
-    );
+/// Core material with own Steinmetz parameters (k in W/m³, α and β dimensionless) and their
+/// optional fit range (format v6).
+CoreMaterialDto steinmetzCore(
+  double k,
+  double alpha,
+  double beta, {
+  SteinmetzFitRangeDto? fitRange,
+}) => CoreMaterialDto(
+  fitRange: fitRange,
+  kind: CoreMaterialKind.steinmetz,
+  k: k,
+  alpha: alpha,
+  beta: beta,
+);
 
 /// F_R ≡ 1.
 final AcFactorDto noAcFactor = AcFactorDto(
