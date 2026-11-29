@@ -57,6 +57,25 @@ flutter drive --profile -d linux \
 # summary: build/plot_frame_timing.timeline_summary.json
 ```
 
+## Field page ("Feld 2D")
+
+`lib/src/features/field2d/` solves a `jouleon-fem2d` template in Rust (`field2d_eddy_field_map`,
+`field2d_rac_sweep`, `field2d_electrostatic` in `crates/jouleon-ffi/src/api.rs`) and shows the
+field map with `lib/src/widgets/field_map_view.dart`: one `drawVertices` call for all triangles
+(colour per triangle from `lib/src/widgets/colormap.dart`, viridis, linear or log), hairline
+region outlines from Rust, legend with the unit, mouse-wheel zoom, drag to pan, double click
+or `0` for the whole map. Rust decimates the map to at most 10 000 triangles. "In Projekt
+übernehmen" writes the F_R(f) table (or, for the foil winding, the field-solver
+specification) into the buck inductor of the open project.
+
+Frame timing of a 10 000-triangle field image:
+
+```bash
+flutter drive --profile -d linux \
+  --driver=test_driver/perf_driver.dart --target=integration_test/field_perf_test.dart
+# summary: build/field_frame_timing.timeline_summary.json
+```
+
 ## After changing `crates/jouleon-ffi/src/api.rs`
 
 ```bash

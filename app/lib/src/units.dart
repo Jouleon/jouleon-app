@@ -102,3 +102,8 @@ String _plain(double v) {
 /// Dimensionless small number in scientific notation with 3 significant digits, e.g.
 /// `3.12e-10` (solver residuals).
 String formatScientific(double v) => v.toStringAsExponential(2);
+
+/// Display form of an SI unit symbol from Rust: `^2` / `^3` as superscripts, e.g. `A/m^2` →
+/// `A/m²`, `W/m^3` → `W/m³`.
+String displayUnit(String unit) =>
+    unit.replaceAll('^2', '²').replaceAll('^3', '³');

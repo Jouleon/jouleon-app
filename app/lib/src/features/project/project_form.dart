@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../rust/api.dart';
 import '../../units.dart';
 import 'project_controller.dart';
+import 'inductor_form.dart';
 import 'project_edit.dart';
 import 'simulation_form.dart';
 
@@ -147,6 +148,10 @@ class ProjectForm extends ConsumerWidget {
         const _PartPickers(),
         heading('Thermik'),
         const _ThermalEditor(),
+        if (p.study.topology == Topology.buck) ...[
+          heading('Speicherdrossel'),
+          const InductorForm(),
+        ],
         heading('Simulation'),
         const SimulationForm(),
       ],

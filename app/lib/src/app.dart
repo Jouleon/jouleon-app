@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'features/buck/buck_page.dart';
+import 'features/field2d/field_page.dart';
 import 'features/plot/plot_page.dart';
 import 'features/project/project_page.dart';
 import 'features/results/results_view.dart';
@@ -61,6 +62,10 @@ class _HomeShellState extends State<HomeShell> {
                 label: Text('Projekt'),
               ),
               NavigationRailDestination(
+                icon: Icon(Icons.grid_on, key: Key('nav.field')),
+                label: Text('Feld 2D'),
+              ),
+              NavigationRailDestination(
                 icon: Icon(Icons.show_chart, key: Key('nav.plot')),
                 label: Text('Plot'),
               ),
@@ -83,9 +88,11 @@ class _HomeShellState extends State<HomeShell> {
               children: [
                 const ProjectWorkspace(resultsBuilder: buildProjectResults),
                 switch (_index) {
-                  1 => const PlotPage(),
-                  2 => const BuckPage(),
-                  3 => const SettingsPage(),
+                  // The field page's state is in Riverpod, so it survives switching away.
+                  1 => const FieldPage(),
+                  2 => const PlotPage(),
+                  3 => const BuckPage(),
+                  4 => const SettingsPage(),
                   _ => const SizedBox.shrink(),
                 },
               ],

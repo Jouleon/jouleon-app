@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -124,7 +126,15 @@ class ModeResults extends ConsumerWidget {
           const SizedBox(height: 8),
           Row(
             children: [
-              Expanded(child: Text(text)),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(text),
+                    RunProgressText(progress: () => ctl.progress),
+                  ],
+                ),
+              ),
               OutlinedButton.icon(
                 key: const Key('run.cancel'),
                 onPressed: ctl.cancel,
@@ -188,16 +198,59 @@ class ModeResults extends ConsumerWidget {
         const SizedBox(height: 24),
         Text('Kurvenformen (eine Periode)', style: theme.textTheme.titleMedium),
         const SizedBox(height: 8),
-        if (s.waveformsLoading)
-          busy('Kurvenformen werden berechnet …')
-        else if (s.waveforms != null)
+        if (s.waveforms != null)
           WaveformPanel(source: s.waveforms!)
         else
-          Text(
-            'Keine Kurvenformen: ${s.waveformError}',
-            key: const Key('waveform.error'),
+          const Text(
+            'Keine Kurvenformen in diesem Lauf.',
+            key: Key('waveform.error'),
           ),
       ],
+    );
+  }
+}
+
+/// Progress line of a running simulation, polled from the run every 250 ms (simulated time,
+/// period, Newton iteration as reported by the core's observer).
+class RunProgressText extends StatefulWidget {
+  const RunProgressText({super.key, required this.progress});
+
+  /// Reads the latest progress; `null` if none is known.
+  final RunProgress? Function() progress;
+
+  @override
+  State<RunProgressText> createState() => _RunProgressTextState();
+}
+
+class _RunProgressTextState extends State<RunProgressText> {
+  Timer? _timer;
+  RunProgress? _p;
+
+  @override
+  void initState() {
+    super.initState();
+    _p = widget.progress();
+    _timer = Timer.periodic(const Duration(milliseconds: 250), (_) {
+      final p = widget.progress();
+      if (p != _p) setState(() => _p = p);
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = _p;
+    if (p == null || p.steps == BigInt.zero) return const SizedBox.shrink();
+    return Text(
+      'Simuliert: ${formatSi(p.tSimulated, 's')} · Periode ${p.period} · '
+      'Newton-Iteration ${p.shootingIteration}',
+      key: const Key('run.progressText'),
+      style: Theme.of(context).textTheme.bodySmall,
     );
   }
 }
@@ -311,6 +364,15 @@ class LossBalanceView extends StatelessWidget {
             ),
           ],
         ),
+        if (b.inductor != null) ...[
+          const SizedBox(height: 20),
+          InductorLossView(
+            loss: b.inductor!,
+            total: b.totalW,
+            comparison: cmp?.inductor,
+            comparisonLabel: comparisonLabel,
+          ),
+        ],
         const SizedBox(height: 20),
         LossBalanceBars(key: const Key('results.bars'), balance: b),
         const SizedBox(height: 20),
@@ -402,4 +464,81 @@ class LossBalanceBars extends StatelessWidget {
     colors: lossComponentColors,
     format: (v) => formatSi(v, 'W'),
   );
+}
+
+/// Core and winding losses and the winding temperature of the buck inductor.
+class InductorLossView extends StatelessWidget {
+  const InductorLossView({
+    super.key,
+    required this.loss,
+    required this.total,
+    this.comparison,
+    this.comparisonLabel = '',
+  });
+
+  final InductorLoss loss;
+
+  /// Total loss of the balance in W (for the share).
+  final double total;
+
+  /// Inductor result of another mode (e.g. analytic), shown next to the total.
+  final InductorLoss? comparison;
+  final String comparisonLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    String w(double v) => formatSi(v, 'W');
+    Widget item(String key, String label, String value) => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: theme.textTheme.labelMedium),
+        Text(value, key: Key(key), style: theme.textTheme.titleMedium),
+      ],
+    );
+    final cmp = comparison;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Speicherdrossel', style: theme.textTheme.titleMedium),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 32,
+          runSpacing: 8,
+          children: [
+            item('results.inductor.core', 'Kernverluste', w(loss.coreW)),
+            item(
+              'results.inductor.winding',
+              'Wicklungsverluste',
+              w(loss.windingW),
+            ),
+            item('results.inductor.total', 'Drossel gesamt', w(loss.totalW)),
+            if (cmp != null)
+              item('results.inductor.compare', comparisonLabel, w(cmp.totalW)),
+            item(
+              'results.inductor.tWinding',
+              'T_Wicklung',
+              formatCelsius(loss.tWinding),
+            ),
+            item(
+              'results.inductor.share',
+              'Anteil',
+              formatPercent(displayShare(loss.totalW, total)),
+            ),
+          ],
+        ),
+        if (loss.windingExtrapolated)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+              'Warnung: F_R-Tabelle außerhalb ihres Frequenzbereichs genutzt; '
+              '${w(loss.windingExtrapolatedW)} der Wicklungsverluste sind eine '
+              'Untergrenze.',
+              key: const Key('results.inductor.extrapolated'),
+              style: TextStyle(color: theme.colorScheme.error),
+            ),
+          ),
+      ],
+    );
+  }
 }

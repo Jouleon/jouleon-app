@@ -405,6 +405,232 @@ pub struct BuckStudyDto {
     pub high_side: String,
     /// [`PartDto::id`] of the low-side switch (kind Mosfet).
     pub low_side: String,
+    /// Output inductor whose core and winding losses are part of the balance (format v5);
+    /// `None`: ideal inductor, not in the loss balance.
+    pub inductor: Option<InductorDto>,
+}
+
+// ---------------------------------------------------------------------------------------------
+// Buck inductor (format v5 of `jouleon-io`, `jouleon_io::Inductor`)
+//
+// Plain structs and field-less enums as above: a variant is a `kind` enum plus the fields of
+// that variant; fields of other variants must be absent. Mapping in `crate::inductor`.
+// ---------------------------------------------------------------------------------------------
+
+/// Inductor of a buck study (mirrors `jouleon_io::Inductor`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct InductorDto {
+    /// Inductance in H (> 0), informational only (the losses use the operating point's
+    /// ripple); `None` if not given.
+    pub l: Option<f64>,
+    /// Effective core volume V_e in m³ (≥ 0).
+    pub v_e: f64,
+    /// Effective core cross-section A_e in m² (> 0).
+    pub a_e: f64,
+    /// Number of turns N (≥ 1).
+    pub turns: u32,
+    /// Core material.
+    pub core: CoreMaterialDto,
+    /// Winding resistance model.
+    pub winding: WindingDto,
+    /// Thermal path of the inductor.
+    pub thermal: InductorThermalDto,
+}
+
+/// Variant of a [`CoreMaterialDto`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CoreMaterialKind {
+    /// Steinmetz parameters given in the project (`k`, `alpha`, `beta`).
+    Steinmetz,
+    /// A material of the built-in library (`material`, see [`list_magnetic_materials`]).
+    Library,
+}
+
+/// Core material (mirrors `jouleon_io::CoreMaterial`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct CoreMaterialDto {
+    /// Which variant.
+    pub kind: CoreMaterialKind,
+    /// Steinmetz: coefficient k in W/m³ (with f in Hz and B̂ in T), `Some` iff Steinmetz.
+    pub k: Option<f64>,
+    /// Steinmetz: frequency exponent α, dimensionless, `Some` iff Steinmetz.
+    pub alpha: Option<f64>,
+    /// Steinmetz: flux-density exponent β, dimensionless, `Some` iff Steinmetz.
+    pub beta: Option<f64>,
+    /// Library: material id (e.g. `example-ferrite`), `Some` iff Library.
+    pub material: Option<String>,
+}
+
+/// Winding resistance R(f, T) = R_dc,20 · (1 + α_T·(T − 20 °C)) · F_R(f) (mirrors
+/// `jouleon_io::Winding`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct WindingDto {
+    /// DC resistance at 20 °C in Ω (≥ 0).
+    pub r_dc_20: f64,
+    /// Temperature coefficient of the resistivity at 20 °C in 1/K; `None`: annealed copper
+    /// (0.00393 1/K).
+    pub alpha_t: Option<f64>,
+    /// AC resistance factor F_R(f).
+    pub ac_factor: AcFactorDto,
+}
+
+/// Variant of an [`AcFactorDto`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AcFactorKind {
+    /// F_R ≡ 1.
+    None,
+    /// Tabulated F_R(f) (`frequencies`, `factors`).
+    Table,
+    /// Dowell's analytic factor (`dowell`).
+    Dowell,
+    /// F_R(f) from a `jouleon-fem2d` template, computed on every evaluation (`fem2d`).
+    Fem2d,
+}
+
+/// Source of F_R(f) (mirrors `jouleon_io::AcFactor`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct AcFactorDto {
+    /// Which variant.
+    pub kind: AcFactorKind,
+    /// Table: frequencies in Hz (strictly increasing); empty for the other variants.
+    pub frequencies: Vec<f64>,
+    /// Table: F_R at `frequencies`, dimensionless; empty for the other variants.
+    pub factors: Vec<f64>,
+    /// Dowell parameters, `Some` iff Dowell.
+    pub dowell: Option<DowellDto>,
+    /// Field-solver specification, `Some` iff Fem2d.
+    pub fem2d: Option<Fem2dAcFactorDto>,
+}
+
+/// Dowell winding (mirrors `jouleon_core::losses::DowellWinding`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct DowellDto {
+    /// Layers per winding section m (≥ 1).
+    pub layers: u32,
+    /// Conductor thickness in m (> 0).
+    pub thickness: f64,
+    /// Porosity η, dimensionless (0, 1].
+    pub porosity: f64,
+    /// Resistivity at 20 °C in Ω·m (> 0).
+    pub rho_20: f64,
+}
+
+/// F_R(f) by a field-solver sweep of a foil winding (mirrors `jouleon_io::Fem2dAcFactor` with
+/// `Fem2dWindingModel::FoilWinding`, the only model of format v5).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Fem2dAcFactorDto {
+    /// The foil winding template.
+    pub model: FoilWindingDto,
+    /// Sweep frequencies in Hz (> 0, strictly increasing, 1 … 256).
+    pub frequencies: Vec<f64>,
+    /// Refinement level of the solve (0 = base mesh, at most 3).
+    pub refinement: u32,
+}
+
+/// Parameters of `jouleon_fem2d::templates::foil_winding`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct FoilWindingDto {
+    /// Number of foil layers (1 … 32).
+    pub layers: u32,
+    /// Foil thickness in m (> 0).
+    pub thickness: f64,
+    /// Insulation gap between foils in m (≥ 0).
+    pub gap: f64,
+    /// Foil width (window height) in m (> 0).
+    pub width: f64,
+    /// Conductivity in S/m (> 0).
+    pub sigma: f64,
+    /// Relative permeability, dimensionless (> 0).
+    pub mu_r: f64,
+    /// Mesh fineness, dimensionless (0, 16].
+    pub fineness: f64,
+}
+
+/// Reference node of the inductor's thermal path (mirrors `jouleon_io::ThermalReference`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ThermalReferenceDto {
+    /// The project's ambient temperature.
+    Ambient,
+    /// The shared heat sink (analytic mode with a shared heat sink only).
+    Heatsink,
+}
+
+/// Thermal path of the inductor (mirrors `jouleon_io::InductorThermal`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct InductorThermalDto {
+    /// Thermal resistance winding → reference node in K/W (≥ 0).
+    pub r_th: f64,
+    /// The reference node.
+    pub reference: ThermalReferenceDto,
+}
+
+/// Losses and temperature of the buck inductor (mirrors `jouleon_io::InductorResult`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct InductorLoss {
+    /// Core loss in W.
+    pub core_w: f64,
+    /// Winding (copper) loss in W at `t_winding`.
+    pub winding_w: f64,
+    /// Part of `winding_w` in W evaluated with a clamped F_R table value (a lower bound);
+    /// 0 when nothing was clamped.
+    pub winding_extrapolated_w: f64,
+    /// `true` when the F_R table was extrapolated (show a warning).
+    pub winding_extrapolated: bool,
+    /// Core + winding loss in W (`jouleon_io::InductorResult::total`).
+    pub total_w: f64,
+    /// Winding temperature in °C.
+    pub t_winding: f64,
+    /// Temperature of the thermal reference node in °C.
+    pub t_ref: f64,
+    /// Fixed-point iterations of the inductor's thermal coupling, count.
+    pub iterations: u32,
+}
+
+/// A magnetic core material of the built-in library, for the material picker.
+#[derive(Debug, Clone, PartialEq)]
+pub struct MagneticMaterialInfo {
+    /// Library id, e.g. `example-ferrite`.
+    pub id: String,
+    /// Human readable description.
+    pub description: String,
+    /// Material class, e.g. `MnZn ferrite`.
+    pub material_type: String,
+    /// Steinmetz coefficient k in W/m³ (with f in Hz and B̂ in T).
+    pub k: f64,
+    /// Steinmetz frequency exponent α, dimensionless.
+    pub alpha: f64,
+    /// Steinmetz flux-density exponent β, dimensionless.
+    pub beta: f64,
+    /// Lowest frequency of the fit in Hz.
+    pub f_min: f64,
+    /// Highest frequency of the fit in Hz.
+    pub f_max: f64,
+}
+
+/// Magnetic core materials of the built-in library (`jouleon_library::builtin_magnetic_materials`).
+#[flutter_rust_bridge::frb(sync)]
+pub fn list_magnetic_materials() -> Vec<MagneticMaterialInfo> {
+    jouleon_library::builtin_magnetic_materials()
+        .into_iter()
+        .map(|m| MagneticMaterialInfo {
+            k: m.steinmetz.k,
+            alpha: m.steinmetz.alpha,
+            beta: m.steinmetz.beta,
+            f_min: m.fit_range.f_min,
+            f_max: m.fit_range.f_max,
+            id: m.id,
+            description: m.description,
+            material_type: m.material_type,
+        })
+        .collect()
+}
+
+/// Default inductor for a buck study: the values of the example file
+/// `crates/jouleon-io/tests/data/v5_buck_inductor_table.jouleon` (library material
+/// `example-ferrite`) without an AC factor (F_R ≡ 1).
+#[flutter_rust_bridge::frb(sync)]
+pub fn inductor_new() -> InductorDto {
+    crate::inductor::from_io(&crate::inductor::default_inductor())
 }
 
 /// Synchronous DC-DC half-bridge study (`jouleon_core::topology::HalfBridgeOperatingPoint`).
@@ -476,12 +702,16 @@ pub struct LossBalance {
     /// One entry per device, in study order (buck / half bridge: high side, low side;
     /// B6: six IGBTs, then six diodes).
     pub devices: Vec<DeviceLoss>,
-    /// Total loss of all devices in W (the core's total of the topology result).
+    /// Total loss in W: all devices plus, for a buck with an inductor, the inductor
+    /// (`jouleon_io::ProjectResult::total_loss`).
     pub total_w: f64,
     /// Heat-sink temperature in °C for a shared heat sink, `None` for per-device paths.
     pub t_sink: Option<f64>,
     /// Efficiency, dimensionless (0 … 1); `None` while the core does not define it.
     pub efficiency: Option<f64>,
+    /// Losses and temperature of the buck inductor; `None` without an inductor. Included in
+    /// `total_w` and `efficiency`.
+    pub inductor: Option<InductorLoss>,
 }
 
 /// Swept quantity of [`project_sweep`]. Each value replaces one field of the project; a
@@ -854,6 +1084,354 @@ pub fn project_waveforms(file: ProjectFileDto) -> Result<PeriodicWaveforms, Stri
     let r = jouleon_core::circuit::templates::simulate_periodic(&template, &t_j, &opts)
         .map_err(|e| e.to_string())?;
     Ok(crate::sim::waveforms(r))
+}
+
+// ---------------------------------------------------------------------------------------------
+// Cancellable runs (mode 2/3) with progress
+//
+// `RunControl` is shared between the run (bridge worker thread) and the UI isolate: the UI
+// sets the cancel flag, the run's observer (`jouleon_io::evaluate_file_with_waveforms_observed`
+// → the core's `simulate_periodic_observed`) reads it after every accepted step and stores
+// its progress. The core stays thread-free; the atomics live here.
+// ---------------------------------------------------------------------------------------------
+
+/// Cancel flag and progress of one [`project_run_controlled`] call. Opaque in Dart; create
+/// one per run.
+#[flutter_rust_bridge::frb(opaque)]
+#[derive(Debug)]
+pub struct RunControl {
+    pub(crate) state: crate::run::RunState,
+}
+
+/// Progress of a running switching / shooting simulation (from the core's `Progress`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct RunProgress {
+    /// Total simulated time since the run started in s (all period integrations).
+    pub t_simulated: f64,
+    /// Index of the current one-period integration, count.
+    pub period: u64,
+    /// Newton shooting iterations of the current steady-state solve, count (0 for brute force).
+    pub shooting_iteration: u64,
+    /// Number of observer calls (accepted steps) so far, count.
+    pub steps: u64,
+}
+
+impl RunControl {
+    /// New control: not cancelled, no progress.
+    #[flutter_rust_bridge::frb(sync)]
+    pub fn new() -> RunControl {
+        RunControl {
+            state: crate::run::RunState::default(),
+        }
+    }
+
+    /// Asks the run to stop at its next step; it then returns the error "cancelled by the
+    /// caller" and [`RunControl::is_cancelled`] is `true`.
+    #[flutter_rust_bridge::frb(sync)]
+    pub fn cancel(&self) {
+        self.state.cancel();
+    }
+
+    /// `true` after [`RunControl::cancel`].
+    #[flutter_rust_bridge::frb(sync, getter)]
+    pub fn is_cancelled(&self) -> bool {
+        self.state.is_cancelled()
+    }
+
+    /// Latest progress of the run (zeros before the first step and in the analytic mode).
+    #[flutter_rust_bridge::frb(sync, getter)]
+    pub fn progress(&self) -> RunProgress {
+        self.state.progress()
+    }
+}
+
+/// Result of [`project_run_controlled`]: the loss balance and, in the switching / shooting
+/// modes, the one-period waveforms of the same run.
+pub struct ProjectRunOutput {
+    /// Loss balance, mode and solver statistics (as [`project_run`]).
+    pub run: SimulationRun,
+    /// Waveforms of the steady-state period; `None` in the analytic mode.
+    pub waveforms: Option<PeriodicWaveforms>,
+}
+
+/// Evaluates `file` in its own mode by `jouleon_io::evaluate_file_with_waveforms_observed`:
+/// the balance of [`project_run`] plus the waveforms of the same run (no second run), with
+/// cancel and progress through `control`. Async on the Dart side. A cancelled run returns an
+/// error and `control.is_cancelled` is `true`.
+pub fn project_run_controlled(
+    file: ProjectFileDto,
+    control: &RunControl,
+) -> Result<ProjectRunOutput, String> {
+    let f = crate::sim::to_file(&file)?;
+    let e =
+        jouleon_io::evaluate_file_with_waveforms_observed(&f, &mut |p| control.state.observe(p))
+            .map_err(|e| e.to_string())?;
+    let mode = crate::sim::mode_from_io(e.result.mode);
+    let periodic = e.result.periodic.as_ref().map(crate::sim::stats);
+    Ok(ProjectRunOutput {
+        run: SimulationRun {
+            balance: crate::convert::balance(&f.project, e.result),
+            mode,
+            periodic,
+        },
+        waveforms: e.periodic.map(crate::sim::waveforms),
+    })
+}
+
+// ---------------------------------------------------------------------------------------------
+// 2D field templates (`jouleon-fem2d`)
+//
+// Field maps, R_ac(f) sweeps and capacitances are computed by `jouleon-fem2d`; the functions
+// below build the template from the DTO, call the solver and copy its result. Mapping code in
+// `crate::field`.
+// ---------------------------------------------------------------------------------------------
+
+/// Eddy-current conductor templates of `jouleon_fem2d::templates::eddy` (planar, per unit
+/// length, loop current with return).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EddyTemplateKind {
+    /// `round_wire(radius, r_return, …)`: solid wire with a coaxial return.
+    RoundWire,
+    /// `tube(r_inner, r_outer, r_return, …)`.
+    Tube,
+    /// `two_wire(radius, distance, …)`: two parallel wires (proximity effect).
+    TwoWire,
+    /// `foil_winding(layers, thickness, gap, width, …)`: Dowell's foil stack in a core window.
+    FoilWinding,
+    /// `busbar(width, thickness, r_return, …)`: rectangular bar with a coaxial return.
+    Busbar,
+}
+
+/// Parameters of an eddy-current template. The dimensions the template of `kind` uses must be
+/// `Some`, all others `None`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct EddyTemplateDto {
+    /// Which template.
+    pub kind: EddyTemplateKind,
+    /// Wire radius in m (round wire, two wire).
+    pub radius: Option<f64>,
+    /// Radius of the coaxial return in m (round wire, tube, busbar).
+    pub r_return: Option<f64>,
+    /// Inner radius in m (tube).
+    pub r_inner: Option<f64>,
+    /// Outer radius in m (tube).
+    pub r_outer: Option<f64>,
+    /// Centre distance in m (two wire).
+    pub distance: Option<f64>,
+    /// Number of foil layers (foil winding, 1 … 32).
+    pub layers: Option<u32>,
+    /// Foil thickness or bar thickness in m (foil winding, busbar).
+    pub thickness: Option<f64>,
+    /// Insulation gap between foils in m (foil winding).
+    pub gap: Option<f64>,
+    /// Foil width (window height) or bar width in m (foil winding, busbar).
+    pub width: Option<f64>,
+    /// Conductivity of the conductor in S/m (> 0).
+    pub sigma: f64,
+    /// Relative permeability of the conductor, dimensionless (> 0).
+    pub mu_r: f64,
+    /// Mesh fineness, dimensionless ((0, 16], 1 = template default).
+    pub fineness: f64,
+}
+
+/// Quantity of a field map (mirrors `jouleon_fem2d::FieldQuantity`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FieldQuantityDto {
+    /// Current density magnitude |J| in A/m² (eddy: peak amplitude).
+    CurrentDensity,
+    /// Ohmic loss density in W/m³ (eddy: time average).
+    LossDensity,
+    /// Magnetic flux density |B| in T.
+    FluxDensity,
+    /// Magnetic vector potential A_z in Wb/m.
+    VectorPotential,
+    /// Electric field magnitude |E| in V/m.
+    ElectricField,
+    /// Electric potential φ in V.
+    Potential,
+}
+
+/// A scalar field on a triangle mesh for display, one value per triangle (from
+/// `jouleon_fem2d::FieldMap`, decimated there).
+#[derive(Debug, Clone, PartialEq)]
+pub struct FieldMapDto {
+    /// The quantity of `values`.
+    pub quantity: FieldQuantityDto,
+    /// Short symbol, e.g. `|J|`.
+    pub symbol: String,
+    /// SI unit of `values`, e.g. `A/m^2`.
+    pub unit: String,
+    /// x coordinate of every vertex in m.
+    pub xs: Vec<f64>,
+    /// y coordinate of every vertex in m.
+    pub ys: Vec<f64>,
+    /// Vertex indices, three per triangle.
+    pub triangles: Vec<u32>,
+    /// One value per triangle (unit `unit`).
+    pub values: Vec<f64>,
+    /// Region id of every triangle.
+    pub regions: Vec<u32>,
+    /// Smallest value (unit `unit`).
+    pub min: f64,
+    /// Largest value (unit `unit`).
+    pub max: f64,
+    /// Region outlines (edges between triangles of different regions and outer boundary
+    /// edges) as segments x0, y0, x1, y1 in m, four numbers per segment.
+    pub outlines: Vec<f64>,
+    /// Triangles of the solved (fine) mesh, count; `triangles.len() / 3` after decimation.
+    pub triangles_solved: u32,
+}
+
+/// One point of an R_ac(f) sweep (mirrors `jouleon_fem2d::templates::RacPoint`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct RacPointDto {
+    /// Frequency in Hz.
+    pub f_hz: f64,
+    /// AC resistance per unit length in Ω/m.
+    pub r_ac_ohm_per_m: f64,
+    /// AC inductance per unit length in H/m.
+    pub l_ac_h_per_m: f64,
+    /// Resistance factor F_R = R_ac/R_dc, dimensionless.
+    pub f_r: f64,
+    /// Skin depth in m; `None` at 0 Hz (infinite).
+    pub delta_skin_m: Option<f64>,
+}
+
+/// Result of [`field2d_rac_sweep`].
+#[derive(Debug, Clone, PartialEq)]
+pub struct RacSweepDto {
+    /// DC resistance per unit length in Ω/m (the f = 0 solve of the same model and level).
+    pub r_dc_ohm_per_m: f64,
+    /// One point per requested frequency, in request order.
+    pub points: Vec<RacPointDto>,
+}
+
+/// Largest `max_triangles` of the field-map functions (count).
+const MAX_FIELD_TRIANGLES: u32 = 200_000;
+
+/// Field map of an eddy-current template at `f` (Hz, ≥ 0) for the loop current
+/// `current_peak` (A, peak phasor): `jouleon_fem2d::templates::EddyCurrentModel::field_map`
+/// on refinement level `refinement`, decimated by the solver crate to at most
+/// `max_triangles` triangles (1 … 200 000). `quantity` must be CurrentDensity or
+/// LossDensity. Async on the Dart side.
+pub fn field2d_eddy_field_map(
+    template: EddyTemplateDto,
+    f: f64,
+    quantity: FieldQuantityDto,
+    current_peak: f64,
+    refinement: u32,
+    max_triangles: u32,
+) -> Result<FieldMapDto, String> {
+    if !(1..=MAX_FIELD_TRIANGLES).contains(&max_triangles) {
+        return Err(format!(
+            "max_triangles must be 1 … {MAX_FIELD_TRIANGLES}, got {max_triangles}"
+        ));
+    }
+    let model = crate::field::eddy_model(&template)?;
+    let full = model
+        .field_map(
+            f,
+            refinement,
+            crate::field::quantity_to_fem(quantity),
+            current_peak,
+            None,
+        )
+        .map_err(|e| e.to_string())?;
+    let solved = full.triangles.len();
+    let map = full
+        .decimate(max_triangles as usize)
+        .map_err(|e| e.to_string())?;
+    Ok(crate::field::field_map(&map, solved))
+}
+
+/// R_ac(f) of an eddy-current template: `jouleon_fem2d::templates::rac_sweep` at f = 0 and
+/// at `frequencies` (Hz, > 0, at most 255) on level `refinement`. Async on the Dart side.
+pub fn field2d_rac_sweep(
+    template: EddyTemplateDto,
+    frequencies: Vec<f64>,
+    refinement: u32,
+) -> Result<RacSweepDto, String> {
+    if frequencies.is_empty() {
+        return Err("the sweep needs at least one frequency".into());
+    }
+    if let Some(f) = frequencies.iter().find(|&&f| !(f > 0.0 && f.is_finite())) {
+        return Err(format!("frequency {f} Hz: must be finite and > 0"));
+    }
+    let model = crate::field::eddy_model(&template)?;
+    let mut with_dc = Vec::with_capacity(frequencies.len() + 1);
+    with_dc.push(0.0);
+    with_dc.extend(frequencies);
+    let pts = jouleon_fem2d::templates::rac_sweep(&model, &with_dc, refinement)
+        .map_err(|e| e.to_string())?;
+    Ok(crate::field::rac(&pts))
+}
+
+/// Electrostatic templates of `jouleon_fem2d::templates`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ElectrostaticTemplateKind {
+    /// `coax_capacitance(r_inner, r_outer, eps_r, fineness)`: coaxial line.
+    Coax,
+    /// `microstrip(width, height, 0, eps_r, fineness)`: zero-thickness strip on a substrate.
+    Microstrip,
+}
+
+/// Parameters of an electrostatic template; the dimensions of `kind` must be `Some`, the
+/// others `None`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ElectrostaticTemplateDto {
+    /// Which template.
+    pub kind: ElectrostaticTemplateKind,
+    /// Inner conductor radius in m (coax).
+    pub r_inner: Option<f64>,
+    /// Inner radius of the outer conductor in m (coax).
+    pub r_outer: Option<f64>,
+    /// Strip width in m (microstrip).
+    pub width: Option<f64>,
+    /// Substrate thickness in m (microstrip).
+    pub height: Option<f64>,
+    /// Relative permittivity of the dielectric, dimensionless (> 0).
+    pub eps_r: f64,
+    /// Mesh fineness, dimensionless ((0, 16]).
+    pub fineness: f64,
+}
+
+/// Result of [`field2d_electrostatic`].
+#[derive(Debug, Clone, PartialEq)]
+pub struct ElectrostaticResultDto {
+    /// Capacitance per unit length C' in F/m.
+    pub c_f_per_m: f64,
+    /// Effective permittivity, dimensionless (microstrip only).
+    pub eps_eff: Option<f64>,
+    /// Characteristic impedance Z0 in Ω (microstrip only).
+    pub z0_ohm: Option<f64>,
+    /// Field map with the conductor at `voltage`; `None` where the template offers none
+    /// (microstrip).
+    pub field_map: Option<FieldMapDto>,
+}
+
+/// Capacitance (and for the microstrip ε_eff, Z0) of an electrostatic template on
+/// refinement level `refinement`, plus the field map (|E| or φ, `quantity` ElectricField or
+/// Potential) with the conductor at `voltage` (V) where `jouleon-fem2d` provides one,
+/// decimated to at most `max_triangles` triangles. Async on the Dart side.
+pub fn field2d_electrostatic(
+    template: ElectrostaticTemplateDto,
+    quantity: FieldQuantityDto,
+    voltage: f64,
+    refinement: u32,
+    max_triangles: u32,
+) -> Result<ElectrostaticResultDto, String> {
+    if !(1..=MAX_FIELD_TRIANGLES).contains(&max_triangles) {
+        return Err(format!(
+            "max_triangles must be 1 … {MAX_FIELD_TRIANGLES}, got {max_triangles}"
+        ));
+    }
+    crate::field::electrostatic(
+        &template,
+        quantity,
+        voltage,
+        refinement,
+        max_triangles as usize,
+    )
 }
 
 /// Address of the MCP server hosted by the app (see [`mcp_start`]).

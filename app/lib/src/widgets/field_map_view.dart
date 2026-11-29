@@ -1,0 +1,441 @@
+// Field image: the triangles of a Rust field map coloured by value (viridis), region
+// outlines, a legend with the unit, zoom/pan and a value readout under the cursor.
+//
+// No physics: the values, the mesh and the outlines come from Rust (`FieldMapDto`); Dart only
+// maps values to colours and metres to pixels. One `drawVertices` call draws all triangles,
+// so a 10 000-triangle map is one draw call per frame.
+import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
+import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../rust/api.dart';
+import '../units.dart';
+import 'colormap.dart';
+
+/// GPU-ready geometry of a [FieldMapDto]: three vertices per triangle (positions in m,
+/// relative to the centre of the bounding box, as float32), their colours, and the outline
+/// segments.
+class FieldMapGeometry {
+  FieldMapGeometry._(
+    this.positions,
+    this.colors,
+    this.outlines,
+    this.center,
+    this.width,
+    this.height,
+    this.norm,
+  );
+
+  factory FieldMapGeometry(FieldMapDto map, ColorScale scale) {
+    final xs = map.xs, ys = map.ys;
+    var x0 = double.infinity, x1 = -double.infinity;
+    var y0 = double.infinity, y1 = -double.infinity;
+    for (var i = 0; i < xs.length; i++) {
+      x0 = math.min(x0, xs[i]);
+      x1 = math.max(x1, xs[i]);
+      y0 = math.min(y0, ys[i]);
+      y1 = math.max(y1, ys[i]);
+    }
+    if (xs.isEmpty) x0 = x1 = y0 = y1 = 0;
+    final cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    final tri = map.triangles;
+    final nt = tri.length ~/ 3;
+    final pos = Float32List(6 * nt);
+    for (var k = 0; k < 3 * nt; k++) {
+      final v = tri[k];
+      pos[2 * k] = xs[v] - cx;
+      pos[2 * k + 1] = ys[v] - cy;
+    }
+    final norm = ColorNormalizer(map.min, map.max, scale: scale);
+    final perTri = valueColors(map.values, norm);
+    final colors = Int32List(3 * nt);
+    for (var t = 0; t < nt; t++) {
+      colors[3 * t] = colors[3 * t + 1] = colors[3 * t + 2] = perTri[t];
+    }
+    final o = map.outlines;
+    final lines = Float32List(o.length);
+    for (var i = 0; i < o.length; i += 2) {
+      lines[i] = o[i] - cx;
+      lines[i + 1] = o[i + 1] - cy;
+    }
+    return FieldMapGeometry._(
+      pos,
+      colors,
+      lines,
+      Offset(cx, cy),
+      x1 - x0,
+      y1 - y0,
+      norm,
+    );
+  }
+
+  /// x, y per vertex in m relative to [center], three vertices per triangle.
+  final Float32List positions;
+
+  /// ARGB colour per vertex (the colour of its triangle).
+  final Int32List colors;
+
+  /// Outline segments (x0, y0, x1, y1) in m relative to [center].
+  final Float32List outlines;
+
+  /// Centre of the bounding box in m.
+  final Offset center;
+
+  /// Bounding box size in m.
+  final double width, height;
+
+  /// The value → colour mapping of [colors].
+  final ColorNormalizer norm;
+
+  late final ui.Vertices vertices = ui.Vertices.raw(
+    ui.VertexMode.triangles,
+    positions,
+    colors: colors,
+  );
+
+  /// Index of the triangle containing the point (m, relative to [center]), or -1.
+  int triangleAt(double x, double y) {
+    final p = positions;
+    for (var t = 0; t < p.length ~/ 6; t++) {
+      final ax = p[6 * t], ay = p[6 * t + 1];
+      final bx = p[6 * t + 2], by = p[6 * t + 3];
+      final cx = p[6 * t + 4], cy = p[6 * t + 5];
+      final d1 = (x - bx) * (ay - by) - (ax - bx) * (y - by);
+      final d2 = (x - cx) * (by - cy) - (bx - cx) * (y - cy);
+      final d3 = (x - ax) * (cy - ay) - (cx - ax) * (y - ay);
+      final neg = d1 < 0 || d2 < 0 || d3 < 0;
+      final pos = d1 > 0 || d2 > 0 || d3 > 0;
+      if (!(neg && pos)) return t;
+    }
+    return -1;
+  }
+}
+
+/// Pixels per metre and the screen offset of the map centre for a [FieldMapGeometry] fitted
+/// into [size], zoomed by [zoom] and moved by [pan] (px).
+({double scale, Offset origin}) fieldViewTransform(
+  FieldMapGeometry g,
+  Size size,
+  double zoom,
+  Offset pan,
+) {
+  final w = g.width > 0 ? g.width : 1.0, h = g.height > 0 ? g.height : 1.0;
+  final fit = 0.95 * math.min(size.width / w, size.height / h);
+  return (
+    scale: fit * zoom,
+    origin: Offset(size.width / 2, size.height / 2) + pan,
+  );
+}
+
+/// Interactive field image with legend. Mouse wheel / pinch zooms around the pointer, drag
+/// pans, double click or `0` shows the whole map, `+`/`-` zoom.
+class FieldMapView extends StatefulWidget {
+  const FieldMapView({
+    super.key,
+    required this.map,
+    this.scale = ColorScale.linear,
+  });
+
+  final FieldMapDto map;
+  final ColorScale scale;
+
+  @override
+  State<FieldMapView> createState() => FieldMapViewState();
+}
+
+class FieldMapViewState extends State<FieldMapView> {
+  late FieldMapGeometry _g = FieldMapGeometry(widget.map, widget.scale);
+  double _zoom = 1;
+  Offset _pan = Offset.zero;
+  double _zoomAtStart = 1;
+  Offset _panAtStart = Offset.zero;
+  Offset _focalAtStart = Offset.zero;
+  Offset? _hover;
+  final _focus = FocusNode(debugLabel: 'FieldMapView');
+
+  /// Current zoom factor (1 = whole map), for tests.
+  double get zoom => _zoom;
+
+  /// Current pan in logical px, for tests.
+  Offset get pan => _pan;
+
+  @override
+  void didUpdateWidget(FieldMapView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final old = oldWidget;
+    if (!identical(old.map, widget.map) || old.scale != widget.scale) {
+      _g = FieldMapGeometry(widget.map, widget.scale);
+      if (!identical(old.map, widget.map)) _reset();
+    }
+  }
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    super.dispose();
+  }
+
+  void _reset() {
+    _zoom = 1;
+    _pan = Offset.zero;
+  }
+
+  /// Zooms by [factor] keeping the map point under [focal] (px, local) in place.
+  void _zoomAround(Offset focal, double factor, Size size) {
+    final z = (_zoom * factor).clamp(0.2, 1e4);
+    final f = z / _zoom;
+    final c = Offset(size.width / 2, size.height / 2);
+    // focal = c + pan + p·s  →  keep p fixed: pan' = focal − c − (focal − c − pan)·f
+    _pan = focal - c - (focal - c - _pan) * f;
+    _zoom = z;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final unit = displayUnit(widget.map.unit);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(
+          child: LayoutBuilder(
+            builder: (context, box) {
+              final size = Size(box.maxWidth, box.maxHeight);
+              final tr = fieldViewTransform(_g, size, _zoom, _pan);
+              String? readout;
+              if (_hover != null) {
+                final x = (_hover!.dx - tr.origin.dx) / tr.scale;
+                final y = -(_hover!.dy - tr.origin.dy) / tr.scale;
+                final t = _g.triangleAt(x, y);
+                readout =
+                    'x = ${formatSi(x + _g.center.dx, 'm', digits: 3)}, '
+                    'y = ${formatSi(y + _g.center.dy, 'm', digits: 3)}'
+                    '${t < 0 ? '' : ': ${widget.map.symbol} = ${formatSi(widget.map.values[t], unit)}'}';
+              }
+              return Focus(
+                focusNode: _focus,
+                onKeyEvent: (node, e) {
+                  if (e is! KeyDownEvent && e is! KeyRepeatEvent) {
+                    return KeyEventResult.ignored;
+                  }
+                  final c = Offset(size.width / 2, size.height / 2);
+                  final k = e.logicalKey;
+                  if (k == LogicalKeyboardKey.equal ||
+                      k == LogicalKeyboardKey.add ||
+                      k == LogicalKeyboardKey.numpadAdd) {
+                    setState(() => _zoomAround(c, 1.25, size));
+                  } else if (k == LogicalKeyboardKey.minus ||
+                      k == LogicalKeyboardKey.numpadSubtract) {
+                    setState(() => _zoomAround(c, 0.8, size));
+                  } else if (k == LogicalKeyboardKey.digit0 ||
+                      k == LogicalKeyboardKey.numpad0) {
+                    setState(_reset);
+                  } else {
+                    return KeyEventResult.ignored;
+                  }
+                  return KeyEventResult.handled;
+                },
+                child: MouseRegion(
+                  onHover: (e) => setState(() => _hover = e.localPosition),
+                  onExit: (_) => setState(() => _hover = null),
+                  child: Listener(
+                    onPointerDown: (_) => _focus.requestFocus(),
+                    onPointerSignal: (e) {
+                      if (e is PointerScrollEvent) {
+                        final f = math.pow(1.0015, -e.scrollDelta.dy);
+                        setState(
+                          () =>
+                              _zoomAround(e.localPosition, f.toDouble(), size),
+                        );
+                      }
+                    },
+                    child: GestureDetector(
+                      onDoubleTap: () => setState(_reset),
+                      onScaleStart: (d) {
+                        _zoomAtStart = _zoom;
+                        _panAtStart = _pan;
+                        _focalAtStart = d.localFocalPoint;
+                      },
+                      onScaleUpdate: (d) => setState(() {
+                        _zoom = _zoomAtStart;
+                        _pan = _panAtStart;
+                        _zoomAround(_focalAtStart, d.scale, size);
+                        _pan += d.localFocalPoint - _focalAtStart;
+                      }),
+                      child: Stack(
+                        children: [
+                          Positioned.fill(
+                            child: CustomPaint(
+                              key: const Key('field.image'),
+                              painter: FieldMapPainter(
+                                geometry: _g,
+                                scale: tr.scale,
+                                origin: tr.origin,
+                                outlineColor: theme.colorScheme.onSurface
+                                    .withValues(alpha: 0.8),
+                              ),
+                            ),
+                          ),
+                          if (readout != null)
+                            Positioned(
+                              left: 8,
+                              bottom: 8,
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  color: theme.colorScheme.surface.withValues(
+                                    alpha: 0.85,
+                                  ),
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 2,
+                                  ),
+                                  child: Text(
+                                    readout,
+                                    key: const Key('field.readout'),
+                                    style: theme.textTheme.labelSmall,
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+        const SizedBox(width: 12),
+        FieldLegend(norm: _g.norm, symbol: widget.map.symbol, unit: unit),
+      ],
+    );
+  }
+}
+
+/// Paints the triangles and outlines of a [FieldMapGeometry]: map point p (m) appears at
+/// `origin + (p.x, −p.y)·scale` (px).
+class FieldMapPainter extends CustomPainter {
+  FieldMapPainter({
+    required this.geometry,
+    required this.scale,
+    required this.origin,
+    required this.outlineColor,
+  });
+
+  final FieldMapGeometry geometry;
+
+  /// px per m.
+  final double scale;
+
+  /// Screen position of the map centre (px).
+  final Offset origin;
+  final Color outlineColor;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.clipRect(Offset.zero & size);
+    canvas.translate(origin.dx, origin.dy);
+    canvas.scale(scale, -scale);
+    // BlendMode.dst: the vertex colours alone.
+    canvas.drawVertices(geometry.vertices, BlendMode.dst, Paint());
+    if (geometry.outlines.isNotEmpty) {
+      canvas.drawRawPoints(
+        ui.PointMode.lines,
+        geometry.outlines,
+        Paint()
+          ..color = outlineColor
+          // Hairline: one device pixel at every zoom level.
+          ..strokeWidth = 0,
+      );
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(FieldMapPainter old) =>
+      !identical(old.geometry, geometry) ||
+      old.scale != scale ||
+      old.origin != origin ||
+      old.outlineColor != outlineColor;
+}
+
+/// Vertical colour bar with five value ticks in [unit].
+class FieldLegend extends StatelessWidget {
+  const FieldLegend({
+    super.key,
+    required this.norm,
+    required this.symbol,
+    required this.unit,
+  });
+
+  final ColorNormalizer norm;
+  final String symbol;
+
+  /// Display unit, e.g. `A/m²`.
+  final String unit;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = Theme.of(context).textTheme.labelSmall;
+    return SizedBox(
+      width: 120,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('$symbol in $unit', key: const Key('field.legend.unit')),
+          const SizedBox(height: 8),
+          Expanded(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SizedBox(
+                  width: 18,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.bottomCenter,
+                        end: Alignment.topCenter,
+                        colors: viridisAnchors,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (final (i, t) in const [
+                        1.0,
+                        0.75,
+                        0.5,
+                        0.25,
+                        0.0,
+                      ].indexed)
+                        Text(
+                          formatSi(norm.valueAt(t), unit, digits: 3),
+                          key: Key('field.legend.tick.$i'),
+                          style: style,
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (norm.scale == ColorScale.log) Text('logarithmisch', style: style),
+        ],
+      ),
+    );
+  }
+}
