@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Jouleon
+GenericName=Power electronics loss simulation
+Comment=Electro-thermal loss simulation for power electronics
+Exec=Jouleon %F
+Icon=jouleon
+Terminal=false
+Categories=Science;Engineering;Electronics;
+Keywords=power electronics;losses;thermal;buck;MOSFET;
