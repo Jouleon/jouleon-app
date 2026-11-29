@@ -412,4 +412,33 @@ void main() {
     expect(edited.firstWhere((p) => p.id == 'igbt_b_lower').libraryId, diode);
     expect(edited.firstWhere((p) => p.id == 'igbt_a_lower').libraryId, igbt);
   });
+
+  testWidgets('L as input of the buck study; the ripple is a Rust result', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    final b = state(tester).project.study.buck!;
+    expect((b.vIn, b.vOut, b.fSw), (48.0, 12.0, 200e3));
+    final mode = find.byKey(const Key('buck.rippleMode'));
+    await tester.ensureVisible(mode);
+    await tester.tap(find.text('L vorgeben'));
+    await tester.pumpAndSettle();
+    // Empty L: Calculate waits for the input.
+    expect(calculateEnabled(tester), isFalse);
+    await enter(tester, 'buck.l', '11.25µ');
+    expect(state(tester).project.study.buck!.l, closeTo(11.25e-6, 1e-12));
+    expect(calculateEnabled(tester), isTrue);
+    // ΔI = (V_in − V_out)·D/(L·f_sw) = 36 V · 0.25 / (11.25 µH · 200 kHz) = 4 A
+    // (examples/projects/README.md).
+    expect(
+      tester.widget<Text>(find.byKey(const Key('buck.rippleFromL'))).data,
+      'ΔI_L aus L (Rechenkern): 4 A',
+    );
+    // Back to ΔI_L: L is removed again.
+    await tester.ensureVisible(mode);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('ΔI_L vorgeben'));
+    await tester.pumpAndSettle();
+    expect(state(tester).project.study.buck!.l, isNull);
+  });
 }

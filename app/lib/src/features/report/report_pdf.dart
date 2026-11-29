@@ -217,7 +217,14 @@ List<List<String>> _inputRows(ProjectDto p) {
     ['Projektname', p.name],
     ['Topologie', topologyLabel(p.study.topology)],
     for (final f in studyFields[p.study.topology]!)
-      [f.label, _value(f.get(p.study), f.unit, prefix: f.prefix)],
+      if (f.key == 'buck.iRipple' && p.study.buck?.l != null) ...[
+        ['L (Vorgabe)', formatSi(p.study.buck!.l!, 'H')],
+        [
+          '${f.label}, aus L',
+          f.get(p.study).isNaN ? '–' : _value(f.get(p.study), f.unit),
+        ],
+      ] else
+        [f.label, _value(f.get(p.study), f.unit, prefix: f.prefix)],
     if (p.study.buck?.inductor case final i?) ...[
       ['Drossel: L', i.l == null ? 'nicht angegeben' : formatSi(i.l!, 'H')],
       [

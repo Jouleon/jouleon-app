@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../rust/api.dart';
 import '../../units.dart';
+import '../help/field_help.dart';
 import 'project_controller.dart';
 import 'inductor_form.dart';
 import 'project_edit.dart';
@@ -25,6 +26,7 @@ class SiField extends ConsumerStatefulWidget {
     this.helper,
     this.onCleared,
     this.validator,
+    this.tooltip,
     super.key,
   });
 
@@ -49,6 +51,9 @@ class SiField extends ConsumerStatefulWidget {
 
   /// Extra check of a parsed value; returns the error text, or `null` if it is accepted.
   final String? Function(double value)? validator;
+
+  /// Hover text (meaning, unit, valid range); defaults to [fieldTooltip] of [fieldKey].
+  final String? tooltip;
 
   @override
   ConsumerState<SiField> createState() => _SiFieldState();
@@ -85,7 +90,19 @@ class _SiFieldState extends ConsumerState<SiField> {
   }
 
   @override
-  Widget build(BuildContext context) => TextField(
+  Widget build(BuildContext context) {
+    final tip = widget.tooltip ?? fieldTooltip(widget.fieldKey);
+    final field = _field();
+    return tip == null
+        ? field
+        : Tooltip(
+            message: tip,
+            waitDuration: const Duration(milliseconds: 600),
+            child: field,
+          );
+  }
+
+  Widget _field() => TextField(
     key: Key('project.${widget.fieldKey}'),
     controller: _controller,
     onChanged: _changed,
@@ -132,18 +149,21 @@ class ProjectForm extends ConsumerWidget {
         ),
         heading('Arbeitspunkt'),
         for (final (i, f) in studyFields[p.study.topology]!.indexed)
-          SiField(
-            fieldKey: f.key,
-            label: f.label,
-            unit: f.unit,
-            prefix: f.prefix,
-            value: f.get(p.study),
-            helper: i == 0 ? 'SI-Präfixe: 200k, 4.7µ, 10m' : null,
-            onChanged: (v) {
-              final cur = ref.read(projectProvider).project;
-              ctl.update(cur.copyWith(study: f.set(cur.study, v)));
-            },
-          ),
+          if (f.key == 'buck.iRipple')
+            const _BuckRippleInput()
+          else
+            SiField(
+              fieldKey: f.key,
+              label: f.label,
+              unit: f.unit,
+              prefix: f.prefix,
+              value: f.get(p.study),
+              helper: i == 0 ? 'SI-Präfixe: 200k, 4.7µ, 10m' : null,
+              onChanged: (v) {
+                final cur = ref.read(projectProvider).project;
+                ctl.update(cur.copyWith(study: f.set(cur.study, v)));
+              },
+            ),
         heading('Bauteile'),
         const _PartPickers(),
         heading('Thermik'),
@@ -154,6 +174,95 @@ class ProjectForm extends ConsumerWidget {
         ],
         heading('Simulation'),
         const SimulationForm(),
+      ],
+    );
+  }
+}
+
+/// Buck ripple input: either ΔI_L directly, or the inductance L (format v6), from which the
+/// core computes ΔI_L (shown as a result, through a Rust round trip).
+class _BuckRippleInput extends ConsumerStatefulWidget {
+  const _BuckRippleInput();
+
+  @override
+  ConsumerState<_BuckRippleInput> createState() => _BuckRippleInputState();
+}
+
+class _BuckRippleInputState extends ConsumerState<_BuckRippleInput> {
+  late bool _byL = ref.read(projectProvider).project.study.buck?.l != null;
+
+  void _edit(BuckStudyDto Function(BuckStudyDto) f) {
+    final cur = ref.read(projectProvider).project;
+    final ctl = ref.read(projectProvider.notifier);
+    ctl.update(
+      cur.copyWith(
+        study: StudyDto(topology: Topology.buck, buck: f(cur.study.buck!)),
+      ),
+    );
+  }
+
+  void _setMode(bool byL) {
+    final ctl = ref.read(projectProvider.notifier);
+    setState(() => _byL = byL);
+    ctl.clearFieldErrors('buck.iRipple');
+    ctl.clearFieldErrors('buck.l');
+    if (!byL) {
+      _edit((b) => b.copyWith(l: () => null));
+    } else if (ref.read(projectProvider).project.study.buck?.l == null) {
+      // Empty until the user enters L; Calculate stays disabled meanwhile.
+      ctl.setFieldError('buck.l', true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = ref.watch(projectProvider.select((s) => s.project));
+    final b = p.study.buck!;
+    final theme = Theme.of(context);
+    final ripple = _byL ? buckRippleFromL(p) : null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 8),
+        SegmentedButton<bool>(
+          key: const Key('buck.rippleMode'),
+          segments: const [
+            ButtonSegment(value: false, label: Text('ΔI_L vorgeben')),
+            ButtonSegment(value: true, label: Text('L vorgeben')),
+          ],
+          selected: {_byL},
+          onSelectionChanged: (v) => _setMode(v.single),
+        ),
+        if (!_byL)
+          SiField(
+            key: const ValueKey('buck.iRipple'),
+            fieldKey: 'buck.iRipple',
+            label: 'ΔI_L (Spitze-Spitze)',
+            unit: 'A',
+            value: b.iRipple,
+            onChanged: (v) => _edit((b) => b.copyWith(iRipple: v)),
+          )
+        else ...[
+          SiField(
+            key: const ValueKey('buck.l'),
+            fieldKey: 'buck.l',
+            label: 'L (Ausgangsinduktivität)',
+            unit: 'H',
+            value: b.l,
+            validator: (v) => v > 0 && v.isFinite ? null : 'muss > 0 sein',
+            onChanged: (v) => _edit((b) => b.copyWith(l: () => v)),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+              ripple == null
+                  ? 'ΔI_L folgt aus L (nach gültiger Eingabe)'
+                  : 'ΔI_L aus L (Rechenkern): ${formatSi(ripple, 'A')}',
+              key: const Key('buck.rippleFromL'),
+              style: theme.textTheme.bodySmall,
+            ),
+          ),
+        ],
       ],
     );
   }

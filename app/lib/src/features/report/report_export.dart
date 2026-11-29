@@ -11,6 +11,7 @@ import '../results/results_providers.dart';
 import 'report_data.dart';
 import 'report_pdf.dart';
 import '../../messages.dart';
+import '../project/project_controller.dart' show projectAsStored;
 
 /// Side effects of the report export (bridge, clock, save dialog, file); tests override
 /// [reportApiProvider].
@@ -64,7 +65,8 @@ Future<ReportData> collectReportData(WidgetRef ref, ProjectDto project) async {
     }
   }
   return ReportData(
-    project: project,
+    // As stored: with L given, the ripple is the one Rust computes from L.
+    project: projectAsStored(project),
     balance: balance,
     version: api.version(),
     date: api.now(),

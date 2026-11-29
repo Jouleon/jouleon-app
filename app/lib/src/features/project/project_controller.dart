@@ -20,6 +20,25 @@ final magneticMaterialsProvider = Provider<List<MagneticMaterialInfo>>(
   (ref) => listMagneticMaterials(),
 );
 
+/// [p] after a save/load round trip through Rust (`project_to_json` / `project_from_json`):
+/// for a buck study with L given (format v6), `i_ripple` is then the ripple the core computes
+/// from L. Returns [p] unchanged if it cannot be serialised.
+ProjectDto projectAsStored(ProjectDto p) {
+  try {
+    return projectFromJson(json: projectToJson(project: p));
+  } catch (_) {
+    return p;
+  }
+}
+
+/// Peak-to-peak ripple in A that the core computes from the buck inductance L of [p]; `null`
+/// if L is not given or the operating point is invalid.
+double? buckRippleFromL(ProjectDto p) {
+  if (p.study.buck?.l == null) return null;
+  final r = projectAsStored(p).study.buck?.iRipple;
+  return r == null || r.isNaN ? null : r;
+}
+
 /// Immutable snapshot of the workspace.
 class ProjectState {
   const ProjectState({
