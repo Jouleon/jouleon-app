@@ -9,6 +9,9 @@
 //!
 //! Reference: the classic "min/max per pixel column" (M4 without first/last) scheme, see
 //! U. Jugel et al., "M4: A Visualization-Oriented Time Series Data Aggregation", PVLDB 7(10), 2014.
+//! The selection itself lives in `jouleon-core` (one implementation for every interface).
+
+use jouleon_core::circuit::waveform::decimate_min_max_window;
 
 /// Result of [`decimate_min_max`]: the samples to draw, in ascending x order.
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -34,95 +37,17 @@ impl Decimated {
 /// Selects at most `2 · width` samples of the curve `(x, y)` that draw the same line as all
 /// samples inside the visible range `[x_min, x_max]` on a plot `width` pixel columns wide.
 ///
-/// - `x` must be sorted ascending (non-decreasing) and finite; `y` must be finite. `x` and `y`
-///   are paired by index; if their lengths differ, the extra samples of the longer one are
-///   ignored.
-/// - The visible range is split into `width` equal columns. For every column that holds samples,
-///   the sample with the lowest y and the sample with the highest y are kept (one sample if they
-///   coincide), in their original index order. The output is therefore sorted by x and contains
-///   every local extreme a pixel column can show; in particular the minimum and the maximum of
-///   all visible samples survive.
-/// - The nearest sample left of `x_min` and the nearest sample right of `x_max` are included
-///   too, assigned to the first and the last column, so that a zoomed line runs to the plot
-///   edges instead of stopping at the first visible sample.
-/// - If the visible samples (with those two neighbours) already number at most `2 · width`,
-///   they are returned unchanged.
-/// - Degenerate input gives an empty result: no samples, `width == 0`, a non-finite range, or
-///   `x_max <= x_min`.
-///
-/// Cost: `O(log n + m)` for `m` visible samples (binary search for the range, then one pass).
+/// Thin wrapper of the single implementation
+/// [`jouleon_core::circuit::waveform::decimate_min_max_window`] (see there for the rules: per
+/// column the lowest and the highest sample in index order, the nearest neighbour outside
+/// each edge, short input unchanged, degenerate input empty). `x` must be non-decreasing and
+/// finite, `y` finite.
 pub fn decimate_min_max(x: &[f64], y: &[f64], x_min: f64, x_max: f64, width: usize) -> Decimated {
-    let n = x.len().min(y.len());
-    let (x, y) = (&x[..n], &y[..n]);
-    if n == 0 || width == 0 || !x_min.is_finite() || !x_max.is_finite() || x_max <= x_min {
-        return Decimated::default();
+    let keep = decimate_min_max_window(x, y, x_min, x_max, width);
+    Decimated {
+        x: keep.iter().map(|&k| x[k]).collect(),
+        y: keep.iter().map(|&k| y[k]).collect(),
     }
-
-    // Indices of the visible samples: first with x >= x_min, first with x > x_max.
-    let lo_vis = x.partition_point(|&v| v < x_min);
-    let hi_vis = x.partition_point(|&v| v <= x_max);
-    // Widen by one neighbour on each side (if there is one).
-    let lo = lo_vis.saturating_sub(1);
-    let hi = (hi_vis + 1).min(n);
-    if lo >= hi {
-        return Decimated::default();
-    }
-    if hi - lo <= 2 * width {
-        return Decimated {
-            x: x[lo..hi].to_vec(),
-            y: y[lo..hi].to_vec(),
-        };
-    }
-
-    let scale = width as f64 / (x_max - x_min);
-    let column = |v: f64| -> usize {
-        // Neighbours outside the range clamp into the first and last column.
-        let c = ((v - x_min) * scale).floor();
-        if c <= 0.0 {
-            0
-        } else {
-            (c as usize).min(width - 1)
-        }
-    };
-
-    let mut out = Decimated {
-        x: Vec::with_capacity(2 * width),
-        y: Vec::with_capacity(2 * width),
-    };
-    let mut push_column = |i_min: usize, i_max: usize| {
-        let (a, b) = if i_min <= i_max {
-            (i_min, i_max)
-        } else {
-            (i_max, i_min)
-        };
-        out.x.push(x[a]);
-        out.y.push(y[a]);
-        if b != a {
-            out.x.push(x[b]);
-            out.y.push(y[b]);
-        }
-    };
-
-    let mut col = column(x[lo]);
-    let (mut i_min, mut i_max) = (lo, lo);
-    for i in lo + 1..hi {
-        let c = column(x[i]);
-        if c != col {
-            push_column(i_min, i_max);
-            col = c;
-            i_min = i;
-            i_max = i;
-        } else {
-            if y[i] < y[i_min] {
-                i_min = i;
-            }
-            if y[i] > y[i_max] {
-                i_max = i;
-            }
-        }
-    }
-    push_column(i_min, i_max);
-    out
 }
 
 #[cfg(test)]
