@@ -17,14 +17,19 @@ void main() {
       startsWith('Die Datei hat das Format 9'),
     );
     expect(
-      germanError('calculation failed: singular system matrix (floating node?)'),
+      germanError(
+        'calculation failed: singular system matrix (floating node?)',
+      ),
       'Berechnung fehlgeschlagen: Das Gleichungssystem ist singulär '
       '(offener Knoten?).',
     );
   });
 
   test('an unknown error keeps a German lead-in', () {
-    expect(germanError('mesh exploded'), startsWith('Meldung des Rechenkerns: '));
+    expect(
+      germanError('mesh exploded'),
+      startsWith('Meldung des Rechenkerns: '),
+    );
     expect(germanError('mesh exploded'), contains('mesh exploded'));
   });
 

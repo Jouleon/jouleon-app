@@ -50,6 +50,7 @@ void expectAll(String text, List<String> parts) {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   test('report holds header, every input value and the loss balance', () async {
     final text = await textOf(buckReport());
     expectAll(text, [
@@ -60,7 +61,7 @@ void main() {
       'V_in 48 V',
       'V_out 12 V',
       'I_out 20 A',
-      'Delta I_L (Spitze-Spitze) 4 A',
+      'ΔI_L (Spitze-Spitze) 4 A',
       'f_sw 200 kHz',
       'T_amb 40.0 °C',
       'hs: R_th,ca 10 K/W',
@@ -68,7 +69,7 @@ void main() {
       'Je Bauteil',
       // Loss balance.
       'Gesamtverluste 4.72 W',
-      'Wirkungsgrad -',
+      'Wirkungsgrad –',
       'High-Side (hs) 850 mW 1.5 W 0 W 2.35 W 61.0 °C 49.8 %',
       'Low-Side (ls) 2.25 W 0 W 120 mW 2.37 W 71.0 °C 50.2 %',
       'Summe 4.72 W',
@@ -81,15 +82,11 @@ void main() {
 
   test('example parts are marked as not a real datasheet', () async {
     final text = await textOf(buckReport());
-    expect(pdfSafe(examplePartMarker), 'Beispielteil - kein echtes Datenblatt');
-    expect(
-      RegExp(RegExp.escape(pdfSafe(examplePartMarker))).allMatches(text).length,
-      2,
-    );
+    expect(RegExp(RegExp.escape(examplePartMarker)).allMatches(text).length, 2);
     expectAll(text, ['example-a', 'Example 60 V MOSFET (Si)', 'High-Side']);
   });
 
-  test('a part that is not an example part is not marked', () async {
+  test('a real part cites its datasheet and is not marked', () async {
     final project = buckProject.copyWith(
       parts: const [
         PartDto(id: 'hs', libraryId: 'real-x', kind: DeviceKind.mosfet),
@@ -104,20 +101,29 @@ void main() {
         date: DateTime(2026),
         components: const [
           ComponentInfo(
-            isExample: true,
+            isExample: false,
             id: 'real-x',
             description: 'Real part',
             technology: 'SiC',
             kind: DeviceKind.mosfet,
+            datasheet: DatasheetSourceDto(
+              title: 'XYZ120 1200 V SiC MOSFET',
+              manufacturer: 'Maker',
+              documentNumber: 'DS-42',
+              revision: '3',
+              page: '4–6',
+              url: 'https://example.com/xyz120.pdf',
+            ),
           ),
         ],
       ),
     );
-    expect(
-      RegExp(RegExp.escape(pdfSafe(examplePartMarker))).allMatches(text).length,
-      1,
-    );
-    expectAll(text, ['Real part (SiC)', 'Bibliothek']);
+    expect(RegExp(RegExp.escape(examplePartMarker)).allMatches(text).length, 1);
+    expectAll(text, [
+      'Real part (SiC)',
+      'Datenblatt: Maker, XYZ120 1200 V SiC MOSFET, DS-42, Rev. 3, S. 4–6, '
+          'https://example.com/xyz120.pdf',
+    ]);
   });
 
   test('shared heat sink: T_sink, efficiency and R_th,sa appear', () async {
@@ -151,7 +157,7 @@ void main() {
     expectAll(text, [
       'Gemeinsamer Kühlkörper',
       'T_amb 25.0 °C',
-      'R_th,sa (Kühlkörper - Umgebung) 1.5 K/W',
+      'R_th,sa (Kühlkörper → Umgebung) 1.5 K/W',
       'hs: R_th,cs 500 mK/W',
       'Kühlkörper T_sink 32.1 °C',
       'Wirkungsgrad 98.1 %',
@@ -182,10 +188,38 @@ void main() {
     ]);
   });
 
-  test('pdfSafe spells out symbols outside Latin-1', () {
-    expect(pdfSafe('ΔI_L – cos φ → 5 Ω'), 'Delta I_L - cos phi -> 5 Ohm');
-    expect(pdfSafe('µ ° Î ü'), 'µ ° Î ü');
-    expect(pdfSafe('☃'), '?');
+  test(
+    'symbols outside Latin-1 are embedded with the Noto Sans font',
+    () async {
+      final text = await textOf(buckReport());
+      expectAll(text, ['ΔI_L', 'Beispielteil – kein echtes Datenblatt']);
+      expect(text, isNot(contains('Delta')));
+      expect(text, isNot(contains('?')));
+    },
+  );
+
+  test('model warnings are listed in German', () async {
+    final text = await textOf(
+      ReportData(
+        project: buckProject,
+        balance: LossBalance(
+          warnings: const [
+            'buck beyond the CCM boundary: half ripple 3 A > i_out 1 A; the '
+                'analytic model assumes forced CCM (synchronous buck), use a '
+                'switching or shooting simulation for DCM',
+          ],
+          devices: buckBalance.devices,
+          totalW: buckBalance.totalW,
+        ),
+        version: '0.1.0',
+        date: DateTime(2026),
+        components: components,
+      ),
+    );
+    expectAll(text, [
+      'Hinweise zur Gültigkeit',
+      'Buck jenseits der Lückgrenze: ΔI_L/2 = 3 A > I_out = 1 A.',
+    ]);
   });
 
   test('niceTicks covers the range with round steps', () {

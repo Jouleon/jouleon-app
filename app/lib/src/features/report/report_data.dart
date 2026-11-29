@@ -9,6 +9,16 @@ const examplePartMarker = 'Beispielteil – kein echtes Datenblatt';
 /// Whether [libraryId] names a generic example part (`example-*`) of the built-in library.
 bool isExamplePart(String libraryId) => libraryId.startsWith('example-');
 
+/// Citation of the datasheet a real library part's values come from (AGENTS.md rule 9), e.g.
+/// `Datenblatt: Infineon, IKW40N120H3, Rev. 2.2, S. 5–7, https://…`.
+String datasheetCitation(DatasheetSourceDto d) => [
+  'Datenblatt: ${d.manufacturer}, ${d.title}',
+  if (d.documentNumber case final n?) n,
+  'Rev. ${d.revision}',
+  'S. ${d.page}',
+  if (d.url case final u?) u,
+].join(', ');
+
 /// A finished sweep for the report: the swept parameter and the points from `project_sweep`.
 class ReportSweep {
   const ReportSweep({required this.param, required this.points});

@@ -14,6 +14,7 @@ import '../support/rust_library.dart';
 import 'pdf_text.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() async {
     await RustLib.init(
       externalLibrary: ExternalLibrary.open(rustLibraryPath()),
@@ -53,9 +54,7 @@ void main() {
           .length;
       expect(examples, greaterThan(0));
       expect(
-        RegExp(RegExp.escape(pdfSafe(examplePartMarker)))
-            .allMatches(text)
-            .length,
+        RegExp(RegExp.escape(examplePartMarker)).allMatches(text).length,
         examples,
       );
     });

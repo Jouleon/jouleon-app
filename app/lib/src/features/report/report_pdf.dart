@@ -5,6 +5,7 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
@@ -13,6 +14,7 @@ import '../../units.dart';
 import '../project/inductor_form.dart' show acFactorSummary;
 import '../project/project_edit.dart';
 import '../results/results_format.dart';
+import '../../messages.dart';
 import 'report_data.dart';
 
 /// Colours of the loss components (same as the results screen): conduction, switching,
@@ -35,25 +37,35 @@ const _palette = [
   PdfColor.fromInt(0xFF6A3D9A),
 ];
 
-const _replacements = {
-  '–': '-',
-  '—': '-',
-  '→': '->',
-  'Δ': 'Delta ',
-  'φ': 'phi',
-  'Ω': 'Ohm',
-};
+/// Asset paths of the report fonts: Noto Sans and, for arrows and maths symbols, Noto Sans
+/// Math (both SIL Open Font License 1.1, see `assets/fonts/README.md`). Unlike the PDF
+/// standard fonts (Latin-1 only) they hold –, Δ, φ, →, Ω and the other symbols of the labels.
+const reportFontAssets = (
+  regular: 'assets/fonts/NotoSans-Regular.ttf',
+  bold: 'assets/fonts/NotoSans-Bold.ttf',
+  symbols: 'assets/fonts/NotoSansMath-Regular.ttf',
+);
 
-/// Text for the report's standard PDF fonts (Helvetica, Latin-1 only): known symbols are
-/// spelled out (`Δ` → `Delta `, `φ` → `phi`, `–` → `-`), any other non-Latin-1 character
-/// becomes `?`.
-String pdfSafe(String s) {
-  final b = StringBuffer();
-  for (final r in s.runes) {
-    final c = String.fromCharCode(r);
-    b.write(_replacements[c] ?? (r <= 0xff ? c : '?'));
-  }
-  return b.toString();
+/// Fonts of the report, embedded (subset) into the PDF.
+class ReportFonts {
+  const ReportFonts({
+    required this.regular,
+    required this.bold,
+    required this.symbols,
+  });
+
+  final pw.Font regular;
+  final pw.Font bold;
+
+  /// Fallback for glyphs Noto Sans lacks (arrows, maths operators).
+  final pw.Font symbols;
+
+  /// Loads [reportFontAssets] from the app bundle.
+  static Future<ReportFonts> load() async => ReportFonts(
+    regular: pw.Font.ttf(await rootBundle.load(reportFontAssets.regular)),
+    bold: pw.Font.ttf(await rootBundle.load(reportFontAssets.bold)),
+    symbols: pw.Font.ttf(await rootBundle.load(reportFontAssets.symbols)),
+  );
 }
 
 /// Date and time as `2026-11-28 14:05`.
@@ -62,19 +74,34 @@ String formatReportDate(DateTime d) {
   return '${d.year}-${two(d.month)}-${two(d.day)} ${two(d.hour)}:${two(d.minute)}';
 }
 
-/// Builds the PDF report of [data]. Pure: no I/O, no clock, no bridge call.
+/// Builds the PDF report of [data]. No clock and no bridge call; the only I/O is loading the
+/// bundled fonts when [fonts] is not given.
 ///
 /// [compress] `false` writes uncompressed content streams (tests read the text from them).
-Future<Uint8List> buildReportPdf(ReportData data, {bool compress = true}) {
+Future<Uint8List> buildReportPdf(
+  ReportData data, {
+  ReportFonts? fonts,
+  bool compress = true,
+}) async {
+  final f = fonts ?? await ReportFonts.load();
   final p = data.project;
   final doc = pw.Document(
     compress: compress,
-    title: pdfSafe('Jouleon-Bericht: ${p.name}'),
-    creator: pdfSafe('Jouleon ${data.version}'),
+    title: 'Jouleon-Bericht: ${p.name}',
+    creator: 'Jouleon ${data.version}',
+  );
+  final warnings = balanceWarnings(
+    data.balance.warnings,
+    data.balance.inductor?.warnings,
   );
   doc.addPage(
     pw.MultiPage(
       pageFormat: PdfPageFormat.a4,
+      theme: pw.ThemeData.withFont(
+        base: f.regular,
+        bold: f.bold,
+        fontFallback: [f.symbols],
+      ),
       margin: const pw.EdgeInsets.all(40),
       footer: (ctx) => pw.Align(
         alignment: pw.Alignment.centerRight,
@@ -103,6 +130,7 @@ Future<Uint8List> buildReportPdf(ReportData data, {bool compress = true}) {
         ),
         _heading('Verlustbilanz'),
         _totals(data.balance),
+        if (warnings.isNotEmpty) _warnings(warnings),
         pw.SizedBox(height: 10),
         _balanceTable(data.balance),
         if (data.balance.inductor case final i?) ...[
@@ -118,13 +146,31 @@ Future<Uint8List> buildReportPdf(ReportData data, {bool compress = true}) {
   return doc.save();
 }
 
+pw.Widget _warnings(List<String> warnings) => pw.Container(
+  margin: const pw.EdgeInsets.only(top: 10),
+  padding: const pw.EdgeInsets.all(6),
+  decoration: const pw.BoxDecoration(
+    color: PdfColor.fromInt(0xFFFFF4E5),
+    border: pw.Border(
+      left: pw.BorderSide(color: PdfColor.fromInt(0xFFE69F00), width: 2),
+    ),
+  ),
+  child: pw.Column(
+    crossAxisAlignment: pw.CrossAxisAlignment.start,
+    children: [
+      _text('Hinweise zur Gültigkeit', size: 9, bold: true),
+      for (final w in warnings) _text('• $w', size: 8),
+    ],
+  ),
+);
+
 pw.Widget _text(
   String s, {
   double size = 10,
   bool bold = false,
   PdfColor? color,
 }) => pw.Text(
-  pdfSafe(s),
+  s,
   style: pw.TextStyle(
     fontSize: size,
     fontWeight: bold ? pw.FontWeight.bold : null,
@@ -142,10 +188,8 @@ pw.Widget _table(
   List<List<String>> rows, {
   required int numericFrom,
 }) => pw.TableHelper.fromTextArray(
-  headers: [for (final h in header) pdfSafe(h)],
-  data: [
-    for (final r in rows) [for (final c in r) pdfSafe(c)],
-  ],
+  headers: header,
+  data: [for (final r in rows) r],
   headerStyle: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold),
   cellStyle: const pw.TextStyle(fontSize: 9),
   headerDecoration: const pw.BoxDecoration(color: PdfColors.grey200),
@@ -199,7 +243,7 @@ List<List<String>> _inputRows(ProjectDto p) {
     ['Kühlung', shared ? 'Gemeinsamer Kühlkörper' : 'Je Bauteil'],
     ['T_amb', formatCelsius(t.tAmbient)],
     if (t.rSinkAmbient case final r?)
-      ['R_th,sa (Kühlkörper - Umgebung)', formatSi(r, 'K/W')],
+      ['R_th,sa (Kühlkörper → Umgebung)', formatSi(r, 'K/W')],
     for (final d in t.devices) ...[
       ['${d.part_}: ${shared ? 'R_th,cs' : 'R_th,ca'}', formatSi(d.rTh, 'K/W')],
       [
@@ -233,11 +277,16 @@ List<List<String>> _partRows(ReportData data) {
         for (final c in data.components) {
           if (c.id == part.libraryId && c.kind == part.kind) info = c;
         }
-        final origin = isExamplePart(part.libraryId)
+        final origin = info == null
+            ? (isExamplePart(part.libraryId)
+                  ? examplePartMarker
+                  : 'nicht in der Bibliothek')
+            : info.isExample || isExamplePart(part.libraryId)
             ? examplePartMarker
-            : info == null
-            ? 'nicht in der Bibliothek'
-            : 'Bibliothek';
+            : switch (info.datasheet) {
+                final d? => datasheetCitation(d),
+                null => 'Bibliothek (ohne Datenblattangabe)',
+              };
         final lib = info == null
             ? part.libraryId
             : '${part.libraryId}\n${info.description} (${info.technology})';
@@ -493,7 +542,7 @@ pw.Widget _plot(
       datasets.add(
         pw.LineDataSet(
           data: segment,
-          legend: legend ? pdfSafe(s.label) : null,
+          legend: legend ? s.label : null,
           color: s.color,
           lineWidth: 1.2,
           drawPoints: segment.length == 1,
@@ -527,14 +576,14 @@ pw.Widget _plot(
             grid: pw.CartesianGrid(
               xAxis: pw.FixedAxis(
                 xTicks,
-                format: (v) => pdfSafe(fx(v.toDouble())),
+                format: (v) => fx(v.toDouble()),
                 textStyle: axisStyle,
                 divisions: true,
                 divisionsColor: PdfColors.grey300,
               ),
               yAxis: pw.FixedAxis(
                 yTicks,
-                format: (v) => pdfSafe(fy(v.toDouble())),
+                format: (v) => fy(v.toDouble()),
                 textStyle: axisStyle,
                 divisions: true,
                 divisionsColor: PdfColors.grey300,
