@@ -3,6 +3,8 @@
 // axis, and "In Projekt übernehmen" into the buck inductor of the open project.
 //
 // Every number comes from jouleon-fem2d through jouleon-ffi; Dart formats and plots.
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -293,7 +295,7 @@ class _Inputs extends ConsumerWidget {
         ],
         if (s.mapBusy || s.sweepBusy) ...[
           const SizedBox(height: 12),
-          const LinearProgressIndicator(key: Key('field.busy')),
+          _FieldProgressBar(progress: () => ctl.progress),
           const SizedBox(height: 4),
           Row(
             children: [
@@ -354,9 +356,7 @@ class _FieldImage extends ConsumerWidget {
             height: 120,
             child: Center(
               child: Text(
-                es != null
-                    ? 'Für diese Vorlage gibt es noch kein Feldbild.'
-                    : 'Noch kein Feld berechnet.',
+                'Noch kein Feld berechnet.',
                 key: const Key('field.empty'),
               ),
             ),
@@ -375,6 +375,17 @@ class _FieldImage extends ConsumerWidget {
                   style: theme.textTheme.bodySmall,
                 ),
               ),
+              if (s.isoLines.isNotEmpty) ...[
+                FilterChip(
+                  key: const Key('field.isoLines'),
+                  label: Text(
+                    s.info.eddy ? 'Feldlinien' : 'Äquipotentiallinien',
+                  ),
+                  selected: s.showIsoLines,
+                  onSelected: ctl.setShowIsoLines,
+                ),
+                const SizedBox(width: 8),
+              ],
               SegmentedButton<ColorScale>(
                 key: const Key('field.scale'),
                 segments: const [
@@ -396,8 +407,18 @@ class _FieldImage extends ConsumerWidget {
               key: const Key('field.view'),
               map: map,
               scale: s.scale,
+              isoLines: s.showIsoLines ? s.isoLines : const [],
             ),
           ),
+          if (s.template == FieldTemplate.microstrip)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                'Halbmodell x ≥ 0: die Anordnung ist symmetrisch zu x = 0.',
+                key: const Key('field.halfModel'),
+                style: theme.textTheme.bodySmall,
+              ),
+            ),
         ],
       ],
     );
@@ -519,6 +540,61 @@ class _SweepResults extends ConsumerWidget {
             ],
           ),
         ],
+      ],
+    );
+  }
+}
+
+/// Progress bar of a running solve, polled every 200 ms from the Rust `FieldControl`
+/// (fraction done 0 … 1; indeterminate until the first report).
+class _FieldProgressBar extends StatefulWidget {
+  const _FieldProgressBar({required this.progress});
+
+  final FieldProgress? Function() progress;
+
+  @override
+  State<_FieldProgressBar> createState() => _FieldProgressBarState();
+}
+
+class _FieldProgressBarState extends State<_FieldProgressBar> {
+  Timer? _timer;
+  FieldProgress? _p;
+
+  @override
+  void initState() {
+    super.initState();
+    _p = widget.progress();
+    _timer = Timer.periodic(const Duration(milliseconds: 200), (_) {
+      final p = widget.progress();
+      if (p != _p) setState(() => _p = p);
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = _p;
+    final started = p != null && p.steps > BigInt.zero;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        LinearProgressIndicator(
+          key: const Key('field.busy'),
+          value: started ? p.fraction.clamp(0.0, 1.0) : null,
+        ),
+        if (started)
+          Text(
+            '${(100 * p.fraction).clamp(0, 100).toStringAsFixed(0)} %'
+            '${p.steps > BigInt.one ? ' · Schritt ${p.step} von ${p.steps}' : ''}'
+            ' · Iteration ${p.iteration}',
+            key: const Key('field.progressText'),
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
       ],
     );
   }

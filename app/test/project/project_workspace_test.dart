@@ -183,7 +183,7 @@ void main() {
     expect(title(tester), isNot(startsWith('•')));
   });
 
-  testWidgets('mode selector and solver options are stored in the v5 file', (
+  testWidgets('mode selector and solver options are stored in the v6 file', (
     tester,
   ) async {
     await pumpApp(tester);
@@ -233,7 +233,7 @@ void main() {
     await shortcut(tester, LogicalKeyboardKey.keyS);
     final json = fs.files['/p/mode.jouleon']!;
     expect(json, contains('"mode": "shooting"'));
-    expect(json, contains('"format_version": 5'));
+    expect(json, contains('"format_version": 6'));
     final f = projectFileFromJson(json: json);
     expect(f.simulation.mode, SimulationModeDto.shooting);
     expect(f.simulation.cOut, closeTo(1e-4, 1e-18));
@@ -278,15 +278,19 @@ void main() {
     await enter(tester, 'buck.iOut', '25');
     expect(calculateEnabled(tester), isTrue);
 
-    // Parsable but not finite: rejected by projectValidate, its text is shown.
+    // Parsable but not finite: rejected by projectValidate, its text is shown in German.
     await enter(tester, 'buck.fSw', '1e999');
     final msg = find.byKey(const Key('project.validation'));
     expect(msg, findsOneWidget);
     final text = tester.widget<Text>(msg).data!;
-    expect(text, contains('not a finite number'));
+    expect(
+      text,
+      'Ungültige Eingabe: study.operating_point.f_sw = inf ist keine '
+      'endliche Zahl.',
+    );
     expect(
       () => projectValidate(project: state(tester).project),
-      throwsA(text),
+      throwsA(contains('f_sw = inf is not a finite number')),
     );
     expect(calculateEnabled(tester), isFalse);
 
@@ -359,5 +363,82 @@ void main() {
       await tester.pump();
     }
     expect(find.byKey(const Key('results.totalW')), findsOneWidget);
+  });
+
+  testWidgets('B6 from one IGBT + one diode sets all 12 placements', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await shortcut(tester, LogicalKeyboardKey.keyN);
+    await tester.tap(find.byKey(const Key('dialog.new.b6')));
+    await tester.pumpAndSettle();
+    final igbts = [
+      for (final c in listComponents())
+        if (c.kind == DeviceKind.igbt) c.id,
+    ];
+    final igbt = igbts.last, diode = igbts.first;
+
+    await tester.tap(find.byKey(const Key('parts.b6Uniform')));
+    await tester.pumpAndSettle();
+    Future<void> choose(String key, String id) async {
+      await tester.tap(find.byKey(Key(key)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining('$id · ').last);
+      await tester.pumpAndSettle();
+    }
+
+    await choose('dialog.b6Uniform.igbt', igbt);
+    await choose('dialog.b6Uniform.diode', diode);
+    await tester.tap(find.byKey(const Key('dialog.b6Uniform.apply')));
+    await tester.pumpAndSettle();
+
+    final parts = state(tester).project.parts;
+    expect(parts, hasLength(12));
+    for (final p in parts) {
+      expect(
+        p.libraryId,
+        p.kind == DeviceKind.igbt ? igbt : diode,
+        reason: p.id,
+      );
+    }
+    expect(state(tester).validationError, isNull);
+    // Each placement stays editable on its own afterwards.
+    await tester.ensureVisible(find.byKey(const Key('part.igbt_b_lower')));
+    await tester.tap(find.byKey(const Key('part.igbt_b_lower')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('$diode · ').last);
+    await tester.pumpAndSettle();
+    final edited = state(tester).project.parts;
+    expect(edited.firstWhere((p) => p.id == 'igbt_b_lower').libraryId, diode);
+    expect(edited.firstWhere((p) => p.id == 'igbt_a_lower').libraryId, igbt);
+  });
+
+  testWidgets('L as input of the buck study; the ripple is a Rust result', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    final b = state(tester).project.study.buck!;
+    expect((b.vIn, b.vOut, b.fSw), (48.0, 12.0, 200e3));
+    final mode = find.byKey(const Key('buck.rippleMode'));
+    await tester.ensureVisible(mode);
+    await tester.tap(find.text('L vorgeben'));
+    await tester.pumpAndSettle();
+    // Empty L: Calculate waits for the input.
+    expect(calculateEnabled(tester), isFalse);
+    await enter(tester, 'buck.l', '11.25µ');
+    expect(state(tester).project.study.buck!.l, closeTo(11.25e-6, 1e-12));
+    expect(calculateEnabled(tester), isTrue);
+    // ΔI = (V_in − V_out)·D/(L·f_sw) = 36 V · 0.25 / (11.25 µH · 200 kHz) = 4 A
+    // (examples/projects/README.md).
+    expect(
+      tester.widget<Text>(find.byKey(const Key('buck.rippleFromL'))).data,
+      'ΔI_L aus L (Rechenkern): 4 A',
+    );
+    // Back to ΔI_L: L is removed again.
+    await tester.ensureVisible(mode);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('ΔI_L vorgeben'));
+    await tester.pumpAndSettle();
+    expect(state(tester).project.study.buck!.l, isNull);
   });
 }

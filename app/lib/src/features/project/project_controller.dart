@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../rust/api.dart';
 import 'project_edit.dart';
+import '../../messages.dart';
 
 /// Library parts from Rust (all kinds); pickers filter by kind.
 final libraryComponentsProvider = Provider<List<ComponentInfo>>(
@@ -18,6 +19,25 @@ final libraryComponentsProvider = Provider<List<ComponentInfo>>(
 final magneticMaterialsProvider = Provider<List<MagneticMaterialInfo>>(
   (ref) => listMagneticMaterials(),
 );
+
+/// [p] after a save/load round trip through Rust (`project_to_json` / `project_from_json`):
+/// for a buck study with L given (format v6), `i_ripple` is then the ripple the core computes
+/// from L. Returns [p] unchanged if it cannot be serialised.
+ProjectDto projectAsStored(ProjectDto p) {
+  try {
+    return projectFromJson(json: projectToJson(project: p));
+  } catch (_) {
+    return p;
+  }
+}
+
+/// Peak-to-peak ripple in A that the core computes from the buck inductance L of [p]; `null`
+/// if L is not given or the operating point is invalid.
+double? buckRippleFromL(ProjectDto p) {
+  if (p.study.buck?.l == null) return null;
+  final r = projectAsStored(p).study.buck?.iRipple;
+  return r == null || r.isNaN ? null : r;
+}
 
 /// Immutable snapshot of the workspace.
 class ProjectState {
@@ -108,7 +128,7 @@ class ProjectController extends Notifier<ProjectState> {
       projectFileValidate(file: f);
       return null;
     } catch (e) {
-      return e.toString();
+      return germanError(e);
     }
   }
 
@@ -134,6 +154,14 @@ class ProjectController extends Notifier<ProjectState> {
   void open(String json, String path) => state = _loaded(
     projectFileFromJson(json: json),
     path,
+    state.generation + 1,
+  );
+
+  /// Loads a bundled example from its `.jouleon` [json] as a new, unsaved project (no path,
+  /// so "Speichern" asks where to write it); throws the Rust error text if it is invalid.
+  void openExample(String json) => state = _loaded(
+    projectFileFromJson(json: json),
+    null,
     state.generation + 1,
   );
 

@@ -34,6 +34,21 @@ String acFactorSummary(AcFactorDto ac) => switch (ac.kind) {
   },
 };
 
+/// Display text of a Steinmetz fit range, e.g. `f 20 kHz … 500 kHz, B̂ 50 mT … 300 mT`;
+/// an open bound is `…`.
+String fitRangeSummary(SteinmetzFitRangeDto r) {
+  String range(String sym, double? lo, double? hi, String Function(double) f) =>
+      lo == null && hi == null
+      ? ''
+      : '$sym ${lo == null ? '…' : f(lo)} … ${hi == null ? '…' : f(hi)}';
+  final parts = [
+    range('f', r.fMin, r.fMax, (v) => formatSi(v, 'Hz')),
+    range('B̂', r.bPeakMin, r.bPeakMax, (v) => formatSi(v, 'T')),
+    range('T', r.tMin, r.tMax, formatCelsius),
+  ].where((p) => p.isNotEmpty);
+  return parts.isEmpty ? 'ohne Grenzen' : parts.join(', ');
+}
+
 /// Inductor editor of a buck study: on/off switch plus the inductor's inputs.
 class InductorForm extends ConsumerWidget {
   const InductorForm({super.key});
@@ -172,7 +187,12 @@ class InductorForm extends ConsumerWidget {
                 value: core.k,
                 onChanged: (v) => edit(
                   (i) => i.copyWith(
-                    core: steinmetzCore(v, i.core.alpha!, i.core.beta!),
+                    core: steinmetzCore(
+                      v,
+                      i.core.alpha!,
+                      i.core.beta!,
+                      fitRange: i.core.fitRange,
+                    ),
                   ),
                 ),
               ),
@@ -184,7 +204,12 @@ class InductorForm extends ConsumerWidget {
                 value: core.alpha,
                 onChanged: (v) => edit(
                   (i) => i.copyWith(
-                    core: steinmetzCore(i.core.k!, v, i.core.beta!),
+                    core: steinmetzCore(
+                      i.core.k!,
+                      v,
+                      i.core.beta!,
+                      fitRange: i.core.fitRange,
+                    ),
                   ),
                 ),
               ),
@@ -196,10 +221,24 @@ class InductorForm extends ConsumerWidget {
                 value: core.beta,
                 onChanged: (v) => edit(
                   (i) => i.copyWith(
-                    core: steinmetzCore(i.core.k!, i.core.alpha!, v),
+                    core: steinmetzCore(
+                      i.core.k!,
+                      i.core.alpha!,
+                      v,
+                      fitRange: i.core.fitRange,
+                    ),
                   ),
                 ),
               ),
+              if (core.fitRange case final r?)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(
+                    'Fitbereich: ${fitRangeSummary(r)}',
+                    key: const Key('inductor.core.fitRange'),
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ),
             ],
           ],
         ),

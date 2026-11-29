@@ -8,11 +8,12 @@
 use std::collections::HashMap;
 
 use jouleon_fem2d::templates::{self, EddyCurrentModel, RacPoint};
-use jouleon_fem2d::{FieldMap, FieldQuantity};
+use jouleon_fem2d::{Control, FieldMap, FieldMaps, FieldQuantity, SolveProgress};
 
 use crate::api::{
     EddyTemplateDto, EddyTemplateKind, ElectrostaticResultDto, ElectrostaticTemplateDto,
-    ElectrostaticTemplateKind, FieldMapDto, FieldQuantityDto, RacPointDto, RacSweepDto,
+    ElectrostaticTemplateKind, FieldMapDto, FieldMapsDto, FieldQuantityDto, IsoLineDto,
+    NodalFieldDto, RacPointDto, RacSweepDto,
 };
 
 fn need<T: Copy>(v: Option<T>, template: &str, name: &str) -> Result<T, String> {
@@ -247,15 +248,36 @@ pub(crate) fn rac(points: &[RacPoint]) -> RacSweepDto {
     }
 }
 
-/// [`crate::api::field2d_electrostatic`].
-pub(crate) fn electrostatic(
+/// Solve of an electrostatic template: C' (F/m), ε_eff and Z0 (microstrip), the field maps
+/// of the conductor at `voltage` (V) and the solved triangle count, all from `jouleon-fem2d`.
+pub(crate) struct Electrostatic {
+    pub(crate) c_f_per_m: f64,
+    pub(crate) eps_eff: Option<f64>,
+    pub(crate) z0_ohm: Option<f64>,
+    pub(crate) maps: FieldMaps,
+    pub(crate) solved: usize,
+}
+
+/// The `jouleon-fem2d` error as text; a cancelled solve gives the stable text of
+/// `jouleon_core::Error::Cancelled` ("cancelled by the caller").
+pub(crate) fn fem_error(e: jouleon_core::Error) -> String {
+    match e {
+        jouleon_core::Error::Cancelled => jouleon_core::Error::Cancelled.to_string(),
+        e => e.to_string(),
+    }
+}
+
+/// Electrostatic template `t` solved with `observer` (capacitance and field map are both
+/// observed); the maps are not decimated yet.
+pub(crate) fn electrostatic_observed(
     t: &ElectrostaticTemplateDto,
     quantity: FieldQuantityDto,
     voltage: f64,
     refinement: u32,
-    max_triangles: usize,
-) -> Result<ElectrostaticResultDto, String> {
-    let fem = |e: jouleon_core::Error| e.to_string();
+    observer: &mut dyn FnMut(SolveProgress) -> Control,
+) -> Result<Electrostatic, String> {
+    let fem = fem_error;
+    let q = quantity_to_fem(quantity);
     match t.kind {
         ElectrostaticTemplateKind::Coax => {
             let n = "coax";
@@ -271,16 +293,15 @@ pub(crate) fn electrostatic(
             )
             .map_err(fem)?;
             let c = model.solve_refined(refinement).map_err(fem)?;
-            let full = model
-                .field_map(refinement, &[voltage], quantity_to_fem(quantity), None)
+            let maps = model
+                .field_map_observed(refinement, &[voltage], q, None, observer)
                 .map_err(fem)?;
-            let solved = full.triangles.len();
-            let map = full.decimate(max_triangles).map_err(fem)?;
-            Ok(ElectrostaticResultDto {
+            Ok(Electrostatic {
                 c_f_per_m: c.c[0][0],
                 eps_eff: None,
                 z0_ohm: None,
-                field_map: Some(field_map(&map, solved)),
+                solved: maps.map.triangles.len(),
+                maps,
             })
         }
         ElectrostaticTemplateKind::Microstrip => {
@@ -301,12 +322,69 @@ pub(crate) fn electrostatic(
             )
             .map_err(fem)?;
             let r = model.solve_refined(refinement).map_err(fem)?;
-            Ok(ElectrostaticResultDto {
+            let maps = model
+                .field_map_observed(refinement, voltage, q, None, observer)
+                .map_err(fem)?;
+            Ok(Electrostatic {
                 c_f_per_m: r.c_f_per_m,
                 eps_eff: Some(r.eps_eff),
                 z0_ohm: Some(r.z0_ohm),
-                field_map: None,
+                solved: maps.map.triangles.len(),
+                maps,
             })
         }
     }
+}
+
+/// [`crate::api::field2d_electrostatic`].
+pub(crate) fn electrostatic(
+    t: &ElectrostaticTemplateDto,
+    quantity: FieldQuantityDto,
+    voltage: f64,
+    refinement: u32,
+    max_triangles: usize,
+) -> Result<ElectrostaticResultDto, String> {
+    let e = electrostatic_observed(t, quantity, voltage, refinement, &mut |_| Control::Continue)?;
+    let map = e.maps.map.decimate(max_triangles).map_err(fem_error)?;
+    Ok(ElectrostaticResultDto {
+        c_f_per_m: e.c_f_per_m,
+        eps_eff: e.eps_eff,
+        z0_ohm: e.z0_ohm,
+        field_map: Some(field_map(&map, e.solved)),
+    })
+}
+
+/// Decimated maps with `iso_lines` contour lines of the nodal potential → DTO
+/// (`jouleon_fem2d::FieldMaps::decimated`, `NodalField::iso_levels` / `iso_lines`).
+pub(crate) fn field_maps(
+    maps: FieldMaps,
+    solved: usize,
+    max_triangles: usize,
+    iso_lines: usize,
+) -> Result<FieldMapsDto, String> {
+    let FieldMaps { map, nodal } = maps.decimated(Some(max_triangles)).map_err(fem_error)?;
+    let lines = nodal
+        .iso_lines(&nodal.iso_levels(iso_lines))
+        .map_err(fem_error)?;
+    Ok(FieldMapsDto {
+        map: field_map(&map, solved),
+        nodal: NodalFieldDto {
+            quantity: quantity_from_fem(nodal.quantity),
+            unit: nodal.unit.clone(),
+            values: nodal.values.clone(),
+            min: nodal.min,
+            max: nodal.max,
+        },
+        iso_lines: lines
+            .iter()
+            .map(|l| IsoLineDto {
+                level: l.level,
+                segments: l
+                    .segments
+                    .iter()
+                    .flat_map(|[a, b]| [a.x, a.y, b.x, b.y])
+                    .collect(),
+            })
+            .collect(),
+    })
 }

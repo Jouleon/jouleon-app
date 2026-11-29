@@ -55,3 +55,47 @@ impl RunState {
         }
     }
 }
+
+/// Shared state of a cancellable field solve ([`crate::api::FieldControl`]): a cancel flag and
+/// the latest `jouleon_fem2d::SolveProgress`, as atomics.
+#[derive(Debug, Default)]
+pub(crate) struct FieldRunState {
+    cancelled: AtomicBool,
+    /// `f64::to_bits` of the fraction done (dimensionless, 0 … 1).
+    fraction: AtomicU64,
+    step: AtomicU64,
+    steps: AtomicU64,
+    iteration: AtomicU64,
+}
+
+impl FieldRunState {
+    pub(crate) fn cancel(&self) {
+        self.cancelled.store(true, Ordering::Relaxed);
+    }
+
+    pub(crate) fn is_cancelled(&self) -> bool {
+        self.cancelled.load(Ordering::Relaxed)
+    }
+
+    /// The solve's observer: stores `p` and answers [`Control::Stop`] once cancelled.
+    pub(crate) fn observe(&self, p: jouleon_fem2d::SolveProgress) -> Control {
+        self.fraction.store(p.fraction.to_bits(), Ordering::Relaxed);
+        self.step.store(count(p.step), Ordering::Relaxed);
+        self.steps.store(count(p.steps), Ordering::Relaxed);
+        self.iteration.store(count(p.iteration), Ordering::Relaxed);
+        if self.is_cancelled() {
+            Control::Stop
+        } else {
+            Control::Continue
+        }
+    }
+
+    pub(crate) fn progress(&self) -> crate::api::FieldProgress {
+        crate::api::FieldProgress {
+            fraction: f64::from_bits(self.fraction.load(Ordering::Relaxed)),
+            step: self.step.load(Ordering::Relaxed),
+            steps: self.steps.load(Ordering::Relaxed),
+            iteration: self.iteration.load(Ordering::Relaxed),
+        }
+    }
+}

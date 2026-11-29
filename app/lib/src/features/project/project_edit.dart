@@ -30,6 +30,27 @@ extension ProjectDtoEdit on ProjectDto {
   );
 }
 
+extension B6PartsEdit on ProjectDto {
+  /// "B6 aus einem IGBT + einer Diode": every IGBT placement gets library record [igbtId],
+  /// every diode placement [diodeId] (a diode placement uses the record of an IGBT with its
+  /// antiparallel diode). Only the library ids change; the 12 placements stay and remain
+  /// editable one by one.
+  ProjectDto withB6Parts(String igbtId, String diodeId) => copyWith(
+    parts: [
+      for (final p in parts)
+        switch (p.kind) {
+          DeviceKind.igbt => PartDto(id: p.id, libraryId: igbtId, kind: p.kind),
+          DeviceKind.diode => PartDto(
+            id: p.id,
+            libraryId: diodeId,
+            kind: p.kind,
+          ),
+          DeviceKind.mosfet => p,
+        },
+    ],
+  );
+}
+
 extension ThermalDtoEdit on ThermalDto {
   /// Copy with a new [kind]; [rSinkAmbient] (K/W) is used for a shared heat sink only.
   ThermalDto withKind(ThermalKind kind, double? rSinkAmbient) => ThermalDto(
@@ -77,12 +98,14 @@ extension BuckStudyDtoEdit on BuckStudyDto {
     double? vOut,
     double? iOut,
     double? iRipple,
+    double? Function()? l,
     double? fSw,
   }) => BuckStudyDto(
     vIn: vIn ?? this.vIn,
     vOut: vOut ?? this.vOut,
     iOut: iOut ?? this.iOut,
     iRipple: iRipple ?? this.iRipple,
+    l: l != null ? l() : this.l,
     fSw: fSw ?? this.fSw,
     highSide: highSide,
     lowSide: lowSide,
@@ -95,6 +118,7 @@ extension BuckStudyDtoEdit on BuckStudyDto {
     vOut: vOut,
     iOut: iOut,
     iRipple: iRipple,
+    l: l,
     fSw: fSw,
     highSide: highSide,
     lowSide: lowSide,
@@ -137,14 +161,20 @@ extension InductorDtoEdit on InductorDto {
 CoreMaterialDto libraryCore(String id) =>
     CoreMaterialDto(kind: CoreMaterialKind.library_, material: id);
 
-/// Core material with own Steinmetz parameters (k in W/m³, α and β dimensionless).
-CoreMaterialDto steinmetzCore(double k, double alpha, double beta) =>
-    CoreMaterialDto(
-      kind: CoreMaterialKind.steinmetz,
-      k: k,
-      alpha: alpha,
-      beta: beta,
-    );
+/// Core material with own Steinmetz parameters (k in W/m³, α and β dimensionless) and their
+/// optional fit range (format v6).
+CoreMaterialDto steinmetzCore(
+  double k,
+  double alpha,
+  double beta, {
+  SteinmetzFitRangeDto? fitRange,
+}) => CoreMaterialDto(
+  fitRange: fitRange,
+  kind: CoreMaterialKind.steinmetz,
+  k: k,
+  alpha: alpha,
+  beta: beta,
+);
 
 /// F_R ≡ 1.
 final AcFactorDto noAcFactor = AcFactorDto(

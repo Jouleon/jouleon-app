@@ -82,6 +82,7 @@ void main() {
       tester,
       api: FakeResultsApi(
         balance: LossBalance(
+          warnings: [],
           devices: buckBalance.devices,
           totalW: 4.72,
           tSink: 55.3,
@@ -105,7 +106,7 @@ void main() {
       api: FakeResultsApi(evaluateError: 'v_out must be below v_in'),
     );
     expect(
-      find.text('Berechnung fehlgeschlagen: v_out must be below v_in'),
+      find.text('Berechnung fehlgeschlagen: v_out muss kleiner als v_in sein.'),
       findsOne,
     );
   });
@@ -180,6 +181,49 @@ void main() {
     await tester.tap(find.byKey(const Key('sweep.run')));
     await tester.pump();
     expect(find.byKey(const Key('sweep.inputError')), findsOne);
+    expect(fake.sweeps, isEmpty);
+  });
+
+  testWidgets('model warnings are shown next to the results in German', (
+    tester,
+  ) async {
+    await pumpResults(
+      tester,
+      api: FakeResultsApi(
+        balance: LossBalance(
+          warnings: const [
+            'core loss outside the Steinmetz fit range: frequency 500000 Hz is '
+                'outside [25000, 200000] Hz; the Steinmetz value is extrapolated',
+          ],
+          devices: buckBalance.devices,
+          totalW: 4.72,
+        ),
+      ),
+    );
+    expect(find.byKey(const Key('results.warnings')), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.byKey(const Key('results.warning.0'))).data,
+      startsWith('• Kernverluste außerhalb des Steinmetz-Fitbereichs'),
+    );
+  });
+
+  testWidgets('no warning card without warnings', (tester) async {
+    await pumpResults(tester);
+    expect(find.byKey(const Key('results.warnings')), findsNothing);
+  });
+
+  testWidgets('a sweep with Von > Bis is an input error, not swapped', (
+    tester,
+  ) async {
+    final fake = await pumpResults(tester);
+    await tester.enterText(find.byKey(const Key('sweep.from')), '20');
+    await tester.enterText(find.byKey(const Key('sweep.to')), '5');
+    await tester.tap(find.byKey(const Key('sweep.run')));
+    await tester.pump();
+    expect(
+      tester.widget<Text>(find.byKey(const Key('sweep.inputError'))).data,
+      '„Von“ muss kleiner als „Bis“ sein',
+    );
     expect(fake.sweeps, isEmpty);
   });
 

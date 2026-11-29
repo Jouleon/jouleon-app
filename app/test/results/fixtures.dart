@@ -33,6 +33,7 @@ const buckProject = ProjectDto(
 
 /// Buck balance: 2.35 W + 2.37 W = 4.72 W, per-device sink-less thermal setup.
 const buckBalance = LossBalance(
+  warnings: [],
   devices: [
     DeviceLoss(
       id: 'hs',
@@ -62,6 +63,7 @@ const buckBalance = LossBalance(
 
 /// Balance at sweep value [v]: losses grow linearly with v (test data, not physics).
 LossBalance sweepBalance(double v) => LossBalance(
+  warnings: [],
   devices: [
     DeviceLoss(
       id: 'hs',

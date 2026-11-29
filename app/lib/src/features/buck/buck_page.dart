@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../rust/api.dart';
 import '../../units.dart';
 import 'buck_controller.dart';
+import '../../messages.dart';
 
 /// One numeric input of the buck screen: label, SI unit and default text.
 class _Field {
@@ -130,7 +131,7 @@ class _BuckPageState extends ConsumerState<BuckPage> {
     final results = switch (result) {
       AsyncData(value: final r?) => _ResultTable(r),
       AsyncError(:final error) => Text(
-        'Fehler: $error',
+        'Fehler: ${germanError(error)}',
         key: const Key('buck.error'),
         style: TextStyle(color: Theme.of(context).colorScheme.error),
       ),

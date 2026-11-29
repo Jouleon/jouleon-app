@@ -1,0 +1,55 @@
+// German display texts of Rust errors and warnings (translation only, no Rust needed).
+import 'package:flutter_test/flutter_test.dart';
+import 'package:jouleon/src/messages.dart';
+
+void main() {
+  test('known error forms are translated, the detail is kept', () {
+    expect(germanError('cancelled by the caller'), 'Abgebrochen.');
+    expect(
+      germanError('invalid project: v_out must be finite and > 0, got -1'),
+      'Ungültige Eingabe: v_out muss endlich und > 0 sein (Wert: -1).',
+    );
+    expect(
+      germanError(
+        'project format version 9 is newer than this Jouleon supports (up to 6); '
+        'update Jouleon to open it',
+      ),
+      startsWith('Die Datei hat das Format 9'),
+    );
+    expect(
+      germanError(
+        'calculation failed: singular system matrix (floating node?)',
+      ),
+      'Berechnung fehlgeschlagen: Das Gleichungssystem ist singulär '
+      '(offener Knoten?).',
+    );
+  });
+
+  test('an unknown error keeps a German lead-in', () {
+    expect(
+      germanError('mesh exploded'),
+      startsWith('Meldung des Rechenkerns: '),
+    );
+    expect(germanError('mesh exploded'), contains('mesh exploded'));
+  });
+
+  test('warnings of the loss balance are translated', () {
+    expect(
+      germanWarning(
+        'core loss outside the Steinmetz fit range: frequency 500000 Hz is '
+        'outside [25000, 200000] Hz; the Steinmetz value is extrapolated',
+      ),
+      'Kernverluste außerhalb des Steinmetz-Fitbereichs: Frequenz 500 kHz liegt '
+      'außerhalb [25 kHz, 200 kHz]; der Wert ist extrapoliert.',
+    );
+    expect(
+      germanWarning(
+        'buck beyond the CCM boundary: half ripple 3 A > i_out 1 A; the analytic '
+        'model assumes forced CCM (synchronous buck), use a switching or shooting '
+        'simulation for DCM',
+      ),
+      startsWith('Buck jenseits der Lückgrenze: ΔI_L/2 = 3 A > I_out = 1 A.'),
+    );
+    expect(balanceWarnings(['a', 'b'], ['b']), hasLength(2));
+  });
+}

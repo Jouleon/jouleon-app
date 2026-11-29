@@ -4,7 +4,7 @@
 //! Pure data mapping: no formula, no physics. Inconsistent DTOs (fields of another variant
 //! set) are reported as `Err(String)`.
 
-use jouleon_core::losses::{AcFactorTable, DowellWinding, SteinmetzParams};
+use jouleon_core::losses::{AcFactorTable, DowellWinding, SteinmetzFitRange, SteinmetzParams};
 use jouleon_io::{
     AcFactor, CoreMaterial, Fem2dAcFactor, Fem2dWindingModel, Inductor, InductorResult,
     InductorThermal, ThermalReference, Winding,
@@ -12,34 +12,58 @@ use jouleon_io::{
 
 use crate::api::{
     AcFactorDto, AcFactorKind, CoreMaterialDto, CoreMaterialKind, DowellDto, Fem2dAcFactorDto,
-    FoilWindingDto, InductorDto, InductorLoss, InductorThermalDto, ThermalReferenceDto, WindingDto,
+    FoilWindingDto, InductorDto, InductorLoss, InductorThermalDto, SteinmetzFitRangeDto,
+    ThermalReferenceDto, WindingDto,
 };
 
 fn core_to_io(c: &CoreMaterialDto) -> Result<CoreMaterial, String> {
-    match (c.kind, c.k, c.alpha, c.beta, &c.material) {
-        (CoreMaterialKind::Steinmetz, Some(k), Some(alpha), Some(beta), None) => {
-            Ok(CoreMaterial::Steinmetz(SteinmetzParams { k, alpha, beta }))
+    match (c.kind, c.k, c.alpha, c.beta, &c.material, &c.fit_range) {
+        (CoreMaterialKind::Steinmetz, Some(k), Some(alpha), Some(beta), None, fit) => {
+            Ok(CoreMaterial::Steinmetz {
+                steinmetz: SteinmetzParams { k, alpha, beta },
+                fit_range: fit.as_ref().map(|r| SteinmetzFitRange {
+                    f_min: r.f_min,
+                    f_max: r.f_max,
+                    b_peak_min: r.b_peak_min,
+                    b_peak_max: r.b_peak_max,
+                    t_min: r.t_min,
+                    t_max: r.t_max,
+                }),
+            })
         }
-        (CoreMaterialKind::Library, None, None, None, Some(m)) => Ok(CoreMaterial::Library {
+        (CoreMaterialKind::Library, None, None, None, Some(m), None) => Ok(CoreMaterial::Library {
             material: m.clone(),
         }),
         (CoreMaterialKind::Steinmetz, ..) => Err(
             "study.inductor.core: Steinmetz needs k, alpha and beta and no library material".into(),
         ),
         (CoreMaterialKind::Library, ..) => Err(
-            "study.inductor.core: a library material needs material and no Steinmetz values".into(),
+            "study.inductor.core: a library material needs material and no Steinmetz values or \
+             fit range"
+                .into(),
         ),
     }
 }
 
 fn core_from_io(c: &CoreMaterial) -> CoreMaterialDto {
     match c {
-        CoreMaterial::Steinmetz(s) => CoreMaterialDto {
+        CoreMaterial::Steinmetz {
+            steinmetz: s,
+            fit_range,
+        } => CoreMaterialDto {
             kind: CoreMaterialKind::Steinmetz,
             k: Some(s.k),
             alpha: Some(s.alpha),
             beta: Some(s.beta),
             material: None,
+            fit_range: fit_range.map(|r| SteinmetzFitRangeDto {
+                f_min: r.f_min,
+                f_max: r.f_max,
+                b_peak_min: r.b_peak_min,
+                b_peak_max: r.b_peak_max,
+                t_min: r.t_min,
+                t_max: r.t_max,
+            }),
         },
         CoreMaterial::Library { material } => CoreMaterialDto {
             kind: CoreMaterialKind::Library,
@@ -47,6 +71,7 @@ fn core_from_io(c: &CoreMaterial) -> CoreMaterialDto {
             alpha: None,
             beta: None,
             material: Some(material.clone()),
+            fit_range: None,
         },
     }
 }
@@ -202,6 +227,11 @@ pub(crate) fn loss(r: &InductorResult) -> InductorLoss {
         t_winding: r.t_winding,
         t_ref: r.t_ref,
         iterations: u32::try_from(r.iterations).unwrap_or(u32::MAX),
+        warnings: r
+            .warnings
+            .iter()
+            .map(jouleon_io::loss_warning_message)
+            .collect(),
     }
 }
 

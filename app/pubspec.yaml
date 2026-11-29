@@ -39,3 +39,9 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    # Report fonts: Noto Sans, SIL Open Font License 1.1 (assets/fonts/OFL.txt).
+    - assets/fonts/
+    # Example projects of the start screen (copies of examples/projects/, kept equal by
+    # test/start/examples_test.dart).
+    - assets/examples/

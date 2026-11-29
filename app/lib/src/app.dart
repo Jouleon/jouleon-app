@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'features/buck/buck_page.dart';
 import 'features/field2d/field_page.dart';
+import 'features/help/help_page.dart';
 import 'features/plot/plot_page.dart';
 import 'features/project/project_page.dart';
 import 'features/results/results_view.dart';
@@ -43,62 +44,89 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   int _index = 0;
 
+  /// Focus of the shell, so F1 works on screens without a focused field.
+  final _focus = FocusNode(debugLabel: 'HomeShell');
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: Row(
-        children: [
-          NavigationRail(
-            selectedIndex: _index,
-            onDestinationSelected: (i) => setState(() => _index = i),
-            labelType: NavigationRailLabelType.all,
-            trailing: const Padding(
-              padding: EdgeInsets.only(top: 16),
-              child: McpStatusIndicator(),
-            ),
-            destinations: const [
-              NavigationRailDestination(
-                icon: Icon(Icons.folder_open_outlined, key: Key('nav.project')),
-                label: Text('Projekt'),
+    final topic = HelpTopic.values[_index];
+    return CallbackShortcuts(
+      bindings: {helpKey: () => HelpButton.open(context, topic)},
+      child: Focus(
+        focusNode: _focus,
+        child: Scaffold(
+          body: Row(
+            children: [
+              NavigationRail(
+                selectedIndex: _index,
+                onDestinationSelected: (i) {
+                  setState(() => _index = i);
+                  // The project workspace focuses itself; the other screens get the shell's.
+                  if (i != 0) _focus.requestFocus();
+                },
+                labelType: NavigationRailLabelType.all,
+                leading: HelpButton(topic: topic),
+                trailing: const Padding(
+                  padding: EdgeInsets.only(top: 16),
+                  child: McpStatusIndicator(),
+                ),
+                destinations: const [
+                  NavigationRailDestination(
+                    icon: Icon(
+                      Icons.folder_open_outlined,
+                      key: Key('nav.project'),
+                    ),
+                    label: Text('Projekt'),
+                  ),
+                  NavigationRailDestination(
+                    icon: Icon(Icons.grid_on, key: Key('nav.field')),
+                    label: Text('Feld 2D'),
+                  ),
+                  NavigationRailDestination(
+                    icon: Icon(Icons.show_chart, key: Key('nav.plot')),
+                    label: Text('Plot'),
+                  ),
+                  NavigationRailDestination(
+                    icon: Icon(Icons.calculate_outlined, key: Key('nav.buck')),
+                    label: Text('Buck (Demo)'),
+                  ),
+                  NavigationRailDestination(
+                    icon: Icon(
+                      Icons.settings_outlined,
+                      key: Key('nav.settings'),
+                    ),
+                    label: Text('Einstellungen'),
+                  ),
+                ],
               ),
-              NavigationRailDestination(
-                icon: Icon(Icons.grid_on, key: Key('nav.field')),
-                label: Text('Feld 2D'),
-              ),
-              NavigationRailDestination(
-                icon: Icon(Icons.show_chart, key: Key('nav.plot')),
-                label: Text('Plot'),
-              ),
-              NavigationRailDestination(
-                icon: Icon(Icons.calculate_outlined, key: Key('nav.buck')),
-                label: Text('Buck (Demo)'),
-              ),
-              NavigationRailDestination(
-                icon: Icon(Icons.settings_outlined, key: Key('nav.settings')),
-                label: Text('Einstellungen'),
+              const VerticalDivider(width: 1),
+              // The project workspace stays alive (its state is in Riverpod anyway); the demos are
+              // built on first visit only, so the 100 000-sample waveform is created lazily.
+              Expanded(
+                child: IndexedStack(
+                  index: _index == 0 ? 0 : 1,
+                  children: [
+                    const ProjectWorkspace(resultsBuilder: buildProjectResults),
+                    switch (_index) {
+                      // The field page's state is in Riverpod, so it survives switching away.
+                      1 => const FieldPage(),
+                      2 => const PlotPage(),
+                      3 => const BuckPage(),
+                      4 => const SettingsPage(),
+                      _ => const SizedBox.shrink(),
+                    },
+                  ],
+                ),
               ),
             ],
           ),
-          const VerticalDivider(width: 1),
-          // The project workspace stays alive (its state is in Riverpod anyway); the demos are
-          // built on first visit only, so the 100 000-sample waveform is created lazily.
-          Expanded(
-            child: IndexedStack(
-              index: _index == 0 ? 0 : 1,
-              children: [
-                const ProjectWorkspace(resultsBuilder: buildProjectResults),
-                switch (_index) {
-                  // The field page's state is in Riverpod, so it survives switching away.
-                  1 => const FieldPage(),
-                  2 => const PlotPage(),
-                  3 => const BuckPage(),
-                  4 => const SettingsPage(),
-                  _ => const SizedBox.shrink(),
-                },
-              ],
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

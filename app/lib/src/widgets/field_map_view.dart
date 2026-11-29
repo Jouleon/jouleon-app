@@ -28,9 +28,16 @@ class FieldMapGeometry {
     this.width,
     this.height,
     this.norm,
+    this.isoLines,
   );
 
-  factory FieldMapGeometry(FieldMapDto map, ColorScale scale) {
+  /// [isoLines]: contour lines of the map's nodal potential from Rust (flux lines or
+  /// equipotentials), drawn over the triangles.
+  factory FieldMapGeometry(
+    FieldMapDto map,
+    ColorScale scale, {
+    List<IsoLineDto> isoLines = const [],
+  }) {
     final xs = map.xs, ys = map.ys;
     var x0 = double.infinity, x1 = -double.infinity;
     var y0 = double.infinity, y1 = -double.infinity;
@@ -62,6 +69,16 @@ class FieldMapGeometry {
       lines[i] = o[i] - cx;
       lines[i + 1] = o[i + 1] - cy;
     }
+    final isoCount = isoLines.fold(0, (n, l) => n + l.segments.length);
+    final iso = Float32List(isoCount);
+    var k = 0;
+    for (final l in isoLines) {
+      final sg = l.segments;
+      for (var i = 0; i + 1 < sg.length; i += 2) {
+        iso[k++] = sg[i] - cx;
+        iso[k++] = sg[i + 1] - cy;
+      }
+    }
     return FieldMapGeometry._(
       pos,
       colors,
@@ -70,6 +87,7 @@ class FieldMapGeometry {
       x1 - x0,
       y1 - y0,
       norm,
+      iso,
     );
   }
 
@@ -90,6 +108,9 @@ class FieldMapGeometry {
 
   /// The value → colour mapping of [colors].
   final ColorNormalizer norm;
+
+  /// Contour segments (x0, y0, x1, y1) in m relative to [center].
+  final Float32List isoLines;
 
   late final ui.Vertices vertices = ui.Vertices.raw(
     ui.VertexMode.triangles,
@@ -138,17 +159,24 @@ class FieldMapView extends StatefulWidget {
     super.key,
     required this.map,
     this.scale = ColorScale.linear,
+    this.isoLines = const [],
   });
 
   final FieldMapDto map;
   final ColorScale scale;
+
+  /// Contour lines drawn over the map (empty: none).
+  final List<IsoLineDto> isoLines;
 
   @override
   State<FieldMapView> createState() => FieldMapViewState();
 }
 
 class FieldMapViewState extends State<FieldMapView> {
-  late FieldMapGeometry _g = FieldMapGeometry(widget.map, widget.scale);
+  late FieldMapGeometry _g = _geometry();
+
+  FieldMapGeometry _geometry() =>
+      FieldMapGeometry(widget.map, widget.scale, isoLines: widget.isoLines);
   double _zoom = 1;
   Offset _pan = Offset.zero;
   double _zoomAtStart = 1;
@@ -167,8 +195,10 @@ class FieldMapViewState extends State<FieldMapView> {
   void didUpdateWidget(FieldMapView oldWidget) {
     super.didUpdateWidget(oldWidget);
     final old = oldWidget;
-    if (!identical(old.map, widget.map) || old.scale != widget.scale) {
-      _g = FieldMapGeometry(widget.map, widget.scale);
+    if (!identical(old.map, widget.map) ||
+        old.scale != widget.scale ||
+        !identical(old.isoLines, widget.isoLines)) {
+      _g = _geometry();
       if (!identical(old.map, widget.map)) _reset();
     }
   }
@@ -277,6 +307,9 @@ class FieldMapViewState extends State<FieldMapView> {
                                 origin: tr.origin,
                                 outlineColor: theme.colorScheme.onSurface
                                     .withValues(alpha: 0.8),
+                                isoLineColor: Colors.white.withValues(
+                                  alpha: 0.75,
+                                ),
                               ),
                             ),
                           ),
@@ -328,9 +361,13 @@ class FieldMapPainter extends CustomPainter {
     required this.scale,
     required this.origin,
     required this.outlineColor,
+    this.isoLineColor = Colors.white,
   });
 
   final FieldMapGeometry geometry;
+
+  /// Colour of the contour lines.
+  final Color isoLineColor;
 
   /// px per m.
   final double scale;
@@ -357,11 +394,21 @@ class FieldMapPainter extends CustomPainter {
           ..strokeWidth = 0,
       );
     }
+    if (geometry.isoLines.isNotEmpty) {
+      canvas.drawRawPoints(
+        ui.PointMode.lines,
+        geometry.isoLines,
+        Paint()
+          ..color = isoLineColor
+          ..strokeWidth = 0,
+      );
+    }
     canvas.restore();
   }
 
   @override
   bool shouldRepaint(FieldMapPainter old) =>
+      old.isoLineColor != isoLineColor ||
       !identical(old.geometry, geometry) ||
       old.scale != scale ||
       old.origin != origin ||

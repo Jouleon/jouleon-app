@@ -24,7 +24,7 @@ die() { echo "package.sh: $*" >&2; exit 1; }
 case "$platform" in
   linux)
     bundle="$build/linux/x64/release/bundle"
-    [[ -x "$bundle/jouleon" ]] || die "missing $bundle/jouleon (run: cd app && flutter build linux --release)"
+    [[ -x "$bundle/Jouleon" ]] || die "missing $bundle/Jouleon (run: cd app && flutter build linux --release)"
     [[ -f "$bundle/lib/libjouleon_ffi.so" ]] || die "Rust library missing from $bundle/lib"
     file="$out/$name-linux-x64.tar.gz"
     # Top-level folder jouleon-<version>/ so unpacking does not spill files.
@@ -32,7 +32,7 @@ case "$platform" in
     ;;
   windows)
     bundle="$build/windows/x64/runner/Release"
-    [[ -f "$bundle/jouleon.exe" ]] || die "missing $bundle/jouleon.exe (run: cd app && flutter build windows --release)"
+    [[ -f "$bundle/Jouleon.exe" ]] || die "missing $bundle/Jouleon.exe (run: cd app && flutter build windows --release)"
     [[ -f "$bundle/jouleon_ffi.dll" ]] || die "Rust library jouleon_ffi.dll missing from $bundle"
     file="$out/$name-windows-x64.zip"
     stage="$out/.stage-windows"
@@ -45,7 +45,7 @@ case "$platform" in
     rm -rf "$stage"
     ;;
   macos)
-    app="$build/macos/Build/Products/Release/jouleon.app"
+    app="$build/macos/Build/Products/Release/Jouleon.app"
     [[ -d "$app" ]] || die "missing $app (run: cd app && flutter build macos --release)"
     file="$out/$name-macos.dmg"
     stage="$out/.stage-macos"

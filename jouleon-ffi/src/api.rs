@@ -11,6 +11,39 @@ pub struct ComponentInfo {
     pub technology: String,
     /// Device class: which project placements ([`PartDto::kind`]) may use this id.
     pub kind: DeviceKind,
+    /// `true` for a generic example part (illustrative values, id `example-*`).
+    pub is_example: bool,
+    /// Datasheet the values come from, for citing a real part (e.g. in a report); `None`
+    /// for an example part.
+    pub datasheet: Option<DatasheetSourceDto>,
+}
+
+/// Datasheet reference of a real library part (mirrors `jouleon_library::DatasheetRef`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct DatasheetSourceDto {
+    /// Datasheet title as printed (part number and family).
+    pub title: String,
+    /// Manufacturer name.
+    pub manufacturer: String,
+    /// Manufacturer document number, if any.
+    pub document_number: Option<String>,
+    /// Revision or version exactly as printed.
+    pub revision: String,
+    /// Page(s), figure(s) or table(s) the values come from.
+    pub page: String,
+    /// Where the document was obtained, if known.
+    pub url: Option<String>,
+}
+
+fn datasheet(s: &jouleon_library::Source) -> Option<DatasheetSourceDto> {
+    s.datasheet().map(|d| DatasheetSourceDto {
+        title: d.title.clone(),
+        manufacturer: d.manufacturer.clone(),
+        document_number: d.document_number.clone(),
+        revision: d.revision.clone(),
+        page: d.page.clone(),
+        url: d.url.clone(),
+    })
 }
 
 /// Input for the buck converter loss calculation.
@@ -77,6 +110,8 @@ pub fn list_components() -> Vec<ComponentInfo> {
     let mosfets = jouleon_library::builtin()
         .into_iter()
         .map(|s| ComponentInfo {
+            is_example: s.source.is_example(),
+            datasheet: datasheet(&s.source),
             id: s.id,
             description: s.description,
             technology: s.technology,
@@ -87,12 +122,16 @@ pub fn list_components() -> Vec<ComponentInfo> {
         description: r.description.clone(),
         technology: r.technology.clone(),
         kind: DeviceKind::Igbt,
+        is_example: r.source.is_example(),
+        datasheet: datasheet(&r.source),
     });
     let diode_entries = igbts.iter().map(|r| ComponentInfo {
         id: r.id.clone(),
         description: format!("Antiparallel diode of: {}", r.description),
         technology: r.technology.clone(),
         kind: DeviceKind::Diode,
+        is_example: r.source.is_example(),
+        datasheet: datasheet(&r.source),
     });
     mosfets.chain(igbt_entries).chain(diode_entries).collect()
 }
@@ -397,8 +436,13 @@ pub struct BuckStudyDto {
     pub v_out: f64,
     /// Output (inductor DC) current in A (≥ 0).
     pub i_out: f64,
-    /// Peak-to-peak inductor ripple current in A (≥ 0).
+    /// Peak-to-peak inductor ripple current in A (≥ 0). Ignored when `l` is `Some` (the
+    /// ripple then follows from L); read from a file with only `l`, it is the core's ripple
+    /// of that L (NaN if the point is invalid).
     pub i_ripple: f64,
+    /// Output inductance in H (> 0, format v6); `Some`: the ripple is computed from it by the
+    /// core (`BuckOperatingPoint::from_ripple_or_inductance`), `None`: `i_ripple` is used.
+    pub l: Option<f64>,
     /// Switching frequency in Hz (> 0).
     pub f_sw: f64,
     /// [`PartDto::id`] of the high-side switch (kind Mosfet).
@@ -459,6 +503,28 @@ pub struct CoreMaterialDto {
     pub beta: Option<f64>,
     /// Library: material id (e.g. `example-ferrite`), `Some` iff Library.
     pub material: Option<String>,
+    /// Steinmetz: optional fit range of the parameters (format v6); must be `None` for a
+    /// library material, which brings its own range.
+    pub fit_range: Option<SteinmetzFitRangeDto>,
+}
+
+/// Range a set of Steinmetz parameters was fitted in (mirrors
+/// `jouleon_core::losses::SteinmetzFitRange`); every bound optional and inclusive. Outside it
+/// the loss is still computed and a warning is returned.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SteinmetzFitRangeDto {
+    /// Lowest fitted frequency in Hz.
+    pub f_min: Option<f64>,
+    /// Highest fitted frequency in Hz.
+    pub f_max: Option<f64>,
+    /// Lowest fitted peak flux density in T.
+    pub b_peak_min: Option<f64>,
+    /// Highest fitted peak flux density in T.
+    pub b_peak_max: Option<f64>,
+    /// Lowest fitted core temperature in °C.
+    pub t_min: Option<f64>,
+    /// Highest fitted core temperature in °C.
+    pub t_max: Option<f64>,
 }
 
 /// Winding resistance R(f, T) = R_dc,20 · (1 + α_T·(T − 20 °C)) · F_R(f) (mirrors
@@ -584,6 +650,8 @@ pub struct InductorLoss {
     pub t_ref: f64,
     /// Fixed-point iterations of the inductor's thermal coupling, count.
     pub iterations: u32,
+    /// Steinmetz fit-range warnings of the core loss, display text (format v6).
+    pub warnings: Vec<String>,
 }
 
 /// A magnetic core material of the built-in library, for the material picker.
@@ -712,6 +780,10 @@ pub struct LossBalance {
     /// Losses and temperature of the buck inductor; `None` without an inductor. Included in
     /// `total_w` and `efficiency`.
     pub inductor: Option<InductorLoss>,
+    /// Model validity warnings, display text (format v6, `jouleon_io::loss_warning_message`):
+    /// inductor core outside its Steinmetz fit range, analytic buck beyond the CCM boundary.
+    /// The values are computed anyway.
+    pub warnings: Vec<String>,
 }
 
 /// Swept quantity of [`project_sweep`]. Each value replaces one field of the project; a
@@ -1404,8 +1476,8 @@ pub struct ElectrostaticResultDto {
     pub eps_eff: Option<f64>,
     /// Characteristic impedance Z0 in Ω (microstrip only).
     pub z0_ohm: Option<f64>,
-    /// Field map with the conductor at `voltage`; `None` where the template offers none
-    /// (microstrip).
+    /// Field map with the conductor at `voltage` (microstrip: half model x ≥ 0, since
+    /// BETA-AI-01); `None` where the template offers none.
     pub field_map: Option<FieldMapDto>,
 }
 
@@ -1432,6 +1504,222 @@ pub fn field2d_electrostatic(
         refinement,
         max_triangles as usize,
     )
+}
+
+// ---------------------------------------------------------------------------------------------
+// Cancellable 2D field solves with progress, nodal potentials and contour lines (BETA-AI-01)
+//
+// `jouleon-fem2d`'s `*_observed` solves report a monotone fraction done and stop on request;
+// the atomics of the control live here (the solver keeps no state).
+// ---------------------------------------------------------------------------------------------
+
+/// Cancel flag and progress of one controlled field solve or sweep. Opaque in Dart; create one
+/// per call.
+#[flutter_rust_bridge::frb(opaque)]
+#[derive(Debug)]
+pub struct FieldControl {
+    pub(crate) state: crate::run::FieldRunState,
+}
+
+/// Progress of a running field solve (from `jouleon_fem2d::SolveProgress`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct FieldProgress {
+    /// Fraction of the call done, dimensionless 0 … 1, non-decreasing; 1 when finished.
+    pub fraction: f64,
+    /// Current step (sweep point, 0 = DC solve; 0 for a single solve), count.
+    pub step: u64,
+    /// Number of steps of the call, count (0 before the first report).
+    pub steps: u64,
+    /// Iterations of the current linear solve, count.
+    pub iteration: u64,
+}
+
+impl FieldControl {
+    /// New control: not cancelled, no progress.
+    #[flutter_rust_bridge::frb(sync)]
+    pub fn new() -> FieldControl {
+        FieldControl {
+            state: crate::run::FieldRunState::default(),
+        }
+    }
+
+    /// Asks the solve to stop; it then returns the error "cancelled by the caller" and
+    /// [`FieldControl::is_cancelled`] is `true`.
+    #[flutter_rust_bridge::frb(sync)]
+    pub fn cancel(&self) {
+        self.state.cancel();
+    }
+
+    /// `true` after [`FieldControl::cancel`].
+    #[flutter_rust_bridge::frb(sync, getter)]
+    pub fn is_cancelled(&self) -> bool {
+        self.state.is_cancelled()
+    }
+
+    /// Latest progress of the solve.
+    #[flutter_rust_bridge::frb(sync, getter)]
+    pub fn progress(&self) -> FieldProgress {
+        self.state.progress()
+    }
+}
+
+/// Nodal potential of a field solve on the vertices of the accompanying [`FieldMapDto`]
+/// (mirrors `jouleon_fem2d::NodalField`): A_z in Wb/m (eddy current: Re(Â)·I at ωt = 0;
+/// contours = flux lines) or φ in V (electrostatics; contours = equipotentials).
+#[derive(Debug, Clone, PartialEq)]
+pub struct NodalFieldDto {
+    /// VectorPotential or Potential.
+    pub quantity: FieldQuantityDto,
+    /// SI unit of `values`, e.g. `Wb/m`.
+    pub unit: String,
+    /// One value per vertex of the map (`xs`, `ys`), unit `unit`.
+    pub values: Vec<f64>,
+    /// Smallest value (unit `unit`).
+    pub min: f64,
+    /// Largest value (unit `unit`).
+    pub max: f64,
+}
+
+/// One contour level of a [`NodalFieldDto`] (`jouleon_fem2d::IsoLine`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct IsoLineDto {
+    /// Contour value (unit of the nodal field).
+    pub level: f64,
+    /// Segments x0, y0, x1, y1 in m, four numbers per segment.
+    pub segments: Vec<f64>,
+}
+
+/// Field map, nodal potential and contour lines of one solve, all on the same decimated mesh.
+#[derive(Debug, Clone, PartialEq)]
+pub struct FieldMapsDto {
+    /// Per-triangle quantity (as [`field2d_eddy_field_map`]).
+    pub map: FieldMapDto,
+    /// Nodal potential on the vertices of `map`.
+    pub nodal: NodalFieldDto,
+    /// Contours of `nodal` at evenly spaced levels inside [min, max]
+    /// (`NodalField::iso_levels`).
+    pub iso_lines: Vec<IsoLineDto>,
+}
+
+/// Result of [`field2d_electrostatic_controlled`].
+#[derive(Debug, Clone, PartialEq)]
+pub struct ElectrostaticMapsDto {
+    /// Capacitance per unit length C' in F/m (microstrip: full line).
+    pub c_f_per_m: f64,
+    /// Effective permittivity, dimensionless (microstrip only).
+    pub eps_eff: Option<f64>,
+    /// Characteristic impedance Z0 in Ω (microstrip only).
+    pub z0_ohm: Option<f64>,
+    /// Field map, potential φ and equipotentials with the conductor at the given voltage
+    /// (microstrip: half model x ≥ 0, symmetric about x = 0).
+    pub maps: FieldMapsDto,
+}
+
+/// Largest number of contour lines of the controlled field-map functions (count).
+const MAX_ISO_LINES: u32 = 100;
+
+fn check_map_args(max_triangles: u32, iso_lines: u32) -> Result<(), String> {
+    if !(1..=MAX_FIELD_TRIANGLES).contains(&max_triangles) {
+        return Err(format!(
+            "max_triangles must be 1 … {MAX_FIELD_TRIANGLES}, got {max_triangles}"
+        ));
+    }
+    if iso_lines > MAX_ISO_LINES {
+        return Err(format!(
+            "iso_lines must be 0 … {MAX_ISO_LINES}, got {iso_lines}"
+        ));
+    }
+    Ok(())
+}
+
+/// As [`field2d_eddy_field_map`], cancellable with progress through `control`
+/// (`EddyCurrentModel::field_map_observed`), plus the nodal vector potential and `iso_lines`
+/// flux lines (0 … 100). The map is decimated by `jouleon-fem2d` to at most `max_triangles`
+/// (a cap below 64 for a larger mesh is an error). Async on the Dart side.
+#[allow(clippy::too_many_arguments)]
+pub fn field2d_eddy_field_map_controlled(
+    template: EddyTemplateDto,
+    f: f64,
+    quantity: FieldQuantityDto,
+    current_peak: f64,
+    refinement: u32,
+    max_triangles: u32,
+    iso_lines: u32,
+    control: &FieldControl,
+) -> Result<FieldMapsDto, String> {
+    check_map_args(max_triangles, iso_lines)?;
+    let model = crate::field::eddy_model(&template)?;
+    let maps = model
+        .field_map_observed(
+            f,
+            refinement,
+            crate::field::quantity_to_fem(quantity),
+            current_peak,
+            None,
+            &mut |p| control.state.observe(p),
+        )
+        .map_err(crate::field::fem_error)?;
+    let solved = maps.map.triangles.len();
+    crate::field::field_maps(maps, solved, max_triangles as usize, iso_lines as usize)
+}
+
+/// As [`field2d_rac_sweep`], cancellable with progress through `control`
+/// (`jouleon_fem2d::templates::eddy::rac_sweep_observed`, one step per frequency, step 0 the
+/// DC solve). Async on the Dart side.
+pub fn field2d_rac_sweep_controlled(
+    template: EddyTemplateDto,
+    frequencies: Vec<f64>,
+    refinement: u32,
+    control: &FieldControl,
+) -> Result<RacSweepDto, String> {
+    if frequencies.is_empty() {
+        return Err("the sweep needs at least one frequency".into());
+    }
+    if let Some(f) = frequencies.iter().find(|&&f| !(f > 0.0 && f.is_finite())) {
+        return Err(format!("frequency {f} Hz: must be finite and > 0"));
+    }
+    let model = crate::field::eddy_model(&template)?;
+    let mut with_dc = Vec::with_capacity(frequencies.len() + 1);
+    with_dc.push(0.0);
+    with_dc.extend(frequencies);
+    let pts = jouleon_fem2d::templates::eddy::rac_sweep_observed(
+        &model,
+        &with_dc,
+        refinement,
+        &mut |p| control.state.observe(p),
+    )
+    .map_err(crate::field::fem_error)?;
+    Ok(crate::field::rac(&pts))
+}
+
+/// As [`field2d_electrostatic`] (coax or microstrip; both now with a field map), cancellable
+/// with progress through `control` for the field solve, plus the nodal potential φ and
+/// `iso_lines` equipotentials (0 … 100). Async on the Dart side.
+pub fn field2d_electrostatic_controlled(
+    template: ElectrostaticTemplateDto,
+    quantity: FieldQuantityDto,
+    voltage: f64,
+    refinement: u32,
+    max_triangles: u32,
+    iso_lines: u32,
+    control: &FieldControl,
+) -> Result<ElectrostaticMapsDto, String> {
+    check_map_args(max_triangles, iso_lines)?;
+    let e =
+        crate::field::electrostatic_observed(&template, quantity, voltage, refinement, &mut |p| {
+            control.state.observe(p)
+        })?;
+    Ok(ElectrostaticMapsDto {
+        c_f_per_m: e.c_f_per_m,
+        eps_eff: e.eps_eff,
+        z0_ohm: e.z0_ohm,
+        maps: crate::field::field_maps(
+            e.maps,
+            e.solved,
+            max_triangles as usize,
+            iso_lines as usize,
+        )?,
+    })
 }
 
 /// Address of the MCP server hosted by the app (see [`mcp_start`]).
