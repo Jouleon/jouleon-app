@@ -368,7 +368,8 @@ class _FieldImage extends ConsumerWidget {
                 child: Text(
                   '${fieldQuantityLabel(map.quantity)} · '
                   '${map.values.length} Dreiecke angezeigt '
-                  '(${map.trianglesSolved} gerechnet) · '
+                  '(${map.trianglesSolved} gerechnet'
+                  '${map.values.length > fieldMaxTriangles ? '; Basisnetz feiner als $fieldMaxTriangles Dreiecke, Netzfeinheit senken' : ''}) · '
                   'Mausrad: Zoom, Ziehen: Verschieben, Doppelklick: alles',
                   key: const Key('field.info'),
                   style: theme.textTheme.bodySmall,

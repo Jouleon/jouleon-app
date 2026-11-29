@@ -4,7 +4,8 @@
 //   flutter drive --profile -d linux \
 //     --driver=test_driver/perf_driver.dart --target=integration_test/field_perf_test.dart
 // The summary lands in build/field_frame_timing.timeline_summary.json. The map is the field
-// of the busbar template from Rust (jouleon-fem2d), decimated to at most 10 000 triangles;
+// of the round-wire template from Rust (jouleon-fem2d): 37 680 triangles solved, decimated to
+// 9 420 for display;
 // the test zooms, pans and zooms out like plot_perf_test.dart.
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -20,21 +21,20 @@ void main() {
 
   testWidgets('pan and zoom a 10 000-triangle field image', (tester) async {
     await RustLib.init();
-    // Busbar 10 × 2 mm at 100 kHz, refinement 2, decimated to ≤ 10 000 triangles in Rust.
+    // Round wire r = 0.5 mm at 100 kHz, refinement 1, decimated in Rust to ≤ 10 000.
     final map = await field2DEddyFieldMap(
       template: const EddyTemplateDto(
-        kind: EddyTemplateKind.busbar,
-        width: 10e-3,
-        thickness: 2e-3,
-        rReturn: 30e-3,
+        kind: EddyTemplateKind.roundWire,
+        radius: 0.5e-3,
+        rReturn: 5e-3,
         sigma: 5.8e7,
         muR: 1,
-        fineness: 2,
+        fineness: 1,
       ),
       f: 100e3,
       quantity: FieldQuantityDto.currentDensity,
       currentPeak: 1,
-      refinement: 2,
+      refinement: 1,
       maxTriangles: 10000,
     );
     // ignore: avoid_print
