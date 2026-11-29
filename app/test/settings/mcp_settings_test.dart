@@ -1,6 +1,5 @@
 // Widget tests of the MCP server settings (P3-APP-06). Needs the native library, see
 // test/support/rust_library.dart (the project editor and `projectToJson` are Rust calls).
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:flutter_test/flutter_test.dart';
