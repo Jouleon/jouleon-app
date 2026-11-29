@@ -13,12 +13,14 @@ import 'pdf_text.dart';
 
 const components = [
   ComponentInfo(
+    isExample: true,
     id: 'example-a',
     description: 'Example 60 V MOSFET',
     technology: 'Si',
     kind: DeviceKind.mosfet,
   ),
   ComponentInfo(
+    isExample: true,
     id: 'example-b',
     description: 'Example 60 V MOSFET B',
     technology: 'Si',
@@ -102,6 +104,7 @@ void main() {
         date: DateTime(2026),
         components: const [
           ComponentInfo(
+            isExample: true,
             id: 'real-x',
             description: 'Real part',
             technology: 'SiC',
@@ -130,6 +133,7 @@ void main() {
       ),
     );
     const balance = LossBalance(
+      warnings: [],
       devices: [],
       totalW: 4.72,
       tSink: 32.08,

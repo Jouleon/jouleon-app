@@ -82,6 +82,7 @@ void main() {
       tester,
       api: FakeResultsApi(
         balance: LossBalance(
+          warnings: [],
           devices: buckBalance.devices,
           totalW: 4.72,
           tSink: 55.3,

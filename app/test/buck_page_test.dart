@@ -17,18 +17,21 @@ class _FakeRustApi implements RustLibApi {
   @override
   List<ComponentInfo> crateApiListComponents() => const [
     ComponentInfo(
+      isExample: true,
       id: 'example-a',
       description: 'A',
       technology: 'Si',
       kind: DeviceKind.mosfet,
     ),
     ComponentInfo(
+      isExample: true,
       id: 'example-b',
       description: 'B',
       technology: 'GaN',
       kind: DeviceKind.mosfet,
     ),
     ComponentInfo(
+      isExample: true,
       id: 'example-igbt',
       description: 'IGBT, not offered for the buck',
       technology: 'Si IGBT',
