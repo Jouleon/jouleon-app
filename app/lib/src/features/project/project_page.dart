@@ -10,6 +10,7 @@ import 'project_controller.dart';
 import 'project_edit.dart';
 import 'project_form.dart';
 import 'project_io.dart';
+import '../start/start_panel.dart';
 import '../../messages.dart';
 
 /// Builds the results view for a calculated project (hook for P2-APP-04, see `app.dart`).
@@ -120,7 +121,30 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace> {
         ],
       ),
     );
-    if (t != null) _ctl.newProject(t);
+    if (t != null) {
+      _ctl.newProject(t);
+      _hideStart();
+    }
+  }
+
+  void _hideStart() => ref.read(startVisibleProvider.notifier).hide();
+
+  /// "Beispiel öffnen" of the start page: [json] becomes a new, unsaved project.
+  Future<void> openExample(ExampleProject example, String json) async {
+    if (!await confirmDiscard()) return;
+    try {
+      _ctl.openExample(json);
+      _hideStart();
+    } catch (e) {
+      _snack('Beispiel „${example.title}“ nicht geöffnet: ${germanError(e)}');
+    }
+  }
+
+  /// "Berechnen" (button and Ctrl+Enter): shows the results instead of the start page.
+  void calculate() {
+    if (!ref.read(projectProvider).canCalculate) return;
+    _hideStart();
+    _ctl.calculate();
   }
 
   /// File › Open (or a recent file when [path] is given).
@@ -131,6 +155,7 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace> {
     if (path == null) return;
     try {
       _ctl.open(await _fs.read(path), path);
+      _hideStart();
       await ref.read(recentFilesProvider.notifier).add(path);
     } catch (e) {
       if (fromRecent) await ref.read(recentFilesProvider.notifier).remove(path);
@@ -200,6 +225,11 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace> {
             child: const Text('Zuletzt geöffnet'),
           ),
           MenuItemButton(
+            key: const Key('menu.start'),
+            onPressed: ref.read(startVisibleProvider.notifier).show,
+            child: const Text('Startseite (Beispiele, erste Schritte)'),
+          ),
+          MenuItemButton(
             key: const Key('menu.save'),
             shortcut: _saveKey,
             onPressed: save,
@@ -248,7 +278,7 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace> {
                 ),
               FilledButton.icon(
                 key: const Key('project.calculate'),
-                onPressed: s.canCalculate ? _ctl.calculate : null,
+                onPressed: s.canCalculate ? calculate : null,
                 icon: const Icon(Icons.play_arrow),
                 label: const Text('Berechnen (Ctrl+Enter)'),
               ),
@@ -264,7 +294,9 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace> {
       ],
     );
 
-    final results = s.calculated == null
+    final results = ref.watch(startVisibleProvider)
+        ? StartPanel(onOpenExample: openExample, onNew: newProject)
+        : s.calculated == null
         ? const Center(child: Text('Parameter eingeben und berechnen.'))
         : KeyedSubtree(
             // A new subtree per "Calculate", so the view evaluates again.
@@ -279,7 +311,7 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace> {
         _saveKey: save,
         _saveAsKey: saveAs,
         const SingleActivator(LogicalKeyboardKey.enter, control: true):
-            _ctl.calculate,
+            calculate,
       },
       child: Focus(
         autofocus: true,

@@ -1,0 +1,71 @@
+{
+  "format_version": 5,
+  "name": "Example: buck 48 V → 12 V, 20 A, 200 kHz with ferrite inductor",
+  "units": "si",
+  "parts": [
+    {
+      "id": "high_side",
+      "library_id": "example-si-100v",
+      "kind": "mosfet"
+    },
+    {
+      "id": "low_side",
+      "library_id": "example-si-100v",
+      "kind": "mosfet"
+    }
+  ],
+  "thermal": {
+    "type": "per_device",
+    "t_ambient": 40.0,
+    "devices": [
+      {
+        "part": "high_side",
+        "r_case_ambient": 2.0
+      },
+      {
+        "part": "low_side",
+        "r_case_ambient": 2.0
+      }
+    ]
+  },
+  "study": {
+    "type": "buck",
+    "operating_point": {
+      "v_in": 48.0,
+      "v_out": 12.0,
+      "i_out": 20.0,
+      "i_ripple": 4.0,
+      "f_sw": 200000.0
+    },
+    "high_side": "high_side",
+    "low_side": "low_side",
+    "inductor": {
+      "l": 1.125e-05,
+      "v_e": 3e-06,
+      "a_e": 5e-05,
+      "turns": 10,
+      "core": {
+        "type": "library",
+        "material": "example-ferrite"
+      },
+      "winding": {
+        "r_dc_20": 0.003,
+        "alpha_t": 0.00393,
+        "ac_factor": {
+          "type": "dowell",
+          "layers": 4,
+          "thickness": 0.0003,
+          "porosity": 0.8,
+          "rho_20": 1.724137931034483e-08
+        }
+      },
+      "thermal": {
+        "r_th": 15.0,
+        "reference": "ambient"
+      }
+    }
+  },
+  "simulation": {
+    "mode": "analytic"
+  }
+}
