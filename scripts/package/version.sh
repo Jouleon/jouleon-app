@@ -21,6 +21,9 @@ fi
 if [[ $# -gt 0 && -n "$1" ]]; then
   tag=${1#refs/tags/}
   tag=${tag#v}
+  # A pre-release suffix in the tag (v0.1.0-alpha, v0.3.0-beta.1) only labels the GitHub
+  # release; the packages carry the pubspec version.
+  tag=${tag%%-*}
   if [[ "$tag" != "$pubspec" ]]; then
     echo "version.sh: tag v$tag does not match app/pubspec.yaml version $pubspec" >&2
     exit 1
