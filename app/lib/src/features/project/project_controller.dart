@@ -1,7 +1,9 @@
 // State of the open project: the edited DTO, its file, dirty flag and validation.
 //
-// No physics here: validation and (de)serialisation are Rust calls (`projectValidate`,
-// `projectToJson`, `projectFromJson`); this controller only keeps their results.
+// No physics here: validation and (de)serialisation are Rust calls (`projectFileValidate`,
+// `projectFileToJson`, `projectFileFromJson`); this controller only keeps their results.
+// The project inputs and the simulation section (mode, solver options; format v4) are kept
+// separately, so the editors stay simple, and are saved together.
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../rust/api.dart';
@@ -15,6 +17,7 @@ final libraryComponentsProvider = Provider<List<ComponentInfo>>(
 class ProjectState {
   const ProjectState({
     required this.project,
+    required this.simulation,
     required this.path,
     required this.savedJson,
     required this.generation,
@@ -28,10 +31,17 @@ class ProjectState {
   /// The project as currently edited.
   final ProjectDto project;
 
+  /// Simulation mode and solver options as currently edited.
+  final SimulationDto simulation;
+
+  /// [project] and [simulation] as one file.
+  ProjectFileDto get file =>
+      ProjectFileDto(project: project, simulation: simulation);
+
   /// File the project was loaded from or last saved to; `null` for a new project.
   final String? path;
 
-  /// `projectToJson` output at the last new/open/save; the baseline for [dirty].
+  /// `projectFileToJson` output at the last new/open/save; the baseline for [dirty].
   final String savedJson;
 
   /// Bumped whenever another document is loaded, so the forms re-initialise their text.
@@ -40,14 +50,14 @@ class ProjectState {
   /// `true` if the project differs from [savedJson].
   final bool dirty;
 
-  /// Error text of `projectValidate`, `null` if the project is structurally valid.
+  /// Error text of `projectFileValidate`, `null` if the file is structurally valid.
   final String? validationError;
 
   /// Keys of input fields whose text is not a number.
   final Set<String> fieldErrors;
 
-  /// Project of the last "Calculate", shown in the results pane; `null` before.
-  final ProjectDto? calculated;
+  /// Project file of the last "Calculate", shown in the results pane; `null` before.
+  final ProjectFileDto? calculated;
 
   /// Counts "Calculate" presses, so the results view re-evaluates each time.
   final int calculation;
@@ -68,35 +78,37 @@ class ProjectController extends Notifier<ProjectState> {
   double? _lastRSinkAmbient;
 
   @override
-  ProjectState build() => _loaded(projectNew(topology: Topology.buck), null, 0);
+  ProjectState build() =>
+      _loaded(projectFileNew(topology: Topology.buck), null, 0);
 
-  ProjectState _loaded(ProjectDto p, String? path, int generation) {
-    _lastRSinkAmbient = p.thermal.rSinkAmbient ?? _lastRSinkAmbient;
+  ProjectState _loaded(ProjectFileDto f, String? path, int generation) {
+    _lastRSinkAmbient = f.project.thermal.rSinkAmbient ?? _lastRSinkAmbient;
     return ProjectState(
-      project: p,
+      project: f.project,
+      simulation: f.simulation,
       path: path,
-      savedJson: projectToJson(project: p),
+      savedJson: projectFileToJson(file: f),
       generation: generation,
       dirty: false,
-      validationError: _validate(p),
+      validationError: _validate(f),
       fieldErrors: const {},
       calculated: null,
       calculation: 0,
     );
   }
 
-  static String? _validate(ProjectDto p) {
+  static String? _validate(ProjectFileDto f) {
     try {
-      projectValidate(project: p);
+      projectFileValidate(file: f);
       return null;
     } catch (e) {
       return e.toString();
     }
   }
 
-  bool _differs(ProjectDto p) {
+  bool _differs(ProjectFileDto f) {
     try {
-      return projectToJson(project: p) != state.savedJson;
+      return projectFileToJson(file: f) != state.savedJson;
     } catch (_) {
       return true; // Not serialisable, so certainly not the saved state.
     }
@@ -107,21 +119,25 @@ class ProjectController extends Notifier<ProjectState> {
 
   /// Replaces the workspace with a new default project of [topology].
   void newProject(Topology topology) => state = _loaded(
-    projectNew(topology: topology),
+    projectFileNew(topology: topology),
     null,
     state.generation + 1,
   );
 
   /// Loads a project from `.jouleon` [json]; throws the Rust error text if it is invalid.
-  void open(String json, String path) =>
-      state = _loaded(projectFromJson(json: json), path, state.generation + 1);
+  void open(String json, String path) => state = _loaded(
+    projectFileFromJson(json: json),
+    path,
+    state.generation + 1,
+  );
 
   /// Serialises the project for saving; throws the Rust error text if that is not possible.
-  String toJson() => projectToJson(project: state.project);
+  String toJson() => projectFileToJson(file: state.file);
 
   /// Records that [json] was written to [path].
   void markSaved(String path, String json) => state = ProjectState(
     project: state.project,
+    simulation: state.simulation,
     path: path,
     savedJson: json,
     generation: state.generation,
@@ -132,16 +148,23 @@ class ProjectController extends Notifier<ProjectState> {
     calculation: state.calculation,
   );
 
-  /// Applies an edit.
-  void update(ProjectDto p) {
+  /// Applies an edit of the project inputs.
+  void update(ProjectDto p) => _edit(p, state.simulation);
+
+  /// Applies an edit of the simulation section.
+  void updateSimulation(SimulationDto sim) => _edit(state.project, sim);
+
+  void _edit(ProjectDto p, SimulationDto sim) {
     _lastRSinkAmbient = p.thermal.rSinkAmbient ?? _lastRSinkAmbient;
+    final f = ProjectFileDto(project: p, simulation: sim);
     state = ProjectState(
       project: p,
+      simulation: sim,
       path: state.path,
       savedJson: state.savedJson,
       generation: state.generation,
-      dirty: _differs(p),
-      validationError: _validate(p),
+      dirty: _differs(f),
+      validationError: _validate(f),
       fieldErrors: state.fieldErrors,
       calculated: state.calculated,
       calculation: state.calculation,
@@ -155,6 +178,7 @@ class ProjectController extends Notifier<ProjectState> {
     hasError ? errors.add(key) : errors.remove(key);
     state = ProjectState(
       project: state.project,
+      simulation: state.simulation,
       path: state.path,
       savedJson: state.savedJson,
       generation: state.generation,
@@ -179,13 +203,14 @@ class ProjectController extends Notifier<ProjectState> {
     if (!state.canCalculate) return;
     state = ProjectState(
       project: state.project,
+      simulation: state.simulation,
       path: state.path,
       savedJson: state.savedJson,
       generation: state.generation,
       dirty: state.dirty,
       validationError: state.validationError,
       fieldErrors: state.fieldErrors,
-      calculated: state.project,
+      calculated: state.file,
       calculation: state.calculation + 1,
     );
   }

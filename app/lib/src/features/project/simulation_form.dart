@@ -1,0 +1,164 @@
+// Simulation section of the project editor (format v4): mode selector, the circuit values the
+// switching / shooting modes need, and the solver options in an advanced section. Values are
+// stored unchanged in the project file; ranges are checked by Rust when it calculates.
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../rust/api.dart';
+import 'project_controller.dart';
+import 'project_edit.dart';
+import 'project_form.dart';
+
+/// Mode selector plus the inputs of the chosen mode.
+class SimulationForm extends ConsumerWidget {
+  const SimulationForm({super.key});
+
+  static String? _positiveInteger(double v) =>
+      v >= 1 && v == v.roundToDouble() && v <= 1e15 ? null : 'Ganzzahl ≥ 1';
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final sim = ref.watch(projectProvider.select((s) => s.simulation));
+    final topology = ref.watch(
+      projectProvider.select((s) => s.project.study.topology),
+    );
+    final ctl = ref.read(projectProvider.notifier);
+    void edit(SimulationDto Function(SimulationDto) f) =>
+        ctl.updateSimulation(f(ref.read(projectProvider).simulation));
+    final circuit = sim.mode != SimulationModeDto.analytic;
+    final switching = sim.mode == SimulationModeDto.switching;
+
+    // An optional number: empty = default of jouleon-io.
+    Widget option(
+      String key,
+      String label,
+      String unit,
+      double? value,
+      SimulationDto Function(SimulationDto, double?) set, {
+      String? helper,
+    }) => SiField(
+      fieldKey: 'sim.$key',
+      label: label,
+      unit: unit,
+      value: value,
+      helper: helper ?? 'leer = Standard',
+      onChanged: (v) => edit((s) => set(s, v)),
+      onCleared: () => edit((s) => set(s, null)),
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SegmentedButton<SimulationModeDto>(
+          key: const Key('sim.mode'),
+          segments: [
+            for (final m in SimulationModeDto.values)
+              ButtonSegment(
+                value: m,
+                label: Text(
+                  simulationModeLabel(m),
+                  key: Key('sim.mode.${m.name}'),
+                ),
+              ),
+          ],
+          selected: {sim.mode},
+          onSelectionChanged: (sel) {
+            // The mode's fields are re-created (from the stored values) below.
+            ctl.clearFieldErrors('sim.');
+            edit((s) => s.copyWith(mode: sel.single));
+          },
+        ),
+        const SizedBox(height: 4),
+        Text(switch (sim.mode) {
+          SimulationModeDto.analytic =>
+            'Geschlossene Formeln (Modus 1), schnell.',
+          SimulationModeDto.switching =>
+            'Schaltungssimulation Periode für Periode bis zum eingeschwungenen '
+                'Zustand (Modus 2).',
+          SimulationModeDto.shooting => 'Eingeschwungener Zustand der Schaltung per Shooting-Verfahren (Modus 3).',
+        }, style: Theme.of(context).textTheme.bodySmall),
+        // Keyed by mode: a mode change re-creates the fields and their text.
+        Column(
+          key: ValueKey(sim.mode),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (circuit && topology != Topology.b6)
+              option(
+                'cOut',
+                'C_out (Ausgangskondensator)',
+                'F',
+                sim.cOut,
+                (s, v) => s.copyWith(cOut: () => v),
+                helper: 'Pflicht in Modus 2 und 3',
+              ),
+            if (circuit && topology == Topology.b6)
+              option(
+                'fOut',
+                'f_out (Grundfrequenz)',
+                'Hz',
+                sim.fOut,
+                (s, v) => s.copyWith(fOut: () => v),
+                helper:
+                    'Pflicht in Modus 2 und 3; f_sw ganzzahliges Vielfaches',
+              ),
+            if (circuit)
+              ExpansionTile(
+                key: const Key('sim.advanced'),
+                tilePadding: EdgeInsets.zero,
+                childrenPadding: EdgeInsets.zero,
+                title: const Text('Erweiterte Solver-Optionen'),
+                children: [
+                  option(
+                    'relTol',
+                    'Relative Toleranz (Integration)',
+                    '',
+                    sim.relTol,
+                    (s, v) => s.copyWith(relTol: () => v),
+                  ),
+                  option(
+                    'ssTol',
+                    'Toleranz eingeschwungener Zustand',
+                    '',
+                    sim.ssTol,
+                    (s, v) => s.copyWith(ssTol: () => v),
+                  ),
+                  option(
+                    'hMax',
+                    'Max. Schrittweite h_max',
+                    's',
+                    sim.hMax,
+                    (s, v) => s.copyWith(hMax: () => v),
+                    helper: 'leer = 1/(100·f_sw)',
+                  ),
+                  if (switching) ...[
+                    option(
+                      'tStop',
+                      'Simulierte Zeit t_stop',
+                      's',
+                      sim.tStop,
+                      (s, v) => s.copyWith(tStop: () => v),
+                    ),
+                    SiField(
+                      fieldKey: 'sim.maxPeriods',
+                      label: 'Max. Perioden',
+                      unit: '',
+                      value: sim.maxPeriods?.toDouble(),
+                      helper: 'leer = Standard',
+                      validator: _positiveInteger,
+                      onChanged: (v) => edit(
+                        (s) => s.copyWith(
+                          maxPeriods: () => BigInt.from(v.round()),
+                        ),
+                      ),
+                      onCleared: () =>
+                          edit((s) => s.copyWith(maxPeriods: () => null)),
+                    ),
+                  ],
+                ],
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
