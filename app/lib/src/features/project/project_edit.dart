@@ -282,3 +282,34 @@ String topologyLabel(Topology t) => switch (t) {
   Topology.halfBridge => 'Halbbrücke (DC-DC)',
   Topology.b6 => 'B6-Wechselrichter',
 };
+
+/// Display name of a simulation mode (the selector in the editor and the results).
+String simulationModeLabel(SimulationModeDto m) => switch (m) {
+  SimulationModeDto.analytic => 'Analytisch',
+  SimulationModeDto.switching => 'Schaltzyklus',
+  SimulationModeDto.shooting => 'Eingeschwungen',
+};
+
+extension SimulationDtoEdit on SimulationDto {
+  /// Copy with the given fields replaced. The optional values are passed as functions so
+  /// that `() => null` clears one (back to the default of `jouleon_io::Simulation`).
+  SimulationDto copyWith({
+    SimulationModeDto? mode,
+    double? Function()? tStop,
+    double? Function()? relTol,
+    BigInt? Function()? maxPeriods,
+    double? Function()? ssTol,
+    double? Function()? hMax,
+    double? Function()? cOut,
+    double? Function()? fOut,
+  }) => SimulationDto(
+    mode: mode ?? this.mode,
+    tStop: tStop != null ? tStop() : this.tStop,
+    relTol: relTol != null ? relTol() : this.relTol,
+    maxPeriods: maxPeriods != null ? maxPeriods() : this.maxPeriods,
+    ssTol: ssTol != null ? ssTol() : this.ssTol,
+    hMax: hMax != null ? hMax() : this.hMax,
+    cOut: cOut != null ? cOut() : this.cOut,
+    fOut: fOut != null ? fOut() : this.fOut,
+  );
+}

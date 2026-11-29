@@ -21,6 +21,56 @@ class ResultsApi {
     double to,
     int n,
   ) => projectSweep(project: project, param: param, from: from, to: to, n: n);
+
+  /// Evaluation of [file] in its own simulation mode (see `project_run`).
+  Future<SimulationRun> run(ProjectFileDto file) => projectRun(file: file);
+
+  /// One period of the periodic steady state of [file] (switching / shooting mode, see
+  /// `project_waveforms`).
+  Future<WaveformSource> waveforms(ProjectFileDto file) async =>
+      RustWaveformSource(await projectWaveforms(file: file));
+}
+
+/// One period of waveforms held in Rust, as seen by the waveform plot. Tests use a fake.
+abstract interface class WaveformSource {
+  /// Period T in s; the x range is 0 … T.
+  double get period;
+
+  /// Number of time points per signal.
+  int get sampleCount;
+
+  /// The signals; their index is the one [decimate] takes.
+  List<SignalInfo> get signals;
+
+  /// Samples of signal [index] for `[xMin, xMax]` (s) at [width] pixel columns, decimated
+  /// in Rust.
+  DecimatedSeries decimate(int index, double xMin, double xMax, int width);
+
+  /// Frees the Rust side.
+  void dispose();
+}
+
+/// [WaveformSource] backed by the opaque `PeriodicWaveforms` of jouleon-ffi.
+class RustWaveformSource implements WaveformSource {
+  RustWaveformSource(this._w) : signals = _w.signals;
+
+  final PeriodicWaveforms _w;
+
+  @override
+  final List<SignalInfo> signals;
+
+  @override
+  double get period => _w.period;
+
+  @override
+  int get sampleCount => _w.sampleCount;
+
+  @override
+  DecimatedSeries decimate(int index, double xMin, double xMax, int width) =>
+      _w.decimate(index: index, xMin: xMin, xMax: xMax, width: width);
+
+  @override
+  void dispose() => _w.dispose();
 }
 
 /// The bridge calls of the results screen.

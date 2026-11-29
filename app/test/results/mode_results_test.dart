@@ -1,0 +1,235 @@
+// Widget tests of the switching / shooting results (P4-APP-01) with a fake bridge, no Rust:
+// progress and cancel of a run, solver statistics, the analytic comparison column, and the
+// mapping of decimated waveform samples onto the plot. Expected display text is written out
+// by hand.
+import 'dart:async';
+import 'dart:typed_data';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:jouleon/src/features/results/results_providers.dart';
+import 'package:jouleon/src/features/results/results_view.dart';
+import 'package:jouleon/src/features/results/waveform_panel.dart';
+import 'package:jouleon/src/rust/api.dart';
+import 'package:jouleon/src/widgets/line_plot.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'fixtures.dart';
+
+const shooting = SimulationDto(mode: SimulationModeDto.shooting, cOut: 1e-4);
+
+/// Shooting result: totals differ from [buckBalance] (the "analytic" one) on purpose.
+final shootingRun = SimulationRun(
+  balance: sweepBalance(1), // hs 2 W, ls 2 W, total 4 W
+  mode: SimulationModeDto.shooting,
+  periodic: const PeriodicStatsDto(
+    period: 5e-6,
+    newtonIterations: 3,
+    periodIntegrations: 17,
+    thermalIterations: 6,
+    residual: 3.2e-10,
+    energyResidual: 1.5e-3,
+  ),
+);
+
+/// Two signals, x = 0 … 5 µs: V(sw) and I(L), with samples that identify them.
+class FakeWaveforms implements WaveformSource {
+  final calls = <(int, double, double, int)>[];
+  bool disposed = false;
+
+  @override
+  double get period => 5e-6;
+
+  @override
+  int get sampleCount => 3;
+
+  @override
+  List<SignalInfo> get signals => const [
+    SignalInfo(name: 'V(sw)', unit: 'V', kind: SignalKind.nodeVoltage),
+    SignalInfo(name: 'I(L)', unit: 'A', kind: SignalKind.elementCurrent),
+    SignalInfo(name: 'I(HS)', unit: 'A', kind: SignalKind.elementCurrent),
+  ];
+
+  @override
+  DecimatedSeries decimate(int index, double xMin, double xMax, int width) {
+    calls.add((index, xMin, xMax, width));
+    return DecimatedSeries(
+      x: Float64List.fromList([0, 2.5e-6, 5e-6]),
+      y: Float64List.fromList([index + 0.0, index + 1.0, index + 0.5]),
+      yMin: index + 0.0,
+      yMax: index + 1.0,
+    );
+  }
+
+  @override
+  void dispose() => disposed = true;
+}
+
+/// Bridge whose runs complete when the test says so.
+class ControlledApi extends FakeResultsApi {
+  final runs = <Completer<SimulationRun>>[];
+  final waves = <Completer<WaveformSource>>[];
+
+  @override
+  Future<SimulationRun> run(ProjectFileDto file) {
+    final c = Completer<SimulationRun>();
+    runs.add(c);
+    return c.future;
+  }
+
+  @override
+  Future<WaveformSource> waveforms(ProjectFileDto file) {
+    final c = Completer<WaveformSource>();
+    waves.add(c);
+    return c.future;
+  }
+}
+
+Future<void> pump(WidgetTester tester, ResultsApi api) async {
+  tester.view.physicalSize = const Size(1400, 2400);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [resultsApiProvider.overrideWithValue(api)],
+      child: const MaterialApp(
+        home: Scaffold(
+          body: ResultsView(project: buckProject, simulation: shooting),
+        ),
+      ),
+    ),
+  );
+  await tester.pump();
+}
+
+String text(WidgetTester tester, String key) =>
+    tester.widget<Text>(find.byKey(Key(key))).data!;
+
+void main() {
+  testWidgets('cancel drops a running calculation; restart runs again', (
+    tester,
+  ) async {
+    final api = ControlledApi();
+    await pump(tester, api);
+    expect(find.byKey(const Key('run.progress')), findsOneWidget);
+    expect(
+      find.text('Modus „Eingeschwungen“ wird in Rust berechnet …'),
+      findsOne,
+    );
+    expect(api.runs, hasLength(1));
+
+    await tester.tap(find.byKey(const Key('run.cancel')));
+    await tester.pump();
+    expect(find.byKey(const Key('run.cancelled')), findsOneWidget);
+    expect(find.byKey(const Key('run.progress')), findsNothing);
+
+    // The cancelled run finishing late changes nothing.
+    api.runs.single.complete(shootingRun);
+    await tester.pump();
+    expect(find.byKey(const Key('run.cancelled')), findsOneWidget);
+    expect(find.byKey(const Key('results.totalW')), findsNothing);
+    expect(api.waves, isEmpty);
+
+    await tester.tap(find.byKey(const Key('run.restart')));
+    await tester.pump();
+    expect(api.runs, hasLength(2));
+    api.runs.last.complete(shootingRun);
+    await tester.pump();
+    await tester.pump();
+    expect(text(tester, 'results.totalW'), '4 W');
+
+    // Cancelling while only the waveforms load keeps the losses; late waveforms are freed.
+    await tester.tap(find.byKey(const Key('run.cancel')));
+    await tester.pump();
+    expect(text(tester, 'results.totalW'), '4 W');
+    expect(find.byKey(const Key('waveform.error')), findsOneWidget);
+    final late = FakeWaveforms();
+    api.waves.single.complete(late);
+    await tester.pump();
+    expect(late.disposed, isTrue);
+    expect(find.byKey(const Key('waveform.plot')), findsNothing);
+  });
+
+  testWidgets(
+    'mode, iterations, residuals and the analytic comparison column',
+    (tester) async {
+      final api = ControlledApi();
+      await pump(tester, api);
+      api.runs.single.complete(shootingRun);
+      await tester.pump();
+      await tester.pump();
+
+      expect(text(tester, 'run.mode'), 'Eingeschwungen');
+      expect(text(tester, 'run.period'), '5 µs');
+      expect(text(tester, 'run.iterations'), '3 / 17 / 6');
+      expect(text(tester, 'run.residual'), '3.20e-10');
+      expect(text(tester, 'run.energyResidual'), '1.5 mW');
+      // Mode-3 totals in "Gesamt", the analytic ones (buckBalance) in "Analytisch".
+      expect(find.text('Analytisch'), findsWidgets);
+      expect(text(tester, 'results.table.total'), '4 W');
+      expect(text(tester, 'results.compare.hs'), '2.35 W');
+      expect(text(tester, 'results.compare.ls'), '2.37 W');
+      expect(text(tester, 'results.compare.total'), '4.72 W');
+
+      // Waveforms arrive: signal picker and plot, default signal I(L).
+      final w = FakeWaveforms();
+      api.waves.single.complete(w);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('waveform.plot')), findsOneWidget);
+      expect(w.calls, isNotEmpty);
+      expect(w.calls.map((c) => c.$1).toSet(), {1});
+      expect(w.calls.last.$2, 0);
+      expect(w.calls.last.$3, 5e-6);
+
+      // Same unit adds a line; another unit starts a new selection.
+      await tester.tap(find.byKey(const Key('waveform.signal.I(HS)')));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<LinePlot>(find.byKey(const Key('waveform.plot')))
+            .series
+            .map((s) => s.label),
+        ['I(L)', 'I(HS)'],
+      );
+      await tester.tap(find.byKey(const Key('waveform.signal.V(sw)')));
+      await tester.pumpAndSettle();
+      final plot = tester.widget<LinePlot>(
+        find.byKey(const Key('waveform.plot')),
+      );
+      expect(plot.series.map((s) => s.label), ['V(sw)']);
+      expect(plot.yUnit, 'V');
+
+      // Leaving the results frees the Rust-side waveforms.
+      await tester.pumpWidget(const SizedBox());
+      expect(w.disposed, isTrue);
+    },
+  );
+
+  testWidgets('a failed run shows the Rust error', (tester) async {
+    final api = ControlledApi();
+    await pump(tester, api);
+    api.runs.single.completeError('simulation.c_out is required');
+    await tester.pump();
+    await tester.pump();
+    expect(
+      text(tester, 'results.error'),
+      'Berechnung fehlgeschlagen: simulation.c_out is required',
+    );
+  });
+
+  test('plot data mapping passes the Rust samples through unchanged', () {
+    final w = FakeWaveforms();
+    final d = w.decimate(2, 0, 5e-6, 800);
+    final p = plotSamplesOf(d);
+    expect(identical(p.x, d.x) && identical(p.y, d.y), isTrue);
+    expect((p.yMin, p.yMax), (2.0, 3.0));
+
+    final series = waveformSeries(w, [2, 0]);
+    expect(series.map((s) => s.label), ['I(HS)', 'V(sw)']);
+    final s = series[1].decimate(1e-6, 2e-6, 640);
+    expect(w.calls.last, (0, 1e-6, 2e-6, 640));
+    expect(s.y, [0.0, 1.0, 0.5]);
+    expect(defaultSignal(w.signals), 1);
+    expect(defaultSignal(w.signals.sublist(0, 1)), 0);
+  });
+}

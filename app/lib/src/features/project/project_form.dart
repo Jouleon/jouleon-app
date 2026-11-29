@@ -7,6 +7,7 @@ import '../../rust/api.dart';
 import '../../units.dart';
 import 'project_controller.dart';
 import 'project_edit.dart';
+import 'simulation_form.dart';
 
 /// Text field for one SI number. Accepts SI prefixes (`200k`, `4.7µ`) and shows the unit.
 ///
@@ -21,6 +22,8 @@ class SiField extends ConsumerStatefulWidget {
     required this.onChanged,
     this.prefix = true,
     this.helper,
+    this.onCleared,
+    this.validator,
     super.key,
   });
 
@@ -39,6 +42,13 @@ class SiField extends ConsumerStatefulWidget {
   final bool prefix;
   final String? helper;
 
+  /// If set, the field is optional: empty text is valid and calls this (e.g. "use the
+  /// default").
+  final VoidCallback? onCleared;
+
+  /// Extra check of a parsed value; returns the error text, or `null` if it is accepted.
+  final String? Function(double value)? validator;
+
   @override
   ConsumerState<SiField> createState() => _SiFieldState();
 }
@@ -52,12 +62,19 @@ class _SiFieldState extends ConsumerState<SiField> {
   String? _error;
 
   void _changed(String text) {
+    if (widget.onCleared != null && text.trim().isEmpty) {
+      setState(() => _error = null);
+      ref.read(projectProvider.notifier).setFieldError(widget.fieldKey, false);
+      widget.onCleared!();
+      return;
+    }
     final v = parseSi(text);
-    setState(() => _error = v == null ? 'Keine Zahl' : null);
+    final error = v == null ? 'Keine Zahl' : widget.validator?.call(v);
+    setState(() => _error = error);
     ref
         .read(projectProvider.notifier)
-        .setFieldError(widget.fieldKey, v == null);
-    if (v != null) widget.onChanged(v);
+        .setFieldError(widget.fieldKey, error != null);
+    if (error == null) widget.onChanged(v!);
   }
 
   @override
@@ -130,6 +147,8 @@ class ProjectForm extends ConsumerWidget {
         const _PartPickers(),
         heading('Thermik'),
         const _ThermalEditor(),
+        heading('Simulation'),
+        const SimulationForm(),
       ],
     );
   }

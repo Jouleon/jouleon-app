@@ -12,7 +12,7 @@ import 'project_form.dart';
 import 'project_io.dart';
 
 /// Builds the results view for a calculated project (hook for P2-APP-04, see `app.dart`).
-typedef ResultsBuilder = Widget Function(ProjectDto project);
+typedef ResultsBuilder = Widget Function(ProjectFileDto file);
 
 enum _Unsaved { save, discard, cancel }
 

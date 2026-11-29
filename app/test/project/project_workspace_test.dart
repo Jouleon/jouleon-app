@@ -183,6 +183,89 @@ void main() {
     expect(title(tester), isNot(startsWith('•')));
   });
 
+  testWidgets('mode selector and solver options are stored in the v4 file', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    expect(state(tester).simulation.mode, SimulationModeDto.analytic);
+    expect(find.byKey(const Key('project.sim.cOut')), findsNothing);
+
+    Future<void> mode(String name) async {
+      final f = find.byKey(Key('sim.mode.$name'));
+      await tester.ensureVisible(f);
+      await tester.tap(f);
+      await tester.pumpAndSettle();
+    }
+
+    await mode('shooting');
+    expect(state(tester).simulation.mode, SimulationModeDto.shooting);
+    expect(title(tester), startsWith('•'));
+    await enter(tester, 'sim.cOut', '100µ');
+    // Advanced section: solver options, empty = default.
+    final adv = find.byKey(const Key('sim.advanced'));
+    await tester.ensureVisible(adv);
+    await tester.tap(adv);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('project.sim.tStop')), findsNothing);
+    await enter(tester, 'sim.hMax', '20n');
+    await enter(tester, 'sim.hMax', '');
+    expect(state(tester).simulation.hMax, isNull);
+    await enter(tester, 'sim.relTol', '1e-5');
+    // Switching mode adds its own options; max periods must be an integer.
+    await mode('switching');
+    // parseSi gives 100 · 1e-6 (one ulp off 1e-4).
+    expect(
+      state(tester).simulation.cOut,
+      closeTo(1e-4, 1e-18),
+      reason: 'kept across modes',
+    );
+    await tester.ensureVisible(adv);
+    await tester.tap(adv);
+    await tester.pumpAndSettle();
+    await enter(tester, 'sim.maxPeriods', '2.5');
+    expect(find.text('Ganzzahl ≥ 1'), findsOneWidget);
+    expect(calculateEnabled(tester), isFalse);
+    await enter(tester, 'sim.maxPeriods', '2k');
+    expect(calculateEnabled(tester), isTrue);
+    await mode('shooting');
+
+    fs.savePaths.add('/p/mode.jouleon');
+    await shortcut(tester, LogicalKeyboardKey.keyS);
+    final json = fs.files['/p/mode.jouleon']!;
+    expect(json, contains('"mode": "shooting"'));
+    expect(json, contains('"format_version": 4'));
+    final f = projectFileFromJson(json: json);
+    expect(f.simulation.mode, SimulationModeDto.shooting);
+    expect(f.simulation.cOut, closeTo(1e-4, 1e-18));
+    expect(f.simulation.relTol, 1e-5);
+    expect(f.simulation.hMax, isNull);
+    expect(f.simulation.maxPeriods, BigInt.from(2000));
+
+    // Reopening restores the mode; Calculate hands the file with its mode to the results.
+    await shortcut(tester, LogicalKeyboardKey.keyN);
+    await tester.tap(find.byKey(const Key('dialog.new.buck')));
+    await tester.pumpAndSettle();
+    expect(state(tester).simulation.mode, SimulationModeDto.analytic);
+    fs.openPaths.add('/p/mode.jouleon');
+    await shortcut(tester, LogicalKeyboardKey.keyO);
+    expect(state(tester).simulation, f.simulation);
+    expect(title(tester), isNot(startsWith('•')));
+    expect(find.widgetWithText(TextField, '100µ'), findsOneWidget);
+    // (No pumpAndSettle: the run's progress bar animates until Rust is done.)
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pump();
+    expect(
+      state(tester).calculated!.simulation.mode,
+      SimulationModeDto.shooting,
+    );
+    expect(find.byKey(const Key('run.cancel')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('run.cancel')));
+    await tester.pump();
+    expect(find.byKey(const Key('run.cancelled')), findsOneWidget);
+  });
+
   testWidgets('invalid input shows the error and disables Calculate', (
     tester,
   ) async {

@@ -1,8 +1,10 @@
-// Settings screen. Currently one section: the MCP server hosted by the app (P3-APP-06).
+// Settings screen. Currently one section: the MCP server hosted by the app (P3-APP-06),
+// desktop only (hidden on Android and iOS).
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../platform.dart';
 import '../mcp/mcp_controller.dart';
 
 class SettingsPage extends StatelessWidget {
@@ -19,7 +21,13 @@ class SettingsPage extends StatelessWidget {
           alignment: Alignment.topLeft,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 720),
-            child: const McpSettingsCard(),
+            child: isDesktopPlatform
+                ? const McpSettingsCard()
+                : const Text(
+                    'Der MCP-Server für KI-Agenten ist nur in der Desktop-App '
+                    'verfügbar.',
+                    key: Key('settings.desktopOnly'),
+                  ),
           ),
         ),
       ],
@@ -60,6 +68,10 @@ class _McpSettingsCardState extends ConsumerState<McpSettingsCard> {
   Widget build(BuildContext context) {
     final s = ref.watch(mcpProvider);
     final ctl = ref.read(mcpProvider.notifier);
+    // The stored port arrives after the first build (see McpController).
+    ref.listen(mcpProvider.select((s) => s.port), (_, port) {
+      if (_parsedPort != port) _port.text = '$port';
+    });
     final theme = Theme.of(context);
     final portValid = _parsedPort != null;
     final info = s.info;

@@ -7,7 +7,8 @@ import 'frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These functions are ignored because they are not marked as `pub`: `series`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// Version of the Rust core.
 String coreVersion() => RustLib.instance.api.crateApiCoreVersion();
@@ -75,6 +76,36 @@ Future<List<SweepPoint>> projectSweep({
   n: n,
 );
 
+/// New project file for `topology`: [`project_new`] with the analytic mode and no options.
+ProjectFileDto projectFileNew({required Topology topology}) =>
+    RustLib.instance.api.crateApiProjectFileNew(topology: topology);
+
+/// Reads a `.jouleon` file with its simulation section (older versions: analytic mode).
+ProjectFileDto projectFileFromJson({required String json}) =>
+    RustLib.instance.api.crateApiProjectFileFromJson(json: json);
+
+/// Writes `file` as `.jouleon` JSON (current format version), keeping the simulation
+/// section. Errors like [`project_to_json`], or for a non-finite simulation option.
+String projectFileToJson({required ProjectFileDto file}) =>
+    RustLib.instance.api.crateApiProjectFileToJson(file: file);
+
+/// Structural checks of `file`: [`project_validate`] plus finite simulation options.
+void projectFileValidate({required ProjectFileDto file}) =>
+    RustLib.instance.api.crateApiProjectFileValidate(file: file);
+
+/// Evaluates `file` in its own mode via `jouleon_io::evaluate_file`: loss balance plus the
+/// solver statistics of the switching / shooting modes. Async on the Dart side (bridge worker
+/// pool), so the UI never blocks.
+Future<SimulationRun> projectRun({required ProjectFileDto file}) =>
+    RustLib.instance.api.crateApiProjectRun(file: file);
+
+/// One period of the periodic steady state of `file` (switching or shooting mode): core
+/// `simulate_periodic` with exactly the inputs of `jouleon_io::periodic_inputs`, i.e. the same
+/// calculation as [`project_run`], run again. Errors for the analytic mode (it has no
+/// waveforms) and with the errors of [`project_run`]. Async on the Dart side.
+Future<PeriodicWaveforms> projectWaveforms({required ProjectFileDto file}) =>
+    RustLib.instance.api.crateApiProjectWaveforms(file: file);
+
 /// Default port of the app's MCP server (same as `jouleon mcp --http`).
 int mcpDefaultPort() => RustLib.instance.api.crateApiMcpDefaultPort();
 
@@ -98,6 +129,29 @@ McpServerInfo? mcpStatus() => RustLib.instance.api.crateApiMcpStatus();
 /// 16 MiB; the previous project stays then.
 void mcpSetCurrentProject({String? json}) =>
     RustLib.instance.api.crateApiMcpSetCurrentProject(json: json);
+
+// Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PeriodicWaveforms>>
+abstract class PeriodicWaveforms implements RustOpaqueInterface {
+  /// Samples of signal `index` (see [`Self::signals`]) for the time range `[x_min, x_max]`
+  /// in s on a plot `width` pixel columns wide, like [`Waveform::decimate`]. Errors for an
+  /// index out of range.
+  DecimatedSeries decimate({
+    required int index,
+    required double xMin,
+    required double xMax,
+    required int width,
+  });
+
+  /// Period T in s (the x range is 0 … T).
+  double get period;
+
+  /// Number of time points per signal (saturates at `u32::MAX`).
+  int get sampleCount;
+
+  /// The signals, in index order of [`Self::decimate`]: node voltages, then element
+  /// currents.
+  List<SignalInfo> get signals;
+}
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Waveform>>
 abstract class Waveform implements RustOpaqueInterface {
@@ -744,6 +798,57 @@ class PartDto {
           kind == other.kind;
 }
 
+/// Solver statistics of a switching / shooting run (mirrors `jouleon_io::PeriodicStats`).
+class PeriodicStatsDto {
+  /// Steady-state period T in s.
+  final double period;
+
+  /// Newton iterations of the last periodic solve (0 for brute force), count.
+  final int newtonIterations;
+
+  /// One-period integrations of the last periodic solve, count.
+  final int periodIntegrations;
+
+  /// Fixed-point iterations of the electro-thermal coupling, count.
+  final int thermalIterations;
+
+  /// Scaled steady-state residual max |x(T) − x₀| / max(|x₀|, 1), dimensionless.
+  final double residual;
+
+  /// Energy-balance residual of the circuit over the period in W.
+  final double energyResidual;
+
+  const PeriodicStatsDto({
+    required this.period,
+    required this.newtonIterations,
+    required this.periodIntegrations,
+    required this.thermalIterations,
+    required this.residual,
+    required this.energyResidual,
+  });
+
+  @override
+  int get hashCode =>
+      period.hashCode ^
+      newtonIterations.hashCode ^
+      periodIntegrations.hashCode ^
+      thermalIterations.hashCode ^
+      residual.hashCode ^
+      energyResidual.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PeriodicStatsDto &&
+          runtimeType == other.runtimeType &&
+          period == other.period &&
+          newtonIterations == other.newtonIterations &&
+          periodIntegrations == other.periodIntegrations &&
+          thermalIterations == other.thermalIterations &&
+          residual == other.residual &&
+          energyResidual == other.energyResidual;
+}
+
 /// A Jouleon project as edited in the app. Mirrors `jouleon_io::Project` (format version 3);
 /// every number is SI, absolute temperatures in °C.
 class ProjectDto {
@@ -779,6 +884,175 @@ class ProjectDto {
           parts == other.parts &&
           thermal == other.thermal &&
           study == other.study;
+}
+
+/// A whole project file: project inputs plus simulation section (mirrors
+/// `jouleon_io::ProjectFile`, format version 4).
+class ProjectFileDto {
+  /// Parts, thermal setup and study.
+  final ProjectDto project;
+
+  /// Simulation mode and solver options.
+  final SimulationDto simulation;
+
+  const ProjectFileDto({required this.project, required this.simulation});
+
+  @override
+  int get hashCode => project.hashCode ^ simulation.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ProjectFileDto &&
+          runtimeType == other.runtimeType &&
+          project == other.project &&
+          simulation == other.simulation;
+}
+
+/// One signal of a [`PeriodicWaveforms`].
+class SignalInfo {
+  /// Display name, `V(<node>)` or `I(<element>)` with the template's names.
+  final String name;
+
+  /// SI unit of the signal, `V` or `A`.
+  final String unit;
+
+  /// What it measures.
+  final SignalKind kind;
+
+  const SignalInfo({
+    required this.name,
+    required this.unit,
+    required this.kind,
+  });
+
+  @override
+  int get hashCode => name.hashCode ^ unit.hashCode ^ kind.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SignalInfo &&
+          runtimeType == other.runtimeType &&
+          name == other.name &&
+          unit == other.unit &&
+          kind == other.kind;
+}
+
+/// What a waveform signal measures.
+enum SignalKind {
+  /// Node voltage against ground in V.
+  nodeVoltage,
+
+  /// Element current (a → b) in A.
+  elementCurrent,
+}
+
+/// The `simulation` section of a project file (mirrors `jouleon_io::Simulation`). `None`
+/// means the default stated in `jouleon_io::Simulation`; options the mode does not use are
+/// kept and ignored.
+class SimulationDto {
+  /// Which calculation [`project_run`] does.
+  final SimulationModeDto mode;
+
+  /// Switching mode: simulated time budget in s (> 0).
+  final double? tStop;
+
+  /// Relative local-truncation-error tolerance, dimensionless (> 0).
+  final double? relTol;
+
+  /// Switching mode: maximum number of periods (≥ 1).
+  final BigInt? maxPeriods;
+
+  /// Steady-state tolerance on the scaled residual, dimensionless (> 0).
+  final double? ssTol;
+
+  /// Largest integration step in s (> 0).
+  final double? hMax;
+
+  /// Buck / half bridge, modes 2 and 3: output capacitance in F (> 0), required there.
+  final double? cOut;
+
+  /// B6, modes 2 and 3: output (fundamental) frequency in Hz (> 0), required there.
+  final double? fOut;
+
+  const SimulationDto({
+    required this.mode,
+    this.tStop,
+    this.relTol,
+    this.maxPeriods,
+    this.ssTol,
+    this.hMax,
+    this.cOut,
+    this.fOut,
+  });
+
+  @override
+  int get hashCode =>
+      mode.hashCode ^
+      tStop.hashCode ^
+      relTol.hashCode ^
+      maxPeriods.hashCode ^
+      ssTol.hashCode ^
+      hMax.hashCode ^
+      cOut.hashCode ^
+      fOut.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SimulationDto &&
+          runtimeType == other.runtimeType &&
+          mode == other.mode &&
+          tStop == other.tStop &&
+          relTol == other.relTol &&
+          maxPeriods == other.maxPeriods &&
+          ssTol == other.ssTol &&
+          hMax == other.hMax &&
+          cOut == other.cOut &&
+          fOut == other.fOut;
+}
+
+/// Simulation mode of a project (mirrors `jouleon_io::SimulationMode`).
+enum SimulationModeDto {
+  /// Mode 1: closed-form losses of `jouleon_core::topology`.
+  analytic,
+
+  /// Mode 2: template circuit integrated period after period until it repeats.
+  switching,
+
+  /// Mode 3: periodic steady state of the template circuit by Newton shooting.
+  shooting,
+}
+
+/// Result of [`project_run`].
+class SimulationRun {
+  /// Loss balance of the run (same mapping as [`project_evaluate`]).
+  final LossBalance balance;
+
+  /// The mode that produced it.
+  final SimulationModeDto mode;
+
+  /// Solver statistics; `None` for the analytic mode.
+  final PeriodicStatsDto? periodic;
+
+  const SimulationRun({
+    required this.balance,
+    required this.mode,
+    this.periodic,
+  });
+
+  @override
+  int get hashCode => balance.hashCode ^ mode.hashCode ^ periodic.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SimulationRun &&
+          runtimeType == other.runtimeType &&
+          balance == other.balance &&
+          mode == other.mode &&
+          periodic == other.periodic;
 }
 
 /// The study of a project. Exactly the field of `topology` is `Some`.

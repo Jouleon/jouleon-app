@@ -59,31 +59,34 @@ abstract class RecentFilesStore {
   Future<void> save(List<String> paths);
 }
 
-/// Stores the list as JSON in the per-user config directory
-/// (`$XDG_CONFIG_HOME` or `~/.config` on Linux, `~/Library/Application Support` on macOS,
-/// `%APPDATA%` on Windows), file `jouleon/recent_files.json`.
+/// File [name] in Jouleon's per-user config directory (`$XDG_CONFIG_HOME` or `~/.config` on
+/// Linux, `~/Library/Application Support` on macOS, `%APPDATA%` on Windows, subdirectory
+/// `jouleon`); `null` if the base directory is unknown.
+File? jouleonConfigFile(String name) {
+  final env = Platform.environment;
+  String? base;
+  if (Platform.isWindows) {
+    base = env['APPDATA'];
+  } else if (Platform.isMacOS) {
+    final home = env['HOME'];
+    base = home == null ? null : '$home/Library/Application Support';
+  } else {
+    final xdg = env['XDG_CONFIG_HOME'];
+    final home = env['HOME'];
+    base = (xdg != null && xdg.isNotEmpty)
+        ? xdg
+        : (home == null ? null : '$home/.config');
+  }
+  if (base == null) return null;
+  final sep = Platform.pathSeparator;
+  return File('$base${sep}jouleon$sep$name');
+}
+
+/// Stores the list as JSON in [jouleonConfigFile] `recent_files.json`.
 class JsonRecentFilesStore implements RecentFilesStore {
   const JsonRecentFilesStore();
 
-  File? _file() {
-    final env = Platform.environment;
-    String? base;
-    if (Platform.isWindows) {
-      base = env['APPDATA'];
-    } else if (Platform.isMacOS) {
-      final home = env['HOME'];
-      base = home == null ? null : '$home/Library/Application Support';
-    } else {
-      final xdg = env['XDG_CONFIG_HOME'];
-      final home = env['HOME'];
-      base = (xdg != null && xdg.isNotEmpty)
-          ? xdg
-          : (home == null ? null : '$home/.config');
-    }
-    if (base == null) return null;
-    final sep = Platform.pathSeparator;
-    return File('$base${sep}jouleon${sep}recent_files.json');
-  }
+  File? _file() => jouleonConfigFile('recent_files.json');
 
   @override
   Future<List<String>> load() async {

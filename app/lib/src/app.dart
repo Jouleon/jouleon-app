@@ -26,10 +26,10 @@ class JouleonApp extends StatelessWidget {
   }
 }
 
-/// Results pane of the project workspace for the last calculated [project].
-///
-/// Results pane of the project screen: loss balance and sweep plots of [project].
-Widget buildProjectResults(ProjectDto project) => ResultsView(project: project);
+/// Results pane of the project screen: loss balance (in the file's simulation mode) and
+/// sweep plots of the last calculated [file].
+Widget buildProjectResults(ProjectFileDto file) =>
+    ResultsView(project: file.project, simulation: file.simulation);
 
 /// Desktop shell: navigation rail on the left, one screen per destination.
 class HomeShell extends StatefulWidget {

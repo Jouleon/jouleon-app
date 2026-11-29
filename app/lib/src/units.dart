@@ -98,3 +98,7 @@ String _plain(double v) {
   final s = v.toString();
   return s.endsWith('.0') ? s.substring(0, s.length - 2) : s;
 }
+
+/// Dimensionless small number in scientific notation with 3 significant digits, e.g.
+/// `3.12e-10` (solver residuals).
+String formatScientific(double v) => v.toStringAsExponential(2);

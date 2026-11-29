@@ -36,6 +36,26 @@ class FakeMcpBackend implements McpBackend {
   void setCurrentProject(String? json) => projects.add(json);
 }
 
+/// Settings kept in memory instead of the config directory.
+class FakeMcpSettingsStore implements McpSettingsStore {
+  FakeMcpSettingsStore([this.stored]);
+
+  McpSettings? stored;
+  final saved = <McpSettings>[];
+
+  @override
+  Future<McpSettings?> load() async => stored;
+
+  @override
+  Future<void> save(McpSettings settings) async {
+    saved.add(settings);
+    stored = settings;
+  }
+}
+
+/// The MCP server is a desktop feature; `flutter test` defaults to Android.
+final desktop = TargetPlatformVariant.only(TargetPlatform.linux);
+
 void main() {
   setUpAll(() async {
     await RustLib.init(
@@ -46,6 +66,7 @@ void main() {
   Future<ProviderContainer> pumpSettings(
     WidgetTester tester, {
     McpBackend? backend,
+    McpSettingsStore? store,
   }) async {
     tester.view.physicalSize = const Size(1600, 1000);
     tester.view.devicePixelRatio = 1;
@@ -54,6 +75,9 @@ void main() {
       ProviderScope(
         overrides: [
           if (backend != null) mcpBackendProvider.overrideWithValue(backend),
+          mcpSettingsStoreProvider.overrideWithValue(
+            store ?? FakeMcpSettingsStore(),
+          ),
         ],
         child: const JouleonApp(),
       ),
@@ -99,7 +123,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(fake.started, [9000]);
     expect(switchValue(tester), isTrue);
-    final openJson = projectToJson(project: c.read(projectProvider).project);
+    final openJson = projectFileToJson(file: c.read(projectProvider).file);
     expect(fake.projects, [
       openJson,
     ], reason: 'the open project goes over first');
@@ -121,7 +145,7 @@ void main() {
     await tester.pump();
     expect(
       fake.projects.last,
-      projectToJson(project: c.read(projectProvider).project),
+      projectFileToJson(file: c.read(projectProvider).file),
     );
 
     // Off again.
@@ -131,7 +155,7 @@ void main() {
     expect(switchValue(tester), isFalse);
     expect(find.byKey(const Key('mcp.url')), findsNothing);
     expect(find.byKey(const Key('mcp.indicator')), findsNothing);
-  });
+  }, variant: desktop);
 
   testWidgets('invalid port disables the switch, a failed start is shown', (
     tester,
@@ -158,7 +182,7 @@ void main() {
     expect(switchValue(tester), isFalse);
     expect(find.byKey(const Key('mcp.error')), findsOneWidget);
     expect(find.textContaining('address in use'), findsOneWidget);
-  });
+  }, variant: desktop);
 
   testWidgets('real server through the bridge on a free port', (tester) async {
     final c = await pumpSettings(tester);
@@ -190,5 +214,59 @@ void main() {
     await tester.pumpAndSettle();
     expect(c.read(mcpProvider).running, isFalse);
     expect(mcpStatus(), isNull);
-  });
+  }, variant: desktop);
+  testWidgets(
+    'the switch is stored and restores the server at the next start',
+    (tester) async {
+      final fake = FakeMcpBackend();
+      final store = FakeMcpSettingsStore();
+      await pumpSettings(tester, backend: fake, store: store);
+      await tester.enterText(find.byKey(const Key('mcp.port')), '9100');
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('mcp.enabled')));
+      await tester.pumpAndSettle();
+      expect(store.stored, (enabled: true, port: 9100));
+
+      // Next app start with the stored choice: the server comes up on its own.
+      final fake2 = FakeMcpBackend();
+      await tester.pumpWidget(const SizedBox());
+      await pumpSettings(tester, backend: fake2, store: store);
+      expect(fake2.started, [9100]);
+      expect(switchValue(tester), isTrue);
+      expect(
+        tester
+            .widget<TextField>(find.byKey(const Key('mcp.port')))
+            .controller!
+            .text,
+        '9100',
+      );
+
+      // Switched off: stored as off, the next start leaves it off.
+      await tester.tap(find.byKey(const Key('mcp.enabled')));
+      await tester.pumpAndSettle();
+      expect(store.stored, (enabled: false, port: 9100));
+      final fake3 = FakeMcpBackend();
+      await tester.pumpWidget(const SizedBox());
+      await pumpSettings(tester, backend: fake3, store: store);
+      expect(fake3.started, isEmpty);
+      expect(switchValue(tester), isFalse);
+    },
+    variant: desktop,
+  );
+
+  testWidgets(
+    'mobile hides the desktop-only MCP settings and never starts it',
+    (tester) async {
+      final fake = FakeMcpBackend();
+      await pumpSettings(
+        tester,
+        backend: fake,
+        store: FakeMcpSettingsStore((enabled: true, port: 8765)),
+      );
+      expect(find.byKey(const Key('mcp.enabled')), findsNothing);
+      expect(find.byKey(const Key('settings.desktopOnly')), findsOneWidget);
+      expect(fake.started, isEmpty);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.android),
+  );
 }

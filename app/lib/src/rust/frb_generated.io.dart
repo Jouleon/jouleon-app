@@ -22,8 +22,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   });
 
   CrossPlatformFinalizerArg
+  get rust_arc_decrement_strong_count_PeriodicWaveformsPtr => wire
+      ._rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPeriodicWaveformsPtr;
+
+  CrossPlatformFinalizerArg
   get rust_arc_decrement_strong_count_WaveformPtr => wire
       ._rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWaveformPtr;
+
+  @protected
+  PeriodicWaveforms
+  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPeriodicWaveforms(
+    dynamic raw,
+  );
 
   @protected
   Waveform
@@ -32,8 +42,20 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  PeriodicWaveforms
+  dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPeriodicWaveforms(
+    dynamic raw,
+  );
+
+  @protected
   Waveform
   dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWaveform(
+    dynamic raw,
+  );
+
+  @protected
+  PeriodicWaveforms
+  dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPeriodicWaveforms(
     dynamic raw,
   );
 
@@ -77,7 +99,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   McpServerInfo dco_decode_box_autoadd_mcp_server_info(dynamic raw);
 
   @protected
+  PeriodicStatsDto dco_decode_box_autoadd_periodic_stats_dto(dynamic raw);
+
+  @protected
   ProjectDto dco_decode_box_autoadd_project_dto(dynamic raw);
+
+  @protected
+  ProjectFileDto dco_decode_box_autoadd_project_file_dto(dynamic raw);
+
+  @protected
+  BigInt dco_decode_box_autoadd_u_64(dynamic raw);
 
   @protected
   BuckInput dco_decode_buck_input(dynamic raw);
@@ -146,6 +177,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
 
   @protected
+  List<SignalInfo> dco_decode_list_signal_info(dynamic raw);
+
+  @protected
   List<SweepPoint> dco_decode_list_sweep_point(dynamic raw);
 
   @protected
@@ -184,10 +218,37 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   McpServerInfo? dco_decode_opt_box_autoadd_mcp_server_info(dynamic raw);
 
   @protected
+  PeriodicStatsDto? dco_decode_opt_box_autoadd_periodic_stats_dto(dynamic raw);
+
+  @protected
+  BigInt? dco_decode_opt_box_autoadd_u_64(dynamic raw);
+
+  @protected
   PartDto dco_decode_part_dto(dynamic raw);
 
   @protected
+  PeriodicStatsDto dco_decode_periodic_stats_dto(dynamic raw);
+
+  @protected
   ProjectDto dco_decode_project_dto(dynamic raw);
+
+  @protected
+  ProjectFileDto dco_decode_project_file_dto(dynamic raw);
+
+  @protected
+  SignalInfo dco_decode_signal_info(dynamic raw);
+
+  @protected
+  SignalKind dco_decode_signal_kind(dynamic raw);
+
+  @protected
+  SimulationDto dco_decode_simulation_dto(dynamic raw);
+
+  @protected
+  SimulationModeDto dco_decode_simulation_mode_dto(dynamic raw);
+
+  @protected
+  SimulationRun dco_decode_simulation_run(dynamic raw);
 
   @protected
   StudyDto dco_decode_study_dto(dynamic raw);
@@ -220,6 +281,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int dco_decode_u_32(dynamic raw);
 
   @protected
+  BigInt dco_decode_u_64(dynamic raw);
+
+  @protected
   int dco_decode_u_8(dynamic raw);
 
   @protected
@@ -229,14 +293,32 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BigInt dco_decode_usize(dynamic raw);
 
   @protected
+  PeriodicWaveforms
+  sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPeriodicWaveforms(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   Waveform
   sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWaveform(
     SseDeserializer deserializer,
   );
 
   @protected
+  PeriodicWaveforms
+  sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPeriodicWaveforms(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   Waveform
   sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWaveform(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  PeriodicWaveforms
+  sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPeriodicWaveforms(
     SseDeserializer deserializer,
   );
 
@@ -288,7 +370,20 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  PeriodicStatsDto sse_decode_box_autoadd_periodic_stats_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   ProjectDto sse_decode_box_autoadd_project_dto(SseDeserializer deserializer);
+
+  @protected
+  ProjectFileDto sse_decode_box_autoadd_project_file_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  BigInt sse_decode_box_autoadd_u_64(SseDeserializer deserializer);
 
   @protected
   BuckInput sse_decode_buck_input(SseDeserializer deserializer);
@@ -365,6 +460,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
 
   @protected
+  List<SignalInfo> sse_decode_list_signal_info(SseDeserializer deserializer);
+
+  @protected
   List<SweepPoint> sse_decode_list_sweep_point(SseDeserializer deserializer);
 
   @protected
@@ -415,10 +513,41 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  PeriodicStatsDto? sse_decode_opt_box_autoadd_periodic_stats_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  BigInt? sse_decode_opt_box_autoadd_u_64(SseDeserializer deserializer);
+
+  @protected
   PartDto sse_decode_part_dto(SseDeserializer deserializer);
 
   @protected
+  PeriodicStatsDto sse_decode_periodic_stats_dto(SseDeserializer deserializer);
+
+  @protected
   ProjectDto sse_decode_project_dto(SseDeserializer deserializer);
+
+  @protected
+  ProjectFileDto sse_decode_project_file_dto(SseDeserializer deserializer);
+
+  @protected
+  SignalInfo sse_decode_signal_info(SseDeserializer deserializer);
+
+  @protected
+  SignalKind sse_decode_signal_kind(SseDeserializer deserializer);
+
+  @protected
+  SimulationDto sse_decode_simulation_dto(SseDeserializer deserializer);
+
+  @protected
+  SimulationModeDto sse_decode_simulation_mode_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  SimulationRun sse_decode_simulation_run(SseDeserializer deserializer);
 
   @protected
   StudyDto sse_decode_study_dto(SseDeserializer deserializer);
@@ -451,6 +580,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int sse_decode_u_32(SseDeserializer deserializer);
 
   @protected
+  BigInt sse_decode_u_64(SseDeserializer deserializer);
+
+  @protected
   int sse_decode_u_8(SseDeserializer deserializer);
 
   @protected
@@ -461,6 +593,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void
+  sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPeriodicWaveforms(
+    PeriodicWaveforms self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void
   sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWaveform(
     Waveform self,
     SseSerializer serializer,
@@ -468,8 +607,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void
+  sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPeriodicWaveforms(
+    PeriodicWaveforms self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void
   sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWaveform(
     Waveform self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void
+  sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPeriodicWaveforms(
+    PeriodicWaveforms self,
     SseSerializer serializer,
   );
 
@@ -535,10 +688,25 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_periodic_stats_dto(
+    PeriodicStatsDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_project_dto(
     ProjectDto self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_box_autoadd_project_file_dto(
+    ProjectFileDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_u_64(BigInt self, SseSerializer serializer);
 
   @protected
   void sse_encode_buck_input(BuckInput self, SseSerializer serializer);
@@ -643,6 +811,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_signal_info(
+    List<SignalInfo> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_sweep_point(
     List<SweepPoint> self,
     SseSerializer serializer,
@@ -703,10 +877,49 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_periodic_stats_dto(
+    PeriodicStatsDto? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_u_64(BigInt? self, SseSerializer serializer);
+
+  @protected
   void sse_encode_part_dto(PartDto self, SseSerializer serializer);
 
   @protected
+  void sse_encode_periodic_stats_dto(
+    PeriodicStatsDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_project_dto(ProjectDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_project_file_dto(
+    ProjectFileDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_signal_info(SignalInfo self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_signal_kind(SignalKind self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_simulation_dto(SimulationDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_simulation_mode_dto(
+    SimulationModeDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_simulation_run(SimulationRun self, SseSerializer serializer);
 
   @protected
   void sse_encode_study_dto(StudyDto self, SseSerializer serializer);
@@ -745,6 +958,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_u_32(int self, SseSerializer serializer);
 
   @protected
+  void sse_encode_u_64(BigInt self, SseSerializer serializer);
+
+  @protected
   void sse_encode_u_8(int self, SseSerializer serializer);
 
   @protected
@@ -767,6 +983,40 @@ class RustLibWire implements BaseWire {
   /// The symbols are looked up in [dynamicLibrary].
   RustLibWire(ffi.DynamicLibrary dynamicLibrary)
     : _lookup = dynamicLibrary.lookup;
+
+  void
+  rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPeriodicWaveforms(
+    ffi.Pointer<ffi.Void> ptr,
+  ) {
+    return _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPeriodicWaveforms(
+      ptr,
+    );
+  }
+
+  late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPeriodicWaveformsPtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
+        'frbgen_jouleon_rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPeriodicWaveforms',
+      );
+  late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPeriodicWaveforms =
+      _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPeriodicWaveformsPtr
+          .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
+
+  void
+  rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPeriodicWaveforms(
+    ffi.Pointer<ffi.Void> ptr,
+  ) {
+    return _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPeriodicWaveforms(
+      ptr,
+    );
+  }
+
+  late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPeriodicWaveformsPtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
+        'frbgen_jouleon_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPeriodicWaveforms',
+      );
+  late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPeriodicWaveforms =
+      _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPeriodicWaveformsPtr
+          .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
 
   void
   rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWaveform(
