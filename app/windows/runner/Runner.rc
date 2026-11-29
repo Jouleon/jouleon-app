@@ -90,12 +90,12 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "dev.jouleon" "\0"
-            VALUE "FileDescription", "jouleon" "\0"
+            VALUE "FileDescription", "Jouleon" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "jouleon" "\0"
+            VALUE "InternalName", "Jouleon" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 dev.jouleon. All rights reserved." "\0"
-            VALUE "OriginalFilename", "jouleon.exe" "\0"
-            VALUE "ProductName", "jouleon" "\0"
+            VALUE "OriginalFilename", "Jouleon.exe" "\0"
+            VALUE "ProductName", "Jouleon" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END
