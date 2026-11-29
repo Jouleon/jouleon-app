@@ -4,10 +4,15 @@
 //
 // The server, its thread and every number it serves are on the Rust side (`jouleon-mcp`
 // through `jouleon-ffi`); this controller only switches it and forwards the project JSON.
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../platform.dart';
 import '../../rust/api.dart';
 import '../project/project_controller.dart';
+import '../project/project_io.dart' show jouleonConfigFile;
 
 /// The bridge calls the controller uses; replaced by a fake in widget tests.
 abstract interface class McpBackend {
@@ -43,6 +48,63 @@ class RustMcpBackend implements McpBackend {
 
 final mcpBackendProvider = Provider<McpBackend>(
   (ref) => const RustMcpBackend(),
+);
+
+/// The user's MCP choice kept across app starts: switch position and port.
+typedef McpSettings = ({bool enabled, int port});
+
+/// Persistent [McpSettings]; replaced by a fake in widget tests.
+abstract interface class McpSettingsStore {
+  /// The stored settings, `null` if none (first start) or unreadable.
+  Future<McpSettings?> load();
+
+  Future<void> save(McpSettings settings);
+}
+
+/// Stores the settings as JSON in [jouleonConfigFile] `mcp_server.json`. Does nothing under
+/// `flutter test`, so tests never pick up (or change) the developer's own settings.
+class JsonMcpSettingsStore implements McpSettingsStore {
+  const JsonMcpSettingsStore();
+
+  File? _file() => Platform.environment.containsKey('FLUTTER_TEST')
+      ? null
+      : jouleonConfigFile('mcp_server.json');
+
+  @override
+  Future<McpSettings?> load() async {
+    try {
+      final f = _file();
+      if (f == null || !await f.exists()) return null;
+      final data = jsonDecode(await f.readAsString());
+      if (data is! Map) return null;
+      final enabled = data['enabled'], port = data['port'];
+      if (enabled is! bool || port is! int || port < 0 || port > maxPort) {
+        return null;
+      }
+      return (enabled: enabled, port: port);
+    } catch (_) {
+      return null; // A broken file only loses the convenience.
+    }
+  }
+
+  @override
+  Future<void> save(McpSettings settings) async {
+    try {
+      final f = _file();
+      if (f == null) return;
+      await f.parent.create(recursive: true);
+      await f.writeAsString(
+        jsonEncode({'enabled': settings.enabled, 'port': settings.port}),
+        flush: true,
+      );
+    } catch (_) {
+      // Never fail the switch because the settings could not be written.
+    }
+  }
+}
+
+final mcpSettingsStoreProvider = Provider<McpSettingsStore>(
+  (ref) => const JsonMcpSettingsStore(),
 );
 
 /// Largest TCP port number.
@@ -92,24 +154,42 @@ final mcpProvider = NotifierProvider<McpController, McpState>(
   McpController.new,
 );
 
-/// Switches the server. Off at app start; it is never started without the user's switch.
+/// Switches the server. It only runs if the user switched it on: now, or at an earlier app
+/// start (the switch and port are stored, see [McpSettingsStore]). Desktop only; on mobile
+/// it stays off.
 class McpController extends Notifier<McpState> {
   McpBackend get _backend => ref.read(mcpBackendProvider);
+  McpSettingsStore get _store => ref.read(mcpSettingsStoreProvider);
+
+  /// Completes when the stored settings have been applied (tests wait for it).
+  late Future<void> restored;
 
   @override
   McpState build() {
     // Every edit of the open project reaches the server while it runs.
     ref.listen(projectProvider, (_, next) {
-      if (state.running) _push(next.project);
+      if (state.running) _push(next);
     });
+    restored = isDesktopPlatform ? Future(_restore) : Future.value();
     return McpState(port: _backend.defaultPort);
   }
 
-  /// Forwards [p]; a project that cannot be serialised (inconsistent while being edited) is
-  /// skipped, so the agent keeps the last consistent version.
-  void _push(ProjectDto p) {
+  Future<void> _restore() async {
+    final s = await _store.load();
+    if (s == null || state.running || state.busy) return;
+    state = state.copyWith(port: s.port);
+    // A failed restart (e.g. port taken) keeps the stored choice for the next start.
+    if (s.enabled) await _setEnabled(true, persist: false);
+  }
+
+  void _save() => _store.save((enabled: state.running, port: state.port));
+
+  /// Forwards the open project file (with its simulation section); one that cannot be
+  /// serialised (inconsistent while being edited) is skipped, so the agent keeps the last
+  /// consistent version.
+  void _push(ProjectState s) {
     try {
-      _backend.setCurrentProject(projectToJson(project: p));
+      _backend.setCurrentProject(projectFileToJson(file: s.file));
     } catch (_) {}
   }
 
@@ -117,14 +197,17 @@ class McpController extends Notifier<McpState> {
   void setPort(int port) {
     if (state.running || port < 0 || port > maxPort) return;
     state = state.copyWith(port: port, error: () => null);
+    _save();
   }
 
   /// Starts or stops the server.
-  Future<void> setEnabled(bool enabled) async {
-    if (state.busy || enabled == state.running) return;
+  Future<void> setEnabled(bool enabled) => _setEnabled(enabled, persist: true);
+
+  Future<void> _setEnabled(bool enabled, {required bool persist}) async {
+    if (state.busy || enabled == state.running || !isDesktopPlatform) return;
     state = state.copyWith(busy: true, error: () => null);
     if (enabled) {
-      _push(ref.read(projectProvider).project);
+      _push(ref.read(projectProvider));
       try {
         final info = await _backend.start(state.port);
         state = state.copyWith(info: () => info, busy: false);
@@ -135,5 +218,6 @@ class McpController extends Notifier<McpState> {
       await _backend.stop();
       state = state.copyWith(info: () => null, busy: false);
     }
+    if (persist) _save();
   }
 }
