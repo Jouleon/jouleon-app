@@ -14,6 +14,7 @@ import '../../widgets/colormap.dart';
 import '../project/project_controller.dart';
 import '../project/project_edit.dart';
 import 'field_templates.dart';
+import '../../messages.dart';
 
 /// Bridge calls of the field page; tests override [fieldApiProvider].
 class FieldApi {
@@ -322,7 +323,7 @@ class FieldController extends Notifier<FieldState> {
       );
     } catch (e) {
       if (token != _mapToken) return;
-      state = state.copyWith(mapBusy: false, mapError: () => e.toString());
+      state = state.copyWith(mapBusy: false, mapError: () => germanError(e));
     }
   }
 
@@ -353,7 +354,10 @@ class FieldController extends Notifier<FieldState> {
       );
     } catch (e) {
       if (token != _sweepToken) return;
-      state = state.copyWith(sweepBusy: false, sweepError: () => e.toString());
+      state = state.copyWith(
+        sweepBusy: false,
+        sweepError: () => germanError(e),
+      );
     }
   }
 

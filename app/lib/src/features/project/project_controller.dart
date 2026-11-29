@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../rust/api.dart';
 import 'project_edit.dart';
+import '../../messages.dart';
 
 /// Library parts from Rust (all kinds); pickers filter by kind.
 final libraryComponentsProvider = Provider<List<ComponentInfo>>(
@@ -108,7 +109,7 @@ class ProjectController extends Notifier<ProjectState> {
       projectFileValidate(file: f);
       return null;
     } catch (e) {
-      return e.toString();
+      return germanError(e);
     }
   }
 

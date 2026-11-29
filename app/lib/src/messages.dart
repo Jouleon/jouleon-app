@@ -1,0 +1,212 @@
+// German display texts for the English error and warning texts that Rust returns.
+//
+// Translation only: the meaning stays Rust's. Known message forms are translated; the
+// technical detail (field names, values) is kept as Rust wrote it, so nothing is lost. A text
+// of unknown form is shown behind a German lead-in instead of on its own.
+import 'units.dart';
+
+/// Pattern → German text of a known Rust message (whole message or its detail).
+typedef _Rule = (RegExp, String Function(Match));
+
+String _g(Match m, int i) => m.group(i) ?? '';
+
+/// Detail phrases of `jouleon-io` / `jouleon-core` validation (after the category prefix).
+final List<_Rule> _detailRules = [
+  (
+    RegExp(r'^(.+?) must be below (.+)$'),
+    (m) => '${_g(m, 1)} muss kleiner als ${_g(m, 2)} sein',
+  ),
+  (
+    RegExp(r'^(.+?) must be above (.+)$'),
+    (m) => '${_g(m, 1)} muss größer als ${_g(m, 2)} sein',
+  ),
+  (
+    RegExp(r'^(.+?) must be finite and (.+?), got (.+)$'),
+    (m) =>
+        '${_g(m, 1)} muss endlich und ${_range(_g(m, 2))} sein '
+        '(Wert: ${_g(m, 3)})',
+  ),
+  (
+    RegExp(r'^(.+?) must be finite, got (.+)$'),
+    (m) => '${_g(m, 1)} muss endlich sein (Wert: ${_g(m, 2)})',
+  ),
+  (
+    RegExp(r'^(.+?) must be (.+?), got (.+)$'),
+    (m) => '${_g(m, 1)} muss ${_range(_g(m, 2))} sein (Wert: ${_g(m, 3)})',
+  ),
+  (
+    RegExp(r'^(.+?) must be (.+)$'),
+    (m) => '${_g(m, 1)} muss ${_range(_g(m, 2))} sein',
+  ),
+  (RegExp(r'^(.+?) is not finite$'), (m) => '${_g(m, 1)} ist nicht endlich'),
+  (
+    RegExp(r'^(.+?) = (\S+) is not a finite number$'),
+    (m) => '${_g(m, 1)} = ${_g(m, 2)} ist keine endliche Zahl',
+  ),
+  (RegExp(r'^(.+?) is required$'), (m) => '${_g(m, 1)} fehlt'),
+  (
+    RegExp(r'^(.+?) refers to unknown part "?([^"]*)"?$'),
+    (m) => '${_g(m, 1)} verweist auf das unbekannte Bauteil „${_g(m, 2)}“',
+  ),
+  (
+    RegExp(r'^unknown component: (.+)$'),
+    (m) => 'Bauteil „${_g(m, 1)}“ ist nicht in der Bibliothek',
+  ),
+  (
+    RegExp(
+      r'^buck operating point needs i_ripple \(A\) or inductance l \(H\)$',
+    ),
+    (m) => 'der Buck-Arbeitspunkt braucht ΔI_L oder L',
+  ),
+  (
+    RegExp(r'^the sweep needs at least one frequency$'),
+    (m) => 'der Sweep braucht mindestens eine Frequenz',
+  ),
+];
+
+/// "in [a, b]" / "> 0" / "≥ 0" stay mathematical; only the words are translated.
+String _range(String r) => r
+    .replaceAll(' or ', ' oder ')
+    .replaceAll(' and ', ' und ')
+    .replaceAll('positive', 'positiv')
+    .replaceAll(RegExp(r'^in '), 'in ');
+
+String _detail(String d) {
+  for (final (re, f) in _detailRules) {
+    final m = re.firstMatch(d);
+    if (m != null) return f(m);
+  }
+  return d;
+}
+
+/// Whole messages and category prefixes (`IoError`, `jouleon_core::Error`, field solver).
+final List<_Rule> _rules = [
+  (RegExp(r'^cancelled by the caller$'), (m) => 'Abgebrochen.'),
+  (
+    RegExp(
+      r'^project format version (\d+) is newer than this Jouleon supports '
+      r'\(up to (\d+)\)',
+    ),
+    (m) =>
+        'Die Datei hat das Format ${_g(m, 1)}; diese Jouleon-Version öffnet '
+        'höchstens Format ${_g(m, 2)}. Bitte Jouleon aktualisieren.',
+  ),
+  (
+    RegExp(
+      r'^unsupported project format version (\d+) \(supported: (\d+) to (\d+)\)',
+    ),
+    (m) =>
+        'Formatversion ${_g(m, 1)} wird nicht unterstützt '
+        '(unterstützt: ${_g(m, 2)} bis ${_g(m, 3)}).',
+  ),
+  (
+    RegExp(r'^invalid project file: (.*)$', dotAll: true),
+    (m) => 'Die Datei ist keine gültige Jouleon-Projektdatei (${_g(m, 1)}).',
+  ),
+  (
+    RegExp(r'^invalid project: (.*)$', dotAll: true),
+    (m) => 'Ungültige Eingabe: ${_detail(_g(m, 1))}.',
+  ),
+  (
+    RegExp(r'^not supported: (.*)$', dotAll: true),
+    (m) => 'Nicht unterstützt: ${_g(m, 1)}.',
+  ),
+  (
+    RegExp(r'^calculation failed: (.*)$', dotAll: true),
+    (m) => 'Berechnung fehlgeschlagen: ${_inner(_g(m, 1))}',
+  ),
+  (
+    RegExp(r'^singular system matrix'),
+    (m) => 'Das Gleichungssystem ist singulär (offener Knoten?).',
+  ),
+  (
+    RegExp(r'^invalid parameter: (.*)$', dotAll: true),
+    (m) => 'Ungültiger Parameter: ${_detail(_g(m, 1))}.',
+  ),
+  (
+    RegExp(r'^non-finite value: (.*)$', dotAll: true),
+    (m) => 'Die Rechnung lieferte einen ungültigen Wert (${_g(m, 1)}).',
+  ),
+];
+
+String _inner(String s) {
+  for (final (re, f) in _rules) {
+    final m = re.firstMatch(s);
+    if (m != null) return f(m);
+  }
+  final d = _detail(s);
+  return d.endsWith('.') ? d : '$d.';
+}
+
+/// German text of an error thrown by a bridge call (a Rust `String` error) or by Dart I/O.
+String germanError(Object error) {
+  var s = error.toString().trim();
+  // Wrappers of Dart exceptions: keep the message only.
+  for (final p in [
+    'Exception: ',
+    'AnyhowException(',
+    'FileSystemException: ',
+  ]) {
+    if (s.startsWith(p)) {
+      s = s.substring(p.length);
+      if (p.endsWith('(') && s.endsWith(')')) s = s.substring(0, s.length - 1);
+    }
+  }
+  for (final (re, f) in _rules) {
+    final m = re.firstMatch(s);
+    if (m != null) return f(m);
+  }
+  final d = _detail(s);
+  if (d != s) return d.endsWith('.') ? d : '$d.';
+  return 'Meldung des Rechenkerns: $s';
+}
+
+/// German text of a model-validity warning of a loss balance (`LossBalance.warnings`,
+/// `jouleon_io::loss_warning_message`). Numbers are reformatted for display only.
+String germanWarning(String w) {
+  final fit = RegExp(
+    r'^core loss outside the Steinmetz fit range: (frequency|peak flux density|core '
+    r'temperature) (\S+) (Hz|T|°C) is outside \[(\S+), (\S+)\] (?:Hz|T|°C)',
+  ).firstMatch(w);
+  if (fit != null) {
+    final unit = _g(fit, 3);
+    String v(String s) {
+      final x = double.tryParse(s);
+      if (x == null) return s == '-' ? 'offen' : s;
+      return unit == '°C' ? formatCelsius(x) : formatSi(x, unit);
+    }
+
+    final name = switch (_g(fit, 1)) {
+      'frequency' => 'Frequenz',
+      'peak flux density' => 'Spitzenflussdichte B̂',
+      _ => 'Kerntemperatur',
+    };
+    return 'Kernverluste außerhalb des Steinmetz-Fitbereichs: $name '
+        '${v(_g(fit, 2))} liegt außerhalb [${v(_g(fit, 4))}, ${v(_g(fit, 5))}]; '
+        'der Wert ist extrapoliert.';
+  }
+  final dcm = RegExp(
+    r'^buck beyond the CCM boundary: half ripple (\S+) A > i_out (\S+) A',
+  ).firstMatch(w);
+  if (dcm != null) {
+    String a(String s) => switch (double.tryParse(s)) {
+      final x? => formatSi(x, 'A'),
+      null => '$s A',
+    };
+    return 'Buck jenseits der Lückgrenze: ΔI_L/2 = ${a(_g(dcm, 1))} > '
+        'I_out = ${a(_g(dcm, 2))}. Das analytische Modell nimmt erzwungenen '
+        'kontinuierlichen Betrieb (CCM) an; für den Lückbetrieb die Simulation '
+        '„Schaltzyklus“ oder „Eingeschwungen“ verwenden.';
+  }
+  return 'Hinweis des Rechenkerns: $w';
+}
+
+/// All warnings of a balance in German, without duplicates, in Rust's order: the balance's
+/// own and those of its inductor.
+List<String> balanceWarnings(List<String> balance, List<String>? inductor) {
+  final seen = <String>{};
+  return [
+    for (final w in [...balance, ...?inductor])
+      if (seen.add(w)) germanWarning(w),
+  ];
+}

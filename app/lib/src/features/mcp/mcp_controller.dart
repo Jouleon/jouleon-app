@@ -13,6 +13,7 @@ import '../../platform.dart';
 import '../../rust/api.dart';
 import '../project/project_controller.dart';
 import '../project/project_io.dart' show jouleonConfigFile;
+import '../../messages.dart';
 
 /// The bridge calls the controller uses; replaced by a fake in widget tests.
 abstract interface class McpBackend {
@@ -212,7 +213,7 @@ class McpController extends Notifier<McpState> {
         final info = await _backend.start(state.port);
         state = state.copyWith(info: () => info, busy: false);
       } catch (e) {
-        state = state.copyWith(busy: false, error: () => e.toString());
+        state = state.copyWith(busy: false, error: () => germanError(e));
       }
     } else {
       await _backend.stop();

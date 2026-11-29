@@ -13,6 +13,7 @@ import 'results_providers.dart';
 import 'simulation_run.dart';
 import 'sweep_panel.dart';
 import 'waveform_panel.dart';
+import '../../messages.dart';
 
 /// Colours of the loss components: conduction, switching, reverse recovery.
 const lossComponentColors = [
@@ -94,7 +95,7 @@ class _AnalyticBalance extends ConsumerWidget {
         child: Center(child: CircularProgressIndicator()),
       ),
       error: (e, _) => Text(
-        'Berechnung fehlgeschlagen: $e',
+        'Berechnung fehlgeschlagen: ${germanError(e)}',
         key: const Key('results.error'),
         style: TextStyle(color: theme.colorScheme.error),
       ),

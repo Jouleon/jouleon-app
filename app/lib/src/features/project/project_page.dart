@@ -10,6 +10,7 @@ import 'project_controller.dart';
 import 'project_edit.dart';
 import 'project_form.dart';
 import 'project_io.dart';
+import '../../messages.dart';
 
 /// Builds the results view for a calculated project (hook for P2-APP-04, see `app.dart`).
 typedef ResultsBuilder = Widget Function(ProjectFileDto file);
@@ -133,7 +134,7 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace> {
       await ref.read(recentFilesProvider.notifier).add(path);
     } catch (e) {
       if (fromRecent) await ref.read(recentFilesProvider.notifier).remove(path);
-      _snack('Öffnen von $path fehlgeschlagen: $e');
+      _snack('Öffnen von $path fehlgeschlagen: ${germanError(e)}');
     }
   }
 
@@ -163,7 +164,7 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace> {
       await ref.read(recentFilesProvider.notifier).add(path);
       return true;
     } catch (e) {
-      _snack('Speichern fehlgeschlagen: $e');
+      _snack('Speichern fehlgeschlagen: ${germanError(e)}');
       return false;
     }
   }

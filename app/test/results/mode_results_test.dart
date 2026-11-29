@@ -230,7 +230,7 @@ void main() {
     await tester.pump();
     expect(
       text(tester, 'results.error'),
-      'Berechnung fehlgeschlagen: simulation.c_out is required',
+      'Berechnung fehlgeschlagen: simulation.c_out fehlt.',
     );
   });
 

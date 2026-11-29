@@ -106,7 +106,7 @@ void main() {
       api: FakeResultsApi(evaluateError: 'v_out must be below v_in'),
     );
     expect(
-      find.text('Berechnung fehlgeschlagen: v_out must be below v_in'),
+      find.text('Berechnung fehlgeschlagen: v_out muss kleiner als v_in sein.'),
       findsOne,
     );
   });

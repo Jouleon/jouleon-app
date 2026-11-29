@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../rust/api.dart';
 import 'results_providers.dart';
+import '../../messages.dart';
 
 /// Phase of a [SimulationRunState].
 enum RunPhase {
@@ -122,7 +123,7 @@ class SimulationRunController extends Notifier<SimulationRunState> {
             },
             onError: (Object e) {
               if (_current(token)) {
-                state = state.copyWith(analyticError: e.toString());
+                state = state.copyWith(analyticError: germanError(e));
               }
             },
           );
@@ -135,7 +136,10 @@ class SimulationRunController extends Notifier<SimulationRunState> {
     } catch (e) {
       if (_current(token)) {
         _handle = null;
-        state = SimulationRunState(phase: RunPhase.failed, error: e.toString());
+        state = SimulationRunState(
+          phase: RunPhase.failed,
+          error: germanError(e),
+        );
       }
       return;
     }

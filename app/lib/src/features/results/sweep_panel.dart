@@ -8,6 +8,7 @@ import '../../units.dart';
 import '../../widgets/line_plot.dart';
 import 'results_format.dart';
 import 'results_providers.dart';
+import '../../messages.dart';
 
 /// Largest point count `project_sweep` accepts.
 const maxSweepPoints = 10000;
@@ -161,7 +162,7 @@ class _SweepPanelState extends ConsumerState<SweepPanel> {
                   child: Center(child: CircularProgressIndicator()),
                 ),
                 error: (e, _) => Text(
-                  'Sweep fehlgeschlagen: $e',
+                  'Sweep fehlgeschlagen: ${germanError(e)}',
                   key: const Key('sweep.error'),
                   style: TextStyle(color: theme.colorScheme.error),
                 ),
@@ -212,7 +213,7 @@ class SweepPlots extends StatelessWidget {
       return Text(
         failed.isEmpty
             ? 'Zu wenige Punkte zum Zeichnen.'
-            : 'Kein Punkt berechenbar: ${failed.first.error}',
+            : 'Kein Punkt berechenbar: ${germanError(failed.first.error!)}',
         key: const Key('sweep.error'),
         style: TextStyle(color: theme.colorScheme.error),
       );
@@ -293,7 +294,7 @@ class SweepPlots extends StatelessWidget {
             child: Text(
               '${failed.length} von ${points.length} Punkten nicht berechenbar '
               '(Lücken), z. B. bei ${param.format(failed.first.value)}: '
-              '${failed.first.error}',
+              '${germanError(failed.first.error!)}',
               key: const Key('sweep.failed'),
               style: TextStyle(color: theme.colorScheme.error),
             ),

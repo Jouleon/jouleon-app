@@ -278,15 +278,19 @@ void main() {
     await enter(tester, 'buck.iOut', '25');
     expect(calculateEnabled(tester), isTrue);
 
-    // Parsable but not finite: rejected by projectValidate, its text is shown.
+    // Parsable but not finite: rejected by projectValidate, its text is shown in German.
     await enter(tester, 'buck.fSw', '1e999');
     final msg = find.byKey(const Key('project.validation'));
     expect(msg, findsOneWidget);
     final text = tester.widget<Text>(msg).data!;
-    expect(text, contains('not a finite number'));
+    expect(
+      text,
+      'Ungültige Eingabe: study.operating_point.f_sw = inf ist keine '
+      'endliche Zahl.',
+    );
     expect(
       () => projectValidate(project: state(tester).project),
-      throwsA(text),
+      throwsA(contains('f_sw = inf is not a finite number')),
     );
     expect(calculateEnabled(tester), isFalse);
 

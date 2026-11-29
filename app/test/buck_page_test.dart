@@ -122,6 +122,6 @@ void main() {
     await tester.enterText(find.byKey(const Key('buck.vOut')), '60');
     await tester.tap(find.byKey(const Key('buck.calculate')));
     await tester.pumpAndSettle();
-    expect(find.textContaining('v_out must be below v_in'), findsOneWidget);
+    expect(find.textContaining('v_out muss kleiner als v_in sein'), findsOneWidget);
   });
 }

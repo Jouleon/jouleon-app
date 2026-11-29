@@ -10,6 +10,7 @@ import '../results/results_format.dart';
 import '../results/results_providers.dart';
 import 'report_data.dart';
 import 'report_pdf.dart';
+import '../../messages.dart';
 
 /// Side effects of the report export (bridge, clock, save dialog, file); tests override
 /// [reportApiProvider].
@@ -110,7 +111,7 @@ class _ReportExportButtonState extends ConsumerState<ReportExportButton> {
       );
     } catch (e) {
       messenger?.showSnackBar(
-        SnackBar(content: Text('Bericht nicht exportiert: $e')),
+        SnackBar(content: Text('Bericht nicht exportiert: ${germanError(e)}')),
       );
     } finally {
       if (mounted) setState(() => _busy = false);
