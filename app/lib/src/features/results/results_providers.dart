@@ -22,13 +22,65 @@ class ResultsApi {
     int n,
   ) => projectSweep(project: project, param: param, from: from, to: to, n: n);
 
-  /// Evaluation of [file] in its own simulation mode (see `project_run`).
-  Future<SimulationRun> run(ProjectFileDto file) => projectRun(file: file);
+  /// Starts the evaluation of [file] in its own simulation mode with cancel and progress
+  /// (see `project_run_controlled`): loss balance and, in the switching / shooting modes, the
+  /// waveforms of the same run.
+  RunHandle start(ProjectFileDto file) => RustRunHandle.start(file);
+}
 
-  /// One period of the periodic steady state of [file] (switching / shooting mode, see
-  /// `project_waveforms`).
-  Future<WaveformSource> waveforms(ProjectFileDto file) async =>
-      RustWaveformSource(await projectWaveforms(file: file));
+/// Result of a [RunHandle]: the run and, in the switching / shooting modes, its waveforms.
+typedef RunOutput = ({SimulationRun run, WaveformSource? waveforms});
+
+/// A running evaluation. Tests use a fake.
+abstract interface class RunHandle {
+  /// Completes with the run, or with the Rust error (also after [cancel]).
+  Future<RunOutput> get result;
+
+  /// Asks Rust to stop the run at its next time step.
+  void cancel();
+
+  /// Latest progress reported by the core's observer; `null` once the run is over.
+  RunProgress? get progress;
+}
+
+/// [RunHandle] backed by the opaque `RunControl` of jouleon-ffi.
+class RustRunHandle implements RunHandle {
+  RustRunHandle._(this._control, this.result);
+
+  factory RustRunHandle.start(ProjectFileDto file) {
+    final control = RunControl();
+    late final RustRunHandle handle;
+    final result = projectRunControlled(file: file, control: control)
+        .then<RunOutput>((o) {
+          final w = o.waveforms;
+          return (
+            run: o.run,
+            waveforms: w == null ? null : RustWaveformSource(w),
+          );
+        })
+        .whenComplete(() => handle._finish());
+    handle = RustRunHandle._(control, result);
+    return handle;
+  }
+
+  final RunControl _control;
+  bool _over = false;
+
+  @override
+  final Future<RunOutput> result;
+
+  void _finish() {
+    _over = true;
+    _control.dispose();
+  }
+
+  @override
+  void cancel() {
+    if (!_over) _control.cancel();
+  }
+
+  @override
+  RunProgress? get progress => _over ? null : _control.progress;
 }
 
 /// One period of waveforms held in Rust, as seen by the waveform plot. Tests use a fake.

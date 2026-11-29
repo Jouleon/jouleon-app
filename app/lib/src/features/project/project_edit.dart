@@ -2,6 +2,8 @@
 //
 // Pure data mapping for the editor: no physics, no validation (that is `projectValidate` in
 // Rust). Lists are copied so an edited project never shares a list with the previous one.
+import 'dart:typed_data';
+
 import '../../rust/api.dart';
 
 extension ProjectDtoEdit on ProjectDto {
@@ -84,8 +86,96 @@ extension BuckStudyDtoEdit on BuckStudyDto {
     fSw: fSw ?? this.fSw,
     highSide: highSide,
     lowSide: lowSide,
+    inductor: inductor,
+  );
+
+  /// Copy with [inductor] replaced (`null` removes the inductor).
+  BuckStudyDto withInductor(InductorDto? inductor) => BuckStudyDto(
+    vIn: vIn,
+    vOut: vOut,
+    iOut: iOut,
+    iRipple: iRipple,
+    fSw: fSw,
+    highSide: highSide,
+    lowSide: lowSide,
+    inductor: inductor,
   );
 }
+
+extension InductorDtoEdit on InductorDto {
+  /// Copy with the given fields replaced; [l] is passed as a function so that `() => null`
+  /// clears it.
+  InductorDto copyWith({
+    double? Function()? l,
+    double? vE,
+    double? aE,
+    int? turns,
+    CoreMaterialDto? core,
+    WindingDto? winding,
+    InductorThermalDto? thermal,
+  }) => InductorDto(
+    l: l != null ? l() : this.l,
+    vE: vE ?? this.vE,
+    aE: aE ?? this.aE,
+    turns: turns ?? this.turns,
+    core: core ?? this.core,
+    winding: winding ?? this.winding,
+    thermal: thermal ?? this.thermal,
+  );
+
+  /// Copy with the winding's AC factor replaced.
+  InductorDto withAcFactor(AcFactorDto ac) => copyWith(
+    winding: WindingDto(
+      rDc20: winding.rDc20,
+      alphaT: winding.alphaT,
+      acFactor: ac,
+    ),
+  );
+}
+
+/// Core material from the built-in library.
+CoreMaterialDto libraryCore(String id) =>
+    CoreMaterialDto(kind: CoreMaterialKind.library_, material: id);
+
+/// Core material with own Steinmetz parameters (k in W/m³, α and β dimensionless).
+CoreMaterialDto steinmetzCore(double k, double alpha, double beta) =>
+    CoreMaterialDto(
+      kind: CoreMaterialKind.steinmetz,
+      k: k,
+      alpha: alpha,
+      beta: beta,
+    );
+
+/// F_R ≡ 1.
+final AcFactorDto noAcFactor = AcFactorDto(
+  kind: AcFactorKind.none,
+  frequencies: Float64List(0),
+  factors: Float64List(0),
+);
+
+/// Tabulated F_R: [frequencies] in Hz, [factors] dimensionless (e.g. from a field sweep).
+AcFactorDto tableAcFactor(List<double> frequencies, List<double> factors) =>
+    AcFactorDto(
+      kind: AcFactorKind.table,
+      frequencies: Float64List.fromList(frequencies),
+      factors: Float64List.fromList(factors),
+    );
+
+/// F_R from a field-solver foil-winding template, recomputed on every evaluation.
+AcFactorDto fem2dAcFactor(
+  FoilWindingDto model,
+  List<double> frequencies,
+  int refinement,
+) => AcFactorDto(
+  kind: AcFactorKind.fem2D,
+  frequencies: Float64List(0),
+  factors: Float64List(0),
+  fem2D: Fem2dAcFactorDto(
+    model: model,
+    frequencies: Float64List.fromList(frequencies),
+    refinement: refinement,
+  ),
+);
 
 extension HalfBridgeStudyDtoEdit on HalfBridgeStudyDto {
   HalfBridgeStudyDto copyWith({

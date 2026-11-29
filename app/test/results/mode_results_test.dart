@@ -65,23 +65,35 @@ class FakeWaveforms implements WaveformSource {
   void dispose() => disposed = true;
 }
 
+/// A run that completes when the test says so.
+class FakeRun implements RunHandle {
+  final completer = Completer<RunOutput>();
+  bool cancelled = false;
+  RunProgress? current;
+
+  @override
+  Future<RunOutput> get result => completer.future;
+
+  @override
+  void cancel() => cancelled = true;
+
+  @override
+  RunProgress? get progress => current;
+
+  /// Completes with [run] and [waveforms].
+  void finish(SimulationRun run, [WaveformSource? waveforms]) =>
+      completer.complete((run: run, waveforms: waveforms));
+}
+
 /// Bridge whose runs complete when the test says so.
 class ControlledApi extends FakeResultsApi {
-  final runs = <Completer<SimulationRun>>[];
-  final waves = <Completer<WaveformSource>>[];
+  final runs = <FakeRun>[];
 
   @override
-  Future<SimulationRun> run(ProjectFileDto file) {
-    final c = Completer<SimulationRun>();
-    runs.add(c);
-    return c.future;
-  }
-
-  @override
-  Future<WaveformSource> waveforms(ProjectFileDto file) {
-    final c = Completer<WaveformSource>();
-    waves.add(c);
-    return c.future;
+  RunHandle start(ProjectFileDto file) {
+    final r = FakeRun();
+    runs.add(r);
+    return r;
   }
 }
 
@@ -106,7 +118,7 @@ String text(WidgetTester tester, String key) =>
     tester.widget<Text>(find.byKey(Key(key))).data!;
 
 void main() {
-  testWidgets('cancel drops a running calculation; restart runs again', (
+  testWidgets('cancel stops the Rust run and drops it; restart runs again', (
     tester,
   ) async {
     final api = ControlledApi();
@@ -118,36 +130,41 @@ void main() {
     );
     expect(api.runs, hasLength(1));
 
+    // Progress of the core's observer is shown (polled every 250 ms).
+    api.runs.single.current = RunProgress(
+      tSimulated: 1.25e-3,
+      period: BigInt.from(250),
+      shootingIteration: BigInt.from(2),
+      steps: BigInt.from(9000),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(
+      text(tester, 'run.progressText'),
+      'Simuliert: 1.25 ms · Periode 250 · Newton-Iteration 2',
+    );
+
     await tester.tap(find.byKey(const Key('run.cancel')));
     await tester.pump();
+    expect(api.runs.single.cancelled, isTrue);
     expect(find.byKey(const Key('run.cancelled')), findsOneWidget);
     expect(find.byKey(const Key('run.progress')), findsNothing);
 
-    // The cancelled run finishing late changes nothing.
-    api.runs.single.complete(shootingRun);
+    // The cancelled run finishing late changes nothing; its waveforms are freed.
+    final late = FakeWaveforms();
+    api.runs.single.finish(shootingRun, late);
     await tester.pump();
     expect(find.byKey(const Key('run.cancelled')), findsOneWidget);
     expect(find.byKey(const Key('results.totalW')), findsNothing);
-    expect(api.waves, isEmpty);
+    expect(late.disposed, isTrue);
 
     await tester.tap(find.byKey(const Key('run.restart')));
     await tester.pump();
     expect(api.runs, hasLength(2));
-    api.runs.last.complete(shootingRun);
+    api.runs.last.finish(shootingRun);
     await tester.pump();
-    await tester.pump();
-    expect(text(tester, 'results.totalW'), '4 W');
-
-    // Cancelling while only the waveforms load keeps the losses; late waveforms are freed.
-    await tester.tap(find.byKey(const Key('run.cancel')));
     await tester.pump();
     expect(text(tester, 'results.totalW'), '4 W');
     expect(find.byKey(const Key('waveform.error')), findsOneWidget);
-    final late = FakeWaveforms();
-    api.waves.single.complete(late);
-    await tester.pump();
-    expect(late.disposed, isTrue);
-    expect(find.byKey(const Key('waveform.plot')), findsNothing);
   });
 
   testWidgets(
@@ -155,7 +172,9 @@ void main() {
     (tester) async {
       final api = ControlledApi();
       await pump(tester, api);
-      api.runs.single.complete(shootingRun);
+      // Losses and waveforms come from the same run.
+      final w = FakeWaveforms();
+      api.runs.single.finish(shootingRun, w);
       await tester.pump();
       await tester.pump();
 
@@ -171,9 +190,7 @@ void main() {
       expect(text(tester, 'results.compare.ls'), '2.37 W');
       expect(text(tester, 'results.compare.total'), '4.72 W');
 
-      // Waveforms arrive: signal picker and plot, default signal I(L).
-      final w = FakeWaveforms();
-      api.waves.single.complete(w);
+      // Signal picker and plot, default signal I(L).
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('waveform.plot')), findsOneWidget);
       expect(w.calls, isNotEmpty);
@@ -208,7 +225,7 @@ void main() {
   testWidgets('a failed run shows the Rust error', (tester) async {
     final api = ControlledApi();
     await pump(tester, api);
-    api.runs.single.completeError('simulation.c_out is required');
+    api.runs.single.completer.completeError('simulation.c_out is required');
     await tester.pump();
     await tester.pump();
     expect(
