@@ -184,6 +184,34 @@ void main() {
     expect(fake.sweeps, isEmpty);
   });
 
+  testWidgets('model warnings are shown next to the results in German', (
+    tester,
+  ) async {
+    await pumpResults(
+      tester,
+      api: FakeResultsApi(
+        balance: LossBalance(
+          warnings: const [
+            'core loss outside the Steinmetz fit range: frequency 500000 Hz is '
+                'outside [25000, 200000] Hz; the Steinmetz value is extrapolated',
+          ],
+          devices: buckBalance.devices,
+          totalW: 4.72,
+        ),
+      ),
+    );
+    expect(find.byKey(const Key('results.warnings')), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.byKey(const Key('results.warning.0'))).data,
+      startsWith('• Kernverluste außerhalb des Steinmetz-Fitbereichs'),
+    );
+  });
+
+  testWidgets('no warning card without warnings', (tester) async {
+    await pumpResults(tester);
+    expect(find.byKey(const Key('results.warnings')), findsNothing);
+  });
+
   testWidgets('a sweep with Von > Bis is an input error, not swapped', (
     tester,
   ) async {

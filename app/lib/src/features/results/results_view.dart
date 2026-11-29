@@ -344,9 +344,14 @@ class LossBalanceView extends StatelessWidget {
     );
     DataColumn col(String label) =>
         DataColumn(label: Text(label, style: head), numeric: true);
+    final warnings = balanceWarnings(b.warnings, b.inductor?.warnings);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (warnings.isNotEmpty) ...[
+          BalanceWarnings(warnings: warnings),
+          const SizedBox(height: 12),
+        ],
         Wrap(
           spacing: 40,
           runSpacing: 12,
@@ -540,6 +545,47 @@ class InductorLossView extends StatelessWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+/// Model-validity warnings of a balance (German), shown above its numbers: the values are
+/// computed anyway, but outside the model's range.
+class BalanceWarnings extends StatelessWidget {
+  const BalanceWarnings({super.key, required this.warnings});
+
+  final List<String> warnings;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      key: const Key('results.warnings'),
+      color: theme.colorScheme.tertiaryContainer,
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  Icons.warning_amber,
+                  color: theme.colorScheme.onTertiaryContainer,
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  'Hinweise zur Gültigkeit',
+                  style: theme.textTheme.titleSmall,
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            for (final (i, w) in warnings.indexed)
+              Text('• $w', key: Key('results.warning.$i')),
+          ],
+        ),
+      ),
     );
   }
 }
