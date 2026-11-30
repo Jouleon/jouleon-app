@@ -69,7 +69,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => 1045384220;
+  int get rustContentHash => -700436490;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -263,6 +263,16 @@ abstract class RustLibApi extends BaseApi {
 
   Future<void> crateApiMcpStop();
 
+  List<ComponentInfo> crateApiProjectComponents({required ProjectDto project});
+
+  ProjectDto crateApiProjectDropUnusedComponents({required ProjectDto project});
+
+  ProjectDto crateApiProjectEmbedComponent({
+    required ProjectDto project,
+    required String userLibraryJson,
+    required String componentId,
+  });
+
   Future<LossBalance> crateApiProjectEvaluate({required ProjectDto project});
 
   ProjectFileDto crateApiProjectFileFromJson({required String json});
@@ -275,7 +285,14 @@ abstract class RustLibApi extends BaseApi {
 
   ProjectDto crateApiProjectFromJson({required String json});
 
+  bool crateApiProjectJsonIsNewerVersion({required String json});
+
   ProjectDto crateApiProjectNew({required Topology topology});
+
+  List<ComponentInfo> crateApiProjectPartChoices({
+    required ProjectDto project,
+    String? userLibraryJson,
+  });
 
   Future<SimulationRun> crateApiProjectRun({required ProjectFileDto file});
 
@@ -1909,6 +1926,91 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "mcp_stop", argNames: []);
 
   @override
+  List<ComponentInfo> crateApiProjectComponents({required ProjectDto project}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_box_autoadd_project_dto(project, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 51)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_component_info,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiProjectComponentsConstMeta,
+        argValues: [project],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiProjectComponentsConstMeta => const TaskConstMeta(
+    debugName: "project_components",
+    argNames: ["project"],
+  );
+
+  @override
+  ProjectDto crateApiProjectDropUnusedComponents({
+    required ProjectDto project,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_box_autoadd_project_dto(project, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 52)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_project_dto,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiProjectDropUnusedComponentsConstMeta,
+        argValues: [project],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiProjectDropUnusedComponentsConstMeta =>
+      const TaskConstMeta(
+        debugName: "project_drop_unused_components",
+        argNames: ["project"],
+      );
+
+  @override
+  ProjectDto crateApiProjectEmbedComponent({
+    required ProjectDto project,
+    required String userLibraryJson,
+    required String componentId,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_box_autoadd_project_dto(project, serializer);
+          sse_encode_String(userLibraryJson, serializer);
+          sse_encode_String(componentId, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 53)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_project_dto,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiProjectEmbedComponentConstMeta,
+        argValues: [project, userLibraryJson, componentId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiProjectEmbedComponentConstMeta =>
+      const TaskConstMeta(
+        debugName: "project_embed_component",
+        argNames: ["project", "userLibraryJson", "componentId"],
+      );
+
+  @override
   Future<LossBalance> crateApiProjectEvaluate({required ProjectDto project}) {
     return handler.executeNormal(
       NormalTask(
@@ -1918,7 +2020,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 51,
+            funcId: 54,
             port: port_,
           );
         },
@@ -1943,7 +2045,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(json, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 52)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 55)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_project_file_dto,
@@ -1969,7 +2071,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_topology(topology, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 53)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 56)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_project_file_dto,
@@ -1994,7 +2096,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_box_autoadd_project_file_dto(file, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 54)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 57)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_String,
@@ -2019,7 +2121,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_box_autoadd_project_file_dto(file, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 55)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 58)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -2045,7 +2147,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(json, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 56)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 59)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_project_dto,
@@ -2062,13 +2164,39 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "project_from_json", argNames: ["json"]);
 
   @override
+  bool crateApiProjectJsonIsNewerVersion({required String json}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(json, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 60)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_bool,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiProjectJsonIsNewerVersionConstMeta,
+        argValues: [json],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiProjectJsonIsNewerVersionConstMeta =>
+      const TaskConstMeta(
+        debugName: "project_json_is_newer_version",
+        argNames: ["json"],
+      );
+
+  @override
   ProjectDto crateApiProjectNew({required Topology topology}) {
     return handler.executeSync(
       SyncTask(
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_topology(topology, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 57)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 61)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_project_dto,
@@ -2085,6 +2213,35 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "project_new", argNames: ["topology"]);
 
   @override
+  List<ComponentInfo> crateApiProjectPartChoices({
+    required ProjectDto project,
+    String? userLibraryJson,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_box_autoadd_project_dto(project, serializer);
+          sse_encode_opt_String(userLibraryJson, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 62)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_component_info,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiProjectPartChoicesConstMeta,
+        argValues: [project, userLibraryJson],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiProjectPartChoicesConstMeta => const TaskConstMeta(
+    debugName: "project_part_choices",
+    argNames: ["project", "userLibraryJson"],
+  );
+
+  @override
   Future<SimulationRun> crateApiProjectRun({required ProjectFileDto file}) {
     return handler.executeNormal(
       NormalTask(
@@ -2094,7 +2251,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 58,
+            funcId: 63,
             port: port_,
           );
         },
@@ -2129,7 +2286,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 59,
+            funcId: 64,
             port: port_,
           );
         },
@@ -2170,7 +2327,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 60,
+            funcId: 65,
             port: port_,
           );
         },
@@ -2197,7 +2354,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_box_autoadd_project_dto(project, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 61)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 66)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_String,
@@ -2220,7 +2377,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_box_autoadd_project_dto(project, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 62)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 67)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -2248,7 +2405,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 63,
+            funcId: 68,
             port: port_,
           );
         },
@@ -2273,7 +2430,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       SyncTask(
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 64)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 69)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_list_recommended_model_dto,
@@ -2298,7 +2455,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(userLibraryJson, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 65)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 70)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_list_component_info,
@@ -2839,8 +2996,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ComponentInfo dco_decode_component_info(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 6)
-      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    if (arr.length != 7)
+      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
     return ComponentInfo(
       id: dco_decode_String(arr[0]),
       description: dco_decode_String(arr[1]),
@@ -2848,7 +3005,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       kind: dco_decode_device_kind(arr[3]),
       isExample: dco_decode_bool(arr[4]),
       datasheet: dco_decode_opt_box_autoadd_datasheet_source_dto(arr[5]),
+      origin: dco_decode_component_origin_dto(arr[6]),
     );
+  }
+
+  @protected
+  ComponentOriginDto dco_decode_component_origin_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return ComponentOriginDto.values[raw as int];
   }
 
   @protected
@@ -3735,13 +3899,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ProjectDto dco_decode_project_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 4)
-      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
     return ProjectDto(
       name: dco_decode_String(arr[0]),
       parts: dco_decode_list_part_dto(arr[1]),
       thermal: dco_decode_thermal_dto(arr[2]),
       study: dco_decode_study_dto(arr[3]),
+      componentsJson: dco_decode_String(arr[4]),
     );
   }
 
@@ -4661,6 +4826,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_datasheet = sse_decode_opt_box_autoadd_datasheet_source_dto(
       deserializer,
     );
+    var var_origin = sse_decode_component_origin_dto(deserializer);
     return ComponentInfo(
       id: var_id,
       description: var_description,
@@ -4668,7 +4834,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       kind: var_kind,
       isExample: var_isExample,
       datasheet: var_datasheet,
+      origin: var_origin,
     );
+  }
+
+  @protected
+  ComponentOriginDto sse_decode_component_origin_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return ComponentOriginDto.values[inner];
   }
 
   @protected
@@ -5890,11 +6066,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_parts = sse_decode_list_part_dto(deserializer);
     var var_thermal = sse_decode_thermal_dto(deserializer);
     var var_study = sse_decode_study_dto(deserializer);
+    var var_componentsJson = sse_decode_String(deserializer);
     return ProjectDto(
       name: var_name,
       parts: var_parts,
       thermal: var_thermal,
       study: var_study,
+      componentsJson: var_componentsJson,
     );
   }
 
@@ -6825,6 +7003,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_device_kind(self.kind, serializer);
     sse_encode_bool(self.isExample, serializer);
     sse_encode_opt_box_autoadd_datasheet_source_dto(self.datasheet, serializer);
+    sse_encode_component_origin_dto(self.origin, serializer);
+  }
+
+  @protected
+  void sse_encode_component_origin_dto(
+    ComponentOriginDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
   }
 
   @protected
@@ -7843,6 +8031,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_list_part_dto(self.parts, serializer);
     sse_encode_thermal_dto(self.thermal, serializer);
     sse_encode_study_dto(self.study, serializer);
+    sse_encode_String(self.componentsJson, serializer);
   }
 
   @protected

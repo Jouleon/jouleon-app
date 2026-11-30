@@ -266,6 +266,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ComponentInfo dco_decode_component_info(dynamic raw);
 
   @protected
+  ComponentOriginDto dco_decode_component_origin_dto(dynamic raw);
+
+  @protected
   CoreMaterialDto dco_decode_core_material_dto(dynamic raw);
 
   @protected
@@ -881,6 +884,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ComponentInfo sse_decode_component_info(SseDeserializer deserializer);
+
+  @protected
+  ComponentOriginDto sse_decode_component_origin_dto(
+    SseDeserializer deserializer,
+  );
 
   @protected
   CoreMaterialDto sse_decode_core_material_dto(SseDeserializer deserializer);
@@ -1634,6 +1642,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_component_info(ComponentInfo self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_component_origin_dto(
+    ComponentOriginDto self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_core_material_dto(

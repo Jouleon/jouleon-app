@@ -16,6 +16,23 @@ pub struct ComponentInfo {
     /// Datasheet the values come from, for citing a real part (e.g. in a report); `None`
     /// for an example part.
     pub datasheet: Option<DatasheetSourceDto>,
+    /// Where the record comes from: built into Jouleon, the user's own library
+    /// (`user_library.json`, datasheet import) or embedded in the open project.
+    pub origin: ComponentOriginDto,
+}
+
+/// Where a [`ComponentInfo`] comes from (mirrors `jouleon_io::ComponentOrigin`, plus the user
+/// library that the app keeps next to the project).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ComponentOriginDto {
+    /// Compiled into Jouleon (`jouleon_library::builtin`, `builtin_igbts`).
+    Builtin,
+    /// A record of the user library file (`user_library.json`, written by the datasheet
+    /// import). Choosing it for a placement embeds a copy into the project
+    /// ([`project_embed_component`]).
+    UserLibrary,
+    /// Embedded in the project (`components` section, project format 7).
+    Project,
 }
 
 /// Datasheet reference of a real library part (mirrors `jouleon_library::DatasheetRef`).
@@ -35,7 +52,7 @@ pub struct DatasheetSourceDto {
     pub url: Option<String>,
 }
 
-fn datasheet(s: &jouleon_library::Source) -> Option<DatasheetSourceDto> {
+pub(crate) fn datasheet(s: &jouleon_library::Source) -> Option<DatasheetSourceDto> {
     s.datasheet().map(|d| DatasheetSourceDto {
         title: d.title.clone(),
         manufacturer: d.manufacturer.clone(),
@@ -106,34 +123,11 @@ pub fn core_version() -> String {
 /// the IGBT record that holds the diode data).
 #[flutter_rust_bridge::frb(sync)]
 pub fn list_components() -> Vec<ComponentInfo> {
-    let igbts = jouleon_library::builtin_igbts();
-    let mosfets = jouleon_library::builtin()
-        .into_iter()
-        .map(|s| ComponentInfo {
-            is_example: s.source.is_example(),
-            datasheet: datasheet(&s.source),
-            id: s.id,
-            description: s.description,
-            technology: s.technology,
-            kind: DeviceKind::Mosfet,
-        });
-    let igbt_entries = igbts.iter().map(|r| ComponentInfo {
-        id: r.id.clone(),
-        description: r.description.clone(),
-        technology: r.technology.clone(),
-        kind: DeviceKind::Igbt,
-        is_example: r.source.is_example(),
-        datasheet: datasheet(&r.source),
-    });
-    let diode_entries = igbts.iter().map(|r| ComponentInfo {
-        id: r.id.clone(),
-        description: format!("Antiparallel diode of: {}", r.description),
-        technology: r.technology.clone(),
-        kind: DeviceKind::Diode,
-        is_example: r.source.is_example(),
-        datasheet: datasheet(&r.source),
-    });
-    mosfets.chain(igbt_entries).chain(diode_entries).collect()
+    let lib = jouleon_library::Library {
+        parts: jouleon_library::builtin(),
+        igbts: jouleon_library::builtin_igbts(),
+    };
+    crate::components::infos(&lib, ComponentOriginDto::Builtin, true)
 }
 
 /// Calculates losses and junction temperatures of a synchronous buck converter.
@@ -315,8 +309,9 @@ pub enum Topology {
     B6,
 }
 
-/// A Jouleon project as edited in the app. Mirrors `jouleon_io::Project` (format version 3);
-/// every number is SI, absolute temperatures in °C.
+/// A Jouleon project as edited in the app. Mirrors `jouleon_io::ProjectDocument` (format
+/// version 7) without the simulation section ([`ProjectFileDto`] adds it); every number is SI,
+/// absolute temperatures in °C.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ProjectDto {
     /// Display name of the project.
@@ -327,6 +322,11 @@ pub struct ProjectDto {
     pub thermal: ThermalDto,
     /// What is calculated.
     pub study: StudyDto,
+    /// Component records embedded in the project (file key `components`, format 7), as a
+    /// library file text (`user_library.json` shape, library format 2); the empty string when
+    /// the project embeds none. Opaque in Dart: list with [`project_components`], add with
+    /// [`project_embed_component`], prune with [`project_drop_unused_components`].
+    pub components_json: String,
 }
 
 /// One placement of a library part.
@@ -831,42 +831,121 @@ pub fn project_new(topology: Topology) -> ProjectDto {
     crate::convert::from_project(&crate::convert::default_project(topology))
 }
 
-/// Reads a `.jouleon` project file (any supported format version, migrated to v3).
+/// Reads a `.jouleon` project file (any supported format version, migrated to v7) with its
+/// embedded components; the simulation section is dropped (use [`project_file_from_json`] to
+/// keep it).
 #[flutter_rust_bridge::frb(sync)]
 pub fn project_from_json(json: String) -> Result<ProjectDto, String> {
-    let p = jouleon_io::Project::from_json(&json).map_err(|e| e.to_string())?;
-    Ok(crate::convert::from_project(&p))
+    let doc = jouleon_io::ProjectDocument::from_json(&json).map_err(|e| e.to_string())?;
+    crate::convert::from_document(&doc)
 }
 
-/// Writes `project` as `.jouleon` JSON (current format version). Errors if the DTO is
-/// inconsistent or the project fails the structural checks of `jouleon_io`.
+/// `true` if `json` is a project file that this Jouleon cannot open because a newer Jouleon
+/// wrote it (format version above the supported one, `jouleon_io::IoError::is_newer_version`).
+/// The app shows "made with a newer Jouleon, please update" for it instead of the parse error.
+#[flutter_rust_bridge::frb(sync)]
+pub fn project_json_is_newer_version(json: String) -> bool {
+    matches!(jouleon_io::ProjectDocument::from_json(&json), Err(e) if e.is_newer_version())
+}
+
+/// Writes `project` as `.jouleon` JSON (current format version, analytic mode, with its
+/// embedded components). Errors if the DTO is inconsistent or the project fails the structural
+/// checks of `jouleon_io`.
 #[flutter_rust_bridge::frb(sync)]
 pub fn project_to_json(project: ProjectDto) -> Result<String, String> {
-    crate::convert::to_project(&project)?
+    crate::convert::to_document(&project)?
         .to_json()
         .map_err(|e| e.to_string())
 }
 
 /// Structural checks of `project` (consistent DTO variants, unique and resolvable ids, finite
-/// numbers). Physical validity is checked by the core in [`project_evaluate`].
+/// numbers, valid embedded components). Physical validity is checked by the core in
+/// [`project_evaluate`].
 #[flutter_rust_bridge::frb(sync)]
 pub fn project_validate(project: ProjectDto) -> Result<(), String> {
-    crate::convert::to_project(&project)?
+    crate::convert::to_document(&project)?
         .validate()
         .map_err(|e| e.to_string())
 }
 
 /// Evaluates the project's study at its electro-thermal steady state via
-/// `jouleon_io::evaluate`. Async on the Dart side.
+/// `jouleon_io::evaluate_document` (placements resolve to the embedded components first, then
+/// to the built-in library). Async on the Dart side.
 pub fn project_evaluate(project: ProjectDto) -> Result<LossBalance, String> {
-    let p = crate::convert::to_project(&project)?;
-    let r = jouleon_io::evaluate(&p).map_err(|e| e.to_string())?;
-    Ok(crate::convert::balance(&p, r))
+    let doc = crate::convert::to_document(&project)?;
+    let r = jouleon_io::evaluate_document(&doc).map_err(|e| e.to_string())?;
+    Ok(crate::convert::balance(&doc.project, r))
+}
+
+/// The components embedded in `project`, for display (layout of [`list_components`]: MOSFETs,
+/// IGBT records, then the antiparallel diode of every IGBT record; origin
+/// [`ComponentOriginDto::Project`]). Errors: `components_json` is not a valid library.
+#[flutter_rust_bridge::frb(sync)]
+pub fn project_components(project: ProjectDto) -> Result<Vec<ComponentInfo>, String> {
+    let lib = crate::components::to_io(&project.components_json)?;
+    Ok(crate::components::infos(
+        &lib,
+        ComponentOriginDto::Project,
+        true,
+    ))
+}
+
+/// Every component a placement of `project` may use, for the part pickers, in the layout of
+/// [`list_components`] per source: the built-in library, then the project's embedded
+/// components, then the records of the user library `user_library_json` (`None`: none) that
+/// the project does not embed yet (an embedded copy wins over the library record with the same
+/// id). Errors: invalid `components_json` or user library.
+#[flutter_rust_bridge::frb(sync)]
+pub fn project_part_choices(
+    project: ProjectDto,
+    user_library_json: Option<String>,
+) -> Result<Vec<ComponentInfo>, String> {
+    let embedded = crate::components::to_io(&project.components_json)?;
+    let mut user = match user_library_json {
+        Some(json) => jouleon_library::read_library(&json).map_err(|e| e.to_string())?,
+        None => jouleon_library::Library::default(),
+    };
+    user.parts.retain(|s| embedded.record(&s.id).is_none());
+    user.igbts.retain(|r| embedded.record(&r.id).is_none());
+    let mut out = list_components();
+    out.extend(crate::components::infos(
+        &embedded,
+        ComponentOriginDto::Project,
+        true,
+    ));
+    out.extend(crate::components::infos(
+        &user,
+        ComponentOriginDto::UserLibrary,
+        true,
+    ));
+    Ok(out)
+}
+
+/// Copy of `project` with the record `component_id` of the user library `user_library_json`
+/// embedded (copied into `components_json`), so that a placement can use it and the project
+/// file stays self-contained. Does not change any placement. A component the project already
+/// embeds under this id is kept unchanged. Errors: invalid user library or `components_json`,
+/// no such record, or a record the project format refuses (e.g. an id of a built-in part).
+#[flutter_rust_bridge::frb(sync)]
+pub fn project_embed_component(
+    project: ProjectDto,
+    user_library_json: String,
+    component_id: String,
+) -> Result<ProjectDto, String> {
+    let user = jouleon_library::read_library(&user_library_json).map_err(|e| e.to_string())?;
+    crate::components::embed(&project, &user, &component_id)
+}
+
+/// Copy of `project` without the embedded components that no placement uses (the app calls
+/// it before saving). Errors: invalid `components_json`.
+#[flutter_rust_bridge::frb(sync)]
+pub fn project_drop_unused_components(project: ProjectDto) -> Result<ProjectDto, String> {
+    crate::components::drop_unused(&project)
 }
 
 /// Evaluates the project at `n` linearly spaced values of `param` from `from` to `to`
-/// (both included; `n` = 1 gives `from` only), each by `jouleon_io::evaluate`. Async on the
-/// Dart side.
+/// (both included; `n` = 1 gives `from` only), each by `jouleon_io::evaluate_document` with
+/// the project's embedded components. Async on the Dart side.
 ///
 /// Errors (whole sweep): inconsistent or structurally invalid project, `param` not part of the
 /// topology, non-finite `from`/`to`, `n` = 0 or `n` > 10 000. A calculation that fails at one
@@ -886,10 +965,11 @@ pub fn project_sweep(
             "number of sweep points must be 1 … {MAX_SWEEP_POINTS}, got {n}"
         ));
     }
-    let base = crate::convert::to_project(&project)?;
-    base.validate().map_err(|e| e.to_string())?;
+    let doc = crate::convert::to_document(&project)?;
+    doc.validate().map_err(|e| e.to_string())?;
+    let base = &doc.project;
     // Fails early if the topology has no such parameter.
-    crate::convert::with_param(&base, param, from)?;
+    crate::convert::with_param(base, param, from)?;
     (0..n)
         .map(|k| {
             // Linear spacing; the last point is `to` exactly.
@@ -898,11 +978,16 @@ pub fn project_sweep(
             } else {
                 from + (to - from) * f64::from(k) / f64::from((n - 1).max(1))
             };
-            let p = crate::convert::with_param(&base, param, value)?;
-            Ok(match jouleon_io::evaluate(&p) {
+            let p = crate::convert::with_param(base, param, value)?;
+            let point = jouleon_io::ProjectDocument {
+                project: p,
+                components: doc.components.clone(),
+            };
+            let p = &point.project;
+            Ok(match jouleon_io::evaluate_document(&point) {
                 Ok(r) => SweepPoint {
                     value,
-                    balance: Some(crate::convert::balance(&p, r)),
+                    balance: Some(crate::convert::balance(p, r)),
                     error: None,
                 },
                 Err(e) => SweepPoint {
@@ -958,11 +1043,11 @@ pub struct SimulationDto {
     pub f_out: Option<f64>,
 }
 
-/// A whole project file: project inputs plus simulation section (mirrors
-/// `jouleon_io::ProjectFile`, format version 4).
+/// A whole project file: project inputs with embedded components plus simulation section
+/// (mirrors `jouleon_io::ProjectDocument`, format version 7).
 #[derive(Debug, Clone, PartialEq)]
 pub struct ProjectFileDto {
-    /// Parts, thermal setup and study.
+    /// Parts, thermal setup, study and embedded components.
     pub project: ProjectDto,
     /// Simulation mode and solver options.
     pub simulation: SimulationDto,
@@ -1098,18 +1183,21 @@ pub fn project_file_new(topology: Topology) -> ProjectFileDto {
     }
 }
 
-/// Reads a `.jouleon` file with its simulation section (older versions: analytic mode).
+/// Reads a `.jouleon` file (any supported format version, migrated to v7) with its
+/// simulation section and embedded components (older versions: analytic mode, no
+/// components). For a file written by a newer Jouleon see [`project_json_is_newer_version`].
 #[flutter_rust_bridge::frb(sync)]
 pub fn project_file_from_json(json: String) -> Result<ProjectFileDto, String> {
-    let f = jouleon_io::ProjectFile::from_json(&json).map_err(|e| e.to_string())?;
-    Ok(crate::sim::from_file(&f))
+    let doc = jouleon_io::ProjectDocument::from_json(&json).map_err(|e| e.to_string())?;
+    crate::sim::from_document(&doc)
 }
 
 /// Writes `file` as `.jouleon` JSON (current format version), keeping the simulation
-/// section. Errors like [`project_to_json`], or for a non-finite simulation option.
+/// section and the embedded components. Errors like [`project_to_json`], or for a non-finite
+/// simulation option.
 #[flutter_rust_bridge::frb(sync)]
 pub fn project_file_to_json(file: ProjectFileDto) -> Result<String, String> {
-    crate::sim::to_file(&file)?
+    crate::sim::to_document(&file)?
         .to_json()
         .map_err(|e| e.to_string())
 }
@@ -1117,45 +1205,39 @@ pub fn project_file_to_json(file: ProjectFileDto) -> Result<String, String> {
 /// Structural checks of `file`: [`project_validate`] plus finite simulation options.
 #[flutter_rust_bridge::frb(sync)]
 pub fn project_file_validate(file: ProjectFileDto) -> Result<(), String> {
-    let f = crate::sim::to_file(&file)?;
-    f.project.validate().map_err(|e| e.to_string())?;
-    f.simulation.validate().map_err(|e| e.to_string())
+    let doc = crate::sim::to_document(&file)?;
+    doc.validate().map_err(|e| e.to_string())?;
+    doc.project.simulation.validate().map_err(|e| e.to_string())
 }
 
-/// Evaluates `file` in its own mode via `jouleon_io::evaluate_file`: loss balance plus the
-/// solver statistics of the switching / shooting modes. Async on the Dart side (bridge worker
-/// pool), so the UI never blocks.
+/// Evaluates `file` in its own mode via `jouleon_io::evaluate_document` (with its embedded
+/// components): loss balance plus the solver statistics of the switching / shooting modes.
+/// Async on the Dart side (bridge worker pool), so the UI never blocks.
 pub fn project_run(file: ProjectFileDto) -> Result<SimulationRun, String> {
-    let f = crate::sim::to_file(&file)?;
-    let r = jouleon_io::evaluate_file(&f).map_err(|e| e.to_string())?;
+    let doc = crate::sim::to_document(&file)?;
+    let r = jouleon_io::evaluate_document(&doc).map_err(|e| e.to_string())?;
     let mode = crate::sim::mode_from_io(r.mode);
     let periodic = r.periodic.as_ref().map(crate::sim::stats);
     Ok(SimulationRun {
-        balance: crate::convert::balance(&f.project, r),
+        balance: crate::convert::balance(&doc.project, r),
         mode,
         periodic,
     })
 }
 
-/// One period of the periodic steady state of `file` (switching or shooting mode): core
-/// `simulate_periodic` with exactly the inputs of `jouleon_io::periodic_inputs`, i.e. the same
+/// One period of the periodic steady state of `file` (switching or shooting mode): the core's
+/// `PeriodicResult` of `jouleon_io::evaluate_document_with_waveforms`, i.e. the same
 /// calculation as [`project_run`], run again. Errors for the analytic mode (it has no
 /// waveforms) and with the errors of [`project_run`]. Async on the Dart side.
 pub fn project_waveforms(file: ProjectFileDto) -> Result<PeriodicWaveforms, String> {
-    use jouleon_core::circuit::PeriodicMode;
-    let f = crate::sim::to_file(&file)?;
-    let mode = match f.simulation.mode {
-        jouleon_io::SimulationMode::Analytic => {
-            return Err("the analytic mode has no waveforms".into())
-        }
-        jouleon_io::SimulationMode::Switching => PeriodicMode::BruteForce,
-        jouleon_io::SimulationMode::Shooting => PeriodicMode::Shooting,
-    };
-    let (template, t_j, opts) =
-        jouleon_io::periodic_inputs(&f.project, &f.simulation, mode).map_err(|e| e.to_string())?;
-    let r = jouleon_core::circuit::templates::simulate_periodic(&template, &t_j, &opts)
-        .map_err(|e| e.to_string())?;
-    Ok(crate::sim::waveforms(r))
+    let doc = crate::sim::to_document(&file)?;
+    if doc.project.simulation.mode == jouleon_io::SimulationMode::Analytic {
+        return Err("the analytic mode has no waveforms".into());
+    }
+    let e = jouleon_io::evaluate_document_with_waveforms(&doc).map_err(|e| e.to_string())?;
+    e.periodic
+        .map(crate::sim::waveforms)
+        .ok_or_else(|| "the run returned no waveforms".into())
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1226,7 +1308,8 @@ pub struct ProjectRunOutput {
     pub waveforms: Option<PeriodicWaveforms>,
 }
 
-/// Evaluates `file` in its own mode by `jouleon_io::evaluate_file_with_waveforms_observed`:
+/// Evaluates `file` in its own mode by
+/// `jouleon_io::evaluate_document_with_waveforms_observed` (with its embedded components):
 /// the balance of [`project_run`] plus the waveforms of the same run (no second run), with
 /// cancel and progress through `control`. Async on the Dart side. A cancelled run returns an
 /// error and `control.is_cancelled` is `true`.
@@ -1234,15 +1317,16 @@ pub fn project_run_controlled(
     file: ProjectFileDto,
     control: &RunControl,
 ) -> Result<ProjectRunOutput, String> {
-    let f = crate::sim::to_file(&file)?;
-    let e =
-        jouleon_io::evaluate_file_with_waveforms_observed(&f, &mut |p| control.state.observe(p))
-            .map_err(|e| e.to_string())?;
+    let doc = crate::sim::to_document(&file)?;
+    let e = jouleon_io::evaluate_document_with_waveforms_observed(&doc, &mut |p| {
+        control.state.observe(p)
+    })
+    .map_err(|e| e.to_string())?;
     let mode = crate::sim::mode_from_io(e.result.mode);
     let periodic = e.result.periodic.as_ref().map(crate::sim::stats);
     Ok(ProjectRunOutput {
         run: SimulationRun {
-            balance: crate::convert::balance(&f.project, e.result),
+            balance: crate::convert::balance(&doc.project, e.result),
             mode,
             periodic,
         },
@@ -2186,23 +2270,11 @@ pub fn datasheet_save_to_library(
 #[flutter_rust_bridge::frb(sync)]
 pub fn user_library_components(user_library_json: String) -> Result<Vec<ComponentInfo>, String> {
     let lib = jouleon_library::read_library(&user_library_json).map_err(|e| e.to_string())?;
-    let parts = lib.parts.into_iter().map(|s| ComponentInfo {
-        is_example: s.source.is_example(),
-        datasheet: datasheet(&s.source),
-        id: s.id,
-        description: s.description,
-        technology: s.technology,
-        kind: DeviceKind::Mosfet,
-    });
-    let igbts = lib.igbts.into_iter().map(|r| ComponentInfo {
-        is_example: r.source.is_example(),
-        datasheet: datasheet(&r.source),
-        id: r.id,
-        description: r.description,
-        technology: r.technology,
-        kind: DeviceKind::Igbt,
-    });
-    Ok(parts.chain(igbts).collect())
+    Ok(crate::components::infos(
+        &lib,
+        ComponentOriginDto::UserLibrary,
+        false,
+    ))
 }
 
 #[cfg(test)]

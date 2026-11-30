@@ -4,7 +4,7 @@
 //! Pure data mapping: no formula, no physics.
 
 use jouleon_core::circuit::templates::PeriodicResult;
-use jouleon_io::{PeriodicStats, ProjectFile, Simulation, SimulationMode};
+use jouleon_io::{PeriodicStats, ProjectDocument, Simulation, SimulationMode};
 
 use crate::api::{
     PeriodicStatsDto, PeriodicWaveforms, ProjectFileDto, SignalInfo, SignalKind, SimulationDto,
@@ -53,18 +53,29 @@ pub(crate) fn from_simulation(s: &Simulation) -> SimulationDto {
     }
 }
 
-pub(crate) fn to_file(d: &ProjectFileDto) -> Result<ProjectFile, String> {
-    Ok(ProjectFile {
-        project: crate::convert::to_project(&d.project)?,
-        simulation: to_simulation(&d.simulation),
+/// DTO → document, with the file's simulation section in `project.simulation`.
+pub(crate) fn to_document(d: &ProjectFileDto) -> Result<ProjectDocument, String> {
+    let mut doc = crate::convert::to_document(&d.project)?;
+    doc.project.simulation = to_simulation(&d.simulation);
+    Ok(doc)
+}
+
+/// Document → DTO (lossless: `to_document(&from_document(d)?) == Ok(d)`).
+pub(crate) fn from_document(doc: &ProjectDocument) -> Result<ProjectFileDto, String> {
+    Ok(ProjectFileDto {
+        project: crate::convert::from_document(doc)?,
+        simulation: from_simulation(&doc.project.simulation),
     })
 }
 
-pub(crate) fn from_file(f: &ProjectFile) -> ProjectFileDto {
-    ProjectFileDto {
-        project: crate::convert::from_project(&f.project),
-        simulation: from_simulation(&f.simulation),
-    }
+/// DTO → the format-4 split view (without embedded components), so that tests can compare
+/// the document path with `jouleon_io::evaluate_file`.
+#[cfg(test)]
+pub(crate) fn to_file(d: &ProjectFileDto) -> Result<jouleon_io::ProjectFile, String> {
+    Ok(jouleon_io::ProjectFile {
+        project: crate::convert::to_project(&d.project)?,
+        simulation: to_simulation(&d.simulation),
+    })
 }
 
 /// Saturating `usize` → `u32` for counters.
