@@ -336,6 +336,21 @@ Stream<AssistantEventDto> assistantSend({
 void assistantCancel({required AssistantSession session}) =>
     RustLib.instance.api.crateApiAssistantCancel(session: session);
 
+/// Gives `session` the project open in the app (`project_json`: the `.jouleon` text as
+/// [`project_file_to_json`] writes it, with embedded components; `None`: no project). The
+/// conversation is kept; the system prompt gets a short summary of the project, and
+/// `validate_project` / `evaluate_project` use it when the model does not pass a project
+/// (`jouleon_ai::assistant::Assistant::set_project`). Waits for a running message to end.
+/// Errors: not JSON, not an object, or a malformed `components` section; the previous project
+/// stays then.
+Future<void> assistantSetProject({
+  required AssistantSession session,
+  String? projectJson,
+}) => RustLib.instance.api.crateApiAssistantSetProject(
+  session: session,
+  projectJson: projectJson,
+);
+
 /// Clears the conversation of `session` (keeps the backend). Cancels a running message first
 /// and waits for it to stop.
 Future<void> assistantReset({required AssistantSession session}) =>

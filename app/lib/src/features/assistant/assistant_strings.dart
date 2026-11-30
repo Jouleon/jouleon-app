@@ -80,6 +80,17 @@ class AssistantStrings {
   final String badgeCloud;
   final String badgeLocalTooltip;
   final String badgeCloudTooltip;
+
+  /// Panel line naming the open project the assistant sees.
+  String seesProject(String name) => code == 'de'
+      ? 'Kennt das geöffnete Projekt „$name“'
+      : 'Knows the open project "$name"';
+
+  /// Panel line when the open project cannot be passed (invalid inputs).
+  String get noProject => code == 'de'
+      ? 'Kennt kein Projekt (Eingaben ungültig)'
+      : 'Knows no project (invalid inputs)';
+
   final String offHint;
   final String openSettings;
   final String connecting;

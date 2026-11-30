@@ -63,6 +63,12 @@ class FakeConnection implements AssistantConnection {
   @override
   Future<void> reset() async => resets++;
 
+  /// Every `setProject` call, in order (`null`: no project).
+  final projects = <String?>[];
+
+  @override
+  Future<void> setProject(String? json) async => projects.add(json);
+
   @override
   void dispose() => disposed = true;
 }

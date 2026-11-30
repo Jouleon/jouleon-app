@@ -20,6 +20,10 @@ abstract interface class AssistantConnection {
   /// Cancels the running message.
   void cancel();
 
+  /// Gives the conversation the project open in the app (`.jouleon` text) or, with `null`,
+  /// none; waits for a running message. Throws the Rust error text.
+  Future<void> setProject(String? json);
+
   /// Clears the conversation.
   Future<void> reset();
 
@@ -102,6 +106,10 @@ class _RustConnection implements AssistantConnection {
 
   @override
   Future<void> reset() => assistantReset(session: _session);
+
+  @override
+  Future<void> setProject(String? json) =>
+      assistantSetProject(session: _session, projectJson: json);
 
   @override
   void dispose() {

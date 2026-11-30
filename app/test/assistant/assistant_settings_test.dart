@@ -32,6 +32,7 @@ void main() {
           assistantServiceProvider.overrideWithValue(
             service ?? FakeAssistantService(),
           ),
+          assistantProjectProvider.overrideWithValue(null),
           assistantSettingsStoreProvider.overrideWithValue(
             store ?? FakeSettingsStore(),
           ),

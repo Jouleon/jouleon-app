@@ -53,6 +53,22 @@ impl Session {
         self.cancel.cancel();
     }
 
+    /// `jouleon_ai::assistant::Assistant::set_project` with the parsed `.jouleon` text; waits
+    /// for a running message to end (the lock), so the next message sees the new project.
+    pub(crate) fn set_project(&self, json: Option<&str>) -> Result<(), String> {
+        let value = json
+            .map(serde_json::from_str::<serde_json::Value>)
+            .transpose()
+            .map_err(|e| format!("invalid project JSON: {e}"))?;
+        self.lock().set_project(value)
+    }
+
+    /// The project set by [`Session::set_project`], if any.
+    #[cfg(test)]
+    pub(crate) fn project(&self) -> Option<serde_json::Value> {
+        self.lock().project().cloned()
+    }
+
     pub(crate) fn reset(&self) {
         self.cancel.cancel();
         self.lock().reset();
@@ -380,6 +396,47 @@ mod tests {
         let flagged = String::from_utf16(&units[n.start as usize..n.end as usize]).unwrap();
         assert_eq!(flagged, n.text);
         assert!(flagged.starts_with("99999"));
+    }
+
+    #[test]
+    fn the_open_project_is_evaluated_without_the_model_sending_it() {
+        // The project the app passes: the format-7 example with an embedded component, as
+        // `project_file_to_json` writes it.
+        let file = api::project_file_from_json(
+            include_str!("../../../examples/projects/user-component.jouleon").into(),
+        )
+        .unwrap();
+        let json = api::project_file_to_json(file.clone()).unwrap();
+        let s = session(vec![
+            ScriptedTurn::call("evaluate_project", json!({})),
+            ScriptedTurn::text("Done."),
+        ]);
+        api::assistant_set_project(&s, Some(json.clone())).unwrap();
+        assert_eq!(
+            s.inner.project().unwrap()["name"],
+            serde_json::Value::from(file.project.name.clone())
+        );
+        let events = send(&s, "Verluste dieses Projekts?");
+        let finished = events
+            .iter()
+            .find(|e| e.kind == AssistantEventKind::ToolCallFinished)
+            .unwrap();
+        assert!(!finished.tool_error, "{}", finished.json);
+        // Same tool, same project passed explicitly: same result.
+        let expected = jouleon_ai::tools::call(
+            "evaluate_project",
+            &json!({ "project": serde_json::from_str::<serde_json::Value>(&json).unwrap() }),
+        )
+        .unwrap();
+        assert_eq!(
+            serde_json::from_str::<serde_json::Value>(&finished.json).unwrap(),
+            expected
+        );
+        // Invalid text keeps the previous project; None clears it.
+        assert!(api::assistant_set_project(&s, Some("{".into())).is_err());
+        assert!(s.inner.project().is_some());
+        api::assistant_set_project(&s, None).unwrap();
+        assert!(s.inner.project().is_none());
     }
 
     #[test]

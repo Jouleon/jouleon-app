@@ -4,7 +4,9 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../error_log.dart';
 import '../../rust/api.dart';
+import '../project/project_controller.dart';
 import 'assistant_service.dart';
 import 'assistant_settings.dart';
 
@@ -74,6 +76,27 @@ class ChatTurn {
 
 enum ConnectionStatus { none, connecting, ready, failed }
 
+/// The open project as the assistant gets it: its name and `.jouleon` text.
+typedef AssistantProject = ({String name, String json});
+
+/// The project of the "Projekt" page for the assistant, as it would be saved (with its
+/// embedded components, unused ones dropped); `null` while it cannot be saved (invalid
+/// inputs). Recomputed on every edit; tests without Rust override it.
+final assistantProjectProvider = Provider<AssistantProject?>((ref) {
+  final s = ref.watch(projectProvider);
+  try {
+    final json = projectFileToJson(
+      file: ProjectFileDto(
+        project: projectDropUnusedComponents(project: s.project),
+        simulation: s.simulation,
+      ),
+    );
+    return (name: s.project.name, json: json);
+  } catch (_) {
+    return null;
+  }
+});
+
 class AssistantState {
   const AssistantState({
     this.settings = const AssistantSettings(),
@@ -83,6 +106,7 @@ class AssistantState {
     this.backendName = '',
     this.turns = const [],
     this.panelOpen = false,
+    this.projectName,
   });
 
   final AssistantSettings settings;
@@ -94,6 +118,10 @@ class AssistantState {
   final String backendName;
   final List<ChatTurn> turns;
   final bool panelOpen;
+
+  /// Name of the open project the assistant sees; `null` if it gets none (no session yet,
+  /// or the project cannot be saved).
+  final String? projectName;
 
   bool get enabled => settings.mode != AssistantMode.off;
 
@@ -107,6 +135,7 @@ class AssistantState {
     String? backendName,
     List<ChatTurn>? turns,
     bool? panelOpen,
+    String? Function()? projectName,
   }) => AssistantState(
     settings: settings ?? this.settings,
     connection: connection ?? this.connection,
@@ -115,6 +144,7 @@ class AssistantState {
     backendName: backendName ?? this.backendName,
     turns: turns ?? this.turns,
     panelOpen: panelOpen ?? this.panelOpen,
+    projectName: projectName != null ? projectName() : this.projectName,
   );
 }
 
@@ -136,9 +166,19 @@ class AssistantController extends Notifier<AssistantState> {
   /// Completes when the stored settings have been read (tests wait for it).
   late Future<void> restored;
 
+  /// `.jouleon` text last given to the connection (`null`: none given yet or cleared).
+  String? _sentProject;
+
+  /// The running [_syncProject]; [send] waits for it so the turn sees the project.
+  Future<void> _projectSync = Future.value();
+
   @override
   AssistantState build() {
     ref.onDispose(_drop);
+    // Every change of the open project reaches a running session at once.
+    ref.listen(assistantProjectProvider, (_, p) {
+      if (_conn != null) _syncProject(_conn!, p);
+    });
     restored = Future.microtask(() async {
       final s = await _store.load();
       if (s != null) state = state.copyWith(settings: s);
@@ -155,8 +195,28 @@ class AssistantController extends Notifier<AssistantState> {
     if (d != null && !d.isCompleted) d.complete();
   }
 
+  /// Gives [c] the project [p] unless it already has that text.
+  void _syncProject(AssistantConnection c, AssistantProject? p) {
+    final json = p?.json;
+    state = state.copyWith(projectName: () => p?.name);
+    if (json == _sentProject) return;
+    _sentProject = json;
+    _projectSync = _projectSync.then((_) async {
+      try {
+        await c.setProject(json);
+      } catch (e, st) {
+        ErrorReporter.instance.reportFfi(e, st, 'Projekt an den Assistenten');
+        _sentProject = null;
+        if (identical(c, _conn)) {
+          state = state.copyWith(projectName: () => null);
+        }
+      }
+    });
+  }
+
   void _drop() {
     _stopListening();
+    _sentProject = null;
     _conn?.dispose();
     _conn = null;
     _connecting = null;
@@ -222,6 +282,7 @@ class AssistantController extends Notifier<AssistantState> {
         isLocal: c.isLocal,
         backendName: c.backendName,
       );
+      _syncProject(c, ref.read(assistantProjectProvider));
       return c;
     } catch (e) {
       _connecting = null;
@@ -253,6 +314,9 @@ class AssistantController extends Notifier<AssistantState> {
       );
       return;
     }
+    // The turn answers about the project as it is now.
+    _syncProject(c, ref.read(assistantProjectProvider));
+    await _projectSync;
     final done = _done = Completer<void>();
     _sub = c
         .send(t)

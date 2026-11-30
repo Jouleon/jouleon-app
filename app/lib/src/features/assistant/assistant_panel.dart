@@ -96,6 +96,34 @@ class _AssistantPanelState extends ConsumerState<AssistantPanel> {
       ),
     );
 
+    // Which project the answers refer to (V1-APP-01).
+    final projectLine = s.enabled && s.connection == ConnectionStatus.ready
+        ? Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: Row(
+              children: [
+                Icon(
+                  s.projectName == null
+                      ? Icons.link_off
+                      : Icons.folder_open_outlined,
+                  size: 16,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    s.projectName == null
+                        ? str.noProject
+                        : str.seesProject(s.projectName!),
+                    key: const Key('assistant.project'),
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ),
+              ],
+            ),
+          )
+        : null;
+
     Widget body;
     if (!s.enabled) {
       body = Padding(
@@ -214,6 +242,7 @@ class _AssistantPanelState extends ConsumerState<AssistantPanel> {
         child: Column(
           children: [
             header,
+            ?projectLine,
             const Divider(height: 1),
             Expanded(child: body),
           ],

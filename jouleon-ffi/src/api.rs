@@ -1994,6 +1994,20 @@ pub fn assistant_cancel(session: &AssistantSession) {
     session.inner.cancel();
 }
 
+/// Gives `session` the project open in the app (`project_json`: the `.jouleon` text as
+/// [`project_file_to_json`] writes it, with embedded components; `None`: no project). The
+/// conversation is kept; the system prompt gets a short summary of the project, and
+/// `validate_project` / `evaluate_project` use it when the model does not pass a project
+/// (`jouleon_ai::assistant::Assistant::set_project`). Waits for a running message to end.
+/// Errors: not JSON, not an object, or a malformed `components` section; the previous project
+/// stays then.
+pub fn assistant_set_project(
+    session: &AssistantSession,
+    project_json: Option<String>,
+) -> Result<(), String> {
+    session.inner.set_project(project_json.as_deref())
+}
+
 /// Clears the conversation of `session` (keeps the backend). Cancels a running message first
 /// and waits for it to stop.
 pub fn assistant_reset(session: &AssistantSession) {
