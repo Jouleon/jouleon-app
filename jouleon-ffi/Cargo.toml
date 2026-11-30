@@ -23,6 +23,8 @@ flutter_rust_bridge = "=2.13.0"
 # Built-in assistant (P6-APP-01): conversation loop, tool calls and number guard.
 jouleon-ai = { workspace = true }
 serde_json = { workspace = true }
+# Serde names of the datasheet enums in the import dialog view (`src/datasheet.rs`).
+serde = { workspace = true }
 
 # Language model backends of the assistant (P6-APP-01). The desktop app ships with both: the
 # local llama.cpp backend (`local`, needs cmake and a C++ compiler at build time, see

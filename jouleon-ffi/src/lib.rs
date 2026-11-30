@@ -7,6 +7,7 @@
 pub mod api;
 mod assistant;
 mod convert;
+mod datasheet;
 pub mod decimate;
 mod field;
 mod inductor;

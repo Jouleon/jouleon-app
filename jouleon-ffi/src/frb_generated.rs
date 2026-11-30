@@ -40,7 +40,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1870773764;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1045384220;
 
 // Section: executor
 
@@ -1264,6 +1264,243 @@ fn wire__crate__api__core_version_impl(
         },
     )
 }
+fn wire__crate__api__datasheet_confirm_field_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "datasheet_confirm_field",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_candidate_json = <String>::sse_decode(&mut deserializer);
+            let api_key = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, String>((move || {
+                let output_ok = crate::api::datasheet_confirm_field(api_candidate_json, api_key)?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__datasheet_extract_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "datasheet_extract",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_pdf = <Vec<u8>>::sse_decode(&mut deserializer);
+            let api_max_excerpt_chars = <u32>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, String>((move || {
+                    let output_ok = crate::api::datasheet_extract(api_pdf, api_max_excerpt_chars)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__datasheet_merge_proposal_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "datasheet_merge_proposal",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_candidate_json = <String>::sse_decode(&mut deserializer);
+            let api_proposal_json = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, String>((move || {
+                let output_ok =
+                    crate::api::datasheet_merge_proposal(api_candidate_json, api_proposal_json)?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__datasheet_save_to_library_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "datasheet_save_to_library",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_candidate_json = <String>::sse_decode(&mut deserializer);
+            let api_input = <crate::api::DatasheetConfirmDto>::sse_decode(&mut deserializer);
+            let api_user_library_json = <Option<String>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, String>((move || {
+                    let output_ok = crate::api::datasheet_save_to_library(
+                        api_candidate_json,
+                        api_input,
+                        api_user_library_json,
+                    )?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__datasheet_set_metadata_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "datasheet_set_metadata",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_candidate_json = <String>::sse_decode(&mut deserializer);
+            let api_meta = <crate::api::DatasheetMetaDto>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, String>((move || {
+                let output_ok = crate::api::datasheet_set_metadata(api_candidate_json, api_meta)?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__datasheet_set_user_value_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "datasheet_set_user_value",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_candidate_json = <String>::sse_decode(&mut deserializer);
+            let api_key = <String>::sse_decode(&mut deserializer);
+            let api_value_si = <f64>::sse_decode(&mut deserializer);
+            let api_unit = <String>::sse_decode(&mut deserializer);
+            let api_note = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, String>((move || {
+                let output_ok = crate::api::datasheet_set_user_value(
+                    api_candidate_json,
+                    api_key,
+                    api_value_si,
+                    api_unit,
+                    api_note,
+                )?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__datasheet_view_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "datasheet_view",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_candidate_json = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, String>((move || {
+                let output_ok = crate::api::datasheet_view(api_candidate_json)?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
 fn wire__crate__api__field2d_eddy_field_map_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -2319,6 +2556,36 @@ fn wire__crate__api__recommended_models_impl(
         },
     )
 }
+fn wire__crate__api__user_library_components_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "user_library_components",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_user_library_json = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, String>((move || {
+                let output_ok = crate::api::user_library_components(api_user_library_json)?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
 
 // Section: related_funcs
 
@@ -2736,6 +3003,116 @@ impl SseDecode for crate::api::CoreMaterialKind {
     }
 }
 
+impl SseDecode for crate::api::DatasheetConditionDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_symbol = <String>::sse_decode(deserializer);
+        let mut var_valueSi = <f64>::sse_decode(deserializer);
+        let mut var_unitSi = <String>::sse_decode(deserializer);
+        let mut var_unitInDocument = <String>::sse_decode(deserializer);
+        return crate::api::DatasheetConditionDto {
+            symbol: var_symbol,
+            value_si: var_valueSi,
+            unit_si: var_unitSi,
+            unit_in_document: var_unitInDocument,
+        };
+    }
+}
+
+impl SseDecode for crate::api::DatasheetConfirmDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_id = <String>::sse_decode(deserializer);
+        let mut var_description = <String>::sse_decode(deserializer);
+        let mut var_technology = <String>::sse_decode(deserializer);
+        let mut var_package = <Option<String>>::sse_decode(deserializer);
+        let mut var_reviewer = <String>::sse_decode(deserializer);
+        let mut var_url = <Option<String>>::sse_decode(deserializer);
+        return crate::api::DatasheetConfirmDto {
+            id: var_id,
+            description: var_description,
+            technology: var_technology,
+            package: var_package,
+            reviewer: var_reviewer,
+            url: var_url,
+        };
+    }
+}
+
+impl SseDecode for crate::api::DatasheetExtractDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_view = <crate::api::DatasheetViewDto>::sse_decode(deserializer);
+        let mut var_pageCount = <u32>::sse_decode(deserializer);
+        let mut var_excerpt = <String>::sse_decode(deserializer);
+        return crate::api::DatasheetExtractDto {
+            view: var_view,
+            page_count: var_pageCount,
+            excerpt: var_excerpt,
+        };
+    }
+}
+
+impl SseDecode for crate::api::DatasheetFieldDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_key = <String>::sse_decode(deserializer);
+        let mut var_symbol = <String>::sse_decode(deserializer);
+        let mut var_unitSi = <String>::sse_decode(deserializer);
+        let mut var_required_ = <bool>::sse_decode(deserializer);
+        let mut var_stored = <bool>::sse_decode(deserializer);
+        let mut var_needsUserInput = <bool>::sse_decode(deserializer);
+        let mut var_state = <String>::sse_decode(deserializer);
+        let mut var_hint = <String>::sse_decode(deserializer);
+        let mut var_valueSi = <Option<f64>>::sse_decode(deserializer);
+        let mut var_unitInDocument = <String>::sse_decode(deserializer);
+        let mut var_statistic = <String>::sse_decode(deserializer);
+        let mut var_conditions = <Vec<crate::api::DatasheetConditionDto>>::sse_decode(deserializer);
+        let mut var_page = <Option<u32>>::sse_decode(deserializer);
+        let mut var_quote = <String>::sse_decode(deserializer);
+        let mut var_origin = <String>::sse_decode(deserializer);
+        let mut var_status = <String>::sse_decode(deserializer);
+        let mut var_note = <Option<String>>::sse_decode(deserializer);
+        return crate::api::DatasheetFieldDto {
+            key: var_key,
+            symbol: var_symbol,
+            unit_si: var_unitSi,
+            required: var_required_,
+            stored: var_stored,
+            needs_user_input: var_needsUserInput,
+            state: var_state,
+            hint: var_hint,
+            value_si: var_valueSi,
+            unit_in_document: var_unitInDocument,
+            statistic: var_statistic,
+            conditions: var_conditions,
+            page: var_page,
+            quote: var_quote,
+            origin: var_origin,
+            status: var_status,
+            note: var_note,
+        };
+    }
+}
+
+impl SseDecode for crate::api::DatasheetMetaDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_partNumber = <String>::sse_decode(deserializer);
+        let mut var_manufacturer = <String>::sse_decode(deserializer);
+        let mut var_documentTitle = <String>::sse_decode(deserializer);
+        let mut var_documentNumber = <Option<String>>::sse_decode(deserializer);
+        let mut var_revision = <String>::sse_decode(deserializer);
+        return crate::api::DatasheetMetaDto {
+            part_number: var_partNumber,
+            manufacturer: var_manufacturer,
+            document_title: var_documentTitle,
+            document_number: var_documentNumber,
+            revision: var_revision,
+        };
+    }
+}
+
 impl SseDecode for crate::api::DatasheetSourceDto {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -2752,6 +3129,32 @@ impl SseDecode for crate::api::DatasheetSourceDto {
             revision: var_revision,
             page: var_page,
             url: var_url,
+        };
+    }
+}
+
+impl SseDecode for crate::api::DatasheetViewDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_candidateJson = <String>::sse_decode(deserializer);
+        let mut var_deviceKind = <String>::sse_decode(deserializer);
+        let mut var_partNumber = <String>::sse_decode(deserializer);
+        let mut var_manufacturer = <String>::sse_decode(deserializer);
+        let mut var_documentTitle = <String>::sse_decode(deserializer);
+        let mut var_documentNumber = <Option<String>>::sse_decode(deserializer);
+        let mut var_revision = <String>::sse_decode(deserializer);
+        let mut var_fields = <Vec<crate::api::DatasheetFieldDto>>::sse_decode(deserializer);
+        let mut var_notes = <Vec<String>>::sse_decode(deserializer);
+        return crate::api::DatasheetViewDto {
+            candidate_json: var_candidateJson,
+            device_kind: var_deviceKind,
+            part_number: var_partNumber,
+            manufacturer: var_manufacturer,
+            document_title: var_documentTitle,
+            document_number: var_documentNumber,
+            revision: var_revision,
+            fields: var_fields,
+            notes: var_notes,
         };
     }
 }
@@ -3240,6 +3643,32 @@ impl SseDecode for Vec<crate::api::ComponentInfo> {
     }
 }
 
+impl SseDecode for Vec<crate::api::DatasheetConditionDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::DatasheetConditionDto>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::DatasheetFieldDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::DatasheetFieldDto>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Vec<crate::api::DeviceLoss> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -3295,6 +3724,18 @@ impl SseDecode for Vec<crate::api::MagneticMaterialInfo> {
         let mut ans_ = Vec::with_capacity(len_ as usize);
         for idx_ in 0..len_ {
             ans_.push(<crate::api::MagneticMaterialInfo>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::ModelFilePartDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::ModelFilePartDto>::sse_decode(deserializer));
         }
         return ans_;
     }
@@ -3472,6 +3913,22 @@ impl SseDecode for crate::api::McpServerInfo {
         return crate::api::McpServerInfo {
             port: var_port,
             url: var_url,
+        };
+    }
+}
+
+impl SseDecode for crate::api::ModelFilePartDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_fileName = <String>::sse_decode(deserializer);
+        let mut var_url = <String>::sse_decode(deserializer);
+        let mut var_sha256 = <String>::sse_decode(deserializer);
+        let mut var_sizeBytes = <u64>::sse_decode(deserializer);
+        return crate::api::ModelFilePartDto {
+            file_name: var_fileName,
+            url: var_url,
+            sha256: var_sha256,
+            size_bytes: var_sizeBytes,
         };
     }
 }
@@ -3818,6 +4275,8 @@ impl SseDecode for crate::api::RecommendedModelDto {
         let mut var_sizeBytes = <Option<u64>>::sse_decode(deserializer);
         let mut var_licence = <String>::sse_decode(deserializer);
         let mut var_minRamBytes = <u64>::sse_decode(deserializer);
+        let mut var_extraParts = <Vec<crate::api::ModelFilePartDto>>::sse_decode(deserializer);
+        let mut var_totalSizeBytes = <Option<u64>>::sse_decode(deserializer);
         return crate::api::RecommendedModelDto {
             id: var_id,
             name: var_name,
@@ -3827,6 +4286,8 @@ impl SseDecode for crate::api::RecommendedModelDto {
             size_bytes: var_sizeBytes,
             licence: var_licence,
             min_ram_bytes: var_minRamBytes,
+            extra_parts: var_extraParts,
+            total_size_bytes: var_totalSizeBytes,
         };
     }
 }
@@ -4154,32 +4615,34 @@ fn pde_ffi_dispatcher_primary_impl(
         25 => wire__crate__api__assistant_reset_impl(port, ptr, rust_vec_len, data_len),
         26 => wire__crate__api__assistant_send_impl(port, ptr, rust_vec_len, data_len),
         27 => wire__crate__api__buck_losses_impl(port, ptr, rust_vec_len, data_len),
-        29 => wire__crate__api__field2d_eddy_field_map_impl(port, ptr, rust_vec_len, data_len),
-        30 => wire__crate__api__field2d_eddy_field_map_controlled_impl(
+        30 => wire__crate__api__datasheet_extract_impl(port, ptr, rust_vec_len, data_len),
+        32 => wire__crate__api__datasheet_save_to_library_impl(port, ptr, rust_vec_len, data_len),
+        36 => wire__crate__api__field2d_eddy_field_map_impl(port, ptr, rust_vec_len, data_len),
+        37 => wire__crate__api__field2d_eddy_field_map_controlled_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        31 => wire__crate__api__field2d_electrostatic_impl(port, ptr, rust_vec_len, data_len),
-        32 => wire__crate__api__field2d_electrostatic_controlled_impl(
+        38 => wire__crate__api__field2d_electrostatic_impl(port, ptr, rust_vec_len, data_len),
+        39 => wire__crate__api__field2d_electrostatic_controlled_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        33 => wire__crate__api__field2d_rac_sweep_impl(port, ptr, rust_vec_len, data_len),
-        34 => {
+        40 => wire__crate__api__field2d_rac_sweep_impl(port, ptr, rust_vec_len, data_len),
+        41 => {
             wire__crate__api__field2d_rac_sweep_controlled_impl(port, ptr, rust_vec_len, data_len)
         }
-        36 => wire__crate__api__init_app_impl(port, ptr, rust_vec_len, data_len),
-        41 => wire__crate__api__mcp_start_impl(port, ptr, rust_vec_len, data_len),
-        43 => wire__crate__api__mcp_stop_impl(port, ptr, rust_vec_len, data_len),
-        44 => wire__crate__api__project_evaluate_impl(port, ptr, rust_vec_len, data_len),
-        51 => wire__crate__api__project_run_impl(port, ptr, rust_vec_len, data_len),
-        52 => wire__crate__api__project_run_controlled_impl(port, ptr, rust_vec_len, data_len),
-        53 => wire__crate__api__project_sweep_impl(port, ptr, rust_vec_len, data_len),
-        56 => wire__crate__api__project_waveforms_impl(port, ptr, rust_vec_len, data_len),
+        43 => wire__crate__api__init_app_impl(port, ptr, rust_vec_len, data_len),
+        48 => wire__crate__api__mcp_start_impl(port, ptr, rust_vec_len, data_len),
+        50 => wire__crate__api__mcp_stop_impl(port, ptr, rust_vec_len, data_len),
+        51 => wire__crate__api__project_evaluate_impl(port, ptr, rust_vec_len, data_len),
+        58 => wire__crate__api__project_run_impl(port, ptr, rust_vec_len, data_len),
+        59 => wire__crate__api__project_run_controlled_impl(port, ptr, rust_vec_len, data_len),
+        60 => wire__crate__api__project_sweep_impl(port, ptr, rust_vec_len, data_len),
+        63 => wire__crate__api__project_waveforms_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -4216,21 +4679,27 @@ fn pde_ffi_dispatcher_sync_impl(
         22 => wire__crate__api__assistant_cancel_impl(ptr, rust_vec_len, data_len),
         24 => wire__crate__api__assistant_example_prompts_impl(ptr, rust_vec_len, data_len),
         28 => wire__crate__api__core_version_impl(ptr, rust_vec_len, data_len),
-        35 => wire__crate__api__inductor_new_impl(ptr, rust_vec_len, data_len),
-        37 => wire__crate__api__list_components_impl(ptr, rust_vec_len, data_len),
-        38 => wire__crate__api__list_magnetic_materials_impl(ptr, rust_vec_len, data_len),
-        39 => wire__crate__api__mcp_default_port_impl(ptr, rust_vec_len, data_len),
-        40 => wire__crate__api__mcp_set_current_project_impl(ptr, rust_vec_len, data_len),
-        42 => wire__crate__api__mcp_status_impl(ptr, rust_vec_len, data_len),
-        45 => wire__crate__api__project_file_from_json_impl(ptr, rust_vec_len, data_len),
-        46 => wire__crate__api__project_file_new_impl(ptr, rust_vec_len, data_len),
-        47 => wire__crate__api__project_file_to_json_impl(ptr, rust_vec_len, data_len),
-        48 => wire__crate__api__project_file_validate_impl(ptr, rust_vec_len, data_len),
-        49 => wire__crate__api__project_from_json_impl(ptr, rust_vec_len, data_len),
-        50 => wire__crate__api__project_new_impl(ptr, rust_vec_len, data_len),
-        54 => wire__crate__api__project_to_json_impl(ptr, rust_vec_len, data_len),
-        55 => wire__crate__api__project_validate_impl(ptr, rust_vec_len, data_len),
-        57 => wire__crate__api__recommended_models_impl(ptr, rust_vec_len, data_len),
+        29 => wire__crate__api__datasheet_confirm_field_impl(ptr, rust_vec_len, data_len),
+        31 => wire__crate__api__datasheet_merge_proposal_impl(ptr, rust_vec_len, data_len),
+        33 => wire__crate__api__datasheet_set_metadata_impl(ptr, rust_vec_len, data_len),
+        34 => wire__crate__api__datasheet_set_user_value_impl(ptr, rust_vec_len, data_len),
+        35 => wire__crate__api__datasheet_view_impl(ptr, rust_vec_len, data_len),
+        42 => wire__crate__api__inductor_new_impl(ptr, rust_vec_len, data_len),
+        44 => wire__crate__api__list_components_impl(ptr, rust_vec_len, data_len),
+        45 => wire__crate__api__list_magnetic_materials_impl(ptr, rust_vec_len, data_len),
+        46 => wire__crate__api__mcp_default_port_impl(ptr, rust_vec_len, data_len),
+        47 => wire__crate__api__mcp_set_current_project_impl(ptr, rust_vec_len, data_len),
+        49 => wire__crate__api__mcp_status_impl(ptr, rust_vec_len, data_len),
+        52 => wire__crate__api__project_file_from_json_impl(ptr, rust_vec_len, data_len),
+        53 => wire__crate__api__project_file_new_impl(ptr, rust_vec_len, data_len),
+        54 => wire__crate__api__project_file_to_json_impl(ptr, rust_vec_len, data_len),
+        55 => wire__crate__api__project_file_validate_impl(ptr, rust_vec_len, data_len),
+        56 => wire__crate__api__project_from_json_impl(ptr, rust_vec_len, data_len),
+        57 => wire__crate__api__project_new_impl(ptr, rust_vec_len, data_len),
+        61 => wire__crate__api__project_to_json_impl(ptr, rust_vec_len, data_len),
+        62 => wire__crate__api__project_validate_impl(ptr, rust_vec_len, data_len),
+        64 => wire__crate__api__recommended_models_impl(ptr, rust_vec_len, data_len),
+        65 => wire__crate__api__user_library_components_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -4612,6 +5081,130 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::CoreMaterialKind>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::DatasheetConditionDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.symbol.into_into_dart().into_dart(),
+            self.value_si.into_into_dart().into_dart(),
+            self.unit_si.into_into_dart().into_dart(),
+            self.unit_in_document.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::DatasheetConditionDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::DatasheetConditionDto>
+    for crate::api::DatasheetConditionDto
+{
+    fn into_into_dart(self) -> crate::api::DatasheetConditionDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::DatasheetConfirmDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.id.into_into_dart().into_dart(),
+            self.description.into_into_dart().into_dart(),
+            self.technology.into_into_dart().into_dart(),
+            self.package.into_into_dart().into_dart(),
+            self.reviewer.into_into_dart().into_dart(),
+            self.url.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::DatasheetConfirmDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::DatasheetConfirmDto>
+    for crate::api::DatasheetConfirmDto
+{
+    fn into_into_dart(self) -> crate::api::DatasheetConfirmDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::DatasheetExtractDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.view.into_into_dart().into_dart(),
+            self.page_count.into_into_dart().into_dart(),
+            self.excerpt.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::DatasheetExtractDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::DatasheetExtractDto>
+    for crate::api::DatasheetExtractDto
+{
+    fn into_into_dart(self) -> crate::api::DatasheetExtractDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::DatasheetFieldDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.key.into_into_dart().into_dart(),
+            self.symbol.into_into_dart().into_dart(),
+            self.unit_si.into_into_dart().into_dart(),
+            self.required.into_into_dart().into_dart(),
+            self.stored.into_into_dart().into_dart(),
+            self.needs_user_input.into_into_dart().into_dart(),
+            self.state.into_into_dart().into_dart(),
+            self.hint.into_into_dart().into_dart(),
+            self.value_si.into_into_dart().into_dart(),
+            self.unit_in_document.into_into_dart().into_dart(),
+            self.statistic.into_into_dart().into_dart(),
+            self.conditions.into_into_dart().into_dart(),
+            self.page.into_into_dart().into_dart(),
+            self.quote.into_into_dart().into_dart(),
+            self.origin.into_into_dart().into_dart(),
+            self.status.into_into_dart().into_dart(),
+            self.note.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::DatasheetFieldDto {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::DatasheetFieldDto>
+    for crate::api::DatasheetFieldDto
+{
+    fn into_into_dart(self) -> crate::api::DatasheetFieldDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::DatasheetMetaDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.part_number.into_into_dart().into_dart(),
+            self.manufacturer.into_into_dart().into_dart(),
+            self.document_title.into_into_dart().into_dart(),
+            self.document_number.into_into_dart().into_dart(),
+            self.revision.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::DatasheetMetaDto {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::DatasheetMetaDto>
+    for crate::api::DatasheetMetaDto
+{
+    fn into_into_dart(self) -> crate::api::DatasheetMetaDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::DatasheetSourceDto {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -4633,6 +5226,31 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::DatasheetSourceDto>
     for crate::api::DatasheetSourceDto
 {
     fn into_into_dart(self) -> crate::api::DatasheetSourceDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::DatasheetViewDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.candidate_json.into_into_dart().into_dart(),
+            self.device_kind.into_into_dart().into_dart(),
+            self.part_number.into_into_dart().into_dart(),
+            self.manufacturer.into_into_dart().into_dart(),
+            self.document_title.into_into_dart().into_dart(),
+            self.document_number.into_into_dart().into_dart(),
+            self.revision.into_into_dart().into_dart(),
+            self.fields.into_into_dart().into_dart(),
+            self.notes.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::DatasheetViewDto {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::DatasheetViewDto>
+    for crate::api::DatasheetViewDto
+{
+    fn into_into_dart(self) -> crate::api::DatasheetViewDto {
         self
     }
 }
@@ -5207,6 +5825,26 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::McpServerInfo> for crate::api
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::ModelFilePartDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.file_name.into_into_dart().into_dart(),
+            self.url.into_into_dart().into_dart(),
+            self.sha256.into_into_dart().into_dart(),
+            self.size_bytes.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::ModelFilePartDto {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::ModelFilePartDto>
+    for crate::api::ModelFilePartDto
+{
+    fn into_into_dart(self) -> crate::api::ModelFilePartDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::NodalFieldDto {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -5363,6 +6001,8 @@ impl flutter_rust_bridge::IntoDart for crate::api::RecommendedModelDto {
             self.size_bytes.into_into_dart().into_dart(),
             self.licence.into_into_dart().into_dart(),
             self.min_ram_bytes.into_into_dart().into_dart(),
+            self.extra_parts.into_into_dart().into_dart(),
+            self.total_size_bytes.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -6033,6 +6673,71 @@ impl SseEncode for crate::api::CoreMaterialKind {
     }
 }
 
+impl SseEncode for crate::api::DatasheetConditionDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.symbol, serializer);
+        <f64>::sse_encode(self.value_si, serializer);
+        <String>::sse_encode(self.unit_si, serializer);
+        <String>::sse_encode(self.unit_in_document, serializer);
+    }
+}
+
+impl SseEncode for crate::api::DatasheetConfirmDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.id, serializer);
+        <String>::sse_encode(self.description, serializer);
+        <String>::sse_encode(self.technology, serializer);
+        <Option<String>>::sse_encode(self.package, serializer);
+        <String>::sse_encode(self.reviewer, serializer);
+        <Option<String>>::sse_encode(self.url, serializer);
+    }
+}
+
+impl SseEncode for crate::api::DatasheetExtractDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <crate::api::DatasheetViewDto>::sse_encode(self.view, serializer);
+        <u32>::sse_encode(self.page_count, serializer);
+        <String>::sse_encode(self.excerpt, serializer);
+    }
+}
+
+impl SseEncode for crate::api::DatasheetFieldDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.key, serializer);
+        <String>::sse_encode(self.symbol, serializer);
+        <String>::sse_encode(self.unit_si, serializer);
+        <bool>::sse_encode(self.required, serializer);
+        <bool>::sse_encode(self.stored, serializer);
+        <bool>::sse_encode(self.needs_user_input, serializer);
+        <String>::sse_encode(self.state, serializer);
+        <String>::sse_encode(self.hint, serializer);
+        <Option<f64>>::sse_encode(self.value_si, serializer);
+        <String>::sse_encode(self.unit_in_document, serializer);
+        <String>::sse_encode(self.statistic, serializer);
+        <Vec<crate::api::DatasheetConditionDto>>::sse_encode(self.conditions, serializer);
+        <Option<u32>>::sse_encode(self.page, serializer);
+        <String>::sse_encode(self.quote, serializer);
+        <String>::sse_encode(self.origin, serializer);
+        <String>::sse_encode(self.status, serializer);
+        <Option<String>>::sse_encode(self.note, serializer);
+    }
+}
+
+impl SseEncode for crate::api::DatasheetMetaDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.part_number, serializer);
+        <String>::sse_encode(self.manufacturer, serializer);
+        <String>::sse_encode(self.document_title, serializer);
+        <Option<String>>::sse_encode(self.document_number, serializer);
+        <String>::sse_encode(self.revision, serializer);
+    }
+}
+
 impl SseEncode for crate::api::DatasheetSourceDto {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -6042,6 +6747,21 @@ impl SseEncode for crate::api::DatasheetSourceDto {
         <String>::sse_encode(self.revision, serializer);
         <String>::sse_encode(self.page, serializer);
         <Option<String>>::sse_encode(self.url, serializer);
+    }
+}
+
+impl SseEncode for crate::api::DatasheetViewDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.candidate_json, serializer);
+        <String>::sse_encode(self.device_kind, serializer);
+        <String>::sse_encode(self.part_number, serializer);
+        <String>::sse_encode(self.manufacturer, serializer);
+        <String>::sse_encode(self.document_title, serializer);
+        <Option<String>>::sse_encode(self.document_number, serializer);
+        <String>::sse_encode(self.revision, serializer);
+        <Vec<crate::api::DatasheetFieldDto>>::sse_encode(self.fields, serializer);
+        <Vec<String>>::sse_encode(self.notes, serializer);
     }
 }
 
@@ -6390,6 +7110,26 @@ impl SseEncode for Vec<crate::api::ComponentInfo> {
     }
 }
 
+impl SseEncode for Vec<crate::api::DatasheetConditionDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::DatasheetConditionDto>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::DatasheetFieldDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::DatasheetFieldDto>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Vec<crate::api::DeviceLoss> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -6436,6 +7176,16 @@ impl SseEncode for Vec<crate::api::MagneticMaterialInfo> {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <crate::api::MagneticMaterialInfo>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::ModelFilePartDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::ModelFilePartDto>::sse_encode(item, serializer);
         }
     }
 }
@@ -6571,6 +7321,16 @@ impl SseEncode for crate::api::McpServerInfo {
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <u16>::sse_encode(self.port, serializer);
         <String>::sse_encode(self.url, serializer);
+    }
+}
+
+impl SseEncode for crate::api::ModelFilePartDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.file_name, serializer);
+        <String>::sse_encode(self.url, serializer);
+        <String>::sse_encode(self.sha256, serializer);
+        <u64>::sse_encode(self.size_bytes, serializer);
     }
 }
 
@@ -6852,6 +7612,8 @@ impl SseEncode for crate::api::RecommendedModelDto {
         <Option<u64>>::sse_encode(self.size_bytes, serializer);
         <String>::sse_encode(self.licence, serializer);
         <u64>::sse_encode(self.min_ram_bytes, serializer);
+        <Vec<crate::api::ModelFilePartDto>>::sse_encode(self.extra_parts, serializer);
+        <Option<u64>>::sse_encode(self.total_size_bytes, serializer);
     }
 }
 

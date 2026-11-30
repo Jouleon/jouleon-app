@@ -13,7 +13,7 @@ use jouleon_ai::LlmBackend;
 
 use crate::api::{
     AssistantBackendKind, AssistantConfigDto, AssistantEventDto, AssistantEventKind,
-    ExamplePromptDto, RecommendedModelDto, UnverifiedNumberDto,
+    ExamplePromptDto, ModelFilePartDto, RecommendedModelDto, UnverifiedNumberDto,
 };
 
 /// State behind [`crate::api::AssistantSession`].
@@ -217,6 +217,17 @@ pub(crate) fn recommended_models() -> Vec<RecommendedModelDto> {
             size_bytes: m.size_bytes,
             licence: m.licence.into(),
             min_ram_bytes: m.min_ram_bytes,
+            extra_parts: m
+                .extra_parts
+                .iter()
+                .map(|p| ModelFilePartDto {
+                    file_name: p.file_name.into(),
+                    url: p.url.into(),
+                    sha256: p.sha256.into(),
+                    size_bytes: p.size_bytes,
+                })
+                .collect(),
+            total_size_bytes: m.total_size_bytes(),
         })
         .collect()
 }

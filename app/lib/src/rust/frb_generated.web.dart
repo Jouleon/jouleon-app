@@ -186,6 +186,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BuckStudyDto dco_decode_box_autoadd_buck_study_dto(dynamic raw);
 
   @protected
+  DatasheetConfirmDto dco_decode_box_autoadd_datasheet_confirm_dto(dynamic raw);
+
+  @protected
+  DatasheetMetaDto dco_decode_box_autoadd_datasheet_meta_dto(dynamic raw);
+
+  @protected
   DatasheetSourceDto dco_decode_box_autoadd_datasheet_source_dto(dynamic raw);
 
   @protected
@@ -268,7 +274,25 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CoreMaterialKind dco_decode_core_material_kind(dynamic raw);
 
   @protected
+  DatasheetConditionDto dco_decode_datasheet_condition_dto(dynamic raw);
+
+  @protected
+  DatasheetConfirmDto dco_decode_datasheet_confirm_dto(dynamic raw);
+
+  @protected
+  DatasheetExtractDto dco_decode_datasheet_extract_dto(dynamic raw);
+
+  @protected
+  DatasheetFieldDto dco_decode_datasheet_field_dto(dynamic raw);
+
+  @protected
+  DatasheetMetaDto dco_decode_datasheet_meta_dto(dynamic raw);
+
+  @protected
   DatasheetSourceDto dco_decode_datasheet_source_dto(dynamic raw);
+
+  @protected
+  DatasheetViewDto dco_decode_datasheet_view_dto(dynamic raw);
 
   @protected
   DecimatedSeries dco_decode_decimated_series(dynamic raw);
@@ -358,6 +382,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<ComponentInfo> dco_decode_list_component_info(dynamic raw);
 
   @protected
+  List<DatasheetConditionDto> dco_decode_list_datasheet_condition_dto(
+    dynamic raw,
+  );
+
+  @protected
+  List<DatasheetFieldDto> dco_decode_list_datasheet_field_dto(dynamic raw);
+
+  @protected
   List<DeviceLoss> dco_decode_list_device_loss(dynamic raw);
 
   @protected
@@ -375,6 +407,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<ModelFilePartDto> dco_decode_list_model_file_part_dto(dynamic raw);
+
+  @protected
   List<PartDto> dco_decode_list_part_dto(dynamic raw);
 
   @protected
@@ -385,6 +420,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Uint32List dco_decode_list_prim_u_32_strict(dynamic raw);
+
+  @protected
+  List<int> dco_decode_list_prim_u_8_loose(dynamic raw);
 
   @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
@@ -415,6 +453,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   McpServerInfo dco_decode_mcp_server_info(dynamic raw);
+
+  @protected
+  ModelFilePartDto dco_decode_model_file_part_dto(dynamic raw);
 
   @protected
   NodalFieldDto dco_decode_nodal_field_dto(dynamic raw);
@@ -738,6 +779,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  DatasheetConfirmDto sse_decode_box_autoadd_datasheet_confirm_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  DatasheetMetaDto sse_decode_box_autoadd_datasheet_meta_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   DatasheetSourceDto sse_decode_box_autoadd_datasheet_source_dto(
     SseDeserializer deserializer,
   );
@@ -840,9 +891,35 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CoreMaterialKind sse_decode_core_material_kind(SseDeserializer deserializer);
 
   @protected
+  DatasheetConditionDto sse_decode_datasheet_condition_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  DatasheetConfirmDto sse_decode_datasheet_confirm_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  DatasheetExtractDto sse_decode_datasheet_extract_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  DatasheetFieldDto sse_decode_datasheet_field_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  DatasheetMetaDto sse_decode_datasheet_meta_dto(SseDeserializer deserializer);
+
+  @protected
   DatasheetSourceDto sse_decode_datasheet_source_dto(
     SseDeserializer deserializer,
   );
+
+  @protected
+  DatasheetViewDto sse_decode_datasheet_view_dto(SseDeserializer deserializer);
 
   @protected
   DecimatedSeries sse_decode_decimated_series(SseDeserializer deserializer);
@@ -950,6 +1027,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<DatasheetConditionDto> sse_decode_list_datasheet_condition_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<DatasheetFieldDto> sse_decode_list_datasheet_field_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<DeviceLoss> sse_decode_list_device_loss(SseDeserializer deserializer);
 
   @protected
@@ -971,6 +1058,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<ModelFilePartDto> sse_decode_list_model_file_part_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<PartDto> sse_decode_list_part_dto(SseDeserializer deserializer);
 
   @protected
@@ -981,6 +1073,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Uint32List sse_decode_list_prim_u_32_strict(SseDeserializer deserializer);
+
+  @protected
+  List<int> sse_decode_list_prim_u_8_loose(SseDeserializer deserializer);
 
   @protected
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
@@ -1019,6 +1114,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   McpServerInfo sse_decode_mcp_server_info(SseDeserializer deserializer);
+
+  @protected
+  ModelFilePartDto sse_decode_model_file_part_dto(SseDeserializer deserializer);
 
   @protected
   NodalFieldDto sse_decode_nodal_field_dto(SseDeserializer deserializer);
@@ -1405,6 +1503,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_datasheet_confirm_dto(
+    DatasheetConfirmDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_datasheet_meta_dto(
+    DatasheetMetaDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_datasheet_source_dto(
     DatasheetSourceDto self,
     SseSerializer serializer,
@@ -1540,8 +1650,44 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_datasheet_condition_dto(
+    DatasheetConditionDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_datasheet_confirm_dto(
+    DatasheetConfirmDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_datasheet_extract_dto(
+    DatasheetExtractDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_datasheet_field_dto(
+    DatasheetFieldDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_datasheet_meta_dto(
+    DatasheetMetaDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_datasheet_source_dto(
     DatasheetSourceDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_datasheet_view_dto(
+    DatasheetViewDto self,
     SseSerializer serializer,
   );
 
@@ -1684,6 +1830,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_datasheet_condition_dto(
+    List<DatasheetConditionDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_datasheet_field_dto(
+    List<DatasheetFieldDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_device_loss(
     List<DeviceLoss> self,
     SseSerializer serializer,
@@ -1714,6 +1872,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_model_file_part_dto(
+    List<ModelFilePartDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_part_dto(List<PartDto> self, SseSerializer serializer);
 
   @protected
@@ -1733,6 +1897,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     Uint32List self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_list_prim_u_8_loose(List<int> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_prim_u_8_strict(
@@ -1787,6 +1954,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_mcp_server_info(McpServerInfo self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_model_file_part_dto(
+    ModelFilePartDto self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_nodal_field_dto(NodalFieldDto self, SseSerializer serializer);

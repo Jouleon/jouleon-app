@@ -8,7 +8,7 @@ import 'frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `check_map_args`, `datasheet`, `series`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// Version of the Rust core.
 String coreVersion() => RustLib.instance.api.crateApiCoreVersion();
@@ -294,6 +294,90 @@ List<RecommendedModelDto> recommendedModels() =>
 /// The built-in example prompts of the assistant, in both languages.
 List<ExamplePromptDto> assistantExamplePrompts() =>
     RustLib.instance.api.crateApiAssistantExamplePrompts();
+
+/// Reads the text of a PDF datasheet and proposes a candidate with the deterministic
+/// extractor (no model). Every value is unconfirmed. Async in Dart. Errors: not a readable PDF,
+/// larger than `jouleon_library::datasheet::MAX_PDF_BYTES`.
+Future<DatasheetExtractDto> datasheetExtract({
+  required List<int> pdf,
+  required int maxExcerptChars,
+}) => RustLib.instance.api.crateApiDatasheetExtract(
+  pdf: pdf,
+  maxExcerptChars: maxExcerptChars,
+);
+
+/// The dialog view of `candidate_json`.
+DatasheetViewDto datasheetView({required String candidateJson}) =>
+    RustLib.instance.api.crateApiDatasheetView(candidateJson: candidateJson);
+
+/// Marks the value of `key` as checked by the user. Errors: unknown key or no value.
+DatasheetViewDto datasheetConfirmField({
+  required String candidateJson,
+  required String key,
+}) => RustLib.instance.api.crateApiDatasheetConfirmField(
+  candidateJson: candidateJson,
+  key: key,
+);
+
+/// Sets the value of `key` as entered by the user (`value_si` in the key's SI unit; status
+/// `edited`). `unit` is the unit the user typed it in, `note` how it was obtained (stored as the
+/// quote of a new value). Errors: unknown key, value outside the key's plausible range.
+DatasheetViewDto datasheetSetUserValue({
+  required String candidateJson,
+  required String key,
+  required double valueSi,
+  required String unit,
+  required String note,
+}) => RustLib.instance.api.crateApiDatasheetSetUserValue(
+  candidateJson: candidateJson,
+  key: key,
+  valueSi: valueSi,
+  unit: unit,
+  note: note,
+);
+
+/// Replaces the document metadata of the candidate.
+DatasheetViewDto datasheetSetMetadata({
+  required String candidateJson,
+  required DatasheetMetaDto meta,
+}) => RustLib.instance.api.crateApiDatasheetSetMetadata(
+  candidateJson: candidateJson,
+  meta: meta,
+);
+
+/// Adds the values the assistant proposed (the result JSON of the `propose_component` tool, or
+/// a bare candidate) to `candidate_json`: keys the candidate does not have yet are taken over
+/// (unconfirmed, origin `assistant`), existing values stay; blank metadata is filled. Errors:
+/// not a proposal, other device kind than a candidate that already has values.
+DatasheetViewDto datasheetMergeProposal({
+  required String candidateJson,
+  required String proposalJson,
+}) => RustLib.instance.api.crateApiDatasheetMergeProposal(
+  candidateJson: candidateJson,
+  proposalJson: proposalJson,
+);
+
+/// Builds the library record from the reviewed candidate (`jouleon_library::datasheet::confirm`)
+/// and adds it to the user library `user_library_json` (`None`: a new, empty one). Returns the
+/// new library file text (`write_library`), which the app saves. Errors: values missing or not
+/// confirmed (the message lists the keys), id already used (also by the built-in library),
+/// metadata missing, validation errors.
+Future<String> datasheetSaveToLibrary({
+  required String candidateJson,
+  required DatasheetConfirmDto input,
+  String? userLibraryJson,
+}) => RustLib.instance.api.crateApiDatasheetSaveToLibrary(
+  candidateJson: candidateJson,
+  input: input,
+  userLibraryJson: userLibraryJson,
+);
+
+/// The records of a user library file, for display (same shape as [`list_components`]: MOSFETs,
+/// then IGBT records). Errors: the file is not a valid library.
+List<ComponentInfo> userLibraryComponents({required String userLibraryJson}) =>
+    RustLib.instance.api.crateApiUserLibraryComponents(
+      userLibraryJson: userLibraryJson,
+    );
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<AssistantSession>>
 abstract class AssistantSession implements RustOpaqueInterface {
@@ -999,6 +1083,290 @@ enum CoreMaterialKind {
   library_,
 }
 
+/// A test condition of a datasheet value (mirrors `jouleon_library::datasheet::Condition`).
+class DatasheetConditionDto {
+  /// Symbol as printed, e.g. `"VGS"`.
+  final String symbol;
+
+  /// Value in `unit_si` (°C for temperatures).
+  final double valueSi;
+
+  /// SI unit of `value_si`, empty if not recognised.
+  final String unitSi;
+
+  /// Unit as printed.
+  final String unitInDocument;
+
+  const DatasheetConditionDto({
+    required this.symbol,
+    required this.valueSi,
+    required this.unitSi,
+    required this.unitInDocument,
+  });
+
+  @override
+  int get hashCode =>
+      symbol.hashCode ^
+      valueSi.hashCode ^
+      unitSi.hashCode ^
+      unitInDocument.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DatasheetConditionDto &&
+          runtimeType == other.runtimeType &&
+          symbol == other.symbol &&
+          valueSi == other.valueSi &&
+          unitSi == other.unitSi &&
+          unitInDocument == other.unitInDocument;
+}
+
+/// What the user types in the import dialog besides the values (mirrors
+/// `jouleon_library::datasheet::ConfirmInput`).
+class DatasheetConfirmDto {
+  /// Library id of the new record (unique, not `example-*`).
+  final String id;
+
+  /// Description.
+  final String description;
+
+  /// Technology, e.g. `"SiC MOSFET"`.
+  final String technology;
+
+  /// IGBT package: `"discrete"` or `"module"` (required for IGBTs, ignored for MOSFETs).
+  final String? package;
+
+  /// Who checked the values.
+  final String reviewer;
+
+  /// Where the datasheet was obtained, if known.
+  final String? url;
+
+  const DatasheetConfirmDto({
+    required this.id,
+    required this.description,
+    required this.technology,
+    this.package,
+    required this.reviewer,
+    this.url,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      description.hashCode ^
+      technology.hashCode ^
+      package.hashCode ^
+      reviewer.hashCode ^
+      url.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DatasheetConfirmDto &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          description == other.description &&
+          technology == other.technology &&
+          package == other.package &&
+          reviewer == other.reviewer &&
+          url == other.url;
+}
+
+/// Result of [`datasheet_extract`].
+class DatasheetExtractDto {
+  /// The heuristic candidate.
+  final DatasheetViewDto view;
+
+  /// Number of pages read.
+  final int pageCount;
+
+  /// The lines of the document around the known keys (`relevant_excerpt`, at most
+  /// `max_excerpt_chars` characters), for the optional assistant refinement.
+  final String excerpt;
+
+  const DatasheetExtractDto({
+    required this.view,
+    required this.pageCount,
+    required this.excerpt,
+  });
+
+  @override
+  int get hashCode => view.hashCode ^ pageCount.hashCode ^ excerpt.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DatasheetExtractDto &&
+          runtimeType == other.runtimeType &&
+          view == other.view &&
+          pageCount == other.pageCount &&
+          excerpt == other.excerpt;
+}
+
+/// One line of the import dialog: a key of the checklist with its value, if any.
+class DatasheetFieldDto {
+  /// Key name, e.g. `"r_ds_on_25"`.
+  final String key;
+
+  /// Display symbol, e.g. `"R_DS(on) (25 °C)"`.
+  final String symbol;
+
+  /// SI unit of the value (°C for temperatures).
+  final String unitSi;
+
+  /// `true` if the record needs this key.
+  final bool required_;
+
+  /// `true` if the value is stored in the record.
+  final bool stored;
+
+  /// `true` if a datasheet table does not give the value (the user enters it).
+  final bool needsUserInput;
+
+  /// `missing`, `unconfirmed` or `confirmed`.
+  final String state;
+
+  /// Help text.
+  final String hint;
+
+  /// Value in `unit_si`; `None` while missing.
+  final double? valueSi;
+
+  /// Unit as printed in the document (or as entered).
+  final String unitInDocument;
+
+  /// Table column: `min`, `typ`, `max`, `rating`, `condition` or `unknown`.
+  final String statistic;
+
+  /// Test conditions printed with the value.
+  final List<DatasheetConditionDto> conditions;
+
+  /// 1-based page of the value, `None` for user input.
+  final int? page;
+
+  /// The quoted datasheet line (or the user's note).
+  final String quote;
+
+  /// `heuristic`, `assistant` or `user`; empty while missing.
+  final String origin;
+
+  /// `unconfirmed`, `confirmed` or `edited`; empty while missing.
+  final String status;
+
+  /// Remark of the extractor, if any.
+  final String? note;
+
+  const DatasheetFieldDto({
+    required this.key,
+    required this.symbol,
+    required this.unitSi,
+    required this.required_,
+    required this.stored,
+    required this.needsUserInput,
+    required this.state,
+    required this.hint,
+    this.valueSi,
+    required this.unitInDocument,
+    required this.statistic,
+    required this.conditions,
+    this.page,
+    required this.quote,
+    required this.origin,
+    required this.status,
+    this.note,
+  });
+
+  @override
+  int get hashCode =>
+      key.hashCode ^
+      symbol.hashCode ^
+      unitSi.hashCode ^
+      required_.hashCode ^
+      stored.hashCode ^
+      needsUserInput.hashCode ^
+      state.hashCode ^
+      hint.hashCode ^
+      valueSi.hashCode ^
+      unitInDocument.hashCode ^
+      statistic.hashCode ^
+      conditions.hashCode ^
+      page.hashCode ^
+      quote.hashCode ^
+      origin.hashCode ^
+      status.hashCode ^
+      note.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DatasheetFieldDto &&
+          runtimeType == other.runtimeType &&
+          key == other.key &&
+          symbol == other.symbol &&
+          unitSi == other.unitSi &&
+          required_ == other.required_ &&
+          stored == other.stored &&
+          needsUserInput == other.needsUserInput &&
+          state == other.state &&
+          hint == other.hint &&
+          valueSi == other.valueSi &&
+          unitInDocument == other.unitInDocument &&
+          statistic == other.statistic &&
+          conditions == other.conditions &&
+          page == other.page &&
+          quote == other.quote &&
+          origin == other.origin &&
+          status == other.status &&
+          note == other.note;
+}
+
+/// Document metadata typed or corrected by the user.
+class DatasheetMetaDto {
+  /// Part number as printed.
+  final String partNumber;
+
+  /// Manufacturer.
+  final String manufacturer;
+
+  /// Datasheet title as printed.
+  final String documentTitle;
+
+  /// Manufacturer document number, if any.
+  final String? documentNumber;
+
+  /// Revision as printed.
+  final String revision;
+
+  const DatasheetMetaDto({
+    required this.partNumber,
+    required this.manufacturer,
+    required this.documentTitle,
+    this.documentNumber,
+    required this.revision,
+  });
+
+  @override
+  int get hashCode =>
+      partNumber.hashCode ^
+      manufacturer.hashCode ^
+      documentTitle.hashCode ^
+      documentNumber.hashCode ^
+      revision.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DatasheetMetaDto &&
+          runtimeType == other.runtimeType &&
+          partNumber == other.partNumber &&
+          manufacturer == other.manufacturer &&
+          documentTitle == other.documentTitle &&
+          documentNumber == other.documentNumber &&
+          revision == other.revision;
+}
+
 /// Datasheet reference of a real library part (mirrors `jouleon_library::DatasheetRef`).
 class DatasheetSourceDto {
   /// Datasheet title as printed (part number and family).
@@ -1048,6 +1416,76 @@ class DatasheetSourceDto {
           revision == other.revision &&
           page == other.page &&
           url == other.url;
+}
+
+/// A datasheet candidate as the import dialog shows it.
+class DatasheetViewDto {
+  /// The candidate (`jouleon_library::datasheet::DatasheetCandidate` as JSON); pass it to the
+  /// next `datasheet_*` call.
+  final String candidateJson;
+
+  /// `mosfet` or `igbt`.
+  final String deviceKind;
+
+  /// Part number as printed.
+  final String partNumber;
+
+  /// Manufacturer.
+  final String manufacturer;
+
+  /// Datasheet title.
+  final String documentTitle;
+
+  /// Manufacturer document number, if any.
+  final String? documentNumber;
+
+  /// Revision as printed.
+  final String revision;
+
+  /// The checklist with values, required keys first.
+  final List<DatasheetFieldDto> fields;
+
+  /// Remarks of the extractor.
+  final List<String> notes;
+
+  const DatasheetViewDto({
+    required this.candidateJson,
+    required this.deviceKind,
+    required this.partNumber,
+    required this.manufacturer,
+    required this.documentTitle,
+    this.documentNumber,
+    required this.revision,
+    required this.fields,
+    required this.notes,
+  });
+
+  @override
+  int get hashCode =>
+      candidateJson.hashCode ^
+      deviceKind.hashCode ^
+      partNumber.hashCode ^
+      manufacturer.hashCode ^
+      documentTitle.hashCode ^
+      documentNumber.hashCode ^
+      revision.hashCode ^
+      fields.hashCode ^
+      notes.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DatasheetViewDto &&
+          runtimeType == other.runtimeType &&
+          candidateJson == other.candidateJson &&
+          deviceKind == other.deviceKind &&
+          partNumber == other.partNumber &&
+          manufacturer == other.manufacturer &&
+          documentTitle == other.documentTitle &&
+          documentNumber == other.documentNumber &&
+          revision == other.revision &&
+          fields == other.fields &&
+          notes == other.notes;
 }
 
 /// Samples of a [`Waveform`] selected for one view, see [`Waveform::decimate`].
@@ -2175,6 +2613,42 @@ class McpServerInfo {
           url == other.url;
 }
 
+/// One further file of a split GGUF model (`jouleon_llm::models::ModelFilePart`).
+class ModelFilePartDto {
+  /// File name on disk.
+  final String fileName;
+
+  /// Download URL (https).
+  final String url;
+
+  /// SHA-256 of the file as lower-case hex.
+  final String sha256;
+
+  /// File size in bytes.
+  final BigInt sizeBytes;
+
+  const ModelFilePartDto({
+    required this.fileName,
+    required this.url,
+    required this.sha256,
+    required this.sizeBytes,
+  });
+
+  @override
+  int get hashCode =>
+      fileName.hashCode ^ url.hashCode ^ sha256.hashCode ^ sizeBytes.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ModelFilePartDto &&
+          runtimeType == other.runtimeType &&
+          fileName == other.fileName &&
+          url == other.url &&
+          sha256 == other.sha256 &&
+          sizeBytes == other.sizeBytes;
+}
+
 /// Nodal potential of a field solve on the vertices of the accompanying [`FieldMapDto`]
 /// (mirrors `jouleon_fem2d::NodalField`): A_z in Wb/m (eddy current: Re(Â)·I at ωt = 0;
 /// contours = flux lines) or φ in V (electrostatics; contours = equipotentials).
@@ -2480,6 +2954,13 @@ class RecommendedModelDto {
   /// Recommended minimum system RAM in bytes.
   final BigInt minRamBytes;
 
+  /// Further files of a split model, downloaded into the same directory as `file_name`;
+  /// llama.cpp opens `file_name` and finds them by name.
+  final List<ModelFilePartDto> extraParts;
+
+  /// Size of all files (main file and extra parts) in bytes, if known.
+  final BigInt? totalSizeBytes;
+
   const RecommendedModelDto({
     required this.id,
     required this.name,
@@ -2489,6 +2970,8 @@ class RecommendedModelDto {
     this.sizeBytes,
     required this.licence,
     required this.minRamBytes,
+    required this.extraParts,
+    this.totalSizeBytes,
   });
 
   @override
@@ -2500,7 +2983,9 @@ class RecommendedModelDto {
       sha256.hashCode ^
       sizeBytes.hashCode ^
       licence.hashCode ^
-      minRamBytes.hashCode;
+      minRamBytes.hashCode ^
+      extraParts.hashCode ^
+      totalSizeBytes.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -2514,7 +2999,9 @@ class RecommendedModelDto {
           sha256 == other.sha256 &&
           sizeBytes == other.sizeBytes &&
           licence == other.licence &&
-          minRamBytes == other.minRamBytes;
+          minRamBytes == other.minRamBytes &&
+          extraParts == other.extraParts &&
+          totalSizeBytes == other.totalSizeBytes;
 }
 
 /// Progress of a running switching / shooting simulation (from the core's `Progress`).
