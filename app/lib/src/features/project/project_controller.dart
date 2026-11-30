@@ -7,6 +7,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../rust/api.dart';
+import '../datasheet/datasheet_import.dart';
 import 'project_edit.dart';
 import '../../messages.dart';
 
@@ -14,6 +15,48 @@ import '../../messages.dart';
 final libraryComponentsProvider = Provider<List<ComponentInfo>>(
   (ref) => listComponents(),
 );
+
+/// Text of the user library file (`user_library.json`, datasheet import); `null` while it
+/// loads, when there is none, or when it is broken (its error is shown on the datasheet page).
+final userLibraryJsonProvider = Provider<String?>((ref) {
+  final lib = ref.watch(userLibraryProvider).value;
+  return lib == null || lib.error != null ? null : lib.json;
+});
+
+/// Every component a placement of the open project may use (`project_part_choices`): the
+/// built-in library, the components embedded in the project and the user library's records.
+/// Falls back to built-in plus embedded if the user library cannot be read, and to the
+/// built-in library alone if the embedded components cannot be read either.
+final partChoicesProvider = Provider<List<ComponentInfo>>((ref) {
+  ref.watch(projectProvider.select((s) => s.project.componentsJson));
+  final project = ref.read(projectProvider).project;
+  final user = ref.watch(userLibraryJsonProvider);
+  try {
+    return projectPartChoices(project: project, userLibraryJson: user);
+  } catch (_) {
+    try {
+      return projectPartChoices(project: project, userLibraryJson: null);
+    } catch (_) {
+      return ref.watch(libraryComponentsProvider);
+    }
+  }
+});
+
+/// Display text of where a non-built-in component comes from: „Eigenes Bauteil“ plus its
+/// datasheet source, or `null` for a built-in part.
+String? componentSourceText(ComponentInfo c) {
+  final lead = switch (c.origin) {
+    ComponentOriginDto.builtin => null,
+    ComponentOriginDto.project => 'Eigenes Bauteil (im Projekt gespeichert)',
+    ComponentOriginDto.userLibrary => 'Eigenes Bauteil (eigene Bibliothek)',
+  };
+  if (lead == null) return null;
+  final d = c.datasheet;
+  if (d == null) return '$lead · Quelle: Beispielwerte';
+  final doc = d.documentNumber == null ? '' : ', ${d.documentNumber}';
+  return '$lead · Quelle: ${d.manufacturer}, ${d.title}$doc, '
+      '${d.revision}, ${d.page}';
+}
 
 /// Magnetic core materials of the built-in library, for the inductor editor.
 final magneticMaterialsProvider = Provider<List<MagneticMaterialInfo>>(
@@ -166,11 +209,52 @@ class ProjectController extends Notifier<ProjectState> {
   );
 
   /// Serialises the project for saving; throws the Rust error text if that is not possible.
-  String toJson() => projectFileToJson(file: state.file);
+  ///
+  /// Embedded components that no placement uses any more are left out
+  /// (`project_drop_unused_components`): they stay selectable while the project is open, but
+  /// the file holds only what it uses.
+  String toJson() => projectFileToJson(
+    file: ProjectFileDto(
+      project: projectDropUnusedComponents(project: state.project),
+      simulation: state.simulation,
+    ),
+  );
 
-  /// Records that [json] was written to [path].
+  /// Uses component [c] for placement [partId]. A record of the user library is embedded
+  /// into the project first (`project_embed_component`), so the file stays self-contained;
+  /// throws the Rust error text if that fails.
+  void usePart(String partId, ComponentInfo c) {
+    final cur = _embedded(state.project, [c]);
+    update(cur.withPartLibraryId(partId, c.id));
+  }
+
+  /// "B6 aus einem IGBT + einer Diode" with components [igbt] and [diode], embedding user
+  /// library records like [usePart].
+  void useB6Parts(ComponentInfo igbt, ComponentInfo diode) {
+    final cur = _embedded(state.project, [igbt, diode]);
+    update(cur.withB6Parts(igbt.id, diode.id));
+  }
+
+  ProjectDto _embedded(ProjectDto p, List<ComponentInfo> cs) {
+    for (final c in cs) {
+      if (c.origin != ComponentOriginDto.userLibrary) continue;
+      final json = ref.read(userLibraryJsonProvider);
+      if (json == null) {
+        throw 'Die eigene Bibliothek ist nicht geladen';
+      }
+      p = projectEmbedComponent(
+        project: p,
+        userLibraryJson: json,
+        componentId: c.id,
+      );
+    }
+    return p;
+  }
+
+  /// Records that [json] was written to [path] (the project without unused embedded
+  /// components, as [toJson] wrote it).
   void markSaved(String path, String json) => state = ProjectState(
-    project: state.project,
+    project: _withoutUnused(state.project),
     simulation: state.simulation,
     path: path,
     savedJson: json,
@@ -181,6 +265,14 @@ class ProjectController extends Notifier<ProjectState> {
     calculated: state.calculated,
     calculation: state.calculation,
   );
+
+  static ProjectDto _withoutUnused(ProjectDto p) {
+    try {
+      return projectDropUnusedComponents(project: p);
+    } catch (_) {
+      return p;
+    }
+  }
 
   /// Applies an edit of the project inputs.
   void update(ProjectDto p) => _edit(p, state.simulation);

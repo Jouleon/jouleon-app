@@ -22,6 +22,7 @@ class _FakeRustApi implements RustLibApi {
       description: 'A',
       technology: 'Si',
       kind: DeviceKind.mosfet,
+      origin: ComponentOriginDto.builtin,
     ),
     ComponentInfo(
       isExample: true,
@@ -29,6 +30,7 @@ class _FakeRustApi implements RustLibApi {
       description: 'B',
       technology: 'GaN',
       kind: DeviceKind.mosfet,
+      origin: ComponentOriginDto.builtin,
     ),
     ComponentInfo(
       isExample: true,
@@ -36,6 +38,7 @@ class _FakeRustApi implements RustLibApi {
       description: 'IGBT, not offered for the buck',
       technology: 'Si IGBT',
       kind: DeviceKind.igbt,
+      origin: ComponentOriginDto.builtin,
     ),
   ];
 

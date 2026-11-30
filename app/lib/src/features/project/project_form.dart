@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../rust/api.dart';
 import '../../units.dart';
+import '../../messages.dart';
 import '../help/field_help.dart';
 import 'project_controller.dart';
 import 'inductor_form.dart';
@@ -275,14 +276,42 @@ class _PartPickers extends ConsumerWidget {
   static DeviceKind _libraryKind(DeviceKind kind) =>
       kind == DeviceKind.diode ? DeviceKind.igbt : kind;
 
+  /// Dropdown text of [c]: id and technology, plus a marker for an own component.
+  static String _label(ComponentInfo c) => switch (c.origin) {
+    ComponentOriginDto.builtin => '${c.id} · ${c.technology}',
+    ComponentOriginDto.project => '${c.id} · ${c.technology} · eigenes Bauteil',
+    ComponentOriginDto.userLibrary =>
+      '${c.id} · ${c.technology} · eigene Bibliothek',
+  };
+
+  static void _use(
+    BuildContext context,
+    ProjectController ctl,
+    String partId,
+    ComponentInfo c,
+  ) {
+    try {
+      ctl.usePart(partId, c);
+    } catch (e) {
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        SnackBar(
+          content: Text(
+            '„${c.id}“ nicht übernommen: ${germanError(e)}',
+          ),
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final parts = ref.watch(projectProvider.select((s) => s.project.parts));
-    final library = ref.watch(libraryComponentsProvider);
+    final library = ref.watch(partChoicesProvider);
     final ctl = ref.read(projectProvider.notifier);
     final isB6 = ref.watch(
       projectProvider.select((s) => s.project.study.topology == Topology.b6),
     );
+    final small = Theme.of(context).textTheme.bodySmall;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -304,37 +333,63 @@ class _PartPickers extends ConsumerWidget {
               final options = library
                   .where((c) => c.kind == _libraryKind(part.kind))
                   .toList();
-              final known = options.any((c) => c.id == part.libraryId);
-              return DropdownButtonFormField<String>(
-                key: Key('part.${part.id}'),
-                initialValue: part.libraryId,
-                isExpanded: true,
-                decoration: InputDecoration(
-                  labelText: '${part.id} (${part.kind.name})',
-                ),
-                items: [
-                  if (!known)
-                    DropdownMenuItem(
-                      value: part.libraryId,
-                      child: Text(
-                        '${part.libraryId} · nicht in der Bibliothek',
-                        overflow: TextOverflow.ellipsis,
-                      ),
+              final current = options
+                  .where((c) => c.id == part.libraryId)
+                  .firstOrNull;
+              final source = current == null
+                  ? null
+                  : componentSourceText(current);
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  DropdownButtonFormField<String>(
+                    key: Key('part.${part.id}'),
+                    initialValue: part.libraryId,
+                    isExpanded: true,
+                    decoration: InputDecoration(
+                      labelText: '${part.id} (${part.kind.name})',
                     ),
-                  for (final c in options)
-                    DropdownMenuItem(
-                      value: c.id,
-                      child: Text(
-                        '${c.id} · ${c.technology}',
-                        overflow: TextOverflow.ellipsis,
+                    items: [
+                      if (current == null)
+                        DropdownMenuItem(
+                          value: part.libraryId,
+                          child: Text(
+                            '${part.libraryId} · nicht in der Bibliothek',
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      for (final c in options)
+                        DropdownMenuItem(
+                          value: c.id,
+                          child: Text(
+                            _label(c),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                    ],
+                    onChanged: (v) {
+                      final c = options.where((c) => c.id == v).firstOrNull;
+                      if (c != null) _use(context, ctl, part.id, c);
+                    },
+                  ),
+                  if (source != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4, bottom: 4),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.person_outline, size: 16),
+                          const SizedBox(width: 4),
+                          Expanded(
+                            child: Text(
+                              source,
+                              key: Key('part.${part.id}.source'),
+                              style: small,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                 ],
-                onChanged: (v) {
-                  if (v == null) return;
-                  final cur = ref.read(projectProvider).project;
-                  ctl.update(cur.withPartLibraryId(part.id, v));
-                },
               );
             },
           ),
@@ -378,7 +433,7 @@ Future<void> _b6Uniform(
               DropdownMenuItem(
                 value: c.id,
                 child: Text(
-                  '${c.id} · ${c.technology}',
+                  _PartPickers._label(c),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
@@ -433,7 +488,16 @@ Future<void> _b6Uniform(
   );
   if (ok != true) return;
   final ctl = ref.read(projectProvider.notifier);
-  ctl.update(ref.read(projectProvider).project.withB6Parts(igbt, diode));
+  ComponentInfo info(String id) => igbts.firstWhere((c) => c.id == id);
+  try {
+    ctl.useB6Parts(info(igbt), info(diode));
+  } catch (e) {
+    if (context.mounted) {
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        SnackBar(content: Text('Nicht übernommen: ${germanError(e)}')),
+      );
+    }
+  }
 }
 
 class _ThermalEditor extends ConsumerWidget {

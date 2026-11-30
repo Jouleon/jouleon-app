@@ -150,6 +150,7 @@ class FakeDatasheetService implements DatasheetService {
         description: 'imported',
         technology: 'Si MOSFET',
         kind: DeviceKind.mosfet,
+        origin: ComponentOriginDto.userLibrary,
         isExample: false,
         datasheet: const DatasheetSourceDto(
           title: 'example-mosfet-650v datasheet',

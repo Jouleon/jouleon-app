@@ -12,11 +12,13 @@ extension ProjectDtoEdit on ProjectDto {
     List<PartDto>? parts,
     ThermalDto? thermal,
     StudyDto? study,
+    String? componentsJson,
   }) => ProjectDto(
     name: name ?? this.name,
     parts: List.of(parts ?? this.parts),
     thermal: thermal ?? this.thermal,
     study: study ?? this.study,
+    componentsJson: componentsJson ?? this.componentsJson,
   );
 
   /// Sets the library id of the part placement [partId].
