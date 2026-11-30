@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../rust/api.dart';
+import '../../layout.dart';
 import '../../units.dart';
 import '../../widgets/colormap.dart';
 import '../../widgets/field_map_view.dart';
@@ -113,6 +114,23 @@ class FieldPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final results = [
+      Text('Feldbild', style: theme.textTheme.titleLarge),
+      const SizedBox(height: 8),
+      const _FieldImage(),
+      const SizedBox(height: 24),
+      const _SweepResults(),
+    ];
+    // Below the desktop width inputs and results are stacked in one scrolling column.
+    if (!isExpanded(context)) {
+      return SingleChildScrollView(
+        padding: EdgeInsets.all(isCompact(context) ? 12 : 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [const _Inputs(), const Divider(height: 32), ...results],
+        ),
+      );
+    }
     return Padding(
       padding: const EdgeInsets.all(16),
       child: Row(
@@ -127,13 +145,7 @@ class FieldPage extends ConsumerWidget {
             child: SingleChildScrollView(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text('Feldbild', style: theme.textTheme.titleLarge),
-                  const SizedBox(height: 8),
-                  const _FieldImage(),
-                  const SizedBox(height: 24),
-                  const _SweepResults(),
-                ],
+                children: results,
               ),
             ),
           ),

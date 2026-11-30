@@ -296,12 +296,14 @@ class _GuideLink extends StatelessWidget {
         children: [
           const Icon(Icons.menu_book_outlined, size: 16),
           const SizedBox(width: 6),
-          Text('$label: ', style: small),
+          // Label and address share a line where they fit (desktop) and wrap on phones.
           Flexible(
-            child: SelectableText(
-              url,
-              key: Key('help.doc$anchor'),
-              style: small,
+            child: Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text('$label: ', style: small),
+                SelectableText(url, key: Key('help.doc$anchor'), style: small),
+              ],
             ),
           ),
           IconButton(

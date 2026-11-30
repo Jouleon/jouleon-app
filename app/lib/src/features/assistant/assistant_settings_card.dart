@@ -219,10 +219,11 @@ class _AssistantSettingsCardState extends ConsumerState<AssistantSettingsCard> {
             const SizedBox(height: 8),
             Text(modeHint, key: const Key('assistant.modeHint')),
             const SizedBox(height: 12),
-            Row(
+            Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 12,
               children: [
                 Text(str.language),
-                const SizedBox(width: 12),
                 DropdownButton<String>(
                   key: const Key('assistant.language'),
                   value: s.language,

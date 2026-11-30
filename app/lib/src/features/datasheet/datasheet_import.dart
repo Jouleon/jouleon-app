@@ -474,7 +474,11 @@ class _UserLibraryCardState extends ConsumerState<UserLibraryCard> {
                 ),
               ),
             const SizedBox(height: 8),
-            Row(
+            // Wraps on phones instead of overflowing.
+            Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 8,
               children: [
                 FilledButton.tonalIcon(
                   key: const Key('library.import'),
@@ -483,12 +487,11 @@ class _UserLibraryCardState extends ConsumerState<UserLibraryCard> {
                   onPressed: _reading ? null : _import,
                 ),
                 if (_reading) ...[
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 4),
                   const SizedBox.square(
                     dimension: 16,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   ),
-                  const SizedBox(width: 8),
                   Text(t['reading']),
                 ],
               ],

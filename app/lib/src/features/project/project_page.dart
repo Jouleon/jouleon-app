@@ -13,6 +13,7 @@ import 'project_form.dart';
 import 'project_io.dart';
 import '../start/start_panel.dart';
 import '../../error_log.dart';
+import '../../layout.dart';
 import '../../messages.dart';
 
 /// Message for a project file that a newer Jouleon wrote (`project_json_is_newer_version`).
@@ -36,21 +37,38 @@ const _saveAsKey = SingleActivator(
 
 /// The start screen: create, open, edit and save a `.jouleon` project.
 class ProjectWorkspace extends ConsumerStatefulWidget {
-  const ProjectWorkspace({required this.resultsBuilder, super.key});
+  const ProjectWorkspace({
+    required this.resultsBuilder,
+    this.appBarActions = const [],
+    super.key,
+  });
 
   /// Shows the results of the project last handed over by "Calculate".
   final ResultsBuilder resultsBuilder;
+
+  /// Extra actions of the app bar (e.g. the help button on phones, where there is no rail).
+  final List<Widget> appBarActions;
 
   @override
   ConsumerState<ProjectWorkspace> createState() => ProjectWorkspaceState();
 }
 
-class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace> {
+class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
+    with SingleTickerProviderStateMixin {
   late final AppLifecycleListener _lifecycle;
+
+  /// Tabs "Eingabe" / "Ergebnisse" of the narrow layout (below [expandedWidth]). The second tab
+  /// shows the start page while it is visible, so it is selected first then.
+  late final TabController _tabs;
 
   @override
   void initState() {
     super.initState();
+    _tabs = TabController(
+      length: 2,
+      vsync: this,
+      initialIndex: ref.read(startVisibleProvider) ? 1 : 0,
+    );
     // Ask before the window closes with unsaved changes (desktop).
     _lifecycle = AppLifecycleListener(
       onExitRequested: () async => await confirmDiscard()
@@ -62,6 +80,7 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace> {
   @override
   void dispose() {
     _lifecycle.dispose();
+    _tabs.dispose();
     super.dispose();
   }
 
@@ -215,57 +234,72 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace> {
     }
   }
 
+  /// Items of the File menu (menu bar on wide screens, overflow menu on narrow ones).
+  List<Widget> _fileItems(List<String> recent) => [
+    MenuItemButton(
+      key: const Key('menu.new'),
+      shortcut: _newKey,
+      onPressed: newProject,
+      child: const Text('Neu…'),
+    ),
+    MenuItemButton(
+      key: const Key('menu.open'),
+      shortcut: _openKey,
+      onPressed: open,
+      child: const Text('Öffnen…'),
+    ),
+    SubmenuButton(
+      key: const Key('menu.recent'),
+      menuChildren: [
+        if (recent.isEmpty) const MenuItemButton(child: Text('(keine)')),
+        for (final (i, p) in recent.indexed)
+          MenuItemButton(
+            key: Key('menu.recent.$i'),
+            onPressed: () => open(p),
+            child: Text(displayPath(p)),
+          ),
+      ],
+      child: const Text('Zuletzt geöffnet'),
+    ),
+    MenuItemButton(
+      key: const Key('menu.start'),
+      onPressed: ref.read(startVisibleProvider.notifier).show,
+      child: const Text('Startseite (Beispiele, erste Schritte)'),
+    ),
+    MenuItemButton(
+      key: const Key('menu.save'),
+      shortcut: _saveKey,
+      onPressed: save,
+      child: const Text('Speichern'),
+    ),
+    MenuItemButton(
+      key: const Key('menu.saveAs'),
+      shortcut: _saveAsKey,
+      onPressed: saveAs,
+      child: const Text('Speichern unter…'),
+    ),
+  ];
+
   Widget _fileMenu(List<String> recent) => MenuBar(
     children: [
       SubmenuButton(
         key: const Key('menu.file'),
-        menuChildren: [
-          MenuItemButton(
-            key: const Key('menu.new'),
-            shortcut: _newKey,
-            onPressed: newProject,
-            child: const Text('Neu…'),
-          ),
-          MenuItemButton(
-            key: const Key('menu.open'),
-            shortcut: _openKey,
-            onPressed: open,
-            child: const Text('Öffnen…'),
-          ),
-          SubmenuButton(
-            key: const Key('menu.recent'),
-            menuChildren: [
-              if (recent.isEmpty) const MenuItemButton(child: Text('(keine)')),
-              for (final (i, p) in recent.indexed)
-                MenuItemButton(
-                  key: Key('menu.recent.$i'),
-                  onPressed: () => open(p),
-                  child: Text(displayPath(p)),
-                ),
-            ],
-            child: const Text('Zuletzt geöffnet'),
-          ),
-          MenuItemButton(
-            key: const Key('menu.start'),
-            onPressed: ref.read(startVisibleProvider.notifier).show,
-            child: const Text('Startseite (Beispiele, erste Schritte)'),
-          ),
-          MenuItemButton(
-            key: const Key('menu.save'),
-            shortcut: _saveKey,
-            onPressed: save,
-            child: const Text('Speichern'),
-          ),
-          MenuItemButton(
-            key: const Key('menu.saveAs'),
-            shortcut: _saveAsKey,
-            onPressed: saveAs,
-            child: const Text('Speichern unter…'),
-          ),
-        ],
+        menuChildren: _fileItems(recent),
         child: const Text('Datei'),
       ),
     ],
+  );
+
+  /// The File menu as an app-bar button (narrow screens, no room for a menu bar).
+  Widget _fileMenuButton(List<String> recent) => MenuAnchor(
+    menuChildren: _fileItems(recent),
+    builder: (context, controller, _) => IconButton(
+      key: const Key('menu.file'),
+      tooltip: 'Datei',
+      icon: const Icon(Icons.folder_outlined),
+      onPressed: () =>
+          controller.isOpen ? controller.close() : controller.open(),
+    ),
   );
 
   @override
@@ -301,7 +335,10 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace> {
                 key: const Key('project.calculate'),
                 onPressed: s.canCalculate ? calculate : null,
                 icon: const Icon(Icons.play_arrow),
-                label: const Text('Berechnen (Ctrl+Enter)'),
+                // Phones have no keyboard shortcut to mention.
+                label: Text(
+                  isCompact(context) ? 'Berechnen' : 'Berechnen (Ctrl+Enter)',
+                ),
               ),
             ],
           ),
@@ -325,6 +362,59 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace> {
             child: widget.resultsBuilder(s.calculated!),
           );
 
+    // Below the desktop width input and results share the screen as tabs: Calculate shows
+    // the results, starting a project (new, open, example) shows the input.
+    final wide = isExpanded(context);
+    final compact = isCompact(context);
+    if (!wide) {
+      ref.listen(projectProvider.select((s) => s.calculation), (_, _) {
+        _tabs.index = 1;
+      });
+      ref.listen(startVisibleProvider, (_, visible) {
+        _tabs.index = visible ? 1 : 0;
+      });
+    }
+
+    final Widget body;
+    if (wide) {
+      body = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(children: [_fileMenu(recent)]),
+          const Divider(height: 1),
+          Expanded(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SizedBox(width: 440, child: editor),
+                const VerticalDivider(width: 1),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: results,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      );
+    } else {
+      body = TabBarView(
+        controller: _tabs,
+        children: [
+          // Both tabs stay alive: switching back must not run the evaluation again.
+          _KeepAlive(child: editor),
+          _KeepAlive(
+            child: Padding(
+              padding: EdgeInsets.all(compact ? 8 : 16),
+              child: results,
+            ),
+          ),
+        ],
+      );
+    }
+
     return CallbackShortcuts(
       bindings: {
         _newKey: newProject,
@@ -342,32 +432,54 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace> {
               '${s.dirty ? '• ' : ''}${s.project.name}'
               ' — ${s.fileName ?? 'nicht gespeichert'}',
               key: const Key('project.title'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
-          ),
-          body: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(children: [_fileMenu(recent)]),
-              const Divider(height: 1),
-              Expanded(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    SizedBox(width: 440, child: editor),
-                    const VerticalDivider(width: 1),
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: results,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+            actions: [
+              if (!wide) _fileMenuButton(recent),
+              ...widget.appBarActions,
             ],
+            bottom: wide
+                ? null
+                : TabBar(
+                    key: const Key('project.tabs'),
+                    controller: _tabs,
+                    tabs: [
+                      const Tab(key: Key('project.tab.input'), text: 'Eingabe'),
+                      Tab(
+                        key: const Key('project.tab.results'),
+                        text: ref.watch(startVisibleProvider)
+                            ? 'Start'
+                            : 'Ergebnisse',
+                      ),
+                    ],
+                  ),
           ),
+          body: body,
         ),
       ),
     );
+  }
+}
+
+/// Keeps a tab of the narrow project layout alive while the other tab is shown.
+class _KeepAlive extends StatefulWidget {
+  const _KeepAlive({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_KeepAlive> createState() => _KeepAliveState();
+}
+
+class _KeepAliveState extends State<_KeepAlive>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return widget.child;
   }
 }
