@@ -887,13 +887,13 @@ class _FieldTable extends StatelessWidget {
       dataRowMaxHeight: double.infinity,
       columns: [
         DataColumn(label: Text(t['symbol'])),
+        const DataColumn(label: SizedBox.shrink()),
         DataColumn(label: Text(t['value'])),
         DataColumn(label: Text(t['unitDoc'])),
         DataColumn(label: Text(t['page'])),
         DataColumn(label: Text(t['quote'])),
         DataColumn(label: Text(t['origin'])),
         DataColumn(label: Text(t['status'])),
-        const DataColumn(label: SizedBox.shrink()),
       ],
       rows: [
         for (final f in view.fields)
@@ -923,6 +923,24 @@ class _FieldTable extends StatelessWidget {
                       ),
                     ],
                   ),
+                ),
+              ),
+              DataCell(
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (f.state == 'unconfirmed')
+                      TextButton(
+                        key: Key('datasheet.confirm.${f.key}'),
+                        onPressed: () => onConfirm(f),
+                        child: Text(t['confirm']),
+                      ),
+                    TextButton(
+                      key: Key('datasheet.edit.${f.key}'),
+                      onPressed: () => onEdit(f),
+                      child: Text(f.valueSi == null ? t['enter'] : t['edit']),
+                    ),
+                  ],
                 ),
               ),
               DataCell(
@@ -964,24 +982,6 @@ class _FieldTable extends StatelessWidget {
                 Text(
                   f.status.isEmpty ? t['missing'] : t[f.status],
                   key: Key('datasheet.status.${f.key}'),
-                ),
-              ),
-              DataCell(
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (f.state == 'unconfirmed')
-                      TextButton(
-                        key: Key('datasheet.confirm.${f.key}'),
-                        onPressed: () => onConfirm(f),
-                        child: Text(t['confirm']),
-                      ),
-                    TextButton(
-                      key: Key('datasheet.edit.${f.key}'),
-                      onPressed: () => onEdit(f),
-                      child: Text(f.valueSi == null ? t['enter'] : t['edit']),
-                    ),
-                  ],
                 ),
               ),
             ],

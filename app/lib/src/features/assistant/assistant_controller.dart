@@ -136,7 +136,7 @@ class AssistantController extends Notifier<AssistantState> {
   @override
   AssistantState build() {
     ref.onDispose(_drop);
-    restored = Future(() async {
+    restored = Future.microtask(() async {
       final s = await _store.load();
       if (s != null) state = state.copyWith(settings: s);
     });
