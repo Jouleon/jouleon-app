@@ -55,11 +55,14 @@ class ResultsView extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          // Title and export button side by side; the button wraps below on phones.
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 12,
+            runSpacing: 4,
             children: [
-              Expanded(
-                child: Text('Verlustbilanz', style: theme.textTheme.titleLarge),
-              ),
+              Text('Verlustbilanz', style: theme.textTheme.titleLarge),
               ReportExportButton(project: project),
             ],
           ),
@@ -574,9 +577,11 @@ class BalanceWarnings extends StatelessWidget {
                   color: theme.colorScheme.onTertiaryContainer,
                 ),
                 const SizedBox(width: 8),
-                Text(
-                  'Hinweise zur Gültigkeit',
-                  style: theme.textTheme.titleSmall,
+                Expanded(
+                  child: Text(
+                    'Hinweise zur Gültigkeit',
+                    style: theme.textTheme.titleSmall,
+                  ),
                 ),
               ],
             ),

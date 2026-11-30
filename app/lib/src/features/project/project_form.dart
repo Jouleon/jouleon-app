@@ -442,6 +442,8 @@ Future<void> _b6Uniform(
         );
         return AlertDialog(
           key: const Key('dialog.b6Uniform'),
+          // Scrolls on a phone in landscape.
+          scrollable: true,
           title: const Text('B6 aus einem IGBT + einer Diode'),
           content: SizedBox(
             width: 420,
@@ -554,29 +556,40 @@ class _ThermalEditor extends ConsumerWidget {
             onChanged: (v) => edit((t) => t.withRSinkAmbient(v)),
           ),
         for (final (i, d) in th.devices.indexed)
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Expanded(
-                child: SiField(
-                  // The label (and meaning) changes with the kind, so re-create the field.
-                  key: ValueKey('${th.kind.name}.$i'),
-                  fieldKey: 'thermal.rTh.$i',
-                  label: '${d.part_}: ${shared ? 'R_th,cs' : 'R_th,ca'}',
-                  unit: 'K/W',
-                  value: d.rTh,
-                  onChanged: (v) => edit((t) => t.withDeviceRTh(i, v)),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: Text(switch (d.junctionCase) {
-                  null => 'Z_th,jc: Bibliothek',
-                  final jc => 'Z_th,jc: eigenes ${jc.network.name}-Netz',
-                }, style: Theme.of(context).textTheme.bodySmall),
-              ),
-            ],
+          LayoutBuilder(
+            builder: (context, box) {
+              final field = SiField(
+                // The label (and meaning) changes with the kind, so re-create the field.
+                key: ValueKey('${th.kind.name}.$i'),
+                fieldKey: 'thermal.rTh.$i',
+                label: '${d.part_}: ${shared ? 'R_th,cs' : 'R_th,ca'}',
+                unit: 'K/W',
+                value: d.rTh,
+                onChanged: (v) => edit((t) => t.withDeviceRTh(i, v)),
+              );
+              final source = Text(switch (d.junctionCase) {
+                null => 'Z_th,jc: Bibliothek',
+                final jc => 'Z_th,jc: eigenes ${jc.network.name}-Netz',
+              }, style: Theme.of(context).textTheme.bodySmall);
+              // On phones the Z_th,jc source goes below the field.
+              if (box.maxWidth < 360) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [field, source],
+                );
+              }
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(child: field),
+                  const SizedBox(width: 12),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: source,
+                  ),
+                ],
+              );
+            },
           ),
       ],
     );
