@@ -5,6 +5,7 @@ import 'package:jouleon/src/rust/api.dart';
 
 const buckProject = ProjectDto(
   name: 'Test-Buck',
+  componentsJson: '',
   parts: [
     PartDto(id: 'hs', libraryId: 'example-a', kind: DeviceKind.mosfet),
     PartDto(id: 'ls', libraryId: 'example-b', kind: DeviceKind.mosfet),

@@ -1,0 +1,506 @@
+# Jouleon user guide
+
+Jouleon calculates the losses and temperatures of power electronic converters: conduction,
+switching and reverse-recovery losses of every semiconductor, inductor core and winding losses,
+junction and heat-sink temperatures, and 2D field solutions for conductors and lines. Everything
+runs on your computer; nothing needs an account or a network connection.
+
+This guide covers the desktop application 1.0 for Windows and Linux. The app shows **German
+labels**; this guide gives the German label in quotes, with the English meaning where it is not
+obvious ("Berechnen", calculate).
+
+Contents:
+
+1. [Install](#1-install)
+2. [First project](#2-first-project)
+3. [Topologies: buck, half-bridge, B6 inverter](#3-topologies)
+4. [Thermal model](#4-thermal-model)
+5. [Simulation modes and waveforms](#5-simulation-modes-and-waveforms)
+6. [Results, warnings and parameter sweep](#6-results-warnings-and-parameter-sweep)
+7. [Inductor](#7-inductor)
+8. [Field page (2D)](#8-field-page-2d)
+9. [Reports](#9-reports)
+10. [Datasheet import and your own part library](#10-datasheet-import-and-your-own-part-library)
+11. [Assistant and models](#11-assistant-and-models)
+12. [MCP server for AI agents](#12-mcp-server-for-ai-agents)
+13. [Files and folders](#13-files-and-folders)
+14. [Troubleshooting](#14-troubleshooting)
+
+The same topics are summarised in the app: the "?" button at the top of the navigation rail (or
+**F1**) opens the help of the current page, with a link to the matching section of this guide.
+
+---
+
+## 1. Install
+
+Download the files from the [GitHub release](https://github.com/lki1354/Jouleon/releases) of the
+version you want, and download `SHA256SUMS` from the same release to check them.
+
+### Check the download
+
+Every release has a file `SHA256SUMS` with the SHA-256 checksum of each package. Download only
+from the GitHub release page, then compare the checksum before you install:
+
+- **Windows** (PowerShell, in the download folder):
+
+  ```powershell
+  Get-FileHash .\jouleon-<version>-windows-x64.msi -Algorithm SHA256
+  Select-String -Path .\SHA256SUMS -Pattern "windows-x64.msi"
+  ```
+
+  The two hexadecimal values must be the same (upper/lower case does not matter).
+- **Linux** (in the download folder):
+
+  ```bash
+  sha256sum -c --ignore-missing SHA256SUMS
+  ```
+
+  Every file you downloaded must show `OK`.
+
+If a checksum differs, delete the file and download it again; do not run it.
+
+### Windows (10 and 11, x86-64)
+
+**Installer (recommended):** `jouleon-<version>-windows-x64.msi`
+
+1. Double-click the MSI. Jouleon 1.0 is **not code-signed**, so Windows SmartScreen first shows
+   "Windows protected your PC" ("Der Computer wurde durch Windows geschützt"). Click
+   **More info** ("Weitere Informationen"), check that the file name is the one you downloaded
+   and that the publisher reads "Unknown publisher", then click **Run anyway** ("Trotzdem
+   ausführen"). Windows asks this once per downloaded file. If your organisation's policy blocks
+   unsigned programs, the button is missing; ask your IT department or use the zip.
+2. The setup shows a welcome page, the licence (MIT) and the **install
+   folder**. The default is `%LOCALAPPDATA%\Programs\Jouleon` (inside your user profile).
+3. Keep the default or choose another folder you can write to. The installer installs **for your
+   user only and never asks for administrator rights**; a folder such as `C:\Program Files`
+   therefore fails. A later update installs into the folder you chose the first time.
+4. Start *Jouleon* from the Start menu.
+
+Silent install (for scripts): `msiexec /i jouleon-<version>-windows-x64.msi /qn`, optionally with
+`INSTALLFOLDER="D:\Tools\Jouleon"`.
+
+**Uninstall:** Settings → Apps → Installed apps → *Jouleon* → Uninstall (or "Apps & features" on
+Windows 10). This removes the program folder, the Start-menu entry and the installer's registry
+key. Your projects, settings, downloaded models and own part library stay (see
+[Files and folders](#13-files-and-folders)); delete those folders by hand to remove everything.
+
+**Portable zip:** `jouleon-<version>-windows-x64.zip`. Unpack it anywhere and start
+`Jouleon.exe`. Nothing is registered; delete the folder to remove it. Before unpacking you can
+remove the download mark (file *Properties* → tick *Unblock* → OK); otherwise SmartScreen asks as
+described above when you first start `Jouleon.exe`.
+
+**Why unsigned?** Code-signing certificates cost money every year, and Jouleon 1.0 is a free
+project. Signed packages (or a version in the Microsoft Store) may follow later. Until then,
+the checksum in `SHA256SUMS` is the way to make sure the file is the one built by the release
+workflow on GitHub.
+
+### Linux (x86-64)
+
+Jouleon needs GTK 3 (installed on every common desktop distribution).
+
+**AppImage (recommended):** `jouleon-<version>-linux-x64.AppImage`
+
+```bash
+chmod +x jouleon-<version>-linux-x64.AppImage
+./jouleon-<version>-linux-x64.AppImage
+```
+
+The AppImage needs FUSE 2 (`libfuse2`, on Ubuntu 24.04 and newer `libfuse2t64`). Without it,
+start it with `--appimage-extract-and-run`. To get a menu entry with the Jouleon icon, use an
+AppImage integration tool such as AppImageLauncher or Gear Lever; the AppImage carries the
+desktop entry and the icons in all sizes, and the running window is matched to that entry.
+
+**Tarball:** `jouleon-<version>-linux-x64.tar.gz`. Unpack it and start `./Jouleon` inside the
+folder `jouleon-<version>/`. The tarball has no menu entry.
+
+### Hardware
+
+Any 64-bit x86 computer that runs the desktop works for the calculations. The optional local
+assistant model needs a CPU with AVX2 (Intel from 2013, AMD from 2015) and 4 to 10 GiB of free
+memory, depending on the model (see [Assistant and models](#11-assistant-and-models)).
+
+macOS and Android are not supported in 1.0 (planned: Android 1.1, macOS and iOS 1.2).
+
+---
+
+## 2. First project
+
+When Jouleon starts, the project page ("Projekt") shows the welcome panel ("Willkommen bei
+Jouleon") with three examples and the steps of a project:
+
+| Example | What it shows |
+|---------|---------------|
+| "Buck 48 V → 12 V mit Speicherdrossel" | 20 A, 200 kHz, two Si MOSFETs each with its own cooling, ferrite inductor with foil winding (core and winding losses) |
+| "SiC-Halbbrücke 800 V → 400 V" | 20 A, 50 kHz, two SiC MOSFETs |
+| "B6-Wechselrichter auf gemeinsamem Kühlkörper" | 600 V, 100 A peak, 16 kHz, six IGBTs and six diodes on one heat sink |
+
+Open an example ("Beispiel öffnen") to see a complete project, or create your own:
+
+1. **Topology:** "Datei" (File) → "Neu…" (Ctrl+N) and choose "Buck (synchron)", "Halbbrücke
+   (DC-DC)" or "B6-Wechselrichter".
+2. **Operating point** ("Arbeitspunkt"): enter voltages, currents and the switching frequency.
+3. **Parts** ("Bauteile"): choose a library part for every position.
+4. **Cooling** ("Thermik"): thermal resistances per part or a shared heat sink.
+5. **Calculate:** "Berechnen" (Ctrl+Enter). The loss balance, junction temperatures and the
+   parameter sweep appear on the right.
+6. **Report:** "Bericht als PDF exportieren…" above the loss balance.
+
+**Entering numbers.** Every field takes SI units (V, A, Hz, Ω, H, F, K/W, m) with SI prefixes:
+`200k`, `4.7µ` or `4.7u`, `10m`, `1.5M`, `100n`. Temperatures are in °C. Hover over a field to see
+its meaning, unit and valid range. Invalid input turns the field red, the problem is listed at
+the top of the form, and "Berechnen" stays disabled until it is fixed.
+
+**Help.** The "?" button at the top of the navigation rail (or F1) opens the help page of the
+current screen.
+
+**Saving.** Ctrl+S saves, Ctrl+Shift+S saves under a new name, Ctrl+O opens. Projects are
+`.jouleon` files (JSON). "Zuletzt geöffnet" (recently opened) lists the last files. When you
+close a changed project, Jouleon asks whether to save it. Files from older Jouleon versions are
+converted when opened; a file from a newer version is refused with a message to update Jouleon.
+
+Parts named `example-*` are **generic example parts**, not real products. Their values are
+plausible but do not come from a datasheet. Use them to learn the program, and use real parts
+(from your own library, see [section 10](#10-datasheet-import-and-your-own-part-library)) for
+design decisions.
+
+---
+
+## 3. Topologies
+
+### Synchronous buck ("Buck (synchron)")
+
+Inputs: V_in, V_out, I_out, f_sw, and either the inductor ripple **ΔI_L (peak to peak)** or the
+inductance **L** ("ΔI_L vorgeben" / "L vorgeben"). With L given, Jouleon calculates ΔI_L and
+shows it under the field. Two switch positions: high side and low side.
+
+If half the ripple is larger than I_out, the converter runs in discontinuous conduction mode
+(DCM). The analytical mode assumes forced continuous conduction and says so in a warning; use the
+switching-cycle or steady-state mode (section 5) for the real DCM behaviour.
+
+The buck is the only topology with an **inductor** model (section 7).
+
+### Half-bridge DC-DC ("Halbbrücke (DC-DC)")
+
+Inputs: V_dc, V_out, the average inductor current I_L,avg, ΔI_L (peak to peak) and f_sw. Two
+switch positions.
+
+### B6 inverter ("B6-Wechselrichter")
+
+Inputs: V_dc, the phase current amplitude Î, the modulation index m, the power factor cos φ and
+f_sw. Twelve positions: six switches (IGBTs or MOSFETs) and six antiparallel diodes.
+"B6 aus einem IGBT + einer Diode …" sets all twelve positions at once from one IGBT and one diode;
+each position can still be changed afterwards.
+
+---
+
+## 4. Thermal model
+
+Under "Thermik" choose how the parts are cooled:
+
+- **Per part ("Je Bauteil"):** every part has its own thermal resistance case → ambient,
+  R_th,ca in K/W.
+- **Shared heat sink ("Gemeinsamer Kühlkörper"):** every part has a resistance case → heat sink,
+  R_th,cs, and the heat sink has one resistance to ambient, R_th,sa. All losses heat the sink.
+
+T_amb is the ambient temperature in °C. The junction-to-case path uses the part's thermal
+impedance Z_th,jc from the library ("Z_th,jc: Bibliothek"); a project file can also carry its own
+Foster or Cauer network for a part, which the form then shows as "Z_th,jc: eigenes …-Netz".
+
+The loss models depend on temperature (for example R_DS(on) rises with T_j). Jouleon therefore
+iterates losses and temperatures until they agree, and reports the junction temperature T_j of
+every part and, for a shared heat sink, the sink temperature T_sink.
+
+---
+
+## 5. Simulation modes and waveforms
+
+Under "Simulation" choose how the operating point is calculated:
+
+| Mode | German label | What it does | Speed |
+|------|--------------|--------------|-------|
+| Analytical | "Analytisch" | Closed-form loss equations from the datasheet curves (mode 1) | instant |
+| Switching cycle | "Schaltzyklus" | Simulates the circuit in the time domain, period by period, until it has settled (mode 2) | seconds |
+| Steady state | "Eingeschwungen" | Finds the periodic steady state directly with a shooting method, including the thermal coupling (mode 3) | seconds |
+
+The two circuit modes need the output capacitor **C_out** (buck and half-bridge) or the
+fundamental output frequency **f_out** (B6; f_sw must be an integer multiple of f_out). The
+advanced solver options ("Erweiterte Solver-Optionen") set the relative tolerance, the steady-state
+tolerance, the maximum time step h_max (empty = 1/(100·f_sw)), the simulated time t_stop and the
+maximum number of periods; leave them empty for the defaults.
+
+While a circuit mode runs, the results pane shows its progress (simulated time, period, Newton
+iteration). "Abbrechen" stops the calculation. When it has finished, the pane shows:
+
+- the loss balance with an extra column comparing every part with the analytical result,
+- **waveforms of one period** ("Kurvenformen (eine Periode)"), for example the inductor current
+  I(L), with zoom and pan,
+- the solver statistics (period T, Newton / period / thermal iterations, energy residual).
+
+---
+
+## 6. Results, warnings and parameter sweep
+
+After "Berechnen" the results pane shows:
+
+- **Total losses** ("Gesamtverluste"), **efficiency** ("Wirkungsgrad") and, with a shared heat
+  sink, **T_sink**.
+- A stacked bar chart and a table per part: conduction ("Leitend"), switching ("Schalten"),
+  reverse recovery ("Recovery"), total ("Gesamt"), junction temperature T_j and share of the
+  total ("Anteil").
+- The inductor losses (buck with inductor, section 7).
+
+**Validity notes ("Hinweise zur Gültigkeit").** Jouleon always calculates, but it tells you when a
+model is used outside its valid range, for example core losses outside the Steinmetz fit range of
+the material, an F_R table used outside its frequency range, or a buck beyond the DCM boundary in
+the analytical mode. Treat such values as extrapolated.
+
+**Parameter sweep ("Parameter-Sweep").** Choose one parameter (load current, switching frequency,
+input voltage, output voltage, ripple current, modulation index, cos φ or ambient temperature,
+depending on the topology), a range "Von" (from) < "Bis" (to) and the number of points, then
+"Sweep berechnen". Two plots show the losses per part and the junction temperatures over the
+parameter. Points that cannot be calculated are left as gaps and listed below the plots. The sweep
+always uses the analytical mode.
+
+The **Buck (Demo)** page is a quick calculation of a synchronous buck with one library MOSFET,
+without a project file. The **Plot** page is a demonstration of the plot widget with a long
+signal; it is not needed for normal work.
+
+---
+
+## 7. Inductor
+
+Buck projects can include the output inductor in the loss balance ("Drossel in der
+Verlustbilanz"). Inputs:
+
+- **Core:** effective volume V_e (m³), effective cross-section A_e (m²), number of turns N, and
+  either a core material from the library ("Kernmaterial aus Bibliothek", with its frequency and
+  flux-density fit range shown) or your own Steinmetz parameters k, α, β ("Eigene
+  Steinmetz-Parameter"; f in Hz, B̂ in T, k in W/m³).
+- **Winding:** DC resistance R_dc,20 at 20 °C, temperature coefficient α_T (empty = copper,
+  3.93·10⁻³ 1/K) and the AC factor **F_R(f) = R_ac/R_dc**: none (F_R = 1), a Dowell model, a
+  table, or a field calculation. Tables and field calculations come from the field page
+  ("In Projekt übernehmen", section 8).
+- **Thermal:** R_th from the winding to its reference node, in K/W.
+- L ("nur Information") is for the record only; the losses use ΔI_L.
+
+Results: core and winding losses, winding temperature and the inductor's share of the total.
+
+---
+
+## 8. Field page (2D)
+
+The page "Feld 2D" solves two-dimensional field problems with the finite element method. Choose a
+template, enter its geometry and material, and press "Feld berechnen".
+
+**Eddy-current templates** (at frequency f and current amplitude Î): round wire ("Runddraht"),
+tube ("Rohrleiter"), two-wire line ("Doppelleitung", proximity effect), foil winding in a core
+window ("Folienwicklung") and busbar ("Stromschiene"). The map shows current density |J|, loss
+density p, flux density |B| or the vector potential A_z, with field lines (lines of constant A_z,
+"Feldlinien" on/off).
+
+**Electrostatic templates** (at voltage U): coaxial line ("Koaxialleitung") and microstrip
+("Mikrostreifen"). The results are the capacitance per length C', and for the microstrip also
+ε_eff and Z0; the coaxial map shows |E| or the potential φ with equipotential lines. The
+microstrip has no field map yet.
+
+**Mesh.** "Netzfeinheit" scales the mesh (1 = default); each refinement step ("Verfeinerung")
+divides every triangle into four. Finer meshes are more accurate and slower. The map shows at
+most 10 000 triangles; the label says how many were solved.
+
+**Navigation.** Mouse wheel zooms, drag pans, double-click (or `0`) shows everything.
+"Abbrechen" stops a running calculation.
+
+**R_ac(f) sweep.** For eddy-current templates, "R_ac(f) berechnen" solves a logarithmic frequency
+range and plots R'_ac (Ω/m) and F_R = R_ac/R_dc. **"In Projekt übernehmen"** writes the F_R(f)
+table into the inductor of the open buck project; for the foil winding it stores the field
+calculation itself, which is then solved again at every project calculation.
+
+---
+
+## 9. Reports
+
+"Bericht als PDF exportieren…" (above the loss balance) saves a PDF with:
+
+- project name, date and Jouleon version,
+- all inputs (operating point, cooling, inductor),
+- the parts with their library source ("Herkunft"),
+- the loss balance: total losses, T_sink, efficiency, the table per part and the bar chart,
+- the validity notes,
+- the sweep plots, if a sweep was calculated.
+
+The report contains only results that Jouleon calculated; it is meant to be attached to a design
+review as it is.
+
+---
+
+## 10. Datasheet import and your own part library
+
+"Einstellungen" (Settings) → "Eigene Bauteilbibliothek" → "Datenblatt importieren …" reads a
+MOSFET, IGBT or diode datasheet (PDF) on your computer and proposes values, each with the unit as
+printed, the page and a quote. **Nothing is stored without your confirmation:** confirm, edit or
+enter every value ("Bestätigen", "Ändern", "Eingeben"); required values ("Pflicht") must be
+confirmed. With the assistant on, "Mit Assistent ergänzen" adds values the model finds, also
+unconfirmed. "In Bibliothek speichern" stores the part with the datasheet name, revision and
+page as the source of every value. IDs `example-*` are reserved for the generic example parts.
+
+Step-by-step description: [docs/assistant/README.md, "Datasheet import"](../assistant/README.md#datasheet-import).
+
+### Using your own parts in a project
+
+The part pickers under "Bauteile" (parts) list three kinds of components:
+
+- the built-in library parts (`example-*` are the generic example parts),
+- parts of your own library, marked **"eigene Bibliothek"**,
+- parts stored in the open project, marked **"eigenes Bauteil"**.
+
+When you choose a part of your own library, Jouleon **copies it into the project file**
+(project format 7, section `components`). Below the picker the line "Eigenes Bauteil (im
+Projekt gespeichert) · Quelle: …" shows the datasheet the values come from (manufacturer, title,
+revision, page). Because the copy travels with the project, a colleague who opens the file gets
+the same part and the same results, even without your library. The example "Buck mit eigenem
+Bauteil im Projekt" on the start page shows such a project.
+
+- The project keeps its copy: if you later change the part in your library, the project still
+  uses the values it was saved with. To take the new values, choose another part and save, then
+  choose your part again.
+- A copy that no placement uses any more stays selectable while the project is open; **saving
+  drops unused copies**, so the file holds only the parts it uses.
+- A part in your library cannot reuse the id of a built-in part.
+
+---
+
+## 11. Assistant and models
+
+The built-in assistant answers questions such as "What are the losses of this buck at 30 A?" by
+calling Jouleon's own calculation tools. **The model never calculates:** it chooses the tools
+and their inputs; every number comes from Jouleon. Numbers in an answer that Jouleon cannot trace
+to a tool result are highlighted. The assistant is **off by default**, and Jouleon works fully
+without it.
+
+Turn it on under "Einstellungen" → "Assistent":
+
+- **Local model ("Lokales Modell"):** a GGUF model runs on your CPU through llama.cpp; no data
+  leaves the computer. "Empfohlene Modelle" downloads one of three openly licensed models with a
+  checksum check: Qwen2.5 1.5B Instruct (1.1 GB, 4 GiB RAM, start here), Phi-3 mini (2.4 GB,
+  6 GiB) or Qwen2.5 7B Instruct (4.7 GB, 10 GiB, follows the tools more reliably but answers take
+  minutes on a CPU). "Datei wählen …" uses any other GGUF file.
+- **Cloud ("Cloud"):** the Anthropic API with your own API key, only after you confirm the opt-in
+  dialog that lists what is sent (the conversation and the tool results; no project files).
+
+Open the panel with the rail button or **Ctrl+Shift+A**. "Beispiele" offers example questions,
+"Abbrechen" stops an answer, and every answer lists its tool calls ("Werkzeugaufrufe") with
+arguments and results so you can check the inputs the model chose.
+
+Small local models still make mistakes (wrong tool, missing arguments); check the tool calls.
+Details, the model comparison and the privacy notes: [docs/assistant/README.md](../assistant/README.md)
+and [docs/assistant/model-eval.md](../assistant/model-eval.md).
+
+**The assistant knows the open project.** Every question is sent together with the project that
+is open in the "Projekt" page, as it is at that moment (including unsaved changes and the parts
+stored in it). Ask "Was sind die Verluste dieses Projekts?" or "Wie heiß wird der High-Side-
+Schalter bei 30 A?" without typing the values; the assistant evaluates the project with
+Jouleon's tools. The panel header shows which project it sees. The assistant cannot change the
+project; with the cloud backend, the project is part of what is sent.
+
+---
+
+## 12. MCP server for AI agents
+
+"Einstellungen" → "MCP-Server aktivieren" starts a local Model Context Protocol server. AI agents
+such as Claude Code can then call the same Jouleon tools and read the open project (resource
+`jouleon://project/current`). The server listens only on this computer (127.0.0.1), needs no
+login, and agents cannot change the project. Port 0 picks a free port; the page shows the address
+and a command to copy ("Befehl kopieren"), for example:
+
+```bash
+claude mcp add --transport http jouleon http://127.0.0.1:<port>/mcp
+```
+
+The command-line program `jouleon` (`jouleon mcp`) offers the same tools over stdio; see
+[examples/README.md](../../examples/README.md).
+
+---
+
+## 13. Files and folders
+
+| What | Windows | Linux |
+|------|---------|-------|
+| Program (MSI) | `%LOCALAPPDATA%\Programs\Jouleon` or the folder you chose | where you put the AppImage or tarball |
+| Settings, recent files, assistant settings (`assistant.json`, incl. a cloud API key) | `%APPDATA%\jouleon` | `~/.config/jouleon` (or `$XDG_CONFIG_HOME/jouleon`) |
+| Downloaded models (`models/`), own part library (`user_library.json`) | `%LOCALAPPDATA%\jouleon` | `~/.local/share/jouleon` (or `$XDG_DATA_HOME/jouleon`) |
+| Error log (`logs/jouleon.log`, older entries in `jouleon.log.1` … `.3`) | `%LOCALAPPDATA%\jouleon\logs` | `~/.local/share/jouleon/logs` (or `$XDG_DATA_HOME/jouleon/logs`) |
+| Projects | where you save them (`.jouleon`) | where you save them (`.jouleon`) |
+
+Uninstalling keeps these folders. To reset Jouleon, close it and delete the settings folder; to
+free disk space, delete `models/`.
+
+The cloud API key is stored **unencrypted** in `assistant.json`, readable only by your user
+account on Linux (file mode 600). Remove it with "Zustimmung zurückziehen" or by deleting the
+file.
+
+---
+
+## 14. Troubleshooting
+
+**Windows shows "Windows protected your PC" (SmartScreen).** Expected for Jouleon 1.0, which is
+not code-signed. Check the download against `SHA256SUMS` (section 1), then click "More info" →
+"Run anyway". The publisher shows as "Unknown publisher".
+
+**The antivirus program quarantines Jouleon.** Unsigned new programs are sometimes flagged by
+heuristics. Check the checksum; if it matches, restore the file and report a false positive to
+the antivirus vendor. Please also open an issue so we know.
+
+**The MSI fails with "insufficient privileges" or error 1925/1303.** The chosen folder needs
+administrator rights. Install into a folder in your user profile (the default) instead.
+
+**"A newer version of Jouleon is already installed."** The installer does not downgrade.
+Uninstall the newer version first.
+
+**The AppImage does not start: "dlopen(): error loading libfuse.so.2".** Install `libfuse2`
+(Ubuntu 24.04 and newer: `libfuse2t64`) or start it with `--appimage-extract-and-run`.
+
+**Linux: nothing happens, or "error while loading shared libraries: libgtk-3.so.0".** Install GTK 3
+(`libgtk-3-0`, on Ubuntu 24.04 and newer `libgtk-3-0t64`). Start Jouleon from a terminal to see
+the message.
+
+**The task bar shows a generic icon on Linux.** Integrate the AppImage with an AppImage
+integration tool (section 1). The tarball has no desktop entry.
+
+**"Berechnen" is greyed out.** A field is invalid; the red box at the top of the form lists which
+one. Values must be numbers with an optional SI prefix (`4.7µ`, not `4,7 µH`).
+
+**"Berechnung fehlgeschlagen" (calculation failed).** The message says what the calculation
+engine rejected, for example a buck operating point without ΔI_L or L. "Das Gleichungssystem ist
+singulär" (singular system matrix) in a circuit mode points to an open node; check the circuit
+values such as C_out.
+
+**A circuit mode takes long.** Use "Abbrechen", then reduce t_stop or the maximum number of
+periods, or use the analytical mode for sweeps and first estimates.
+
+**"… wurde mit einer neueren Jouleon-Version erstellt und kann hier nicht geöffnet werden."**
+The project was saved by a newer Jouleon (a higher project format version). Update Jouleon; the
+file is not changed and stays in "Zuletzt geöffnet".
+
+**The local model does not load, or the app closes when it starts.** Check that the CPU supports
+AVX2 and that enough free memory is available for the model (section 11); try the smaller
+Qwen2.5 1.5B model. A model download that fails its checksum is deleted and must be downloaded
+again.
+
+**Answers of the assistant contain highlighted numbers.** Jouleon could not trace these numbers to
+a tool result. Treat them as unverified and check the tool calls of the answer.
+
+**Reporting a problem.** Open an issue on
+[GitHub](https://github.com/lki1354/Jouleon/issues) with the Jouleon version (shown in the PDF
+report), the operating system, what you did and the full error message. Attach the `.jouleon`
+project file if you can share it.
+
+**"Unerwarteter Fehler" (unexpected error).** Jouleon met an error it did not expect (a
+programming error, not a wrong input). "Details" opens the full text; "Details kopieren" copies
+it for an issue. Every such error, and every failed calculation or file operation, is also
+written to the error log `jouleon.log` in the `logs` folder (section 13). The file is limited to
+about 0.5 MB; older entries move to `jouleon.log.1` to `jouleon.log.3`. Attach the log to an
+issue; it contains error messages and file paths, but no project contents.
+
+**Version and licences.** "Einstellungen" → "Über Jouleon" (also in every help page) shows the
+version and, under "Lizenzen anzeigen", the licences of all bundled libraries (Flutter packages,
+llama.cpp, the report fonts).

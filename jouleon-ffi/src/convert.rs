@@ -7,7 +7,7 @@ use jouleon_core::thermal::{Cauer, CauerElement, Foster, FosterElement};
 use jouleon_core::topology::{B6OperatingPoint, BuckOperatingPoint, HalfBridgeOperatingPoint};
 use jouleon_io::{
     BuckPoint, DeviceToAmbient, HeatsinkMount, JunctionCase, PartKind, PartRef, Project,
-    ProjectResult, Simulation, Study, ThermalSetup, UnitSystem,
+    ProjectDocument, ProjectResult, Simulation, Study, ThermalSetup, UnitSystem,
 };
 
 use crate::api::{
@@ -207,7 +207,24 @@ pub(crate) fn to_project(d: &ProjectDto) -> Result<Project, String> {
     })
 }
 
-/// `jouleon_io::Project` → DTO (lossless: `to_project(&from_project(p)) == Ok(p)`).
+/// DTO → `jouleon_io::ProjectDocument` (analytic mode; [`crate::sim::to_document`] adds the
+/// simulation section): [`to_project`] plus the embedded components.
+pub(crate) fn to_document(d: &ProjectDto) -> Result<ProjectDocument, String> {
+    Ok(ProjectDocument {
+        project: to_project(d)?,
+        components: crate::components::to_io(&d.components_json)?,
+    })
+}
+
+/// `jouleon_io::ProjectDocument` → DTO (drops `project.simulation`; lossless otherwise).
+pub(crate) fn from_document(doc: &ProjectDocument) -> Result<ProjectDto, String> {
+    Ok(ProjectDto {
+        components_json: crate::components::from_io(&doc.components)?,
+        ..from_project(&doc.project)
+    })
+}
+
+/// `jouleon_io::Project` → DTO without embedded components (lossless: `to_project(&from_project(p)) == Ok(p)`).
 pub(crate) fn from_project(p: &Project) -> ProjectDto {
     let thermal = match &p.thermal {
         ThermalSetup::PerDevice { t_ambient, devices } => ThermalDto {
@@ -304,6 +321,7 @@ pub(crate) fn from_project(p: &Project) -> ProjectDto {
         },
     };
     ProjectDto {
+        components_json: String::new(),
         name: p.name.clone(),
         parts: p
             .parts

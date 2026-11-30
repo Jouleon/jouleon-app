@@ -54,6 +54,7 @@ void main() {
       parts: buck.parts,
       thermal: buck.thermal,
       study: StudyDto(topology: Topology.b6, buck: buck.study.buck),
+      componentsJson: '',
     );
     expect(() => projectValidate(project: broken), throwsA(isA<String>()));
     await expectLater(projectEvaluate(project: broken), throwsA(isA<String>()));

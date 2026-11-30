@@ -11,7 +11,13 @@ import 'project_edit.dart';
 import 'project_form.dart';
 import 'project_io.dart';
 import '../start/start_panel.dart';
+import '../../error_log.dart';
 import '../../messages.dart';
+
+/// Message for a project file that a newer Jouleon wrote (`project_json_is_newer_version`).
+String newerVersionMessage(String path) =>
+    '$path wurde mit einer neueren Jouleon-Version erstellt und kann hier nicht '
+    'geöffnet werden. Bitte Jouleon aktualisieren.';
 
 /// Builds the results view for a calculated project (hook for P2-APP-04, see `app.dart`).
 typedef ResultsBuilder = Widget Function(ProjectFileDto file);
@@ -135,7 +141,8 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace> {
     try {
       _ctl.openExample(json);
       _hideStart();
-    } catch (e) {
+    } catch (e, st) {
+      ErrorReporter.instance.reportFfi(e, st, 'Beispiel ${example.id}');
       _snack('Beispiel „${example.title}“ nicht geöffnet: ${germanError(e)}');
     }
   }
@@ -153,11 +160,19 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace> {
     final fromRecent = path != null;
     path ??= await _fs.pickOpenPath();
     if (path == null) return;
+    String? text;
     try {
-      _ctl.open(await _fs.read(path), path);
+      text = await _fs.read(path);
+      _ctl.open(text, path);
       _hideStart();
       await ref.read(recentFilesProvider.notifier).add(path);
-    } catch (e) {
+    } catch (e, st) {
+      ErrorReporter.instance.reportFfi(e, st, 'Öffnen von $path');
+      // A file of a newer Jouleon stays in the recent list: it opens after an update.
+      if (text != null && projectJsonIsNewerVersion(json: text)) {
+        _snack(newerVersionMessage(path));
+        return;
+      }
       if (fromRecent) await ref.read(recentFilesProvider.notifier).remove(path);
       _snack('Öffnen von $path fehlgeschlagen: ${germanError(e)}');
     }
@@ -188,7 +203,8 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace> {
       _ctl.markSaved(path, json);
       await ref.read(recentFilesProvider.notifier).add(path);
       return true;
-    } catch (e) {
+    } catch (e, st) {
+      ErrorReporter.instance.reportFfi(e, st, 'Speichern nach $path');
       _snack('Speichern fehlgeschlagen: ${germanError(e)}');
       return false;
     }

@@ -29,6 +29,7 @@ void main() {
       ProviderScope(
         overrides: [
           assistantServiceProvider.overrideWithValue(service),
+          assistantProjectProvider.overrideWithValue(null),
           assistantSettingsStoreProvider.overrideWithValue(store),
         ],
         child: MaterialApp(

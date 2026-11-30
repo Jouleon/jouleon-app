@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../error_log.dart';
 import '../../rust/api.dart';
 
 /// Calls into `jouleon-ffi` used by the results screen; tests override [resultsApiProvider].
@@ -128,13 +129,23 @@ class RustWaveformSource implements WaveformSource {
 /// The bridge calls of the results screen.
 final resultsApiProvider = Provider<ResultsApi>((ref) => const ResultsApi());
 
+/// [f], with a failure also written to the error log (the screen shows its text).
+Future<T> _logged<T>(Future<T> f, String where) =>
+    f.catchError((Object e, StackTrace st) {
+      ErrorReporter.instance.reportFfi(e, st, where);
+      throw e;
+    });
+
 // Errors are shown to the user right away; a retry would only repeat the same message.
 Duration? _noRetry(int _, Object _) => null;
 
 /// Loss balance of a project, evaluated in Rust.
 final lossBalanceProvider = FutureProvider.autoDispose
     .family<LossBalance, ProjectDto>(
-      (ref, project) => ref.watch(resultsApiProvider).evaluate(project),
+      (ref, project) => _logged(
+        ref.watch(resultsApiProvider).evaluate(project),
+        'Verlustbilanz',
+      ),
       retry: _noRetry,
     );
 
@@ -150,9 +161,12 @@ typedef SweepRequest = ({
 /// Points of a sweep, calculated in Rust.
 final sweepProvider = FutureProvider.autoDispose
     .family<List<SweepPoint>, SweepRequest>(
-      (ref, r) => ref
-          .watch(resultsApiProvider)
-          .sweep(r.project, r.param, r.from, r.to, r.n),
+      (ref, r) => _logged(
+        ref
+            .watch(resultsApiProvider)
+            .sweep(r.project, r.param, r.from, r.to, r.n),
+        'Sweep',
+      ),
       retry: _noRetry,
     );
 

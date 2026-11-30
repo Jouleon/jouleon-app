@@ -18,6 +18,7 @@ const components = [
     description: 'Example 60 V MOSFET',
     technology: 'Si',
     kind: DeviceKind.mosfet,
+    origin: ComponentOriginDto.builtin,
   ),
   ComponentInfo(
     isExample: true,
@@ -25,6 +26,7 @@ const components = [
     description: 'Example 60 V MOSFET B',
     technology: 'Si',
     kind: DeviceKind.mosfet,
+    origin: ComponentOriginDto.builtin,
   ),
 ];
 
@@ -106,6 +108,7 @@ void main() {
             description: 'Real part',
             technology: 'SiC',
             kind: DeviceKind.mosfet,
+            origin: ComponentOriginDto.builtin,
             datasheet: DatasheetSourceDto(
               title: 'XYZ120 1200 V SiC MOSFET',
               manufacturer: 'Maker',

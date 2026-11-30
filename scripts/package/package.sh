@@ -12,7 +12,8 @@
 # Windows: run from Git Bash (uses PowerShell's Compress-Archive). macOS: needs hdiutil.
 # appimage: fetches pinned appimagetool + runtime (fetch-appimagetool.sh), needs curl and
 # desktop-file-validate (package desktop-file-utils).
-# msi: needs the WiX Toolset v5 CLI on PATH (`dotnet tool install --global wix --version 5.0.2`).
+# msi: needs the WiX Toolset v5 CLI on PATH (`dotnet tool install --global wix --version 5.0.2`)
+# and its UI extension (`wix extension add -g WixToolset.UI.wixext/5.0.2`).
 set -euo pipefail
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 
@@ -88,6 +89,15 @@ APPRUN
     command -v wix >/dev/null || die "wix not found (dotnet tool install --global wix --version 5.0.2)"
     file="$out/$name-windows-x64.msi"
     rm -f "$file"
+    # Licence page of the setup UI: LICENSE as plain RTF (escape \ { }; the hard-wrapped lines of
+    # a paragraph are joined, a blank line ends the paragraph).
+    rtf="$out/.license.rtf"
+    {
+      printf '{\\rtf1\\ansi\\deff0{\\fonttbl{\\f0 Segoe UI;}}\\f0\\fs18\n'
+      sed -e 's/\\/\\\\/g' -e 's/{/\\{/g' -e 's/}/\\}/g' "$root/LICENSE" |
+        awk '/^[[:space:]]*$/ { printf "\\par\\par\n"; next } { printf "%s ", $0 }'
+      printf '\\par}\n'
+    } >"$rtf"
     # wix.exe is a native Windows program: hand it Windows paths.
     # WiX v5 `wix build` runs no ICE validation (that is the separate `wix msi validate`), so
     # the per-user ICE38/ICE64/ICE91 warnings need no suppression here (`-sice` is not a
@@ -96,8 +106,11 @@ APPRUN
       -d "Version=$version" \
       -d "BundleDir=$(cygpath -w "$bundle")" \
       -d "IconFile=$(cygpath -w "$root/app/windows/runner/resources/app_icon.ico")" \
+      -d "LicenseRtf=$(cygpath -w "$rtf")" \
+      -ext WixToolset.UI.wixext \
       -o "$(cygpath -w "$file")" \
       "$(cygpath -w "$root/app/windows/packaging/jouleon.wxs")" >&2
+    rm -f "$rtf"
     ;;
   macos)
     app="$build/macos/Build/Products/Release/Jouleon.app"

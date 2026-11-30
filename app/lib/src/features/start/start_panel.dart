@@ -42,6 +42,14 @@ const exampleProjects = [
         '600 V, 100 A Scheitelwert, 16 kHz; sechs IGBTs und sechs Dioden auf '
         'einem Kühlkörper.',
   ),
+  ExampleProject(
+    id: 'user-component',
+    title: 'Buck mit eigenem Bauteil im Projekt',
+    description:
+        '48 V → 12 V, 20 A, 200 kHz; der High-Side-Schalter ist ein eigenes '
+        'Bauteil, das in der Projektdatei gespeichert ist (wie ein Teil aus dem '
+        'Datenblatt-Import).',
+  ),
 ];
 
 /// Reads the `.jouleon` text of an example; tests may override it.

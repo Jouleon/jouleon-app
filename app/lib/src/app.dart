@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'error_log.dart';
 import 'features/assistant/assistant_controller.dart';
 import 'features/assistant/assistant_panel.dart';
 
@@ -19,8 +20,11 @@ class JouleonApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final errors = ErrorReporter.instance;
     return MaterialApp(
       title: 'Jouleon',
+      scaffoldMessengerKey: errors.messengerKey,
+      navigatorKey: errors.navigatorKey,
       theme: ThemeData(colorSchemeSeed: Colors.deepOrange, useMaterial3: true),
       darkTheme: ThemeData(
         colorSchemeSeed: Colors.deepOrange,

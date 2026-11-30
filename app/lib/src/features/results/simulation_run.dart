@@ -6,6 +6,8 @@
 // switching / shooting simulation really stops; the UI is free at once and anything that
 // still arrives from the cancelled run is dropped (Rust-side waveforms are freed). The
 // analytic comparison (`project_evaluate`) runs next to it. No physics here.
+import '../../error_log.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../rust/api.dart';
@@ -121,7 +123,8 @@ class SimulationRunController extends Notifier<SimulationRunState> {
             (b) {
               if (_current(token)) state = state.copyWith(analytic: b);
             },
-            onError: (Object e) {
+            onError: (Object e, StackTrace st) {
+              ErrorReporter.instance.reportFfi(e, st, 'Analytische Berechnung');
               if (_current(token)) {
                 state = state.copyWith(analyticError: germanError(e));
               }
@@ -133,7 +136,8 @@ class SimulationRunController extends Notifier<SimulationRunState> {
     final RunOutput out;
     try {
       out = await handle.result;
-    } catch (e) {
+    } catch (e, st) {
+      ErrorReporter.instance.reportFfi(e, st, 'Berechnung');
       if (_current(token)) {
         _handle = null;
         state = SimulationRunState(

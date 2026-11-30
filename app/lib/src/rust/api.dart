@@ -8,7 +8,7 @@ import 'frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `check_map_args`, `datasheet`, `series`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// Version of the Rust core.
 String coreVersion() => RustLib.instance.api.crateApiCoreVersion();
@@ -45,28 +45,78 @@ InductorDto inductorNew() => RustLib.instance.api.crateApiInductorNew();
 ProjectDto projectNew({required Topology topology}) =>
     RustLib.instance.api.crateApiProjectNew(topology: topology);
 
-/// Reads a `.jouleon` project file (any supported format version, migrated to v3).
+/// Reads a `.jouleon` project file (any supported format version, migrated to v7) with its
+/// embedded components; the simulation section is dropped (use [`project_file_from_json`] to
+/// keep it).
 ProjectDto projectFromJson({required String json}) =>
     RustLib.instance.api.crateApiProjectFromJson(json: json);
 
-/// Writes `project` as `.jouleon` JSON (current format version). Errors if the DTO is
-/// inconsistent or the project fails the structural checks of `jouleon_io`.
+/// `true` if `json` is a project file that this Jouleon cannot open because a newer Jouleon
+/// wrote it (format version above the supported one, `jouleon_io::IoError::is_newer_version`).
+/// The app shows "made with a newer Jouleon, please update" for it instead of the parse error.
+bool projectJsonIsNewerVersion({required String json}) =>
+    RustLib.instance.api.crateApiProjectJsonIsNewerVersion(json: json);
+
+/// Writes `project` as `.jouleon` JSON (current format version, analytic mode, with its
+/// embedded components). Errors if the DTO is inconsistent or the project fails the structural
+/// checks of `jouleon_io`.
 String projectToJson({required ProjectDto project}) =>
     RustLib.instance.api.crateApiProjectToJson(project: project);
 
 /// Structural checks of `project` (consistent DTO variants, unique and resolvable ids, finite
-/// numbers). Physical validity is checked by the core in [`project_evaluate`].
+/// numbers, valid embedded components). Physical validity is checked by the core in
+/// [`project_evaluate`].
 void projectValidate({required ProjectDto project}) =>
     RustLib.instance.api.crateApiProjectValidate(project: project);
 
 /// Evaluates the project's study at its electro-thermal steady state via
-/// `jouleon_io::evaluate`. Async on the Dart side.
+/// `jouleon_io::evaluate_document` (placements resolve to the embedded components first, then
+/// to the built-in library). Async on the Dart side.
 Future<LossBalance> projectEvaluate({required ProjectDto project}) =>
     RustLib.instance.api.crateApiProjectEvaluate(project: project);
 
+/// The components embedded in `project`, for display (layout of [`list_components`]: MOSFETs,
+/// IGBT records, then the antiparallel diode of every IGBT record; origin
+/// [`ComponentOriginDto::Project`]). Errors: `components_json` is not a valid library.
+List<ComponentInfo> projectComponents({required ProjectDto project}) =>
+    RustLib.instance.api.crateApiProjectComponents(project: project);
+
+/// Every component a placement of `project` may use, for the part pickers, in the layout of
+/// [`list_components`] per source: the built-in library, then the project's embedded
+/// components, then the records of the user library `user_library_json` (`None`: none) that
+/// the project does not embed yet (an embedded copy wins over the library record with the same
+/// id). Errors: invalid `components_json` or user library.
+List<ComponentInfo> projectPartChoices({
+  required ProjectDto project,
+  String? userLibraryJson,
+}) => RustLib.instance.api.crateApiProjectPartChoices(
+  project: project,
+  userLibraryJson: userLibraryJson,
+);
+
+/// Copy of `project` with the record `component_id` of the user library `user_library_json`
+/// embedded (copied into `components_json`), so that a placement can use it and the project
+/// file stays self-contained. Does not change any placement. A component the project already
+/// embeds under this id is kept unchanged. Errors: invalid user library or `components_json`,
+/// no such record, or a record the project format refuses (e.g. an id of a built-in part).
+ProjectDto projectEmbedComponent({
+  required ProjectDto project,
+  required String userLibraryJson,
+  required String componentId,
+}) => RustLib.instance.api.crateApiProjectEmbedComponent(
+  project: project,
+  userLibraryJson: userLibraryJson,
+  componentId: componentId,
+);
+
+/// Copy of `project` without the embedded components that no placement uses (the app calls
+/// it before saving). Errors: invalid `components_json`.
+ProjectDto projectDropUnusedComponents({required ProjectDto project}) =>
+    RustLib.instance.api.crateApiProjectDropUnusedComponents(project: project);
+
 /// Evaluates the project at `n` linearly spaced values of `param` from `from` to `to`
-/// (both included; `n` = 1 gives `from` only), each by `jouleon_io::evaluate`. Async on the
-/// Dart side.
+/// (both included; `n` = 1 gives `from` only), each by `jouleon_io::evaluate_document` with
+/// the project's embedded components. Async on the Dart side.
 ///
 /// Errors (whole sweep): inconsistent or structurally invalid project, `param` not part of the
 /// topology, non-finite `from`/`to`, `n` = 0 or `n` > 10 000. A calculation that fails at one
@@ -89,12 +139,15 @@ Future<List<SweepPoint>> projectSweep({
 ProjectFileDto projectFileNew({required Topology topology}) =>
     RustLib.instance.api.crateApiProjectFileNew(topology: topology);
 
-/// Reads a `.jouleon` file with its simulation section (older versions: analytic mode).
+/// Reads a `.jouleon` file (any supported format version, migrated to v7) with its
+/// simulation section and embedded components (older versions: analytic mode, no
+/// components). For a file written by a newer Jouleon see [`project_json_is_newer_version`].
 ProjectFileDto projectFileFromJson({required String json}) =>
     RustLib.instance.api.crateApiProjectFileFromJson(json: json);
 
 /// Writes `file` as `.jouleon` JSON (current format version), keeping the simulation
-/// section. Errors like [`project_to_json`], or for a non-finite simulation option.
+/// section and the embedded components. Errors like [`project_to_json`], or for a non-finite
+/// simulation option.
 String projectFileToJson({required ProjectFileDto file}) =>
     RustLib.instance.api.crateApiProjectFileToJson(file: file);
 
@@ -102,20 +155,21 @@ String projectFileToJson({required ProjectFileDto file}) =>
 void projectFileValidate({required ProjectFileDto file}) =>
     RustLib.instance.api.crateApiProjectFileValidate(file: file);
 
-/// Evaluates `file` in its own mode via `jouleon_io::evaluate_file`: loss balance plus the
-/// solver statistics of the switching / shooting modes. Async on the Dart side (bridge worker
-/// pool), so the UI never blocks.
+/// Evaluates `file` in its own mode via `jouleon_io::evaluate_document` (with its embedded
+/// components): loss balance plus the solver statistics of the switching / shooting modes.
+/// Async on the Dart side (bridge worker pool), so the UI never blocks.
 Future<SimulationRun> projectRun({required ProjectFileDto file}) =>
     RustLib.instance.api.crateApiProjectRun(file: file);
 
-/// One period of the periodic steady state of `file` (switching or shooting mode): core
-/// `simulate_periodic` with exactly the inputs of `jouleon_io::periodic_inputs`, i.e. the same
+/// One period of the periodic steady state of `file` (switching or shooting mode): the core's
+/// `PeriodicResult` of `jouleon_io::evaluate_document_with_waveforms`, i.e. the same
 /// calculation as [`project_run`], run again. Errors for the analytic mode (it has no
 /// waveforms) and with the errors of [`project_run`]. Async on the Dart side.
 Future<PeriodicWaveforms> projectWaveforms({required ProjectFileDto file}) =>
     RustLib.instance.api.crateApiProjectWaveforms(file: file);
 
-/// Evaluates `file` in its own mode by `jouleon_io::evaluate_file_with_waveforms_observed`:
+/// Evaluates `file` in its own mode by
+/// `jouleon_io::evaluate_document_with_waveforms_observed` (with its embedded components):
 /// the balance of [`project_run`] plus the waveforms of the same run (no second run), with
 /// cancel and progress through `control`. Async on the Dart side. A cancelled run returns an
 /// error and `control.is_cancelled` is `true`.
@@ -281,6 +335,21 @@ Stream<AssistantEventDto> assistantSend({
 /// `Cancelled` event). Does nothing when idle.
 void assistantCancel({required AssistantSession session}) =>
     RustLib.instance.api.crateApiAssistantCancel(session: session);
+
+/// Gives `session` the project open in the app (`project_json`: the `.jouleon` text as
+/// [`project_file_to_json`] writes it, with embedded components; `None`: no project). The
+/// conversation is kept; the system prompt gets a short summary of the project, and
+/// `validate_project` / `evaluate_project` use it when the model does not pass a project
+/// (`jouleon_ai::assistant::Assistant::set_project`). Waits for a running message to end.
+/// Errors: not JSON, not an object, or a malformed `components` section; the previous project
+/// stays then.
+Future<void> assistantSetProject({
+  required AssistantSession session,
+  String? projectJson,
+}) => RustLib.instance.api.crateApiAssistantSetProject(
+  session: session,
+  projectJson: projectJson,
+);
 
 /// Clears the conversation of `session` (keeps the backend). Cancels a running message first
 /// and waits for it to stop.
@@ -996,6 +1065,10 @@ class ComponentInfo {
   /// for an example part.
   final DatasheetSourceDto? datasheet;
 
+  /// Where the record comes from: built into Jouleon, the user's own library
+  /// (`user_library.json`, datasheet import) or embedded in the open project.
+  final ComponentOriginDto origin;
+
   const ComponentInfo({
     required this.id,
     required this.description,
@@ -1003,6 +1076,7 @@ class ComponentInfo {
     required this.kind,
     required this.isExample,
     this.datasheet,
+    required this.origin,
   });
 
   @override
@@ -1012,7 +1086,8 @@ class ComponentInfo {
       technology.hashCode ^
       kind.hashCode ^
       isExample.hashCode ^
-      datasheet.hashCode;
+      datasheet.hashCode ^
+      origin.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1024,7 +1099,23 @@ class ComponentInfo {
           technology == other.technology &&
           kind == other.kind &&
           isExample == other.isExample &&
-          datasheet == other.datasheet;
+          datasheet == other.datasheet &&
+          origin == other.origin;
+}
+
+/// Where a [`ComponentInfo`] comes from (mirrors `jouleon_io::ComponentOrigin`, plus the user
+/// library that the app keeps next to the project).
+enum ComponentOriginDto {
+  /// Compiled into Jouleon (`jouleon_library::builtin`, `builtin_igbts`).
+  builtin,
+
+  /// A record of the user library file (`user_library.json`, written by the datasheet
+  /// import). Choosing it for a placement embeds a copy into the project
+  /// ([`project_embed_component`]).
+  userLibrary,
+
+  /// Embedded in the project (`components` section, project format 7).
+  project,
 }
 
 /// Core material (mirrors `jouleon_io::CoreMaterial`).
@@ -2782,8 +2873,9 @@ class PeriodicStatsDto {
           energyResidual == other.energyResidual;
 }
 
-/// A Jouleon project as edited in the app. Mirrors `jouleon_io::Project` (format version 3);
-/// every number is SI, absolute temperatures in °C.
+/// A Jouleon project as edited in the app. Mirrors `jouleon_io::ProjectDocument` (format
+/// version 7) without the simulation section ([`ProjectFileDto`] adds it); every number is SI,
+/// absolute temperatures in °C.
 class ProjectDto {
   /// Display name of the project.
   final String name;
@@ -2797,16 +2889,27 @@ class ProjectDto {
   /// What is calculated.
   final StudyDto study;
 
+  /// Component records embedded in the project (file key `components`, format 7), as a
+  /// library file text (`user_library.json` shape, library format 2); the empty string when
+  /// the project embeds none. Opaque in Dart: list with [`project_components`], add with
+  /// [`project_embed_component`], prune with [`project_drop_unused_components`].
+  final String componentsJson;
+
   const ProjectDto({
     required this.name,
     required this.parts,
     required this.thermal,
     required this.study,
+    required this.componentsJson,
   });
 
   @override
   int get hashCode =>
-      name.hashCode ^ parts.hashCode ^ thermal.hashCode ^ study.hashCode;
+      name.hashCode ^
+      parts.hashCode ^
+      thermal.hashCode ^
+      study.hashCode ^
+      componentsJson.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -2816,13 +2919,14 @@ class ProjectDto {
           name == other.name &&
           parts == other.parts &&
           thermal == other.thermal &&
-          study == other.study;
+          study == other.study &&
+          componentsJson == other.componentsJson;
 }
 
-/// A whole project file: project inputs plus simulation section (mirrors
-/// `jouleon_io::ProjectFile`, format version 4).
+/// A whole project file: project inputs with embedded components plus simulation section
+/// (mirrors `jouleon_io::ProjectDocument`, format version 7).
 class ProjectFileDto {
-  /// Parts, thermal setup and study.
+  /// Parts, thermal setup, study and embedded components.
   final ProjectDto project;
 
   /// Simulation mode and solver options.
