@@ -8,7 +8,7 @@ import 'frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `check_map_args`, `datasheet`, `series`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// Version of the Rust core.
 String coreVersion() => RustLib.instance.api.crateApiCoreVersion();
@@ -262,6 +262,48 @@ McpServerInfo? mcpStatus() => RustLib.instance.api.crateApiMcpStatus();
 void mcpSetCurrentProject({String? json}) =>
     RustLib.instance.api.crateApiMcpSetCurrentProject(json: json);
 
+/// Creates an assistant session. Loading a local model takes seconds and runs on the bridge's
+/// worker thread (async in Dart). Errors: backend off, missing model path or file, a model
+/// llama.cpp cannot load, cloud without consent or API key, unknown language.
+Future<AssistantSession> assistantCreate({
+  required AssistantConfigDto config,
+}) => RustLib.instance.api.crateApiAssistantCreate(config: config);
+
+/// Answers one user message, streaming [`AssistantEventDto`]s; the stream ends after the
+/// `Answer`, `Error` or `Cancelled` event. One message at a time per session: a second call
+/// waits until the first one has finished. Runs on the bridge's worker thread.
+Stream<AssistantEventDto> assistantSend({
+  required AssistantSession session,
+  required String text,
+}) => RustLib.instance.api.crateApiAssistantSend(session: session, text: text);
+
+/// Cancels the running [`assistant_send`] of `session` (the stream then ends with a
+/// `Cancelled` event). Does nothing when idle.
+void assistantCancel({required AssistantSession session}) =>
+    RustLib.instance.api.crateApiAssistantCancel(session: session);
+
+/// Clears the conversation of `session` (keeps the backend). Cancels a running message first
+/// and waits for it to stop.
+Future<void> assistantReset({required AssistantSession session}) =>
+    RustLib.instance.api.crateApiAssistantReset(session: session);
+
+/// The recommended local models, smallest first.
+List<RecommendedModelDto> recommendedModels() =>
+    RustLib.instance.api.crateApiRecommendedModels();
+
+/// The built-in example prompts of the assistant, in both languages.
+List<ExamplePromptDto> assistantExamplePrompts() =>
+    RustLib.instance.api.crateApiAssistantExamplePrompts();
+
+// Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<AssistantSession>>
+abstract class AssistantSession implements RustOpaqueInterface {
+  /// Display name of the backend, e.g. `"local: qwen2.5-1.5b-instruct-q4_k_m"`.
+  String get backendName;
+
+  /// `true` if no data leaves the device (local backend).
+  bool get isLocal;
+}
+
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<FieldControl>>
 abstract class FieldControl implements RustOpaqueInterface {
   /// Asks the solve to stop; it then returns the error "cancelled by the caller" and
@@ -412,6 +454,163 @@ enum AcFactorKind {
 
   /// F_R(f) from a `jouleon-fem2d` template, computed on every evaluation (`fem2d`).
   fem2D,
+}
+
+/// Which language model backend the assistant uses.
+enum AssistantBackendKind {
+  /// No assistant (the default); [`assistant_create`] refuses.
+  off,
+
+  /// A local GGUF model through llama.cpp; no data leaves the device.
+  local,
+
+  /// The opt-in cloud backend (Anthropic Messages API, the user's own API key).
+  cloud,
+}
+
+/// Settings for [`assistant_create`].
+class AssistantConfigDto {
+  /// Backend to use.
+  final AssistantBackendKind backend;
+
+  /// Local backend: path of the `.gguf` model file.
+  final String? modelPath;
+
+  /// Local backend: context window in tokens (prompt + reply), > 0; 0 = default (8192).
+  final int nCtx;
+
+  /// Local backend: CPU threads; 0 = number of available cores.
+  final int nThreads;
+
+  /// Cloud backend: the user's API key (never logged).
+  final String? cloudApiKey;
+
+  /// Cloud backend: model id; `None` or empty = `jouleon_llm::cloud::DEFAULT_MODEL`.
+  final String? cloudModel;
+
+  /// Language of the system prompt and the answers, ISO 639-1 (`"de"` or `"en"`).
+  final String language;
+
+  /// Cloud backend: `true` only after the user ticked the opt-in in the settings dialog
+  /// (conversation text and tool results are sent to the provider). Without it the cloud
+  /// backend is refused.
+  final bool cloudConsent;
+
+  const AssistantConfigDto({
+    required this.backend,
+    this.modelPath,
+    required this.nCtx,
+    required this.nThreads,
+    this.cloudApiKey,
+    this.cloudModel,
+    required this.language,
+    required this.cloudConsent,
+  });
+
+  @override
+  int get hashCode =>
+      backend.hashCode ^
+      modelPath.hashCode ^
+      nCtx.hashCode ^
+      nThreads.hashCode ^
+      cloudApiKey.hashCode ^
+      cloudModel.hashCode ^
+      language.hashCode ^
+      cloudConsent.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is AssistantConfigDto &&
+          runtimeType == other.runtimeType &&
+          backend == other.backend &&
+          modelPath == other.modelPath &&
+          nCtx == other.nCtx &&
+          nThreads == other.nThreads &&
+          cloudApiKey == other.cloudApiKey &&
+          cloudModel == other.cloudModel &&
+          language == other.language &&
+          cloudConsent == other.cloudConsent;
+}
+
+/// One event of [`assistant_send`] (mirrors `jouleon_ai::assistant::AssistantEvent`, flattened
+/// so that Dart gets a plain class). Fields that do not apply to `kind` are empty.
+class AssistantEventDto {
+  /// What happened.
+  final AssistantEventKind kind;
+
+  /// Token text, answer text or error message.
+  final String text;
+
+  /// Tool call id from the model.
+  final String toolCallId;
+
+  /// Tool name.
+  final String toolName;
+
+  /// Tool arguments or result as pretty-printed JSON, or the tool's error message.
+  final String json;
+
+  /// `true` if the tool returned an error (then `json` is its message).
+  final bool toolError;
+
+  /// Numbers of the answer that no tool result or user message supports.
+  final List<UnverifiedNumberDto> unverifiedNumbers;
+
+  const AssistantEventDto({
+    required this.kind,
+    required this.text,
+    required this.toolCallId,
+    required this.toolName,
+    required this.json,
+    required this.toolError,
+    required this.unverifiedNumbers,
+  });
+
+  @override
+  int get hashCode =>
+      kind.hashCode ^
+      text.hashCode ^
+      toolCallId.hashCode ^
+      toolName.hashCode ^
+      json.hashCode ^
+      toolError.hashCode ^
+      unverifiedNumbers.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is AssistantEventDto &&
+          runtimeType == other.runtimeType &&
+          kind == other.kind &&
+          text == other.text &&
+          toolCallId == other.toolCallId &&
+          toolName == other.toolName &&
+          json == other.json &&
+          toolError == other.toolError &&
+          unverifiedNumbers == other.unverifiedNumbers;
+}
+
+/// Kind of an [`AssistantEventDto`].
+enum AssistantEventKind {
+  /// A piece of streamed model text ([`AssistantEventDto::text`]).
+  token,
+
+  /// A tool call is about to run: `tool_call_id`, `tool_name`, `json` = arguments.
+  toolCallStarted,
+
+  /// A tool call finished: `tool_call_id`, `tool_name`, `json` = result (or the error text if
+  /// `tool_error`).
+  toolCallFinished,
+
+  /// The final answer: `text`, `unverified_numbers`. Last event of a successful turn.
+  answer,
+
+  /// The turn ended without an answer: `text` = message. Last event of a failed turn.
+  error,
+
+  /// The turn was cancelled ([`assistant_cancel`]). Last event of a cancelled turn.
+  cancelled,
 }
 
 /// B6 inverter study (`jouleon_core::topology::B6OperatingPoint`). Position order of `igbts`
@@ -1256,6 +1455,36 @@ enum ElectrostaticTemplateKind {
 
   /// `microstrip(width, height, 0, eps_r, fineness)`: zero-thickness strip on a substrate.
   microstrip,
+}
+
+/// An example prompt for the assistant panel (`jouleon_ai::assistant::eval::builtin_prompts`).
+class ExamplePromptDto {
+  /// Short unique id, e.g. `"buck-losses"`.
+  final String id;
+
+  /// Language of the prompt, ISO 639-1 (`"de"` or `"en"`).
+  final String language;
+
+  /// The user message.
+  final String prompt;
+
+  const ExamplePromptDto({
+    required this.id,
+    required this.language,
+    required this.prompt,
+  });
+
+  @override
+  int get hashCode => id.hashCode ^ language.hashCode ^ prompt.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ExamplePromptDto &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          language == other.language &&
+          prompt == other.prompt;
 }
 
 /// F_R(f) by a field-solver sweep of a foil winding (mirrors `jouleon_io::Fem2dAcFactor` with
@@ -2224,6 +2453,70 @@ class RacSweepDto {
           points == other.points;
 }
 
+/// A downloadable GGUF model for the local backend (`jouleon_llm::models`).
+class RecommendedModelDto {
+  /// Stable identifier, e.g. `"qwen2.5-1.5b-instruct-q4_k_m"`.
+  final String id;
+
+  /// Display name.
+  final String name;
+
+  /// File name on disk.
+  final String fileName;
+
+  /// Download URL (https).
+  final String url;
+
+  /// SHA-256 of the file as lower-case hex; `None` = not verified: the app must not offer a
+  /// download, only the link for a manual download.
+  final String? sha256;
+
+  /// File size in bytes, if known.
+  final BigInt? sizeBytes;
+
+  /// SPDX licence identifier of the weights.
+  final String licence;
+
+  /// Recommended minimum system RAM in bytes.
+  final BigInt minRamBytes;
+
+  const RecommendedModelDto({
+    required this.id,
+    required this.name,
+    required this.fileName,
+    required this.url,
+    this.sha256,
+    this.sizeBytes,
+    required this.licence,
+    required this.minRamBytes,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      name.hashCode ^
+      fileName.hashCode ^
+      url.hashCode ^
+      sha256.hashCode ^
+      sizeBytes.hashCode ^
+      licence.hashCode ^
+      minRamBytes.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is RecommendedModelDto &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          name == other.name &&
+          fileName == other.fileName &&
+          url == other.url &&
+          sha256 == other.sha256 &&
+          sizeBytes == other.sizeBytes &&
+          licence == other.licence &&
+          minRamBytes == other.minRamBytes;
+}
+
 /// Progress of a running switching / shooting simulation (from the core's `Progress`).
 class RunProgress {
   /// Total simulated time since the run started in s (all period integrations).
@@ -2657,6 +2950,42 @@ enum Topology {
 
   /// Three-phase B6 inverter with sine PWM, IGBT + diode per position ([`B6StudyDto`]).
   b6,
+}
+
+/// A number in an answer that the guard could not trace to a tool result or the user's text.
+class UnverifiedNumberDto {
+  /// The number as it appears in the answer, with its unit if recognised (e.g. `"12.5 W"`).
+  final String text;
+
+  /// The value in the SI base unit of `text` (see `jouleon_ai::assistant::guard`).
+  final double value;
+
+  /// Start of `text` in the answer, in UTF-16 code units (Dart string index).
+  final int start;
+
+  /// End (exclusive) of `text` in the answer, in UTF-16 code units (Dart string index).
+  final int end;
+
+  const UnverifiedNumberDto({
+    required this.text,
+    required this.value,
+    required this.start,
+    required this.end,
+  });
+
+  @override
+  int get hashCode =>
+      text.hashCode ^ value.hashCode ^ start.hashCode ^ end.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is UnverifiedNumberDto &&
+          runtimeType == other.runtimeType &&
+          text == other.text &&
+          value == other.value &&
+          start == other.start &&
+          end == other.end;
 }
 
 /// Winding resistance R(f, T) = R_dc,20 · (1 + α_T·(T − 20 °C)) · F_R(f) (mirrors

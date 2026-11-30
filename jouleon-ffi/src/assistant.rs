@@ -1,0 +1,408 @@
+//! Mapping between the assistant API of [`crate::api`] and `jouleon_ai::assistant` /
+//! `jouleon_llm`: backend construction from the settings DTO, event conversion (UTF-8 byte
+//! offsets of the number guard → UTF-16 indices for Dart) and the session lock. No logic beyond
+//! mapping; the conversation loop, tool calls and the guard are in `jouleon-ai`.
+
+use std::sync::Mutex;
+
+use jouleon_ai::assistant::{
+    eval, Assistant, AssistantConfig, AssistantError, AssistantEvent, CancelHandle, Language,
+    UnverifiedNumber,
+};
+use jouleon_ai::LlmBackend;
+
+use crate::api::{
+    AssistantBackendKind, AssistantConfigDto, AssistantEventDto, AssistantEventKind,
+    ExamplePromptDto, RecommendedModelDto, UnverifiedNumberDto,
+};
+
+/// State behind [`crate::api::AssistantSession`].
+pub(crate) struct Session {
+    /// The conversation; locked for the whole of one message.
+    assistant: Mutex<Assistant>,
+    /// Cancels the running message without the lock.
+    cancel: CancelHandle,
+    pub(crate) backend_name: String,
+    pub(crate) is_local: bool,
+}
+
+impl Session {
+    pub(crate) fn new(backend: Box<dyn LlmBackend>, config: AssistantConfig) -> Self {
+        let assistant = Assistant::new(backend, config);
+        Self {
+            cancel: assistant.cancel_handle(),
+            backend_name: assistant.backend_name().to_string(),
+            is_local: assistant.is_local(),
+            assistant: Mutex::new(assistant),
+        }
+    }
+
+    fn lock(&self) -> std::sync::MutexGuard<'_, Assistant> {
+        // A panic in a previous turn leaves the conversation usable (it was rolled back or
+        // complete); do not poison the session for good.
+        self.assistant.lock().unwrap_or_else(|p| p.into_inner())
+    }
+
+    /// Runs one message; `emit` returns `false` when the receiver is gone (cancels the turn).
+    pub(crate) fn send(&self, text: &str, emit: &mut dyn FnMut(AssistantEventDto) -> bool) {
+        // The result is reported through the events (Answer / Error) as well.
+        let _ = self.lock().run_turn(text, &mut |e| emit(event(e)));
+    }
+
+    pub(crate) fn cancel(&self) {
+        self.cancel.cancel();
+    }
+
+    pub(crate) fn reset(&self) {
+        self.cancel.cancel();
+        self.lock().reset();
+    }
+}
+
+/// Builds the backend and assistant settings of `config`.
+pub(crate) fn create(config: &AssistantConfigDto) -> Result<Session, String> {
+    let language = Language::from_code(&config.language)
+        .ok_or_else(|| format!("unsupported assistant language: {}", config.language))?;
+    let (backend, assistant_config): (Box<dyn LlmBackend>, AssistantConfig) = match config.backend {
+        AssistantBackendKind::Off => return Err("the assistant is off".into()),
+        AssistantBackendKind::Local => (local_backend(config)?, AssistantConfig::local(language)),
+        AssistantBackendKind::Cloud => (cloud_backend(config)?, AssistantConfig::cloud(language)),
+    };
+    Ok(Session::new(backend, assistant_config))
+}
+
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+fn local_backend(config: &AssistantConfigDto) -> Result<Box<dyn LlmBackend>, String> {
+    use jouleon_llm::local::{LocalBackend, LocalOptions};
+    let path = config
+        .model_path
+        .as_deref()
+        .filter(|p| !p.trim().is_empty())
+        .ok_or("no model file selected")?;
+    let defaults = LocalOptions::default();
+    let options = LocalOptions {
+        n_ctx: if config.n_ctx == 0 {
+            defaults.n_ctx
+        } else {
+            config.n_ctx
+        },
+        n_threads: config.n_threads,
+        ..defaults
+    };
+    let backend = LocalBackend::load(path, options).map_err(|e| e.to_string())?;
+    Ok(Box::new(backend))
+}
+
+#[cfg(any(target_os = "android", target_os = "ios"))]
+fn local_backend(_config: &AssistantConfigDto) -> Result<Box<dyn LlmBackend>, String> {
+    Err("local models are not available on this platform yet".into())
+}
+
+fn cloud_backend(config: &AssistantConfigDto) -> Result<Box<dyn LlmBackend>, String> {
+    use jouleon_llm::cloud::{CloudBackend, CloudConsent, CloudOptions};
+    let consent = if config.cloud_consent {
+        CloudConsent::UserOptedIn
+    } else {
+        CloudConsent::NotGiven
+    };
+    let defaults = CloudOptions::default();
+    let options = CloudOptions {
+        api_key: config.cloud_api_key.clone().unwrap_or_default(),
+        model: config
+            .cloud_model
+            .as_deref()
+            .map(str::trim)
+            .filter(|m| !m.is_empty())
+            .map(str::to_string)
+            .unwrap_or(defaults.model.clone()),
+        ..defaults
+    };
+    let backend = CloudBackend::new(consent, options).map_err(|e| e.to_string())?;
+    Ok(Box::new(backend))
+}
+
+/// UTF-16 index of the UTF-8 byte offset `byte` in `s` (clamped to the string; an offset inside
+/// a character counts up to the start of that character).
+pub(crate) fn utf16_index(s: &str, byte: usize) -> u32 {
+    let mut b = byte.min(s.len());
+    while !s.is_char_boundary(b) {
+        b -= 1;
+    }
+    u32::try_from(s[..b].encode_utf16().count()).unwrap_or(u32::MAX)
+}
+
+fn unverified(answer: &str, n: &UnverifiedNumber) -> UnverifiedNumberDto {
+    UnverifiedNumberDto {
+        text: n.text.clone(),
+        value: n.value,
+        start: utf16_index(answer, n.start),
+        end: utf16_index(answer, n.end),
+    }
+}
+
+fn pretty(v: &serde_json::Value) -> String {
+    serde_json::to_string_pretty(v).unwrap_or_else(|_| v.to_string())
+}
+
+fn empty(kind: AssistantEventKind) -> AssistantEventDto {
+    AssistantEventDto {
+        kind,
+        text: String::new(),
+        tool_call_id: String::new(),
+        tool_name: String::new(),
+        json: String::new(),
+        tool_error: false,
+        unverified_numbers: Vec::new(),
+    }
+}
+
+/// The DTO of one assistant event.
+pub(crate) fn event(e: AssistantEvent) -> AssistantEventDto {
+    match e {
+        AssistantEvent::Token(text) => AssistantEventDto {
+            text,
+            ..empty(AssistantEventKind::Token)
+        },
+        AssistantEvent::ToolCallStarted {
+            id,
+            name,
+            arguments,
+        } => AssistantEventDto {
+            tool_call_id: id,
+            tool_name: name,
+            json: pretty(&arguments),
+            ..empty(AssistantEventKind::ToolCallStarted)
+        },
+        AssistantEvent::ToolCallFinished { id, name, result } => {
+            let (json, tool_error) = match result {
+                Ok(v) => (pretty(&v), false),
+                Err(e) => (e, true),
+            };
+            AssistantEventDto {
+                tool_call_id: id,
+                tool_name: name,
+                json,
+                tool_error,
+                ..empty(AssistantEventKind::ToolCallFinished)
+            }
+        }
+        AssistantEvent::Answer {
+            text,
+            unverified_numbers,
+        } => AssistantEventDto {
+            unverified_numbers: unverified_numbers
+                .iter()
+                .map(|n| unverified(&text, n))
+                .collect(),
+            text,
+            ..empty(AssistantEventKind::Answer)
+        },
+        AssistantEvent::Error(AssistantError::Cancelled) => empty(AssistantEventKind::Cancelled),
+        AssistantEvent::Error(e) => AssistantEventDto {
+            text: e.to_string(),
+            ..empty(AssistantEventKind::Error)
+        },
+    }
+}
+
+pub(crate) fn recommended_models() -> Vec<RecommendedModelDto> {
+    jouleon_llm::models::recommended_models()
+        .iter()
+        .map(|m| RecommendedModelDto {
+            id: m.id.into(),
+            name: m.name.into(),
+            file_name: m.file_name.into(),
+            url: m.url.into(),
+            sha256: m.sha256.map(str::to_string),
+            size_bytes: m.size_bytes,
+            licence: m.licence.into(),
+            min_ram_bytes: m.min_ram_bytes,
+        })
+        .collect()
+}
+
+pub(crate) fn example_prompts() -> Result<Vec<ExamplePromptDto>, String> {
+    Ok(eval::builtin_prompts()?
+        .into_iter()
+        .map(|p| ExamplePromptDto {
+            id: p.id,
+            language: p.language.code().into(),
+            prompt: p.prompt,
+        })
+        .collect())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::api::{self, AssistantSession};
+    use jouleon_ai::assistant::{ScriptedBackend, ScriptedTurn};
+    use serde_json::json;
+
+    fn config(backend: AssistantBackendKind) -> AssistantConfigDto {
+        AssistantConfigDto {
+            backend,
+            model_path: None,
+            n_ctx: 0,
+            n_threads: 0,
+            cloud_api_key: None,
+            cloud_model: None,
+            language: "de".into(),
+            cloud_consent: false,
+        }
+    }
+
+    fn session(turns: Vec<ScriptedTurn>) -> AssistantSession {
+        AssistantSession {
+            inner: Session::new(
+                Box::new(ScriptedBackend::new(turns)),
+                AssistantConfig::local(Language::English),
+            ),
+        }
+    }
+
+    fn send(s: &AssistantSession, text: &str) -> Vec<AssistantEventDto> {
+        let mut events = Vec::new();
+        s.inner.send(text, &mut |e| {
+            events.push(e);
+            true
+        });
+        events
+    }
+
+    #[test]
+    fn utf16_indices_of_byte_offsets() {
+        // "µ" is 2 bytes / 1 UTF-16 unit, "😀" 4 bytes / 2 units.
+        let s = "a µ😀 12 W";
+        assert_eq!(utf16_index(s, 0), 0);
+        assert_eq!(utf16_index(s, 2), 2); // start of µ
+        assert_eq!(utf16_index(s, 4), 3); // start of 😀
+        assert_eq!(utf16_index(s, 8), 5); // after 😀
+        assert_eq!(utf16_index(s, 9), 6); // "12"
+        assert_eq!(utf16_index(s, 5), 3); // inside 😀: start of it
+        assert_eq!(utf16_index(s, 100), 10); // clamped to the end
+    }
+
+    #[test]
+    fn off_and_unconfigured_backends_are_refused() {
+        assert!(api::assistant_create(config(AssistantBackendKind::Off)).is_err());
+        // No model file.
+        assert!(api::assistant_create(config(AssistantBackendKind::Local)).is_err());
+        let mut c = config(AssistantBackendKind::Local);
+        c.model_path = Some("/does/not/exist.gguf".into());
+        let e = api::assistant_create(c).err().unwrap();
+        assert!(e.contains("not found"), "{e}");
+        // Cloud without the opt-in, even with a key.
+        let mut c = config(AssistantBackendKind::Cloud);
+        c.cloud_api_key = Some("sk-test".into());
+        let e = api::assistant_create(c.clone()).err().unwrap();
+        assert!(e.contains("not authorised"), "{e}");
+        // Cloud with the opt-in but without a key.
+        c.cloud_consent = true;
+        c.cloud_api_key = None;
+        assert!(api::assistant_create(c).is_err());
+        let mut c = config(AssistantBackendKind::Cloud);
+        c.language = "fr".into();
+        assert!(api::assistant_create(c).is_err());
+    }
+
+    #[test]
+    fn cloud_session_with_consent_is_not_local() {
+        let mut c = config(AssistantBackendKind::Cloud);
+        c.cloud_api_key = Some("sk-test".into());
+        c.cloud_consent = true;
+        let s = api::assistant_create(c).unwrap();
+        assert!(!s.is_local());
+        assert!(
+            s.backend_name().contains("claude-opus-5-5"),
+            "{}",
+            s.backend_name()
+        );
+    }
+
+    #[test]
+    fn events_of_a_turn_with_a_tool_call() {
+        let args = json!({ "v_in": 48, "v_out": 12, "i_out": 20, "i_ripple": 4, "f_sw": 200000,
+            "high_side": "example-si-100v", "low_side": "example-si-100v",
+            "r_th_case_ambient": 2 });
+        let s = session(vec![
+            ScriptedTurn::call("buck_losses", args),
+            // 99999 W is in no tool result: the guard flags it.
+            ScriptedTurn::text("Result: µ 99999 W."),
+        ]);
+        assert!(s.is_local());
+        let events = send(&s, "Buck losses?");
+        let kinds: Vec<_> = events.iter().map(|e| e.kind).collect();
+        assert_eq!(
+            kinds.first(),
+            Some(&AssistantEventKind::ToolCallStarted),
+            "{kinds:?}"
+        );
+        let started = &events[0];
+        assert_eq!(started.tool_name, "buck_losses");
+        assert!(started.json.contains("\"v_in\": 48"), "{}", started.json);
+        let finished = events
+            .iter()
+            .find(|e| e.kind == AssistantEventKind::ToolCallFinished)
+            .unwrap();
+        assert!(!finished.tool_error);
+        assert_eq!(finished.tool_call_id, started.tool_call_id);
+        // The tool result as the shared tool returns it, pretty-printed.
+        let expected =
+            jouleon_ai::tools::call("buck_losses", &serde_json::from_str(&started.json).unwrap())
+                .unwrap();
+        assert_eq!(
+            serde_json::from_str::<serde_json::Value>(&finished.json).unwrap(),
+            expected
+        );
+        let answer = events.last().unwrap();
+        assert_eq!(answer.kind, AssistantEventKind::Answer);
+        assert_eq!(answer.text, "Result: µ 99999 W.");
+        assert_eq!(answer.unverified_numbers.len(), 1);
+        let n = &answer.unverified_numbers[0];
+        // UTF-16 indices: "Result: µ " is 10 units.
+        let units: Vec<u16> = answer.text.encode_utf16().collect();
+        let flagged = String::from_utf16(&units[n.start as usize..n.end as usize]).unwrap();
+        assert_eq!(flagged, n.text);
+        assert!(flagged.starts_with("99999"));
+    }
+
+    #[test]
+    fn cancel_and_reset() {
+        let s = session(vec![ScriptedTurn::text("one"), ScriptedTurn::text("two")]);
+        // A receiver that is gone cancels the turn.
+        let mut events = Vec::new();
+        s.inner.send("hi", &mut |e| {
+            events.push(e);
+            false
+        });
+        assert_eq!(events.last().unwrap().kind, AssistantEventKind::Cancelled);
+        api::assistant_reset(&s);
+        api::assistant_cancel(&s); // idle: no effect on the next message
+        let events = send(&s, "hi");
+        assert_eq!(events.last().unwrap().kind, AssistantEventKind::Answer);
+    }
+
+    #[test]
+    fn tool_errors_and_step_limit_are_reported() {
+        let s = session(vec![ScriptedTurn::call("no_such_tool", json!({}))]);
+        let events = send(&s, "x");
+        let finished = events
+            .iter()
+            .find(|e| e.kind == AssistantEventKind::ToolCallFinished)
+            .unwrap();
+        assert!(finished.tool_error);
+        assert!(finished.json.contains("not available"), "{}", finished.json);
+        assert_eq!(events.last().unwrap().kind, AssistantEventKind::Error);
+    }
+
+    #[test]
+    fn models_and_prompts() {
+        let models = api::recommended_models();
+        assert!(!models.is_empty());
+        assert!(models.iter().all(|m| m.url.starts_with("https://")));
+        let prompts = api::assistant_example_prompts().unwrap();
+        assert!(prompts.iter().any(|p| p.language == "de"));
+        assert!(prompts.iter().any(|p| p.language == "en"));
+    }
+}

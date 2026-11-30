@@ -5,6 +5,7 @@
 //! out, no physics here.
 
 pub mod api;
+mod assistant;
 mod convert;
 pub mod decimate;
 mod field;

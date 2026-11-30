@@ -1766,6 +1766,197 @@ pub fn mcp_set_current_project(json: Option<String>) -> Result<(), String> {
     crate::mcp_host::set_current_project(json)
 }
 
+// ---------------------------------------------------------------------------------------------
+// Built-in assistant (`jouleon-ai::assistant`, backends from `jouleon-llm`)
+//
+// The assistant runs on the bridge's worker thread; every number it reports comes from the
+// shared tools (`jouleon_ai::tools`), never from this layer. Mapping code in `crate::assistant`.
+// ---------------------------------------------------------------------------------------------
+
+/// Which language model backend the assistant uses.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AssistantBackendKind {
+    /// No assistant (the default); [`assistant_create`] refuses.
+    Off,
+    /// A local GGUF model through llama.cpp; no data leaves the device.
+    Local,
+    /// The opt-in cloud backend (Anthropic Messages API, the user's own API key).
+    Cloud,
+}
+
+/// Settings for [`assistant_create`].
+#[derive(Debug, Clone, PartialEq)]
+pub struct AssistantConfigDto {
+    /// Backend to use.
+    pub backend: AssistantBackendKind,
+    /// Local backend: path of the `.gguf` model file.
+    pub model_path: Option<String>,
+    /// Local backend: context window in tokens (prompt + reply), > 0; 0 = default (8192).
+    pub n_ctx: u32,
+    /// Local backend: CPU threads; 0 = number of available cores.
+    pub n_threads: u32,
+    /// Cloud backend: the user's API key (never logged).
+    pub cloud_api_key: Option<String>,
+    /// Cloud backend: model id; `None` or empty = `jouleon_llm::cloud::DEFAULT_MODEL`.
+    pub cloud_model: Option<String>,
+    /// Language of the system prompt and the answers, ISO 639-1 (`"de"` or `"en"`).
+    pub language: String,
+    /// Cloud backend: `true` only after the user ticked the opt-in in the settings dialog
+    /// (conversation text and tool results are sent to the provider). Without it the cloud
+    /// backend is refused.
+    pub cloud_consent: bool,
+}
+
+/// One assistant conversation with its backend. Opaque in Dart; create with
+/// [`assistant_create`], use with [`assistant_send`], stop with [`assistant_cancel`].
+#[flutter_rust_bridge::frb(opaque)]
+pub struct AssistantSession {
+    pub(crate) inner: crate::assistant::Session,
+}
+
+impl AssistantSession {
+    /// Display name of the backend, e.g. `"local: qwen2.5-1.5b-instruct-q4_k_m"`.
+    #[flutter_rust_bridge::frb(sync, getter)]
+    pub fn backend_name(&self) -> String {
+        self.inner.backend_name.clone()
+    }
+
+    /// `true` if no data leaves the device (local backend).
+    #[flutter_rust_bridge::frb(sync, getter)]
+    pub fn is_local(&self) -> bool {
+        self.inner.is_local
+    }
+}
+
+/// Kind of an [`AssistantEventDto`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AssistantEventKind {
+    /// A piece of streamed model text ([`AssistantEventDto::text`]).
+    Token,
+    /// A tool call is about to run: `tool_call_id`, `tool_name`, `json` = arguments.
+    ToolCallStarted,
+    /// A tool call finished: `tool_call_id`, `tool_name`, `json` = result (or the error text if
+    /// `tool_error`).
+    ToolCallFinished,
+    /// The final answer: `text`, `unverified_numbers`. Last event of a successful turn.
+    Answer,
+    /// The turn ended without an answer: `text` = message. Last event of a failed turn.
+    Error,
+    /// The turn was cancelled ([`assistant_cancel`]). Last event of a cancelled turn.
+    Cancelled,
+}
+
+/// One event of [`assistant_send`] (mirrors `jouleon_ai::assistant::AssistantEvent`, flattened
+/// so that Dart gets a plain class). Fields that do not apply to `kind` are empty.
+#[derive(Debug, Clone, PartialEq)]
+pub struct AssistantEventDto {
+    /// What happened.
+    pub kind: AssistantEventKind,
+    /// Token text, answer text or error message.
+    pub text: String,
+    /// Tool call id from the model.
+    pub tool_call_id: String,
+    /// Tool name.
+    pub tool_name: String,
+    /// Tool arguments or result as pretty-printed JSON, or the tool's error message.
+    pub json: String,
+    /// `true` if the tool returned an error (then `json` is its message).
+    pub tool_error: bool,
+    /// Numbers of the answer that no tool result or user message supports.
+    pub unverified_numbers: Vec<UnverifiedNumberDto>,
+}
+
+/// A number in an answer that the guard could not trace to a tool result or the user's text.
+#[derive(Debug, Clone, PartialEq)]
+pub struct UnverifiedNumberDto {
+    /// The number as it appears in the answer, with its unit if recognised (e.g. `"12.5 W"`).
+    pub text: String,
+    /// The value in the SI base unit of `text` (see `jouleon_ai::assistant::guard`).
+    pub value: f64,
+    /// Start of `text` in the answer, in UTF-16 code units (Dart string index).
+    pub start: u32,
+    /// End (exclusive) of `text` in the answer, in UTF-16 code units (Dart string index).
+    pub end: u32,
+}
+
+/// Creates an assistant session. Loading a local model takes seconds and runs on the bridge's
+/// worker thread (async in Dart). Errors: backend off, missing model path or file, a model
+/// llama.cpp cannot load, cloud without consent or API key, unknown language.
+pub fn assistant_create(config: AssistantConfigDto) -> Result<AssistantSession, String> {
+    Ok(AssistantSession {
+        inner: crate::assistant::create(&config)?,
+    })
+}
+
+/// Answers one user message, streaming [`AssistantEventDto`]s; the stream ends after the
+/// `Answer`, `Error` or `Cancelled` event. One message at a time per session: a second call
+/// waits until the first one has finished. Runs on the bridge's worker thread.
+pub fn assistant_send(
+    session: &AssistantSession,
+    text: String,
+    sink: crate::frb_generated::StreamSink<AssistantEventDto>,
+) {
+    session.inner.send(&text, &mut |e| sink.add(e).is_ok());
+}
+
+/// Cancels the running [`assistant_send`] of `session` (the stream then ends with a
+/// `Cancelled` event). Does nothing when idle.
+#[flutter_rust_bridge::frb(sync)]
+pub fn assistant_cancel(session: &AssistantSession) {
+    session.inner.cancel();
+}
+
+/// Clears the conversation of `session` (keeps the backend). Cancels a running message first
+/// and waits for it to stop.
+pub fn assistant_reset(session: &AssistantSession) {
+    session.inner.reset();
+}
+
+/// A downloadable GGUF model for the local backend (`jouleon_llm::models`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct RecommendedModelDto {
+    /// Stable identifier, e.g. `"qwen2.5-1.5b-instruct-q4_k_m"`.
+    pub id: String,
+    /// Display name.
+    pub name: String,
+    /// File name on disk.
+    pub file_name: String,
+    /// Download URL (https).
+    pub url: String,
+    /// SHA-256 of the file as lower-case hex; `None` = not verified: the app must not offer a
+    /// download, only the link for a manual download.
+    pub sha256: Option<String>,
+    /// File size in bytes, if known.
+    pub size_bytes: Option<u64>,
+    /// SPDX licence identifier of the weights.
+    pub licence: String,
+    /// Recommended minimum system RAM in bytes.
+    pub min_ram_bytes: u64,
+}
+
+/// The recommended local models, smallest first.
+#[flutter_rust_bridge::frb(sync)]
+pub fn recommended_models() -> Vec<RecommendedModelDto> {
+    crate::assistant::recommended_models()
+}
+
+/// An example prompt for the assistant panel (`jouleon_ai::assistant::eval::builtin_prompts`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ExamplePromptDto {
+    /// Short unique id, e.g. `"buck-losses"`.
+    pub id: String,
+    /// Language of the prompt, ISO 639-1 (`"de"` or `"en"`).
+    pub language: String,
+    /// The user message.
+    pub prompt: String,
+}
+
+/// The built-in example prompts of the assistant, in both languages.
+#[flutter_rust_bridge::frb(sync)]
+pub fn assistant_example_prompts() -> Result<Vec<ExamplePromptDto>, String> {
+    crate::assistant::example_prompts()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
