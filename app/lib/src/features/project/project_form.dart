@@ -295,9 +295,7 @@ class _PartPickers extends ConsumerWidget {
     } catch (e) {
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(
         SnackBar(
-          content: Text(
-            '„${c.id}“ nicht übernommen: ${germanError(e)}',
-          ),
+          content: Text('„${c.id}“ nicht übernommen: ${germanError(e)}'),
         ),
       );
     }
