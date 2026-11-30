@@ -132,6 +132,16 @@ void main() {
     await tester.pump();
     expect(find.textContaining('Gesamt: 7.5 W'), findsOneWidget);
 
+    // A retry discards the streamed text (invented tool result); streaming starts again.
+    conn.push(
+      ev(AssistantEventKind.retry, text: 'tool result without a tool call'),
+    );
+    await tester.pump();
+    expect(find.textContaining('Gesamt: 7.5 W'), findsNothing);
+    conn.push(ev(AssistantEventKind.token, text: 'Gesamt: 7.5 W'));
+    await tester.pump();
+    expect(find.textContaining('Gesamt: 7.5 W'), findsOneWidget);
+
     // Final answer: "µ" before the number checks UTF-16 indices as Dart uses them.
     const answer = 'Gesamt: 7.5 W, µ-Anteil 99 W.';
     final start = answer.indexOf('99 W');

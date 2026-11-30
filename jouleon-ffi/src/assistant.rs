@@ -197,6 +197,10 @@ pub(crate) fn event(e: AssistantEvent) -> AssistantEventDto {
             text,
             ..empty(AssistantEventKind::Answer)
         },
+        AssistantEvent::Retry { reason } => AssistantEventDto {
+            text: reason,
+            ..empty(AssistantEventKind::Retry)
+        },
         AssistantEvent::Error(AssistantError::Cancelled) => empty(AssistantEventKind::Cancelled),
         AssistantEvent::Error(e) => AssistantEventDto {
             text: e.to_string(),

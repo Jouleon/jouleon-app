@@ -2836,6 +2836,7 @@ impl SseDecode for crate::api::AssistantEventKind {
             3 => crate::api::AssistantEventKind::Answer,
             4 => crate::api::AssistantEventKind::Error,
             5 => crate::api::AssistantEventKind::Cancelled,
+            6 => crate::api::AssistantEventKind::Retry,
             _ => unreachable!("Invalid variant for AssistantEventKind: {}", inner),
         };
     }
@@ -4900,6 +4901,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::AssistantEventKind {
             Self::Answer => 3.into_dart(),
             Self::Error => 4.into_dart(),
             Self::Cancelled => 5.into_dart(),
+            Self::Retry => 6.into_dart(),
             _ => unreachable!(),
         }
     }
@@ -6554,6 +6556,7 @@ impl SseEncode for crate::api::AssistantEventKind {
                 crate::api::AssistantEventKind::Answer => 3,
                 crate::api::AssistantEventKind::Error => 4,
                 crate::api::AssistantEventKind::Cancelled => 5,
+                crate::api::AssistantEventKind::Retry => 6,
                 _ => {
                     unimplemented!("");
                 }

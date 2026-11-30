@@ -1844,6 +1844,10 @@ pub enum AssistantEventKind {
     Error,
     /// The turn was cancelled ([`assistant_cancel`]). Last event of a cancelled turn.
     Cancelled,
+    /// The text streamed so far for this turn is discarded (the model presented a tool result
+    /// without calling a tool) and the model is asked again: `text` = reason. The UI removes the
+    /// streamed text.
+    Retry,
 }
 
 /// One event of [`assistant_send`] (mirrors `jouleon_ai::assistant::AssistantEvent`, flattened

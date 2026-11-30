@@ -328,6 +328,9 @@ class AssistantController extends Notifier<AssistantState> {
         _updateLast((t) => t.copyWith(status: TurnStatus.error, error: e.text));
       case AssistantEventKind.cancelled:
         _updateLast((t) => t.copyWith(status: TurnStatus.cancelled));
+      case AssistantEventKind.retry:
+        // The model presented a tool result without calling a tool; its text is discarded.
+        _updateLast((t) => t.copyWith(answer: ''));
     }
   }
 
