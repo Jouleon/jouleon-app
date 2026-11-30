@@ -203,7 +203,8 @@ String germanWarning(String w) {
     null => '$s T',
   };
   final dc = RegExp(
-    r'^core loss ignores DC bias: DC flux density (\S+) T exceeds half the AC swing '
+    r'^core loss ignores DC bias: DC flux density (?:\|B_dc\| = )?(\S+) T exceeds half the AC '
+    r'swing '
     r'\((\S+) T peak-to-peak\)',
   ).firstMatch(w);
   if (dc != null) {

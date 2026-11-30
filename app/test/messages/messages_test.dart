@@ -52,7 +52,7 @@ void main() {
     );
     expect(
       germanWarning(
-        'core loss ignores DC bias: DC flux density 0.6 T exceeds half the AC '
+        'core loss ignores DC bias: DC flux density |B_dc| = 0.6 T exceeds half the AC '
         'swing (0.09 T peak-to-peak); the Steinmetz core loss is likely '
         'underestimated',
       ),
