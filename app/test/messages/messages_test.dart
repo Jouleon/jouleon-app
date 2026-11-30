@@ -50,6 +50,26 @@ void main() {
       ),
       startsWith('Buck jenseits der Lückgrenze: ΔI_L/2 = 3 A > I_out = 1 A.'),
     );
+    expect(
+      germanWarning(
+        'core loss ignores DC bias: DC flux density 0.6 T exceeds half the AC '
+        'swing (0.09 T peak-to-peak); the Steinmetz core loss is likely '
+        'underestimated',
+      ),
+      'Kernverluste ohne DC-Vormagnetisierung: Gleichanteil der Flussdichte '
+      '600 mT ist größer als der halbe Wechselhub (ΔB = 90 mT Spitze-Spitze); '
+      'die Steinmetz-Kernverluste sind vermutlich zu niedrig.',
+    );
+    expect(
+      germanWarning(
+        'core saturates: peak flux density 0.5 T exceeds the saturation flux '
+        'density 0.4 T; the inductance and losses are not valid',
+      ),
+      startsWith(
+        'Kern geht in Sättigung: Spitzenflussdichte 500 mT liegt über '
+        'der Sättigungsflussdichte 400 mT;',
+      ),
+    );
     expect(balanceWarnings(['a', 'b'], ['b']), hasLength(2));
   });
 }

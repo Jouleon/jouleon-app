@@ -198,6 +198,29 @@ String germanWarning(String w) {
         'kontinuierlichen Betrieb (CCM) an; für den Lückbetrieb die Simulation '
         '„Schaltzyklus“ oder „Eingeschwungen“ verwenden.';
   }
+  String tesla(String s) => switch (double.tryParse(s)) {
+    final x? => formatSi(x, 'T'),
+    null => '$s T',
+  };
+  final dc = RegExp(
+    r'^core loss ignores DC bias: DC flux density (\S+) T exceeds half the AC swing '
+    r'\((\S+) T peak-to-peak\)',
+  ).firstMatch(w);
+  if (dc != null) {
+    return 'Kernverluste ohne DC-Vormagnetisierung: Gleichanteil der Flussdichte '
+        '${tesla(_g(dc, 1))} ist größer als der halbe Wechselhub '
+        '(ΔB = ${tesla(_g(dc, 2))} Spitze-Spitze); die Steinmetz-Kernverluste sind '
+        'vermutlich zu niedrig.';
+  }
+  final sat = RegExp(
+    r'^core saturates: peak flux density (\S+) T exceeds the saturation flux density '
+    r'(\S+) T',
+  ).firstMatch(w);
+  if (sat != null) {
+    return 'Kern geht in Sättigung: Spitzenflussdichte ${tesla(_g(sat, 1))} liegt über '
+        'der Sättigungsflussdichte ${tesla(_g(sat, 2))}; Induktivität und Verluste '
+        'sind nicht gültig.';
+  }
   return 'Hinweis des Rechenkerns: $w';
 }
 
