@@ -83,13 +83,13 @@ APPRUN
     file="$out/$name-windows-x64.msi"
     rm -f "$file"
     # wix.exe is a native Windows program: hand it Windows paths.
-    # ICE38/ICE64/ICE91 flag every per-user install into the user profile (file key paths,
-    # harvested sub-folders without RemoveFolder); they do not apply to this layout.
+    # WiX v5 `wix build` runs no ICE validation (that is the separate `wix msi validate`), so
+    # the per-user ICE38/ICE64/ICE91 warnings need no suppression here (`-sice` is not a
+    # `wix build` option and fails with WIX0118).
     wix build -arch x64 \
       -d "Version=$version" \
       -d "BundleDir=$(cygpath -w "$bundle")" \
       -d "IconFile=$(cygpath -w "$root/app/windows/runner/resources/app_icon.ico")" \
-      -sice ICE38 -sice ICE64 -sice ICE91 \
       -o "$(cygpath -w "$file")" \
       "$(cygpath -w "$root/app/windows/packaging/jouleon.wxs")" >&2
     ;;
