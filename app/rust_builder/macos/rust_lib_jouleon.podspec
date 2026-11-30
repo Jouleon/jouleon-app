@@ -39,6 +39,8 @@ A new Flutter FFI plugin project.
     'DEFINES_MODULE' => 'YES',
     # Flutter.framework does not contain a i386 slice.
     'EXCLUDED_ARCHS[sdk=iphonesimulator*]' => 'i386',
-    'OTHER_LDFLAGS' => '-force_load ${BUILT_PRODUCTS_DIR}/libjouleon_ffi.a',
+    # llama.cpp is C++ and uses Accelerate (vDSP) and Metal; a static library does not carry
+    # these link dependencies, so they are named here.
+    'OTHER_LDFLAGS' => '-force_load ${BUILT_PRODUCTS_DIR}/libjouleon_ffi.a -lc++ -framework Accelerate -framework Metal -framework MetalKit -framework Foundation',
   }
 end

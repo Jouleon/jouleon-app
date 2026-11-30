@@ -1,7 +1,7 @@
 name: jouleon
 description: "Jouleon – electro-thermal loss simulation for power electronics"
 publish_to: "none"
-version: 0.3.0
+version: 0.4.0
 
 environment:
   # material_ui (the Material library split out of the Flutter SDK) needs Flutter >= 3.47.
@@ -25,6 +25,12 @@ dependencies:
     path: rust_builder
   # PDF report export (pure Dart, vector graphics). Apache-2.0.
   pdf: ^3.13.1
+  # Download of the recommended local assistant models (P6-APP-01), streamed to disk with
+  # progress. Pure Dart, BSD-3-Clause (dart.dev team); already in the lock file through pdf.
+  http: ^1.6.0
+  # SHA-256 check of the downloaded model files (P6-APP-01). Pure Dart, BSD-3-Clause (dart.dev
+  # team); already in the lock file through pdf / archive.
+  crypto: ^3.0.7
 
 dev_dependencies:
   flutter_test:
@@ -42,6 +48,9 @@ flutter:
   assets:
     # Report fonts: Noto Sans, SIL Open Font License 1.1 (assets/fonts/OFL.txt).
     - assets/fonts/
+    # Licence notices of linked third-party native code (llama.cpp, MIT), see
+    # assets/licenses/README.md.
+    - assets/licenses/
     # Example projects of the start screen (copies of examples/projects/, kept equal by
     # test/start/examples_test.dart).
     - assets/examples/

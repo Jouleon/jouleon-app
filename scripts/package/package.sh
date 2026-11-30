@@ -47,8 +47,14 @@ case "$platform" in
     # The Flutter bundle keeps its layout (Jouleon, lib/, data/) at the AppDir root.
     cp -R "$bundle/." "$appdir/"
     cp "$root/app/linux/packaging/jouleon.desktop" "$appdir/jouleon.desktop"
-    # Icon: the generated 256 px app icon (assets/generate_icons.py writes it for macOS).
-    cp "$root/app/macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_256.png" "$appdir/jouleon.png"
+    # Icon: the Linux hicolor icon set (assets/generate_icons.py); 256 px at the AppDir root
+    # (desktop entry `Icon=jouleon`, .DirIcon), every size under usr/share/icons for desktops
+    # that integrate AppImages.
+    icons="$root/app/linux/packaging/icons/hicolor"
+    [[ -f "$icons/256x256/apps/jouleon.png" ]] || die "missing $icons/256x256/apps/jouleon.png (run: python3 assets/generate_icons.py)"
+    cp "$icons/256x256/apps/jouleon.png" "$appdir/jouleon.png"
+    mkdir -p "$appdir/usr/share/icons"
+    cp -R "$icons" "$appdir/usr/share/icons/"
     ln -s jouleon.png "$appdir/.DirIcon"
     cat >"$appdir/AppRun" <<'APPRUN'
 #!/bin/sh

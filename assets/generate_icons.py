@@ -18,6 +18,7 @@ Outputs:
   app/ios/Runner/Assets.xcassets/AppIcon.appiconset/*.png   (square, opaque)
   app/macos/Runner/Assets.xcassets/AppIcon.appiconset/*.png (rounded, inset)
   app/windows/runner/resources/app_icon.ico
+  app/linux/packaging/icons/hicolor/<n>x<n>/apps/jouleon.png  (AppImage, desktop entry)
 """
 import io
 import json
@@ -39,6 +40,8 @@ ANDROID_SIZES = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 
 # Adaptive icons (API 26+) are 108dp of artwork for 48dp of visible icon.
 ADAPTIVE_SIZES = {d: round(s * 108 / 48) for d, s in ANDROID_SIZES.items()}
 ICO_SIZES = [16, 24, 32, 48, 64, 128, 256]
+# Linux hicolor icon theme sizes (AppImage .DirIcon and desktop entry use the 256 px one).
+LINUX_SIZES = [16, 32, 48, 64, 128, 256, 512]
 
 # Geometry of the `#mark` layer within logo.svg's 512x512 viewBox, measured off
 # a 4096 px render of the group on its own: its bounding box, and the smallest
@@ -199,6 +202,11 @@ def main() -> None:
     ico = APP / "windows" / "runner" / "resources" / "app_icon.ico"
     render(MARK_SVG, 256).save(ico, sizes=[(s, s) for s in ICO_SIZES])
     print(ico.relative_to(ROOT))
+
+    # Linux (freedesktop hicolor theme): the same rounded mark as the Windows icon.
+    hicolor = APP / "linux" / "packaging" / "icons" / "hicolor"
+    for size in LINUX_SIZES:
+        _save(render(MARK_SVG, size), hicolor / f"{size}x{size}" / "apps" / "jouleon.png")
 
 
 if __name__ == "__main__":

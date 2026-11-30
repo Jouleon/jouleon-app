@@ -25,7 +25,13 @@ function(apply_cargokit target manifest_dir lib_name any_symbol_name)
         set(CARGOKIT_OUTPUT_DIR "${CMAKE_CURRENT_BINARY_DIR}")
         set(OUTPUT_LIB "${CMAKE_CURRENT_BINARY_DIR}/${CARGOKIT_LIB_FULL_NAME}")
     endif()
-    set(CARGOKIT_TEMP_DIR "${CMAKE_CURRENT_BINARY_DIR}/cargokit_build")
+    # Jouleon: llama.cpp's CMake try-compile paths below the cargo target dir exceed MSBuild's
+    # 260-character limit when the target dir sits deep in app/build. CI sets a short dir.
+    if (DEFINED ENV{CARGOKIT_TARGET_TEMP_DIR_OVERRIDE})
+        file(TO_CMAKE_PATH "$ENV{CARGOKIT_TARGET_TEMP_DIR_OVERRIDE}" CARGOKIT_TEMP_DIR)
+    else()
+        set(CARGOKIT_TEMP_DIR "${CMAKE_CURRENT_BINARY_DIR}/cargokit_build")
+    endif()
 
     if (FLUTTER_TARGET_PLATFORM)
         set(CARGOKIT_TARGET_PLATFORM "${FLUTTER_TARGET_PLATFORM}")

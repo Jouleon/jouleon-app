@@ -1766,6 +1766,445 @@ pub fn mcp_set_current_project(json: Option<String>) -> Result<(), String> {
     crate::mcp_host::set_current_project(json)
 }
 
+// ---------------------------------------------------------------------------------------------
+// Built-in assistant (`jouleon-ai::assistant`, backends from `jouleon-llm`)
+//
+// The assistant runs on the bridge's worker thread; every number it reports comes from the
+// shared tools (`jouleon_ai::tools`), never from this layer. Mapping code in `crate::assistant`.
+// ---------------------------------------------------------------------------------------------
+
+/// Which language model backend the assistant uses.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AssistantBackendKind {
+    /// No assistant (the default); [`assistant_create`] refuses.
+    Off,
+    /// A local GGUF model through llama.cpp; no data leaves the device.
+    Local,
+    /// The opt-in cloud backend (Anthropic Messages API, the user's own API key).
+    Cloud,
+}
+
+/// Settings for [`assistant_create`].
+#[derive(Debug, Clone, PartialEq)]
+pub struct AssistantConfigDto {
+    /// Backend to use.
+    pub backend: AssistantBackendKind,
+    /// Local backend: path of the `.gguf` model file.
+    pub model_path: Option<String>,
+    /// Local backend: context window in tokens (prompt + reply), > 0; 0 = default (8192).
+    pub n_ctx: u32,
+    /// Local backend: CPU threads; 0 = number of available cores.
+    pub n_threads: u32,
+    /// Cloud backend: the user's API key (never logged).
+    pub cloud_api_key: Option<String>,
+    /// Cloud backend: model id; `None` or empty = `jouleon_llm::cloud::DEFAULT_MODEL`.
+    pub cloud_model: Option<String>,
+    /// Language of the system prompt and the answers, ISO 639-1 (`"de"` or `"en"`).
+    pub language: String,
+    /// Cloud backend: `true` only after the user ticked the opt-in in the settings dialog
+    /// (conversation text and tool results are sent to the provider). Without it the cloud
+    /// backend is refused.
+    pub cloud_consent: bool,
+}
+
+/// One assistant conversation with its backend. Opaque in Dart; create with
+/// [`assistant_create`], use with [`assistant_send`], stop with [`assistant_cancel`].
+#[flutter_rust_bridge::frb(opaque)]
+pub struct AssistantSession {
+    pub(crate) inner: crate::assistant::Session,
+}
+
+impl AssistantSession {
+    /// Display name of the backend, e.g. `"local: qwen2.5-1.5b-instruct-q4_k_m"`.
+    #[flutter_rust_bridge::frb(sync, getter)]
+    pub fn backend_name(&self) -> String {
+        self.inner.backend_name.clone()
+    }
+
+    /// `true` if no data leaves the device (local backend).
+    #[flutter_rust_bridge::frb(sync, getter)]
+    pub fn is_local(&self) -> bool {
+        self.inner.is_local
+    }
+}
+
+/// Kind of an [`AssistantEventDto`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AssistantEventKind {
+    /// A piece of streamed model text ([`AssistantEventDto::text`]).
+    Token,
+    /// A tool call is about to run: `tool_call_id`, `tool_name`, `json` = arguments.
+    ToolCallStarted,
+    /// A tool call finished: `tool_call_id`, `tool_name`, `json` = result (or the error text if
+    /// `tool_error`).
+    ToolCallFinished,
+    /// The final answer: `text`, `unverified_numbers`. Last event of a successful turn.
+    Answer,
+    /// The turn ended without an answer: `text` = message. Last event of a failed turn.
+    Error,
+    /// The turn was cancelled ([`assistant_cancel`]). Last event of a cancelled turn.
+    Cancelled,
+    /// The text streamed so far for this turn is discarded (the model presented a tool result
+    /// without calling a tool) and the model is asked again: `text` = reason. The UI removes the
+    /// streamed text.
+    Retry,
+}
+
+/// One event of [`assistant_send`] (mirrors `jouleon_ai::assistant::AssistantEvent`, flattened
+/// so that Dart gets a plain class). Fields that do not apply to `kind` are empty.
+#[derive(Debug, Clone, PartialEq)]
+pub struct AssistantEventDto {
+    /// What happened.
+    pub kind: AssistantEventKind,
+    /// Token text, answer text or error message.
+    pub text: String,
+    /// Tool call id from the model.
+    pub tool_call_id: String,
+    /// Tool name.
+    pub tool_name: String,
+    /// Tool arguments or result as pretty-printed JSON, or the tool's error message.
+    pub json: String,
+    /// `true` if the tool returned an error (then `json` is its message).
+    pub tool_error: bool,
+    /// Numbers of the answer that no tool result or user message supports.
+    pub unverified_numbers: Vec<UnverifiedNumberDto>,
+}
+
+/// A number in an answer that the guard could not trace to a tool result or the user's text.
+#[derive(Debug, Clone, PartialEq)]
+pub struct UnverifiedNumberDto {
+    /// The number as it appears in the answer, with its unit if recognised (e.g. `"12.5 W"`).
+    pub text: String,
+    /// The value in the SI base unit of `text` (see `jouleon_ai::assistant::guard`).
+    pub value: f64,
+    /// Start of `text` in the answer, in UTF-16 code units (Dart string index).
+    pub start: u32,
+    /// End (exclusive) of `text` in the answer, in UTF-16 code units (Dart string index).
+    pub end: u32,
+}
+
+/// Creates an assistant session. Loading a local model takes seconds and runs on the bridge's
+/// worker thread (async in Dart). Errors: backend off, missing model path or file, a model
+/// llama.cpp cannot load, cloud without consent or API key, unknown language.
+pub fn assistant_create(config: AssistantConfigDto) -> Result<AssistantSession, String> {
+    Ok(AssistantSession {
+        inner: crate::assistant::create(&config)?,
+    })
+}
+
+/// Answers one user message, streaming [`AssistantEventDto`]s; the stream ends after the
+/// `Answer`, `Error` or `Cancelled` event. One message at a time per session: a second call
+/// waits until the first one has finished. Runs on the bridge's worker thread.
+pub fn assistant_send(
+    session: &AssistantSession,
+    text: String,
+    sink: crate::frb_generated::StreamSink<AssistantEventDto>,
+) {
+    session.inner.send(&text, &mut |e| sink.add(e).is_ok());
+}
+
+/// Cancels the running [`assistant_send`] of `session` (the stream then ends with a
+/// `Cancelled` event). Does nothing when idle.
+#[flutter_rust_bridge::frb(sync)]
+pub fn assistant_cancel(session: &AssistantSession) {
+    session.inner.cancel();
+}
+
+/// Clears the conversation of `session` (keeps the backend). Cancels a running message first
+/// and waits for it to stop.
+pub fn assistant_reset(session: &AssistantSession) {
+    session.inner.reset();
+}
+
+/// A downloadable GGUF model for the local backend (`jouleon_llm::models`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct RecommendedModelDto {
+    /// Stable identifier, e.g. `"qwen2.5-1.5b-instruct-q4_k_m"`.
+    pub id: String,
+    /// Display name.
+    pub name: String,
+    /// File name on disk.
+    pub file_name: String,
+    /// Download URL (https).
+    pub url: String,
+    /// SHA-256 of the file as lower-case hex; `None` = not verified: the app must not offer a
+    /// download, only the link for a manual download.
+    pub sha256: Option<String>,
+    /// File size in bytes, if known.
+    pub size_bytes: Option<u64>,
+    /// SPDX licence identifier of the weights.
+    pub licence: String,
+    /// Recommended minimum system RAM in bytes.
+    pub min_ram_bytes: u64,
+    /// Further files of a split model, downloaded into the same directory as `file_name`;
+    /// llama.cpp opens `file_name` and finds them by name.
+    pub extra_parts: Vec<ModelFilePartDto>,
+    /// Size of all files (main file and extra parts) in bytes, if known.
+    pub total_size_bytes: Option<u64>,
+}
+
+/// One further file of a split GGUF model (`jouleon_llm::models::ModelFilePart`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct ModelFilePartDto {
+    /// File name on disk.
+    pub file_name: String,
+    /// Download URL (https).
+    pub url: String,
+    /// SHA-256 of the file as lower-case hex.
+    pub sha256: String,
+    /// File size in bytes.
+    pub size_bytes: u64,
+}
+
+/// The recommended local models, smallest first.
+#[flutter_rust_bridge::frb(sync)]
+pub fn recommended_models() -> Vec<RecommendedModelDto> {
+    crate::assistant::recommended_models()
+}
+
+/// An example prompt for the assistant panel (`jouleon_ai::assistant::eval::builtin_prompts`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ExamplePromptDto {
+    /// Short unique id, e.g. `"buck-losses"`.
+    pub id: String,
+    /// Language of the prompt, ISO 639-1 (`"de"` or `"en"`).
+    pub language: String,
+    /// The user message.
+    pub prompt: String,
+}
+
+/// The built-in example prompts of the assistant, in both languages.
+#[flutter_rust_bridge::frb(sync)]
+pub fn assistant_example_prompts() -> Result<Vec<ExamplePromptDto>, String> {
+    crate::assistant::example_prompts()
+}
+
+// ---------------------------------------------------------------------------------------------
+// Datasheet import (`jouleon_library::datasheet`)
+//
+// The candidate crosses the bridge as its JSON text (`DatasheetCandidate`, serde); every edit
+// goes through the library's own functions and returns the new candidate with a flat view for
+// the dialog. Nothing here invents or converts values; mapping code in `crate::datasheet`.
+// ---------------------------------------------------------------------------------------------
+
+/// A test condition of a datasheet value (mirrors `jouleon_library::datasheet::Condition`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct DatasheetConditionDto {
+    /// Symbol as printed, e.g. `"VGS"`.
+    pub symbol: String,
+    /// Value in `unit_si` (°C for temperatures).
+    pub value_si: f64,
+    /// SI unit of `value_si`, empty if not recognised.
+    pub unit_si: String,
+    /// Unit as printed.
+    pub unit_in_document: String,
+}
+
+/// One line of the import dialog: a key of the checklist with its value, if any.
+#[derive(Debug, Clone, PartialEq)]
+pub struct DatasheetFieldDto {
+    /// Key name, e.g. `"r_ds_on_25"`.
+    pub key: String,
+    /// Display symbol, e.g. `"R_DS(on) (25 °C)"`.
+    pub symbol: String,
+    /// SI unit of the value (°C for temperatures).
+    pub unit_si: String,
+    /// `true` if the record needs this key.
+    pub required: bool,
+    /// `true` if the value is stored in the record.
+    pub stored: bool,
+    /// `true` if a datasheet table does not give the value (the user enters it).
+    pub needs_user_input: bool,
+    /// `missing`, `unconfirmed` or `confirmed`.
+    pub state: String,
+    /// Help text.
+    pub hint: String,
+    /// Value in `unit_si`; `None` while missing.
+    pub value_si: Option<f64>,
+    /// Unit as printed in the document (or as entered).
+    pub unit_in_document: String,
+    /// Table column: `min`, `typ`, `max`, `rating`, `condition` or `unknown`.
+    pub statistic: String,
+    /// Test conditions printed with the value.
+    pub conditions: Vec<DatasheetConditionDto>,
+    /// 1-based page of the value, `None` for user input.
+    pub page: Option<u32>,
+    /// The quoted datasheet line (or the user's note).
+    pub quote: String,
+    /// `heuristic`, `assistant` or `user`; empty while missing.
+    pub origin: String,
+    /// `unconfirmed`, `confirmed` or `edited`; empty while missing.
+    pub status: String,
+    /// Remark of the extractor, if any.
+    pub note: Option<String>,
+}
+
+/// A datasheet candidate as the import dialog shows it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct DatasheetViewDto {
+    /// The candidate (`jouleon_library::datasheet::DatasheetCandidate` as JSON); pass it to the
+    /// next `datasheet_*` call.
+    pub candidate_json: String,
+    /// `mosfet` or `igbt`.
+    pub device_kind: String,
+    /// Part number as printed.
+    pub part_number: String,
+    /// Manufacturer.
+    pub manufacturer: String,
+    /// Datasheet title.
+    pub document_title: String,
+    /// Manufacturer document number, if any.
+    pub document_number: Option<String>,
+    /// Revision as printed.
+    pub revision: String,
+    /// The checklist with values, required keys first.
+    pub fields: Vec<DatasheetFieldDto>,
+    /// Remarks of the extractor.
+    pub notes: Vec<String>,
+}
+
+/// Result of [`datasheet_extract`].
+#[derive(Debug, Clone, PartialEq)]
+pub struct DatasheetExtractDto {
+    /// The heuristic candidate.
+    pub view: DatasheetViewDto,
+    /// Number of pages read.
+    pub page_count: u32,
+    /// The lines of the document around the known keys (`relevant_excerpt`, at most
+    /// `max_excerpt_chars` characters), for the optional assistant refinement.
+    pub excerpt: String,
+}
+
+/// Reads the text of a PDF datasheet and proposes a candidate with the deterministic
+/// extractor (no model). Every value is unconfirmed. Async in Dart. Errors: not a readable PDF,
+/// larger than `jouleon_library::datasheet::MAX_PDF_BYTES`.
+pub fn datasheet_extract(
+    pdf: Vec<u8>,
+    max_excerpt_chars: u32,
+) -> Result<DatasheetExtractDto, String> {
+    crate::datasheet::extract(&pdf, max_excerpt_chars as usize)
+}
+
+/// The dialog view of `candidate_json`.
+#[flutter_rust_bridge::frb(sync)]
+pub fn datasheet_view(candidate_json: String) -> Result<DatasheetViewDto, String> {
+    crate::datasheet::view(crate::datasheet::parse(&candidate_json)?)
+}
+
+/// Marks the value of `key` as checked by the user. Errors: unknown key or no value.
+#[flutter_rust_bridge::frb(sync)]
+pub fn datasheet_confirm_field(
+    candidate_json: String,
+    key: String,
+) -> Result<DatasheetViewDto, String> {
+    crate::datasheet::confirm_field(&candidate_json, &key)
+}
+
+/// Sets the value of `key` as entered by the user (`value_si` in the key's SI unit; status
+/// `edited`). `unit` is the unit the user typed it in, `note` how it was obtained (stored as the
+/// quote of a new value). Errors: unknown key, value outside the key's plausible range.
+#[flutter_rust_bridge::frb(sync)]
+pub fn datasheet_set_user_value(
+    candidate_json: String,
+    key: String,
+    value_si: f64,
+    unit: String,
+    note: String,
+) -> Result<DatasheetViewDto, String> {
+    crate::datasheet::set_user_value(&candidate_json, &key, value_si, &unit, &note)
+}
+
+/// Document metadata typed or corrected by the user.
+#[derive(Debug, Clone, PartialEq)]
+pub struct DatasheetMetaDto {
+    /// Part number as printed.
+    pub part_number: String,
+    /// Manufacturer.
+    pub manufacturer: String,
+    /// Datasheet title as printed.
+    pub document_title: String,
+    /// Manufacturer document number, if any.
+    pub document_number: Option<String>,
+    /// Revision as printed.
+    pub revision: String,
+}
+
+/// Replaces the document metadata of the candidate.
+#[flutter_rust_bridge::frb(sync)]
+pub fn datasheet_set_metadata(
+    candidate_json: String,
+    meta: DatasheetMetaDto,
+) -> Result<DatasheetViewDto, String> {
+    crate::datasheet::set_metadata(&candidate_json, meta)
+}
+
+/// Adds the values the assistant proposed (the result JSON of the `propose_component` tool, or
+/// a bare candidate) to `candidate_json`: keys the candidate does not have yet are taken over
+/// (unconfirmed, origin `assistant`), existing values stay; blank metadata is filled. Errors:
+/// not a proposal, other device kind than a candidate that already has values.
+#[flutter_rust_bridge::frb(sync)]
+pub fn datasheet_merge_proposal(
+    candidate_json: String,
+    proposal_json: String,
+) -> Result<DatasheetViewDto, String> {
+    crate::datasheet::merge_proposal(&candidate_json, &proposal_json)
+}
+
+/// What the user types in the import dialog besides the values (mirrors
+/// `jouleon_library::datasheet::ConfirmInput`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct DatasheetConfirmDto {
+    /// Library id of the new record (unique, not `example-*`).
+    pub id: String,
+    /// Description.
+    pub description: String,
+    /// Technology, e.g. `"SiC MOSFET"`.
+    pub technology: String,
+    /// IGBT package: `"discrete"` or `"module"` (required for IGBTs, ignored for MOSFETs).
+    pub package: Option<String>,
+    /// Who checked the values.
+    pub reviewer: String,
+    /// Where the datasheet was obtained, if known.
+    pub url: Option<String>,
+}
+
+/// Builds the library record from the reviewed candidate (`jouleon_library::datasheet::confirm`)
+/// and adds it to the user library `user_library_json` (`None`: a new, empty one). Returns the
+/// new library file text (`write_library`), which the app saves. Errors: values missing or not
+/// confirmed (the message lists the keys), id already used (also by the built-in library),
+/// metadata missing, validation errors.
+pub fn datasheet_save_to_library(
+    candidate_json: String,
+    input: DatasheetConfirmDto,
+    user_library_json: Option<String>,
+) -> Result<String, String> {
+    crate::datasheet::save(&candidate_json, input, user_library_json.as_deref())
+}
+
+/// The records of a user library file, for display (same shape as [`list_components`]: MOSFETs,
+/// then IGBT records). Errors: the file is not a valid library.
+#[flutter_rust_bridge::frb(sync)]
+pub fn user_library_components(user_library_json: String) -> Result<Vec<ComponentInfo>, String> {
+    let lib = jouleon_library::read_library(&user_library_json).map_err(|e| e.to_string())?;
+    let parts = lib.parts.into_iter().map(|s| ComponentInfo {
+        is_example: s.source.is_example(),
+        datasheet: datasheet(&s.source),
+        id: s.id,
+        description: s.description,
+        technology: s.technology,
+        kind: DeviceKind::Mosfet,
+    });
+    let igbts = lib.igbts.into_iter().map(|r| ComponentInfo {
+        is_example: r.source.is_example(),
+        datasheet: datasheet(&r.source),
+        id: r.id,
+        description: r.description,
+        technology: r.technology,
+        kind: DeviceKind::Igbt,
+    });
+    Ok(parts.chain(igbts).collect())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

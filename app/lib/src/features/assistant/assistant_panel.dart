@@ -1,0 +1,562 @@
+// Assistant side panel: chat with streamed answers, a collapsible tool-call trace per answer,
+// numbers the guard could not trace to a tool result highlighted, cancel, clear and example
+// prompts. Hidden behind a hint while the assistant is off.
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../rust/api.dart';
+import 'assistant_controller.dart';
+import 'assistant_service.dart';
+import 'assistant_settings.dart';
+import 'assistant_strings.dart';
+
+/// Shortcut that shows or hides the panel.
+const assistantPanelKey = SingleActivator(
+  LogicalKeyboardKey.keyA,
+  control: true,
+  shift: true,
+);
+
+/// Width of the side panel in logical pixels.
+const assistantPanelWidth = 420.0;
+
+class AssistantPanel extends ConsumerStatefulWidget {
+  const AssistantPanel({super.key, this.onOpenSettings});
+
+  /// Opens Settings → Assistant (shown in the "off" hint).
+  final VoidCallback? onOpenSettings;
+
+  @override
+  ConsumerState<AssistantPanel> createState() => _AssistantPanelState();
+}
+
+class _AssistantPanelState extends ConsumerState<AssistantPanel> {
+  final _input = TextEditingController();
+  final _scroll = ScrollController();
+  final _inputFocus = FocusNode(debugLabel: 'assistant.input');
+
+  @override
+  void dispose() {
+    _input.dispose();
+    _scroll.dispose();
+    _inputFocus.dispose();
+    super.dispose();
+  }
+
+  void _send(String text) {
+    final ctl = ref.read(assistantProvider.notifier);
+    if (text.trim().isEmpty || ref.read(assistantProvider).busy) return;
+    _input.clear();
+    ctl.send(text);
+    _inputFocus.requestFocus();
+  }
+
+  void _scrollToEnd() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scroll.hasClients) {
+        _scroll.jumpTo(_scroll.position.maxScrollExtent);
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = ref.watch(assistantProvider);
+    final ctl = ref.read(assistantProvider.notifier);
+    final str = AssistantStrings.of(s.settings.language);
+    final theme = Theme.of(context);
+    ref.listen(
+      assistantProvider.select((s) => s.turns),
+      (_, _) => _scrollToEnd(),
+    );
+
+    final header = Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 4, 8),
+      child: Row(
+        children: [
+          Text(str.panelTitle, style: theme.textTheme.titleMedium),
+          const SizedBox(width: 8),
+          if (s.enabled && s.connection == ConnectionStatus.ready)
+            _Badge(local: s.isLocal, strings: str, name: s.backendName),
+          const Spacer(),
+          IconButton(
+            key: const Key('assistant.clear'),
+            tooltip: str.clearChat,
+            icon: const Icon(Icons.delete_sweep_outlined),
+            onPressed: s.turns.isEmpty ? null : ctl.clear,
+          ),
+          IconButton(
+            key: const Key('assistant.close'),
+            tooltip: str.togglePanel,
+            icon: const Icon(Icons.close),
+            onPressed: () => ctl.setPanelOpen(false),
+          ),
+        ],
+      ),
+    );
+
+    Widget body;
+    if (!s.enabled) {
+      body = Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(str.offHint, key: const Key('assistant.offHint')),
+            const SizedBox(height: 12),
+            if (widget.onOpenSettings != null)
+              OutlinedButton.icon(
+                key: const Key('assistant.openSettings'),
+                icon: const Icon(Icons.settings_outlined),
+                label: Text(str.openSettings),
+                onPressed: widget.onOpenSettings,
+              ),
+          ],
+        ),
+      );
+    } else {
+      body = Column(
+        children: [
+          if (s.connection == ConnectionStatus.connecting)
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: Row(
+                children: [
+                  const SizedBox.square(
+                    dimension: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                  const SizedBox(width: 12),
+                  Text(str.connecting, key: const Key('assistant.connecting')),
+                ],
+              ),
+            ),
+          if (s.connection == ConnectionStatus.failed)
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${str.connectFailed}: ${s.connectError ?? ''}',
+                    key: const Key('assistant.connectError'),
+                    style: TextStyle(color: theme.colorScheme.error),
+                  ),
+                  TextButton(
+                    key: const Key('assistant.retry'),
+                    onPressed: ctl.reconnect,
+                    child: Text(str.retry),
+                  ),
+                ],
+              ),
+            ),
+          Expanded(
+            child: s.turns.isEmpty
+                ? _Examples(strings: str, onPick: _send)
+                : ListView.builder(
+                    key: const Key('assistant.chat'),
+                    controller: _scroll,
+                    padding: const EdgeInsets.all(12),
+                    itemCount: s.turns.length,
+                    itemBuilder: (context, i) =>
+                        _TurnView(turn: s.turns[i], index: i, strings: str),
+                  ),
+          ),
+          const Divider(height: 1),
+          Padding(
+            padding: const EdgeInsets.all(8),
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    key: const Key('assistant.input'),
+                    controller: _input,
+                    focusNode: _inputFocus,
+                    minLines: 1,
+                    maxLines: 5,
+                    textInputAction: TextInputAction.send,
+                    decoration: InputDecoration(
+                      hintText: str.inputHint,
+                      border: const OutlineInputBorder(),
+                      isDense: true,
+                    ),
+                    onSubmitted: _send,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                if (s.busy)
+                  IconButton.filledTonal(
+                    key: const Key('assistant.cancel'),
+                    tooltip: str.cancel,
+                    icon: const Icon(Icons.stop),
+                    onPressed: ctl.cancel,
+                  )
+                else
+                  IconButton.filled(
+                    key: const Key('assistant.send'),
+                    tooltip: str.send,
+                    icon: const Icon(Icons.send),
+                    onPressed: () => _send(_input.text),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      );
+    }
+
+    return Material(
+      key: const Key('assistant.panel'),
+      color: theme.colorScheme.surfaceContainerLow,
+      child: SizedBox(
+        width: assistantPanelWidth,
+        child: Column(
+          children: [
+            header,
+            const Divider(height: 1),
+            Expanded(child: body),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Badge extends StatelessWidget {
+  const _Badge({
+    required this.local,
+    required this.strings,
+    required this.name,
+  });
+
+  final bool local;
+  final AssistantStrings strings;
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Tooltip(
+      message:
+          '${local ? strings.badgeLocalTooltip : strings.badgeCloudTooltip}\n$name',
+      child: Container(
+        key: Key(local ? 'assistant.badge.local' : 'assistant.badge.cloud'),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        decoration: BoxDecoration(
+          color: local ? scheme.secondaryContainer : scheme.tertiaryContainer,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(local ? Icons.computer : Icons.cloud_outlined, size: 14),
+            const SizedBox(width: 4),
+            Text(
+              local ? strings.badgeLocal : strings.badgeCloud,
+              style: Theme.of(context).textTheme.labelSmall,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Example prompt chips of the assistant's language.
+class _Examples extends ConsumerWidget {
+  const _Examples({required this.strings, required this.onPick});
+
+  final AssistantStrings strings;
+  final void Function(String) onPick;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final all = ref.watch(_examplesProvider);
+    final mine = all.where((p) => p.language == strings.code).toList();
+    final shown = mine.isEmpty ? all : mine;
+    return ListView(
+      padding: const EdgeInsets.all(12),
+      children: [
+        Text(strings.examples, style: Theme.of(context).textTheme.labelLarge),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final p in shown)
+              Tooltip(
+                message: p.prompt,
+                child: ActionChip(
+                  key: Key('assistant.example.${p.id}'),
+                  label: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 360),
+                    child: Text(
+                      p.prompt,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  onPressed: () => onPick(p.prompt),
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+final _examplesProvider = Provider<List<ExamplePromptDto>>(
+  (ref) => ref.watch(assistantServiceProvider).examplePrompts(),
+);
+
+class _TurnView extends StatelessWidget {
+  const _TurnView({
+    required this.turn,
+    required this.index,
+    required this.strings,
+  });
+
+  final ChatTurn turn;
+  final int index;
+  final AssistantStrings strings;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Align(
+            alignment: Alignment.centerRight,
+            child: Container(
+              constraints: const BoxConstraints(maxWidth: 340),
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: scheme.primaryContainer,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: SelectableText(
+                turn.user,
+                key: Key('assistant.user.$index'),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          if (turn.tools.isNotEmpty)
+            _ToolTraceView(tools: turn.tools, index: index, strings: strings),
+          if (turn.answer.isNotEmpty)
+            _AnswerText(turn: turn, index: index, strings: strings),
+          if (turn.status == TurnStatus.running && turn.answer.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 8),
+              child: LinearProgressIndicator(),
+            ),
+          if (turn.unverified.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Row(
+                children: [
+                  Icon(Icons.warning_amber, size: 16, color: scheme.error),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      strings.unverifiedSummary(turn.unverified.length),
+                      key: Key('assistant.unverifiedSummary.$index'),
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          if (turn.status == TurnStatus.cancelled)
+            Text(
+              strings.cancelled,
+              key: Key('assistant.cancelled.$index'),
+              style: theme.textTheme.bodySmall,
+            ),
+          if (turn.status == TurnStatus.error)
+            Text(
+              '${strings.errorPrefix}: ${turn.error ?? ''}',
+              key: Key('assistant.error.$index'),
+              style: TextStyle(color: scheme.error),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The answer with every unverified number highlighted and explained in a tooltip.
+class _AnswerText extends StatelessWidget {
+  const _AnswerText({
+    required this.turn,
+    required this.index,
+    required this.strings,
+  });
+
+  final ChatTurn turn;
+  final int index;
+  final AssistantStrings strings;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = turn.answer;
+    final scheme = Theme.of(context).colorScheme;
+    final base = DefaultTextStyle.of(context).style;
+    final spans = <InlineSpan>[];
+    var pos = 0;
+    // Ranges are UTF-16 indices (Dart string indices) from Rust, in order of appearance.
+    final ranges = [...turn.unverified]
+      ..sort((a, b) => a.start.compareTo(b.start));
+    for (var i = 0; i < ranges.length; i++) {
+      final n = ranges[i];
+      final start = n.start.clamp(pos, text.length);
+      final end = n.end.clamp(start, text.length);
+      if (start >= end) continue;
+      if (start > pos) spans.add(TextSpan(text: text.substring(pos, start)));
+      spans.add(
+        WidgetSpan(
+          alignment: PlaceholderAlignment.baseline,
+          baseline: TextBaseline.alphabetic,
+          child: Tooltip(
+            message: strings.unverifiedTooltip,
+            child: Container(
+              key: Key('assistant.unverified.$index.$i'),
+              decoration: BoxDecoration(
+                color: scheme.errorContainer,
+                borderRadius: BorderRadius.circular(3),
+                border: Border(
+                  bottom: BorderSide(color: scheme.error, width: 2),
+                ),
+              ),
+              child: Text(
+                text.substring(start, end),
+                style: base.copyWith(color: scheme.onErrorContainer),
+              ),
+            ),
+          ),
+        ),
+      );
+      pos = end;
+    }
+    if (pos < text.length) spans.add(TextSpan(text: text.substring(pos)));
+    return Text.rich(
+      TextSpan(children: spans),
+      key: Key('assistant.answer.$index'),
+    );
+  }
+}
+
+class _ToolTraceView extends StatelessWidget {
+  const _ToolTraceView({
+    required this.tools,
+    required this.index,
+    required this.strings,
+  });
+
+  final List<ToolTrace> tools;
+  final int index;
+  final AssistantStrings strings;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      margin: const EdgeInsets.only(bottom: 8),
+      child: ExpansionTile(
+        key: Key('assistant.trace.$index'),
+        dense: true,
+        leading: const Icon(Icons.build_outlined, size: 18),
+        title: Text(
+          '${strings.toolTrace} (${tools.length}): '
+          '${tools.map((t) => t.name).join(', ')}',
+          style: theme.textTheme.bodySmall,
+        ),
+        childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+        expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (j, t) in tools.indexed) ...[
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                t.name,
+                key: Key('assistant.trace.$index.$j.name'),
+                style: theme.textTheme.labelLarge,
+              ),
+            ),
+            Text(strings.arguments, style: theme.textTheme.labelSmall),
+            _JsonBox(
+              text: t.argumentsJson,
+              key: Key('assistant.trace.$index.$j.args'),
+            ),
+            Text(
+              t.running
+                  ? strings.running
+                  : (t.isError ? strings.toolError : strings.result),
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: t.isError ? theme.colorScheme.error : null,
+              ),
+            ),
+            if (!t.running)
+              _JsonBox(
+                text: t.resultJson!,
+                key: Key('assistant.trace.$index.$j.result'),
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _JsonBox extends StatelessWidget {
+  const _JsonBox({super.key, required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      constraints: const BoxConstraints(maxHeight: 240),
+      margin: const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: SingleChildScrollView(
+        child: SelectableText(
+          text,
+          style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+        ),
+      ),
+    );
+  }
+}
+
+/// Toggle for the navigation rail; shows whether the assistant is on.
+class AssistantToggleButton extends ConsumerWidget {
+  const AssistantToggleButton({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(assistantProvider);
+    final str = AssistantStrings.of(s.settings.language);
+    return IconButton(
+      key: const Key('assistant.toggle'),
+      tooltip: str.togglePanel,
+      isSelected: s.panelOpen,
+      icon: Icon(
+        s.settings.mode == AssistantMode.off
+            ? Icons.chat_bubble_outline
+            : Icons.chat_bubble,
+      ),
+      onPressed: ref.read(assistantProvider.notifier).togglePanel,
+    );
+  }
+}

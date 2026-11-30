@@ -1,6 +1,7 @@
 # Jouleon App (Flutter)
 
-Desktop first (Windows, Linux, macOS); Android and iOS from the same code.
+Desktop first (Windows, Linux); Android, macOS and iOS later from the same code. The Apple
+platform folders stay in the tree but are not built or tested until the Apple milestone (v1.2.0).
 The app contains no physics. All calculations run in the Rust core through
 `flutter_rust_bridge` (crate `crates/jouleon-ffi`).
 
@@ -75,6 +76,31 @@ flutter drive --profile -d linux \
   --driver=test_driver/perf_driver.dart --target=integration_test/field_perf_test.dart
 # summary: build/field_frame_timing.timeline_summary.json
 ```
+
+## Assistant and datasheet import
+
+`lib/src/features/assistant/` is the built-in assistant (P6-APP-01): a side panel (rail button or
+Ctrl+Shift+A) with streamed answers, a collapsible tool-call trace per answer and the numbers the
+guard of `jouleon-ai` could not trace to a tool result highlighted. Every number comes from the
+shared tools in Rust (`assistant_create` / `assistant_send` in `crates/jouleon-ffi/src/api.rs`).
+
+Settings → Assistant: **off** (default, nothing is loaded), **local model** (a `.gguf` file run by
+llama.cpp, or a recommended model downloaded into `<data dir>/models` with a SHA-256 check of
+every file; models without a verified hash are only linked) or **cloud** (Anthropic API, only
+after the opt-in dialog is ticked). Settings, including the cloud API key, are stored in
+`assistant.json` in Jouleon's config folder (chmod 600 on Linux/macOS), not in the OS keychain.
+The data dir is `$XDG_DATA_HOME/jouleon` (`~/.local/share/jouleon`), `~/Library/Application
+Support/jouleon` or `%LOCALAPPDATA%\jouleon`.
+
+The local backend makes the desktop build compile llama.cpp (cmake and a C++ compiler, already in
+the Linux requirements above; the first build takes several minutes). Mobile builds link the
+cloud backend only.
+
+Settings → own part library: "Datenblatt importieren …" reads a PDF in Rust
+(`datasheet_extract`), shows every proposed value with unit as printed, page, quote and origin,
+and saves the record into `<data dir>/user_library.json` only after every stored value is
+confirmed or entered (`datasheet_save_to_library`). With the assistant on, "Mit Assistent
+ergänzen" adds the values it proposes through the `propose_component` tool, unconfirmed.
 
 ## After changing `crates/jouleon-ffi/src/api.rs`
 

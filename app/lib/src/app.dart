@@ -1,4 +1,8 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'features/assistant/assistant_controller.dart';
+import 'features/assistant/assistant_panel.dart';
 
 import 'features/buck/buck_page.dart';
 import 'features/field2d/field_page.dart';
@@ -34,15 +38,19 @@ Widget buildProjectResults(ProjectFileDto file) =>
     ResultsView(project: file.project, simulation: file.simulation);
 
 /// Desktop shell: navigation rail on the left, one screen per destination.
-class HomeShell extends StatefulWidget {
+/// The assistant side panel opens on the right (Ctrl+Shift+A or the rail button).
+class HomeShell extends ConsumerStatefulWidget {
   const HomeShell({super.key});
 
   @override
-  State<HomeShell> createState() => _HomeShellState();
+  ConsumerState<HomeShell> createState() => _HomeShellState();
 }
 
-class _HomeShellState extends State<HomeShell> {
+class _HomeShellState extends ConsumerState<HomeShell> {
   int _index = 0;
+
+  /// Index of the settings destination.
+  static const settingsIndex = 4;
 
   /// Focus of the shell, so F1 works on screens without a focused field.
   final _focus = FocusNode(debugLabel: 'HomeShell');
@@ -56,8 +64,12 @@ class _HomeShellState extends State<HomeShell> {
   @override
   Widget build(BuildContext context) {
     final topic = HelpTopic.values[_index];
+    final panelOpen = ref.watch(assistantProvider.select((s) => s.panelOpen));
     return CallbackShortcuts(
-      bindings: {helpKey: () => HelpButton.open(context, topic)},
+      bindings: {
+        helpKey: () => HelpButton.open(context, topic),
+        assistantPanelKey: ref.read(assistantProvider.notifier).togglePanel,
+      },
       child: Focus(
         focusNode: _focus,
         child: Scaffold(
@@ -74,7 +86,13 @@ class _HomeShellState extends State<HomeShell> {
                 leading: HelpButton(topic: topic),
                 trailing: const Padding(
                   padding: EdgeInsets.only(top: 16),
-                  child: McpStatusIndicator(),
+                  child: Column(
+                    children: [
+                      AssistantToggleButton(),
+                      SizedBox(height: 8),
+                      McpStatusIndicator(),
+                    ],
+                  ),
                 ),
                 destinations: const [
                   NavigationRailDestination(
@@ -124,6 +142,15 @@ class _HomeShellState extends State<HomeShell> {
                   ],
                 ),
               ),
+              if (panelOpen) ...[
+                const VerticalDivider(width: 1),
+                AssistantPanel(
+                  onOpenSettings: () {
+                    setState(() => _index = settingsIndex);
+                    _focus.requestFocus();
+                  },
+                ),
+              ],
             ],
           ),
         ),
