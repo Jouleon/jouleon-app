@@ -4,18 +4,30 @@
   (`wix build`, see scripts/package/package.sh msi). WiX is only a build tool; nothing of it is
   linked into or shipped with the app.
 
-  Per-user install into %LOCALAPPDATA%\Programs\Jouleon (no administrator rights needed),
-  a start-menu shortcut and the usual "Apps & features" uninstall entry.
+  Per-user install (no administrator rights needed): the default folder is
+  %LOCALAPPDATA%\Programs\Jouleon. The setup UI (WixUI_InstallDir from the WiX UI extension,
+  V1-INT-01) shows the licence and lets the user choose another folder; a silent install takes
+  the folder from the public property INSTALLFOLDER (msiexec /i jouleon.msi INSTALLFOLDER=...).
+  A folder that needs administrator rights (e.g. Program Files) fails, the installer never
+  elevates. Start-menu shortcut and the usual "Apps & features" uninstall entry; uninstall
+  removes the program folder, the shortcut and the HKCU\Software\Jouleon key. User data
+  (%APPDATA%\jouleon, %LOCALAPPDATA%\jouleon: settings, recent files, models, own part library)
+  is kept.
 
   Preprocessor variables (passed with -d):
     Version    package version, e.g. 0.3.0 (from app/pubspec.yaml via version.sh)
     BundleDir  the output folder of the Windows release build (Jouleon.exe, DLLs, data\)
     IconFile   app/windows/runner/resources/app_icon.ico
+    LicenseRtf the licence shown in the setup UI (package.sh writes it from LICENSE)
+
+  Needs the UI extension: `wix extension add -g WixToolset.UI.wixext/5.0.2` and
+  `wix build -ext WixToolset.UI.wixext` (package.sh passes it).
 
   The UpgradeCode below identifies the product across versions. Never change it: a new code
   makes Windows treat the next release as a different product, and the old one is not removed.
 -->
-<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
   <Package
       Name="Jouleon"
       Manufacturer="Jouleon"
@@ -32,6 +44,20 @@
     <Property Id="ARPPRODUCTICON" Value="Jouleon.ico" />
     <Property Id="ARPURLINFOABOUT" Value="https://github.com/lki1354/Jouleon" />
     <Property Id="ARPNOMODIFY" Value="1" />
+
+    <!-- Setup UI: welcome, licence, install folder, ready, progress. -->
+    <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
+    <WixVariable Id="WixUILicenseRtf" Value="$(var.LicenseRtf)" />
+
+    <!-- An update installs into the folder the user chose last time (stored below). -->
+    <Property Id="INSTALLFOLDER">
+      <RegistrySearch
+          Id="PreviousInstallFolder"
+          Root="HKCU"
+          Key="Software\Jouleon"
+          Name="InstallFolder"
+          Type="raw" />
+    </Property>
 
     <StandardDirectory Id="LocalAppDataFolder">
       <Directory Id="LocalProgramsFolder" Name="Programs">
@@ -62,6 +88,13 @@
             Type="integer"
             Value="1"
             KeyPath="yes" />
+        <RegistryValue
+            Root="HKCU"
+            Key="Software\Jouleon"
+            Name="InstallFolder"
+            Type="string"
+            Value="[INSTALLFOLDER]" />
+        <RemoveRegistryKey Root="HKCU" Key="Software\Jouleon" Action="removeOnUninstall" />
       </Component>
     </StandardDirectory>
 
