@@ -1,0 +1,54 @@
+# Jouleon privacy policy
+
+Last updated: 30 November 2026 · applies to Jouleon 1.1.0 and later on Android, Windows and Linux.
+
+Jouleon is an electro-thermal loss simulation for power electronics. It works **offline by
+default**.
+
+## What Jouleon does not do
+
+- No user account, no sign-in.
+- No analytics, no tracking, no advertising, no crash reporting to the developer.
+- The developer receives **no data** from the app.
+
+## Data that stays on your device
+
+- Your projects (`.jouleon` files) are stored where you save them. On Android you choose the
+  location with the system file dialog; Jouleon only gets access to the files you pick.
+- Settings, the list of recent files, your own part library, downloaded assistant models and an
+  error log are stored in the app's private storage. Uninstalling the app deletes them.
+- Calculations run entirely on your device.
+
+## Optional features that use the network
+
+Both are off until you turn them on in *Einstellungen* (settings).
+
+1. **Downloading an assistant model.** When you start a download, Jouleon fetches the model file
+   from Hugging Face (`huggingface.co`). Only the file request is sent (as with any download,
+   Hugging Face sees your IP address). Their privacy policy: https://huggingface.co/privacy.
+   The local assistant then runs on your device without network access.
+2. **Cloud assistant (opt-in).** If you enter your own Anthropic API key and agree to the notice
+   in the app, your chat messages, the open project and the results of the calculation tools are
+   sent over an encrypted connection (HTTPS) to Anthropic's API to generate the answers. The key
+   is stored only on your device. Anthropic processes this data under your own API account and
+   its terms: https://www.anthropic.com/legal/privacy. You can withdraw consent in the app at any
+   time ("Zustimmung zurückziehen"), which deletes the stored key.
+
+## Permissions (Android)
+
+- **Internet:** only for the two optional features above.
+- **Foreground service:** keeps a running calculation alive for a short time when you switch to
+  another app; it shows a notification while it runs.
+
+## Children
+
+Jouleon is an engineering tool and is not directed at children.
+
+## Contact
+
+Questions about this policy: open an issue at https://github.com/lki1354/Jouleon/issues or use
+the contact e-mail address of the Jouleon entry in Google Play.
+
+## Changes
+
+Changes to this policy are published in this file with a new date.
