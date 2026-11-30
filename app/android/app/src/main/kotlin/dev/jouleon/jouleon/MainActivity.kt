@@ -1,5 +1,142 @@
 package dev.jouleon.jouleon
 
+import android.app.Activity
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
 import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodCall
+import io.flutter.plugin.common.MethodChannel
+import java.util.concurrent.Executors
 
-class MainActivity : FlutterActivity()
+/**
+ * Hosts the Flutter UI and the `dev.jouleon/platform` channel (V11-AND-01):
+ * app directories, documents through the Storage Access Framework (open, create, read, write
+ * content URIs with persisted permissions) and the foreground service that keeps long
+ * calculations alive in the background ([RunService]).
+ */
+class MainActivity : FlutterActivity() {
+    private val io = Executors.newSingleThreadExecutor()
+    private var pending: MethodChannel.Result? = null
+
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
+            .setMethodCallHandler(::onCall)
+    }
+
+    private fun onCall(call: MethodCall, result: MethodChannel.Result) {
+        when (call.method) {
+            "dirs" -> result.success(
+                mapOf(
+                    "files" to filesDir.absolutePath,
+                    "cache" to cacheDir.absolutePath,
+                )
+            )
+            "openDocument" -> pick(result, REQUEST_OPEN) {
+                Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = "*/*"
+                    val mimes = call.argument<List<String>>("mimeTypes")
+                    if (!mimes.isNullOrEmpty()) putExtra(Intent.EXTRA_MIME_TYPES, mimes.toTypedArray())
+                }
+            }
+            "createDocument" -> pick(result, REQUEST_CREATE) {
+                Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = call.argument<String>("mimeType") ?: "application/octet-stream"
+                    putExtra(Intent.EXTRA_TITLE, call.argument<String>("name") ?: "jouleon")
+                }
+            }
+            "readUri" -> background(result) {
+                val uri = Uri.parse(call.argument<String>("uri"))
+                contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                    ?: throw IllegalStateException("cannot open $uri")
+            }
+            "writeUri" -> background(result) {
+                val uri = Uri.parse(call.argument<String>("uri"))
+                val bytes = call.argument<ByteArray>("bytes") ?: ByteArray(0)
+                // "wt" truncates, so a shorter file leaves no tail of the old one.
+                contentResolver.openOutputStream(uri, "wt")?.use { it.write(bytes) }
+                    ?: throw IllegalStateException("cannot write $uri")
+                null
+            }
+            "startRun" -> {
+                RunService.start(this, call.argument<String>("title") ?: "Jouleon rechnet")
+                result.success(null)
+            }
+            "stopRun" -> {
+                RunService.stop(this)
+                result.success(null)
+            }
+            "sdkInt" -> result.success(Build.VERSION.SDK_INT)
+            else -> result.notImplemented()
+        }
+    }
+
+    /** Starts a document picker; the URI (or null if cancelled) completes [result]. */
+    private fun pick(result: MethodChannel.Result, request: Int, intent: () -> Intent) {
+        if (pending != null) {
+            result.error("busy", "another file dialog is open", null)
+            return
+        }
+        pending = result
+        try {
+            @Suppress("DEPRECATION")
+            startActivityForResult(intent(), request)
+        } catch (e: Exception) {
+            pending = null
+            result.error("no_picker", e.message, null)
+        }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode != REQUEST_OPEN && requestCode != REQUEST_CREATE) {
+            @Suppress("DEPRECATION")
+            super.onActivityResult(requestCode, resultCode, data)
+            return
+        }
+        val result = pending ?: return
+        pending = null
+        val uri = if (resultCode == Activity.RESULT_OK) data?.data else null
+        if (uri != null) {
+            // Keeps access across restarts, so recent files and "Save" keep working.
+            try {
+                contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+                )
+            } catch (_: SecurityException) {
+                // Some providers grant no persistable or no write permission; access then
+                // lasts for this session only.
+            }
+        }
+        result.success(uri?.toString())
+    }
+
+    /** Runs [work] off the UI thread and answers on it. */
+    private fun background(result: MethodChannel.Result, work: () -> Any?) {
+        io.execute {
+            try {
+                val value = work()
+                runOnUiThread { result.success(value) }
+            } catch (e: Exception) {
+                runOnUiThread { result.error("io", e.message ?: e.toString(), null) }
+            }
+        }
+    }
+
+    override fun onDestroy() {
+        if (isFinishing) RunService.stop(this)
+        io.shutdown()
+        super.onDestroy()
+    }
+
+    companion object {
+        const val CHANNEL = "dev.jouleon/platform"
+        private const val REQUEST_OPEN = 4101
+        private const val REQUEST_CREATE = 4102
+    }
+}

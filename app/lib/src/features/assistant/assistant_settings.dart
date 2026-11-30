@@ -10,6 +10,7 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../platform_android.dart';
 import '../project/project_io.dart' show jouleonConfigFile;
 
 /// Which assistant backend is configured.
@@ -176,8 +177,11 @@ class JsonAssistantSettingsStore implements AssistantSettingsStore {
       if (f == null) return;
       await f.parent.create(recursive: true);
       if (!await f.exists()) await f.create();
-      // Restrict before the key is written (best effort; Windows uses the profile's ACL).
-      if (!Platform.isWindows) await Process.run('chmod', ['600', f.path]);
+      // Restrict before the key is written (best effort; Windows uses the profile's ACL,
+      // Android app storage is private to the app).
+      if (!Platform.isWindows && !Platform.isAndroid) {
+        await Process.run('chmod', ['600', f.path]);
+      }
       await f.writeAsString(jsonEncode(settings.toJson()), flush: true);
     } catch (_) {
       // Never fail a settings change because the file could not be written.
@@ -191,9 +195,10 @@ final assistantSettingsStoreProvider = Provider<AssistantSettingsStore>(
 
 /// Jouleon's per-user data directory (downloaded models, user library):
 /// `$XDG_DATA_HOME/jouleon` or `~/.local/share/jouleon` on Linux,
-/// `~/Library/Application Support/jouleon` on macOS, `%LOCALAPPDATA%\jouleon` on Windows;
-/// `null` if the base directory is unknown.
+/// `~/Library/Application Support/jouleon` on macOS, `%LOCALAPPDATA%\jouleon` on Windows,
+/// the app-private files directory on Android; `null` if the base directory is unknown.
 Directory? jouleonDataDir() {
+  if (Platform.isAndroid) return AndroidPlatform.filesDir;
   final env = Platform.environment;
   String? base;
   if (Platform.isWindows) {

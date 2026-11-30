@@ -9,6 +9,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../platform_android.dart';
 import '../../rust/api.dart';
 import '../../widgets/colormap.dart';
 import '../project/project_controller.dart';
@@ -366,25 +367,29 @@ class FieldController extends Notifier<FieldState> {
       final FieldMapsDto maps;
       ElectrostaticMapsDto? es;
       if (s.info.eddy) {
-        maps = await _api.eddyFieldMap(
-          eddyTemplateDto(s.template, s.currentValues),
-          f: s.frequency,
-          quantity: s.quantity,
-          currentPeak: s.currentPeak,
-          refinement: s.refinement,
-          maxTriangles: fieldMaxTriangles,
-          isoLines: fieldIsoLines,
-          control: control,
+        maps = await BackgroundRuns.guard(
+          _api.eddyFieldMap(
+            eddyTemplateDto(s.template, s.currentValues),
+            f: s.frequency,
+            quantity: s.quantity,
+            currentPeak: s.currentPeak,
+            refinement: s.refinement,
+            maxTriangles: fieldMaxTriangles,
+            isoLines: fieldIsoLines,
+            control: control,
+          ),
         );
       } else {
-        es = await _api.electrostatic(
-          electrostaticTemplateDto(s.template, s.currentValues),
-          quantity: s.quantity,
-          voltage: s.voltage,
-          refinement: s.refinement,
-          maxTriangles: fieldMaxTriangles,
-          isoLines: fieldIsoLines,
-          control: control,
+        es = await BackgroundRuns.guard<ElectrostaticMapsDto>(
+          _api.electrostatic(
+            electrostaticTemplateDto(s.template, s.currentValues),
+            quantity: s.quantity,
+            voltage: s.voltage,
+            refinement: s.refinement,
+            maxTriangles: fieldMaxTriangles,
+            isoLines: fieldIsoLines,
+            control: control,
+          ),
         );
         maps = es.maps;
       }
@@ -412,11 +417,13 @@ class FieldController extends Notifier<FieldState> {
     final values = Map.of(s.currentValues);
     state = s.copyWith(sweepBusy: true, sweepError: () => null);
     try {
-      final r = await _api.racSweep(
-        eddyTemplateDto(s.template, values),
-        freqs,
-        s.refinement,
-        control: control,
+      final r = await BackgroundRuns.guard(
+        _api.racSweep(
+          eddyTemplateDto(s.template, values),
+          freqs,
+          s.refinement,
+          control: control,
+        ),
       );
       if (token != _sweepToken) return;
       state = state.copyWith(

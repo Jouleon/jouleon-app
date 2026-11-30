@@ -6,6 +6,7 @@
 // switching / shooting simulation really stops; the UI is free at once and anything that
 // still arrives from the cancelled run is dropped (Rust-side waveforms are freed). The
 // analytic comparison (`project_evaluate`) runs next to it. No physics here.
+import '../../platform_android.dart';
 import '../../error_log.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -135,7 +136,7 @@ class SimulationRunController extends Notifier<SimulationRunState> {
     _handle = handle;
     final RunOutput out;
     try {
-      out = await handle.result;
+      out = await BackgroundRuns.guard(handle.result);
     } catch (e, st) {
       ErrorReporter.instance.reportFfi(e, st, 'Berechnung');
       if (_current(token)) {

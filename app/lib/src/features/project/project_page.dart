@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../platform_android.dart';
 import '../../rust/api.dart';
 import 'project_controller.dart';
 import 'project_edit.dart';
@@ -174,7 +175,9 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace> {
         return;
       }
       if (fromRecent) await ref.read(recentFilesProvider.notifier).remove(path);
-      _snack('Öffnen von $path fehlgeschlagen: ${germanError(e)}');
+      _snack(
+        'Öffnen von ${displayPath(path)} fehlgeschlagen: ${germanError(e)}',
+      );
     }
   }
 
@@ -192,7 +195,9 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace> {
       suggestedName: '${safe.isEmpty ? 'projekt' : safe}.$projectExtension',
     );
     if (path == null) return false;
-    if (!path.endsWith('.$projectExtension')) path = '$path.$projectExtension';
+    if (!isContentUri(path) && !path.endsWith('.$projectExtension')) {
+      path = '$path.$projectExtension';
+    }
     return _writeTo(path);
   }
 
@@ -235,7 +240,7 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace> {
                 MenuItemButton(
                   key: Key('menu.recent.$i'),
                   onPressed: () => open(p),
-                  child: Text(p),
+                  child: Text(displayPath(p)),
                 ),
             ],
             child: const Text('Zuletzt geöffnet'),
