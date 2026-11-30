@@ -26,8 +26,8 @@ Contents:
 13. [Files and folders](#13-files-and-folders)
 14. [Troubleshooting](#14-troubleshooting)
 
-Sections marked **"Extended in 1.0 (V1-APP-01)"** describe behaviour that the final 1.0 build
-adds; the text there is updated once that work is merged.
+The same topics are summarised in the app: the "?" button at the top of the navigation rail (or
+**F1**) opens the help of the current page, with a link to the matching section of this guide.
 
 ---
 
@@ -345,8 +345,27 @@ page as the source of every value. IDs `example-*` are reserved for the generic 
 
 Step-by-step description: [docs/assistant/README.md, "Datasheet import"](../assistant/README.md#datasheet-import).
 
-> **Extended in 1.0 (V1-APP-01):** parts of your own library become selectable in projects, next
-> to the built-in library parts.
+### Using your own parts in a project
+
+The part pickers under "Bauteile" (parts) list three kinds of components:
+
+- the built-in library parts (`example-*` are the generic example parts),
+- parts of your own library, marked **"eigene Bibliothek"**,
+- parts stored in the open project, marked **"eigenes Bauteil"**.
+
+When you choose a part of your own library, Jouleon **copies it into the project file**
+(project format 7, section `components`). Below the picker the line "Eigenes Bauteil (im
+Projekt gespeichert) · Quelle: …" shows the datasheet the values come from (manufacturer, title,
+revision, page). Because the copy travels with the project, a colleague who opens the file gets
+the same part and the same results, even without your library. The example "Buck mit eigenem
+Bauteil im Projekt" on the start page shows such a project.
+
+- The project keeps its copy: if you later change the part in your library, the project still
+  uses the values it was saved with. To take the new values, choose another part and save, then
+  choose your part again.
+- A copy that no placement uses any more stays selectable while the project is open; **saving
+  drops unused copies**, so the file holds only the parts it uses.
+- A part in your library cannot reuse the id of a built-in part.
 
 ---
 
@@ -376,8 +395,12 @@ Small local models still make mistakes (wrong tool, missing arguments); check th
 Details, the model comparison and the privacy notes: [docs/assistant/README.md](../assistant/README.md)
 and [docs/assistant/model-eval.md](../assistant/model-eval.md).
 
-> **Extended in 1.0 (V1-APP-01):** the assistant sees the open project and can answer questions
-> about it without you typing its values into the chat.
+**The assistant knows the open project.** Every question is sent together with the project that
+is open in the "Projekt" page, as it is at that moment (including unsaved changes and the parts
+stored in it). Ask "Was sind die Verluste dieses Projekts?" or "Wie heiß wird der High-Side-
+Schalter bei 30 A?" without typing the values; the assistant evaluates the project with
+Jouleon's tools. The panel header shows which project it sees. The assistant cannot change the
+project; with the cloud backend, the project is part of what is sent.
 
 ---
 
@@ -405,6 +428,7 @@ The command-line program `jouleon` (`jouleon mcp`) offers the same tools over st
 | Program (MSI) | `%LOCALAPPDATA%\Programs\Jouleon` or the folder you chose | where you put the AppImage or tarball |
 | Settings, recent files, assistant settings (`assistant.json`, incl. a cloud API key) | `%APPDATA%\jouleon` | `~/.config/jouleon` (or `$XDG_CONFIG_HOME/jouleon`) |
 | Downloaded models (`models/`), own part library (`user_library.json`) | `%LOCALAPPDATA%\jouleon` | `~/.local/share/jouleon` (or `$XDG_DATA_HOME/jouleon`) |
+| Error log (`logs/jouleon.log`, older entries in `jouleon.log.1` … `.3`) | `%LOCALAPPDATA%\jouleon\logs` | `~/.local/share/jouleon/logs` (or `$XDG_DATA_HOME/jouleon/logs`) |
 | Projects | where you save them (`.jouleon`) | where you save them (`.jouleon`) |
 
 Uninstalling keeps these folders. To reset Jouleon, close it and delete the settings folder; to
@@ -453,8 +477,9 @@ values such as C_out.
 **A circuit mode takes long.** Use "Abbrechen", then reduce t_stop or the maximum number of
 periods, or use the analytical mode for sweeps and first estimates.
 
-**"Die Datei hat das Format N; diese Jouleon-Version öffnet höchstens Format M."** The project
-was saved by a newer Jouleon. Update Jouleon.
+**"… wurde mit einer neueren Jouleon-Version erstellt und kann hier nicht geöffnet werden."**
+The project was saved by a newer Jouleon (a higher project format version). Update Jouleon; the
+file is not changed and stays in "Zuletzt geöffnet".
 
 **The local model does not load, or the app closes when it starts.** Check that the CPU supports
 AVX2 and that enough free memory is available for the model (section 11); try the smaller
@@ -469,5 +494,13 @@ a tool result. Treat them as unverified and check the tool calls of the answer.
 report), the operating system, what you did and the full error message. Attach the `.jouleon`
 project file if you can share it.
 
-> **Extended in 1.0 (V1-APP-01):** Jouleon writes an error log file; this section will name its
-> location so you can attach it to an issue.
+**"Unerwarteter Fehler" (unexpected error).** Jouleon met an error it did not expect (a
+programming error, not a wrong input). "Details" opens the full text; "Details kopieren" copies
+it for an issue. Every such error, and every failed calculation or file operation, is also
+written to the error log `jouleon.log` in the `logs` folder (section 13). The file is limited to
+about 0.5 MB; older entries move to `jouleon.log.1` to `jouleon.log.3`. Attach the log to an
+issue; it contains error messages and file paths, but no project contents.
+
+**Version and licences.** "Einstellungen" → "Über Jouleon" (also in every help page) shows the
+version and, under "Lizenzen anzeigen", the licences of all bundled libraries (Flutter packages,
+llama.cpp, the report fonts).

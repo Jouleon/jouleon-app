@@ -2,12 +2,18 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../about.dart';
+
 /// Screen a help page belongs to (same order as the navigation rail).
 enum HelpTopic { project, field, plot, buck, settings }
 
-/// One section of a help page: heading and paragraphs (lines starting with "• " are list
-/// items).
-typedef HelpSection = ({String heading, List<String> lines});
+/// Online address of the user guide (`docs/user/README.md` of the Jouleon repository).
+const userGuideUrl =
+    'https://github.com/lki1354/Jouleon/blob/main/docs/user/README.md';
+
+/// One section of a help page: heading, paragraphs (lines starting with "• " are list
+/// items) and the anchor of the matching section of the user guide (`docs/user/README.md`).
+typedef HelpSection = ({String heading, List<String> lines, String? doc});
 
 /// Title and sections of each help page.
 const Map<HelpTopic, (String, List<HelpSection>)> helpPages = {
@@ -16,13 +22,15 @@ const Map<HelpTopic, (String, List<HelpSection>)> helpPages = {
     [
       (
         heading: 'In fünf Schritten zum Bericht',
+        doc: '#2-first-project',
         lines: [
           '• Topologie: Datei › Neu… (Strg+N) wählt Buck, Halbbrücke oder '
-              'B6-Wechselrichter; oder ein Beispiel auf der Startseite öffnen.',
+              'B6-Wechselrichter; oder ein Beispiel auf der Startseite öffnen '
+              '(Datei › Startseite).',
           '• Arbeitspunkt: Spannungen, Ströme und Schaltfrequenz eingeben. Zahlen '
               'nehmen SI-Präfixe an (200k, 4.7µ, 10m). Beim Buck wird entweder '
               'ΔI_L oder L vorgegeben; mit L berechnet der Rechenkern ΔI_L.',
-          '• Bauteile: je Platz ein Bibliotheksteil. Beim B6 setzt „B6 aus einem '
+          '• Bauteile: je Platz ein Bauteil. Beim B6 setzt „B6 aus einem '
               'IGBT + einer Diode“ alle zwölf Plätze auf einmal; danach bleibt '
               'jeder Platz einzeln änderbar. Teile „example-*“ sind Beispielteile '
               'ohne echtes Datenblatt.',
@@ -35,6 +43,7 @@ const Map<HelpTopic, (String, List<HelpSection>)> helpPages = {
       ),
       (
         heading: 'Eingaben',
+        doc: '#3-topologies',
         lines: [
           'Fährt die Maus über ein Eingabefeld, zeigt ein Hinweis Bedeutung, Einheit '
               'und gültigen Bereich. Alle Werte sind SI-Einheiten, Temperaturen in °C. '
@@ -43,7 +52,33 @@ const Map<HelpTopic, (String, List<HelpSection>)> helpPages = {
         ],
       ),
       (
+        heading: 'Eigene Bauteile',
+        doc: '#using-your-own-parts-in-a-project',
+        lines: [
+          'Die Bauteilauswahl zeigt die eingebaute Bibliothek, Teile aus der eigenen '
+              'Bibliothek („eigene Bibliothek“, aus dem Datenblatt-Import unter '
+              'Einstellungen) und im Projekt gespeicherte Teile („eigenes Bauteil“).',
+          'Wird ein Teil der eigenen Bibliothek gewählt, kopiert Jouleon es in die '
+              'Projektdatei. Unter der Auswahl stehen Herkunft und Datenblatt-Quelle. '
+              'So rechnet das Projekt auch auf einem anderen Rechner gleich.',
+          'Das Projekt behält seine Kopie, auch wenn das Teil in der Bibliothek '
+              'später geändert wird. Nicht mehr benutzte Kopien entfallen beim '
+              'Speichern.',
+        ],
+      ),
+      (
+        heading: 'Drossel',
+        doc: '#7-inductor',
+        lines: [
+          'Beim Buck lässt sich eine Speicherdrossel mit Kern (Bibliotheksmaterial '
+              'oder eigene Steinmetz-Parameter), Wicklung und Wärmepfad angeben. '
+              'F_R(f) der Wicklung kommt aus einer Tabelle, nach Dowell oder aus der '
+              'Feldrechnung der Seite „Feld 2D“.',
+        ],
+      ),
+      (
         heading: 'Ergebnisse und Hinweise',
+        doc: '#6-results-warnings-and-parameter-sweep',
         lines: [
           'Alle Zahlen kommen aus dem Rust-Rechenkern. „Hinweise zur Gültigkeit“ '
               'erscheinen, wenn ein Modell außerhalb seines Bereichs genutzt wird '
@@ -51,15 +86,36 @@ const Map<HelpTopic, (String, List<HelpSection>)> helpPages = {
               'Lückbetrieb); die Werte werden trotzdem berechnet.',
           'Der Sweep rechnet einen Parameter von „Von“ bis „Bis“ (Von < Bis).',
           'Modi: „Analytisch“ (schnell), „Schaltzyklus“ (Zeitbereich) und '
-              '„Eingeschwungen“ (Shooting); die beiden letzten lassen sich abbrechen.',
+              '„Eingeschwungen“ (Shooting); die beiden letzten lassen sich abbrechen '
+              'und zeigen die Kurvenformen einer Periode.',
+        ],
+      ),
+      (
+        heading: 'Bericht',
+        doc: '#9-reports',
+        lines: [
+          '„Bericht als PDF exportieren…“ speichert Eingaben, Bauteile mit Herkunft, '
+              'Verlustbilanz, Hinweise und die Sweep-Kurven als PDF.',
+        ],
+      ),
+      (
+        heading: 'Assistent',
+        doc: '#11-assistant-and-models',
+        lines: [
+          'Strg+Umschalt+A öffnet den Assistenten. Er kennt das geöffnete Projekt '
+              '(auch ungespeicherte Änderungen) und beantwortet Fragen dazu mit den '
+              'Rechenwerkzeugen von Jouleon; er rechnet nie selbst und ändert das '
+              'Projekt nicht. Einschalten unter Einstellungen › Assistent.',
         ],
       ),
       (
         heading: 'Dateien',
+        doc: '#13-files-and-folders',
         lines: [
           'Strg+O öffnet, Strg+S speichert, Strg+Umschalt+S speichert unter. Projekte '
-              'sind .jouleon-Dateien (JSON); ältere Formatversionen werden beim Öffnen '
-              'übernommen.',
+              'sind .jouleon-Dateien (JSON, Format 7); ältere Formatversionen werden '
+              'beim Öffnen übernommen. Eine Datei einer neueren Jouleon-Version wird '
+              'nicht geöffnet: dann Jouleon aktualisieren.',
         ],
       ),
     ],
@@ -69,6 +125,7 @@ const Map<HelpTopic, (String, List<HelpSection>)> helpPages = {
     [
       (
         heading: 'Vorlagen',
+        doc: '#8-field-page-2d',
         lines: [
           'Wirbelstrom-Vorlagen (Runddraht, Folienwicklung, …) zeigen Stromdichte, '
               'Verlustdichte oder Flussdichte und die Feldlinien (Linien gleichen '
@@ -79,6 +136,7 @@ const Map<HelpTopic, (String, List<HelpSection>)> helpPages = {
       ),
       (
         heading: 'Rechnen und Abbrechen',
+        doc: '#8-field-page-2d',
         lines: [
           'Die Rechnung läuft im Rust-Kern; der Fortschrittsbalken zeigt den Anteil '
               'der erledigten Arbeit. „Abbrechen“ stoppt die Rechnung im Kern.',
@@ -88,6 +146,7 @@ const Map<HelpTopic, (String, List<HelpSection>)> helpPages = {
       ),
       (
         heading: 'In das Projekt übernehmen',
+        doc: '#8-field-page-2d',
         lines: [
           'Der R_ac(f)-Sweep liefert F_R(f); „In Projekt übernehmen“ schreibt die '
               'Tabelle (oder bei der Folienwicklung die Feldrechnung selbst) in die '
@@ -101,6 +160,7 @@ const Map<HelpTopic, (String, List<HelpSection>)> helpPages = {
     [
       (
         heading: 'Plot-Prototyp',
+        doc: null,
         lines: [
           'Zeigt ein Demo-Signal mit vielen Abtastwerten. Mausrad zoomt, Ziehen '
               'verschiebt; die Daten werden im Rust-Kern auf die Bildschirmbreite '
@@ -114,6 +174,7 @@ const Map<HelpTopic, (String, List<HelpSection>)> helpPages = {
     [
       (
         heading: 'Schnellrechnung',
+        doc: null,
         lines: [
           'Verluste eines synchronen Buck mit einem Bibliotheks-MOSFET, ohne '
               'Projektdatei. Für vollständige Rechnungen mit Kühlung, Drossel und '
@@ -127,10 +188,42 @@ const Map<HelpTopic, (String, List<HelpSection>)> helpPages = {
     [
       (
         heading: 'MCP-Server',
+        doc: '#12-mcp-server-for-ai-agents',
         lines: [
           'Startet einen lokalen MCP-Server, über den ein KI-Assistent die '
               'Jouleon-Werkzeuge aufruft. Der Assistent rechnet nie selbst; alle Zahlen '
               'kommen aus dem Rechenkern. Der Server lauscht nur auf diesem Rechner.',
+        ],
+      ),
+      (
+        heading: 'Assistent und Modelle',
+        doc: '#11-assistant-and-models',
+        lines: [
+          'Standardmäßig aus. „Lokales Modell“ rechnet auf diesem Rechner (keine '
+              'Daten verlassen ihn); „Empfohlene Modelle“ lädt ein Modell mit '
+              'Prüfsumme. „Cloud“ nutzt einen eigenen API-Schlüssel und erst nach '
+              'Zustimmung; gesendet werden Gespräch, Werkzeugergebnisse und das '
+              'geöffnete Projekt.',
+        ],
+      ),
+      (
+        heading: 'Datenblatt-Import und eigene Bibliothek',
+        doc: '#10-datasheet-import-and-your-own-part-library',
+        lines: [
+          '„Datenblatt importieren …“ liest ein PDF und schlägt Werte mit Seite und '
+              'Zitat vor. Nichts wird ohne Bestätigung gespeichert. Gespeicherte Teile '
+              'sind danach in jedem Projekt unter „Bauteile“ wählbar.',
+        ],
+      ),
+      (
+        heading: 'Fehlerprotokoll, Version und Lizenzen',
+        doc: '#14-troubleshooting',
+        lines: [
+          'Unerwartete Fehler zeigt Jouleon mit „Details“ an; „Details kopieren“ '
+              'kopiert den Text für eine Fehlermeldung. Alle Fehler stehen zusätzlich '
+              'in logs/jouleon.log im Datenordner (rotiert, höchstens vier Dateien).',
+          '„Über Jouleon“ zeigt Version und Lizenzen aller mitgelieferten '
+              'Bibliotheken.',
         ],
       ),
     ],
@@ -149,13 +242,26 @@ class HelpPage extends StatelessWidget {
     final (title, sections) = helpPages[topic]!;
     return Scaffold(
       key: Key('help.${topic.name}'),
-      appBar: AppBar(title: Text('Hilfe: $title')),
+      appBar: AppBar(
+        title: Text('Hilfe: $title'),
+        actions: [
+          TextButton.icon(
+            key: const Key('help.about'),
+            icon: const Icon(Icons.info_outline),
+            label: const Text('Über Jouleon'),
+            onPressed: () => showJouleonAbout(context),
+          ),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(24),
         children: [
+          const _GuideLink(anchor: '', label: 'Ausführliche Anleitung'),
+          const SizedBox(height: 16),
           for (final s in sections) ...[
             Text(s.heading, style: theme.textTheme.titleMedium),
             const SizedBox(height: 6),
+            if (s.doc != null) _GuideLink(anchor: s.doc!),
             for (final l in s.lines)
               Padding(
                 padding: EdgeInsets.only(
@@ -166,6 +272,52 @@ class HelpPage extends StatelessWidget {
               ),
             const SizedBox(height: 16),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Address of the user guide, optionally at [anchor] (e.g. `#9-reports`), with a copy
+/// button. Jouleon opens no browser itself (no network access from the app).
+class _GuideLink extends StatelessWidget {
+  const _GuideLink({required this.anchor, this.label = 'Anleitung'});
+
+  final String anchor;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final url = '$userGuideUrl$anchor';
+    final small = Theme.of(context).textTheme.bodySmall;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Row(
+        children: [
+          const Icon(Icons.menu_book_outlined, size: 16),
+          const SizedBox(width: 6),
+          Text('$label: ', style: small),
+          Flexible(
+            child: SelectableText(
+              url,
+              key: Key('help.doc$anchor'),
+              style: small,
+            ),
+          ),
+          IconButton(
+            tooltip: 'Adresse kopieren',
+            iconSize: 16,
+            visualDensity: VisualDensity.compact,
+            icon: const Icon(Icons.copy),
+            onPressed: () async {
+              await Clipboard.setData(ClipboardData(text: url));
+              if (context.mounted) {
+                ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+                  const SnackBar(content: Text('Adresse kopiert')),
+                );
+              }
+            },
+          ),
         ],
       ),
     );
