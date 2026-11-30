@@ -22,10 +22,18 @@ const assistantPanelKey = SingleActivator(
 const assistantPanelWidth = 420.0;
 
 class AssistantPanel extends ConsumerStatefulWidget {
-  const AssistantPanel({super.key, this.onOpenSettings});
+  const AssistantPanel({
+    super.key,
+    this.onOpenSettings,
+    this.fullScreen = false,
+  });
 
   /// Opens Settings → Assistant (shown in the "off" hint).
   final VoidCallback? onOpenSettings;
+
+  /// `true`: fills the screen (phones, see `layout.dart`) instead of a side panel of
+  /// [assistantPanelWidth].
+  final bool fullScreen;
 
   @override
   ConsumerState<AssistantPanel> createState() => _AssistantPanelState();
@@ -75,7 +83,13 @@ class _AssistantPanelState extends ConsumerState<AssistantPanel> {
       padding: const EdgeInsets.fromLTRB(16, 8, 4, 8),
       child: Row(
         children: [
-          Text(str.panelTitle, style: theme.textTheme.titleMedium),
+          Flexible(
+            child: Text(
+              str.panelTitle,
+              style: theme.textTheme.titleMedium,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
           const SizedBox(width: 8),
           if (s.enabled && s.connection == ConnectionStatus.ready)
             _Badge(local: s.isLocal, strings: str, name: s.backendName),
@@ -238,14 +252,21 @@ class _AssistantPanelState extends ConsumerState<AssistantPanel> {
       key: const Key('assistant.panel'),
       color: theme.colorScheme.surfaceContainerLow,
       child: SizedBox(
-        width: assistantPanelWidth,
-        child: Column(
-          children: [
-            header,
-            ?projectLine,
-            const Divider(height: 1),
-            Expanded(child: body),
-          ],
+        width: widget.fullScreen ? null : assistantPanelWidth,
+        child: SafeArea(
+          // Full screen there is no app bar above it; the navigation bar handles the bottom.
+          top: widget.fullScreen,
+          bottom: false,
+          left: widget.fullScreen,
+          right: true,
+          child: Column(
+            children: [
+              header,
+              ?projectLine,
+              const Divider(height: 1),
+              Expanded(child: body),
+            ],
+          ),
         ),
       ),
     );
