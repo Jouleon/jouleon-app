@@ -48,6 +48,9 @@ flutter:
   assets:
     # Report fonts: Noto Sans, SIL Open Font License 1.1 (assets/fonts/OFL.txt).
     - assets/fonts/
+    # Licence notices of linked third-party native code (llama.cpp, MIT), see
+    # assets/licenses/README.md.
+    - assets/licenses/
     # Example projects of the start screen (copies of examples/projects/, kept equal by
     # test/start/examples_test.dart).
     - assets/examples/
