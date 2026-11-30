@@ -43,7 +43,7 @@
     <Icon Id="Jouleon.ico" SourceFile="$(var.IconFile)" />
     <Property Id="ARPPRODUCTICON" Value="Jouleon.ico" />
     <Property Id="ARPURLINFOABOUT" Value="https://github.com/lki1354/Jouleon" />
-    <Property Id="ARPNOMODIFY" Value="1" />
+    <!-- ARPNOMODIFY=1 comes from WixUI_InstallDir; defining it here too is error WIX0091. -->
 
     <!-- Setup UI: welcome, licence, install folder, ready, progress. -->
     <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
