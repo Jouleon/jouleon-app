@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../about.dart';
 import '../../platform.dart';
 import '../assistant/assistant_settings_card.dart';
 import '../datasheet/datasheet_import.dart';
@@ -48,6 +49,8 @@ class SettingsPage extends StatelessWidget {
             child: const UserLibraryCard(),
           ),
         ),
+        const SizedBox(height: 16),
+        const Align(alignment: Alignment.topLeft, child: AboutButton()),
       ],
     );
   }

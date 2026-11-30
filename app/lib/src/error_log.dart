@@ -142,7 +142,8 @@ class ErrorReporter {
       report(
         details.exception,
         details.stack,
-        where: 'FlutterError${details.library == null ? '' : ' (${details.library})'}',
+        where:
+            'FlutterError${details.library == null ? '' : ' (${details.library})'}',
       );
     };
     PlatformDispatcher.instance.onError = (error, stack) {
@@ -171,7 +172,12 @@ class ErrorReporter {
   /// only when it is unexpected (a Rust panic), because the calling screen already shows the
   /// error text of an expected failure (invalid input, unreadable file).
   Future<void> reportFfi(Object error, StackTrace? stack, String where) =>
-      report(error, stack, where: 'Rust: $where', show: error is PanicException);
+      report(
+        error,
+        stack,
+        where: 'Rust: $where',
+        show: error is PanicException,
+      );
 
   void _show(ErrorReport r) {
     final messenger = messengerKey.currentState;
@@ -229,13 +235,18 @@ Future<void> showErrorDetails(
               ),
             ],
             const SizedBox(height: 12),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxHeight: 320),
-              child: SingleChildScrollView(
-                child: SelectableText(
-                  text,
-                  key: const Key('error.text'),
-                  style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+            Flexible(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 320),
+                child: SingleChildScrollView(
+                  child: SelectableText(
+                    text,
+                    key: const Key('error.text'),
+                    style: const TextStyle(
+                      fontFamily: 'monospace',
+                      fontSize: 12,
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -248,9 +259,9 @@ Future<void> showErrorDetails(
           onPressed: () async {
             await Clipboard.setData(ClipboardData(text: text));
             if (context.mounted) {
-              ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-                const SnackBar(content: Text('Details kopiert')),
-              );
+              ScaffoldMessenger.maybeOf(
+                context,
+              )?.showSnackBar(const SnackBar(content: Text('Details kopiert')));
             }
           },
           child: const Text('Details kopieren'),

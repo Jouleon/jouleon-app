@@ -130,10 +130,11 @@ class RustWaveformSource implements WaveformSource {
 final resultsApiProvider = Provider<ResultsApi>((ref) => const ResultsApi());
 
 /// [f], with a failure also written to the error log (the screen shows its text).
-Future<T> _logged<T>(Future<T> f, String where) => f.catchError((Object e, StackTrace st) {
-  ErrorReporter.instance.reportFfi(e, st, where);
-  throw e;
-});
+Future<T> _logged<T>(Future<T> f, String where) =>
+    f.catchError((Object e, StackTrace st) {
+      ErrorReporter.instance.reportFfi(e, st, where);
+      throw e;
+    });
 
 // Errors are shown to the user right away; a retry would only repeat the same message.
 Duration? _noRetry(int _, Object _) => null;

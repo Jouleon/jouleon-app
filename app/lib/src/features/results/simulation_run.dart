@@ -7,6 +7,7 @@
 // still arrives from the cancelled run is dropped (Rust-side waveforms are freed). The
 // analytic comparison (`project_evaluate`) runs next to it. No physics here.
 import '../../error_log.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../rust/api.dart';
