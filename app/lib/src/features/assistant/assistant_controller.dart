@@ -130,6 +130,9 @@ class AssistantController extends Notifier<AssistantState> {
   Future<AssistantConnection?>? _connecting;
   StreamSubscription<AssistantEventDto>? _sub;
 
+  /// Completes when the running [send] has ended (answer, error, cancel or [_stopListening]).
+  Completer<void>? _done;
+
   /// Completes when the stored settings have been read (tests wait for it).
   late Future<void> restored;
 
@@ -143,9 +146,17 @@ class AssistantController extends Notifier<AssistantState> {
     return const AssistantState();
   }
 
-  void _drop() {
+  /// Stops receiving the running reply (its events would belong to a cleared chat).
+  void _stopListening() {
     _sub?.cancel();
     _sub = null;
+    final d = _done;
+    _done = null;
+    if (d != null && !d.isCompleted) d.complete();
+  }
+
+  void _drop() {
+    _stopListening();
     _conn?.dispose();
     _conn = null;
     _connecting = null;
@@ -242,15 +253,18 @@ class AssistantController extends Notifier<AssistantState> {
       );
       return;
     }
-    final done = Completer<void>();
+    final done = _done = Completer<void>();
     _sub = c
         .send(t)
         .listen(
           _onEvent,
-          onError: (Object e) => _updateLast(
-            (turn) =>
-                turn.copyWith(status: TurnStatus.error, error: _errorText(e)),
-          ),
+          onError: (Object e) {
+            _updateLast(
+              (turn) =>
+                  turn.copyWith(status: TurnStatus.error, error: _errorText(e)),
+            );
+            _stopListening();
+          },
           onDone: () {
             // A stream that ended without a final event (should not happen) ends the turn.
             _updateLast(
@@ -258,8 +272,7 @@ class AssistantController extends Notifier<AssistantState> {
                   ? turn.copyWith(status: TurnStatus.cancelled)
                   : turn,
             );
-            _sub = null;
-            done.complete();
+            _stopListening();
           },
           cancelOnError: true,
         );
@@ -331,6 +344,7 @@ class AssistantController extends Notifier<AssistantState> {
   /// Clears the chat and the conversation in the backend.
   Future<void> clear() async {
     _conn?.cancel();
+    _stopListening();
     state = state.copyWith(turns: const []);
     await _conn?.reset();
   }

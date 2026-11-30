@@ -266,4 +266,33 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('assistant.connecting')), findsNothing);
   });
+
+  testWidgets('a bridge error ends the turn; clearing while running stops it', (
+    tester,
+  ) async {
+    final service = FakeAssistantService();
+    final conn = service.connection;
+    final c = await pumpPanel(tester, service: service, stored: local);
+    final ctl = c.read(assistantProvider.notifier);
+
+    final first = ctl.send('a');
+    await tester.pump();
+    conn.controller!.addError('bridge failed');
+    await first;
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('assistant.error.0')), findsOneWidget);
+    expect(c.read(assistantProvider).busy, isFalse);
+
+    final second = ctl.send('b');
+    await tester.pump();
+    expect(c.read(assistantProvider).busy, isTrue);
+    await ctl.clear();
+    await second; // completes although Rust never sent a final event
+    expect(c.read(assistantProvider).turns, isEmpty);
+    expect(conn.cancels, 1);
+    // A late event of the cleared reply is ignored.
+    conn.controller!.add(ev(AssistantEventKind.token, text: 'late'));
+    await tester.pumpAndSettle();
+    expect(c.read(assistantProvider).turns, isEmpty);
+  });
 }
