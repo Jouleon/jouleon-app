@@ -26,14 +26,18 @@ serde_json = { workspace = true }
 # Serde names of the datasheet enums in the import dialog view (`src/datasheet.rs`).
 serde = { workspace = true }
 
-# Language model backends of the assistant (P6-APP-01). The desktop app ships with both: the
+# Language model backends of the assistant (P6-APP-01). Desktop and Android ship with both: the
 # local llama.cpp backend (`local`, needs cmake and a C++ compiler at build time, see
-# app/README.md) and the opt-in cloud backend (`cloud`). Mobile builds get the cloud backend only
-# until the llama.cpp cross build for Android / iOS is set up (phase 7).
+# app/README.md) and the opt-in cloud backend (`cloud`). On Android llama.cpp links the C++
+# runtime statically (`android-static-stdcxx`, V11-AND-01), so the APK needs no
+# libc++_shared.so. iOS gets the cloud backend only until the Apple milestone (v1.2.0).
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 jouleon-llm = { workspace = true, features = ["local", "cloud"] }
 
-[target.'cfg(any(target_os = "android", target_os = "ios"))'.dependencies]
+[target.'cfg(target_os = "android")'.dependencies]
+jouleon-llm = { workspace = true, features = ["local", "cloud", "android-static-stdcxx"] }
+
+[target.'cfg(target_os = "ios")'.dependencies]
 jouleon-llm = { workspace = true, features = ["cloud"] }
 
 [lints.rust]
