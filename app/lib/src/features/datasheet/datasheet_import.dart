@@ -1,0 +1,1080 @@
+// Datasheet import (P6-APP-01 with P6-LIB-01): pick a PDF → candidate table (value, unit as
+// printed, page, quote, origin) → the user confirms or edits every value and types what the
+// tables do not give → the confirmed record is saved into the user library with its source.
+//
+// The extraction, every check and the record are Rust's (`jouleon_library::datasheet` through
+// `jouleon-ffi`); the candidate travels as JSON. Without a model only the deterministic
+// extractor is used; with the assistant on, "Ergänzen mit Assistent" asks it for missing values
+// through the `propose_component` tool, and they arrive unconfirmed like the others.
+import 'dart:io';
+
+import 'package:file_selector/file_selector.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../rust/api.dart';
+import '../../units.dart';
+import '../assistant/assistant_controller.dart';
+import '../assistant/assistant_settings.dart';
+
+// ------------------------------------------------------------------------------------------
+// Services
+// ------------------------------------------------------------------------------------------
+
+/// The datasheet bridge calls; replaced by a fake in widget tests.
+abstract interface class DatasheetService {
+  Future<DatasheetExtractDto> extract(List<int> pdf);
+  DatasheetViewDto confirmField(String candidateJson, String key);
+  DatasheetViewDto setUserValue(
+    String candidateJson,
+    String key,
+    double valueSi,
+    String unit,
+    String note,
+  );
+  DatasheetViewDto setMetadata(String candidateJson, DatasheetMetaDto meta);
+  DatasheetViewDto mergeProposal(String candidateJson, String proposalJson);
+
+  /// Returns the new user library file text.
+  Future<String> save(
+    String candidateJson,
+    DatasheetConfirmDto input,
+    String? userLibraryJson,
+  );
+  List<ComponentInfo> components(String userLibraryJson);
+}
+
+/// Characters of the document excerpt handed to the assistant.
+const excerptChars = 6000;
+
+class RustDatasheetService implements DatasheetService {
+  const RustDatasheetService();
+
+  @override
+  Future<DatasheetExtractDto> extract(List<int> pdf) => datasheetExtract(
+    pdf: Uint8List.fromList(pdf),
+    maxExcerptChars: excerptChars,
+  );
+
+  @override
+  DatasheetViewDto confirmField(String candidateJson, String key) =>
+      datasheetConfirmField(candidateJson: candidateJson, key: key);
+
+  @override
+  DatasheetViewDto setUserValue(
+    String candidateJson,
+    String key,
+    double valueSi,
+    String unit,
+    String note,
+  ) => datasheetSetUserValue(
+    candidateJson: candidateJson,
+    key: key,
+    valueSi: valueSi,
+    unit: unit,
+    note: note,
+  );
+
+  @override
+  DatasheetViewDto setMetadata(String candidateJson, DatasheetMetaDto meta) =>
+      datasheetSetMetadata(candidateJson: candidateJson, meta: meta);
+
+  @override
+  DatasheetViewDto mergeProposal(String candidateJson, String proposalJson) =>
+      datasheetMergeProposal(
+        candidateJson: candidateJson,
+        proposalJson: proposalJson,
+      );
+
+  @override
+  Future<String> save(
+    String candidateJson,
+    DatasheetConfirmDto input,
+    String? userLibraryJson,
+  ) => datasheetSaveToLibrary(
+    candidateJson: candidateJson,
+    input: input,
+    userLibraryJson: userLibraryJson,
+  );
+
+  @override
+  List<ComponentInfo> components(String userLibraryJson) =>
+      userLibraryComponents(userLibraryJson: userLibraryJson);
+}
+
+final datasheetServiceProvider = Provider<DatasheetService>(
+  (ref) => const RustDatasheetService(),
+);
+
+/// The user library file (a `jouleon-library` library file, format of `write_library`).
+abstract interface class UserLibraryStore {
+  /// The file text, `null` if there is none yet.
+  Future<String?> load();
+  Future<void> save(String json);
+
+  /// Where the file is (for display), `null` if unknown.
+  String? get location;
+}
+
+/// `user_library.json` in [jouleonDataDir]. Does nothing under `flutter test`.
+class FileUserLibraryStore implements UserLibraryStore {
+  const FileUserLibraryStore();
+
+  File? _file() {
+    if (Platform.environment.containsKey('FLUTTER_TEST')) return null;
+    final d = jouleonDataDir();
+    return d == null
+        ? null
+        : File('${d.path}${Platform.pathSeparator}user_library.json');
+  }
+
+  @override
+  String? get location => _file()?.path;
+
+  @override
+  Future<String?> load() async {
+    final f = _file();
+    if (f == null || !await f.exists()) return null;
+    return f.readAsString();
+  }
+
+  @override
+  Future<void> save(String json) async {
+    final f = _file();
+    if (f == null) return;
+    await f.parent.create(recursive: true);
+    // Write next to it first, so a crash never leaves half a library.
+    final tmp = File('${f.path}.tmp');
+    await tmp.writeAsString(json, flush: true);
+    await tmp.rename(f.path);
+  }
+}
+
+final userLibraryStoreProvider = Provider<UserLibraryStore>(
+  (ref) => const FileUserLibraryStore(),
+);
+
+/// A picked PDF.
+typedef PickedPdf = ({String name, List<int> bytes, String? path});
+
+/// Asks for a PDF; `null` if cancelled. Replaced in widget tests.
+final pdfPickerProvider = Provider<Future<PickedPdf?> Function()>(
+  (ref) => () async {
+    final f = await openFile(
+      acceptedTypeGroups: const [
+        XTypeGroup(label: 'PDF', extensions: ['pdf']),
+      ],
+    );
+    if (f == null) return null;
+    return (name: f.name, bytes: await f.readAsBytes(), path: f.path);
+  },
+);
+
+/// The user library: file text and its records.
+class UserLibraryState {
+  const UserLibraryState({this.json, this.components = const [], this.error});
+
+  final String? json;
+  final List<ComponentInfo> components;
+  final String? error;
+}
+
+final userLibraryProvider =
+    AsyncNotifierProvider<UserLibraryController, UserLibraryState>(
+      UserLibraryController.new,
+    );
+
+class UserLibraryController extends AsyncNotifier<UserLibraryState> {
+  @override
+  Future<UserLibraryState> build() async {
+    try {
+      final json = await ref.read(userLibraryStoreProvider).load();
+      return _parse(json);
+    } catch (e) {
+      return UserLibraryState(error: e.toString());
+    }
+  }
+
+  UserLibraryState _parse(String? json) {
+    if (json == null || json.trim().isEmpty) return const UserLibraryState();
+    try {
+      return UserLibraryState(
+        json: json,
+        components: ref.read(datasheetServiceProvider).components(json),
+      );
+    } catch (e) {
+      return UserLibraryState(json: json, error: e.toString());
+    }
+  }
+
+  /// Stores [json] (from [DatasheetService.save]).
+  Future<void> replace(String json) async {
+    await ref.read(userLibraryStoreProvider).save(json);
+    state = AsyncData(_parse(json));
+  }
+}
+
+// ------------------------------------------------------------------------------------------
+// Strings
+// ------------------------------------------------------------------------------------------
+
+class DatasheetStrings {
+  const DatasheetStrings._(this._t);
+
+  final Map<String, String> _t;
+
+  String operator [](String key) => _t[key] ?? key;
+
+  static DatasheetStrings of(String code) => code == 'en' ? en : de;
+
+  static const de = DatasheetStrings._({
+    'library': 'Eigene Bauteilbibliothek',
+    'libraryHint':
+        'Aus Datenblättern übernommene Bauteile. Jeder Wert ist von Ihnen geprüft '
+        'und trägt Datenblatt, Revision und Seite als Quelle.',
+    'libraryNotInProjects':
+        'Hinweis: Bauteile der eigenen Bibliothek sind in Projekten noch nicht '
+        'wählbar (Folgeaufgabe).',
+    'empty': 'Noch keine eigenen Bauteile.',
+    'import': 'Datenblatt importieren …',
+    'reading': 'PDF wird gelesen …',
+    'title': 'Datenblatt prüfen',
+    'meta': 'Dokument',
+    'partNumber': 'Teilenummer',
+    'manufacturer': 'Hersteller',
+    'documentTitle': 'Titel des Datenblatts',
+    'documentNumber': 'Dokumentnummer',
+    'revision': 'Revision',
+    'values': 'Werte',
+    'valuesHint':
+        'Jeden Wert mit dem Datenblatt vergleichen und bestätigen oder '
+        'korrigieren. Fehlende Pflichtwerte eintragen.',
+    'symbol': 'Größe',
+    'value': 'Wert',
+    'unitDoc': 'Einheit im Dokument',
+    'page': 'Seite',
+    'quote': 'Zitat / Notiz',
+    'origin': 'Herkunft',
+    'status': 'Status',
+    'confirm': 'Bestätigen',
+    'edit': 'Ändern',
+    'enter': 'Eingeben',
+    'missing': 'fehlt',
+    'unconfirmed': 'ungeprüft',
+    'confirmed': 'geprüft',
+    'edited': 'geändert',
+    'heuristic': 'Extraktor',
+    'assistant': 'Assistent',
+    'user': 'Eingabe',
+    'required': 'Pflicht',
+    'optional': 'optional',
+    'info': 'nur Info',
+    'record': 'Bibliothekseintrag',
+    'id': 'ID (eindeutig, nicht example-*)',
+    'description': 'Beschreibung',
+    'technology': 'Technologie (z. B. SiC MOSFET)',
+    'package': 'Gehäuse (IGBT)',
+    'discrete': 'Einzelbauteil',
+    'module': 'Modul',
+    'reviewer': 'Geprüft von',
+    'url': 'Quelle des PDFs (URL, optional)',
+    'save': 'In Bibliothek speichern',
+    'cancel': 'Abbrechen',
+    'saved': 'Gespeichert in der eigenen Bibliothek',
+    'refine': 'Mit Assistent ergänzen',
+    'refining': 'Assistent liest das Datenblatt …',
+    'refineNone': 'Der Assistent hat keine Werte vorgeschlagen.',
+    'refineAdded': 'Vorschläge des Assistenten übernommen (ungeprüft).',
+    'editTitle': 'Wert eingeben',
+    'valueIn': 'Wert in',
+    'prefixHint': 'SI-Präfixe erlaubt, z. B. 45m oder 120µ',
+    'note': 'Notiz (woher stammt der Wert?)',
+    'ok': 'Übernehmen',
+    'invalidNumber': 'Keine Zahl',
+    'conditions': 'Bedingungen',
+    'pages': 'Seiten gelesen',
+    'notes': 'Hinweise des Extraktors',
+    'kind': 'Bauteilklasse',
+    'mosfet': 'MOSFET',
+    'igbt': 'IGBT',
+  });
+
+  static const en = DatasheetStrings._({
+    'library': 'User part library',
+    'libraryHint':
+        'Parts imported from datasheets. Every value was checked by you and '
+        'cites datasheet, revision and page.',
+    'libraryNotInProjects':
+        'Note: parts of the user library cannot be selected in projects yet '
+        '(follow-up task).',
+    'empty': 'No user parts yet.',
+    'import': 'Import datasheet …',
+    'reading': 'Reading PDF …',
+    'title': 'Review datasheet',
+    'meta': 'Document',
+    'partNumber': 'Part number',
+    'manufacturer': 'Manufacturer',
+    'documentTitle': 'Datasheet title',
+    'documentNumber': 'Document number',
+    'revision': 'Revision',
+    'values': 'Values',
+    'valuesHint':
+        'Compare every value with the datasheet and confirm or correct it. Enter '
+        'missing required values.',
+    'symbol': 'Quantity',
+    'value': 'Value',
+    'unitDoc': 'Unit in document',
+    'page': 'Page',
+    'quote': 'Quote / note',
+    'origin': 'Origin',
+    'status': 'Status',
+    'confirm': 'Confirm',
+    'edit': 'Edit',
+    'enter': 'Enter',
+    'missing': 'missing',
+    'unconfirmed': 'unchecked',
+    'confirmed': 'checked',
+    'edited': 'edited',
+    'heuristic': 'extractor',
+    'assistant': 'assistant',
+    'user': 'user input',
+    'required': 'required',
+    'optional': 'optional',
+    'info': 'info only',
+    'record': 'Library record',
+    'id': 'ID (unique, not example-*)',
+    'description': 'Description',
+    'technology': 'Technology (e.g. SiC MOSFET)',
+    'package': 'Package (IGBT)',
+    'discrete': 'Discrete',
+    'module': 'Module',
+    'reviewer': 'Checked by',
+    'url': 'Source of the PDF (URL, optional)',
+    'save': 'Save to library',
+    'cancel': 'Cancel',
+    'saved': 'Saved to the user library',
+    'refine': 'Complete with assistant',
+    'refining': 'The assistant is reading the datasheet …',
+    'refineNone': 'The assistant proposed no values.',
+    'refineAdded': 'Assistant proposals added (unchecked).',
+    'editTitle': 'Enter value',
+    'valueIn': 'Value in',
+    'prefixHint': 'SI prefixes allowed, e.g. 45m or 120µ',
+    'note': 'Note (where does the value come from?)',
+    'ok': 'Apply',
+    'invalidNumber': 'Not a number',
+    'conditions': 'Conditions',
+    'pages': 'pages read',
+    'notes': 'Extractor remarks',
+    'kind': 'Device class',
+    'mosfet': 'MOSFET',
+    'igbt': 'IGBT',
+  });
+}
+
+DatasheetStrings _strings(WidgetRef ref) => DatasheetStrings.of(
+  ref.watch(assistantProvider.select((s) => s.settings.language)),
+);
+
+String _errText(Object e) {
+  final s = e.toString();
+  for (final p in ['AnyhowException(', 'Exception: ', 'Bad state: ']) {
+    if (s.startsWith(p)) {
+      final r = s.substring(p.length);
+      return p.endsWith('(') && r.endsWith(')')
+          ? r.substring(0, r.length - 1)
+          : r;
+    }
+  }
+  return s;
+}
+
+// ------------------------------------------------------------------------------------------
+// Settings card
+// ------------------------------------------------------------------------------------------
+
+class UserLibraryCard extends ConsumerStatefulWidget {
+  const UserLibraryCard({super.key});
+
+  @override
+  ConsumerState<UserLibraryCard> createState() => _UserLibraryCardState();
+}
+
+class _UserLibraryCardState extends ConsumerState<UserLibraryCard> {
+  bool _reading = false;
+  String? _error;
+
+  Future<void> _import() async {
+    final pdf = await ref.read(pdfPickerProvider)();
+    if (pdf == null || !mounted) return;
+    setState(() {
+      _reading = true;
+      _error = null;
+    });
+    try {
+      final r = await ref.read(datasheetServiceProvider).extract(pdf.bytes);
+      if (!mounted) return;
+      setState(() => _reading = false);
+      final saved = await showDialog<bool>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => DatasheetImportDialog(extract: r, fileName: pdf.name),
+      );
+      if (saved == true && mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(_strings(ref)['saved'])));
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _reading = false;
+          _error = _errText(e);
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = _strings(ref);
+    final lib = ref.watch(userLibraryProvider);
+    final theme = Theme.of(context);
+    final st = lib.value;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(t['library'], style: theme.textTheme.titleMedium),
+            const SizedBox(height: 4),
+            Text(t['libraryHint']),
+            Text(t['libraryNotInProjects'], style: theme.textTheme.bodySmall),
+            const SizedBox(height: 8),
+            if (st != null && st.components.isEmpty && st.error == null)
+              Text(t['empty'], key: const Key('library.empty')),
+            if (st?.error != null)
+              Text(
+                st!.error!,
+                style: TextStyle(color: theme.colorScheme.error),
+              ),
+            for (final c in st?.components ?? const <ComponentInfo>[])
+              ListTile(
+                key: Key('library.part.${c.id}'),
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                title: Text('${c.id} – ${c.description}'),
+                subtitle: Text(
+                  [
+                    c.technology,
+                    if (c.datasheet != null)
+                      '${c.datasheet!.title}, ${c.datasheet!.revision}',
+                  ].join(' · '),
+                ),
+              ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                FilledButton.tonalIcon(
+                  key: const Key('library.import'),
+                  icon: const Icon(Icons.picture_as_pdf_outlined),
+                  label: Text(t['import']),
+                  onPressed: _reading ? null : _import,
+                ),
+                if (_reading) ...[
+                  const SizedBox(width: 12),
+                  const SizedBox.square(
+                    dimension: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(t['reading']),
+                ],
+              ],
+            ),
+            if (_error != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  _error!,
+                  key: const Key('library.error'),
+                  style: TextStyle(color: theme.colorScheme.error),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ------------------------------------------------------------------------------------------
+// Import dialog
+// ------------------------------------------------------------------------------------------
+
+class DatasheetImportDialog extends ConsumerStatefulWidget {
+  const DatasheetImportDialog({
+    super.key,
+    required this.extract,
+    required this.fileName,
+  });
+
+  final DatasheetExtractDto extract;
+  final String fileName;
+
+  @override
+  ConsumerState<DatasheetImportDialog> createState() =>
+      _DatasheetImportDialogState();
+}
+
+class _DatasheetImportDialogState extends ConsumerState<DatasheetImportDialog> {
+  late DatasheetViewDto _view = widget.extract.view;
+  String? _error;
+  String? _info;
+  bool _busy = false;
+  String _package = 'discrete';
+
+  late final _meta = <String, TextEditingController>{
+    'partNumber': TextEditingController(text: _view.partNumber),
+    'manufacturer': TextEditingController(text: _view.manufacturer),
+    'documentTitle': TextEditingController(text: _view.documentTitle),
+    'documentNumber': TextEditingController(text: _view.documentNumber ?? ''),
+    'revision': TextEditingController(text: _view.revision),
+  };
+  final _record = <String, TextEditingController>{
+    for (final k in ['id', 'description', 'technology', 'reviewer', 'url'])
+      k: TextEditingController(),
+  };
+
+  @override
+  void initState() {
+    super.initState();
+    _record['id']!.text = _suggestId(_view.partNumber);
+  }
+
+  /// A lower-case id from the part number (the user may change it).
+  static String _suggestId(String partNumber) => partNumber
+      .trim()
+      .toLowerCase()
+      .replaceAll(RegExp(r'[^a-z0-9.]+'), '-')
+      .replaceAll(RegExp(r'^-+|-+$'), '');
+
+  @override
+  void dispose() {
+    for (final c in [..._meta.values, ..._record.values]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  DatasheetService get _svc => ref.read(datasheetServiceProvider);
+
+  void _apply(DatasheetViewDto Function() f) {
+    try {
+      final v = f();
+      setState(() {
+        _view = v;
+        _error = null;
+      });
+    } catch (e) {
+      setState(() => _error = _errText(e));
+    }
+  }
+
+  void _applyMeta() => _apply(
+    () => _svc.setMetadata(
+      _view.candidateJson,
+      DatasheetMetaDto(
+        partNumber: _meta['partNumber']!.text,
+        manufacturer: _meta['manufacturer']!.text,
+        documentTitle: _meta['documentTitle']!.text,
+        documentNumber: _meta['documentNumber']!.text,
+        revision: _meta['revision']!.text,
+      ),
+    ),
+  );
+
+  Future<void> _edit(DatasheetFieldDto f, DatasheetStrings t) async {
+    final r = await showDialog<(double, String)>(
+      context: context,
+      builder: (_) => _ValueDialog(field: f, strings: t),
+    );
+    if (r == null) return;
+    _apply(
+      () => _svc.setUserValue(_view.candidateJson, f.key, r.$1, f.unitSi, r.$2),
+    );
+  }
+
+  /// Asks the assistant for the values of the excerpt through the `propose_component` tool
+  /// and adds what it proposes (unconfirmed).
+  Future<void> _refine(DatasheetStrings t) async {
+    final ctl = ref.read(assistantProvider.notifier);
+    final lang = ref.read(assistantProvider).settings.language;
+    setState(() {
+      _busy = true;
+      _info = t['refining'];
+      _error = null;
+    });
+    final prompt = lang == 'en'
+        ? 'Read the following datasheet excerpt of a ${_view.deviceKind} and call the '
+              'tool propose_component with every value you find (unit as printed, page '
+              'and the quoted line). Do not guess values.\n\n${widget.extract.excerpt}'
+        : 'Lies den folgenden Datenblattauszug eines ${_view.deviceKind} und rufe das '
+              'Werkzeug propose_component mit allen gefundenen Werten auf (Einheit wie '
+              'gedruckt, Seite und zitierte Zeile). Keine Werte raten.\n\n'
+              '${widget.extract.excerpt}';
+    await ctl.send(prompt);
+    if (!mounted) return;
+    final turns = ref.read(assistantProvider).turns;
+    final proposals = turns.isEmpty
+        ? const <ToolTrace>[]
+        : turns.last.tools
+              .where(
+                (x) =>
+                    x.name == 'propose_component' &&
+                    !x.isError &&
+                    x.resultJson != null,
+              )
+              .toList();
+    var merged = false;
+    for (final p in proposals) {
+      try {
+        _view = _svc.mergeProposal(_view.candidateJson, p.resultJson!);
+        merged = true;
+      } catch (e) {
+        _error = _errText(e);
+      }
+    }
+    setState(() {
+      _busy = false;
+      _info = merged ? t['refineAdded'] : t['refineNone'];
+    });
+  }
+
+  Future<void> _save() async {
+    _applyMeta();
+    if (_error != null) return;
+    setState(() => _busy = true);
+    try {
+      final lib = ref.read(userLibraryProvider).value?.json;
+      final out = await _svc.save(
+        _view.candidateJson,
+        DatasheetConfirmDto(
+          id: _record['id']!.text,
+          description: _record['description']!.text,
+          technology: _record['technology']!.text,
+          package: _view.deviceKind == 'igbt' ? _package : null,
+          reviewer: _record['reviewer']!.text,
+          url: _record['url']!.text,
+        ),
+        lib,
+      );
+      await ref.read(userLibraryProvider.notifier).replace(out);
+      if (mounted) Navigator.of(context).pop(true);
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = _errText(e);
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = _strings(ref);
+    final theme = Theme.of(context);
+    final assistantOn = ref.watch(
+      assistantProvider.select((s) => s.settings.mode != AssistantMode.off),
+    );
+
+    Widget field(
+      String key,
+      Map<String, TextEditingController> m, {
+      double width = 260,
+      VoidCallback? onDone,
+    }) => SizedBox(
+      width: width,
+      child: TextField(
+        key: Key('datasheet.$key'),
+        controller: m[key],
+        decoration: InputDecoration(labelText: t[key], isDense: true),
+        onEditingComplete: onDone,
+        onTapOutside: onDone == null ? null : (_) => onDone(),
+      ),
+    );
+
+    return Dialog(
+      key: const Key('datasheet.dialog'),
+      insetPadding: const EdgeInsets.all(24),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 1400),
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      '${t['title']}: ${widget.fileName}',
+                      style: theme.textTheme.titleLarge,
+                    ),
+                  ),
+                  Text(
+                    '${widget.extract.pageCount} ${t['pages']} · '
+                    '${t['kind']}: ${t[_view.deviceKind]}',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Expanded(
+                child: ListView(
+                  children: [
+                    Text(t['meta'], style: theme.textTheme.titleSmall),
+                    Wrap(
+                      spacing: 12,
+                      runSpacing: 8,
+                      children: [
+                        for (final k in _meta.keys)
+                          field(k, _meta, onDone: _applyMeta),
+                      ],
+                    ),
+                    if (_view.notes.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Text(t['notes'], style: theme.textTheme.labelMedium),
+                      for (final n in _view.notes)
+                        Text('• $n', style: theme.textTheme.bodySmall),
+                    ],
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        Text(t['values'], style: theme.textTheme.titleSmall),
+                        const Spacer(),
+                        if (assistantOn)
+                          OutlinedButton.icon(
+                            key: const Key('datasheet.refine'),
+                            icon: const Icon(Icons.auto_awesome_outlined),
+                            label: Text(t['refine']),
+                            onPressed: _busy ? null : () => _refine(t),
+                          ),
+                      ],
+                    ),
+                    Text(t['valuesHint'], style: theme.textTheme.bodySmall),
+                    const SizedBox(height: 8),
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: _FieldTable(
+                        view: _view,
+                        strings: t,
+                        onConfirm: (f) => _apply(
+                          () => _svc.confirmField(_view.candidateJson, f.key),
+                        ),
+                        onEdit: (f) => _edit(f, t),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Text(t['record'], style: theme.textTheme.titleSmall),
+                    Wrap(
+                      spacing: 12,
+                      runSpacing: 8,
+                      children: [
+                        field('id', _record),
+                        field('description', _record, width: 420),
+                        field('technology', _record),
+                        field('reviewer', _record),
+                        field('url', _record, width: 420),
+                        if (_view.deviceKind == 'igbt')
+                          SizedBox(
+                            width: 260,
+                            child: DropdownButtonFormField<String>(
+                              key: const Key('datasheet.package'),
+                              initialValue: _package,
+                              decoration: InputDecoration(
+                                labelText: t['package'],
+                                isDense: true,
+                              ),
+                              items: [
+                                DropdownMenuItem(
+                                  value: 'discrete',
+                                  child: Text(t['discrete']),
+                                ),
+                                DropdownMenuItem(
+                                  value: 'module',
+                                  child: Text(t['module']),
+                                ),
+                              ],
+                              onChanged: (v) =>
+                                  setState(() => _package = v ?? _package),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              if (_info != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(_info!, key: const Key('datasheet.info')),
+                ),
+              if (_error != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    _error!,
+                    key: const Key('datasheet.error'),
+                    style: TextStyle(color: theme.colorScheme.error),
+                  ),
+                ),
+              const SizedBox(height: 12),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  TextButton(
+                    key: const Key('datasheet.cancel'),
+                    onPressed: _busy
+                        ? null
+                        : () => Navigator.of(context).pop(false),
+                    child: Text(t['cancel']),
+                  ),
+                  const SizedBox(width: 8),
+                  FilledButton(
+                    key: const Key('datasheet.save'),
+                    onPressed: _busy ? null : _save,
+                    child: Text(t['save']),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FieldTable extends StatelessWidget {
+  const _FieldTable({
+    required this.view,
+    required this.strings,
+    required this.onConfirm,
+    required this.onEdit,
+  });
+
+  final DatasheetViewDto view;
+  final DatasheetStrings strings;
+  final void Function(DatasheetFieldDto) onConfirm;
+  final void Function(DatasheetFieldDto) onEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = strings;
+    final scheme = Theme.of(context).colorScheme;
+    String conditions(DatasheetFieldDto f) => f.conditions
+        .map(
+          (c) =>
+              '${c.symbol} = ${c.unitSi.isEmpty ? '${c.valueSi} ${c.unitInDocument}' : formatSiAny(c.valueSi, c.unitSi)}',
+        )
+        .join(', ');
+    return DataTable(
+      key: const Key('datasheet.table'),
+      columnSpacing: 16,
+      dataRowMaxHeight: double.infinity,
+      columns: [
+        DataColumn(label: Text(t['symbol'])),
+        DataColumn(label: Text(t['value'])),
+        DataColumn(label: Text(t['unitDoc'])),
+        DataColumn(label: Text(t['page'])),
+        DataColumn(label: Text(t['quote'])),
+        DataColumn(label: Text(t['origin'])),
+        DataColumn(label: Text(t['status'])),
+        const DataColumn(label: SizedBox.shrink()),
+      ],
+      rows: [
+        for (final f in view.fields)
+          DataRow(
+            key: ValueKey('datasheet.row.${f.key}'),
+            color: WidgetStatePropertyAll(
+              f.required_ && f.state == 'missing'
+                  ? scheme.errorContainer.withValues(alpha: 0.4)
+                  : f.state == 'unconfirmed'
+                  ? scheme.tertiaryContainer.withValues(alpha: 0.3)
+                  : null,
+            ),
+            cells: [
+              DataCell(
+                Tooltip(
+                  message: f.hint,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(f.symbol),
+                      Text(
+                        f.required_
+                            ? t['required']
+                            : (f.stored ? t['optional'] : t['info']),
+                        style: Theme.of(context).textTheme.labelSmall,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              DataCell(
+                Text(
+                  f.valueSi == null ? '–' : formatSiAny(f.valueSi!, f.unitSi),
+                  key: Key('datasheet.value.${f.key}'),
+                ),
+              ),
+              DataCell(Text(f.unitInDocument)),
+              DataCell(Text(f.page?.toString() ?? '–')),
+              DataCell(
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 420),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        f.quote,
+                        style: const TextStyle(fontSize: 12),
+                        softWrap: true,
+                      ),
+                      if (f.conditions.isNotEmpty)
+                        Text(
+                          '${t['conditions']}: ${conditions(f)}',
+                          style: Theme.of(context).textTheme.labelSmall,
+                        ),
+                      if (f.note != null)
+                        Text(
+                          f.note!,
+                          style: Theme.of(context).textTheme.labelSmall,
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              DataCell(Text(f.origin.isEmpty ? '' : t[f.origin])),
+              DataCell(
+                Text(
+                  f.status.isEmpty ? t['missing'] : t[f.status],
+                  key: Key('datasheet.status.${f.key}'),
+                ),
+              ),
+              DataCell(
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (f.state == 'unconfirmed')
+                      TextButton(
+                        key: Key('datasheet.confirm.${f.key}'),
+                        onPressed: () => onConfirm(f),
+                        child: Text(t['confirm']),
+                      ),
+                    TextButton(
+                      key: Key('datasheet.edit.${f.key}'),
+                      onPressed: () => onEdit(f),
+                      child: Text(f.valueSi == null ? t['enter'] : t['edit']),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+      ],
+    );
+  }
+}
+
+/// Entry of one value: number with SI prefix in the key's SI unit, plus a note.
+class _ValueDialog extends StatefulWidget {
+  const _ValueDialog({required this.field, required this.strings});
+
+  final DatasheetFieldDto field;
+  final DatasheetStrings strings;
+
+  @override
+  State<_ValueDialog> createState() => _ValueDialogState();
+}
+
+class _ValueDialogState extends State<_ValueDialog> {
+  late final _value = TextEditingController(
+    text: widget.field.valueSi == null
+        ? ''
+        : formatSiInput(
+            widget.field.valueSi!,
+            prefix: unitTakesPrefix(widget.field.unitSi),
+          ),
+  );
+  final _note = TextEditingController();
+  String? _error;
+
+  @override
+  void dispose() {
+    _value.dispose();
+    _note.dispose();
+    super.dispose();
+  }
+
+  void _ok() {
+    final v = unitTakesPrefix(widget.field.unitSi)
+        ? parseSi(_value.text)
+        : double.tryParse(_value.text.trim().replaceAll(',', '.'));
+    if (v == null) {
+      setState(() => _error = widget.strings['invalidNumber']);
+      return;
+    }
+    Navigator.of(context).pop((v, _note.text.trim()));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = widget.strings;
+    final f = widget.field;
+    return AlertDialog(
+      key: const Key('datasheet.valueDialog'),
+      title: Text('${t['editTitle']}: ${f.symbol}'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(f.hint, style: Theme.of(context).textTheme.bodySmall),
+          const SizedBox(height: 8),
+          TextField(
+            key: const Key('datasheet.valueDialog.value'),
+            controller: _value,
+            autofocus: true,
+            decoration: InputDecoration(
+              labelText: '${t['valueIn']} ${displayUnit(f.unitSi)}',
+              helperText: unitTakesPrefix(f.unitSi) ? t['prefixHint'] : null,
+              errorText: _error,
+              suffixText: displayUnit(f.unitSi),
+            ),
+            onSubmitted: (_) => _ok(),
+          ),
+          TextField(
+            key: const Key('datasheet.valueDialog.note'),
+            controller: _note,
+            decoration: InputDecoration(labelText: t['note']),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(t['cancel']),
+        ),
+        FilledButton(
+          key: const Key('datasheet.valueDialog.ok'),
+          onPressed: _ok,
+          child: Text(t['ok']),
+        ),
+      ],
+    );
+  }
+}

@@ -25,6 +25,12 @@ dependencies:
     path: rust_builder
   # PDF report export (pure Dart, vector graphics). Apache-2.0.
   pdf: ^3.13.1
+  # Download of the recommended local assistant models (P6-APP-01), streamed to disk with
+  # progress. Pure Dart, BSD-3-Clause (dart.dev team); already in the lock file through pdf.
+  http: ^1.6.0
+  # SHA-256 check of the downloaded model files (P6-APP-01). Pure Dart, BSD-3-Clause (dart.dev
+  # team); already in the lock file through pdf / archive.
+  crypto: ^3.0.7
 
 dev_dependencies:
   flutter_test:

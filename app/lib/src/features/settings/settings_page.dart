@@ -1,10 +1,12 @@
-// Settings screen. Currently one section: the MCP server hosted by the app (P3-APP-06),
-// desktop only (hidden on Android and iOS).
+// Settings screen: the MCP server hosted by the app (P3-APP-06, desktop only), the built-in
+// assistant (P6-APP-01) and the user library with the datasheet import.
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../platform.dart';
+import '../assistant/assistant_settings_card.dart';
+import '../datasheet/datasheet_import.dart';
 import '../mcp/mcp_controller.dart';
 
 class SettingsPage extends StatelessWidget {
@@ -28,6 +30,22 @@ class SettingsPage extends StatelessWidget {
                     'verfügbar.',
                     key: Key('settings.desktopOnly'),
                   ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Align(
+          alignment: Alignment.topLeft,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 720),
+            child: const AssistantSettingsCard(),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Align(
+          alignment: Alignment.topLeft,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 720),
+            child: const UserLibraryCard(),
           ),
         ),
       ],

@@ -1,0 +1,115 @@
+// Bridge calls of the assistant behind an interface, so widget tests use a fake without Rust.
+// The conversation loop, the tools and the number guard run in Rust (`jouleon-ai` through
+// `jouleon-ffi`); Dart only shows the events.
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../rust/api.dart';
+import 'assistant_settings.dart';
+
+/// A running conversation with one backend.
+abstract interface class AssistantConnection {
+  /// `true` if no data leaves the device.
+  bool get isLocal;
+
+  /// Display name of the backend.
+  String get backendName;
+
+  /// Answers [text]; the stream ends after an `answer`, `error` or `cancelled` event.
+  Stream<AssistantEventDto> send(String text);
+
+  /// Cancels the running message.
+  void cancel();
+
+  /// Clears the conversation.
+  Future<void> reset();
+
+  /// Releases the backend (and a loaded model).
+  void dispose();
+}
+
+/// Creates connections and lists the static assistant data.
+abstract interface class AssistantService {
+  /// Creates a session for [settings]; throws the Rust error text.
+  Future<AssistantConnection> connect(AssistantSettings settings);
+
+  /// Recommended local models.
+  List<RecommendedModelDto> recommendedModels();
+
+  /// Example prompts in both languages.
+  List<ExamplePromptDto> examplePrompts();
+}
+
+/// [AssistantService] backed by `jouleon-ffi`.
+class RustAssistantService implements AssistantService {
+  const RustAssistantService();
+
+  @override
+  Future<AssistantConnection> connect(AssistantSettings s) async {
+    final session = await assistantCreate(
+      config: AssistantConfigDto(
+        backend: switch (s.mode) {
+          AssistantMode.off => AssistantBackendKind.off,
+          AssistantMode.local => AssistantBackendKind.local,
+          AssistantMode.cloud => AssistantBackendKind.cloud,
+        },
+        modelPath: s.modelPath,
+        nCtx: s.nCtx,
+        nThreads: s.nThreads,
+        cloudApiKey: s.mode == AssistantMode.cloud ? s.apiKey : null,
+        cloudModel: s.cloudModel,
+        language: s.language,
+        cloudConsent: s.cloudAllowed,
+      ),
+    );
+    return _RustConnection(session);
+  }
+
+  @override
+  List<RecommendedModelDto> recommendedModels() => recommendedModels_();
+
+  @override
+  List<ExamplePromptDto> examplePrompts() {
+    try {
+      return assistantExamplePrompts();
+    } catch (_) {
+      return const [];
+    }
+  }
+}
+
+// The generated top-level function has the same name as the interface method.
+List<RecommendedModelDto> recommendedModels_() => recommendedModels();
+
+class _RustConnection implements AssistantConnection {
+  _RustConnection(this._session)
+    : isLocal = _session.isLocal,
+      backendName = _session.backendName;
+
+  final AssistantSession _session;
+
+  @override
+  final bool isLocal;
+
+  @override
+  final String backendName;
+
+  @override
+  Stream<AssistantEventDto> send(String text) =>
+      assistantSend(session: _session, text: text);
+
+  @override
+  void cancel() => assistantCancel(session: _session);
+
+  @override
+  Future<void> reset() => assistantReset(session: _session);
+
+  @override
+  void dispose() {
+    assistantCancel(session: _session);
+    _session.dispose();
+  }
+}
+
+final assistantServiceProvider = Provider<AssistantService>(
+  (ref) => const RustAssistantService(),
+);
