@@ -34,18 +34,47 @@ adds; the text there is updated once that work is merged.
 ## 1. Install
 
 Download the files from the [GitHub release](https://github.com/lki1354/Jouleon/releases) of the
-version you want.
+version you want, and download `SHA256SUMS` from the same release to check them.
+
+### Check the download
+
+Every release has a file `SHA256SUMS` with the SHA-256 checksum of each package. Download only
+from the GitHub release page, then compare the checksum before you install:
+
+- **Windows** (PowerShell, in the download folder):
+
+  ```powershell
+  Get-FileHash .\jouleon-<version>-windows-x64.msi -Algorithm SHA256
+  Select-String -Path .\SHA256SUMS -Pattern "windows-x64.msi"
+  ```
+
+  The two hexadecimal values must be the same (upper/lower case does not matter).
+- **Linux** (in the download folder):
+
+  ```bash
+  sha256sum -c --ignore-missing SHA256SUMS
+  ```
+
+  Every file you downloaded must show `OK`.
+
+If a checksum differs, delete the file and download it again; do not run it.
 
 ### Windows (10 and 11, x86-64)
 
 **Installer (recommended):** `jouleon-<version>-windows-x64.msi`
 
-1. Double-click the MSI. The setup shows a welcome page, the licence (MIT) and the **install
+1. Double-click the MSI. Jouleon 1.0 is **not code-signed**, so Windows SmartScreen first shows
+   "Windows protected your PC" ("Der Computer wurde durch Windows geschützt"). Click
+   **More info** ("Weitere Informationen"), check that the file name is the one you downloaded
+   and that the publisher reads "Unknown publisher", then click **Run anyway** ("Trotzdem
+   ausführen"). Windows asks this once per downloaded file. If your organisation's policy blocks
+   unsigned programs, the button is missing; ask your IT department or use the zip.
+2. The setup shows a welcome page, the licence (MIT) and the **install
    folder**. The default is `%LOCALAPPDATA%\Programs\Jouleon` (inside your user profile).
-2. Keep the default or choose another folder you can write to. The installer installs **for your
+3. Keep the default or choose another folder you can write to. The installer installs **for your
    user only and never asks for administrator rights**; a folder such as `C:\Program Files`
    therefore fails. A later update installs into the folder you chose the first time.
-3. Start *Jouleon* from the Start menu.
+4. Start *Jouleon* from the Start menu.
 
 Silent install (for scripts): `msiexec /i jouleon-<version>-windows-x64.msi /qn`, optionally with
 `INSTALLFOLDER="D:\Tools\Jouleon"`.
@@ -56,12 +85,14 @@ key. Your projects, settings, downloaded models and own part library stay (see
 [Files and folders](#13-files-and-folders)); delete those folders by hand to remove everything.
 
 **Portable zip:** `jouleon-<version>-windows-x64.zip`. Unpack it anywhere and start
-`Jouleon.exe`. Nothing is registered; delete the folder to remove it.
+`Jouleon.exe`. Nothing is registered; delete the folder to remove it. Before unpacking you can
+remove the download mark (file *Properties* → tick *Unblock* → OK); otherwise SmartScreen asks as
+described above when you first start `Jouleon.exe`.
 
-Release builds from 1.0 on are **code-signed**: Windows shows the publisher instead of "Unknown
-publisher". A new certificate can still trigger a SmartScreen notice for the first downloads of
-a release; choose "More info" → "Run anyway" if the publisher shown is the one named on the
-release page.
+**Why unsigned?** Code-signing certificates cost money every year, and Jouleon 1.0 is a free
+project. Signed packages (or a version in the Microsoft Store) may follow later. Until then,
+the checksum in `SHA256SUMS` is the way to make sure the file is the one built by the release
+workflow on GitHub.
 
 ### Linux (x86-64)
 
@@ -387,9 +418,13 @@ file.
 
 ## 14. Troubleshooting
 
-**Windows shows "Windows protected your PC" (SmartScreen).** Check that the publisher shown under
-"More info" matches the release page, then "Run anyway". Builds without a signature (manual
-workflow runs, self-built packages) always show "Unknown publisher".
+**Windows shows "Windows protected your PC" (SmartScreen).** Expected for Jouleon 1.0, which is
+not code-signed. Check the download against `SHA256SUMS` (section 1), then click "More info" →
+"Run anyway". The publisher shows as "Unknown publisher".
+
+**The antivirus program quarantines Jouleon.** Unsigned new programs are sometimes flagged by
+heuristics. Check the checksum; if it matches, restore the file and report a false positive to
+the antivirus vendor. Please also open an issue so we know.
 
 **The MSI fails with "insufficient privileges" or error 1925/1303.** The chosen folder needs
 administrator rights. Install into a folder in your user profile (the default) instead.
