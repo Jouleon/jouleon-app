@@ -40,9 +40,14 @@ fn v6_file_round_trips_with_l_fit_range_and_warnings() {
         .iter()
         .map(jouleon_io::loss_warning_message)
         .collect();
-    // Fit-range warning (format v6) plus, since V1-CORE-01, the DC-bias warning of the buck
-    // inductor (DC flux 0.6 T against a 0.09 T swing in this file).
+    // The fit-range warning (B̂ = 0.045 T < b_peak_min = 0.05 T) and the DC-bias warning
+    // (V1-CORE-01): B_dc = L·I_out/(N·A_e) = 15e-6·20/(10·5e-5) = 0.6 T is above
+    // ΔB/2 = L·ΔI/(2·N·A_e) = 15e-6·3/1e-3 = 0.045 T.
     assert_eq!(want.len(), 2, "{want:?}");
+    assert!(
+        want[0].contains("fit range") && want[1].contains("DC bias"),
+        "{want:?}"
+    );
     assert_eq!(run.balance.warnings, want);
     assert_eq!(run.balance.inductor.as_ref().unwrap().warnings, want);
     assert_eq!(run.balance.total_w, expected.total_loss);
