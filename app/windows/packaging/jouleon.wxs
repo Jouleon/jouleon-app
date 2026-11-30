@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Windows installer for Jouleon (BETA-INT-01), built with the WiX Toolset v5 command line
+  (`wix build`, see scripts/package/package.sh msi). WiX is only a build tool; nothing of it is
+  linked into or shipped with the app.
+
+  Per-user install into %LOCALAPPDATA%\Programs\Jouleon (no administrator rights needed),
+  a start-menu shortcut and the usual "Apps & features" uninstall entry.
+
+  Preprocessor variables (passed with -d):
+    Version    package version, e.g. 0.3.0 (from app/pubspec.yaml via version.sh)
+    BundleDir  the output folder of the Windows release build (Jouleon.exe, DLLs, data\)
+    IconFile   app/windows/runner/resources/app_icon.ico
+
+  The UpgradeCode below identifies the product across versions. Never change it: a new code
+  makes Windows treat the next release as a different product, and the old one is not removed.
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package
+      Name="Jouleon"
+      Manufacturer="Jouleon"
+      Version="$(var.Version)"
+      UpgradeCode="61027853-539A-4811-8C4D-7ED55910C8E5"
+      Scope="perUser"
+      Language="1033">
+
+    <!-- Installing a newer version removes the older one; a downgrade is refused. -->
+    <MajorUpgrade DowngradeErrorMessage="A newer version of Jouleon is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <Icon Id="Jouleon.ico" SourceFile="$(var.IconFile)" />
+    <Property Id="ARPPRODUCTICON" Value="Jouleon.ico" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/lki1354/Jouleon" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="LocalProgramsFolder" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="Jouleon" />
+      </Directory>
+    </StandardDirectory>
+
+    <!-- Every file of the Flutter bundle, sub-folders included (WiX v5 Files harvesting). -->
+    <ComponentGroup Id="AppFiles" Directory="INSTALLFOLDER">
+      <Files Include="$(var.BundleDir)\**" />
+    </ComponentGroup>
+
+    <!-- A per-user component needs an HKCU registry value as its key path. -->
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Component Id="StartMenuShortcut">
+        <Shortcut
+            Id="JouleonStartMenu"
+            Name="Jouleon"
+            Description="Electro-thermal loss simulation for power electronics"
+            Target="[INSTALLFOLDER]Jouleon.exe"
+            WorkingDirectory="INSTALLFOLDER"
+            Icon="Jouleon.ico" />
+        <RemoveFolder Id="RemoveInstallFolder" Directory="INSTALLFOLDER" On="uninstall" />
+        <RegistryValue
+            Root="HKCU"
+            Key="Software\Jouleon"
+            Name="StartMenuShortcut"
+            Type="integer"
+            Value="1"
+            KeyPath="yes" />
+      </Component>
+    </StandardDirectory>
+
+    <Feature Id="Main">
+      <ComponentGroupRef Id="AppFiles" />
+      <ComponentRef Id="StartMenuShortcut" />
+    </Feature>
+  </Package>
+</Wix>
