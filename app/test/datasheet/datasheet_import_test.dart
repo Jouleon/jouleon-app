@@ -245,7 +245,9 @@ void main() {
     expect(store.json, isNull);
 
     // Confirm the extracted value.
-    await tester.ensureVisible(find.byKey(const Key('datasheet.confirm.r_ds_on_25')));
+    await tester.ensureVisible(
+      find.byKey(const Key('datasheet.confirm.r_ds_on_25')),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('datasheet.confirm.r_ds_on_25')));
     await tester.pumpAndSettle();
@@ -257,7 +259,9 @@ void main() {
     );
 
     // Enter the missing value (1/K: no SI prefix, plain number).
-    await tester.ensureVisible(find.byKey(const Key('datasheet.edit.r_ds_on_tc')));
+    await tester.ensureVisible(
+      find.byKey(const Key('datasheet.edit.r_ds_on_tc')),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('datasheet.edit.r_ds_on_tc')));
     await tester.pumpAndSettle();
