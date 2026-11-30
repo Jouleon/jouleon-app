@@ -134,9 +134,14 @@ desktop features.
   sweep, Jouleon shows a notification "Jouleon rechnet" and keeps calculating. Android limits
   this to about three minutes; a longer run continues only while Android keeps the app in
   memory, so stay in the app for very long runs.
-- **Assistant:** the local model runs on the phone's CPU. Use the 1.5B model on phones (about
-  1.1 GB download, 2 to 3 GB of free memory); larger models are slow on most phones. The cloud
-  assistant works as on desktop.
+- **Assistant:** on Android, *Lokal* uses **Gemini Nano** of the operating system (Android
+  AICore, for example on Pixel 9/10 and Galaxy S25/S26) by default: choose the model (stable,
+  or Gemini Nano 4 Fast/Full with the AICore Developer Preview), tap *Verfügbarkeit prüfen*
+  and, if needed, *Modell laden* (the system downloads it). Nothing leaves the phone. On phones
+  without AICore choose *GGUF-Modell*: Jouleon downloads a model from Hugging Face and runs it
+  on the CPU with llama.cpp (use the 1.5B model, about 1.1 GB download and 2 to 3 GB of free
+  memory). Gemini Nano only answers while Jouleon is in the foreground. The cloud assistant
+  works as on desktop.
 
 ### Hardware
 

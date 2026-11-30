@@ -32,7 +32,7 @@ PARTS
 • Templates for eddy currents (R_ac over frequency) and electrostatics (capacitance) with field maps
 
 ASSISTANT (OPTIONAL)
-• Local AI assistant: download a model once, then it runs on the device
+• Local AI assistant with Gemini Nano (Android AICore, e.g. Pixel 9/10) or a downloaded model – runs on the device
 • Or a cloud assistant with your own API key (only after explicit consent)
 • The assistant never calculates itself: every number comes from the verified solver
 

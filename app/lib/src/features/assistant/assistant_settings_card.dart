@@ -11,6 +11,7 @@ import 'assistant_controller.dart';
 import 'assistant_service.dart';
 import 'assistant_settings.dart';
 import 'assistant_strings.dart';
+import 'gemini_nano.dart';
 import 'model_download.dart';
 
 /// Asks for a `.gguf` model file; `null` if cancelled. Replaced in widget tests.
@@ -115,6 +116,11 @@ class _AssistantSettingsCardState extends ConsumerState<AssistantSettingsCard> {
   late final TextEditingController _apiKey;
   bool _showKey = false;
 
+  /// Gemini Nano (Android): last availability check, running check/download, last error.
+  NanoStatus? _nanoStatus;
+  bool _nanoBusy = false;
+  String? _nanoError;
+
   @override
   void initState() {
     super.initState();
@@ -199,7 +205,7 @@ class _AssistantSettingsCardState extends ConsumerState<AssistantSettingsCard> {
                 ),
                 ButtonSegment(
                   value: AssistantMode.local,
-                  enabled: isDesktopPlatform,
+                  enabled: isDesktopPlatform || GeminiNanoClient.supported,
                   label: Text(
                     str.modeLocal,
                     key: const Key('assistant.mode.local'),
@@ -253,83 +259,213 @@ class _AssistantSettingsCardState extends ConsumerState<AssistantSettingsCard> {
     final theme = Theme.of(context);
     final models = ref.watch(_recommendedModelsProvider);
     final downloads = ref.watch(modelDownloadsProvider);
+    final android = GeminiNanoClient.supported;
+    final de = s.language != 'en';
     return [
-      const SizedBox(height: 16),
-      Text(str.modelFile, style: theme.textTheme.labelLarge),
-      Row(
-        children: [
-          Expanded(
-            child: SelectableText(
-              s.modelPath ?? str.noModel,
-              key: const Key('assistant.modelPath'),
+      if (android) ...[
+        const SizedBox(height: 16),
+        SegmentedButton<LocalEngine>(
+          key: const Key('assistant.engine'),
+          segments: [
+            ButtonSegment(
+              value: LocalEngine.geminiNano,
+              label: Text(
+                'Gemini Nano',
+                key: const Key('assistant.engine.nano'),
+              ),
             ),
-          ),
-          OutlinedButton(
-            key: const Key('assistant.pickModel'),
-            onPressed: () async {
-              final p = await ref.read(modelFilePickerProvider)();
-              if (p != null) _update(_s.copyWith(modelPath: () => p));
-            },
-            child: Text(str.pickModel),
-          ),
+            ButtonSegment(
+              value: LocalEngine.gguf,
+              label: Text(
+                de ? 'GGUF-Modell' : 'GGUF model',
+                key: const Key('assistant.engine.gguf'),
+              ),
+            ),
+          ],
+          selected: {s.localEngine},
+          onSelectionChanged: (sel) =>
+              _update(_s.copyWith(localEngine: sel.first)),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          s.localEngine == LocalEngine.geminiNano
+              ? (de
+                    ? 'Gemini Nano des Systems (Android AICore). Keine Daten verlassen das '
+                          'Gerät, kein Download durch Jouleon.'
+                    : 'The system\'s Gemini Nano (Android AICore). No data leaves the '
+                          'device, no download by Jouleon.')
+              : (de
+                    ? 'Ein GGUF-Modell von Hugging Face läuft auf dem Prozessor des Geräts '
+                          '(llama.cpp); für Geräte ohne AICore.'
+                    : 'A GGUF model from Hugging Face runs on the phone\'s CPU '
+                          '(llama.cpp); for devices without AICore.'),
+        ),
+      ],
+      if (android && s.localEngine == LocalEngine.geminiNano)
+        ..._nano(context, s)
+      else ...[
+        const SizedBox(height: 16),
+        Text(str.modelFile, style: theme.textTheme.labelLarge),
+        Row(
+          children: [
+            Expanded(
+              child: SelectableText(
+                s.modelPath ?? str.noModel,
+                key: const Key('assistant.modelPath'),
+              ),
+            ),
+            // Choosing an own file is a desktop feature (Android: the download list below).
+            if (!android)
+              OutlinedButton(
+                key: const Key('assistant.pickModel'),
+                onPressed: () async {
+                  final p = await ref.read(modelFilePickerProvider)();
+                  if (p != null) _update(_s.copyWith(modelPath: () => p));
+                },
+                child: Text(str.pickModel),
+              ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 16,
+          runSpacing: 8,
+          children: [
+            SizedBox(
+              width: 200,
+              child: TextField(
+                key: const Key('assistant.nCtx'),
+                controller: _nCtx,
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                decoration: InputDecoration(labelText: str.contextSize),
+                onChanged: (v) {
+                  final n = int.tryParse(v);
+                  if (n != null && n > 0) _update(_s.copyWith(nCtx: n));
+                },
+              ),
+            ),
+            SizedBox(
+              width: 200,
+              child: TextField(
+                key: const Key('assistant.threads'),
+                controller: _threads,
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                decoration: InputDecoration(
+                  labelText: str.threads,
+                  helperText: str.threadsHelper,
+                ),
+                onChanged: (v) {
+                  final n = int.tryParse(v);
+                  if (n != null && n >= 0) _update(_s.copyWith(nThreads: n));
+                },
+              ),
+            ),
+          ],
+        ),
+        if (models.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          Text(str.recommendedModels, style: theme.textTheme.labelLarge),
+          for (final m in models)
+            _ModelTile(
+              model: m,
+              progress: downloads[m.id],
+              strings: str,
+              onDownload: () async {
+                final path = await ref
+                    .read(modelDownloadsProvider.notifier)
+                    .start(m);
+                if (path != null) _update(_s.copyWith(modelPath: () => path));
+              },
+              onCancel: () =>
+                  ref.read(modelDownloadsProvider.notifier).cancel(m.id),
+            ),
         ],
-      ),
+      ],
+    ];
+  }
+
+  /// Gemini Nano (Android): model choice, availability and the AICore download.
+  List<Widget> _nano(BuildContext context, AssistantSettings s) {
+    final de = s.language != 'en';
+    final status = _nanoStatus;
+    final client = ref.read(geminiNanoProvider);
+
+    Future<void> run(Future<void> Function() action) async {
+      setState(() {
+        _nanoBusy = true;
+        _nanoError = null;
+      });
+      try {
+        await action();
+      } catch (e) {
+        _nanoError = e is StateError ? e.message : '$e';
+      } finally {
+        if (mounted) setState(() => _nanoBusy = false);
+      }
+    }
+
+    Future<void> check() =>
+        run(() async => _nanoStatus = await client.checkStatus(_s.nanoModel));
+
+    return [
       const SizedBox(height: 12),
+      DropdownButton<NanoModel>(
+        key: const Key('assistant.nanoModel'),
+        isExpanded: true,
+        value: s.nanoModel,
+        items: [
+          for (final m in NanoModel.values)
+            DropdownMenuItem(value: m, child: Text(m.label)),
+        ],
+        onChanged: (m) {
+          if (m == null) return;
+          setState(() => _nanoStatus = null);
+          _update(_s.copyWith(nanoModel: m));
+        },
+      ),
+      const SizedBox(height: 8),
+      if (status != null)
+        Text(
+          status.message(s.language),
+          key: const Key('assistant.nanoStatus'),
+        ),
+      if (_nanoError != null)
+        Text(
+          _nanoError!,
+          key: const Key('assistant.nanoError'),
+          style: TextStyle(color: Theme.of(context).colorScheme.error),
+        ),
+      const SizedBox(height: 8),
       Wrap(
-        spacing: 16,
+        spacing: 12,
         runSpacing: 8,
         children: [
-          SizedBox(
-            width: 200,
-            child: TextField(
-              key: const Key('assistant.nCtx'),
-              controller: _nCtx,
-              keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              decoration: InputDecoration(labelText: str.contextSize),
-              onChanged: (v) {
-                final n = int.tryParse(v);
-                if (n != null && n > 0) _update(_s.copyWith(nCtx: n));
-              },
-            ),
+          OutlinedButton(
+            key: const Key('assistant.nanoCheck'),
+            onPressed: _nanoBusy ? null : check,
+            child: Text(de ? 'Verfügbarkeit prüfen' : 'Check availability'),
           ),
-          SizedBox(
-            width: 200,
-            child: TextField(
-              key: const Key('assistant.threads'),
-              controller: _threads,
-              keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              decoration: InputDecoration(
-                labelText: str.threads,
-                helperText: str.threadsHelper,
-              ),
-              onChanged: (v) {
-                final n = int.tryParse(v);
-                if (n != null && n >= 0) _update(_s.copyWith(nThreads: n));
-              },
+          if (status?.availability == NanoAvailability.downloadable)
+            FilledButton(
+              key: const Key('assistant.nanoDownload'),
+              onPressed: _nanoBusy
+                  ? null
+                  : () => run(() async {
+                      await client.download(_s.nanoModel);
+                      _nanoStatus = await client.checkStatus(_s.nanoModel);
+                    }),
+              child: Text(de ? 'Modell laden' : 'Download model'),
             ),
-          ),
+          if (_nanoBusy)
+            const SizedBox(
+              width: 24,
+              height: 24,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
         ],
       ),
-      if (models.isNotEmpty) ...[
-        const SizedBox(height: 16),
-        Text(str.recommendedModels, style: theme.textTheme.labelLarge),
-        for (final m in models)
-          _ModelTile(
-            model: m,
-            progress: downloads[m.id],
-            strings: str,
-            onDownload: () async {
-              final path = await ref
-                  .read(modelDownloadsProvider.notifier)
-                  .start(m);
-              if (path != null) _update(_s.copyWith(modelPath: () => path));
-            },
-            onCancel: () =>
-                ref.read(modelDownloadsProvider.notifier).cancel(m.id),
-          ),
-      ],
     ];
   }
 

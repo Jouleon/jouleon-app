@@ -19,6 +19,13 @@ default**.
   error log are stored in the app's private storage. Uninstalling the app deletes them.
 - Calculations run entirely on your device.
 
+## On-device assistant (Android)
+
+On phones with Android AICore the local assistant can use **Gemini Nano**, the language model
+of the operating system. Prompts and answers are processed on the phone by Android AICore;
+Jouleon sends nothing to Google or to the developer. The model itself is downloaded and updated
+by the system (Google Play services), not by Jouleon.
+
 ## Optional features that use the network
 
 Both are off until you turn them on in *Einstellungen* (settings).

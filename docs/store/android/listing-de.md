@@ -32,7 +32,7 @@ BAUTEILE
 • Vorlagen für Wirbelströme (R_ac über der Frequenz) und Elektrostatik (Kapazität) mit Feldbildern
 
 ASSISTENT (OPTIONAL)
-• Lokaler KI-Assistent: Modell einmal herunterladen, danach läuft er auf dem Gerät
+• Lokaler KI-Assistent mit Gemini Nano (Android AICore, z. B. Pixel 9/10) oder einem heruntergeladenen Modell – läuft auf dem Gerät
 • Oder Cloud-Assistent mit eigenem API-Schlüssel (nur nach ausdrücklicher Zustimmung)
 • Der Assistent rechnet nie selbst: Alle Zahlen kommen aus dem geprüften Rechenkern
 

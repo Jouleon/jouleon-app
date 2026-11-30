@@ -41,6 +41,9 @@ Data types:
 |-----------|-----------|--------|----------|---------|
 | App activity → *Other user-generated content* (chat messages, project data sent to the cloud assistant) | Yes, processed ephemerally | No (sent to a service the user chose with their own key, on their request) | Yes, opt-in | App functionality |
 
+The local assistant with Gemini Nano (Android AICore) runs on the device and sends nothing off
+it; it is not a data collection. The app uses the ML Kit GenAI Prompt API for it.
+
 Everything else (location, personal info, financial info, contacts, files and docs, device IDs,
 crash logs, diagnostics): **not collected**. Projects and logs stay on the device. The model
 download from Hugging Face sends no user data.

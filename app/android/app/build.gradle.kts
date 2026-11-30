@@ -66,6 +66,15 @@ flutter {
     source = "../.."
 }
 
+dependencies {
+    // Gemini Nano through Android AICore for the local assistant (V11-AND-02, Lukas 2026-11-30,
+    // same as the CERETAU app). ML Kit GenAI Prompt API: Google's proprietary SDK under the ML
+    // Kit terms (https://developers.google.com/ml-kit/terms), Android only, not linked into the
+    // Rust core; an exception to AGENTS.md rule 8 that Lukas asked for. Needs minSdk 26.
+    implementation("com.google.mlkit:genai-prompt:1.0.0-beta4")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
+}
+
 /**
  * Upload key settings from the environment (`ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_PASSWORD`,
  * `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`) or from [file] (`storeFile`, `storePassword`,

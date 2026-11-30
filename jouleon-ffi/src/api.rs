@@ -1,5 +1,7 @@
 //! Functions exposed to Dart. Every public function here becomes a Dart function.
 
+use flutter_rust_bridge::DartFnFuture;
+
 /// A component as shown in the app.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ComponentInfo {
@@ -1973,6 +1975,52 @@ pub struct UnverifiedNumberDto {
 pub fn assistant_create(config: AssistantConfigDto) -> Result<AssistantSession, String> {
     Ok(AssistantSession {
         inner: crate::assistant::create(&config)?,
+    })
+}
+
+/// One generation request of a platform-provided model ([`assistant_create_platform`]).
+#[derive(Debug, Clone, PartialEq)]
+pub struct PlatformPromptDto {
+    /// System instruction (system prompt, reply format, tool list).
+    pub system: String,
+    /// The conversation as plain text, ending with an open `Assistant:` turn.
+    pub prompt: String,
+    /// Upper bound on generated tokens.
+    pub max_tokens: u32,
+}
+
+/// The platform model's reply to a [`PlatformPromptDto`].
+#[derive(Debug, Clone, PartialEq)]
+pub struct PlatformReplyDto {
+    /// Generated text (ignored when `error` is set).
+    pub text: String,
+    /// User-facing error message of the platform, e.g. "AICore busy"; `None` on success.
+    pub error: Option<String>,
+}
+
+/// Creates an assistant session on a model the operating system provides (V11-AND-02: Gemini
+/// Nano through Android AICore). `generate` runs the model in Dart / Kotlin; the conversation
+/// loop, the tools and the number guard stay in Rust (`jouleon_llm::prompted::PromptedBackend`).
+/// The session counts as local. `model_name` is shown as `"local: <model_name>"`. Errors:
+/// unknown language.
+pub fn assistant_create_platform(
+    language: String,
+    model_name: String,
+    generate: impl Fn(PlatformPromptDto) -> DartFnFuture<PlatformReplyDto> + Send + Sync + 'static,
+) -> Result<AssistantSession, String> {
+    let generate = move |r: &jouleon_llm::prompted::PromptRequest| {
+        let reply = crate::assistant::block_on(generate(PlatformPromptDto {
+            system: r.system.clone(),
+            prompt: r.prompt.clone(),
+            max_tokens: r.max_tokens,
+        }));
+        match reply.error {
+            Some(e) => Err(e),
+            None => Ok(reply.text),
+        }
+    };
+    Ok(AssistantSession {
+        inner: crate::assistant::create_platform(&language, &model_name, Box::new(generate))?,
     })
 }
 

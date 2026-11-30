@@ -19,11 +19,14 @@ import java.util.concurrent.Executors
 class MainActivity : FlutterActivity() {
     private val io = Executors.newSingleThreadExecutor()
     private var pending: MethodChannel.Result? = null
+    /** Gemini Nano through AICore for the local assistant (V11-AND-02). */
+    private var geminiNano: GeminiNano? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
             .setMethodCallHandler(::onCall)
+        geminiNano = GeminiNano(flutterEngine.dartExecutor.binaryMessenger)
     }
 
     private fun onCall(call: MethodCall, result: MethodChannel.Result) {
@@ -130,6 +133,8 @@ class MainActivity : FlutterActivity() {
 
     override fun onDestroy() {
         if (isFinishing) RunService.stop(this)
+        geminiNano?.dispose()
+        geminiNano = null
         io.shutdown()
         super.onDestroy()
     }
