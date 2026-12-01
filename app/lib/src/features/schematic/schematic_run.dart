@@ -355,16 +355,27 @@ class SchematicRunPanel extends ConsumerWidget {
           runSpacing: 8,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            DropdownButton<SchematicAnalysis>(
-              key: const Key('schematic.run.analysis'),
-              value: st.analysis,
-              onChanged: running
-                  ? null
-                  : (a) => ctl.set(st.copyWith(analysis: a)),
-              items: [
-                for (final a in SchematicAnalysis.values)
-                  DropdownMenuItem(value: a, child: Text(analysisName(a))),
-              ],
+            // Bounded so that it fits a phone (touch layout) too.
+            SizedBox(
+              width: 300,
+              child: DropdownButton<SchematicAnalysis>(
+                key: const Key('schematic.run.analysis'),
+                isExpanded: true,
+                value: st.analysis,
+                onChanged: running
+                    ? null
+                    : (a) => ctl.set(st.copyWith(analysis: a)),
+                items: [
+                  for (final a in SchematicAnalysis.values)
+                    DropdownMenuItem(
+                      value: a,
+                      child: Text(
+                        analysisName(a),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                ],
+              ),
             ),
             if (transient)
               SizedBox(

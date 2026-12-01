@@ -1,7 +1,9 @@
 // "Schaltplan" page: graphical schematic editor on the netlist / MNA model of the Rust core.
 //
 // Desktop: toolbar, symbol palette, canvas, property panel with the checks from Rust, and the
-// simulation panel. Narrower windows (mobile) get a read-only view with pan and zoom. The
+// simulation panel. Narrower windows (Android, mobile) get the touch layout: a scrolling tool
+// row, a strip of symbols, the canvas (tap, drag, pinch) and switchable views for the
+// properties and the simulation. The
 // document format, pins, checks, SPICE conversion and the simulation are Rust's
 // (jouleon-ffi `schematic`); this page edits and presents.
 import 'package:flutter/services.dart';
@@ -203,7 +205,6 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
   @override
   Widget build(BuildContext context) {
     final expanded = isExpanded(context);
-    if (!expanded) return _readOnly(context);
     final st = ref.watch(schematicProvider);
     final large = ref.watch(schematicResultsLargeProvider);
     final linked = ref.watch(schematicLinkedProvider);
@@ -217,6 +218,7 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
       schematicRunProvider.select((s) => s.settings),
       (_, settings) => link.syncEditorToProject(settings: settings),
     );
+    if (!expanded) return _touchLayout(context, st, linked);
     return Scaffold(
       body: Column(
         children: [
@@ -265,33 +267,72 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
     );
   }
 
-  Widget _readOnly(BuildContext context) => Column(
-    children: [
-      Container(
-        key: const Key('schematic.readOnlyHint'),
-        width: double.infinity,
-        color: Theme.of(context).colorScheme.secondaryContainer,
+  /// Which part of the touch layout fills the screen below the tool row.
+  _TouchView _view = _TouchView.plan;
+
+  /// Narrow windows (Android): tool row, symbol strip and canvas, or the properties, or the
+  /// simulation, switched with the bar at the bottom.
+  Widget _touchLayout(BuildContext context, SchematicState st, bool linked) {
+    final body = switch (_view) {
+      _TouchView.plan => Column(
+        children: [
+          SizedBox(height: 48, child: _palette(st, horizontal: true)),
+          const Divider(height: 1),
+          Expanded(
+            child: SchematicCanvas(key: canvasKey, onKey: _onKey),
+          ),
+        ],
+      ),
+      _TouchView.properties => SingleChildScrollView(
+        key: const Key('schematic.touch.properties'),
         padding: const EdgeInsets.all(12),
-        child: Wrap(
-          spacing: 12,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            const Text(
-              'Nur Ansicht: Der Schaltplan-Editor braucht ein breites Fenster (Desktop). '
-              'Ziehen verschiebt, Mausrad zoomt.',
-            ),
-            TextButton.icon(
-              key: const Key('schematic.open'),
-              onPressed: open,
-              icon: const Icon(Icons.folder_open),
-              label: const Text('Öffnen…'),
-            ),
-          ],
+        child: SchematicProperties(
+          onSelectSymbol: (_) => setState(() => _view = _TouchView.plan),
         ),
       ),
-      Expanded(child: SchematicCanvas(key: canvasKey, readOnly: true)),
-    ],
-  );
+      _TouchView.run => const SingleChildScrollView(
+        key: Key('schematic.touch.run'),
+        padding: EdgeInsets.all(12),
+        child: SchematicRunPanel(),
+      ),
+    };
+    return Scaffold(
+      body: Column(
+        children: [
+          _toolbar(context, st, linked, touch: true),
+          const Divider(height: 1),
+          if (linked) _linkedBanner(context),
+          Expanded(child: body),
+          const Divider(height: 1),
+          _status(context, st),
+          SegmentedButton<_TouchView>(
+            key: const Key('schematic.touch.view'),
+            showSelectedIcon: false,
+            segments: const [
+              ButtonSegment(
+                value: _TouchView.plan,
+                icon: Icon(Icons.schema_outlined),
+                label: Text('Plan'),
+              ),
+              ButtonSegment(
+                value: _TouchView.properties,
+                icon: Icon(Icons.tune),
+                label: Text('Eigenschaften'),
+              ),
+              ButtonSegment(
+                value: _TouchView.run,
+                icon: Icon(Icons.play_arrow),
+                label: Text('Simulation'),
+              ),
+            ],
+            selected: {_view},
+            onSelectionChanged: (v) => setState(() => _view = v.single),
+          ),
+          const SizedBox(height: 4),
+        ],
+      ),
+    );
+  }
 
   Widget _linkedBanner(BuildContext context) {
     final name = ref.watch(projectProvider.select((s) => s.project.name));
@@ -323,7 +364,12 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
     );
   }
 
-  Widget _toolbar(BuildContext context, SchematicState st, bool linked) {
+  Widget _toolbar(
+    BuildContext context,
+    SchematicState st,
+    bool linked, {
+    bool touch = false,
+  }) {
     Widget b(
       String key,
       IconData icon,
@@ -338,125 +384,171 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
       icon: Icon(icon),
     );
     final sel = !st.selection.isEmpty;
+    final files = <Widget>[
+      b('new', Icons.note_add_outlined, 'Neu (Strg+N)', newDocument),
+      b('open', Icons.folder_open, 'Öffnen… (Strg+O)', open),
+      b(
+        'save',
+        Icons.save_outlined,
+        linked ? 'Projekt speichern (Strg+S)' : 'Speichern (Strg+S)',
+        () => save(),
+      ),
+      b(
+        'saveAs',
+        Icons.save_as_outlined,
+        linked
+            ? 'Schaltplan als Datei speichern… (Strg+Umschalt+S)'
+            : 'Speichern unter… (Strg+Umschalt+S)',
+        () => save(saveAs: true),
+      ),
+      b(
+        'importSpice',
+        Icons.file_download_outlined,
+        'SPICE-Netzliste importieren…',
+        importSpice,
+      ),
+      b(
+        'exportSpice',
+        Icons.file_upload_outlined,
+        'SPICE-Netzliste exportieren…',
+        exportSpice,
+      ),
+      if (!linked)
+        b(
+          'toProject',
+          Icons.drive_file_move_outline,
+          'Als Projekt übernehmen (neues Projekt „Eigene Schaltung“)',
+          toProject,
+        ),
+    ];
+    final edit = <Widget>[
+      b(
+        'tool.select',
+        Icons.near_me_outlined,
+        'Auswählen (S)',
+        () => _ctl.setTool(SchematicTool.select),
+        active: st.tool == SchematicTool.select,
+      ),
+      b(
+        'tool.wire',
+        Icons.timeline,
+        'Leitung zeichnen (W)',
+        () => _ctl.setTool(SchematicTool.wire),
+        active: st.tool == SchematicTool.wire,
+      ),
+      b(
+        'tool.junction',
+        Icons.circle,
+        'Verbindungspunkt (J)',
+        () => _ctl.setTool(SchematicTool.junction),
+        active: st.tool == SchematicTool.junction,
+      ),
+      // Touch has no keyboard: Enter/Esc and Ctrl+A as buttons.
+      if (touch) ...[
+        const SizedBox(height: 24, child: VerticalDivider()),
+        b(
+          'finishWire',
+          Icons.check,
+          'Leitung beenden',
+          st.tool == SchematicTool.wire ? _ctl.finishWire : null,
+        ),
+        b('escape', Icons.close, 'Abbrechen (Esc)', _ctl.escape),
+        b('selectAll', Icons.select_all, 'Alles auswählen', _ctl.selectAll),
+      ],
+      const SizedBox(height: 24, child: VerticalDivider()),
+      b(
+        'rotate',
+        Icons.rotate_right,
+        'Drehen (R)',
+        sel || st.tool == SchematicTool.place ? _ctl.rotate : null,
+      ),
+      b(
+        'mirror',
+        Icons.flip,
+        'Spiegeln (M)',
+        sel || st.tool == SchematicTool.place ? _ctl.mirror : null,
+      ),
+      b(
+        'delete',
+        Icons.delete_outline,
+        'Löschen (Entf)',
+        sel ? _ctl.deleteSelection : null,
+      ),
+      b('copy', Icons.copy, 'Kopieren (Strg+C)', sel ? _ctl.copy : null),
+      b('paste', Icons.paste, 'Einfügen (Strg+V)', _ctl.paste),
+      const SizedBox(height: 24, child: VerticalDivider()),
+      b(
+        'undo',
+        Icons.undo,
+        'Rückgängig (Strg+Z)',
+        st.canUndo ? _ctl.undo : null,
+      ),
+      b(
+        'redo',
+        Icons.redo,
+        'Wiederholen (Strg+Y)',
+        st.canRedo ? _ctl.redo : null,
+      ),
+      if (!touch)
+        b(
+          'run.large',
+          ref.watch(schematicResultsLargeProvider)
+              ? Icons.close_fullscreen
+              : Icons.open_in_full,
+          ref.watch(schematicResultsLargeProvider)
+              ? 'Ergebnisse verkleinern'
+              : 'Ergebnisse vergrößern',
+          ref.read(schematicResultsLargeProvider.notifier).toggle,
+          active: ref.watch(schematicResultsLargeProvider),
+        ),
+      b('fit', Icons.fit_screen, 'Einpassen (F)', () {
+        final c = canvasKey.currentState;
+        final size = c?.context.size;
+        if (c != null && size != null) c.fit(size);
+      }),
+    ];
+    // Touch: tools and editing first (in reach), the file actions at the end.
+    const divider = SizedBox(height: 24, child: VerticalDivider());
+    final buttons = touch
+        ? [...edit, divider, ...files]
+        : [...files, divider, ...edit];
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      child: Wrap(
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          b('new', Icons.note_add_outlined, 'Neu (Strg+N)', newDocument),
-          b('open', Icons.folder_open, 'Öffnen… (Strg+O)', open),
-          b(
-            'save',
-            Icons.save_outlined,
-            linked ? 'Projekt speichern (Strg+S)' : 'Speichern (Strg+S)',
-            () => save(),
-          ),
-          b(
-            'saveAs',
-            Icons.save_as_outlined,
-            linked
-                ? 'Schaltplan als Datei speichern… (Strg+Umschalt+S)'
-                : 'Speichern unter… (Strg+Umschalt+S)',
-            () => save(saveAs: true),
-          ),
-          b(
-            'importSpice',
-            Icons.file_download_outlined,
-            'SPICE-Netzliste importieren…',
-            importSpice,
-          ),
-          b(
-            'exportSpice',
-            Icons.file_upload_outlined,
-            'SPICE-Netzliste exportieren…',
-            exportSpice,
-          ),
-          if (!linked)
-            b(
-              'toProject',
-              Icons.drive_file_move_outline,
-              'Als Projekt übernehmen (neues Projekt „Eigene Schaltung“)',
-              toProject,
+      child: touch
+          ? SingleChildScrollView(
+              key: const Key('schematic.toolbar'),
+              scrollDirection: Axis.horizontal,
+              child: Row(children: buttons),
+            )
+          : Wrap(
+              key: const Key('schematic.toolbar'),
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: buttons,
             ),
-          const SizedBox(height: 24, child: VerticalDivider()),
-          b(
-            'tool.select',
-            Icons.near_me_outlined,
-            'Auswählen (S)',
-            () => _ctl.setTool(SchematicTool.select),
-            active: st.tool == SchematicTool.select,
-          ),
-          b(
-            'tool.wire',
-            Icons.timeline,
-            'Leitung zeichnen (W)',
-            () => _ctl.setTool(SchematicTool.wire),
-            active: st.tool == SchematicTool.wire,
-          ),
-          b(
-            'tool.junction',
-            Icons.circle,
-            'Verbindungspunkt (J)',
-            () => _ctl.setTool(SchematicTool.junction),
-            active: st.tool == SchematicTool.junction,
-          ),
-          const SizedBox(height: 24, child: VerticalDivider()),
-          b(
-            'rotate',
-            Icons.rotate_right,
-            'Drehen (R)',
-            sel || st.tool == SchematicTool.place ? _ctl.rotate : null,
-          ),
-          b(
-            'mirror',
-            Icons.flip,
-            'Spiegeln (M)',
-            sel || st.tool == SchematicTool.place ? _ctl.mirror : null,
-          ),
-          b(
-            'delete',
-            Icons.delete_outline,
-            'Löschen (Entf)',
-            sel ? _ctl.deleteSelection : null,
-          ),
-          b('copy', Icons.copy, 'Kopieren (Strg+C)', sel ? _ctl.copy : null),
-          b('paste', Icons.paste, 'Einfügen (Strg+V)', _ctl.paste),
-          const SizedBox(height: 24, child: VerticalDivider()),
-          b(
-            'undo',
-            Icons.undo,
-            'Rückgängig (Strg+Z)',
-            st.canUndo ? _ctl.undo : null,
-          ),
-          b(
-            'redo',
-            Icons.redo,
-            'Wiederholen (Strg+Y)',
-            st.canRedo ? _ctl.redo : null,
-          ),
-          b(
-            'run.large',
-            ref.watch(schematicResultsLargeProvider)
-                ? Icons.close_fullscreen
-                : Icons.open_in_full,
-            ref.watch(schematicResultsLargeProvider)
-                ? 'Ergebnisse verkleinern'
-                : 'Ergebnisse vergrößern',
-            ref.read(schematicResultsLargeProvider.notifier).toggle,
-            active: ref.watch(schematicResultsLargeProvider),
-          ),
-          b('fit', Icons.fit_screen, 'Einpassen (F)', () {
-            final c = canvasKey.currentState;
-            final size = c?.context.size;
-            if (c != null && size != null) c.fit(size);
-          }),
-        ],
-      ),
     );
   }
 
-  Widget _palette(SchematicState st) {
+  Widget _palette(SchematicState st, {bool horizontal = false}) {
     final kinds = _api.kinds;
+    if (horizontal) {
+      return ListView(
+        key: const Key('schematic.palette'),
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+        children: [
+          for (final k in kinds)
+            Padding(
+              padding: const EdgeInsets.only(right: 6),
+              child: ChoiceChip(
+                key: Key('schematic.palette.${kindKey(k)}'),
+                label: Text(kindName(k)),
+                selected: st.tool == SchematicTool.place && st.placeKind == k,
+                onSelected: (_) => _ctl.startPlace(k),
+              ),
+            ),
+        ],
+      );
+    }
     return ListView(
       key: const Key('schematic.palette'),
       padding: const EdgeInsets.symmetric(vertical: 8),
@@ -486,8 +578,7 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
       SchematicTool.select => 'Auswählen',
       SchematicTool.place =>
         'Platzieren: ${kindName(st.placeKind!)} (R drehen, M spiegeln, Esc beendet)',
-      SchematicTool.wire =>
-        'Leitung: klicken setzt Ecken, Doppelklick/Enter/Esc beendet',
+      SchematicTool.wire => 'Leitung: klicken/tippen setzt Ecken, Doppelklick, Doppeltippen, Enter oder Esc beendet',
       SchematicTool.junction => 'Verbindungspunkt setzen',
     };
     return Padding(
@@ -501,12 +592,15 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
               overflow: TextOverflow.ellipsis,
             ),
           ),
-          Text(
-            '${ref.watch(schematicLinkedProvider) ? 'im Projekt' : (st.path ?? 'ohne Datei')}'
-            '${!ref.watch(schematicLinkedProvider) && st.dirty ? ' *' : ''} · '
-            '$errors Fehler, $warnings Hinweise'
-            '${cur == null ? '' : ' · (${cur.x}, ${cur.y})'}',
-            style: Theme.of(context).textTheme.bodySmall,
+          Flexible(
+            child: Text(
+              '${ref.watch(schematicLinkedProvider) ? 'im Projekt' : (st.path ?? 'ohne Datei')}'
+              '${!ref.watch(schematicLinkedProvider) && st.dirty ? ' *' : ''} · '
+              '$errors Fehler, $warnings Hinweise'
+              '${cur == null ? '' : ' · (${cur.x}, ${cur.y})'}',
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
           ),
         ],
       ),
@@ -758,3 +852,5 @@ class _CommitTextFieldState extends State<CommitTextField> {
     onSubmitted: (_) => _commit(),
   );
 }
+
+enum _TouchView { plan, properties, run }
