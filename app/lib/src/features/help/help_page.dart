@@ -5,7 +5,17 @@ import 'package:material_ui/material_ui.dart';
 import '../../about.dart';
 
 /// Screen a help page belongs to (same order as the navigation rail).
-enum HelpTopic { project, field, schematic, plot, buck, settings }
+enum HelpTopic {
+  project,
+  field,
+  schematic,
+  magnetics,
+  mission,
+  optimizer,
+  plot,
+  buck,
+  settings,
+}
 
 /// Online address of the user guide (`docs/user/README.md` of the Jouleon repository).
 const userGuideUrl =
@@ -269,6 +279,60 @@ const Map<HelpTopic, (String, List<HelpSection>)> helpPages = {
               'SPICE-Netzliste lässt sich importieren (die Symbole werden automatisch '
               'platziert) und exportieren.',
           'Auf schmalen Bildschirmen zeigt die Seite den Plan nur an.',
+        ],
+      ),
+    ],
+  ),
+  HelpTopic.magnetics: (
+    'Magnetik',
+    [
+      (
+        heading: 'Drossel auslegen',
+        doc: null,
+        lines: [
+          'Für die Speicherdrossel eines Buck-Projekts: Kern aus der Bibliothek, '
+              'Material (Bibliothek oder eigene Steinmetz-Werte mit μ_r und B_sat), '
+              'Luftspalt und Leiter (Runddraht, Folie, Litze) eingeben.',
+          '„Bewerten“ zeigt L, B̂, Sättigungsreserve, Kern- und Wicklungsverluste, '
+              'ΔT und Füllfaktor. Alle Zahlen kommen aus dem Rechenkern.',
+          '„Vorschlag“ sucht Windungszahl und Luftspalt für ein Ziel-L; ein Kandidat '
+              'wird erst nach Bestätigung der Änderungen übernommen.',
+          '„R_ac aus 2D-Feld“ öffnet die Seite Feld 2D: dort F_R(f) rechnen und '
+              '„In Projekt übernehmen“; der Entwurf nutzt dann diese Tabelle.',
+        ],
+      ),
+    ],
+  ),
+  HelpTopic.mission: (
+    'Lastprofil',
+    [
+      (
+        heading: 'Simulationsmodus 4: Lastprofil',
+        doc: null,
+        lines: [
+          'Ein Lastprofil ist eine Zeitreihe von Projektparametern (z. B. '
+              'Laststrom, Umgebungstemperatur). Tabelle bearbeiten oder CSV '
+              'importieren: Kopfzeile „time [s];load_current [A];…“, Trennzeichen „;“.',
+          '„Profil rechnen“ simuliert T_j(t) und P(t) aller Halbleiter; die Rechnung '
+              'läuft im Hintergrund und kann abgebrochen werden. Die Rainflow-Tabelle '
+              'zeigt die größten Temperaturzyklen ΔT_j.',
+        ],
+      ),
+    ],
+  ),
+  HelpTopic.optimizer: (
+    'Optimierer',
+    [
+      (
+        heading: 'Parameter optimieren',
+        doc: null,
+        lines: [
+          '1 bis 3 Projektparameter mit Grenzen wählen, Ziel (Gesamtverlust, '
+              'Wirkungsgrad, max. T_j) und optional Grenzwerte (T_j,max, B̂_max).',
+          '„Raster rechnen“ wertet ein Gitter aus (bei zwei Parametern als '
+              'Heatmap). „Optimieren“ sucht den besten Punkt.',
+          '„Besten Punkt übernehmen“ zeigt alle Änderungen am Projekt und übernimmt '
+              'sie erst nach Bestätigung. Rechnungen sind abbrechbar.',
         ],
       ),
     ],

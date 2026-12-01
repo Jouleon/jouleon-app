@@ -277,6 +277,11 @@ class ProjectController extends Notifier<ProjectState> {
   /// Applies an edit of the project inputs.
   void update(ProjectDto p) => _edit(p, state.simulation);
 
+  /// Applies a whole confirmed proposal (project and simulation section), e.g. an assistant
+  /// proposal after the user confirmed its diff. The file path and saved state stay, so the
+  /// workspace becomes dirty.
+  void applyFile(ProjectFileDto f) => _edit(f.project, f.simulation);
+
   /// Applies an edit of the simulation section.
   void updateSimulation(SimulationDto sim) => _edit(state.project, sim);
 

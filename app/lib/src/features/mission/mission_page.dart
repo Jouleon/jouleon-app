@@ -1,0 +1,750 @@
+// "Lastprofil" page (simulation mode 4, V20-APP-02): the load profile of the open project as
+// an editable table with CSV import/export and a plot, the cancellable mission run and its
+// results (T_j(t), P(t), max T_j, rainflow cycles).
+//
+// No physics here: the profile is project data; the mission, the losses, the decimated series
+// and the rainflow count come from Rust (`mission_run_controlled`).
+import 'dart:typed_data';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../messages.dart';
+import '../../rust/api.dart';
+import '../../rust/mission.dart';
+import '../../rust/params.dart';
+import '../../units.dart';
+import '../../widgets/line_plot.dart';
+import '../project/project_controller.dart';
+import '../project/project_edit.dart';
+import '../studies/study_files.dart';
+import '../studies/study_run.dart';
+import '../studies/study_widgets.dart';
+
+/// Pixel columns the mission series are decimated to in Rust.
+const missionPlotWidth = 1200;
+
+/// Bridge call of the mission run; tests may override it.
+final missionApiProvider =
+    Provider<
+      Future<MissionOutput> Function(ProjectFileDto file, FieldControl control)
+    >(
+      (ref) =>
+          (file, control) => missionRunControlled(
+            file: file,
+            control: control,
+            width: missionPlotWidth,
+          ),
+    );
+
+final missionRunProvider =
+    NotifierProvider<MissionRunController, StudyRun<MissionOutput>>(
+      MissionRunController.new,
+    );
+
+class MissionRunController extends Notifier<StudyRun<MissionOutput>> {
+  @override
+  StudyRun<MissionOutput> build() => const StudyRun();
+
+  /// Runs mode 4 of the open project.
+  Future<void> run() {
+    final file = ref.read(projectProvider).file;
+    final api = ref.read(missionApiProvider);
+    return runStudy<MissionOutput>(
+      call: (c) => api(file, c),
+      emit: (s) => state = s,
+      isCurrent: (c) => identical(state.control, c),
+      previous: state.result,
+    );
+  }
+
+  void cancel() => state.control?.cancel();
+}
+
+/// The project's load current in A (the parameter `load_current`), for a new profile.
+double projectLoadCurrent(ProjectDto p) =>
+    p.study.buck?.iOut ?? p.study.halfBridge?.iLAvg ?? p.study.b6?.iPeak ?? 1;
+
+class MissionPage extends ConsumerWidget {
+  const MissionPage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final project = ref.watch(projectProvider.select((s) => s.project));
+    final profile = project.loadProfile;
+    final theme = Theme.of(context);
+    void setProfile(LoadProfileDto? p) => ref
+        .read(projectProvider.notifier)
+        .update(project.copyWith(loadProfile: () => p));
+    return ListView(
+      key: const Key('mission.page'),
+      padding: const EdgeInsets.all(16),
+      children: [
+        Text(
+          'Lastprofil (Simulationsmodus 4)',
+          style: theme.textTheme.titleLarge,
+        ),
+        const SizedBox(height: 4),
+        const Text(
+          'Zeitreihe von Projektparametern; die Rechnung simuliert T_j(t) und P(t) '
+          'aller Halbleiter über das Profil.',
+        ),
+        const SizedBox(height: 12),
+        if (profile == null)
+          Wrap(
+            spacing: 12,
+            children: [
+              FilledButton.icon(
+                key: const Key('mission.create'),
+                onPressed: () => setProfile(
+                  loadProfileNew(loadCurrent: projectLoadCurrent(project)),
+                ),
+                icon: const Icon(Icons.add),
+                label: const Text('Lastprofil anlegen'),
+              ),
+              OutlinedButton.icon(
+                key: const Key('mission.import'),
+                onPressed: () => _importCsv(context, ref, setProfile),
+                icon: const Icon(Icons.upload_file),
+                label: const Text('CSV importieren …'),
+              ),
+            ],
+          )
+        else ...[
+          _ProfileEditor(
+            profile: profile,
+            onChanged: setProfile,
+            onImport: () => _importCsv(context, ref, setProfile),
+            onExport: () => _exportCsv(context, ref, profile),
+          ),
+          const SizedBox(height: 16),
+          const _MissionResults(),
+        ],
+      ],
+    );
+  }
+
+  static Future<void> _importCsv(
+    BuildContext context,
+    WidgetRef ref,
+    void Function(LoadProfileDto?) setProfile,
+  ) async {
+    final fs = ref.read(studyFilesProvider);
+    final messenger = ScaffoldMessenger.of(context);
+    final path = await fs.pickOpenCsv();
+    if (path == null) return;
+    try {
+      final old = ref.read(projectProvider).project.loadProfile;
+      var p = loadProfileFromCsv(text: await fs.read(path));
+      if (old != null) {
+        // The CSV holds the time series only; keep the options of the current profile.
+        p = LoadProfileDto(
+          channels: p.channels,
+          time: p.time,
+          values: p.values,
+          interpolation: old.interpolation,
+          repeat: old.repeat,
+          hMax: old.hMax,
+          cSink: old.cSink,
+          recordEvery: old.recordEvery,
+        );
+      }
+      setProfile(p);
+      messenger
+        ..removeCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(content: Text('${p.time.length} Zeilen importiert.')),
+        );
+    } catch (e) {
+      messenger
+        ..removeCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text('CSV-Import fehlgeschlagen: ${germanError(e)}'),
+          ),
+        );
+    }
+  }
+
+  static Future<void> _exportCsv(
+    BuildContext context,
+    WidgetRef ref,
+    LoadProfileDto profile,
+  ) async {
+    final fs = ref.read(studyFilesProvider);
+    final path = await fs.pickSaveCsv(suggestedName: 'lastprofil.csv');
+    if (path == null) return;
+    await fs.write(path, loadProfileToCsv(profile: profile));
+  }
+}
+
+LoadProfileDto _copy(
+  LoadProfileDto p, {
+  List<ProjectParameterDto>? channels,
+  Float64List? time,
+  List<Float64List>? values,
+  ProfileInterpolationDto? interpolation,
+  int? repeat,
+  double? Function()? hMax,
+  double? Function()? cSink,
+  int? Function()? recordEvery,
+}) => LoadProfileDto(
+  channels: channels ?? p.channels,
+  time: time ?? p.time,
+  values: values ?? p.values,
+  interpolation: interpolation ?? p.interpolation,
+  repeat: repeat ?? p.repeat,
+  hMax: hMax != null ? hMax() : p.hMax,
+  cSink: cSink != null ? cSink() : p.cSink,
+  recordEvery: recordEvery != null ? recordEvery() : p.recordEvery,
+);
+
+class _ProfileEditor extends ConsumerWidget {
+  const _ProfileEditor({
+    required this.profile,
+    required this.onChanged,
+    required this.onImport,
+    required this.onExport,
+  });
+
+  final LoadProfileDto profile;
+  final ValueChanged<LoadProfileDto?> onChanged;
+  final VoidCallback onImport;
+  final VoidCallback onExport;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final file = ref.watch(projectProvider.select((s) => s.file));
+    final infos = {
+      for (final i in projectParameters(file: file)) i.parameter: i,
+    };
+    final unused = [
+      for (final i in infos.values)
+        if (i.available && !profile.channels.contains(i.parameter)) i,
+    ];
+    final p = profile;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 12,
+          runSpacing: 12,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            DropdownMenu<ProfileInterpolationDto>(
+              key: const Key('mission.interpolation'),
+              label: const Text('Zwischen Zeilen'),
+              width: 200,
+              initialSelection: p.interpolation,
+              dropdownMenuEntries: const [
+                DropdownMenuEntry(
+                  value: ProfileInterpolationDto.step,
+                  label: 'Stufe',
+                ),
+                DropdownMenuEntry(
+                  value: ProfileInterpolationDto.linear,
+                  label: 'Linear',
+                ),
+              ],
+              onSelected: (v) {
+                if (v != null) onChanged(_copy(p, interpolation: v));
+              },
+            ),
+            SiField(
+              key: const Key('mission.repeat'),
+              label: 'Wiederholungen',
+              value: p.repeat.toDouble(),
+              unit: '',
+              prefix: false,
+              width: 130,
+              onChanged: (v) {
+                if (v != null && v >= 1 && v == v.roundToDouble()) {
+                  onChanged(_copy(p, repeat: v.toInt()));
+                }
+              },
+            ),
+            SiField(
+              key: const Key('mission.hMax'),
+              label: 'Max. Zeitschritt',
+              value: p.hMax,
+              unit: 's',
+              optional: true,
+              onChanged: (v) => onChanged(_copy(p, hMax: () => v)),
+            ),
+            SiField(
+              key: const Key('mission.cSink'),
+              label: 'C Kühlkörper',
+              value: p.cSink,
+              unit: 'J/K',
+              optional: true,
+              onChanged: (v) => onChanged(_copy(p, cSink: () => v)),
+            ),
+            OutlinedButton.icon(
+              key: const Key('mission.import'),
+              onPressed: onImport,
+              icon: const Icon(Icons.upload_file),
+              label: const Text('CSV importieren …'),
+            ),
+            OutlinedButton.icon(
+              key: const Key('mission.export'),
+              onPressed: onExport,
+              icon: const Icon(Icons.download),
+              label: const Text('CSV exportieren …'),
+            ),
+            TextButton.icon(
+              key: const Key('mission.remove'),
+              onPressed: () => onChanged(null),
+              icon: const Icon(Icons.delete_outline),
+              label: const Text('Profil entfernen'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        _ProfileTable(profile: p, infos: infos, onChanged: onChanged),
+        Wrap(
+          spacing: 8,
+          children: [
+            TextButton.icon(
+              key: const Key('mission.addRow'),
+              onPressed: () {
+                final t = p.time.isEmpty ? 0.0 : p.time.last;
+                final dt = p.time.length >= 2
+                    ? p.time.last - p.time[p.time.length - 2]
+                    : 60.0;
+                onChanged(
+                  _copy(
+                    p,
+                    time: Float64List.fromList([...p.time, t + dt]),
+                    values: [
+                      ...p.values,
+                      p.values.isEmpty
+                          ? Float64List(p.channels.length)
+                          : Float64List.fromList(p.values.last),
+                    ],
+                  ),
+                );
+              },
+              icon: const Icon(Icons.add),
+              label: const Text('Zeile anhängen'),
+            ),
+            if (unused.isNotEmpty)
+              PopupMenuButton<ParameterInfo>(
+                key: const Key('mission.addChannel'),
+                tooltip: 'Spalte hinzufügen',
+                onSelected: (i) => onChanged(
+                  _copy(
+                    p,
+                    channels: [...p.channels, i.parameter],
+                    // Placeholder 0; the user enters the values.
+                    values: [
+                      for (final r in p.values) Float64List.fromList([...r, 0]),
+                    ],
+                  ),
+                ),
+                itemBuilder: (_) => [
+                  for (final i in unused)
+                    PopupMenuItem(
+                      value: i,
+                      child: Text(
+                        '${parameterLabel(i.parameter)}'
+                        '${parameterUnit(i).isEmpty ? '' : ' [${parameterUnit(i)}]'}',
+                      ),
+                    ),
+                ],
+                child: const Padding(
+                  padding: EdgeInsets.all(8),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.view_column),
+                      Text(' Spalte hinzufügen'),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Text('Profil', style: theme.textTheme.titleSmall),
+        SizedBox(
+          height: 220,
+          child: _ProfilePlot(profile: p, infos: infos),
+        ),
+      ],
+    );
+  }
+}
+
+class _ProfileTable extends StatelessWidget {
+  const _ProfileTable({
+    required this.profile,
+    required this.infos,
+    required this.onChanged,
+  });
+
+  final LoadProfileDto profile;
+  final Map<ProjectParameterDto, ParameterInfo> infos;
+  final ValueChanged<LoadProfileDto?> onChanged;
+
+  static const _cell = 140.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = profile;
+    final theme = Theme.of(context);
+    Widget header(String t, {Widget? action}) => SizedBox(
+      width: _cell,
+      child: Row(
+        children: [
+          Flexible(child: Text(t, style: theme.textTheme.labelLarge)),
+          ?action,
+        ],
+      ),
+    );
+    final rows = p.time.length;
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: SizedBox(
+        width: _cell * (p.channels.length + 1) + 60,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                header('Zeit [s]'),
+                for (var c = 0; c < p.channels.length; c++)
+                  header(
+                    '${parameterLabel(p.channels[c])}'
+                    '${_unit(c).isEmpty ? '' : ' [${_unit(c)}]'}',
+                    action: p.channels.length > 1
+                        ? IconButton(
+                            key: Key('mission.removeChannel.$c'),
+                            tooltip: 'Spalte entfernen',
+                            iconSize: 16,
+                            visualDensity: VisualDensity.compact,
+                            onPressed: () => onChanged(
+                              _copy(
+                                p,
+                                channels: [...p.channels]..removeAt(c),
+                                values: [
+                                  for (final r in p.values)
+                                    Float64List.fromList([...r]..removeAt(c)),
+                                ],
+                              ),
+                            ),
+                            icon: const Icon(Icons.close),
+                          )
+                        : null,
+                  ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            SizedBox(
+              height: (rows * 48.0).clamp(48.0, 320.0),
+              child: ListView.builder(
+                key: const Key('mission.table'),
+                itemCount: rows,
+                itemExtent: 48,
+                itemBuilder: (context, i) => Row(
+                  children: [
+                    _cellField('mission.t.$i', p.time[i], 's', (v) {
+                      final t = Float64List.fromList(p.time)..[i] = v;
+                      onChanged(_copy(p, time: t));
+                    }),
+                    for (var c = 0; c < p.channels.length; c++)
+                      _cellField('mission.v.$i.$c', p.values[i][c], _unit(c), (
+                        v,
+                      ) {
+                        final vs = [
+                          for (final r in p.values) Float64List.fromList(r),
+                        ];
+                        vs[i][c] = v;
+                        onChanged(_copy(p, values: vs));
+                      }),
+                    if (rows > 2)
+                      IconButton(
+                        key: Key('mission.removeRow.$i'),
+                        tooltip: 'Zeile löschen',
+                        onPressed: () => onChanged(
+                          _copy(
+                            p,
+                            time: Float64List.fromList(
+                              [...p.time]..removeAt(i),
+                            ),
+                            values: [...p.values]..removeAt(i),
+                          ),
+                        ),
+                        icon: const Icon(Icons.delete_outline, size: 18),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _unit(int c) {
+    final i = infos[profile.channels[c]];
+    return i == null ? '' : parameterUnit(i);
+  }
+
+  Widget _cellField(
+    String key,
+    double value,
+    String unit,
+    ValueChanged<double> onValue,
+  ) => Padding(
+    padding: const EdgeInsets.only(right: 4, bottom: 4),
+    child: SiField(
+      key: Key(key),
+      label: '',
+      value: value,
+      unit: unit,
+      prefix: unitTakesPrefix(unit),
+      width: _cell - 4,
+      onChanged: (v) {
+        if (v != null) onValue(v);
+      },
+    ),
+  );
+}
+
+/// Plot of the profile's channels over time (a step profile drawn as steps).
+class _ProfilePlot extends StatelessWidget {
+  const _ProfilePlot({required this.profile, required this.infos});
+
+  final LoadProfileDto profile;
+  final Map<ProjectParameterDto, ParameterInfo> infos;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = profile;
+    if (p.time.length < 2 ||
+        p.values.length != p.time.length ||
+        p.time.last <= p.time.first) {
+      return const Center(child: Text('Zu wenige Zeilen zum Zeichnen.'));
+    }
+    final step = p.interpolation == ProfileInterpolationDto.step;
+    final series = <PlotSeries>[];
+    for (var c = 0; c < p.channels.length; c++) {
+      final xs = <double>[], ys = <double>[];
+      for (var i = 0; i < p.time.length; i++) {
+        if (step && i > 0) {
+          xs.add(p.time[i]);
+          ys.add(p.values[i - 1][c]);
+        }
+        xs.add(p.time[i]);
+        ys.add(p.values[i][c]);
+      }
+      final x = Float64List.fromList(xs), y = Float64List.fromList(ys);
+      final info = infos[p.channels[c]];
+      final u = info == null ? '' : parameterUnit(info);
+      series.add(
+        PlotSeries(
+          label: '${parameterLabel(p.channels[c])}${u.isEmpty ? '' : ' [$u]'}',
+          color: plotPalette[c % plotPalette.length],
+          decimate: (lo, hi, _) => samplesInRange(x, y, lo, hi),
+        ),
+      );
+    }
+    return LinePlot(
+      key: const Key('mission.profilePlot'),
+      series: series,
+      xStart: p.time.first,
+      xEnd: p.time.last,
+      xUnit: 's',
+      yUnit: '',
+      yFormat: (v) => formatSiAny(v, ''),
+      showStatus: false,
+      autofocus: false,
+    );
+  }
+}
+
+class _MissionResults extends ConsumerWidget {
+  const _MissionResults();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final run = ref.watch(missionRunProvider);
+    final ctl = ref.read(missionRunProvider.notifier);
+    final canRun = ref.watch(projectProvider.select((s) => s.canCalculate));
+    final error = ref.watch(projectProvider.select((s) => s.validationError));
+    final theme = Theme.of(context);
+    final r = run.result;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            FilledButton.icon(
+              key: const Key('mission.run'),
+              onPressed: canRun && !run.running ? ctl.run : null,
+              icon: const Icon(Icons.play_arrow),
+              label: const Text('Profil rechnen'),
+            ),
+            const SizedBox(width: 12),
+            if (run.running)
+              Expanded(
+                child: RunStatusBar(
+                  key: const Key('mission.progress'),
+                  progress: run.progress,
+                  onCancel: ctl.cancel,
+                ),
+              ),
+          ],
+        ),
+        if (!canRun && error != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: ErrorText('Projekt unvollständig: $error'),
+          ),
+        if (run.error != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: ErrorText(
+              'Rechnung fehlgeschlagen: ${run.error}',
+              key: const Key('mission.error'),
+            ),
+          ),
+        if (r != null) ...[
+          const SizedBox(height: 16),
+          Text(
+            'Dauer ${formatSi(r.duration, 's')} · ${r.steps} Zeitschritte',
+            style: theme.textTheme.bodySmall,
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 24,
+            runSpacing: 8,
+            children: [
+              for (final d in r.devices)
+                Column(
+                  key: Key('mission.device.${d.id}'),
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(d.id, style: theme.textTheme.titleSmall),
+                    Text(
+                      'T_j,max ${formatCelsius(d.tJMax)}',
+                      key: Key('mission.tjMax.${d.id}'),
+                    ),
+                    Text('T_j,min ${formatCelsius(d.tJMin)}'),
+                    Text('Energie ${formatSi(d.energy, 'J')}'),
+                  ],
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text('T_j(t) [°C]', style: theme.textTheme.titleSmall),
+          SizedBox(
+            height: 260,
+            child: _seriesPlot('mission.tjPlot', r, [
+              for (final d in r.devices) (d.id, d.tJ),
+            ], formatCelsius),
+          ),
+          const SizedBox(height: 12),
+          Text('P(t) [W]', style: theme.textTheme.titleSmall),
+          SizedBox(
+            height: 220,
+            child: _seriesPlot('mission.lossPlot', r, [
+              for (final d in r.devices) (d.id, d.losses),
+            ], (v) => formatSi(v, 'W')),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'Rainflow-Zyklen von T_j (größte zuerst)',
+            style: theme.textTheme.titleSmall,
+          ),
+          _RainflowTable(devices: r.devices),
+        ],
+      ],
+    );
+  }
+
+  static Widget _seriesPlot(
+    String key,
+    MissionOutput r,
+    List<(String, DecimatedSeries)> s,
+    PlotFormatter fy,
+  ) {
+    if (r.duration <= 0) return const SizedBox.shrink();
+    return LinePlot(
+      key: Key(key),
+      series: [
+        for (var i = 0; i < s.length; i++)
+          PlotSeries(
+            label: s[i].$1,
+            color: plotPalette[i % plotPalette.length],
+            decimate: (lo, hi, _) =>
+                samplesInRange(s[i].$2.x, s[i].$2.y, lo, hi),
+          ),
+      ],
+      xStart: 0,
+      xEnd: r.duration,
+      xUnit: 's',
+      yUnit: '',
+      yFormat: fy,
+      showStatus: false,
+      autofocus: false,
+    );
+  }
+}
+
+class _RainflowTable extends StatelessWidget {
+  const _RainflowTable({required this.devices});
+
+  final List<MissionDeviceDto> devices;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+    spacing: 24,
+    runSpacing: 12,
+    children: [
+      for (final d in devices)
+        SizedBox(
+          width: 400,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '${d.id}: ${d.cycleCount} Zyklen'
+                '${d.cycleCount > BigInt.from(d.cycles.length) ? ' (größte ${d.cycles.length} gezeigt)' : ''}',
+              ),
+              SizedBox(
+                height: 200,
+                child: SingleChildScrollView(
+                  child: DataTable(
+                    key: Key('mission.rainflow.${d.id}'),
+                    headingRowHeight: 32,
+                    columnSpacing: 16,
+                    horizontalMargin: 8,
+                    dataRowMinHeight: 24,
+                    dataRowMaxHeight: 28,
+                    columns: const [
+                      DataColumn(label: Text('ΔT_j [K]'), numeric: true),
+                      DataColumn(label: Text('T_j,m [°C]'), numeric: true),
+                      DataColumn(label: Text('Anzahl'), numeric: true),
+                    ],
+                    rows: [
+                      for (final c in d.cycles.take(100))
+                        DataRow(
+                          cells: [
+                            DataCell(Text(c.range.toStringAsFixed(2))),
+                            DataCell(Text(c.mean.toStringAsFixed(1))),
+                            DataCell(Text(c.count == 1 ? '1' : '½')),
+                          ],
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+    ],
+  );
+}

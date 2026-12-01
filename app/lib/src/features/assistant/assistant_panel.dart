@@ -5,7 +5,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../messages.dart';
 import '../../rust/api.dart';
+import '../../rust/params.dart';
+import '../project/project_controller.dart';
+import '../studies/study_widgets.dart';
 import 'assistant_controller.dart';
 import 'assistant_service.dart';
 import 'assistant_settings.dart';
@@ -557,6 +561,15 @@ class _ToolTraceView extends StatelessWidget {
                 text: t.resultJson!,
                 key: Key('assistant.trace.$index.$j.result'),
               ),
+            if (!t.running && !t.isError)
+              if (proposedProjectJson(t.resultJson!) case final json?)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: ProposalButton(
+                    key: Key('assistant.trace.$index.$j.proposal'),
+                    projectJson: json,
+                  ),
+                ),
           ],
         ],
       ),
@@ -609,4 +622,38 @@ class AssistantToggleButton extends ConsumerWidget {
       onPressed: ref.read(assistantProvider.notifier).togglePanel,
     );
   }
+}
+
+/// "Vorschlag prüfen …" of an assistant tool result that proposes a whole project: shows the
+/// changes against the open project (`project_file_diff_json`) and applies them only after
+/// the user confirms.
+class ProposalButton extends ConsumerWidget {
+  const ProposalButton({super.key, required this.projectJson});
+
+  /// `.jouleon` JSON of the proposed project.
+  final String projectJson;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => OutlinedButton.icon(
+    onPressed: () async {
+      final messenger = ScaffoldMessenger.of(context);
+      try {
+        final cur = ref.read(projectProvider).file;
+        final next = projectFileFromJson(json: projectJson);
+        final changes = projectFileDiff(old: cur, new_: next);
+        final ok = await confirmProjectChanges(
+          context,
+          title: 'Vorschlag des Assistenten übernehmen?',
+          changes: changes,
+        );
+        if (ok) ref.read(projectProvider.notifier).applyFile(next);
+      } catch (e) {
+        messenger.showSnackBar(
+          SnackBar(content: Text('Vorschlag nicht lesbar: ${germanError(e)}')),
+        );
+      }
+    },
+    icon: const Icon(Icons.difference_outlined, size: 18),
+    label: const Text('Vorschlag prüfen …'),
+  );
 }
