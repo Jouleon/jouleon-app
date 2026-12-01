@@ -8,7 +8,6 @@
 // written out independently: P_R = (C·V²/2)·(1 − e^(−10)) / 5 ms ≈ 9.9995 mW.
 import 'dart:io';
 import 'dart:math' as math;
-import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -18,15 +17,20 @@ import 'package:jouleon/src/app.dart';
 import 'package:jouleon/src/features/project/circuit_parts.dart';
 import 'package:jouleon/src/features/project/project_controller.dart';
 import 'package:jouleon/src/features/project/project_io.dart';
+import 'package:jouleon/src/features/report/report_data.dart';
+import 'package:jouleon/src/features/report/report_export.dart';
+import 'package:jouleon/src/features/report/report_pdf.dart';
 import 'package:jouleon/src/features/schematic/schematic_api.dart';
 import 'package:jouleon/src/features/schematic/schematic_controller.dart';
 import 'package:jouleon/src/features/schematic/schematic_project.dart';
 import 'package:jouleon/src/features/schematic/schematic_run.dart';
 import 'package:jouleon/src/rust/api.dart';
+import 'package:jouleon/src/units.dart';
 import 'package:jouleon/src/rust/frb_generated.dart';
 import 'package:jouleon/src/rust/schematic.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../report/pdf_text.dart';
 import '../support/rust_library.dart';
 import 'project_workspace_test.dart' show MemoryFileSystem, MemoryRecentStore;
 
@@ -58,6 +62,30 @@ class FakeSchematicFiles implements SchematicFileSystem {
       files[path] = contents;
 }
 
+/// Report side effects with fixed date and an in-memory file; the PDF is uncompressed so that
+/// the test reads its text.
+class FakeCircuitReportApi extends ReportApi {
+  final written = <String, Uint8List>{};
+  CircuitReportData? data;
+
+  @override
+  DateTime now() => DateTime(2026, 12, 1, 10, 0);
+
+  @override
+  Future<String?> pickSavePath(String suggestedName) async =>
+      '/r/$suggestedName';
+
+  @override
+  Future<Uint8List> buildCircuit(CircuitReportData data) {
+    this.data = data;
+    return buildCircuitReportPdf(data, compress: false);
+  }
+
+  @override
+  Future<void> write(String path, Uint8List bytes) async =>
+      written[path] = bytes;
+}
+
 void main() {
   setUpAll(() async {
     await RustLib.init(
@@ -67,10 +95,12 @@ void main() {
 
   late MemoryFileSystem fs;
   late FakeSchematicFiles sfs;
+  late FakeCircuitReportApi report;
 
   Future<ProviderContainer> pumpApp(WidgetTester tester) async {
     fs = MemoryFileSystem();
     sfs = FakeSchematicFiles();
+    report = FakeCircuitReportApi();
     tester.view.physicalSize = const Size(1800, 1100);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -80,6 +110,7 @@ void main() {
           projectFileSystemProvider.overrideWithValue(fs),
           recentFilesStoreProvider.overrideWithValue(MemoryRecentStore()),
           schematicFileSystemProvider.overrideWithValue(sfs),
+          reportApiProvider.overrideWithValue(report),
         ],
         child: const JouleonApp(),
       ),
@@ -307,6 +338,40 @@ void main() {
         r.points[1].devices.single.tJ - r.points[0].devices.single.tJ,
         greaterThan(20),
       );
+
+      // PDF report of the run and the sweep: parts with the example marker, losses, T_j.
+      final export = find.byKey(const Key('report.export'));
+      await tester.ensureVisible(export);
+      await tester.tap(export);
+      await tester.runAsync(() async {
+        while (report.written.isEmpty) {
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+        }
+      });
+      await tester.pumpAndSettle();
+      final d = report.data!;
+      expect(d.devices.map((x) => x.name), ['HS']);
+      expect(d.sweep!.unit, '°C');
+      final pdf = report.written.values.single;
+      final text = pdfText(pdf);
+      final hs = d.devices.single;
+      for (final part in [
+        'Schaltungsbericht · 2026-12-01 10:00',
+        'Eingeschwungen (Shooting)',
+        'HS MOSFET example-si-100v',
+        examplePartMarker,
+        'Je Bauteil',
+        'Bauteilverluste',
+        'T_amb 25.0 °C',
+        'HS example-si-100v',
+        formatCelsius(hs.tJ),
+        'Mittlere Leistung je Element',
+        'Parameter-Sweep',
+        'Umgebungstemperatur T_amb [°C]',
+        '2 Punkte',
+      ]) {
+        expect(text, contains(part), reason: 'missing "$part"');
+      }
     },
   );
 

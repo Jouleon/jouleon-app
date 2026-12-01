@@ -7,6 +7,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../platform_android.dart';
 import '../../rust/api.dart';
+import '../project/circuit_parts.dart'
+    show circuitSweepProvider, circuitSweepTargets, sweepTargetLabel;
+import '../schematic/schematic_api.dart';
+import '../schematic/schematic_run.dart' show projectCircuitRunProvider;
 import '../results/results_format.dart';
 import '../results/results_providers.dart';
 import 'report_data.dart';
@@ -25,6 +29,10 @@ class ReportApi {
   /// Components of the built-in library (`listComponents`).
   List<ComponentInfo> components() => listComponents();
 
+  /// The components embedded in [project] (`projectComponents`).
+  List<ComponentInfo> embedded(ProjectDto project) =>
+      projectComponents(project: project);
+
   /// Current local time, the report date.
   DateTime now() => DateTime.now();
 
@@ -40,6 +48,10 @@ class ReportApi {
 
   /// Builds the PDF of [data] (see [buildReportPdf]).
   Future<Uint8List> build(ReportData data) => buildReportPdf(data);
+
+  /// Builds the PDF of an own-circuit project (see [buildCircuitReportPdf]).
+  Future<Uint8List> buildCircuit(CircuitReportData data) =>
+      buildCircuitReportPdf(data);
 
   /// Writes [bytes] to [path].
   Future<void> write(String path, Uint8List bytes) => isContentUri(path)
@@ -78,6 +90,64 @@ Future<ReportData> collectReportData(WidgetRef ref, ProjectDto project) async {
   );
 }
 
+/// Collects the report of the own-circuit [project] from the last run of its results pane
+/// (`projectCircuitRunProvider`) and its last sweep, if that sweep belongs to the project's
+/// sweep settings. Throws [StateError] when no finished run is there.
+CircuitReportData collectCircuitReportData(WidgetRef ref, ProjectDto project) {
+  final api = ref.read(reportApiProvider);
+  final st = ref.read(projectCircuitRunProvider);
+  final run = st.result;
+  if (run == null) {
+    throw StateError('Die Schaltung ist noch nicht berechnet.');
+  }
+  final x = st.project;
+  CircuitReportSweep? sweep;
+  final c = project.study.circuit;
+  final s = ref.read(circuitSweepProvider).result;
+  if (c?.sweep case final settings?
+      when s != null &&
+          s.symbol == settings.symbol &&
+          s.parameter == settings.parameter &&
+          s.points.length == settings.values.length) {
+    final target = (symbol: s.symbol, parameter: s.parameter);
+    var unit = '';
+    try {
+      unit = circuitSweepTargets(
+        ref.read(schematicApiProvider),
+        c!,
+      ).firstWhere((t) => t.$1 == target).$2;
+    } catch (_) {
+      // Unknown target: the report shows the value without a unit.
+    }
+    sweep = CircuitReportSweep(
+      label: sweepTargetLabel(target),
+      unit: unit,
+      result: s,
+    );
+  }
+  List<ComponentInfo> embedded;
+  try {
+    embedded = api.embedded(project);
+  } catch (_) {
+    embedded = const [];
+  }
+  return CircuitReportData(
+    project: project,
+    devices: x?.devices ?? const [],
+    elementPower: run.elementPower,
+    pSourcesW: x?.pSourcesW ?? 0,
+    windowStart: run.windowStart,
+    windowEnd: run.windowEnd,
+    tAmbient: x?.tAmbient,
+    tSink: x?.tSink,
+    thermalIterations: x?.thermalIterations ?? 0,
+    version: api.version(),
+    date: api.now(),
+    components: [...api.components(), ...embedded],
+    sweep: sweep,
+  );
+}
+
 /// File name suggested for the report of [projectName], e.g. `Mein Buck – Bericht.pdf`.
 String suggestedReportName(String projectName) {
   final base = projectName.trim().replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
@@ -87,9 +157,16 @@ String suggestedReportName(String projectName) {
 /// Button "Bericht als PDF exportieren…": builds the report of [project] and saves it through
 /// the native save dialog.
 class ReportExportButton extends ConsumerStatefulWidget {
-  const ReportExportButton({super.key, required this.project});
+  const ReportExportButton({super.key, required this.project})
+    : circuit = false;
+
+  /// The button of an own-circuit project: reports its last run and sweep
+  /// ([collectCircuitReportData]).
+  const ReportExportButton.circuit({super.key, required this.project})
+    : circuit = true;
 
   final ProjectDto project;
+  final bool circuit;
 
   @override
   ConsumerState<ReportExportButton> createState() => _ReportExportButtonState();
@@ -103,8 +180,11 @@ class _ReportExportButtonState extends ConsumerState<ReportExportButton> {
     final api = ref.read(reportApiProvider);
     setState(() => _busy = true);
     try {
-      final data = await collectReportData(ref, widget.project);
-      final bytes = await api.build(data);
+      final bytes = widget.circuit
+          ? await api.buildCircuit(
+              collectCircuitReportData(ref, widget.project),
+            )
+          : await api.build(await collectReportData(ref, widget.project));
       var path = await api.pickSavePath(
         suggestedReportName(widget.project.name),
       );

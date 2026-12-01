@@ -11,6 +11,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../rust/api.dart';
 import '../../rust/schematic.dart';
 import '../../units.dart';
+import '../report/report_export.dart';
 import '../results/results_view.dart' show RunProgressText;
 import '../schematic/schematic_api.dart';
 import '../schematic/schematic_fields.dart';
@@ -298,6 +299,8 @@ class _CircuitProjectResultsState extends ConsumerState<CircuitProjectResults> {
                     result: st.result!,
                     source: st.waveforms!,
                   ),
+                  const SizedBox(height: 12),
+                  ReportExportButton.circuit(project: widget.file.project),
                 ],
               ),
             _ => const SizedBox.shrink(),

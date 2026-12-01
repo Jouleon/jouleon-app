@@ -11,7 +11,9 @@ import 'package:pdf/widgets.dart' as pw;
 
 import '../../rust/api.dart';
 import '../../units.dart';
+import '../../rust/schematic.dart';
 import '../project/inductor_form.dart' show acFactorSummary;
+import '../schematic/schematic_texts.dart' show analysisName;
 import '../project/project_edit.dart';
 import '../results/results_format.dart';
 import '../../messages.dart';
@@ -95,23 +97,9 @@ Future<Uint8List> buildReportPdf(
     data.balance.inductor?.warnings,
   );
   doc.addPage(
-    pw.MultiPage(
-      pageFormat: PdfPageFormat.a4,
-      theme: pw.ThemeData.withFont(
-        base: f.regular,
-        bold: f.bold,
-        fontFallback: [f.symbols],
-      ),
-      margin: const pw.EdgeInsets.all(40),
-      footer: (ctx) => pw.Align(
-        alignment: pw.Alignment.centerRight,
-        child: _text(
-          'Seite ${ctx.pageNumber} von ${ctx.pagesCount}',
-          size: 8,
-          color: PdfColors.grey700,
-        ),
-      ),
-      build: (ctx) => [
+    _page(
+      f,
+      (ctx) => [
         _text(p.name, size: 20, bold: true),
         pw.SizedBox(height: 4),
         _text(
@@ -145,6 +133,26 @@ Future<Uint8List> buildReportPdf(
   );
   return doc.save();
 }
+
+/// A4 page with the report fonts, margins and page numbers.
+pw.MultiPage _page(ReportFonts f, pw.BuildListCallback build) => pw.MultiPage(
+  pageFormat: PdfPageFormat.a4,
+  theme: pw.ThemeData.withFont(
+    base: f.regular,
+    bold: f.bold,
+    fontFallback: [f.symbols],
+  ),
+  margin: const pw.EdgeInsets.all(40),
+  footer: (ctx) => pw.Align(
+    alignment: pw.Alignment.centerRight,
+    child: _text(
+      'Seite ${ctx.pageNumber} von ${ctx.pagesCount}',
+      size: 8,
+      color: PdfColors.grey700,
+    ),
+  ),
+  build: build,
+);
 
 pw.Widget _warnings(List<String> warnings) => pw.Container(
   margin: const pw.EdgeInsets.only(top: 10),
@@ -212,7 +220,6 @@ String _value(double v, String unit, {bool prefix = true}) => switch (unit) {
 
 List<List<String>> _inputRows(ProjectDto p) {
   final t = p.thermal;
-  final shared = t.kind == ThermalKind.sharedHeatsink;
   return [
     ['Projektname', p.name],
     ['Topologie', topologyLabel(p.study.topology)],
@@ -247,6 +254,13 @@ List<List<String>> _inputRows(ProjectDto p) {
             '${i.thermal.reference == ThermalReferenceDto.ambient ? 'Umgebung' : 'Kühlkörper'}',
       ],
     ],
+    ..._thermalRows(t),
+  ];
+}
+
+List<List<String>> _thermalRows(ThermalDto t) {
+  final shared = t.kind == ThermalKind.sharedHeatsink;
+  return [
     ['Kühlung', shared ? 'Gemeinsamer Kühlkörper' : 'Je Bauteil'],
     ['T_amb', formatCelsius(t.tAmbient)],
     if (t.rSinkAmbient case final r?)
@@ -275,28 +289,35 @@ String _kindLabel(DeviceKind k) => switch (k) {
   DeviceKind.diode => 'Diode',
 };
 
+/// Library text (id, description, technology) and origin (example marker or datasheet
+/// citation, AGENTS.md rule 9) of [part].
+(String, String) _partSource(PartDto part, List<ComponentInfo> components) {
+  ComponentInfo? info;
+  for (final c in components) {
+    if (c.id == part.libraryId && c.kind == part.kind) info = c;
+  }
+  final origin = info == null
+      ? (isExamplePart(part.libraryId)
+            ? examplePartMarker
+            : 'nicht in der Bibliothek')
+      : info.isExample || isExamplePart(part.libraryId)
+      ? examplePartMarker
+      : switch (info.datasheet) {
+          final d? => datasheetCitation(d),
+          null => 'Bibliothek (ohne Datenblattangabe)',
+        };
+  final lib = info == null
+      ? part.libraryId
+      : '${part.libraryId}\n${info.description} (${info.technology})';
+  return (lib, origin);
+}
+
 List<List<String>> _partRows(ReportData data) {
   final roles = {for (final d in data.balance.devices) d.id: roleLabel(d.role)};
   return [
     for (final part in data.project.parts)
       () {
-        ComponentInfo? info;
-        for (final c in data.components) {
-          if (c.id == part.libraryId && c.kind == part.kind) info = c;
-        }
-        final origin = info == null
-            ? (isExamplePart(part.libraryId)
-                  ? examplePartMarker
-                  : 'nicht in der Bibliothek')
-            : info.isExample || isExamplePart(part.libraryId)
-            ? examplePartMarker
-            : switch (info.datasheet) {
-                final d? => datasheetCitation(d),
-                null => 'Bibliothek (ohne Datenblattangabe)',
-              };
-        final lib = info == null
-            ? part.libraryId
-            : '${part.libraryId}\n${info.description} (${info.technology})';
+        final (lib, origin) = _partSource(part, data.components);
         return [
           part.id,
           roles[part.id] ?? '–',
@@ -609,4 +630,280 @@ pw.Widget _plot(
       ],
     ),
   );
+}
+
+// ---------------------------------------------------------------------------------------------
+// Own circuits (topology `circuit`)
+// ---------------------------------------------------------------------------------------------
+
+/// Builds the PDF report of an own-circuit project: schematic and analysis settings, library
+/// parts with their source, thermal setup, device losses with junction temperatures, average
+/// power per element and the last sweep. Same rules as [buildReportPdf]: every number comes
+/// from Rust; Dart only sums the device losses for display.
+Future<Uint8List> buildCircuitReportPdf(
+  CircuitReportData data, {
+  ReportFonts? fonts,
+  bool compress = true,
+}) async {
+  final f = fonts ?? await ReportFonts.load();
+  final p = data.project;
+  final c = p.study.circuit;
+  final doc = pw.Document(
+    compress: compress,
+    title: 'Jouleon-Bericht: ${p.name}',
+    creator: 'Jouleon ${data.version}',
+  );
+  doc.addPage(
+    _page(
+      f,
+      (ctx) => [
+        _text(p.name, size: 20, bold: true),
+        pw.SizedBox(height: 4),
+        _text(
+          'Schaltungsbericht · ${formatReportDate(data.date)} · '
+          'Jouleon ${data.version}',
+          size: 9,
+          color: PdfColors.grey700,
+        ),
+        if (c != null) ...[
+          _heading('Schaltung'),
+          _table(['Größe', 'Wert'], _circuitRows(data, c), numericFrom: 1),
+          if (_circuitPartRows(data, c) case final rows
+              when rows.isNotEmpty) ...[
+            _heading('Bauteile'),
+            _table(
+              ['Symbol', 'Typ', 'Bibliotheksteil', 'Herkunft'],
+              rows,
+              numericFrom: 99,
+            ),
+            _heading('Thermik'),
+            _table(
+              ['Größe', 'Wert'],
+              c.junctionTemperature == null
+                  ? _thermalRows(p.thermal)
+                  : [
+                      [
+                        'Sperrschichttemperatur',
+                        'fest ${formatCelsius(c.junctionTemperature!)} '
+                            '(ohne thermische Kopplung)',
+                      ],
+                    ],
+              numericFrom: 1,
+            ),
+          ],
+        ],
+        if (data.devices.isNotEmpty) ...[
+          _heading('Bauteilverluste'),
+          _circuitDeviceSummary(data),
+          pw.SizedBox(height: 6),
+          _circuitDeviceTable(data.devices),
+        ],
+        _heading('Mittlere Leistung je Element'),
+        _text(
+          'Mittelung über ${formatSi(data.windowStart, 's')} bis '
+          '${formatSi(data.windowEnd, 's')}; Quellen liefern '
+          '${_w(data.pSourcesW)} (negative Werte: abgegebene Leistung).',
+          size: 9,
+        ),
+        pw.SizedBox(height: 6),
+        _table(
+          ['Element', 'P'],
+          [
+            for (final e in data.elementPower) [e.element, _w(e.pW)],
+          ],
+          numericFrom: 1,
+        ),
+        if (data.sweep case final s?) ..._circuitSweep(s),
+      ],
+    ),
+  );
+  return doc.save();
+}
+
+List<List<String>> _circuitRows(CircuitReportData data, CircuitStudyDto c) {
+  final a = c.analysis;
+  final transient = a.analysis == SchematicAnalysis.transient;
+  final elements = c.schematic.symbols
+      .where(
+        (s) => !const {
+          SchematicSymbolKind.ground,
+          SchematicSymbolKind.netLabel,
+          SchematicSymbolKind.probe,
+        }.contains(s.kind),
+      )
+      .length;
+  return [
+    ['Projektname', data.project.name],
+    ['Topologie', 'Eigene Schaltung'],
+    if (c.schematic.title.trim().isNotEmpty) ['Schaltplan', c.schematic.title],
+    ['Bauelemente', '$elements'],
+    ['Analyse', analysisName(a.analysis)],
+    if (transient) ['Endzeit', formatSi(a.tStop, 's')],
+    ['Max. Schritt', formatSi(a.hMax, 's')],
+    [
+      transient ? 'Mittelungsperiode' : 'Periode',
+      a.period == null ? 'automatisch' : formatSi(a.period!, 's'),
+    ],
+    if (transient) ['Start im DC-Arbeitspunkt', a.dcStart ? 'ja' : 'nein'],
+  ];
+}
+
+String _symbolKindLabel(SchematicSymbolKind k) => switch (k) {
+  SchematicSymbolKind.mosfet => 'MOSFET',
+  SchematicSymbolKind.igbt => 'IGBT',
+  SchematicSymbolKind.diode => 'Diode',
+  _ => k.name,
+};
+
+List<List<String>> _circuitPartRows(CircuitReportData data, CircuitStudyDto c) {
+  final parts = {for (final x in data.project.parts) x.id: x};
+  return [
+    for (final s in c.schematic.symbols)
+      if (s.part_.isNotEmpty)
+        () {
+          final part = parts[s.part_];
+          if (part == null) {
+            return [s.name, _symbolKindLabel(s.kind), s.part_, '–'];
+          }
+          final (lib, origin) = _partSource(part, data.components);
+          return [s.name, _symbolKindLabel(s.kind), lib, origin];
+        }(),
+  ];
+}
+
+double _deviceTotal(CircuitDeviceDto d) =>
+    d.conductionW + d.switchingW + d.reverseRecoveryW;
+
+pw.Widget _circuitDeviceSummary(CircuitReportData data) {
+  final sum = data.devices.fold<double>(0, (a, d) => a + _deviceTotal(d));
+  return _text(
+    [
+      'Summe ${_w(sum)}',
+      if (data.tAmbient case final t?) 'T_amb ${formatCelsius(t)}',
+      if (data.tSink case final t?) 'Kühlkörper ${formatCelsius(t)}',
+      if (data.thermalIterations > 0)
+        '${data.thermalIterations} thermische Iterationen',
+    ].join(' · '),
+    size: 9,
+  );
+}
+
+pw.Widget _circuitDeviceTable(List<CircuitDeviceDto> devices) {
+  final sum = devices.fold<double>(0, (a, d) => a + _deviceTotal(d));
+  return _table(
+    [
+      'Bauteil',
+      'Bibliothek',
+      'Durchlass',
+      'Schalten',
+      'Recovery',
+      'Summe',
+      'T_j',
+    ],
+    [
+      for (final d in devices)
+        [
+          d.name,
+          d.libraryId,
+          _w(d.conductionW),
+          _w(d.switchingW),
+          _w(d.reverseRecoveryW),
+          _w(_deviceTotal(d)),
+          formatCelsius(d.tJ),
+        ],
+      ['Summe', '', '', '', '', _w(sum), ''],
+    ],
+    numericFrom: 2,
+  );
+}
+
+List<pw.Widget> _circuitSweep(CircuitReportSweep s) {
+  final points = [...s.result.points]
+    ..sort((a, b) => a.value.compareTo(b.value));
+  final failed = points.where((p) => p.error != null).length;
+  final xLabel = s.unit.isEmpty ? s.label : '${s.label} [${s.unit}]';
+  String fx(double v) => _value(v, s.unit);
+  final names = <String>{
+    for (final p in points)
+      for (final d in p.devices) d.name,
+  }.toList();
+  double? dev(
+    CircuitSweepPointDto p,
+    String n,
+    double Function(CircuitDeviceDto) f,
+  ) {
+    for (final d in p.devices) {
+      if (d.name == n) return f(d);
+    }
+    return null;
+  }
+
+  double? lossSum(CircuitSweepPointDto p) => p.error != null
+      ? null
+      : p.devices.fold<double>(0, (a, d) => a + _deviceTotal(d));
+  List<double> ys(double? Function(CircuitSweepPointDto) f) => [
+    for (final p in points) f(p) ?? double.nan,
+  ];
+  final x = [for (final p in points) p.value];
+  final canPlot =
+      points.length >= 2 &&
+      x.first < x.last &&
+      failed < points.length &&
+      names.isNotEmpty;
+  return [
+    _heading('Parameter-Sweep'),
+    _text(
+      points.isEmpty
+          ? 'Sweep über $xLabel: keine Punkte.'
+          : 'Sweep über $xLabel von ${fx(x.first)} bis ${fx(x.last)}, '
+                '${points.length} Punkte'
+                '${failed > 0 ? ', davon $failed nicht berechenbar (Lücken)' : ''}.',
+      size: 9,
+    ),
+    if (canPlot) ...[
+      pw.SizedBox(height: 8),
+      _plot('Bauteilverluste [W]', xLabel, fx, _w, x, [
+        (label: 'Summe', color: PdfColors.black, y: ys(lossSum)),
+        for (final (i, n) in names.indexed)
+          (
+            label: n,
+            color: _palette[i % _palette.length],
+            y: ys((p) => dev(p, n, _deviceTotal)),
+          ),
+      ], includeZero: true),
+      pw.SizedBox(height: 12),
+      _plot('Sperrschichttemperatur T_j [°C]', xLabel, fx, formatCelsius, x, [
+        for (final (i, n) in names.indexed)
+          (
+            label: n,
+            color: _palette[i % _palette.length],
+            y: ys((p) => dev(p, n, (d) => d.tJ)),
+          ),
+      ]),
+    ],
+    pw.SizedBox(height: 8),
+    _table(
+      [s.label, 'P_Quellen', 'P_Bauteile', for (final n in names) 'T_j $n'],
+      [
+        for (final p in points)
+          [
+            fx(p.value),
+            if (p.error != null) ...[
+              'nicht berechenbar',
+              '',
+              for (final _ in names) '',
+            ] else ...[
+              _w(p.pSourcesW),
+              _w(lossSum(p)!),
+              for (final n in names)
+                switch (dev(p, n, (d) => d.tJ)) {
+                  final t? => formatCelsius(t),
+                  null => '–',
+                },
+            ],
+          ],
+      ],
+      numericFrom: 0,
+    ),
+  ];
 }
