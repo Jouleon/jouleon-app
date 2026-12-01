@@ -190,6 +190,8 @@ pub(crate) fn to_io(d: &InductorDto) -> Result<Inductor, String> {
                 ThermalReferenceDto::Heatsink => ThermalReference::Heatsink,
             },
         },
+        // The DTO has no magnetics design inputs yet (format version 8).
+        design: None,
     })
 }
 
@@ -255,5 +257,6 @@ pub(crate) fn default_inductor() -> Inductor {
             r_th: 15.0,
             reference: ThermalReference::Ambient,
         },
+        design: None,
     }
 }
