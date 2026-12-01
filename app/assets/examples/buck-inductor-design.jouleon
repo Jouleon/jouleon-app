@@ -48,14 +48,18 @@
         "material": "example-ferrite"
       },
       "winding": {
-        "r_dc_20": 0.0123,
+        "r_dc_20": 0.0027876071039631372,
         "alpha_t": 0.00393,
         "ac_factor": {
-          "type": "none"
+          "type": "dowell",
+          "layers": 2,
+          "thickness": 0.0018610765434507917,
+          "porosity": 0.4652691358626979,
+          "rho_20": 1.724137931034483e-8
         }
       },
       "thermal": {
-        "r_th": 15.0,
+        "r_th": 16.67,
         "reference": "ambient"
       },
       "design": {
@@ -64,8 +68,8 @@
         "fringing": true,
         "conductor": {
           "type": "round",
-          "d": 0.001,
-          "d_outer": 0.0011
+          "d": 0.0021,
+          "d_outer": 0.0022
         }
       }
     }
