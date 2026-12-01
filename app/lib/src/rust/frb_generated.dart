@@ -14,6 +14,8 @@ import 'frb_generated.io.dart'
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
+import 'schematic.dart';
+
 /// Main entrypoint of the Rust API
 class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   @internal
@@ -69,7 +71,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => 2073273510;
+  int get rustContentHash => 880445637;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -394,6 +396,63 @@ abstract class RustLibApi extends BaseApi {
   });
 
   List<RecommendedModelDto> crateApiRecommendedModels();
+
+  double? crateSchematicSchematicDefaultPeriod({
+    required SchematicDto schematic,
+  });
+
+  String crateSchematicSchematicFileExtension();
+
+  SchematicDto crateSchematicSchematicFromJson({required String json});
+
+  SchematicDto crateSchematicSchematicFromSpice({required String text});
+
+  SchematicDto crateSchematicSchematicNew();
+
+  SchematicSymbolDto crateSchematicSchematicNewSymbol({
+    required SchematicSymbolKind kind,
+    required int x,
+    required int y,
+    required List<String> takenNames,
+  });
+
+  List<SchematicParamDef> crateSchematicSchematicParamDefs({
+    required SchematicSymbolKind kind,
+    SourceWaveformKind? waveform,
+  });
+
+  List<SchematicPinDto> crateSchematicSchematicPinOffsets({
+    required SchematicSymbolKind kind,
+  });
+
+  Future<SchematicRunDto> crateSchematicSchematicSimulate({
+    required SchematicDto schematic,
+    required SchematicSimDto settings,
+    required RunControl control,
+  });
+
+  List<SchematicSymbolKind> crateSchematicSchematicSymbolKinds();
+
+  List<GridPointDto> crateSchematicSchematicSymbolPins({
+    required SchematicSymbolKind kind,
+    required int x,
+    required int y,
+    required int rotation,
+    required bool mirror,
+  });
+
+  SchematicSymbolDto crateSchematicSchematicSymbolWithWaveform({
+    required SchematicSymbolDto symbol,
+    required SourceWaveformKind waveform,
+  });
+
+  String crateSchematicSchematicToJson({required SchematicDto schematic});
+
+  String crateSchematicSchematicToSpice({required SchematicDto schematic});
+
+  List<SchematicDiagnosticDto> crateSchematicSchematicValidate({
+    required SchematicDto schematic,
+  });
 
   List<ComponentInfo> crateApiUserLibraryComponents({
     required String userLibraryJson,
@@ -3051,6 +3110,427 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "recommended_models", argNames: []);
 
   @override
+  double? crateSchematicSchematicDefaultPeriod({
+    required SchematicDto schematic,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_box_autoadd_schematic_dto(schematic, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 83)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_opt_box_autoadd_f_64,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateSchematicSchematicDefaultPeriodConstMeta,
+        argValues: [schematic],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateSchematicSchematicDefaultPeriodConstMeta =>
+      const TaskConstMeta(
+        debugName: "schematic_default_period",
+        argNames: ["schematic"],
+      );
+
+  @override
+  String crateSchematicSchematicFileExtension() {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 84)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateSchematicSchematicFileExtensionConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateSchematicSchematicFileExtensionConstMeta =>
+      const TaskConstMeta(debugName: "schematic_file_extension", argNames: []);
+
+  @override
+  SchematicDto crateSchematicSchematicFromJson({required String json}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(json, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 85)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_schematic_dto,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateSchematicSchematicFromJsonConstMeta,
+        argValues: [json],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateSchematicSchematicFromJsonConstMeta =>
+      const TaskConstMeta(debugName: "schematic_from_json", argNames: ["json"]);
+
+  @override
+  SchematicDto crateSchematicSchematicFromSpice({required String text}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(text, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 86)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_schematic_dto,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateSchematicSchematicFromSpiceConstMeta,
+        argValues: [text],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateSchematicSchematicFromSpiceConstMeta =>
+      const TaskConstMeta(
+        debugName: "schematic_from_spice",
+        argNames: ["text"],
+      );
+
+  @override
+  SchematicDto crateSchematicSchematicNew() {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 87)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_schematic_dto,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateSchematicSchematicNewConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateSchematicSchematicNewConstMeta =>
+      const TaskConstMeta(debugName: "schematic_new", argNames: []);
+
+  @override
+  SchematicSymbolDto crateSchematicSchematicNewSymbol({
+    required SchematicSymbolKind kind,
+    required int x,
+    required int y,
+    required List<String> takenNames,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_schematic_symbol_kind(kind, serializer);
+          sse_encode_i_32(x, serializer);
+          sse_encode_i_32(y, serializer);
+          sse_encode_list_String(takenNames, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 88)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_schematic_symbol_dto,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateSchematicSchematicNewSymbolConstMeta,
+        argValues: [kind, x, y, takenNames],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateSchematicSchematicNewSymbolConstMeta =>
+      const TaskConstMeta(
+        debugName: "schematic_new_symbol",
+        argNames: ["kind", "x", "y", "takenNames"],
+      );
+
+  @override
+  List<SchematicParamDef> crateSchematicSchematicParamDefs({
+    required SchematicSymbolKind kind,
+    SourceWaveformKind? waveform,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_schematic_symbol_kind(kind, serializer);
+          sse_encode_opt_box_autoadd_source_waveform_kind(waveform, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 89)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_schematic_param_def,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateSchematicSchematicParamDefsConstMeta,
+        argValues: [kind, waveform],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateSchematicSchematicParamDefsConstMeta =>
+      const TaskConstMeta(
+        debugName: "schematic_param_defs",
+        argNames: ["kind", "waveform"],
+      );
+
+  @override
+  List<SchematicPinDto> crateSchematicSchematicPinOffsets({
+    required SchematicSymbolKind kind,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_schematic_symbol_kind(kind, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 90)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_schematic_pin_dto,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateSchematicSchematicPinOffsetsConstMeta,
+        argValues: [kind],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateSchematicSchematicPinOffsetsConstMeta =>
+      const TaskConstMeta(
+        debugName: "schematic_pin_offsets",
+        argNames: ["kind"],
+      );
+
+  @override
+  Future<SchematicRunDto> crateSchematicSchematicSimulate({
+    required SchematicDto schematic,
+    required SchematicSimDto settings,
+    required RunControl control,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_box_autoadd_schematic_dto(schematic, serializer);
+          sse_encode_box_autoadd_schematic_sim_dto(settings, serializer);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunControl(
+            control,
+            serializer,
+          );
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 91,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_schematic_run_dto,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateSchematicSchematicSimulateConstMeta,
+        argValues: [schematic, settings, control],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateSchematicSchematicSimulateConstMeta =>
+      const TaskConstMeta(
+        debugName: "schematic_simulate",
+        argNames: ["schematic", "settings", "control"],
+      );
+
+  @override
+  List<SchematicSymbolKind> crateSchematicSchematicSymbolKinds() {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 92)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_schematic_symbol_kind,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateSchematicSchematicSymbolKindsConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateSchematicSchematicSymbolKindsConstMeta =>
+      const TaskConstMeta(debugName: "schematic_symbol_kinds", argNames: []);
+
+  @override
+  List<GridPointDto> crateSchematicSchematicSymbolPins({
+    required SchematicSymbolKind kind,
+    required int x,
+    required int y,
+    required int rotation,
+    required bool mirror,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_schematic_symbol_kind(kind, serializer);
+          sse_encode_i_32(x, serializer);
+          sse_encode_i_32(y, serializer);
+          sse_encode_u_16(rotation, serializer);
+          sse_encode_bool(mirror, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 93)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_grid_point_dto,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateSchematicSchematicSymbolPinsConstMeta,
+        argValues: [kind, x, y, rotation, mirror],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateSchematicSchematicSymbolPinsConstMeta =>
+      const TaskConstMeta(
+        debugName: "schematic_symbol_pins",
+        argNames: ["kind", "x", "y", "rotation", "mirror"],
+      );
+
+  @override
+  SchematicSymbolDto crateSchematicSchematicSymbolWithWaveform({
+    required SchematicSymbolDto symbol,
+    required SourceWaveformKind waveform,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_box_autoadd_schematic_symbol_dto(symbol, serializer);
+          sse_encode_source_waveform_kind(waveform, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 94)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_schematic_symbol_dto,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateSchematicSchematicSymbolWithWaveformConstMeta,
+        argValues: [symbol, waveform],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateSchematicSchematicSymbolWithWaveformConstMeta =>
+      const TaskConstMeta(
+        debugName: "schematic_symbol_with_waveform",
+        argNames: ["symbol", "waveform"],
+      );
+
+  @override
+  String crateSchematicSchematicToJson({required SchematicDto schematic}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_box_autoadd_schematic_dto(schematic, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 95)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateSchematicSchematicToJsonConstMeta,
+        argValues: [schematic],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateSchematicSchematicToJsonConstMeta =>
+      const TaskConstMeta(
+        debugName: "schematic_to_json",
+        argNames: ["schematic"],
+      );
+
+  @override
+  String crateSchematicSchematicToSpice({required SchematicDto schematic}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_box_autoadd_schematic_dto(schematic, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 96)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateSchematicSchematicToSpiceConstMeta,
+        argValues: [schematic],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateSchematicSchematicToSpiceConstMeta =>
+      const TaskConstMeta(
+        debugName: "schematic_to_spice",
+        argNames: ["schematic"],
+      );
+
+  @override
+  List<SchematicDiagnosticDto> crateSchematicSchematicValidate({
+    required SchematicDto schematic,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_box_autoadd_schematic_dto(schematic, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 97)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_schematic_diagnostic_dto,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateSchematicSchematicValidateConstMeta,
+        argValues: [schematic],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateSchematicSchematicValidateConstMeta =>
+      const TaskConstMeta(
+        debugName: "schematic_validate",
+        argNames: ["schematic"],
+      );
+
+  @override
   List<ComponentInfo> crateApiUserLibraryComponents({
     required String userLibraryJson,
   }) {
@@ -3059,7 +3539,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(userLibraryJson, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 83)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 98)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_list_component_info,
@@ -3548,6 +4028,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  GridPointDto dco_decode_box_autoadd_grid_point_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_grid_point_dto(raw);
+  }
+
+  @protected
   HalfBridgeStudyDto dco_decode_box_autoadd_half_bridge_study_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_half_bridge_study_dto(raw);
@@ -3599,6 +4085,38 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ProjectFileDto dco_decode_box_autoadd_project_file_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_project_file_dto(raw);
+  }
+
+  @protected
+  SchematicDto dco_decode_box_autoadd_schematic_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_schematic_dto(raw);
+  }
+
+  @protected
+  SchematicSimDto dco_decode_box_autoadd_schematic_sim_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_schematic_sim_dto(raw);
+  }
+
+  @protected
+  SchematicSymbolDto dco_decode_box_autoadd_schematic_symbol_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_schematic_symbol_dto(raw);
+  }
+
+  @protected
+  SchematicSymbolKind dco_decode_box_autoadd_schematic_symbol_kind(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_schematic_symbol_kind(raw);
+  }
+
+  @protected
+  SourceWaveformKind dco_decode_box_autoadd_source_waveform_kind(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_source_waveform_kind(raw);
   }
 
   @protected
@@ -4287,6 +4805,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  GridPointDto dco_decode_grid_point_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return GridPointDto(x: dco_decode_i_32(arr[0]), y: dco_decode_i_32(arr[1]));
+  }
+
+  @protected
   HalfBridgeStudyDto dco_decode_half_bridge_study_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -4471,6 +4998,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<GridPointDto> dco_decode_list_grid_point_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_grid_point_dto).toList();
+  }
+
+  @protected
   List<IsoLineDto> dco_decode_list_iso_line_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_iso_line_dto).toList();
@@ -4540,6 +5073,74 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     return (raw as List<dynamic>)
         .map(dco_decode_recommended_model_dto)
         .toList();
+  }
+
+  @protected
+  List<SchematicDiagnosticDto> dco_decode_list_schematic_diagnostic_dto(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>)
+        .map(dco_decode_schematic_diagnostic_dto)
+        .toList();
+  }
+
+  @protected
+  List<SchematicElementPower> dco_decode_list_schematic_element_power(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>)
+        .map(dco_decode_schematic_element_power)
+        .toList();
+  }
+
+  @protected
+  List<SchematicParamDef> dco_decode_list_schematic_param_def(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_schematic_param_def).toList();
+  }
+
+  @protected
+  List<SchematicParamDto> dco_decode_list_schematic_param_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_schematic_param_dto).toList();
+  }
+
+  @protected
+  List<SchematicPinDto> dco_decode_list_schematic_pin_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_schematic_pin_dto).toList();
+  }
+
+  @protected
+  List<SchematicProbeSignal> dco_decode_list_schematic_probe_signal(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>)
+        .map(dco_decode_schematic_probe_signal)
+        .toList();
+  }
+
+  @protected
+  List<SchematicSymbolDto> dco_decode_list_schematic_symbol_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_schematic_symbol_dto).toList();
+  }
+
+  @protected
+  List<SchematicSymbolKind> dco_decode_list_schematic_symbol_kind(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>)
+        .map(dco_decode_schematic_symbol_kind)
+        .toList();
+  }
+
+  @protected
+  List<SchematicWireDto> dco_decode_list_schematic_wire_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_schematic_wire_dto).toList();
   }
 
   @protected
@@ -4723,6 +5324,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  GridPointDto? dco_decode_opt_box_autoadd_grid_point_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_grid_point_dto(raw);
+  }
+
+  @protected
   HalfBridgeStudyDto? dco_decode_opt_box_autoadd_half_bridge_study_dto(
     dynamic raw,
   ) {
@@ -4766,6 +5373,26 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   PeriodicStatsDto? dco_decode_opt_box_autoadd_periodic_stats_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_periodic_stats_dto(raw);
+  }
+
+  @protected
+  SchematicSymbolKind? dco_decode_opt_box_autoadd_schematic_symbol_kind(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null
+        ? null
+        : dco_decode_box_autoadd_schematic_symbol_kind(raw);
+  }
+
+  @protected
+  SourceWaveformKind? dco_decode_opt_box_autoadd_source_waveform_kind(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null
+        ? null
+        : dco_decode_box_autoadd_source_waveform_kind(raw);
   }
 
   @protected
@@ -4948,6 +5575,184 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  SchematicAnalysis dco_decode_schematic_analysis(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return SchematicAnalysis.values[raw as int];
+  }
+
+  @protected
+  SchematicDiagnosticDto dco_decode_schematic_diagnostic_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    return SchematicDiagnosticDto(
+      severity: dco_decode_schematic_severity(arr[0]),
+      symbol: dco_decode_opt_box_autoadd_u_32(arr[1]),
+      wire: dco_decode_opt_box_autoadd_u_32(arr[2]),
+      at: dco_decode_opt_box_autoadd_grid_point_dto(arr[3]),
+      message: dco_decode_String(arr[4]),
+    );
+  }
+
+  @protected
+  SchematicDto dco_decode_schematic_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return SchematicDto(
+      title: dco_decode_String(arr[0]),
+      symbols: dco_decode_list_schematic_symbol_dto(arr[1]),
+      wires: dco_decode_list_schematic_wire_dto(arr[2]),
+      junctions: dco_decode_list_grid_point_dto(arr[3]),
+    );
+  }
+
+  @protected
+  SchematicElementPower dco_decode_schematic_element_power(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return SchematicElementPower(
+      element: dco_decode_String(arr[0]),
+      symbol: dco_decode_opt_box_autoadd_u_32(arr[1]),
+      kind: dco_decode_opt_box_autoadd_schematic_symbol_kind(arr[2]),
+      pW: dco_decode_f_64(arr[3]),
+    );
+  }
+
+  @protected
+  SchematicParamDef dco_decode_schematic_param_def(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return SchematicParamDef(
+      key: dco_decode_String(arr[0]),
+      unit: dco_decode_String(arr[1]),
+      flag: dco_decode_bool(arr[2]),
+      enabledBy: dco_decode_opt_String(arr[3]),
+    );
+  }
+
+  @protected
+  SchematicParamDto dco_decode_schematic_param_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return SchematicParamDto(
+      key: dco_decode_String(arr[0]),
+      value: dco_decode_f_64(arr[1]),
+    );
+  }
+
+  @protected
+  SchematicPinDto dco_decode_schematic_pin_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return SchematicPinDto(
+      name: dco_decode_String(arr[0]),
+      x: dco_decode_i_32(arr[1]),
+      y: dco_decode_i_32(arr[2]),
+    );
+  }
+
+  @protected
+  SchematicProbeSignal dco_decode_schematic_probe_signal(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return SchematicProbeSignal(
+      name: dco_decode_String(arr[0]),
+      signal: dco_decode_opt_box_autoadd_u_32(arr[1]),
+    );
+  }
+
+  @protected
+  SchematicRunDto dco_decode_schematic_run_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 8)
+      throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
+    return SchematicRunDto(
+      waveforms:
+          dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPeriodicWaveforms(
+            arr[0],
+          ),
+      probes: dco_decode_list_schematic_probe_signal(arr[1]),
+      elementPower: dco_decode_list_schematic_element_power(arr[2]),
+      windowStart: dco_decode_f_64(arr[3]),
+      windowEnd: dco_decode_f_64(arr[4]),
+      warnings: dco_decode_list_schematic_diagnostic_dto(arr[5]),
+      steps: dco_decode_u_64(arr[6]),
+      residual: dco_decode_opt_box_autoadd_f_64(arr[7]),
+    );
+  }
+
+  @protected
+  SchematicSeverity dco_decode_schematic_severity(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return SchematicSeverity.values[raw as int];
+  }
+
+  @protected
+  SchematicSimDto dco_decode_schematic_sim_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    return SchematicSimDto(
+      analysis: dco_decode_schematic_analysis(arr[0]),
+      tStop: dco_decode_f_64(arr[1]),
+      hMax: dco_decode_f_64(arr[2]),
+      period: dco_decode_opt_box_autoadd_f_64(arr[3]),
+      dcStart: dco_decode_bool(arr[4]),
+    );
+  }
+
+  @protected
+  SchematicSymbolDto dco_decode_schematic_symbol_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 11)
+      throw Exception('unexpected arr length: expect 11 but see ${arr.length}');
+    return SchematicSymbolDto(
+      name: dco_decode_String(arr[0]),
+      kind: dco_decode_schematic_symbol_kind(arr[1]),
+      x: dco_decode_i_32(arr[2]),
+      y: dco_decode_i_32(arr[3]),
+      rotation: dco_decode_u_16(arr[4]),
+      mirror: dco_decode_bool(arr[5]),
+      params: dco_decode_list_schematic_param_dto(arr[6]),
+      net: dco_decode_String(arr[7]),
+      waveform: dco_decode_opt_box_autoadd_source_waveform_kind(arr[8]),
+      pwlT: dco_decode_list_prim_f_64_strict(arr[9]),
+      pwlV: dco_decode_list_prim_f_64_strict(arr[10]),
+    );
+  }
+
+  @protected
+  SchematicSymbolKind dco_decode_schematic_symbol_kind(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return SchematicSymbolKind.values[raw as int];
+  }
+
+  @protected
+  SchematicWireDto dco_decode_schematic_wire_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 1)
+      throw Exception('unexpected arr length: expect 1 but see ${arr.length}');
+    return SchematicWireDto(points: dco_decode_list_grid_point_dto(arr[0]));
+  }
+
+  @protected
   SignalInfo dco_decode_signal_info(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -5001,6 +5806,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       mode: dco_decode_simulation_mode_dto(arr[1]),
       periodic: dco_decode_opt_box_autoadd_periodic_stats_dto(arr[2]),
     );
+  }
+
+  @protected
+  SourceWaveformKind dco_decode_source_waveform_kind(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return SourceWaveformKind.values[raw as int];
   }
 
   @protected
@@ -5806,6 +6617,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  GridPointDto sse_decode_box_autoadd_grid_point_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_grid_point_dto(deserializer));
+  }
+
+  @protected
   HalfBridgeStudyDto sse_decode_box_autoadd_half_bridge_study_dto(
     SseDeserializer deserializer,
   ) {
@@ -5873,6 +6692,46 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_project_file_dto(deserializer));
+  }
+
+  @protected
+  SchematicDto sse_decode_box_autoadd_schematic_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_schematic_dto(deserializer));
+  }
+
+  @protected
+  SchematicSimDto sse_decode_box_autoadd_schematic_sim_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_schematic_sim_dto(deserializer));
+  }
+
+  @protected
+  SchematicSymbolDto sse_decode_box_autoadd_schematic_symbol_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_schematic_symbol_dto(deserializer));
+  }
+
+  @protected
+  SchematicSymbolKind sse_decode_box_autoadd_schematic_symbol_kind(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_schematic_symbol_kind(deserializer));
+  }
+
+  @protected
+  SourceWaveformKind sse_decode_box_autoadd_source_waveform_kind(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_source_waveform_kind(deserializer));
   }
 
   @protected
@@ -6692,6 +7551,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  GridPointDto sse_decode_grid_point_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_x = sse_decode_i_32(deserializer);
+    var var_y = sse_decode_i_32(deserializer);
+    return GridPointDto(x: var_x, y: var_y);
+  }
+
+  @protected
   HalfBridgeStudyDto sse_decode_half_bridge_study_dto(
     SseDeserializer deserializer,
   ) {
@@ -6968,6 +7835,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<GridPointDto> sse_decode_list_grid_point_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <GridPointDto>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_grid_point_dto(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
   List<IsoLineDto> sse_decode_list_iso_line_dto(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -7078,6 +7959,132 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var ans_ = <RecommendedModelDto>[];
     for (var idx_ = 0; idx_ < len_; ++idx_) {
       ans_.add(sse_decode_recommended_model_dto(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<SchematicDiagnosticDto> sse_decode_list_schematic_diagnostic_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <SchematicDiagnosticDto>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_schematic_diagnostic_dto(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<SchematicElementPower> sse_decode_list_schematic_element_power(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <SchematicElementPower>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_schematic_element_power(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<SchematicParamDef> sse_decode_list_schematic_param_def(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <SchematicParamDef>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_schematic_param_def(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<SchematicParamDto> sse_decode_list_schematic_param_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <SchematicParamDto>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_schematic_param_dto(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<SchematicPinDto> sse_decode_list_schematic_pin_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <SchematicPinDto>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_schematic_pin_dto(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<SchematicProbeSignal> sse_decode_list_schematic_probe_signal(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <SchematicProbeSignal>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_schematic_probe_signal(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<SchematicSymbolDto> sse_decode_list_schematic_symbol_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <SchematicSymbolDto>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_schematic_symbol_dto(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<SchematicSymbolKind> sse_decode_list_schematic_symbol_kind(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <SchematicSymbolKind>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_schematic_symbol_kind(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<SchematicWireDto> sse_decode_list_schematic_wire_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <SchematicWireDto>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_schematic_wire_dto(deserializer));
     }
     return ans_;
   }
@@ -7351,6 +8358,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  GridPointDto? sse_decode_opt_box_autoadd_grid_point_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_grid_point_dto(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
   HalfBridgeStudyDto? sse_decode_opt_box_autoadd_half_bridge_study_dto(
     SseDeserializer deserializer,
   ) {
@@ -7436,6 +8456,32 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
     if (sse_decode_bool(deserializer)) {
       return (sse_decode_box_autoadd_periodic_stats_dto(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  SchematicSymbolKind? sse_decode_opt_box_autoadd_schematic_symbol_kind(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_schematic_symbol_kind(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  SourceWaveformKind? sse_decode_opt_box_autoadd_source_waveform_kind(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_source_waveform_kind(deserializer));
     } else {
       return null;
     }
@@ -7633,6 +8679,217 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  SchematicAnalysis sse_decode_schematic_analysis(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return SchematicAnalysis.values[inner];
+  }
+
+  @protected
+  SchematicDiagnosticDto sse_decode_schematic_diagnostic_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_severity = sse_decode_schematic_severity(deserializer);
+    var var_symbol = sse_decode_opt_box_autoadd_u_32(deserializer);
+    var var_wire = sse_decode_opt_box_autoadd_u_32(deserializer);
+    var var_at = sse_decode_opt_box_autoadd_grid_point_dto(deserializer);
+    var var_message = sse_decode_String(deserializer);
+    return SchematicDiagnosticDto(
+      severity: var_severity,
+      symbol: var_symbol,
+      wire: var_wire,
+      at: var_at,
+      message: var_message,
+    );
+  }
+
+  @protected
+  SchematicDto sse_decode_schematic_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_title = sse_decode_String(deserializer);
+    var var_symbols = sse_decode_list_schematic_symbol_dto(deserializer);
+    var var_wires = sse_decode_list_schematic_wire_dto(deserializer);
+    var var_junctions = sse_decode_list_grid_point_dto(deserializer);
+    return SchematicDto(
+      title: var_title,
+      symbols: var_symbols,
+      wires: var_wires,
+      junctions: var_junctions,
+    );
+  }
+
+  @protected
+  SchematicElementPower sse_decode_schematic_element_power(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_element = sse_decode_String(deserializer);
+    var var_symbol = sse_decode_opt_box_autoadd_u_32(deserializer);
+    var var_kind = sse_decode_opt_box_autoadd_schematic_symbol_kind(
+      deserializer,
+    );
+    var var_pW = sse_decode_f_64(deserializer);
+    return SchematicElementPower(
+      element: var_element,
+      symbol: var_symbol,
+      kind: var_kind,
+      pW: var_pW,
+    );
+  }
+
+  @protected
+  SchematicParamDef sse_decode_schematic_param_def(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_key = sse_decode_String(deserializer);
+    var var_unit = sse_decode_String(deserializer);
+    var var_flag = sse_decode_bool(deserializer);
+    var var_enabledBy = sse_decode_opt_String(deserializer);
+    return SchematicParamDef(
+      key: var_key,
+      unit: var_unit,
+      flag: var_flag,
+      enabledBy: var_enabledBy,
+    );
+  }
+
+  @protected
+  SchematicParamDto sse_decode_schematic_param_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_key = sse_decode_String(deserializer);
+    var var_value = sse_decode_f_64(deserializer);
+    return SchematicParamDto(key: var_key, value: var_value);
+  }
+
+  @protected
+  SchematicPinDto sse_decode_schematic_pin_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_name = sse_decode_String(deserializer);
+    var var_x = sse_decode_i_32(deserializer);
+    var var_y = sse_decode_i_32(deserializer);
+    return SchematicPinDto(name: var_name, x: var_x, y: var_y);
+  }
+
+  @protected
+  SchematicProbeSignal sse_decode_schematic_probe_signal(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_name = sse_decode_String(deserializer);
+    var var_signal = sse_decode_opt_box_autoadd_u_32(deserializer);
+    return SchematicProbeSignal(name: var_name, signal: var_signal);
+  }
+
+  @protected
+  SchematicRunDto sse_decode_schematic_run_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_waveforms =
+        sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPeriodicWaveforms(
+          deserializer,
+        );
+    var var_probes = sse_decode_list_schematic_probe_signal(deserializer);
+    var var_elementPower = sse_decode_list_schematic_element_power(
+      deserializer,
+    );
+    var var_windowStart = sse_decode_f_64(deserializer);
+    var var_windowEnd = sse_decode_f_64(deserializer);
+    var var_warnings = sse_decode_list_schematic_diagnostic_dto(deserializer);
+    var var_steps = sse_decode_u_64(deserializer);
+    var var_residual = sse_decode_opt_box_autoadd_f_64(deserializer);
+    return SchematicRunDto(
+      waveforms: var_waveforms,
+      probes: var_probes,
+      elementPower: var_elementPower,
+      windowStart: var_windowStart,
+      windowEnd: var_windowEnd,
+      warnings: var_warnings,
+      steps: var_steps,
+      residual: var_residual,
+    );
+  }
+
+  @protected
+  SchematicSeverity sse_decode_schematic_severity(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return SchematicSeverity.values[inner];
+  }
+
+  @protected
+  SchematicSimDto sse_decode_schematic_sim_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_analysis = sse_decode_schematic_analysis(deserializer);
+    var var_tStop = sse_decode_f_64(deserializer);
+    var var_hMax = sse_decode_f_64(deserializer);
+    var var_period = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_dcStart = sse_decode_bool(deserializer);
+    return SchematicSimDto(
+      analysis: var_analysis,
+      tStop: var_tStop,
+      hMax: var_hMax,
+      period: var_period,
+      dcStart: var_dcStart,
+    );
+  }
+
+  @protected
+  SchematicSymbolDto sse_decode_schematic_symbol_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_name = sse_decode_String(deserializer);
+    var var_kind = sse_decode_schematic_symbol_kind(deserializer);
+    var var_x = sse_decode_i_32(deserializer);
+    var var_y = sse_decode_i_32(deserializer);
+    var var_rotation = sse_decode_u_16(deserializer);
+    var var_mirror = sse_decode_bool(deserializer);
+    var var_params = sse_decode_list_schematic_param_dto(deserializer);
+    var var_net = sse_decode_String(deserializer);
+    var var_waveform = sse_decode_opt_box_autoadd_source_waveform_kind(
+      deserializer,
+    );
+    var var_pwlT = sse_decode_list_prim_f_64_strict(deserializer);
+    var var_pwlV = sse_decode_list_prim_f_64_strict(deserializer);
+    return SchematicSymbolDto(
+      name: var_name,
+      kind: var_kind,
+      x: var_x,
+      y: var_y,
+      rotation: var_rotation,
+      mirror: var_mirror,
+      params: var_params,
+      net: var_net,
+      waveform: var_waveform,
+      pwlT: var_pwlT,
+      pwlV: var_pwlV,
+    );
+  }
+
+  @protected
+  SchematicSymbolKind sse_decode_schematic_symbol_kind(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return SchematicSymbolKind.values[inner];
+  }
+
+  @protected
+  SchematicWireDto sse_decode_schematic_wire_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_points = sse_decode_list_grid_point_dto(deserializer);
+    return SchematicWireDto(points: var_points);
+  }
+
+  @protected
   SignalInfo sse_decode_signal_info(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_name = sse_decode_String(deserializer);
@@ -7693,6 +8950,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       mode: var_mode,
       periodic: var_periodic,
     );
+  }
+
+  @protected
+  SourceWaveformKind sse_decode_source_waveform_kind(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return SourceWaveformKind.values[inner];
   }
 
   @protected
@@ -8610,6 +9876,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_grid_point_dto(
+    GridPointDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_grid_point_dto(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_half_bridge_study_dto(
     HalfBridgeStudyDto self,
     SseSerializer serializer,
@@ -8688,6 +9963,51 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_project_file_dto(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_schematic_dto(
+    SchematicDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_schematic_dto(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_schematic_sim_dto(
+    SchematicSimDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_schematic_sim_dto(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_schematic_symbol_dto(
+    SchematicSymbolDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_schematic_symbol_dto(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_schematic_symbol_kind(
+    SchematicSymbolKind self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_schematic_symbol_kind(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_source_waveform_kind(
+    SourceWaveformKind self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_source_waveform_kind(self, serializer);
   }
 
   @protected
@@ -9313,6 +10633,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_grid_point_dto(GridPointDto self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.x, serializer);
+    sse_encode_i_32(self.y, serializer);
+  }
+
+  @protected
   void sse_encode_half_bridge_study_dto(
     HalfBridgeStudyDto self,
     SseSerializer serializer,
@@ -9535,6 +10862,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_list_grid_point_dto(
+    List<GridPointDto> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_grid_point_dto(item, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_list_iso_line_dto(
     List<IsoLineDto> self,
     SseSerializer serializer,
@@ -9654,6 +10993,114 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
       sse_encode_recommended_model_dto(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_schematic_diagnostic_dto(
+    List<SchematicDiagnosticDto> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_schematic_diagnostic_dto(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_schematic_element_power(
+    List<SchematicElementPower> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_schematic_element_power(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_schematic_param_def(
+    List<SchematicParamDef> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_schematic_param_def(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_schematic_param_dto(
+    List<SchematicParamDto> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_schematic_param_dto(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_schematic_pin_dto(
+    List<SchematicPinDto> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_schematic_pin_dto(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_schematic_probe_signal(
+    List<SchematicProbeSignal> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_schematic_probe_signal(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_schematic_symbol_dto(
+    List<SchematicSymbolDto> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_schematic_symbol_dto(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_schematic_symbol_kind(
+    List<SchematicSymbolKind> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_schematic_symbol_kind(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_schematic_wire_dto(
+    List<SchematicWireDto> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_schematic_wire_dto(item, serializer);
     }
   }
 
@@ -9895,6 +11342,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_opt_box_autoadd_grid_point_dto(
+    GridPointDto? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_grid_point_dto(self, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_opt_box_autoadd_half_bridge_study_dto(
     HalfBridgeStudyDto? self,
     SseSerializer serializer,
@@ -9982,6 +11442,32 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self != null, serializer);
     if (self != null) {
       sse_encode_box_autoadd_periodic_stats_dto(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_schematic_symbol_kind(
+    SchematicSymbolKind? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_schematic_symbol_kind(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_source_waveform_kind(
+    SourceWaveformKind? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_source_waveform_kind(self, serializer);
     }
   }
 
@@ -10139,6 +11625,170 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_schematic_analysis(
+    SchematicAnalysis self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_schematic_diagnostic_dto(
+    SchematicDiagnosticDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_schematic_severity(self.severity, serializer);
+    sse_encode_opt_box_autoadd_u_32(self.symbol, serializer);
+    sse_encode_opt_box_autoadd_u_32(self.wire, serializer);
+    sse_encode_opt_box_autoadd_grid_point_dto(self.at, serializer);
+    sse_encode_String(self.message, serializer);
+  }
+
+  @protected
+  void sse_encode_schematic_dto(SchematicDto self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.title, serializer);
+    sse_encode_list_schematic_symbol_dto(self.symbols, serializer);
+    sse_encode_list_schematic_wire_dto(self.wires, serializer);
+    sse_encode_list_grid_point_dto(self.junctions, serializer);
+  }
+
+  @protected
+  void sse_encode_schematic_element_power(
+    SchematicElementPower self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.element, serializer);
+    sse_encode_opt_box_autoadd_u_32(self.symbol, serializer);
+    sse_encode_opt_box_autoadd_schematic_symbol_kind(self.kind, serializer);
+    sse_encode_f_64(self.pW, serializer);
+  }
+
+  @protected
+  void sse_encode_schematic_param_def(
+    SchematicParamDef self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.key, serializer);
+    sse_encode_String(self.unit, serializer);
+    sse_encode_bool(self.flag, serializer);
+    sse_encode_opt_String(self.enabledBy, serializer);
+  }
+
+  @protected
+  void sse_encode_schematic_param_dto(
+    SchematicParamDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.key, serializer);
+    sse_encode_f_64(self.value, serializer);
+  }
+
+  @protected
+  void sse_encode_schematic_pin_dto(
+    SchematicPinDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.name, serializer);
+    sse_encode_i_32(self.x, serializer);
+    sse_encode_i_32(self.y, serializer);
+  }
+
+  @protected
+  void sse_encode_schematic_probe_signal(
+    SchematicProbeSignal self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.name, serializer);
+    sse_encode_opt_box_autoadd_u_32(self.signal, serializer);
+  }
+
+  @protected
+  void sse_encode_schematic_run_dto(
+    SchematicRunDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPeriodicWaveforms(
+      self.waveforms,
+      serializer,
+    );
+    sse_encode_list_schematic_probe_signal(self.probes, serializer);
+    sse_encode_list_schematic_element_power(self.elementPower, serializer);
+    sse_encode_f_64(self.windowStart, serializer);
+    sse_encode_f_64(self.windowEnd, serializer);
+    sse_encode_list_schematic_diagnostic_dto(self.warnings, serializer);
+    sse_encode_u_64(self.steps, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.residual, serializer);
+  }
+
+  @protected
+  void sse_encode_schematic_severity(
+    SchematicSeverity self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_schematic_sim_dto(
+    SchematicSimDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_schematic_analysis(self.analysis, serializer);
+    sse_encode_f_64(self.tStop, serializer);
+    sse_encode_f_64(self.hMax, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.period, serializer);
+    sse_encode_bool(self.dcStart, serializer);
+  }
+
+  @protected
+  void sse_encode_schematic_symbol_dto(
+    SchematicSymbolDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.name, serializer);
+    sse_encode_schematic_symbol_kind(self.kind, serializer);
+    sse_encode_i_32(self.x, serializer);
+    sse_encode_i_32(self.y, serializer);
+    sse_encode_u_16(self.rotation, serializer);
+    sse_encode_bool(self.mirror, serializer);
+    sse_encode_list_schematic_param_dto(self.params, serializer);
+    sse_encode_String(self.net, serializer);
+    sse_encode_opt_box_autoadd_source_waveform_kind(self.waveform, serializer);
+    sse_encode_list_prim_f_64_strict(self.pwlT, serializer);
+    sse_encode_list_prim_f_64_strict(self.pwlV, serializer);
+  }
+
+  @protected
+  void sse_encode_schematic_symbol_kind(
+    SchematicSymbolKind self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_schematic_wire_dto(
+    SchematicWireDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_list_grid_point_dto(self.points, serializer);
+  }
+
+  @protected
   void sse_encode_signal_info(SignalInfo self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.name, serializer);
@@ -10180,6 +11830,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_loss_balance(self.balance, serializer);
     sse_encode_simulation_mode_dto(self.mode, serializer);
     sse_encode_opt_box_autoadd_periodic_stats_dto(self.periodic, serializer);
+  }
+
+  @protected
+  void sse_encode_source_waveform_kind(
+    SourceWaveformKind self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
   }
 
   @protected

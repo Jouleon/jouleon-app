@@ -13,6 +13,8 @@ import 'frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated_io.dart';
 
+import 'schematic.dart';
+
 abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RustLibApiImplPlatform({
     required super.handler,
@@ -247,6 +249,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FieldMapDto dco_decode_box_autoadd_field_map_dto(dynamic raw);
 
   @protected
+  GridPointDto dco_decode_box_autoadd_grid_point_dto(dynamic raw);
+
+  @protected
   HalfBridgeStudyDto dco_decode_box_autoadd_half_bridge_study_dto(dynamic raw);
 
   @protected
@@ -272,6 +277,21 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ProjectFileDto dco_decode_box_autoadd_project_file_dto(dynamic raw);
+
+  @protected
+  SchematicDto dco_decode_box_autoadd_schematic_dto(dynamic raw);
+
+  @protected
+  SchematicSimDto dco_decode_box_autoadd_schematic_sim_dto(dynamic raw);
+
+  @protected
+  SchematicSymbolDto dco_decode_box_autoadd_schematic_symbol_dto(dynamic raw);
+
+  @protected
+  SchematicSymbolKind dco_decode_box_autoadd_schematic_symbol_kind(dynamic raw);
+
+  @protected
+  SourceWaveformKind dco_decode_box_autoadd_source_waveform_kind(dynamic raw);
 
   @protected
   SteinmetzFitRangeDto dco_decode_box_autoadd_steinmetz_fit_range_dto(
@@ -437,6 +457,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   GmshRegionSetupDto dco_decode_gmsh_region_setup_dto(dynamic raw);
 
   @protected
+  GridPointDto dco_decode_grid_point_dto(dynamic raw);
+
+  @protected
   HalfBridgeStudyDto dco_decode_half_bridge_study_dto(dynamic raw);
 
   @protected
@@ -501,6 +524,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<GmshRegionSetupDto> dco_decode_list_gmsh_region_setup_dto(dynamic raw);
 
   @protected
+  List<GridPointDto> dco_decode_list_grid_point_dto(dynamic raw);
+
+  @protected
   List<IsoLineDto> dco_decode_list_iso_line_dto(dynamic raw);
 
   @protected
@@ -534,6 +560,39 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<RecommendedModelDto> dco_decode_list_recommended_model_dto(dynamic raw);
+
+  @protected
+  List<SchematicDiagnosticDto> dco_decode_list_schematic_diagnostic_dto(
+    dynamic raw,
+  );
+
+  @protected
+  List<SchematicElementPower> dco_decode_list_schematic_element_power(
+    dynamic raw,
+  );
+
+  @protected
+  List<SchematicParamDef> dco_decode_list_schematic_param_def(dynamic raw);
+
+  @protected
+  List<SchematicParamDto> dco_decode_list_schematic_param_dto(dynamic raw);
+
+  @protected
+  List<SchematicPinDto> dco_decode_list_schematic_pin_dto(dynamic raw);
+
+  @protected
+  List<SchematicProbeSignal> dco_decode_list_schematic_probe_signal(
+    dynamic raw,
+  );
+
+  @protected
+  List<SchematicSymbolDto> dco_decode_list_schematic_symbol_dto(dynamic raw);
+
+  @protected
+  List<SchematicSymbolKind> dco_decode_list_schematic_symbol_kind(dynamic raw);
+
+  @protected
+  List<SchematicWireDto> dco_decode_list_schematic_wire_dto(dynamic raw);
 
   @protected
   List<SignalInfo> dco_decode_list_signal_info(dynamic raw);
@@ -602,6 +661,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FieldMapDto? dco_decode_opt_box_autoadd_field_map_dto(dynamic raw);
 
   @protected
+  GridPointDto? dco_decode_opt_box_autoadd_grid_point_dto(dynamic raw);
+
+  @protected
   HalfBridgeStudyDto? dco_decode_opt_box_autoadd_half_bridge_study_dto(
     dynamic raw,
   );
@@ -623,6 +685,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PeriodicStatsDto? dco_decode_opt_box_autoadd_periodic_stats_dto(dynamic raw);
+
+  @protected
+  SchematicSymbolKind? dco_decode_opt_box_autoadd_schematic_symbol_kind(
+    dynamic raw,
+  );
+
+  @protected
+  SourceWaveformKind? dco_decode_opt_box_autoadd_source_waveform_kind(
+    dynamic raw,
+  );
 
   @protected
   SteinmetzFitRangeDto? dco_decode_opt_box_autoadd_steinmetz_fit_range_dto(
@@ -669,6 +741,48 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RunProgress dco_decode_run_progress(dynamic raw);
 
   @protected
+  SchematicAnalysis dco_decode_schematic_analysis(dynamic raw);
+
+  @protected
+  SchematicDiagnosticDto dco_decode_schematic_diagnostic_dto(dynamic raw);
+
+  @protected
+  SchematicDto dco_decode_schematic_dto(dynamic raw);
+
+  @protected
+  SchematicElementPower dco_decode_schematic_element_power(dynamic raw);
+
+  @protected
+  SchematicParamDef dco_decode_schematic_param_def(dynamic raw);
+
+  @protected
+  SchematicParamDto dco_decode_schematic_param_dto(dynamic raw);
+
+  @protected
+  SchematicPinDto dco_decode_schematic_pin_dto(dynamic raw);
+
+  @protected
+  SchematicProbeSignal dco_decode_schematic_probe_signal(dynamic raw);
+
+  @protected
+  SchematicRunDto dco_decode_schematic_run_dto(dynamic raw);
+
+  @protected
+  SchematicSeverity dco_decode_schematic_severity(dynamic raw);
+
+  @protected
+  SchematicSimDto dco_decode_schematic_sim_dto(dynamic raw);
+
+  @protected
+  SchematicSymbolDto dco_decode_schematic_symbol_dto(dynamic raw);
+
+  @protected
+  SchematicSymbolKind dco_decode_schematic_symbol_kind(dynamic raw);
+
+  @protected
+  SchematicWireDto dco_decode_schematic_wire_dto(dynamic raw);
+
+  @protected
   SignalInfo dco_decode_signal_info(dynamic raw);
 
   @protected
@@ -682,6 +796,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SimulationRun dco_decode_simulation_run(dynamic raw);
+
+  @protected
+  SourceWaveformKind dco_decode_source_waveform_kind(dynamic raw);
 
   @protected
   SteinmetzFitRangeDto dco_decode_steinmetz_fit_range_dto(dynamic raw);
@@ -995,6 +1112,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  GridPointDto sse_decode_box_autoadd_grid_point_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   HalfBridgeStudyDto sse_decode_box_autoadd_half_bridge_study_dto(
     SseDeserializer deserializer,
   );
@@ -1030,6 +1152,31 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ProjectFileDto sse_decode_box_autoadd_project_file_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  SchematicDto sse_decode_box_autoadd_schematic_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  SchematicSimDto sse_decode_box_autoadd_schematic_sim_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  SchematicSymbolDto sse_decode_box_autoadd_schematic_symbol_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  SchematicSymbolKind sse_decode_box_autoadd_schematic_symbol_kind(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  SourceWaveformKind sse_decode_box_autoadd_source_waveform_kind(
     SseDeserializer deserializer,
   );
 
@@ -1235,6 +1382,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  GridPointDto sse_decode_grid_point_dto(SseDeserializer deserializer);
+
+  @protected
   HalfBridgeStudyDto sse_decode_half_bridge_study_dto(
     SseDeserializer deserializer,
   );
@@ -1319,6 +1469,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<GridPointDto> sse_decode_list_grid_point_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<IsoLineDto> sse_decode_list_iso_line_dto(SseDeserializer deserializer);
 
   @protected
@@ -1354,6 +1509,51 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<RecommendedModelDto> sse_decode_list_recommended_model_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<SchematicDiagnosticDto> sse_decode_list_schematic_diagnostic_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<SchematicElementPower> sse_decode_list_schematic_element_power(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<SchematicParamDef> sse_decode_list_schematic_param_def(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<SchematicParamDto> sse_decode_list_schematic_param_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<SchematicPinDto> sse_decode_list_schematic_pin_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<SchematicProbeSignal> sse_decode_list_schematic_probe_signal(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<SchematicSymbolDto> sse_decode_list_schematic_symbol_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<SchematicSymbolKind> sse_decode_list_schematic_symbol_kind(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<SchematicWireDto> sse_decode_list_schematic_wire_dto(
     SseDeserializer deserializer,
   );
 
@@ -1438,6 +1638,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  GridPointDto? sse_decode_opt_box_autoadd_grid_point_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   HalfBridgeStudyDto? sse_decode_opt_box_autoadd_half_bridge_study_dto(
     SseDeserializer deserializer,
   );
@@ -1469,6 +1674,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PeriodicStatsDto? sse_decode_opt_box_autoadd_periodic_stats_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  SchematicSymbolKind? sse_decode_opt_box_autoadd_schematic_symbol_kind(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  SourceWaveformKind? sse_decode_opt_box_autoadd_source_waveform_kind(
     SseDeserializer deserializer,
   );
 
@@ -1521,6 +1736,62 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RunProgress sse_decode_run_progress(SseDeserializer deserializer);
 
   @protected
+  SchematicAnalysis sse_decode_schematic_analysis(SseDeserializer deserializer);
+
+  @protected
+  SchematicDiagnosticDto sse_decode_schematic_diagnostic_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  SchematicDto sse_decode_schematic_dto(SseDeserializer deserializer);
+
+  @protected
+  SchematicElementPower sse_decode_schematic_element_power(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  SchematicParamDef sse_decode_schematic_param_def(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  SchematicParamDto sse_decode_schematic_param_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  SchematicPinDto sse_decode_schematic_pin_dto(SseDeserializer deserializer);
+
+  @protected
+  SchematicProbeSignal sse_decode_schematic_probe_signal(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  SchematicRunDto sse_decode_schematic_run_dto(SseDeserializer deserializer);
+
+  @protected
+  SchematicSeverity sse_decode_schematic_severity(SseDeserializer deserializer);
+
+  @protected
+  SchematicSimDto sse_decode_schematic_sim_dto(SseDeserializer deserializer);
+
+  @protected
+  SchematicSymbolDto sse_decode_schematic_symbol_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  SchematicSymbolKind sse_decode_schematic_symbol_kind(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  SchematicWireDto sse_decode_schematic_wire_dto(SseDeserializer deserializer);
+
+  @protected
   SignalInfo sse_decode_signal_info(SseDeserializer deserializer);
 
   @protected
@@ -1536,6 +1807,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SimulationRun sse_decode_simulation_run(SseDeserializer deserializer);
+
+  @protected
+  SourceWaveformKind sse_decode_source_waveform_kind(
+    SseDeserializer deserializer,
+  );
 
   @protected
   SteinmetzFitRangeDto sse_decode_steinmetz_fit_range_dto(
@@ -1929,6 +2205,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_grid_point_dto(
+    GridPointDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_half_bridge_study_dto(
     HalfBridgeStudyDto self,
     SseSerializer serializer,
@@ -1979,6 +2261,36 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_project_file_dto(
     ProjectFileDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_schematic_dto(
+    SchematicDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_schematic_sim_dto(
+    SchematicSimDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_schematic_symbol_dto(
+    SchematicSymbolDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_schematic_symbol_kind(
+    SchematicSymbolKind self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_source_waveform_kind(
+    SourceWaveformKind self,
     SseSerializer serializer,
   );
 
@@ -2259,6 +2571,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_grid_point_dto(GridPointDto self, SseSerializer serializer);
+
+  @protected
   void sse_encode_half_bridge_study_dto(
     HalfBridgeStudyDto self,
     SseSerializer serializer,
@@ -2361,6 +2676,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_grid_point_dto(
+    List<GridPointDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_iso_line_dto(
     List<IsoLineDto> self,
     SseSerializer serializer,
@@ -2417,6 +2738,60 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_recommended_model_dto(
     List<RecommendedModelDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_schematic_diagnostic_dto(
+    List<SchematicDiagnosticDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_schematic_element_power(
+    List<SchematicElementPower> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_schematic_param_def(
+    List<SchematicParamDef> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_schematic_param_dto(
+    List<SchematicParamDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_schematic_pin_dto(
+    List<SchematicPinDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_schematic_probe_signal(
+    List<SchematicProbeSignal> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_schematic_symbol_dto(
+    List<SchematicSymbolDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_schematic_symbol_kind(
+    List<SchematicSymbolKind> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_schematic_wire_dto(
+    List<SchematicWireDto> self,
     SseSerializer serializer,
   );
 
@@ -2521,6 +2896,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_grid_point_dto(
+    GridPointDto? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_half_bridge_study_dto(
     HalfBridgeStudyDto? self,
     SseSerializer serializer,
@@ -2559,6 +2940,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_periodic_stats_dto(
     PeriodicStatsDto? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_schematic_symbol_kind(
+    SchematicSymbolKind? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_source_waveform_kind(
+    SourceWaveformKind? self,
     SseSerializer serializer,
   );
 
@@ -2626,6 +3019,87 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_run_progress(RunProgress self, SseSerializer serializer);
 
   @protected
+  void sse_encode_schematic_analysis(
+    SchematicAnalysis self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_schematic_diagnostic_dto(
+    SchematicDiagnosticDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_schematic_dto(SchematicDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_schematic_element_power(
+    SchematicElementPower self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_schematic_param_def(
+    SchematicParamDef self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_schematic_param_dto(
+    SchematicParamDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_schematic_pin_dto(
+    SchematicPinDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_schematic_probe_signal(
+    SchematicProbeSignal self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_schematic_run_dto(
+    SchematicRunDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_schematic_severity(
+    SchematicSeverity self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_schematic_sim_dto(
+    SchematicSimDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_schematic_symbol_dto(
+    SchematicSymbolDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_schematic_symbol_kind(
+    SchematicSymbolKind self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_schematic_wire_dto(
+    SchematicWireDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_signal_info(SignalInfo self, SseSerializer serializer);
 
   @protected
@@ -2642,6 +3116,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_simulation_run(SimulationRun self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_source_waveform_kind(
+    SourceWaveformKind self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_steinmetz_fit_range_dto(

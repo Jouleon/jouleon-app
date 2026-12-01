@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../about.dart';
 
 /// Screen a help page belongs to (same order as the navigation rail).
-enum HelpTopic { project, field, plot, buck, settings }
+enum HelpTopic { project, field, schematic, plot, buck, settings }
 
 /// Online address of the user guide (`docs/user/README.md` of the Jouleon repository).
 const userGuideUrl =
@@ -210,6 +210,65 @@ const Map<HelpTopic, (String, List<HelpSection>)> helpPages = {
               'Einheit eingelesen. Die Vorschau zeigt das Netz und die 2D-Gruppen; '
               'je Gruppe Dielektrikum (ε_r), Elektrode (U) oder Masse wählen und '
               "„C' berechnen (F4)“ rechnet die Kapazitätsmatrix und das Feldbild.",
+        ],
+      ),
+    ],
+  ),
+  HelpTopic.schematic: (
+    'Schaltplan',
+    [
+      (
+        heading: 'Zeichnen',
+        doc: null,
+        lines: [
+          '• Symbol wählen (links oder Taste: 1 R, 2 C, 3 L, 4 U-Quelle, 5 I-Quelle, '
+              '6 MOSFET, 7 Diode, G Masse, L Netzname, P Messpunkt) und in die Fläche '
+              'klicken. R dreht um 90°, M spiegelt, Esc beendet das Platzieren.',
+          '• Leitung (W): Klicks setzen Ecken, die Leitung läuft immer waagrecht und '
+              'senkrecht im Raster. Sie endet auf einem Pin oder einer anderen Leitung, '
+              'mit Doppelklick, Enter oder Esc.',
+          '• Leitungen, die sich nur kreuzen, sind nicht verbunden; ein '
+              'Verbindungspunkt (J) verbindet sie. Ein Leitungsende auf einer anderen '
+              'Leitung (T-Stück) verbindet immer.',
+          '• Netznamen mit gleichem Namen sind ein Netz; „0“ oder „gnd“ ist Masse. '
+              'Ein Messpunkt zeigt die Spannung seines Netzes im Ergebnis.',
+        ],
+      ),
+      (
+        heading: 'Bearbeiten',
+        doc: null,
+        lines: [
+          'Klick wählt aus, Umschalt+Klick ergänzt, Ziehen aus der leeren Fläche wählt '
+              'per Rahmen, Ziehen eines ausgewählten Objekts verschiebt (Pfeiltasten: '
+              'um ein Raster). Entf löscht, Strg+C/X/V kopiert, schneidet aus, fügt ein, '
+              'Strg+A wählt alles, Strg+Z/Strg+Y macht rückgängig und wiederholt.',
+          'Rechte oder mittlere Maustaste verschiebt die Ansicht, das Mausrad zoomt, '
+              'F passt den ganzen Plan ein.',
+          'Rechts stehen die Werte des gewählten Symbols. Zahlen nehmen SI-Präfixe an '
+              '(1k, 4.7µ, 10m); gespeichert wird in SI-Einheiten. Fehler der Prüfung '
+              'markiert der Plan rot am Symbol; ein Klick in der Liste wählt es aus.',
+        ],
+      ),
+      (
+        heading: 'Simulieren',
+        doc: null,
+        lines: [
+          '„Transient“ rechnet von 0 bis zur Endzeit, „Eingeschwungen“ sucht den '
+              'periodisch eingeschwungenen Zustand (Periode: aus der ersten '
+              'Schaltfrequenz oder eingeben). F5 startet. Die Kurven der Messpunkte '
+              'erscheinen im Plot, darunter die mittlere Leistung jedes Elements.',
+          'Alle Zahlen kommen aus dem Rust-Rechenkern; der Plan wird dort in eine '
+              'Netzliste übersetzt.',
+        ],
+      ),
+      (
+        heading: 'Dateien',
+        doc: null,
+        lines: [
+          'Strg+O öffnet, Strg+S speichert Schaltpläne als .jsch.json. Eine '
+              'SPICE-Netzliste lässt sich importieren (die Symbole werden automatisch '
+              'platziert) und exportieren.',
+          'Auf schmalen Bildschirmen zeigt die Seite den Plan nur an.',
         ],
       ),
     ],

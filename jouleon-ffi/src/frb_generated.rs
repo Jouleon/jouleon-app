@@ -40,7 +40,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 2073273510;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 880445637;
 
 // Section: executor
 
@@ -3373,6 +3373,509 @@ fn wire__crate__api__recommended_models_impl(
         },
     )
 }
+fn wire__crate__schematic__schematic_default_period_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "schematic_default_period",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_schematic = <crate::schematic::SchematicDto>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok =
+                    Ok::<_, ()>(crate::schematic::schematic_default_period(api_schematic))?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__schematic__schematic_file_extension_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "schematic_file_extension",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Ok::<_, ()>(crate::schematic::schematic_file_extension())?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__schematic__schematic_from_json_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "schematic_from_json",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_json = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, String>((move || {
+                let output_ok = crate::schematic::schematic_from_json(api_json)?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__schematic__schematic_from_spice_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "schematic_from_spice",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_text = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, String>((move || {
+                let output_ok = crate::schematic::schematic_from_spice(api_text)?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__schematic__schematic_new_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "schematic_new",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Ok::<_, ()>(crate::schematic::schematic_new())?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__schematic__schematic_new_symbol_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "schematic_new_symbol",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_kind = <crate::schematic::SchematicSymbolKind>::sse_decode(&mut deserializer);
+            let api_x = <i32>::sse_decode(&mut deserializer);
+            let api_y = <i32>::sse_decode(&mut deserializer);
+            let api_taken_names = <Vec<String>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Ok::<_, ()>(crate::schematic::schematic_new_symbol(
+                    api_kind,
+                    api_x,
+                    api_y,
+                    api_taken_names,
+                ))?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__schematic__schematic_param_defs_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "schematic_param_defs",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_kind = <crate::schematic::SchematicSymbolKind>::sse_decode(&mut deserializer);
+            let api_waveform =
+                <Option<crate::schematic::SourceWaveformKind>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Ok::<_, ()>(crate::schematic::schematic_param_defs(
+                    api_kind,
+                    api_waveform,
+                ))?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__schematic__schematic_pin_offsets_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "schematic_pin_offsets",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_kind = <crate::schematic::SchematicSymbolKind>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Ok::<_, ()>(crate::schematic::schematic_pin_offsets(api_kind))?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__schematic__schematic_simulate_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "schematic_simulate",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_schematic = <crate::schematic::SchematicDto>::sse_decode(&mut deserializer);
+            let api_settings = <crate::schematic::SchematicSimDto>::sse_decode(&mut deserializer);
+            let api_control = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<RunControl>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, String>((move || {
+                    let mut api_control_guard = None;
+                    let decode_indices_ =
+                        flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                            flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                &api_control,
+                                0,
+                                false,
+                            ),
+                        ]);
+                    for i in decode_indices_ {
+                        match i {
+                            0 => api_control_guard = Some(api_control.lockable_decode_sync_ref()),
+                            _ => unreachable!(),
+                        }
+                    }
+                    let api_control_guard = api_control_guard.unwrap();
+                    let output_ok = crate::schematic::schematic_simulate(
+                        api_schematic,
+                        api_settings,
+                        &*api_control_guard,
+                    )?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__schematic__schematic_symbol_kinds_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "schematic_symbol_kinds",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Ok::<_, ()>(crate::schematic::schematic_symbol_kinds())?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__schematic__schematic_symbol_pins_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "schematic_symbol_pins",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_kind = <crate::schematic::SchematicSymbolKind>::sse_decode(&mut deserializer);
+            let api_x = <i32>::sse_decode(&mut deserializer);
+            let api_y = <i32>::sse_decode(&mut deserializer);
+            let api_rotation = <u16>::sse_decode(&mut deserializer);
+            let api_mirror = <bool>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, String>((move || {
+                let output_ok = crate::schematic::schematic_symbol_pins(
+                    api_kind,
+                    api_x,
+                    api_y,
+                    api_rotation,
+                    api_mirror,
+                )?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__schematic__schematic_symbol_with_waveform_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "schematic_symbol_with_waveform",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_symbol = <crate::schematic::SchematicSymbolDto>::sse_decode(&mut deserializer);
+            let api_waveform =
+                <crate::schematic::SourceWaveformKind>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Ok::<_, ()>(crate::schematic::schematic_symbol_with_waveform(
+                    api_symbol,
+                    api_waveform,
+                ))?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__schematic__schematic_to_json_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "schematic_to_json",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_schematic = <crate::schematic::SchematicDto>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, String>((move || {
+                let output_ok = crate::schematic::schematic_to_json(api_schematic)?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__schematic__schematic_to_spice_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "schematic_to_spice",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_schematic = <crate::schematic::SchematicDto>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, String>((move || {
+                let output_ok = crate::schematic::schematic_to_spice(api_schematic)?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__schematic__schematic_validate_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "schematic_validate",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_schematic = <crate::schematic::SchematicDto>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Ok::<_, ()>(crate::schematic::schematic_validate(api_schematic))?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
 fn wire__crate__api__user_library_components_impl(
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -4592,6 +5095,15 @@ impl SseDecode for crate::api::GmshRegionSetupDto {
     }
 }
 
+impl SseDecode for crate::schematic::GridPointDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_x = <i32>::sse_decode(deserializer);
+        let mut var_y = <i32>::sse_decode(deserializer);
+        return crate::schematic::GridPointDto { x: var_x, y: var_y };
+    }
+}
+
 impl SseDecode for crate::api::HalfBridgeStudyDto {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -4860,6 +5372,18 @@ impl SseDecode for Vec<crate::api::GmshRegionSetupDto> {
     }
 }
 
+impl SseDecode for Vec<crate::schematic::GridPointDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::schematic::GridPointDto>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Vec<crate::api::IsoLineDto> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -4963,6 +5487,132 @@ impl SseDecode for Vec<crate::api::RecommendedModelDto> {
         let mut ans_ = Vec::with_capacity(len_ as usize);
         for idx_ in 0..len_ {
             ans_.push(<crate::api::RecommendedModelDto>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::schematic::SchematicDiagnosticDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::schematic::SchematicDiagnosticDto>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::schematic::SchematicElementPower> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::schematic::SchematicElementPower>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::schematic::SchematicParamDef> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::schematic::SchematicParamDef>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::schematic::SchematicParamDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::schematic::SchematicParamDto>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::schematic::SchematicPinDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::schematic::SchematicPinDto>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::schematic::SchematicProbeSignal> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::schematic::SchematicProbeSignal>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::schematic::SchematicSymbolDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::schematic::SchematicSymbolDto>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::schematic::SchematicSymbolKind> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::schematic::SchematicSymbolKind>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::schematic::SchematicWireDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::schematic::SchematicWireDto>::sse_decode(
+                deserializer,
+            ));
         }
         return ans_;
     }
@@ -5219,6 +5869,17 @@ impl SseDecode for Option<crate::api::FieldMapDto> {
     }
 }
 
+impl SseDecode for Option<crate::schematic::GridPointDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::schematic::GridPointDto>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
 impl SseDecode for Option<crate::api::HalfBridgeStudyDto> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -5290,6 +5951,32 @@ impl SseDecode for Option<crate::api::PeriodicStatsDto> {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         if (<bool>::sse_decode(deserializer)) {
             return Some(<crate::api::PeriodicStatsDto>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<crate::schematic::SchematicSymbolKind> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::schematic::SchematicSymbolKind>::sse_decode(
+                deserializer,
+            ));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<crate::schematic::SourceWaveformKind> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::schematic::SourceWaveformKind>::sse_decode(
+                deserializer,
+            ));
         } else {
             return None;
         }
@@ -5505,6 +6192,242 @@ impl SseDecode for crate::api::RunProgress {
     }
 }
 
+impl SseDecode for crate::schematic::SchematicAnalysis {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::schematic::SchematicAnalysis::Transient,
+            1 => crate::schematic::SchematicAnalysis::PeriodicShooting,
+            2 => crate::schematic::SchematicAnalysis::PeriodicBruteForce,
+            _ => unreachable!("Invalid variant for SchematicAnalysis: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::schematic::SchematicDiagnosticDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_severity = <crate::schematic::SchematicSeverity>::sse_decode(deserializer);
+        let mut var_symbol = <Option<u32>>::sse_decode(deserializer);
+        let mut var_wire = <Option<u32>>::sse_decode(deserializer);
+        let mut var_at = <Option<crate::schematic::GridPointDto>>::sse_decode(deserializer);
+        let mut var_message = <String>::sse_decode(deserializer);
+        return crate::schematic::SchematicDiagnosticDto {
+            severity: var_severity,
+            symbol: var_symbol,
+            wire: var_wire,
+            at: var_at,
+            message: var_message,
+        };
+    }
+}
+
+impl SseDecode for crate::schematic::SchematicDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_title = <String>::sse_decode(deserializer);
+        let mut var_symbols = <Vec<crate::schematic::SchematicSymbolDto>>::sse_decode(deserializer);
+        let mut var_wires = <Vec<crate::schematic::SchematicWireDto>>::sse_decode(deserializer);
+        let mut var_junctions = <Vec<crate::schematic::GridPointDto>>::sse_decode(deserializer);
+        return crate::schematic::SchematicDto {
+            title: var_title,
+            symbols: var_symbols,
+            wires: var_wires,
+            junctions: var_junctions,
+        };
+    }
+}
+
+impl SseDecode for crate::schematic::SchematicElementPower {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_element = <String>::sse_decode(deserializer);
+        let mut var_symbol = <Option<u32>>::sse_decode(deserializer);
+        let mut var_kind =
+            <Option<crate::schematic::SchematicSymbolKind>>::sse_decode(deserializer);
+        let mut var_pW = <f64>::sse_decode(deserializer);
+        return crate::schematic::SchematicElementPower {
+            element: var_element,
+            symbol: var_symbol,
+            kind: var_kind,
+            p_w: var_pW,
+        };
+    }
+}
+
+impl SseDecode for crate::schematic::SchematicParamDef {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_key = <String>::sse_decode(deserializer);
+        let mut var_unit = <String>::sse_decode(deserializer);
+        let mut var_flag = <bool>::sse_decode(deserializer);
+        let mut var_enabledBy = <Option<String>>::sse_decode(deserializer);
+        return crate::schematic::SchematicParamDef {
+            key: var_key,
+            unit: var_unit,
+            flag: var_flag,
+            enabled_by: var_enabledBy,
+        };
+    }
+}
+
+impl SseDecode for crate::schematic::SchematicParamDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_key = <String>::sse_decode(deserializer);
+        let mut var_value = <f64>::sse_decode(deserializer);
+        return crate::schematic::SchematicParamDto {
+            key: var_key,
+            value: var_value,
+        };
+    }
+}
+
+impl SseDecode for crate::schematic::SchematicPinDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_name = <String>::sse_decode(deserializer);
+        let mut var_x = <i32>::sse_decode(deserializer);
+        let mut var_y = <i32>::sse_decode(deserializer);
+        return crate::schematic::SchematicPinDto {
+            name: var_name,
+            x: var_x,
+            y: var_y,
+        };
+    }
+}
+
+impl SseDecode for crate::schematic::SchematicProbeSignal {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_name = <String>::sse_decode(deserializer);
+        let mut var_signal = <Option<u32>>::sse_decode(deserializer);
+        return crate::schematic::SchematicProbeSignal {
+            name: var_name,
+            signal: var_signal,
+        };
+    }
+}
+
+impl SseDecode for crate::schematic::SchematicRunDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_waveforms = <PeriodicWaveforms>::sse_decode(deserializer);
+        let mut var_probes =
+            <Vec<crate::schematic::SchematicProbeSignal>>::sse_decode(deserializer);
+        let mut var_elementPower =
+            <Vec<crate::schematic::SchematicElementPower>>::sse_decode(deserializer);
+        let mut var_windowStart = <f64>::sse_decode(deserializer);
+        let mut var_windowEnd = <f64>::sse_decode(deserializer);
+        let mut var_warnings =
+            <Vec<crate::schematic::SchematicDiagnosticDto>>::sse_decode(deserializer);
+        let mut var_steps = <u64>::sse_decode(deserializer);
+        let mut var_residual = <Option<f64>>::sse_decode(deserializer);
+        return crate::schematic::SchematicRunDto {
+            waveforms: var_waveforms,
+            probes: var_probes,
+            element_power: var_elementPower,
+            window_start: var_windowStart,
+            window_end: var_windowEnd,
+            warnings: var_warnings,
+            steps: var_steps,
+            residual: var_residual,
+        };
+    }
+}
+
+impl SseDecode for crate::schematic::SchematicSeverity {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::schematic::SchematicSeverity::Error,
+            1 => crate::schematic::SchematicSeverity::Warning,
+            _ => unreachable!("Invalid variant for SchematicSeverity: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::schematic::SchematicSimDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_analysis = <crate::schematic::SchematicAnalysis>::sse_decode(deserializer);
+        let mut var_tStop = <f64>::sse_decode(deserializer);
+        let mut var_hMax = <f64>::sse_decode(deserializer);
+        let mut var_period = <Option<f64>>::sse_decode(deserializer);
+        let mut var_dcStart = <bool>::sse_decode(deserializer);
+        return crate::schematic::SchematicSimDto {
+            analysis: var_analysis,
+            t_stop: var_tStop,
+            h_max: var_hMax,
+            period: var_period,
+            dc_start: var_dcStart,
+        };
+    }
+}
+
+impl SseDecode for crate::schematic::SchematicSymbolDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_name = <String>::sse_decode(deserializer);
+        let mut var_kind = <crate::schematic::SchematicSymbolKind>::sse_decode(deserializer);
+        let mut var_x = <i32>::sse_decode(deserializer);
+        let mut var_y = <i32>::sse_decode(deserializer);
+        let mut var_rotation = <u16>::sse_decode(deserializer);
+        let mut var_mirror = <bool>::sse_decode(deserializer);
+        let mut var_params = <Vec<crate::schematic::SchematicParamDto>>::sse_decode(deserializer);
+        let mut var_net = <String>::sse_decode(deserializer);
+        let mut var_waveform =
+            <Option<crate::schematic::SourceWaveformKind>>::sse_decode(deserializer);
+        let mut var_pwlT = <Vec<f64>>::sse_decode(deserializer);
+        let mut var_pwlV = <Vec<f64>>::sse_decode(deserializer);
+        return crate::schematic::SchematicSymbolDto {
+            name: var_name,
+            kind: var_kind,
+            x: var_x,
+            y: var_y,
+            rotation: var_rotation,
+            mirror: var_mirror,
+            params: var_params,
+            net: var_net,
+            waveform: var_waveform,
+            pwl_t: var_pwlT,
+            pwl_v: var_pwlV,
+        };
+    }
+}
+
+impl SseDecode for crate::schematic::SchematicSymbolKind {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::schematic::SchematicSymbolKind::Resistor,
+            1 => crate::schematic::SchematicSymbolKind::Capacitor,
+            2 => crate::schematic::SchematicSymbolKind::Inductor,
+            3 => crate::schematic::SchematicSymbolKind::VoltageSource,
+            4 => crate::schematic::SchematicSymbolKind::CurrentSource,
+            5 => crate::schematic::SchematicSymbolKind::Switch,
+            6 => crate::schematic::SchematicSymbolKind::Diode,
+            7 => crate::schematic::SchematicSymbolKind::Mosfet,
+            8 => crate::schematic::SchematicSymbolKind::Igbt,
+            9 => crate::schematic::SchematicSymbolKind::Ground,
+            10 => crate::schematic::SchematicSymbolKind::NetLabel,
+            11 => crate::schematic::SchematicSymbolKind::Probe,
+            _ => unreachable!("Invalid variant for SchematicSymbolKind: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::schematic::SchematicWireDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_points = <Vec<crate::schematic::GridPointDto>>::sse_decode(deserializer);
+        return crate::schematic::SchematicWireDto { points: var_points };
+    }
+}
+
 impl SseDecode for crate::api::SignalInfo {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -5582,6 +6505,21 @@ impl SseDecode for crate::api::SimulationRun {
             balance: var_balance,
             mode: var_mode,
             periodic: var_periodic,
+        };
+    }
+}
+
+impl SseDecode for crate::schematic::SourceWaveformKind {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::schematic::SourceWaveformKind::Dc,
+            1 => crate::schematic::SourceWaveformKind::Step,
+            2 => crate::schematic::SourceWaveformKind::Pulse,
+            3 => crate::schematic::SourceWaveformKind::Sine,
+            4 => crate::schematic::SourceWaveformKind::Pwl,
+            _ => unreachable!("Invalid variant for SourceWaveformKind: {}", inner),
         };
     }
 }
@@ -6097,6 +7035,7 @@ fn pde_ffi_dispatcher_primary_impl(
         77 => wire__crate__api__project_run_controlled_impl(port, ptr, rust_vec_len, data_len),
         78 => wire__crate__api__project_sweep_impl(port, ptr, rust_vec_len, data_len),
         81 => wire__crate__api__project_waveforms_impl(port, ptr, rust_vec_len, data_len),
+        91 => wire__crate__schematic__schematic_simulate_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -6163,7 +7102,23 @@ fn pde_ffi_dispatcher_sync_impl(
         79 => wire__crate__api__project_to_json_impl(ptr, rust_vec_len, data_len),
         80 => wire__crate__api__project_validate_impl(ptr, rust_vec_len, data_len),
         82 => wire__crate__api__recommended_models_impl(ptr, rust_vec_len, data_len),
-        83 => wire__crate__api__user_library_components_impl(ptr, rust_vec_len, data_len),
+        83 => wire__crate__schematic__schematic_default_period_impl(ptr, rust_vec_len, data_len),
+        84 => wire__crate__schematic__schematic_file_extension_impl(ptr, rust_vec_len, data_len),
+        85 => wire__crate__schematic__schematic_from_json_impl(ptr, rust_vec_len, data_len),
+        86 => wire__crate__schematic__schematic_from_spice_impl(ptr, rust_vec_len, data_len),
+        87 => wire__crate__schematic__schematic_new_impl(ptr, rust_vec_len, data_len),
+        88 => wire__crate__schematic__schematic_new_symbol_impl(ptr, rust_vec_len, data_len),
+        89 => wire__crate__schematic__schematic_param_defs_impl(ptr, rust_vec_len, data_len),
+        90 => wire__crate__schematic__schematic_pin_offsets_impl(ptr, rust_vec_len, data_len),
+        92 => wire__crate__schematic__schematic_symbol_kinds_impl(ptr, rust_vec_len, data_len),
+        93 => wire__crate__schematic__schematic_symbol_pins_impl(ptr, rust_vec_len, data_len),
+        94 => {
+            wire__crate__schematic__schematic_symbol_with_waveform_impl(ptr, rust_vec_len, data_len)
+        }
+        95 => wire__crate__schematic__schematic_to_json_impl(ptr, rust_vec_len, data_len),
+        96 => wire__crate__schematic__schematic_to_spice_impl(ptr, rust_vec_len, data_len),
+        97 => wire__crate__schematic__schematic_validate_impl(ptr, rust_vec_len, data_len),
+        98 => wire__crate__api__user_library_components_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -7373,6 +8328,27 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::GmshRegionSetupDto>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::schematic::GridPointDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.x.into_into_dart().into_dart(),
+            self.y.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::schematic::GridPointDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::schematic::GridPointDto>
+    for crate::schematic::GridPointDto
+{
+    fn into_into_dart(self) -> crate::schematic::GridPointDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::HalfBridgeStudyDto {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -7812,6 +8788,335 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::RunProgress> for crate::api::
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::schematic::SchematicAnalysis {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Transient => 0.into_dart(),
+            Self::PeriodicShooting => 1.into_dart(),
+            Self::PeriodicBruteForce => 2.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::schematic::SchematicAnalysis
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::schematic::SchematicAnalysis>
+    for crate::schematic::SchematicAnalysis
+{
+    fn into_into_dart(self) -> crate::schematic::SchematicAnalysis {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::schematic::SchematicDiagnosticDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.severity.into_into_dart().into_dart(),
+            self.symbol.into_into_dart().into_dart(),
+            self.wire.into_into_dart().into_dart(),
+            self.at.into_into_dart().into_dart(),
+            self.message.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::schematic::SchematicDiagnosticDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::schematic::SchematicDiagnosticDto>
+    for crate::schematic::SchematicDiagnosticDto
+{
+    fn into_into_dart(self) -> crate::schematic::SchematicDiagnosticDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::schematic::SchematicDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.title.into_into_dart().into_dart(),
+            self.symbols.into_into_dart().into_dart(),
+            self.wires.into_into_dart().into_dart(),
+            self.junctions.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::schematic::SchematicDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::schematic::SchematicDto>
+    for crate::schematic::SchematicDto
+{
+    fn into_into_dart(self) -> crate::schematic::SchematicDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::schematic::SchematicElementPower {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.element.into_into_dart().into_dart(),
+            self.symbol.into_into_dart().into_dart(),
+            self.kind.into_into_dart().into_dart(),
+            self.p_w.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::schematic::SchematicElementPower
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::schematic::SchematicElementPower>
+    for crate::schematic::SchematicElementPower
+{
+    fn into_into_dart(self) -> crate::schematic::SchematicElementPower {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::schematic::SchematicParamDef {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.key.into_into_dart().into_dart(),
+            self.unit.into_into_dart().into_dart(),
+            self.flag.into_into_dart().into_dart(),
+            self.enabled_by.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::schematic::SchematicParamDef
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::schematic::SchematicParamDef>
+    for crate::schematic::SchematicParamDef
+{
+    fn into_into_dart(self) -> crate::schematic::SchematicParamDef {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::schematic::SchematicParamDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.key.into_into_dart().into_dart(),
+            self.value.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::schematic::SchematicParamDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::schematic::SchematicParamDto>
+    for crate::schematic::SchematicParamDto
+{
+    fn into_into_dart(self) -> crate::schematic::SchematicParamDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::schematic::SchematicPinDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.name.into_into_dart().into_dart(),
+            self.x.into_into_dart().into_dart(),
+            self.y.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::schematic::SchematicPinDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::schematic::SchematicPinDto>
+    for crate::schematic::SchematicPinDto
+{
+    fn into_into_dart(self) -> crate::schematic::SchematicPinDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::schematic::SchematicProbeSignal {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.name.into_into_dart().into_dart(),
+            self.signal.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::schematic::SchematicProbeSignal
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::schematic::SchematicProbeSignal>
+    for crate::schematic::SchematicProbeSignal
+{
+    fn into_into_dart(self) -> crate::schematic::SchematicProbeSignal {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::schematic::SchematicRunDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.waveforms.into_into_dart().into_dart(),
+            self.probes.into_into_dart().into_dart(),
+            self.element_power.into_into_dart().into_dart(),
+            self.window_start.into_into_dart().into_dart(),
+            self.window_end.into_into_dart().into_dart(),
+            self.warnings.into_into_dart().into_dart(),
+            self.steps.into_into_dart().into_dart(),
+            self.residual.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::schematic::SchematicRunDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::schematic::SchematicRunDto>
+    for crate::schematic::SchematicRunDto
+{
+    fn into_into_dart(self) -> crate::schematic::SchematicRunDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::schematic::SchematicSeverity {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Error => 0.into_dart(),
+            Self::Warning => 1.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::schematic::SchematicSeverity
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::schematic::SchematicSeverity>
+    for crate::schematic::SchematicSeverity
+{
+    fn into_into_dart(self) -> crate::schematic::SchematicSeverity {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::schematic::SchematicSimDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.analysis.into_into_dart().into_dart(),
+            self.t_stop.into_into_dart().into_dart(),
+            self.h_max.into_into_dart().into_dart(),
+            self.period.into_into_dart().into_dart(),
+            self.dc_start.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::schematic::SchematicSimDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::schematic::SchematicSimDto>
+    for crate::schematic::SchematicSimDto
+{
+    fn into_into_dart(self) -> crate::schematic::SchematicSimDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::schematic::SchematicSymbolDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.name.into_into_dart().into_dart(),
+            self.kind.into_into_dart().into_dart(),
+            self.x.into_into_dart().into_dart(),
+            self.y.into_into_dart().into_dart(),
+            self.rotation.into_into_dart().into_dart(),
+            self.mirror.into_into_dart().into_dart(),
+            self.params.into_into_dart().into_dart(),
+            self.net.into_into_dart().into_dart(),
+            self.waveform.into_into_dart().into_dart(),
+            self.pwl_t.into_into_dart().into_dart(),
+            self.pwl_v.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::schematic::SchematicSymbolDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::schematic::SchematicSymbolDto>
+    for crate::schematic::SchematicSymbolDto
+{
+    fn into_into_dart(self) -> crate::schematic::SchematicSymbolDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::schematic::SchematicSymbolKind {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Resistor => 0.into_dart(),
+            Self::Capacitor => 1.into_dart(),
+            Self::Inductor => 2.into_dart(),
+            Self::VoltageSource => 3.into_dart(),
+            Self::CurrentSource => 4.into_dart(),
+            Self::Switch => 5.into_dart(),
+            Self::Diode => 6.into_dart(),
+            Self::Mosfet => 7.into_dart(),
+            Self::Igbt => 8.into_dart(),
+            Self::Ground => 9.into_dart(),
+            Self::NetLabel => 10.into_dart(),
+            Self::Probe => 11.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::schematic::SchematicSymbolKind
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::schematic::SchematicSymbolKind>
+    for crate::schematic::SchematicSymbolKind
+{
+    fn into_into_dart(self) -> crate::schematic::SchematicSymbolKind {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::schematic::SchematicWireDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [self.points.into_into_dart().into_dart()].into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::schematic::SchematicWireDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::schematic::SchematicWireDto>
+    for crate::schematic::SchematicWireDto
+{
+    fn into_into_dart(self) -> crate::schematic::SchematicWireDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::SignalInfo {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -7903,6 +9208,30 @@ impl flutter_rust_bridge::IntoDart for crate::api::SimulationRun {
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::SimulationRun {}
 impl flutter_rust_bridge::IntoIntoDart<crate::api::SimulationRun> for crate::api::SimulationRun {
     fn into_into_dart(self) -> crate::api::SimulationRun {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::schematic::SourceWaveformKind {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Dc => 0.into_dart(),
+            Self::Step => 1.into_dart(),
+            Self::Pulse => 2.into_dart(),
+            Self::Sine => 3.into_dart(),
+            Self::Pwl => 4.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::schematic::SourceWaveformKind
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::schematic::SourceWaveformKind>
+    for crate::schematic::SourceWaveformKind
+{
+    fn into_into_dart(self) -> crate::schematic::SourceWaveformKind {
         self
     }
 }
@@ -9255,6 +10584,14 @@ impl SseEncode for crate::api::GmshRegionSetupDto {
     }
 }
 
+impl SseEncode for crate::schematic::GridPointDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.x, serializer);
+        <i32>::sse_encode(self.y, serializer);
+    }
+}
+
 impl SseEncode for crate::api::HalfBridgeStudyDto {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -9458,6 +10795,16 @@ impl SseEncode for Vec<crate::api::GmshRegionSetupDto> {
     }
 }
 
+impl SseEncode for Vec<crate::schematic::GridPointDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::schematic::GridPointDto>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Vec<crate::api::IsoLineDto> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -9544,6 +10891,96 @@ impl SseEncode for Vec<crate::api::RecommendedModelDto> {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <crate::api::RecommendedModelDto>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::schematic::SchematicDiagnosticDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::schematic::SchematicDiagnosticDto>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::schematic::SchematicElementPower> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::schematic::SchematicElementPower>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::schematic::SchematicParamDef> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::schematic::SchematicParamDef>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::schematic::SchematicParamDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::schematic::SchematicParamDto>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::schematic::SchematicPinDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::schematic::SchematicPinDto>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::schematic::SchematicProbeSignal> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::schematic::SchematicProbeSignal>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::schematic::SchematicSymbolDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::schematic::SchematicSymbolDto>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::schematic::SchematicSymbolKind> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::schematic::SchematicSymbolKind>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::schematic::SchematicWireDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::schematic::SchematicWireDto>::sse_encode(item, serializer);
         }
     }
 }
@@ -9743,6 +11180,16 @@ impl SseEncode for Option<crate::api::FieldMapDto> {
     }
 }
 
+impl SseEncode for Option<crate::schematic::GridPointDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::schematic::GridPointDto>::sse_encode(value, serializer);
+        }
+    }
+}
+
 impl SseEncode for Option<crate::api::HalfBridgeStudyDto> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -9809,6 +11256,26 @@ impl SseEncode for Option<crate::api::PeriodicStatsDto> {
         <bool>::sse_encode(self.is_some(), serializer);
         if let Some(value) = self {
             <crate::api::PeriodicStatsDto>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<crate::schematic::SchematicSymbolKind> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::schematic::SchematicSymbolKind>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<crate::schematic::SourceWaveformKind> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::schematic::SourceWaveformKind>::sse_encode(value, serializer);
         }
     }
 }
@@ -9953,6 +11420,180 @@ impl SseEncode for crate::api::RunProgress {
     }
 }
 
+impl SseEncode for crate::schematic::SchematicAnalysis {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::schematic::SchematicAnalysis::Transient => 0,
+                crate::schematic::SchematicAnalysis::PeriodicShooting => 1,
+                crate::schematic::SchematicAnalysis::PeriodicBruteForce => 2,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::schematic::SchematicDiagnosticDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <crate::schematic::SchematicSeverity>::sse_encode(self.severity, serializer);
+        <Option<u32>>::sse_encode(self.symbol, serializer);
+        <Option<u32>>::sse_encode(self.wire, serializer);
+        <Option<crate::schematic::GridPointDto>>::sse_encode(self.at, serializer);
+        <String>::sse_encode(self.message, serializer);
+    }
+}
+
+impl SseEncode for crate::schematic::SchematicDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.title, serializer);
+        <Vec<crate::schematic::SchematicSymbolDto>>::sse_encode(self.symbols, serializer);
+        <Vec<crate::schematic::SchematicWireDto>>::sse_encode(self.wires, serializer);
+        <Vec<crate::schematic::GridPointDto>>::sse_encode(self.junctions, serializer);
+    }
+}
+
+impl SseEncode for crate::schematic::SchematicElementPower {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.element, serializer);
+        <Option<u32>>::sse_encode(self.symbol, serializer);
+        <Option<crate::schematic::SchematicSymbolKind>>::sse_encode(self.kind, serializer);
+        <f64>::sse_encode(self.p_w, serializer);
+    }
+}
+
+impl SseEncode for crate::schematic::SchematicParamDef {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.key, serializer);
+        <String>::sse_encode(self.unit, serializer);
+        <bool>::sse_encode(self.flag, serializer);
+        <Option<String>>::sse_encode(self.enabled_by, serializer);
+    }
+}
+
+impl SseEncode for crate::schematic::SchematicParamDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.key, serializer);
+        <f64>::sse_encode(self.value, serializer);
+    }
+}
+
+impl SseEncode for crate::schematic::SchematicPinDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.name, serializer);
+        <i32>::sse_encode(self.x, serializer);
+        <i32>::sse_encode(self.y, serializer);
+    }
+}
+
+impl SseEncode for crate::schematic::SchematicProbeSignal {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.name, serializer);
+        <Option<u32>>::sse_encode(self.signal, serializer);
+    }
+}
+
+impl SseEncode for crate::schematic::SchematicRunDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <PeriodicWaveforms>::sse_encode(self.waveforms, serializer);
+        <Vec<crate::schematic::SchematicProbeSignal>>::sse_encode(self.probes, serializer);
+        <Vec<crate::schematic::SchematicElementPower>>::sse_encode(self.element_power, serializer);
+        <f64>::sse_encode(self.window_start, serializer);
+        <f64>::sse_encode(self.window_end, serializer);
+        <Vec<crate::schematic::SchematicDiagnosticDto>>::sse_encode(self.warnings, serializer);
+        <u64>::sse_encode(self.steps, serializer);
+        <Option<f64>>::sse_encode(self.residual, serializer);
+    }
+}
+
+impl SseEncode for crate::schematic::SchematicSeverity {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::schematic::SchematicSeverity::Error => 0,
+                crate::schematic::SchematicSeverity::Warning => 1,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::schematic::SchematicSimDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <crate::schematic::SchematicAnalysis>::sse_encode(self.analysis, serializer);
+        <f64>::sse_encode(self.t_stop, serializer);
+        <f64>::sse_encode(self.h_max, serializer);
+        <Option<f64>>::sse_encode(self.period, serializer);
+        <bool>::sse_encode(self.dc_start, serializer);
+    }
+}
+
+impl SseEncode for crate::schematic::SchematicSymbolDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.name, serializer);
+        <crate::schematic::SchematicSymbolKind>::sse_encode(self.kind, serializer);
+        <i32>::sse_encode(self.x, serializer);
+        <i32>::sse_encode(self.y, serializer);
+        <u16>::sse_encode(self.rotation, serializer);
+        <bool>::sse_encode(self.mirror, serializer);
+        <Vec<crate::schematic::SchematicParamDto>>::sse_encode(self.params, serializer);
+        <String>::sse_encode(self.net, serializer);
+        <Option<crate::schematic::SourceWaveformKind>>::sse_encode(self.waveform, serializer);
+        <Vec<f64>>::sse_encode(self.pwl_t, serializer);
+        <Vec<f64>>::sse_encode(self.pwl_v, serializer);
+    }
+}
+
+impl SseEncode for crate::schematic::SchematicSymbolKind {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::schematic::SchematicSymbolKind::Resistor => 0,
+                crate::schematic::SchematicSymbolKind::Capacitor => 1,
+                crate::schematic::SchematicSymbolKind::Inductor => 2,
+                crate::schematic::SchematicSymbolKind::VoltageSource => 3,
+                crate::schematic::SchematicSymbolKind::CurrentSource => 4,
+                crate::schematic::SchematicSymbolKind::Switch => 5,
+                crate::schematic::SchematicSymbolKind::Diode => 6,
+                crate::schematic::SchematicSymbolKind::Mosfet => 7,
+                crate::schematic::SchematicSymbolKind::Igbt => 8,
+                crate::schematic::SchematicSymbolKind::Ground => 9,
+                crate::schematic::SchematicSymbolKind::NetLabel => 10,
+                crate::schematic::SchematicSymbolKind::Probe => 11,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::schematic::SchematicWireDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Vec<crate::schematic::GridPointDto>>::sse_encode(self.points, serializer);
+    }
+}
+
 impl SseEncode for crate::api::SignalInfo {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -10019,6 +11660,25 @@ impl SseEncode for crate::api::SimulationRun {
         <crate::api::LossBalance>::sse_encode(self.balance, serializer);
         <crate::api::SimulationModeDto>::sse_encode(self.mode, serializer);
         <Option<crate::api::PeriodicStatsDto>>::sse_encode(self.periodic, serializer);
+    }
+}
+
+impl SseEncode for crate::schematic::SourceWaveformKind {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::schematic::SourceWaveformKind::Dc => 0,
+                crate::schematic::SourceWaveformKind::Step => 1,
+                crate::schematic::SourceWaveformKind::Pulse => 2,
+                crate::schematic::SourceWaveformKind::Sine => 3,
+                crate::schematic::SourceWaveformKind::Pwl => 4,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
     }
 }
 

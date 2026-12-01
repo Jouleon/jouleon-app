@@ -1,0 +1,151 @@
+// Bridge calls of the schematic editor (jouleon-ffi `schematic` module) and its file access.
+//
+// Pin positions, parameter lists, default symbols, validation, file formats and the
+// simulation all come from Rust; Dart only caches the pin positions per symbol placement.
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:file_selector/file_selector.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../platform_android.dart';
+import '../../rust/api.dart';
+import '../../rust/schematic.dart';
+
+/// The Rust calls of the editor.
+class SchematicApi {
+  SchematicApi();
+
+  final Map<(SchematicSymbolKind, int, int, int, bool), List<GridPointDto>>
+  _pins = {};
+  final Map<SchematicSymbolKind, List<SchematicPinDto>> _offsets = {};
+  final Map<(SchematicSymbolKind, SourceWaveformKind?), List<SchematicParamDef>>
+  _defs = {};
+  List<SchematicSymbolKind>? _kinds;
+
+  /// Absolute pin positions of [s] in grid units, in terminal order
+  /// (`schematic_symbol_pins`).
+  List<GridPointDto> pins(SchematicSymbolDto s) => _pins.putIfAbsent(
+    (s.kind, s.x, s.y, s.rotation, s.mirror),
+    () => schematicSymbolPins(
+      kind: s.kind,
+      x: s.x,
+      y: s.y,
+      rotation: s.rotation,
+      mirror: s.mirror,
+    ),
+  );
+
+  /// Pin offsets of [kind] at rotation 0 (`schematic_pin_offsets`), for drawing the leads.
+  List<SchematicPinDto> pinOffsets(SchematicSymbolKind kind) =>
+      _offsets.putIfAbsent(kind, () => schematicPinOffsets(kind: kind));
+
+  /// Editable parameters of [kind] (for a source with [waveform]).
+  List<SchematicParamDef> paramDefs(
+    SchematicSymbolKind kind,
+    SourceWaveformKind? waveform,
+  ) => _defs.putIfAbsent((
+    kind,
+    waveform,
+  ), () => schematicParamDefs(kind: kind, waveform: waveform));
+
+  /// Every symbol kind in palette order.
+  List<SchematicSymbolKind> get kinds => _kinds ??= schematicSymbolKinds();
+
+  /// New symbol with default values and a free name.
+  SchematicSymbolDto newSymbol(
+    SchematicSymbolKind kind,
+    int x,
+    int y,
+    List<String> taken,
+  ) => schematicNewSymbol(kind: kind, x: x, y: y, takenNames: taken);
+
+  /// [s] with the source time function [w].
+  SchematicSymbolDto withWaveform(SchematicSymbolDto s, SourceWaveformKind w) =>
+      schematicSymbolWithWaveform(symbol: s, waveform: w);
+
+  List<SchematicDiagnosticDto> validate(SchematicDto d) =>
+      schematicValidate(schematic: d);
+
+  SchematicDto fromJson(String json) => schematicFromJson(json: json);
+  String toJson(SchematicDto d) => schematicToJson(schematic: d);
+  SchematicDto fromSpice(String text) => schematicFromSpice(text: text);
+  String toSpice(SchematicDto d) => schematicToSpice(schematic: d);
+  double? defaultPeriod(SchematicDto d) => schematicDefaultPeriod(schematic: d);
+
+  /// Starts a simulation; [control] cancels it and reports progress.
+  Future<SchematicRunDto> simulate(
+    SchematicDto d,
+    SchematicSimDto settings,
+    RunControl control,
+  ) => schematicSimulate(schematic: d, settings: settings, control: control);
+}
+
+final schematicApiProvider = Provider<SchematicApi>((ref) => SchematicApi());
+
+/// Kind of file of the editor's dialogs.
+enum SchematicFileKind { schematic, spice }
+
+/// Open/save dialogs and file contents of the schematic editor. Tests inject a fake.
+abstract class SchematicFileSystem {
+  /// Asks for a file of [kind] to open; `null` if cancelled.
+  Future<String?> pickOpen(SchematicFileKind kind);
+
+  /// Asks where to save a file of [kind]; `null` if cancelled.
+  Future<String?> pickSave(
+    SchematicFileKind kind, {
+    required String suggestedName,
+  });
+
+  Future<String> read(String path);
+  Future<void> write(String path, String contents);
+}
+
+/// Native dialogs (`file_selector`) and the local file system.
+class LocalSchematicFileSystem implements SchematicFileSystem {
+  const LocalSchematicFileSystem();
+
+  static XTypeGroup _group(SchematicFileKind k) => switch (k) {
+    SchematicFileKind.schematic => const XTypeGroup(
+      label: 'Jouleon-Schaltplan',
+      extensions: ['jsch.json', 'json'],
+    ),
+    SchematicFileKind.spice => const XTypeGroup(
+      label: 'SPICE-Netzliste',
+      extensions: ['cir', 'net', 'sp', 'spice', 'txt'],
+    ),
+  };
+
+  @override
+  Future<String?> pickOpen(SchematicFileKind kind) async => Platform.isAndroid
+      ? AndroidPlatform.openDocument()
+      : (await openFile(acceptedTypeGroups: [_group(kind)]))?.path;
+
+  @override
+  Future<String?> pickSave(
+    SchematicFileKind kind, {
+    required String suggestedName,
+  }) async => Platform.isAndroid
+      ? AndroidPlatform.createDocument(
+          suggestedName,
+          'application/octet-stream',
+        )
+      : (await getSaveLocation(
+          suggestedName: suggestedName,
+          acceptedTypeGroups: [_group(kind)],
+        ))?.path;
+
+  @override
+  Future<String> read(String path) async => isContentUri(path)
+      ? utf8.decode(await AndroidPlatform.read(path))
+      : File(path).readAsString();
+
+  @override
+  Future<void> write(String path, String contents) => isContentUri(path)
+      ? AndroidPlatform.write(path, utf8.encode(contents))
+      : File(path).writeAsString(contents, flush: true);
+}
+
+final schematicFileSystemProvider = Provider<SchematicFileSystem>(
+  (ref) => const LocalSchematicFileSystem(),
+);

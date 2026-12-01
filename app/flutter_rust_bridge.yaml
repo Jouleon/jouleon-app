@@ -1,4 +1,4 @@
 # Configuration for flutter_rust_bridge_codegen (run from app/).
-rust_input: crate::api
+rust_input: crate::api,crate::schematic
 rust_root: ../crates/jouleon-ffi/
 dart_output: lib/src/rust

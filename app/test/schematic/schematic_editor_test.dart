@@ -1,0 +1,351 @@
+// Schematic editor (V20-APP-01) against the real Rust library: place, wire, rotate, delete,
+// undo/redo, copy/paste, property edit, save/load round trip, and a simulation of the buck
+// fixture. Needs `cargo build -p jouleon-ffi` first (see test/support/rust_library.dart).
+import 'dart:io';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:jouleon/src/features/schematic/schematic_api.dart';
+import 'package:jouleon/src/features/schematic/schematic_canvas.dart';
+import 'package:jouleon/src/features/schematic/schematic_controller.dart';
+import 'package:jouleon/src/features/schematic/schematic_model.dart';
+import 'package:jouleon/src/features/schematic/schematic_page.dart';
+import 'package:jouleon/src/features/schematic/schematic_painter.dart';
+import 'package:jouleon/src/features/schematic/schematic_run.dart';
+import 'package:jouleon/src/messages.dart';
+import 'package:jouleon/src/rust/frb_generated.dart';
+import 'package:jouleon/src/rust/schematic.dart';
+import 'package:jouleon/src/units.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../support/rust_library.dart';
+
+/// In-memory files; [nextOpen] / [nextSave] are the paths the dialogs return.
+class FakeFiles implements SchematicFileSystem {
+  final files = <String, String>{};
+  String? nextOpen;
+  String? nextSave;
+
+  @override
+  Future<String?> pickOpen(SchematicFileKind kind) async => nextOpen;
+
+  @override
+  Future<String?> pickSave(
+    SchematicFileKind kind, {
+    required String suggestedName,
+  }) async => nextSave;
+
+  @override
+  Future<String> read(String path) async => files[path]!;
+
+  @override
+  Future<void> write(String path, String contents) async =>
+      files[path] = contents;
+}
+
+void main() {
+  setUpAll(() async {
+    await RustLib.init(
+      externalLibrary: ExternalLibrary.open(rustLibraryPath()),
+    );
+  });
+
+  late FakeFiles fs;
+
+  Future<ProviderContainer> pumpEditor(WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1600, 1100);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    fs = FakeFiles();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [schematicFileSystemProvider.overrideWithValue(fs)],
+        child: const MaterialApp(home: SchematicPage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    // Grid (0, 0) well inside the canvas, so that points above it are on the canvas too.
+    tester.state<SchematicCanvasState>(find.byType(SchematicCanvas)).view =
+        const SchematicView(origin: Offset(300, 300));
+    return ProviderScope.containerOf(
+      tester.element(find.byType(SchematicPage)),
+    );
+  }
+
+  Future<void> tapGrid(WidgetTester tester, int x, int y) async {
+    final canvas = find.byType(SchematicCanvas);
+    final st = tester.state<SchematicCanvasState>(canvas);
+    await tester.tapAt(tester.getTopLeft(canvas) + st.gridToLocal(gp(x, y)));
+    await tester.pump();
+    // Keep the next click from counting as a double click.
+    await tester.pump(const Duration(milliseconds: 400));
+  }
+
+  Future<void> key(
+    WidgetTester tester,
+    LogicalKeyboardKey k, {
+    bool ctrl = false,
+  }) async {
+    if (ctrl) await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(k);
+    if (ctrl) await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pump();
+  }
+
+  Future<void> place(WidgetTester tester, String kind, int x, int y) async {
+    await tester.tap(find.byKey(Key('schematic.palette.$kind')));
+    await tester.pump();
+    await tapGrid(tester, x, y);
+    await key(tester, LogicalKeyboardKey.escape);
+  }
+
+  /// R1 (0, 0) and V1 (6, 0) in parallel, ground on V1's minus pin, two wires.
+  Future<void> drawDivider(WidgetTester tester) async {
+    await place(tester, 'resistor', 0, 0);
+    await place(tester, 'voltageSource', 6, 0);
+    await place(tester, 'ground', 6, 2);
+    await key(tester, LogicalKeyboardKey.keyW);
+    await tapGrid(tester, 0, -2);
+    await tapGrid(tester, 3, -4); // corner: route goes right, then up
+    await tapGrid(tester, 6, -2); // ends on V1's plus pin
+    await tapGrid(tester, 0, 2);
+    await tapGrid(tester, 6, 2);
+    await key(tester, LogicalKeyboardKey.escape);
+  }
+
+  testWidgets('place, rotate, wire, delete, undo/redo, copy/paste', (
+    tester,
+  ) async {
+    final c = await pumpEditor(tester);
+    SchematicState st() => c.read(schematicProvider);
+
+    await tester.tap(find.byKey(const Key('schematic.palette.resistor')));
+    await tester.pump();
+    await tapGrid(tester, 0, 0);
+    expect(st().doc.symbols, hasLength(1));
+    final r = st().doc.symbols.single;
+    expect(r.name, 'R1');
+    expect(r.param('r'), 1000);
+    // Pins from the Rust pin table: a at (0, −2), b at (0, 2).
+    expect(c.read(schematicApiProvider).pins(r), [gp(0, -2), gp(0, 2)]);
+
+    // Leave the place tool; the new symbol stays selected and R rotates it clockwise.
+    await key(tester, LogicalKeyboardKey.escape);
+    expect(st().tool, SchematicTool.select);
+    await key(tester, LogicalKeyboardKey.keyR);
+    final rotated = st().doc.symbols.single;
+    expect(rotated.rotation, 90);
+    expect(c.read(schematicApiProvider).pins(rotated), [gp(2, 0), gp(-2, 0)]);
+    await key(tester, LogicalKeyboardKey.keyZ, ctrl: true);
+    expect(st().doc.symbols.single.rotation, 0);
+
+    await key(tester, LogicalKeyboardKey.escape);
+    await place(tester, 'voltageSource', 6, 0);
+    await place(tester, 'ground', 6, 2);
+    await key(tester, LogicalKeyboardKey.keyW);
+    await tapGrid(tester, 0, -2);
+    await tapGrid(tester, 3, -4);
+    await tapGrid(tester, 6, -2);
+    expect(st().doc.wires, hasLength(1));
+    expect(st().doc.wires.single.points, [
+      gp(0, -2),
+      gp(3, -2),
+      gp(3, -4),
+      gp(6, -4),
+      gp(6, -2),
+    ]);
+    await tapGrid(tester, 0, 2);
+    await tapGrid(tester, 6, 2);
+    await key(tester, LogicalKeyboardKey.escape);
+    expect(st().doc.wires, hasLength(2));
+    // A complete circuit: Rust finds nothing to complain about.
+    expect(st().diagnostics, isEmpty);
+    expect(find.byKey(const Key('schematic.diagnostics.ok')), findsOneWidget);
+
+    // Select the lower wire and delete it: R1 and V1 float, the check names R1.
+    await key(tester, LogicalKeyboardKey.escape);
+    await tapGrid(tester, 3, 2);
+    expect(st().selection.wires, {1});
+    await key(tester, LogicalKeyboardKey.delete);
+    expect(st().doc.wires, hasLength(1));
+    expect(
+      st().diagnostics.where(
+        (d) => d.severity == SchematicSeverity.error && d.symbol == 0,
+      ),
+      isNotEmpty,
+    );
+    // The error is shown in German at the symbol and in the list.
+    expect(find.textContaining('R1: Pin b'), findsWidgets);
+
+    await key(tester, LogicalKeyboardKey.keyZ, ctrl: true);
+    expect(st().doc.wires, hasLength(2));
+    expect(st().diagnostics, isEmpty);
+    await key(tester, LogicalKeyboardKey.keyY, ctrl: true);
+    expect(st().doc.wires, hasLength(1));
+    await tester.tap(find.byKey(const Key('schematic.undo')));
+    await tester.pump();
+    expect(st().doc.wires, hasLength(2));
+
+    // Copy everything and paste: new names from Rust, shifted by two grid units.
+    await tapGrid(tester, 20, 20);
+    await key(tester, LogicalKeyboardKey.keyA, ctrl: true);
+    await key(tester, LogicalKeyboardKey.keyC, ctrl: true);
+    await key(tester, LogicalKeyboardKey.keyV, ctrl: true);
+    final names = st().doc.symbols.map((s) => s.name).toList();
+    expect(names, ['R1', 'V1', '', 'R2', 'V2', '']);
+    expect(st().doc.symbols[3].position, gp(2, 2));
+    expect(st().doc.wires, hasLength(4));
+
+    // Drag the pasted copy away: the selection moves by whole grid units.
+    final canvas = find.byType(SchematicCanvas);
+    final view = tester.state<SchematicCanvasState>(canvas);
+    final from = tester.getTopLeft(canvas) + view.gridToLocal(gp(2, 2));
+    final to = tester.getTopLeft(canvas) + view.gridToLocal(gp(22, 2));
+    final g = await tester.startGesture(from);
+    await g.moveTo(from + const Offset(10, 0));
+    await g.moveTo(to);
+    await g.up();
+    await tester.pump();
+    expect(st().doc.symbols[3].position, gp(22, 2));
+    expect(st().doc.symbols[0].position, gp(0, 0));
+  });
+
+  testWidgets('property panel edits values with SI prefixes', (tester) async {
+    final c = await pumpEditor(tester);
+    await place(tester, 'resistor', 0, 0);
+    await tapGrid(tester, 0, 0);
+    expect(c.read(schematicProvider).selection.single, 0);
+    await tester.enterText(find.byKey(const Key('schematic.prop.r')), '4.7k');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    expect(c.read(schematicProvider).doc.symbols.single.param('r'), 4700);
+    // A negative value is checked in Rust and shown at the symbol.
+    await tester.enterText(find.byKey(const Key('schematic.prop.r')), '-1');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    expect(
+      c
+          .read(schematicProvider)
+          .diagnostics
+          .any((d) => d.symbol == 0 && d.severity == SchematicSeverity.error),
+      isTrue,
+    );
+    // Switching a source to a pulse lists the pulse parameters from Rust.
+    await place(tester, 'voltageSource', 6, 0);
+    await tapGrid(tester, 6, 0);
+    c.read(schematicProvider.notifier).setWaveform(1, SourceWaveformKind.pulse);
+    await tester.pump();
+    expect(find.byKey(const Key('schematic.prop.v_high')), findsOneWidget);
+    expect(c.read(schematicProvider).doc.symbols[1].param('v_high'), 10);
+  });
+
+  testWidgets('save and load round trip, SPICE export', (tester) async {
+    final c = await pumpEditor(tester);
+    await drawDivider(tester);
+    final drawn = c.read(schematicProvider).doc;
+    fs.nextSave = '/x/divider.jsch.json';
+    await tester.tap(find.byKey(const Key('schematic.save')));
+    await tester.pumpAndSettle();
+    expect(fs.files['/x/divider.jsch.json'], contains('"format_version": 1'));
+    expect(c.read(schematicProvider).dirty, isFalse);
+
+    await tester.tap(find.byKey(const Key('schematic.new')));
+    await tester.pumpAndSettle();
+    expect(c.read(schematicProvider).doc.symbols, isEmpty);
+
+    fs.nextOpen = '/x/divider.jsch.json';
+    await tester.tap(find.byKey(const Key('schematic.open')));
+    await tester.pumpAndSettle();
+    expect(sameDoc(c.read(schematicProvider).doc, drawn), isTrue);
+    expect(c.read(schematicProvider).path, '/x/divider.jsch.json');
+
+    fs.nextSave = '/x/divider.cir';
+    await tester.tap(find.byKey(const Key('schematic.exportSpice')));
+    await tester.pumpAndSettle();
+    expect(fs.files['/x/divider.cir'], contains('R1'));
+
+    // Unsaved changes are not dropped without asking.
+    await place(tester, 'resistor', 10, 0);
+    await tester.tap(find.byKey(const Key('schematic.new')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('schematic.unsaved')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('schematic.unsaved.cancel')));
+    await tester.pumpAndSettle();
+    expect(c.read(schematicProvider).doc.symbols, hasLength(4));
+  });
+
+  testWidgets('the buck fixture simulates and shows probe and losses', (
+    tester,
+  ) async {
+    final c = await pumpEditor(tester);
+    final json = File(
+      '../crates/jouleon-io/tests/data/schematic_buck.jsch.json',
+    ).readAsStringSync();
+    fs.files['/b.jsch.json'] = json;
+    fs.nextOpen = '/b.jsch.json';
+    await tester.tap(find.byKey(const Key('schematic.open')));
+    await tester.pumpAndSettle();
+    expect(c.read(schematicProvider).diagnostics, isEmpty);
+    final run = c.read(schematicRunProvider.notifier);
+    run.set(
+      c
+          .read(schematicRunProvider)
+          .copyWith(analysis: SchematicAnalysis.periodicShooting, hMax: 0.1e-6),
+    );
+    // The period comes from the first gate (100 kHz), via Rust.
+    expect(run.effectivePeriod(), closeTo(10e-6, 1e-18));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('schematic.run.start')));
+    final results = find.byKey(const Key('schematic.results'));
+    for (var i = 0; i < 300 && results.evaluate().isEmpty; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump();
+    }
+    expect(find.byKey(const Key('schematic.run.error')), findsNothing);
+    expect(results, findsOneWidget);
+    final r = c.read(schematicRunProvider).result!;
+    // The probe v_out is preselected in the plot.
+    expect(find.byKey(const Key('waveform.signal.V(out)')), findsOneWidget);
+    final chip = tester.widget<FilterChip>(
+      find.byKey(const Key('waveform.signal.V(out)')),
+    );
+    expect(chip.selected, isTrue);
+    // Losses per element are Rust's numbers, formatted.
+    final hs = r.elementPower.firstWhere((e) => e.element == 'HS');
+    expect(
+      tester.widget<Text>(find.byKey(const Key('schematic.power.HS'))).data,
+      formatSi(hs.pW, 'W'),
+    );
+    expect(hs.pW, greaterThan(0));
+  });
+
+  testWidgets('narrow window shows the read-only view', (tester) async {
+    tester.view.physicalSize = const Size(700, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      const ProviderScope(child: MaterialApp(home: SchematicPage())),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('schematic.readOnlyHint')), findsOneWidget);
+    expect(find.byKey(const Key('schematic.palette')), findsNothing);
+  });
+
+  test('German texts of the schematic checks', () {
+    expect(
+      germanDiagnostic(
+        'the schematic has no ground symbol (or net label "0" / "gnd")',
+      ),
+      startsWith('Der Schaltplan hat kein Massesymbol'),
+    );
+    expect(
+      germanDiagnostic('R1: pin b is not connected to any other part'),
+      'R1: Pin b ist mit keinem anderen Bauteil verbunden',
+    );
+    expect(germanDiagnostic('something new'), 'something new');
+  });
+}
