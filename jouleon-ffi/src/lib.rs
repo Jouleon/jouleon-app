@@ -15,6 +15,7 @@ mod field_v12;
 mod inductor;
 mod mcp_host;
 mod run;
+pub mod schematic;
 mod sim;
 
 #[cfg(test)]
