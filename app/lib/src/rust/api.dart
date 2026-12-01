@@ -1453,6 +1453,10 @@ enum CustomSolveKind {
 
   /// F4 electrostatics: capacitance matrix C' and |E| / φ map at the electrode voltages.
   electrostatic,
+
+  /// F6 steady heat conduction (planar) with the model's λ, q and thermal boundary
+  /// conditions (`BuiltModel::thermal`): temperature map in °C (quantity Temperature).
+  thermal,
 }
 
 /// Result of a free-geometry or Gmsh solve.

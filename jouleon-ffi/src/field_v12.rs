@@ -615,6 +615,22 @@ pub(crate) fn custom_solve(
                 ..empty_result(maps)
             })
         }
+        CustomSolveKind::Thermal => {
+            if solve.quantity != FieldQuantityDto::Temperature {
+                return Err("a thermal solve has only the Temperature map".into());
+            }
+            let th = b.thermal().map_err(fem_error)?;
+            let p = th.problem(mesh, None);
+            let s = jouleon_fem2d::thermal::solve_thermal_observed(&p, &mut |pr| state.observe(pr))
+                .map_err(fem_error)?;
+            let maps = thermal_field_maps(mesh, &s, levels).map_err(fem_error)?;
+            Ok(empty_result(field_maps(
+                maps,
+                solved,
+                max_triangles,
+                iso_lines,
+            )?))
+        }
         CustomSolveKind::Electrostatic => {
             let p = b.electrostatic_problem().map_err(fem_error)?;
             let (c, maps) =

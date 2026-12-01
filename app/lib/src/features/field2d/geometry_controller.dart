@@ -22,6 +22,7 @@ String customSolveLabel(CustomSolveKind k) => switch (k) {
   CustomSolveKind.magnetostatic => "Induktivität L' (F2)",
   CustomSolveKind.eddyCurrent => "Wirbelstrom R', L' (F3)",
   CustomSolveKind.electrostatic => "Kapazität C' (F4)",
+  CustomSolveKind.thermal => 'Wärmeleitung T (F6)',
 };
 
 /// The map quantities of a formulation.
@@ -38,6 +39,7 @@ List<FieldQuantityDto> customQuantities(CustomSolveKind k) => switch (k) {
     FieldQuantityDto.electricField,
     FieldQuantityDto.potential,
   ],
+  CustomSolveKind.thermal => const [FieldQuantityDto.temperature],
 };
 
 /// Immutable snapshot of the geometry editor.

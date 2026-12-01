@@ -313,3 +313,56 @@ fn diff_of_assistant_json_and_identity() {
         && d.new_number == Some(55.0)));
     assert!(project_file_diff_json(dto, "{".into()).is_err());
 }
+
+/// Heated rod of radius R = 5 mm, λ = 2 W/(m·K), q = 1e6 W/m³ with its surface at 40 °C.
+const HEATED_ROD: &str = r#"{
+  "version": 1,
+  "model_kind": { "kind": "planar", "length_z": 1.0 },
+  "materials": [ { "name": "m", "lambda": 2.0, "q": 1e6 } ],
+  "shapes": [
+    { "name": "rod", "material": "m", "type": "circle", "center": [0.0, 0.0], "radius": 5e-3 }
+  ],
+  "boundary_conditions": [
+    { "name": "skin", "on": { "shape": "rod" }, "condition": { "type": "fixed_temperature", "t": 40.0 } }
+  ]
+}"#;
+
+#[test]
+fn custom_thermal_matches_the_heated_cylinder() {
+    // Independent value: T(0) = T_s + q·R²/(4λ) = 40 + 1e6·25e-6/8 = 43.125 °C
+    // (Incropera §3.5, cylinder with uniform generation).
+    let c = FieldControl::new();
+    let r = field2d_custom_solve_controlled(
+        HEATED_ROD.into(),
+        CustomSolveDto {
+            kind: CustomSolveKind::Thermal,
+            coil: None,
+            f_hz: None,
+            current_peak: 0.0,
+            quantity: FieldQuantityDto::Temperature,
+        },
+        3000,
+        6,
+        &c,
+    )
+    .unwrap();
+    assert_eq!(r.maps.nodal.quantity, FieldQuantityDto::Temperature);
+    let t_max = r.maps.nodal.values.iter().copied().fold(f64::MIN, f64::max);
+    assert!((t_max - 43.125).abs() < 0.03, "T_max {t_max}");
+    assert_eq!(c.progress().fraction, 1.0);
+    // Other map quantities are refused for F6.
+    assert!(field2d_custom_solve_controlled(
+        HEATED_ROD.into(),
+        CustomSolveDto {
+            kind: CustomSolveKind::Thermal,
+            coil: None,
+            f_hz: None,
+            current_peak: 0.0,
+            quantity: FieldQuantityDto::FluxDensity,
+        },
+        3000,
+        6,
+        &FieldControl::new(),
+    )
+    .is_err());
+}

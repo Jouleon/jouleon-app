@@ -2205,6 +2205,9 @@ pub enum CustomSolveKind {
     EddyCurrent,
     /// F4 electrostatics: capacitance matrix C' and |E| / φ map at the electrode voltages.
     Electrostatic,
+    /// F6 steady heat conduction (planar) with the model's λ, q and thermal boundary
+    /// conditions (`BuiltModel::thermal`): temperature map in °C (quantity Temperature).
+    Thermal,
 }
 
 /// Request of [`field2d_custom_solve_controlled`].

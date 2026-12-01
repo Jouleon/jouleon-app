@@ -5063,6 +5063,7 @@ impl SseDecode for crate::api::CustomSolveKind {
             0 => crate::api::CustomSolveKind::Magnetostatic,
             1 => crate::api::CustomSolveKind::EddyCurrent,
             2 => crate::api::CustomSolveKind::Electrostatic,
+            3 => crate::api::CustomSolveKind::Thermal,
             _ => unreachable!("Invalid variant for CustomSolveKind: {}", inner),
         };
     }
@@ -8950,6 +8951,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::CustomSolveKind {
             Self::Magnetostatic => 0.into_dart(),
             Self::EddyCurrent => 1.into_dart(),
             Self::Electrostatic => 2.into_dart(),
+            Self::Thermal => 3.into_dart(),
             _ => unreachable!(),
         }
     }
@@ -12084,6 +12086,7 @@ impl SseEncode for crate::api::CustomSolveKind {
                 crate::api::CustomSolveKind::Magnetostatic => 0,
                 crate::api::CustomSolveKind::EddyCurrent => 1,
                 crate::api::CustomSolveKind::Electrostatic => 2,
+                crate::api::CustomSolveKind::Thermal => 3,
                 _ => {
                     unimplemented!("");
                 }
