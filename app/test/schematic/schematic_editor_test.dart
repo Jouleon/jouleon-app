@@ -3,6 +3,7 @@
 // fixture. Needs `cargo build -p jouleon-ffi` first (see test/support/rust_library.dart).
 import 'dart:io';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
@@ -323,16 +324,95 @@ void main() {
     expect(hs.pW, greaterThan(0));
   });
 
-  testWidgets('narrow window shows the read-only view', (tester) async {
-    tester.view.physicalSize = const Size(700, 900);
+  testWidgets('narrow window (Android): edit with touch, pinch to zoom', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(420, 860);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       const ProviderScope(child: MaterialApp(home: SchematicPage())),
     );
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('schematic.readOnlyHint')), findsOneWidget);
-    expect(find.byKey(const Key('schematic.palette')), findsNothing);
+    final c = ProviderScope.containerOf(
+      tester.element(find.byType(SchematicPage)),
+    );
+    SchematicState st() => c.read(schematicProvider);
+    final canvas = find.byType(SchematicCanvas);
+    final cs = tester.state<SchematicCanvasState>(canvas);
+    cs.view = const SchematicView(origin: Offset(150, 150), scale: 20);
+    Offset at(int x, int y) =>
+        tester.getTopLeft(canvas) + cs.gridToLocal(gp(x, y));
+
+    // Tool row scrolls sideways; the symbols are a strip of chips.
+    expect(find.byKey(const Key('schematic.toolbar')), findsOneWidget);
+    expect(find.byKey(const Key('schematic.readOnlyHint')), findsNothing);
+
+    // Tap a chip, tap the canvas: a resistor at the tapped grid point.
+    await tester.tap(find.byKey(const Key('schematic.palette.resistor')));
+    await tester.pump();
+    await tester.tapAt(at(2, 2));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(st().doc.symbols.single.position, gp(2, 2));
+    await tester.tap(find.byKey(const Key('schematic.escape')));
+    await tester.pump();
+    expect(st().tool, SchematicTool.select);
+
+    // One finger on empty space pans (nothing placed, nothing moved).
+    final origin = cs.view.origin;
+    var g = await tester.startGesture(at(8, 8), kind: PointerDeviceKind.touch);
+    await g.moveBy(const Offset(15, 0));
+    await g.moveBy(const Offset(25, 10));
+    await g.up();
+    await tester.pump();
+    expect(cs.view.origin, origin + const Offset(40, 10));
+    expect(st().doc.symbols.single.position, gp(2, 2));
+
+    // One finger on the part drags it by whole grid units.
+    g = await tester.startGesture(at(2, 2), kind: PointerDeviceKind.touch);
+    await g.moveBy(const Offset(15, 0));
+    await g.moveTo(at(5, 2));
+    await g.up();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(st().doc.symbols.single.position, gp(5, 2));
+
+    // Two fingers spread apart: zoom in around their centre, no click.
+    final scale = cs.view.scale;
+    final centre = at(5, 6);
+    final a = await tester.startGesture(
+      centre - const Offset(30, 0),
+      kind: PointerDeviceKind.touch,
+      pointer: 11,
+    );
+    final b = await tester.startGesture(
+      centre + const Offset(30, 0),
+      kind: PointerDeviceKind.touch,
+      pointer: 12,
+    );
+    await a.moveBy(const Offset(-30, 0));
+    await b.moveBy(const Offset(30, 0));
+    await a.up();
+    await b.up();
+    await tester.pump();
+    expect(cs.view.scale, closeTo(scale * 2, 1e-9));
+    // The grid point under the centre stays under it.
+    expect(
+      (tester.getTopLeft(canvas) + cs.gridToLocal(gp(5, 6)) - centre).distance,
+      lessThan(1e-6),
+    );
+    expect(st().doc.symbols, hasLength(1));
+
+    // Properties and simulation are views of their own.
+    await tester.tapAt(at(5, 2));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(st().selection.single, 0);
+    await tester.tap(find.text('Eigenschaften'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('schematic.prop.r')), findsOneWidget);
+    await tester.tap(find.text('Simulation'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('schematic.touch.run')), findsOneWidget);
+    expect(canvas, findsNothing);
   });
 
   test('German texts of the schematic checks', () {

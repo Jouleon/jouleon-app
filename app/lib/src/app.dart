@@ -73,7 +73,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
 
   /// Destinations of the bottom bar on phones: the rail index of each, `null` for the
   /// assistant.
-  static const _compactDestinations = [0, 1, null, settingsIndex];
+  static const _compactDestinations = [0, 1, 2, null, settingsIndex];
 
   /// Focus of the shell, so F1 works on screens without a focused field.
   final _focus = FocusNode(debugLabel: 'HomeShell');
@@ -104,9 +104,9 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     final size = windowSizeOf(context);
     final compact = size == WindowSize.compact;
     final expanded = size == WindowSize.expanded;
-    // The schematic editor, the study pages and the demos are not offered on phones; one of
-    // them selected in a wider window shows the project there.
-    final index = compact && (_index >= 2 && _index <= 7) ? 0 : _index;
+    // The study pages and the demos are not offered on phones; one of them selected in a
+    // wider window shows the project there. The schematic editor has a touch layout.
+    final index = compact && (_index >= 3 && _index <= 7) ? 0 : _index;
     final topic = HelpTopic.values[index];
     // Other pages ask for a screen (e.g. the editor's "Zum Projekt").
     ref.listen(navigationRequestProvider, (_, r) {
@@ -149,7 +149,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     final Widget shell;
     if (compact) {
       final selected = assistantFullScreen
-          ? 2
+          ? _compactDestinations.indexOf(null)
           : _compactDestinations.indexOf(index);
       shell = Scaffold(
         // The project workspace and the assistant have their own header.
@@ -184,6 +184,10 @@ class _HomeShellState extends ConsumerState<HomeShell> {
             NavigationDestination(
               icon: Icon(Icons.grid_on, key: Key('nav.field')),
               label: 'Feld 2D',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.schema_outlined, key: Key('nav.schematic')),
+              label: 'Schaltplan',
             ),
             NavigationDestination(
               icon: Icon(Icons.chat_bubble_outline, key: Key('nav.assistant')),

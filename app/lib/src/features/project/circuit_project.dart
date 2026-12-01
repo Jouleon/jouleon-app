@@ -11,12 +11,14 @@ import 'package:material_ui/material_ui.dart';
 import '../../rust/api.dart';
 import '../../rust/schematic.dart';
 import '../../units.dart';
+import '../report/report_export.dart';
 import '../results/results_view.dart' show RunProgressText;
 import '../schematic/schematic_api.dart';
 import '../schematic/schematic_fields.dart';
 import '../schematic/schematic_project.dart';
 import '../schematic/schematic_run.dart';
 import '../schematic/schematic_texts.dart';
+import 'circuit_parts.dart';
 import 'project_controller.dart';
 
 /// Circuit section of the project form: the schematic's summary and checks, the button to
@@ -178,9 +180,9 @@ class CircuitStudyForm extends ConsumerWidget {
         ),
         const SizedBox(height: 12),
         Text(
-          '„Berechnen“ simuliert die Schaltung wie gezeichnet und zeigt die Verläufe und die '
-          'mittlere Leistung je Element. Bauteile aus der Bibliothek und die Thermik '
-          '(Sperrschichttemperatur) gibt es bisher nur für die Vorlagen.',
+          '„Berechnen“ simuliert die Schaltung und zeigt die Verläufe, die mittlere Leistung '
+          'je Element und für Bauteile aus der Bibliothek Verluste und '
+          'Sperrschichttemperatur. Bauteile, Thermik und Sweep stehen unten.',
           style: theme.textTheme.bodySmall,
         ),
       ],
@@ -223,7 +225,7 @@ class _CircuitProjectResultsState extends ConsumerState<CircuitProjectResults> {
     if (c == null) return;
     final ctl = ref.read(projectCircuitRunProvider.notifier);
     ctl.cancel();
-    ctl.startWith(c.schematic, c.analysis);
+    ctl.startProject(widget.file);
   }
 
   @override
@@ -283,9 +285,27 @@ class _CircuitProjectResultsState extends ConsumerState<CircuitProjectResults> {
             ),
             SchematicRunPhase.done
                 when st.result != null && st.waveforms != null =>
-              SchematicRunResults(result: st.result!, source: st.waveforms!),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (st.project case final x? when x.devices.isNotEmpty)
+                    CircuitDevicesTable(
+                      devices: x.devices,
+                      tAmbient: x.tAmbient,
+                      tSink: x.tSink,
+                      iterations: x.thermalIterations,
+                    ),
+                  SchematicRunResults(
+                    result: st.result!,
+                    source: st.waveforms!,
+                  ),
+                  const SizedBox(height: 12),
+                  ReportExportButton.circuit(project: widget.file.project),
+                ],
+              ),
             _ => const SizedBox.shrink(),
           },
+          CircuitSweepPanel(file: widget.file),
         ],
       ),
     );

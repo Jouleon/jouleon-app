@@ -1,5 +1,6 @@
 // Input of the PDF report: everything the report shows, as Rust returned it.
 import '../../rust/api.dart';
+import '../../rust/schematic.dart';
 import '../results/results_format.dart';
 
 /// Marker text for generic example parts (AGENTS.md rule 9: their values are not from a real
@@ -59,4 +60,79 @@ class ReportData {
 
   /// Last sweep of [project], or null if none was run.
   final ReportSweep? sweep;
+}
+
+/// A finished sweep of an own-circuit project for the report (`project_circuit_sweep`).
+class CircuitReportSweep {
+  const CircuitReportSweep({
+    required this.label,
+    required this.unit,
+    required this.result,
+  });
+
+  /// Display name of the swept parameter, e.g. `RL.r` or `Umgebungstemperatur T_amb`.
+  final String label;
+
+  /// SI unit of the parameter (`°C` for temperatures, empty if dimensionless).
+  final String unit;
+
+  /// The points as Rust returned them.
+  final CircuitSweepRunDto result;
+}
+
+/// Everything the report of an own-circuit project (topology `circuit`) shows. No value here
+/// is computed in Dart.
+class CircuitReportData {
+  const CircuitReportData({
+    required this.project,
+    required this.devices,
+    required this.elementPower,
+    required this.pSourcesW,
+    required this.windowStart,
+    required this.windowEnd,
+    required this.version,
+    required this.date,
+    required this.components,
+    this.tAmbient,
+    this.tSink,
+    this.thermalIterations = 0,
+    this.sweep,
+  });
+
+  /// Project with its schematic, analysis settings, parts and thermal setup.
+  final ProjectDto project;
+
+  /// Losses and junction temperature per device with a library part (`project_circuit_simulate`).
+  final List<CircuitDeviceDto> devices;
+
+  /// Average power per element over the window, in W.
+  final List<SchematicElementPower> elementPower;
+
+  /// Power delivered by the independent sources over the window in W.
+  final double pSourcesW;
+
+  /// Averaging window in s.
+  final double windowStart;
+  final double windowEnd;
+
+  /// Ambient temperature in °C of the thermal coupling; null without coupling.
+  final double? tAmbient;
+
+  /// Heat-sink temperature in °C; null without a shared heat sink.
+  final double? tSink;
+
+  /// Fixed-point iterations of the electro-thermal coupling, count.
+  final int thermalIterations;
+
+  /// Jouleon version (`coreVersion()`).
+  final String version;
+
+  /// Creation time of the report (local time).
+  final DateTime date;
+
+  /// Built-in library and the project's embedded components, for the parts table.
+  final List<ComponentInfo> components;
+
+  /// Last sweep of the project, or null if none was run.
+  final CircuitReportSweep? sweep;
 }

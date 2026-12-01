@@ -4,6 +4,10 @@
 // Mouse: left click acts with the current tool (select, place, wire, junction); in the select
 // tool a left drag moves the selection or, from empty space, draws a selection rectangle
 // (Shift adds). Right or middle drag pans, the wheel zooms around the pointer.
+//
+// Touch (Android, touch screens): a tap acts like a left click (a double tap ends a wire); in
+// the select tool one finger on a part drags it, one finger elsewhere pans; in the other tools
+// one finger pans. Two fingers pinch to zoom and pan together.
 import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
@@ -45,7 +49,20 @@ class SchematicCanvasState extends ConsumerState<SchematicCanvas> {
   Duration? _lastClick;
   Offset _lastClickPos = Offset.zero;
 
+  /// Touch pointers on the canvas: id → last local position.
+  final _touches = <int, Offset>{};
+
+  /// Pinch in progress: the last centroid and finger distance.
+  Offset? _pinchCentre;
+  double _pinchDistance = 0;
+
+  /// Whether the current single pointer is a finger.
+  bool _touch = false;
+
   static const _dragSlop = 4.0;
+
+  /// A finger wobbles more than a mouse before it means to drag.
+  static const _touchSlop = 10.0;
 
   @override
   void dispose() {
@@ -99,6 +116,14 @@ class SchematicCanvasState extends ConsumerState<SchematicCanvas> {
 
   void _onDown(PointerDownEvent e) {
     focusNode.requestFocus();
+    if (e.kind == PointerDeviceKind.touch) {
+      _touches[e.pointer] = e.localPosition;
+      if (_touches.length >= 2) {
+        _startPinch();
+        return;
+      }
+    }
+    _touch = e.kind == PointerDeviceKind.touch;
     _down = e.localPosition;
     _last = e.localPosition;
     _buttons = e.buttons;
@@ -122,12 +147,26 @@ class SchematicCanvasState extends ConsumerState<SchematicCanvas> {
   }
 
   void _onMove(PointerMoveEvent e) {
+    if (_touches.containsKey(e.pointer)) {
+      _touches[e.pointer] = e.localPosition;
+      if (_pinchCentre != null) {
+        _pinch();
+        return;
+      }
+    }
     final down = _down;
     if (down == null) return;
-    if (!_dragging && (e.localPosition - down).distance > _dragSlop) {
+    final slop = _touch ? _touchSlop : _dragSlop;
+    if (!_dragging && (e.localPosition - down).distance > slop) {
       _dragging = true;
     }
-    final pan = widget.readOnly || _buttons != kPrimaryButton;
+    if (_touch && !_dragging) return;
+    // A finger pans unless it drags a part in the select tool.
+    final fingerPan =
+        _touch &&
+        !(_moveMode &&
+            ref.read(schematicProvider).tool == SchematicTool.select);
+    final pan = widget.readOnly || _buttons != kPrimaryButton || fingerPan;
     if (pan) {
       final d = e.localPosition - (_last ?? e.localPosition);
       setState(
@@ -151,10 +190,23 @@ class SchematicCanvasState extends ConsumerState<SchematicCanvas> {
   }
 
   void _onUp(PointerUpEvent e) {
+    _touches.remove(e.pointer);
+    if (_pinchCentre != null) {
+      // The pinch ends when the last finger lifts; no click.
+      if (_touches.isEmpty) _pinchCentre = null;
+      return;
+    }
     final down = _down;
     _down = null;
     if (down == null) return;
     if (widget.readOnly || _buttons != kPrimaryButton) return;
+    // A finger that panned does not click.
+    if (_touch &&
+        _dragging &&
+        !(_moveMode &&
+            ref.read(schematicProvider).tool == SchematicTool.select)) {
+      return;
+    }
     final shift = HardwareKeyboard.instance.isShiftPressed;
     if (_dragging && ref.read(schematicProvider).tool == SchematicTool.select) {
       if (_moveMode) {
@@ -185,6 +237,62 @@ class SchematicCanvasState extends ConsumerState<SchematicCanvas> {
       return;
     }
     _ctl.click(p, fx, fy, add: shift);
+  }
+
+  void _onCancel(PointerCancelEvent e) {
+    _touches.remove(e.pointer);
+    if (_touches.isEmpty) _pinchCentre = null;
+    _down = null;
+    if (_dragDelta != null || _rubber != null) {
+      setState(() {
+        _dragDelta = null;
+        _rubber = null;
+      });
+    }
+  }
+
+  (Offset, double) _touchGeometry() {
+    final pts = _touches.values.toList();
+    var c = Offset.zero;
+    for (final p in pts) {
+      c += p;
+    }
+    c = c / pts.length.toDouble();
+    var d = 0.0;
+    for (final p in pts) {
+      d += (p - c).distance;
+    }
+    return (c, d / pts.length);
+  }
+
+  /// Second finger down: drop the single-finger action and start pinching.
+  void _startPinch() {
+    _down = null;
+    _dragging = false;
+    _moveMode = false;
+    final (c, d) = _touchGeometry();
+    _pinchCentre = c;
+    _pinchDistance = d;
+    setState(() {
+      _dragDelta = null;
+      _rubber = null;
+    });
+  }
+
+  void _pinch() {
+    final (c, d) = _touchGeometry();
+    final prev = _pinchCentre!;
+    final f = _pinchDistance > 1 && d > 1 ? d / _pinchDistance : 1.0;
+    final scale = (view.scale * f).clamp(4.0, 80.0);
+    final k = scale / view.scale;
+    setState(
+      () => view = SchematicView(
+        origin: c - (prev - view.origin) * k,
+        scale: scale,
+      ),
+    );
+    _pinchCentre = c;
+    _pinchDistance = d;
   }
 
   KeyEventResult _onKey(FocusNode _, KeyEvent e) {
@@ -304,6 +412,7 @@ class SchematicCanvasState extends ConsumerState<SchematicCanvas> {
           onPointerDown: _onDown,
           onPointerMove: _onMove,
           onPointerUp: _onUp,
+          onPointerCancel: _onCancel,
           onPointerSignal: (e) {
             if (e is PointerScrollEvent) {
               _zoom(

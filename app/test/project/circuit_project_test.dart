@@ -6,6 +6,7 @@
 //
 // Expected power of the RC step (V = 10 V, R = 1 kΩ, C = 1 µF, τ = 1 ms, averaged over 5 ms),
 // written out independently: P_R = (C·V²/2)·(1 − e^(−10)) / 5 ms ≈ 9.9995 mW.
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
@@ -13,17 +14,23 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jouleon/src/app.dart';
+import 'package:jouleon/src/features/project/circuit_parts.dart';
 import 'package:jouleon/src/features/project/project_controller.dart';
 import 'package:jouleon/src/features/project/project_io.dart';
+import 'package:jouleon/src/features/report/report_data.dart';
+import 'package:jouleon/src/features/report/report_export.dart';
+import 'package:jouleon/src/features/report/report_pdf.dart';
 import 'package:jouleon/src/features/schematic/schematic_api.dart';
 import 'package:jouleon/src/features/schematic/schematic_controller.dart';
 import 'package:jouleon/src/features/schematic/schematic_project.dart';
 import 'package:jouleon/src/features/schematic/schematic_run.dart';
 import 'package:jouleon/src/rust/api.dart';
+import 'package:jouleon/src/units.dart';
 import 'package:jouleon/src/rust/frb_generated.dart';
 import 'package:jouleon/src/rust/schematic.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../report/pdf_text.dart';
 import '../support/rust_library.dart';
 import 'project_workspace_test.dart' show MemoryFileSystem, MemoryRecentStore;
 
@@ -55,6 +62,30 @@ class FakeSchematicFiles implements SchematicFileSystem {
       files[path] = contents;
 }
 
+/// Report side effects with fixed date and an in-memory file; the PDF is uncompressed so that
+/// the test reads its text.
+class FakeCircuitReportApi extends ReportApi {
+  final written = <String, Uint8List>{};
+  CircuitReportData? data;
+
+  @override
+  DateTime now() => DateTime(2026, 12, 1, 10, 0);
+
+  @override
+  Future<String?> pickSavePath(String suggestedName) async =>
+      '/r/$suggestedName';
+
+  @override
+  Future<Uint8List> buildCircuit(CircuitReportData data) {
+    this.data = data;
+    return buildCircuitReportPdf(data, compress: false);
+  }
+
+  @override
+  Future<void> write(String path, Uint8List bytes) async =>
+      written[path] = bytes;
+}
+
 void main() {
   setUpAll(() async {
     await RustLib.init(
@@ -64,10 +95,12 @@ void main() {
 
   late MemoryFileSystem fs;
   late FakeSchematicFiles sfs;
+  late FakeCircuitReportApi report;
 
   Future<ProviderContainer> pumpApp(WidgetTester tester) async {
     fs = MemoryFileSystem();
     sfs = FakeSchematicFiles();
+    report = FakeCircuitReportApi();
     tester.view.physicalSize = const Size(1800, 1100);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -77,6 +110,7 @@ void main() {
           projectFileSystemProvider.overrideWithValue(fs),
           recentFilesStoreProvider.overrideWithValue(MemoryRecentStore()),
           schematicFileSystemProvider.overrideWithValue(sfs),
+          reportApiProvider.overrideWithValue(report),
         ],
         child: const JouleonApp(),
       ),
@@ -206,7 +240,7 @@ void main() {
       await tester.tap(find.byKey(const Key('schematic.save')));
       await tester.pumpAndSettle();
       final saved = fs.files['/p/rc.jouleon']!;
-      expect(saved, contains('"format_version": 9'));
+      expect(saved, contains('"format_version": 10'));
       expect(saved, contains('"type": "circuit"'));
       expect(c.read(projectProvider).dirty, isFalse);
 
@@ -226,6 +260,118 @@ void main() {
         hasLength(schematicFromSpice(text: rcSpice).symbols.length),
       );
       expect(find.byKey(const Key('project.circuit')), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'library MOSFETs in an own buck: losses, junction temperatures and a sweep',
+    (tester) async {
+      final c = await pumpApp(tester);
+      final buck = schematicFromJson(
+        json: File('../crates/jouleon-io/tests/data/schematic_buck.jsch.json')
+            .readAsStringSync(),
+      );
+      c.read(schematicProvider.notifier).load(buck);
+      await newProject(tester, 'fromEditor');
+      final ctl = c.read(projectProvider.notifier);
+      ctl.setCircuitAnalysis(
+        const SchematicSimDto(
+          analysis: SchematicAnalysis.periodicShooting,
+          tStop: 1e-3,
+          hMax: 1e-7,
+          period: 1e-5,
+          dcStart: false,
+        ),
+      );
+      await tester.pumpAndSettle();
+      // Both MOSFET symbols are offered; pick the example part for both.
+      expect(find.byKey(const Key('circuit.part.1')), findsOneWidget);
+      expect(find.byKey(const Key('circuit.part.2')), findsOneWidget);
+      final fet = c
+          .read(partChoicesProvider)
+          .firstWhere((x) => x.id == 'example-si-100v');
+      ctl.setCircuitSymbolPart(1, fet);
+      ctl.setCircuitSymbolPart(2, fet);
+      await tester.pumpAndSettle();
+      final p = c.read(projectProvider).project;
+      expect(p.parts.map((x) => x.id), ['HS', 'LS']);
+      expect(p.thermal.devices.map((d) => d.part_), ['HS', 'LS']);
+      expect(p.study.circuit!.schematic.symbols[1].part_, 'HS');
+      expect(c.read(projectProvider).validationError, isNull);
+      expect(find.byKey(const Key('circuit.tj.mode')), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('project.calculate')));
+      await waitFor(tester, find.byKey(const Key('circuit.devices')));
+      final x = c.read(projectCircuitRunProvider).project!;
+      expect(x.devices.map((d) => d.name), ['HS', 'LS']);
+      for (final d in x.devices) {
+        // Hotter than ambient (25 °C), by R_th,ja = 0.5 + 1.0 K/W times its loss.
+        final p = d.conductionW + d.switchingW + d.reverseRecoveryW;
+        expect(p, greaterThan(0));
+        expect(d.tJ, closeTo(25 + 1.5 * p, 0.01));
+      }
+      expect(x.thermalIterations, greaterThan(0));
+
+      // Back to the ideal element: the part placement and its thermal entry go away.
+      ctl.setCircuitSymbolPart(2, null);
+      await tester.pumpAndSettle();
+      final q = c.read(projectProvider).project;
+      expect(q.parts.map((x) => x.id), ['HS']);
+      expect(q.thermal.devices.map((d) => d.part_), ['HS']);
+
+      // Sweep of the ambient temperature: one junction temperature per point.
+      ctl.setCircuitSweep(
+        CircuitSweepDto(
+          symbol: '',
+          parameter: 't_ambient',
+          values: Float64List.fromList([25, 45]),
+        ),
+      );
+      await tester.tap(find.byKey(const Key('project.calculate')));
+      await waitFor(tester, find.byKey(const Key('circuit.sweep.start')));
+      await tester.ensureVisible(find.byKey(const Key('circuit.sweep.start')));
+      await tester.tap(find.byKey(const Key('circuit.sweep.start')));
+      await waitFor(tester, find.byKey(const Key('circuit.sweep.table')));
+      final r = c.read(circuitSweepProvider).result!;
+      expect(r.points, hasLength(2));
+      expect(
+        r.points[1].devices.single.tJ - r.points[0].devices.single.tJ,
+        greaterThan(20),
+      );
+
+      // PDF report of the run and the sweep: parts with the example marker, losses, T_j.
+      final export = find.byKey(const Key('report.export'));
+      await tester.ensureVisible(export);
+      await tester.tap(export);
+      await tester.runAsync(() async {
+        while (report.written.isEmpty) {
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+        }
+      });
+      await tester.pumpAndSettle();
+      final d = report.data!;
+      expect(d.devices.map((x) => x.name), ['HS']);
+      expect(d.sweep!.unit, '°C');
+      final pdf = report.written.values.single;
+      final text = pdfText(pdf);
+      final hs = d.devices.single;
+      for (final part in [
+        'Schaltungsbericht · 2026-12-01 10:00',
+        'Eingeschwungen (Shooting)',
+        'HS MOSFET example-si-100v',
+        examplePartMarker,
+        'Je Bauteil',
+        'Bauteilverluste',
+        'T_amb 25.0 °C',
+        'HS example-si-100v',
+        formatCelsius(hs.tJ),
+        'Mittlere Leistung je Element',
+        'Parameter-Sweep',
+        'Umgebungstemperatur T_amb [°C]',
+        '2 Punkte',
+      ]) {
+        expect(text, contains(part), reason: 'missing "$part"');
+      }
     },
   );
 

@@ -254,6 +254,10 @@ const Map<HelpTopic, (String, List<HelpSection>)> helpPages = {
               'Strg+A wählt alles, Strg+Z/Strg+Y macht rückgängig und wiederholt.',
           'Rechte oder mittlere Maustaste verschiebt die Ansicht, das Mausrad zoomt, '
               'F passt den ganzen Plan ein.',
+          'Touch (Android, Tablet): Tippen wirkt wie ein Klick, Doppeltippen beendet '
+              'eine Leitung. Ein Finger auf einem Bauteil verschiebt es, sonst die '
+              'Ansicht; zwei Finger zoomen. ✓ beendet die Leitung, ✕ bricht ab. '
+              'Eigenschaften und Simulation liegen unten in eigenen Ansichten.',
           'Rechts stehen die Werte des gewählten Symbols. Zahlen nehmen SI-Präfixe an '
               '(1k, 4.7µ, 10m); gespeichert wird in SI-Einheiten. Fehler der Prüfung '
               'markiert der Plan rot am Symbol; ein Klick in der Liste wählt es aus.',

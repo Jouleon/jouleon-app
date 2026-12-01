@@ -160,6 +160,7 @@ void main() {
         for (final k in [
           'nav.project',
           'nav.field',
+          'nav.schematic',
           'nav.assistant',
           'nav.settings',
         ]) {
@@ -192,6 +193,12 @@ void main() {
         await scrollThrough(tester);
         await tester.pageBack();
         await tester.pumpAndSettle();
+
+        // The schematic editor in its touch layout: tools, symbol strip, canvas.
+        await tap(tester, 'nav.schematic');
+        expect(find.byKey(const Key('schematic.toolbar')), findsOneWidget);
+        expect(find.byKey(const Key('schematic.palette')), findsOneWidget);
+        expect(find.byKey(const Key('schematic.touch.view')), findsOneWidget);
 
         await tap(tester, 'nav.settings');
         expect(find.byKey(const Key('assistant.mode')), findsOneWidget);

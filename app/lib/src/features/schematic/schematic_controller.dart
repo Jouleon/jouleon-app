@@ -612,6 +612,12 @@ class SchematicController extends Notifier<SchematicState> {
     final delta = gp(2 * _pasteCount, 2 * _pasteCount);
     final d = state.doc;
     final taken = [for (final s in d.symbols) s.name];
+    // A library part belongs to one symbol: a copy of a symbol whose part is still in use
+    // becomes the ideal element again (cut and paste keeps it).
+    final usedParts = {
+      for (final s in d.symbols)
+        if (s.part_.isNotEmpty) s.part_,
+    };
     final symbols = <SchematicSymbolDto>[];
     for (final s in c.symbols) {
       var name = s.name;
@@ -619,7 +625,9 @@ class SchematicController extends Notifier<SchematicState> {
         name = api.newSymbol(s.kind, 0, 0, taken).name;
       }
       if (name.isNotEmpty) taken.add(name);
-      symbols.add(s.moved(delta).copyWith(name: name));
+      final part = usedParts.contains(s.part_) ? '' : s.part_;
+      if (part.isNotEmpty) usedParts.add(part);
+      symbols.add(s.moved(delta).copyWith(name: name, part: part));
     }
     final n0 = d.symbols.length, w0 = d.wires.length, j0 = d.junctions.length;
     commit(

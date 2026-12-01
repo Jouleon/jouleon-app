@@ -406,7 +406,7 @@ The same calculations are available to the assistant and through MCP as the tool
 - the sweep plots, if a sweep was calculated.
 
 The report contains only results that Jouleon calculated; it is meant to be attached to a design
-review as it is.
+review as it is. Own-circuit projects have a report of their own (section 15).
 
 ---
 
@@ -588,8 +588,10 @@ llama.cpp, the report fonts).
 ## 15. Schematic editor
 
 The page "Schaltplan" draws a circuit and simulates it with the transient solver (the same
-solver as simulation modes 2 and 3). It is available on desktop windows; on narrow windows the
-plan is shown read-only, on phones the page is not offered.
+solver as simulation modes 2 and 3). Wide windows show toolbar, palette, canvas, properties and
+simulation side by side. Narrow windows and phones (Android, since 2.2) get a touch layout: a
+scrolling tool row, a strip of symbols, the canvas, and the buttons "Plan", "Eigenschaften" and
+"Simulation" at the bottom.
 
 - **Drawing.** Choose a symbol in the palette or by key (1 R, 2 C, 3 L, 4 voltage source,
   5 current source, 6 MOSFET, 7 diode, G ground, L net label, P probe) and click into the
@@ -601,6 +603,10 @@ plan is shown read-only, on phones the page is not offered.
   Delete, Ctrl+C/X/V, Ctrl+Z/Ctrl+Y (undo/redo), arrow keys move by one grid step. Right or middle
   mouse button pans, the wheel zooms, F fits the plan. Values in the property panel accept SI
   prefixes (1k, 4.7µ, 10m); the file stores SI units.
+- **Touch.** A tap acts like a click, a double tap ends a wire. One finger on a part drags it,
+  one finger elsewhere pans; two fingers pinch to zoom. The tool row has buttons for what the
+  keyboard does on the desktop: ✓ ends a wire, ✕ cancels (Esc), "Alles auswählen", rotate,
+  mirror, delete, copy/paste and undo/redo.
 - **Check ("Prüfung").** Floating pins, a missing ground, shorted voltage sources, duplicate
   names and invalid values are listed and marked red at the symbol.
 - **Simulation ("Simulieren").** "Transient" runs from 0 to the end time, optionally from the DC
@@ -631,8 +637,28 @@ A project can hold your own schematic instead of a converter template (project t
 - **Calculate.** "Berechnen" simulates the circuit as drawn with the analysis settings of the
   project (transient or periodic steady state, end time, step, averaging period) and shows the
   waveforms and the average power of every element.
-- **Limits.** Parts from the library, the thermal model (junction temperatures), sweeps, load
-  profiles, the optimizer and the report are available for the templates only so far.
+- **Parts from the library (since 2.2, project format 10).** Under "Bauteile" every MOSFET,
+  IGBT and diode symbol can take a part from the built-in or your own library instead of its
+  ideal values ("Ideal (Werte aus dem Schaltplan)"). The part's on-state model then replaces the
+  symbol's on-state values (they are not used and cannot be swept), and its losses are split into conduction,
+  switching (E_on + E_off, scaled with the simulated current and voltage of every switching
+  event) and reverse recovery. An IGBT part also gives the antiparallel diode its library model
+  (shown as "<name>.diode"); a MOSFET's body diode keeps the symbol values (independent of
+  temperature, without reverse recovery; its loss heats the MOSFET junction).
+- **Thermal model.** "Thermik" offers a fixed junction temperature for all parts ("Feste T_j"), or the
+  electro-thermal coupling ("Gekoppelt") with the project's thermal setup (per device or shared heat sink,
+  R_th per part, ambient temperature, as for the templates). With coupling the circuit is
+  simulated again at the new junction temperatures until they settle (fixed point, 1 mK); the
+  results show losses and T_j per part, the heat-sink temperature and the number of iterations.
+- **Parameter sweep.** "Parameter-Sweep" varies one value: any numeric value of a symbol (for
+  example `RL.r` or `V1.value`), the ambient temperature or the fixed junction temperature, from
+  start to stop in up to 200 points. "Sweep berechnen" shows losses and T_j per part over the
+  value and a table; a point that fails is listed with its error, the others still run.
+- **Report.** "Bericht als PDF exportieren…" below the results writes the circuit summary,
+  analysis settings, the parts with their source (example marker or datasheet citation), the
+  thermal setup, losses and T_j per part, the average power of every element and the last
+  sweep.
+- **Limits.** Load profiles and the optimizer are available for the templates only so far.
 
 ## 16. Magnetics designer
 

@@ -8,6 +8,7 @@ import '../../rust/api.dart';
 import '../../rust/magnetics.dart';
 import '../../rust/mission.dart';
 import '../../rust/optimizer.dart';
+import '../../rust/schematic.dart';
 
 extension ProjectDtoEdit on ProjectDto {
   ProjectDto copyWith({
@@ -60,7 +61,31 @@ extension B6PartsEdit on ProjectDto {
   );
 }
 
+extension CircuitStudyDtoEdit on CircuitStudyDto {
+  CircuitStudyDto copyWith({
+    SchematicDto? schematic,
+    SchematicSimDto? analysis,
+    double? Function()? junctionTemperature,
+    CircuitSweepDto? Function()? sweep,
+  }) => CircuitStudyDto(
+    schematic: schematic ?? this.schematic,
+    analysis: analysis ?? this.analysis,
+    junctionTemperature: junctionTemperature != null
+        ? junctionTemperature()
+        : this.junctionTemperature,
+    sweep: sweep != null ? sweep() : this.sweep,
+  );
+}
+
 extension ThermalDtoEdit on ThermalDto {
+  /// Copy with the device entries [devices].
+  ThermalDto withDevices(List<ThermalDeviceDto> devices) => ThermalDto(
+    kind: kind,
+    tAmbient: tAmbient,
+    rSinkAmbient: rSinkAmbient,
+    devices: List.of(devices),
+  );
+
   /// Copy with a new [kind]; [rSinkAmbient] (K/W) is used for a shared heat sink only.
   ThermalDto withKind(ThermalKind kind, double? rSinkAmbient) => ThermalDto(
     kind: kind,
