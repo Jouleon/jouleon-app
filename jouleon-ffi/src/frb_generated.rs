@@ -40,7 +40,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1338582748;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 2073273510;
 
 // Section: executor
 
@@ -307,6 +307,251 @@ fn wire__crate__api__FieldControl_progress_impl(
                 }
                 let api_that_guard = api_that_guard.unwrap();
                 let output_ok = Ok::<_, ()>(crate::api::FieldControl::progress(&*api_that_guard))?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__FieldTransientRun_decimate_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "FieldTransientRun_decimate",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<FieldTransientRun>,
+            >>::sse_decode(&mut deserializer);
+            let api_index = <u32>::sse_decode(&mut deserializer);
+            let api_x_min = <f64>::sse_decode(&mut deserializer);
+            let api_x_max = <f64>::sse_decode(&mut deserializer);
+            let api_width = <u32>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, String>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, false,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                        _ => unreachable!(),
+                    }
+                }
+                let api_that_guard = api_that_guard.unwrap();
+                let output_ok = crate::api::FieldTransientRun::decimate(
+                    &*api_that_guard,
+                    api_index,
+                    api_x_min,
+                    api_x_max,
+                    api_width,
+                )?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__FieldTransientRun_sample_count_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "FieldTransientRun_sample_count",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<FieldTransientRun>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, false,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                        _ => unreachable!(),
+                    }
+                }
+                let api_that_guard = api_that_guard.unwrap();
+                let output_ok = Ok::<_, ()>(crate::api::FieldTransientRun::sample_count(
+                    &*api_that_guard,
+                ))?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__FieldTransientRun_signals_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "FieldTransientRun_signals",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<FieldTransientRun>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, false,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                        _ => unreachable!(),
+                    }
+                }
+                let api_that_guard = api_that_guard.unwrap();
+                let output_ok =
+                    Ok::<_, ()>(crate::api::FieldTransientRun::signals(&*api_that_guard))?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__FieldTransientRun_summary_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "FieldTransientRun_summary",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<FieldTransientRun>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, false,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                        _ => unreachable!(),
+                    }
+                }
+                let api_that_guard = api_that_guard.unwrap();
+                let output_ok =
+                    Ok::<_, ()>(crate::api::FieldTransientRun::summary(&*api_that_guard))?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__FieldTransientRun_t_end_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "FieldTransientRun_t_end",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<FieldTransientRun>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, false,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                        _ => unreachable!(),
+                    }
+                }
+                let api_that_guard = api_that_guard.unwrap();
+                let output_ok =
+                    Ok::<_, ()>(crate::api::FieldTransientRun::t_end(&*api_that_guard))?;
                 std::result::Result::Ok(output_ok)
             })())
         },
@@ -1596,6 +1841,100 @@ fn wire__crate__api__datasheet_view_impl(
         },
     )
 }
+fn wire__crate__api__field2d_custom_check_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "field2d_custom_check",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_model_json = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, String>((move || {
+                    let output_ok = crate::api::field2d_custom_check(api_model_json)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__field2d_custom_solve_controlled_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "field2d_custom_solve_controlled",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_model_json = <String>::sse_decode(&mut deserializer);
+            let api_solve = <crate::api::CustomSolveDto>::sse_decode(&mut deserializer);
+            let api_max_triangles = <u32>::sse_decode(&mut deserializer);
+            let api_iso_lines = <u32>::sse_decode(&mut deserializer);
+            let api_control = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<FieldControl>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, String>((move || {
+                    let mut api_control_guard = None;
+                    let decode_indices_ =
+                        flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                            flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                &api_control,
+                                0,
+                                false,
+                            ),
+                        ]);
+                    for i in decode_indices_ {
+                        match i {
+                            0 => api_control_guard = Some(api_control.lockable_decode_sync_ref()),
+                            _ => unreachable!(),
+                        }
+                    }
+                    let api_control_guard = api_control_guard.unwrap();
+                    let output_ok = crate::api::field2d_custom_solve_controlled(
+                        api_model_json,
+                        api_solve,
+                        api_max_triangles,
+                        api_iso_lines,
+                        &*api_control_guard,
+                    )?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
 fn wire__crate__api__field2d_eddy_field_map_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -1818,6 +2157,107 @@ fn wire__crate__api__field2d_electrostatic_controlled_impl(
         },
     )
 }
+fn wire__crate__api__field2d_gmsh_electrostatic_controlled_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "field2d_gmsh_electrostatic_controlled",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_text = <String>::sse_decode(&mut deserializer);
+            let api_scale = <f64>::sse_decode(&mut deserializer);
+            let api_regions = <Vec<crate::api::GmshRegionSetupDto>>::sse_decode(&mut deserializer);
+            let api_quantity = <crate::api::FieldQuantityDto>::sse_decode(&mut deserializer);
+            let api_max_triangles = <u32>::sse_decode(&mut deserializer);
+            let api_iso_lines = <u32>::sse_decode(&mut deserializer);
+            let api_control = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<FieldControl>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, String>((move || {
+                    let mut api_control_guard = None;
+                    let decode_indices_ =
+                        flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                            flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                &api_control,
+                                0,
+                                false,
+                            ),
+                        ]);
+                    for i in decode_indices_ {
+                        match i {
+                            0 => api_control_guard = Some(api_control.lockable_decode_sync_ref()),
+                            _ => unreachable!(),
+                        }
+                    }
+                    let api_control_guard = api_control_guard.unwrap();
+                    let output_ok = crate::api::field2d_gmsh_electrostatic_controlled(
+                        api_text,
+                        api_scale,
+                        api_regions,
+                        api_quantity,
+                        api_max_triangles,
+                        api_iso_lines,
+                        &*api_control_guard,
+                    )?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__field2d_gmsh_preview_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "field2d_gmsh_preview",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_text = <String>::sse_decode(&mut deserializer);
+            let api_scale = <f64>::sse_decode(&mut deserializer);
+            let api_max_triangles = <u32>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, String>((move || {
+                    let output_ok =
+                        crate::api::field2d_gmsh_preview(api_text, api_scale, api_max_triangles)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
 fn wire__crate__api__field2d_rac_sweep_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -1908,6 +2348,130 @@ fn wire__crate__api__field2d_rac_sweep_controlled_impl(
                         api_template,
                         api_frequencies,
                         api_refinement,
+                        &*api_control_guard,
+                    )?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__field2d_thermal_controlled_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "field2d_thermal_controlled",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_template = <crate::api::ThermalTemplateDto>::sse_decode(&mut deserializer);
+            let api_source = <crate::api::ThermalSourceDto>::sse_decode(&mut deserializer);
+            let api_refinement = <u32>::sse_decode(&mut deserializer);
+            let api_max_triangles = <u32>::sse_decode(&mut deserializer);
+            let api_iso_lines = <u32>::sse_decode(&mut deserializer);
+            let api_control = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<FieldControl>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, String>((move || {
+                    let mut api_control_guard = None;
+                    let decode_indices_ =
+                        flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                            flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                &api_control,
+                                0,
+                                false,
+                            ),
+                        ]);
+                    for i in decode_indices_ {
+                        match i {
+                            0 => api_control_guard = Some(api_control.lockable_decode_sync_ref()),
+                            _ => unreachable!(),
+                        }
+                    }
+                    let api_control_guard = api_control_guard.unwrap();
+                    let output_ok = crate::api::field2d_thermal_controlled(
+                        api_template,
+                        api_source,
+                        api_refinement,
+                        api_max_triangles,
+                        api_iso_lines,
+                        &*api_control_guard,
+                    )?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__field2d_transient_controlled_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "field2d_transient_controlled",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_template = <crate::api::TransientTemplateDto>::sse_decode(&mut deserializer);
+            let api_drive = <crate::api::TransientDriveDto>::sse_decode(&mut deserializer);
+            let api_refinement = <u32>::sse_decode(&mut deserializer);
+            let api_limits = <crate::api::TransientLimitsDto>::sse_decode(&mut deserializer);
+            let api_control = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<FieldControl>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, String>((move || {
+                    let mut api_control_guard = None;
+                    let decode_indices_ =
+                        flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                            flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                &api_control,
+                                0,
+                                false,
+                            ),
+                        ]);
+                    for i in decode_indices_ {
+                        match i {
+                            0 => api_control_guard = Some(api_control.lockable_decode_sync_ref()),
+                            _ => unreachable!(),
+                        }
+                    }
+                    let api_control_guard = api_control_guard.unwrap();
+                    let output_ok = crate::api::field2d_transient_controlled(
+                        api_template,
+                        api_drive,
+                        api_refinement,
+                        api_limits,
                         &*api_control_guard,
                     )?;
                     std::result::Result::Ok(output_ok)
@@ -2888,6 +3452,9 @@ flutter_rust_bridge::frb_generated_moi_arc_impl_value!(
     flutter_rust_bridge::for_generated::RustAutoOpaqueInner<FieldControl>
 );
 flutter_rust_bridge::frb_generated_moi_arc_impl_value!(
+    flutter_rust_bridge::for_generated::RustAutoOpaqueInner<FieldTransientRun>
+);
+flutter_rust_bridge::frb_generated_moi_arc_impl_value!(
     flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PeriodicWaveforms>
 );
 flutter_rust_bridge::frb_generated_moi_arc_impl_value!(
@@ -2922,6 +3489,16 @@ impl SseDecode for FieldControl {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut inner = <RustOpaqueMoi<
             flutter_rust_bridge::for_generated::RustAutoOpaqueInner<FieldControl>,
+        >>::sse_decode(deserializer);
+        return flutter_rust_bridge::for_generated::rust_auto_opaque_decode_owned(inner);
+    }
+}
+
+impl SseDecode for FieldTransientRun {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <RustOpaqueMoi<
+            flutter_rust_bridge::for_generated::RustAutoOpaqueInner<FieldTransientRun>,
         >>::sse_decode(deserializer);
         return flutter_rust_bridge::for_generated::rust_auto_opaque_decode_owned(inner);
     }
@@ -2977,6 +3554,16 @@ impl SseDecode
 
 impl SseDecode
     for RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<FieldControl>>
+{
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <usize>::sse_decode(deserializer);
+        return decode_rust_opaque_moi(inner);
+    }
+}
+
+impl SseDecode
+    for RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<FieldTransientRun>>
 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -3315,6 +3902,91 @@ impl SseDecode for crate::api::CoreMaterialKind {
             0 => crate::api::CoreMaterialKind::Steinmetz,
             1 => crate::api::CoreMaterialKind::Library,
             _ => unreachable!("Invalid variant for CoreMaterialKind: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::api::CustomCheckDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_vertices = <u32>::sse_decode(deserializer);
+        let mut var_triangles = <u32>::sse_decode(deserializer);
+        let mut var_shapes = <Vec<crate::api::CustomShapeRegionDto>>::sse_decode(deserializer);
+        let mut var_coils = <Vec<String>>::sse_decode(deserializer);
+        let mut var_electrodes = <Vec<String>>::sse_decode(deserializer);
+        let mut var_planar = <bool>::sse_decode(deserializer);
+        return crate::api::CustomCheckDto {
+            vertices: var_vertices,
+            triangles: var_triangles,
+            shapes: var_shapes,
+            coils: var_coils,
+            electrodes: var_electrodes,
+            planar: var_planar,
+        };
+    }
+}
+
+impl SseDecode for crate::api::CustomShapeRegionDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_shape = <String>::sse_decode(deserializer);
+        let mut var_region = <Option<u32>>::sse_decode(deserializer);
+        return crate::api::CustomShapeRegionDto {
+            shape: var_shape,
+            region: var_region,
+        };
+    }
+}
+
+impl SseDecode for crate::api::CustomSolveDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_kind = <crate::api::CustomSolveKind>::sse_decode(deserializer);
+        let mut var_coil = <Option<String>>::sse_decode(deserializer);
+        let mut var_fHz = <Option<f64>>::sse_decode(deserializer);
+        let mut var_currentPeak = <f64>::sse_decode(deserializer);
+        let mut var_quantity = <crate::api::FieldQuantityDto>::sse_decode(deserializer);
+        return crate::api::CustomSolveDto {
+            kind: var_kind,
+            coil: var_coil,
+            f_hz: var_fHz,
+            current_peak: var_currentPeak,
+            quantity: var_quantity,
+        };
+    }
+}
+
+impl SseDecode for crate::api::CustomSolveKind {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::CustomSolveKind::Magnetostatic,
+            1 => crate::api::CustomSolveKind::EddyCurrent,
+            2 => crate::api::CustomSolveKind::Electrostatic,
+            _ => unreachable!("Invalid variant for CustomSolveKind: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::api::CustomSolveResultDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_coilNames = <Vec<String>>::sse_decode(deserializer);
+        let mut var_lHPerM = <Vec<f64>>::sse_decode(deserializer);
+        let mut var_rOhmPerM = <Option<f64>>::sse_decode(deserializer);
+        let mut var_lAcHPerM = <Option<f64>>::sse_decode(deserializer);
+        let mut var_electrodeNames = <Vec<String>>::sse_decode(deserializer);
+        let mut var_cFPerM = <Vec<f64>>::sse_decode(deserializer);
+        let mut var_maps = <crate::api::FieldMapsDto>::sse_decode(deserializer);
+        return crate::api::CustomSolveResultDto {
+            coil_names: var_coilNames,
+            l_h_per_m: var_lHPerM,
+            r_ohm_per_m: var_rOhmPerM,
+            l_ac_h_per_m: var_lAcHPerM,
+            electrode_names: var_electrodeNames,
+            c_f_per_m: var_cFPerM,
+            maps: var_maps,
         };
     }
 }
@@ -3769,7 +4441,32 @@ impl SseDecode for crate::api::FieldQuantityDto {
             3 => crate::api::FieldQuantityDto::VectorPotential,
             4 => crate::api::FieldQuantityDto::ElectricField,
             5 => crate::api::FieldQuantityDto::Potential,
+            6 => crate::api::FieldQuantityDto::Temperature,
             _ => unreachable!("Invalid variant for FieldQuantityDto: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::api::FieldTransientSummaryDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_steps = <u32>::sse_decode(deserializer);
+        let mut var_vertices = <u32>::sse_decode(deserializer);
+        let mut var_triangles = <u32>::sse_decode(deserializer);
+        let mut var_iEndA = <f64>::sse_decode(deserializer);
+        let mut var_vEndV = <f64>::sse_decode(deserializer);
+        let mut var_pEndW = <f64>::sse_decode(deserializer);
+        let mut var_wMagEndJ = <f64>::sse_decode(deserializer);
+        let mut var_wNumEndJ = <f64>::sse_decode(deserializer);
+        return crate::api::FieldTransientSummaryDto {
+            steps: var_steps,
+            vertices: var_vertices,
+            triangles: var_triangles,
+            i_end_a: var_iEndA,
+            v_end_v: var_vEndV,
+            p_end_w: var_pEndW,
+            w_mag_end_j: var_wMagEndJ,
+            w_num_end_j: var_wNumEndJ,
         };
     }
 }
@@ -3804,6 +4501,93 @@ impl SseDecode for crate::api::FosterElementDto {
         return crate::api::FosterElementDto {
             r: var_r,
             tau: var_tau,
+        };
+    }
+}
+
+impl SseDecode for crate::api::GmshBoundaryDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_tag = <u32>::sse_decode(deserializer);
+        let mut var_name = <Option<String>>::sse_decode(deserializer);
+        let mut var_edges = <u32>::sse_decode(deserializer);
+        return crate::api::GmshBoundaryDto {
+            tag: var_tag,
+            name: var_name,
+            edges: var_edges,
+        };
+    }
+}
+
+impl SseDecode for crate::api::GmshPreviewDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_version = <String>::sse_decode(deserializer);
+        let mut var_vertices = <u32>::sse_decode(deserializer);
+        let mut var_triangles = <u32>::sse_decode(deserializer);
+        let mut var_regions = <Vec<crate::api::GmshRegionDto>>::sse_decode(deserializer);
+        let mut var_boundaries = <Vec<crate::api::GmshBoundaryDto>>::sse_decode(deserializer);
+        let mut var_skippedElements = <u32>::sse_decode(deserializer);
+        let mut var_xs = <Vec<f64>>::sse_decode(deserializer);
+        let mut var_ys = <Vec<f64>>::sse_decode(deserializer);
+        let mut var_meshTriangles = <Vec<u32>>::sse_decode(deserializer);
+        let mut var_meshRegions = <Vec<u32>>::sse_decode(deserializer);
+        let mut var_outlines = <Vec<f64>>::sse_decode(deserializer);
+        return crate::api::GmshPreviewDto {
+            version: var_version,
+            vertices: var_vertices,
+            triangles: var_triangles,
+            regions: var_regions,
+            boundaries: var_boundaries,
+            skipped_elements: var_skippedElements,
+            xs: var_xs,
+            ys: var_ys,
+            mesh_triangles: var_meshTriangles,
+            mesh_regions: var_meshRegions,
+            outlines: var_outlines,
+        };
+    }
+}
+
+impl SseDecode for crate::api::GmshRegionDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_id = <u32>::sse_decode(deserializer);
+        let mut var_name = <Option<String>>::sse_decode(deserializer);
+        let mut var_triangles = <u32>::sse_decode(deserializer);
+        return crate::api::GmshRegionDto {
+            id: var_id,
+            name: var_name,
+            triangles: var_triangles,
+        };
+    }
+}
+
+impl SseDecode for crate::api::GmshRegionRole {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::GmshRegionRole::Dielectric,
+            1 => crate::api::GmshRegionRole::Electrode,
+            2 => crate::api::GmshRegionRole::Ground,
+            _ => unreachable!("Invalid variant for GmshRegionRole: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::api::GmshRegionSetupDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_id = <u32>::sse_decode(deserializer);
+        let mut var_role = <crate::api::GmshRegionRole>::sse_decode(deserializer);
+        let mut var_epsR = <f64>::sse_decode(deserializer);
+        let mut var_voltage = <f64>::sse_decode(deserializer);
+        return crate::api::GmshRegionSetupDto {
+            id: var_id,
+            role: var_role,
+            eps_r: var_epsR,
+            voltage: var_voltage,
         };
     }
 }
@@ -3966,6 +4750,18 @@ impl SseDecode for Vec<crate::api::ComponentInfo> {
     }
 }
 
+impl SseDecode for Vec<crate::api::CustomShapeRegionDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::CustomShapeRegionDto>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Vec<crate::api::DatasheetConditionDto> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -4023,6 +4819,42 @@ impl SseDecode for Vec<crate::api::FosterElementDto> {
         let mut ans_ = Vec::with_capacity(len_ as usize);
         for idx_ in 0..len_ {
             ans_.push(<crate::api::FosterElementDto>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::GmshBoundaryDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::GmshBoundaryDto>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::GmshRegionDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::GmshRegionDto>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::GmshRegionSetupDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::GmshRegionSetupDto>::sse_decode(deserializer));
         }
         return ans_;
     }
@@ -4155,6 +4987,20 @@ impl SseDecode for Vec<crate::api::SweepPoint> {
         let mut ans_ = Vec::with_capacity(len_ as usize);
         for idx_ in 0..len_ {
             ans_.push(<crate::api::SweepPoint>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::ThermalBoundaryHeatDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::ThermalBoundaryHeatDto>::sse_decode(
+                deserializer,
+            ));
         }
         return ans_;
     }
@@ -4680,6 +5526,10 @@ impl SseDecode for crate::api::SignalKind {
         return match inner {
             0 => crate::api::SignalKind::NodeVoltage,
             1 => crate::api::SignalKind::ElementCurrent,
+            2 => crate::api::SignalKind::PortCurrent,
+            3 => crate::api::SignalKind::PortVoltage,
+            4 => crate::api::SignalKind::Power,
+            5 => crate::api::SignalKind::Energy,
             _ => unreachable!("Invalid variant for SignalKind: {}", inner),
         };
     }
@@ -4804,6 +5654,34 @@ impl SseDecode for crate::api::SweepPoint {
     }
 }
 
+impl SseDecode for crate::api::ThermalBoundaryHeatDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_kind = <crate::api::ThermalBoundaryKindDto>::sse_decode(deserializer);
+        let mut var_tC = <f64>::sse_decode(deserializer);
+        let mut var_h = <Option<f64>>::sse_decode(deserializer);
+        let mut var_heatWPerM = <f64>::sse_decode(deserializer);
+        return crate::api::ThermalBoundaryHeatDto {
+            kind: var_kind,
+            t_c: var_tC,
+            h: var_h,
+            heat_w_per_m: var_heatWPerM,
+        };
+    }
+}
+
+impl SseDecode for crate::api::ThermalBoundaryKindDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::ThermalBoundaryKindDto::FixedTemperature,
+            1 => crate::api::ThermalBoundaryKindDto::Convection,
+            _ => unreachable!("Invalid variant for ThermalBoundaryKindDto: {}", inner),
+        };
+    }
+}
+
 impl SseDecode for crate::api::ThermalDeviceDto {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -4870,6 +5748,120 @@ impl SseDecode for crate::api::ThermalReferenceDto {
     }
 }
 
+impl SseDecode for crate::api::ThermalResultDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_tMaxC = <f64>::sse_decode(deserializer);
+        let mut var_tMinC = <f64>::sse_decode(deserializer);
+        let mut var_conductorTC = <f64>::sse_decode(deserializer);
+        let mut var_sourceWPerM = <f64>::sse_decode(deserializer);
+        let mut var_energyBalanceErrorWPerM = <f64>::sse_decode(deserializer);
+        let mut var_boundaries =
+            <Vec<crate::api::ThermalBoundaryHeatDto>>::sse_decode(deserializer);
+        let mut var_rOhmPerM = <Option<f64>>::sse_decode(deserializer);
+        let mut var_sigmaSPerM = <Option<f64>>::sse_decode(deserializer);
+        let mut var_iterations = <Option<u32>>::sse_decode(deserializer);
+        let mut var_maps = <crate::api::FieldMapsDto>::sse_decode(deserializer);
+        return crate::api::ThermalResultDto {
+            t_max_c: var_tMaxC,
+            t_min_c: var_tMinC,
+            conductor_t_c: var_conductorTC,
+            source_w_per_m: var_sourceWPerM,
+            energy_balance_error_w_per_m: var_energyBalanceErrorWPerM,
+            boundaries: var_boundaries,
+            r_ohm_per_m: var_rOhmPerM,
+            sigma_s_per_m: var_sigmaSPerM,
+            iterations: var_iterations,
+            maps: var_maps,
+        };
+    }
+}
+
+impl SseDecode for crate::api::ThermalSourceDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_kind = <crate::api::ThermalSourceKind>::sse_decode(deserializer);
+        let mut var_qWPerM3 = <Option<f64>>::sse_decode(deserializer);
+        let mut var_currentRms = <Option<f64>>::sse_decode(deserializer);
+        let mut var_fHz = <Option<f64>>::sse_decode(deserializer);
+        let mut var_sigma = <Option<f64>>::sse_decode(deserializer);
+        let mut var_alpha = <Option<f64>>::sse_decode(deserializer);
+        return crate::api::ThermalSourceDto {
+            kind: var_kind,
+            q_w_per_m3: var_qWPerM3,
+            current_rms: var_currentRms,
+            f_hz: var_fHz,
+            sigma: var_sigma,
+            alpha: var_alpha,
+        };
+    }
+}
+
+impl SseDecode for crate::api::ThermalSourceKind {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::ThermalSourceKind::Uniform,
+            1 => crate::api::ThermalSourceKind::Losses,
+            2 => crate::api::ThermalSourceKind::ElectroThermal,
+            _ => unreachable!("Invalid variant for ThermalSourceKind: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::api::ThermalTemplateDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_kind = <crate::api::ThermalTemplateKind>::sse_decode(deserializer);
+        let mut var_rWire = <Option<f64>>::sse_decode(deserializer);
+        let mut var_rInsulation = <Option<f64>>::sse_decode(deserializer);
+        let mut var_lambdaWire = <Option<f64>>::sse_decode(deserializer);
+        let mut var_width = <Option<f64>>::sse_decode(deserializer);
+        let mut var_thickness = <Option<f64>>::sse_decode(deserializer);
+        let mut var_insulationThickness = <Option<f64>>::sse_decode(deserializer);
+        let mut var_plateWidth = <Option<f64>>::sse_decode(deserializer);
+        let mut var_plateThickness = <Option<f64>>::sse_decode(deserializer);
+        let mut var_lambdaBar = <Option<f64>>::sse_decode(deserializer);
+        let mut var_lambdaPlate = <Option<f64>>::sse_decode(deserializer);
+        let mut var_tSinkC = <Option<f64>>::sse_decode(deserializer);
+        let mut var_lambdaInsulation = <f64>::sse_decode(deserializer);
+        let mut var_h = <f64>::sse_decode(deserializer);
+        let mut var_tAmbC = <f64>::sse_decode(deserializer);
+        let mut var_fineness = <f64>::sse_decode(deserializer);
+        return crate::api::ThermalTemplateDto {
+            kind: var_kind,
+            r_wire: var_rWire,
+            r_insulation: var_rInsulation,
+            lambda_wire: var_lambdaWire,
+            width: var_width,
+            thickness: var_thickness,
+            insulation_thickness: var_insulationThickness,
+            plate_width: var_plateWidth,
+            plate_thickness: var_plateThickness,
+            lambda_bar: var_lambdaBar,
+            lambda_plate: var_lambdaPlate,
+            t_sink_c: var_tSinkC,
+            lambda_insulation: var_lambdaInsulation,
+            h: var_h,
+            t_amb_c: var_tAmbC,
+            fineness: var_fineness,
+        };
+    }
+}
+
+impl SseDecode for crate::api::ThermalTemplateKind {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::ThermalTemplateKind::InsulatedRoundWire,
+            1 => crate::api::ThermalTemplateKind::BusbarOnPlate,
+            _ => unreachable!("Invalid variant for ThermalTemplateKind: {}", inner),
+        };
+    }
+}
+
 impl SseDecode for crate::api::Topology {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -4879,6 +5871,97 @@ impl SseDecode for crate::api::Topology {
             1 => crate::api::Topology::HalfBridge,
             2 => crate::api::Topology::B6,
             _ => unreachable!("Invalid variant for Topology: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::api::TransientDriveDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_kind = <crate::api::TransientDriveKind>::sse_decode(deserializer);
+        let mut var_amplitude = <f64>::sse_decode(deserializer);
+        let mut var_fHz = <Option<f64>>::sse_decode(deserializer);
+        let mut var_rSeriesOhm = <Option<f64>>::sse_decode(deserializer);
+        let mut var_tStop = <f64>::sse_decode(deserializer);
+        let mut var_h = <f64>::sse_decode(deserializer);
+        return crate::api::TransientDriveDto {
+            kind: var_kind,
+            amplitude: var_amplitude,
+            f_hz: var_fHz,
+            r_series_ohm: var_rSeriesOhm,
+            t_stop: var_tStop,
+            h: var_h,
+        };
+    }
+}
+
+impl SseDecode for crate::api::TransientDriveKind {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::TransientDriveKind::CurrentSine,
+            1 => crate::api::TransientDriveKind::CurrentStep,
+            2 => crate::api::TransientDriveKind::VoltageStep,
+            _ => unreachable!("Invalid variant for TransientDriveKind: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::api::TransientLimitsDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_maxSteps = <u32>::sse_decode(deserializer);
+        let mut var_maxTriangles = <u32>::sse_decode(deserializer);
+        return crate::api::TransientLimitsDto {
+            max_steps: var_maxSteps,
+            max_triangles: var_maxTriangles,
+        };
+    }
+}
+
+impl SseDecode for crate::api::TransientTemplateDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_kind = <crate::api::TransientTemplateKind>::sse_decode(deserializer);
+        let mut var_rInner = <Option<f64>>::sse_decode(deserializer);
+        let mut var_rOuterInner = <Option<f64>>::sse_decode(deserializer);
+        let mut var_rOuterOuter = <Option<f64>>::sse_decode(deserializer);
+        let mut var_turns = <Option<f64>>::sse_decode(deserializer);
+        let mut var_rDc = <Option<f64>>::sse_decode(deserializer);
+        let mut var_radius = <Option<f64>>::sse_decode(deserializer);
+        let mut var_rReturn = <Option<f64>>::sse_decode(deserializer);
+        let mut var_sigma = <Option<f64>>::sse_decode(deserializer);
+        let mut var_muR = <Option<f64>>::sse_decode(deserializer);
+        let mut var_fMesh = <Option<f64>>::sse_decode(deserializer);
+        let mut var_lengthZ = <f64>::sse_decode(deserializer);
+        let mut var_fineness = <f64>::sse_decode(deserializer);
+        return crate::api::TransientTemplateDto {
+            kind: var_kind,
+            r_inner: var_rInner,
+            r_outer_inner: var_rOuterInner,
+            r_outer_outer: var_rOuterOuter,
+            turns: var_turns,
+            r_dc: var_rDc,
+            radius: var_radius,
+            r_return: var_rReturn,
+            sigma: var_sigma,
+            mu_r: var_muR,
+            f_mesh: var_fMesh,
+            length_z: var_lengthZ,
+            fineness: var_fineness,
+        };
+    }
+}
+
+impl SseDecode for crate::api::TransientTemplateKind {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::TransientTemplateKind::StrandedCoaxLoop,
+            1 => crate::api::TransientTemplateKind::SolidRoundWire,
+            _ => unreachable!("Invalid variant for TransientTemplateKind: {}", inner),
         };
     }
 }
@@ -4962,40 +6045,58 @@ fn pde_ffi_dispatcher_primary_impl(
 ) {
     // Codec=Pde (Serialization + dispatch), see doc to use other codecs
     match func_id {
-        23 => wire__crate__api__assistant_create_impl(port, ptr, rust_vec_len, data_len),
-        24 => wire__crate__api__assistant_create_platform_impl(port, ptr, rust_vec_len, data_len),
-        26 => wire__crate__api__assistant_reset_impl(port, ptr, rust_vec_len, data_len),
-        27 => wire__crate__api__assistant_send_impl(port, ptr, rust_vec_len, data_len),
-        28 => wire__crate__api__assistant_set_project_impl(port, ptr, rust_vec_len, data_len),
-        29 => wire__crate__api__buck_losses_impl(port, ptr, rust_vec_len, data_len),
-        32 => wire__crate__api__datasheet_extract_impl(port, ptr, rust_vec_len, data_len),
-        34 => wire__crate__api__datasheet_save_to_library_impl(port, ptr, rust_vec_len, data_len),
-        38 => wire__crate__api__field2d_eddy_field_map_impl(port, ptr, rust_vec_len, data_len),
-        39 => wire__crate__api__field2d_eddy_field_map_controlled_impl(
+        28 => wire__crate__api__assistant_create_impl(port, ptr, rust_vec_len, data_len),
+        29 => wire__crate__api__assistant_create_platform_impl(port, ptr, rust_vec_len, data_len),
+        31 => wire__crate__api__assistant_reset_impl(port, ptr, rust_vec_len, data_len),
+        32 => wire__crate__api__assistant_send_impl(port, ptr, rust_vec_len, data_len),
+        33 => wire__crate__api__assistant_set_project_impl(port, ptr, rust_vec_len, data_len),
+        34 => wire__crate__api__buck_losses_impl(port, ptr, rust_vec_len, data_len),
+        37 => wire__crate__api__datasheet_extract_impl(port, ptr, rust_vec_len, data_len),
+        39 => wire__crate__api__datasheet_save_to_library_impl(port, ptr, rust_vec_len, data_len),
+        43 => wire__crate__api__field2d_custom_check_impl(port, ptr, rust_vec_len, data_len),
+        44 => wire__crate__api__field2d_custom_solve_controlled_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        40 => wire__crate__api__field2d_electrostatic_impl(port, ptr, rust_vec_len, data_len),
-        41 => wire__crate__api__field2d_electrostatic_controlled_impl(
+        45 => wire__crate__api__field2d_eddy_field_map_impl(port, ptr, rust_vec_len, data_len),
+        46 => wire__crate__api__field2d_eddy_field_map_controlled_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        42 => wire__crate__api__field2d_rac_sweep_impl(port, ptr, rust_vec_len, data_len),
-        43 => {
+        47 => wire__crate__api__field2d_electrostatic_impl(port, ptr, rust_vec_len, data_len),
+        48 => wire__crate__api__field2d_electrostatic_controlled_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        49 => wire__crate__api__field2d_gmsh_electrostatic_controlled_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        50 => wire__crate__api__field2d_gmsh_preview_impl(port, ptr, rust_vec_len, data_len),
+        51 => wire__crate__api__field2d_rac_sweep_impl(port, ptr, rust_vec_len, data_len),
+        52 => {
             wire__crate__api__field2d_rac_sweep_controlled_impl(port, ptr, rust_vec_len, data_len)
         }
-        45 => wire__crate__api__init_app_impl(port, ptr, rust_vec_len, data_len),
-        50 => wire__crate__api__mcp_start_impl(port, ptr, rust_vec_len, data_len),
-        52 => wire__crate__api__mcp_stop_impl(port, ptr, rust_vec_len, data_len),
-        56 => wire__crate__api__project_evaluate_impl(port, ptr, rust_vec_len, data_len),
-        65 => wire__crate__api__project_run_impl(port, ptr, rust_vec_len, data_len),
-        66 => wire__crate__api__project_run_controlled_impl(port, ptr, rust_vec_len, data_len),
-        67 => wire__crate__api__project_sweep_impl(port, ptr, rust_vec_len, data_len),
-        70 => wire__crate__api__project_waveforms_impl(port, ptr, rust_vec_len, data_len),
+        53 => wire__crate__api__field2d_thermal_controlled_impl(port, ptr, rust_vec_len, data_len),
+        54 => {
+            wire__crate__api__field2d_transient_controlled_impl(port, ptr, rust_vec_len, data_len)
+        }
+        56 => wire__crate__api__init_app_impl(port, ptr, rust_vec_len, data_len),
+        61 => wire__crate__api__mcp_start_impl(port, ptr, rust_vec_len, data_len),
+        63 => wire__crate__api__mcp_stop_impl(port, ptr, rust_vec_len, data_len),
+        67 => wire__crate__api__project_evaluate_impl(port, ptr, rust_vec_len, data_len),
+        76 => wire__crate__api__project_run_impl(port, ptr, rust_vec_len, data_len),
+        77 => wire__crate__api__project_run_controlled_impl(port, ptr, rust_vec_len, data_len),
+        78 => wire__crate__api__project_sweep_impl(port, ptr, rust_vec_len, data_len),
+        81 => wire__crate__api__project_waveforms_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -5014,50 +6115,55 @@ fn pde_ffi_dispatcher_sync_impl(
         4 => wire__crate__api__FieldControl_is_cancelled_impl(ptr, rust_vec_len, data_len),
         5 => wire__crate__api__FieldControl_new_impl(ptr, rust_vec_len, data_len),
         6 => wire__crate__api__FieldControl_progress_impl(ptr, rust_vec_len, data_len),
-        7 => wire__crate__api__PeriodicWaveforms_decimate_impl(ptr, rust_vec_len, data_len),
-        8 => wire__crate__api__PeriodicWaveforms_period_impl(ptr, rust_vec_len, data_len),
-        9 => wire__crate__api__PeriodicWaveforms_sample_count_impl(ptr, rust_vec_len, data_len),
-        10 => wire__crate__api__PeriodicWaveforms_signals_impl(ptr, rust_vec_len, data_len),
-        11 => wire__crate__api__RunControl_cancel_impl(ptr, rust_vec_len, data_len),
-        12 => wire__crate__api__RunControl_is_cancelled_impl(ptr, rust_vec_len, data_len),
-        13 => wire__crate__api__RunControl_new_impl(ptr, rust_vec_len, data_len),
-        14 => wire__crate__api__RunControl_progress_impl(ptr, rust_vec_len, data_len),
-        15 => wire__crate__api__Waveform_decimate_impl(ptr, rust_vec_len, data_len),
-        16 => wire__crate__api__Waveform_demo_impl(ptr, rust_vec_len, data_len),
-        17 => wire__crate__api__Waveform_is_empty_impl(ptr, rust_vec_len, data_len),
-        18 => wire__crate__api__Waveform_len_impl(ptr, rust_vec_len, data_len),
-        19 => wire__crate__api__Waveform_new_impl(ptr, rust_vec_len, data_len),
-        20 => wire__crate__api__Waveform_x_end_impl(ptr, rust_vec_len, data_len),
-        21 => wire__crate__api__Waveform_x_start_impl(ptr, rust_vec_len, data_len),
-        22 => wire__crate__api__assistant_cancel_impl(ptr, rust_vec_len, data_len),
-        25 => wire__crate__api__assistant_example_prompts_impl(ptr, rust_vec_len, data_len),
-        30 => wire__crate__api__core_version_impl(ptr, rust_vec_len, data_len),
-        31 => wire__crate__api__datasheet_confirm_field_impl(ptr, rust_vec_len, data_len),
-        33 => wire__crate__api__datasheet_merge_proposal_impl(ptr, rust_vec_len, data_len),
-        35 => wire__crate__api__datasheet_set_metadata_impl(ptr, rust_vec_len, data_len),
-        36 => wire__crate__api__datasheet_set_user_value_impl(ptr, rust_vec_len, data_len),
-        37 => wire__crate__api__datasheet_view_impl(ptr, rust_vec_len, data_len),
-        44 => wire__crate__api__inductor_new_impl(ptr, rust_vec_len, data_len),
-        46 => wire__crate__api__list_components_impl(ptr, rust_vec_len, data_len),
-        47 => wire__crate__api__list_magnetic_materials_impl(ptr, rust_vec_len, data_len),
-        48 => wire__crate__api__mcp_default_port_impl(ptr, rust_vec_len, data_len),
-        49 => wire__crate__api__mcp_set_current_project_impl(ptr, rust_vec_len, data_len),
-        51 => wire__crate__api__mcp_status_impl(ptr, rust_vec_len, data_len),
-        53 => wire__crate__api__project_components_impl(ptr, rust_vec_len, data_len),
-        54 => wire__crate__api__project_drop_unused_components_impl(ptr, rust_vec_len, data_len),
-        55 => wire__crate__api__project_embed_component_impl(ptr, rust_vec_len, data_len),
-        57 => wire__crate__api__project_file_from_json_impl(ptr, rust_vec_len, data_len),
-        58 => wire__crate__api__project_file_new_impl(ptr, rust_vec_len, data_len),
-        59 => wire__crate__api__project_file_to_json_impl(ptr, rust_vec_len, data_len),
-        60 => wire__crate__api__project_file_validate_impl(ptr, rust_vec_len, data_len),
-        61 => wire__crate__api__project_from_json_impl(ptr, rust_vec_len, data_len),
-        62 => wire__crate__api__project_json_is_newer_version_impl(ptr, rust_vec_len, data_len),
-        63 => wire__crate__api__project_new_impl(ptr, rust_vec_len, data_len),
-        64 => wire__crate__api__project_part_choices_impl(ptr, rust_vec_len, data_len),
-        68 => wire__crate__api__project_to_json_impl(ptr, rust_vec_len, data_len),
-        69 => wire__crate__api__project_validate_impl(ptr, rust_vec_len, data_len),
-        71 => wire__crate__api__recommended_models_impl(ptr, rust_vec_len, data_len),
-        72 => wire__crate__api__user_library_components_impl(ptr, rust_vec_len, data_len),
+        7 => wire__crate__api__FieldTransientRun_decimate_impl(ptr, rust_vec_len, data_len),
+        8 => wire__crate__api__FieldTransientRun_sample_count_impl(ptr, rust_vec_len, data_len),
+        9 => wire__crate__api__FieldTransientRun_signals_impl(ptr, rust_vec_len, data_len),
+        10 => wire__crate__api__FieldTransientRun_summary_impl(ptr, rust_vec_len, data_len),
+        11 => wire__crate__api__FieldTransientRun_t_end_impl(ptr, rust_vec_len, data_len),
+        12 => wire__crate__api__PeriodicWaveforms_decimate_impl(ptr, rust_vec_len, data_len),
+        13 => wire__crate__api__PeriodicWaveforms_period_impl(ptr, rust_vec_len, data_len),
+        14 => wire__crate__api__PeriodicWaveforms_sample_count_impl(ptr, rust_vec_len, data_len),
+        15 => wire__crate__api__PeriodicWaveforms_signals_impl(ptr, rust_vec_len, data_len),
+        16 => wire__crate__api__RunControl_cancel_impl(ptr, rust_vec_len, data_len),
+        17 => wire__crate__api__RunControl_is_cancelled_impl(ptr, rust_vec_len, data_len),
+        18 => wire__crate__api__RunControl_new_impl(ptr, rust_vec_len, data_len),
+        19 => wire__crate__api__RunControl_progress_impl(ptr, rust_vec_len, data_len),
+        20 => wire__crate__api__Waveform_decimate_impl(ptr, rust_vec_len, data_len),
+        21 => wire__crate__api__Waveform_demo_impl(ptr, rust_vec_len, data_len),
+        22 => wire__crate__api__Waveform_is_empty_impl(ptr, rust_vec_len, data_len),
+        23 => wire__crate__api__Waveform_len_impl(ptr, rust_vec_len, data_len),
+        24 => wire__crate__api__Waveform_new_impl(ptr, rust_vec_len, data_len),
+        25 => wire__crate__api__Waveform_x_end_impl(ptr, rust_vec_len, data_len),
+        26 => wire__crate__api__Waveform_x_start_impl(ptr, rust_vec_len, data_len),
+        27 => wire__crate__api__assistant_cancel_impl(ptr, rust_vec_len, data_len),
+        30 => wire__crate__api__assistant_example_prompts_impl(ptr, rust_vec_len, data_len),
+        35 => wire__crate__api__core_version_impl(ptr, rust_vec_len, data_len),
+        36 => wire__crate__api__datasheet_confirm_field_impl(ptr, rust_vec_len, data_len),
+        38 => wire__crate__api__datasheet_merge_proposal_impl(ptr, rust_vec_len, data_len),
+        40 => wire__crate__api__datasheet_set_metadata_impl(ptr, rust_vec_len, data_len),
+        41 => wire__crate__api__datasheet_set_user_value_impl(ptr, rust_vec_len, data_len),
+        42 => wire__crate__api__datasheet_view_impl(ptr, rust_vec_len, data_len),
+        55 => wire__crate__api__inductor_new_impl(ptr, rust_vec_len, data_len),
+        57 => wire__crate__api__list_components_impl(ptr, rust_vec_len, data_len),
+        58 => wire__crate__api__list_magnetic_materials_impl(ptr, rust_vec_len, data_len),
+        59 => wire__crate__api__mcp_default_port_impl(ptr, rust_vec_len, data_len),
+        60 => wire__crate__api__mcp_set_current_project_impl(ptr, rust_vec_len, data_len),
+        62 => wire__crate__api__mcp_status_impl(ptr, rust_vec_len, data_len),
+        64 => wire__crate__api__project_components_impl(ptr, rust_vec_len, data_len),
+        65 => wire__crate__api__project_drop_unused_components_impl(ptr, rust_vec_len, data_len),
+        66 => wire__crate__api__project_embed_component_impl(ptr, rust_vec_len, data_len),
+        68 => wire__crate__api__project_file_from_json_impl(ptr, rust_vec_len, data_len),
+        69 => wire__crate__api__project_file_new_impl(ptr, rust_vec_len, data_len),
+        70 => wire__crate__api__project_file_to_json_impl(ptr, rust_vec_len, data_len),
+        71 => wire__crate__api__project_file_validate_impl(ptr, rust_vec_len, data_len),
+        72 => wire__crate__api__project_from_json_impl(ptr, rust_vec_len, data_len),
+        73 => wire__crate__api__project_json_is_newer_version_impl(ptr, rust_vec_len, data_len),
+        74 => wire__crate__api__project_new_impl(ptr, rust_vec_len, data_len),
+        75 => wire__crate__api__project_part_choices_impl(ptr, rust_vec_len, data_len),
+        79 => wire__crate__api__project_to_json_impl(ptr, rust_vec_len, data_len),
+        80 => wire__crate__api__project_validate_impl(ptr, rust_vec_len, data_len),
+        82 => wire__crate__api__recommended_models_impl(ptr, rust_vec_len, data_len),
+        83 => wire__crate__api__user_library_components_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -5090,6 +6196,21 @@ impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for FrbWrapper<
 
 impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<FieldControl>> for FieldControl {
     fn into_into_dart(self) -> FrbWrapper<FieldControl> {
+        self.into()
+    }
+}
+
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for FrbWrapper<FieldTransientRun> {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        flutter_rust_bridge::for_generated::rust_auto_opaque_encode::<_, MoiArc<_>>(self.0)
+            .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for FrbWrapper<FieldTransientRun> {}
+
+impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<FieldTransientRun>> for FieldTransientRun {
+    fn into_into_dart(self) -> FrbWrapper<FieldTransientRun> {
         self.into()
     }
 }
@@ -5459,6 +6580,111 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::CoreMaterialKind>
     for crate::api::CoreMaterialKind
 {
     fn into_into_dart(self) -> crate::api::CoreMaterialKind {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::CustomCheckDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.vertices.into_into_dart().into_dart(),
+            self.triangles.into_into_dart().into_dart(),
+            self.shapes.into_into_dart().into_dart(),
+            self.coils.into_into_dart().into_dart(),
+            self.electrodes.into_into_dart().into_dart(),
+            self.planar.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::CustomCheckDto {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::CustomCheckDto> for crate::api::CustomCheckDto {
+    fn into_into_dart(self) -> crate::api::CustomCheckDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::CustomShapeRegionDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.shape.into_into_dart().into_dart(),
+            self.region.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::CustomShapeRegionDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::CustomShapeRegionDto>
+    for crate::api::CustomShapeRegionDto
+{
+    fn into_into_dart(self) -> crate::api::CustomShapeRegionDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::CustomSolveDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.kind.into_into_dart().into_dart(),
+            self.coil.into_into_dart().into_dart(),
+            self.f_hz.into_into_dart().into_dart(),
+            self.current_peak.into_into_dart().into_dart(),
+            self.quantity.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::CustomSolveDto {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::CustomSolveDto> for crate::api::CustomSolveDto {
+    fn into_into_dart(self) -> crate::api::CustomSolveDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::CustomSolveKind {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Magnetostatic => 0.into_dart(),
+            Self::EddyCurrent => 1.into_dart(),
+            Self::Electrostatic => 2.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::CustomSolveKind {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::CustomSolveKind>
+    for crate::api::CustomSolveKind
+{
+    fn into_into_dart(self) -> crate::api::CustomSolveKind {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::CustomSolveResultDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.coil_names.into_into_dart().into_dart(),
+            self.l_h_per_m.into_into_dart().into_dart(),
+            self.r_ohm_per_m.into_into_dart().into_dart(),
+            self.l_ac_h_per_m.into_into_dart().into_dart(),
+            self.electrode_names.into_into_dart().into_dart(),
+            self.c_f_per_m.into_into_dart().into_dart(),
+            self.maps.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::CustomSolveResultDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::CustomSolveResultDto>
+    for crate::api::CustomSolveResultDto
+{
+    fn into_into_dart(self) -> crate::api::CustomSolveResultDto {
         self
     }
 }
@@ -5966,6 +7192,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::FieldQuantityDto {
             Self::VectorPotential => 3.into_dart(),
             Self::ElectricField => 4.into_dart(),
             Self::Potential => 5.into_dart(),
+            Self::Temperature => 6.into_dart(),
             _ => unreachable!(),
         }
     }
@@ -5975,6 +7202,33 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::FieldQuantityDto>
     for crate::api::FieldQuantityDto
 {
     fn into_into_dart(self) -> crate::api::FieldQuantityDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::FieldTransientSummaryDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.steps.into_into_dart().into_dart(),
+            self.vertices.into_into_dart().into_dart(),
+            self.triangles.into_into_dart().into_dart(),
+            self.i_end_a.into_into_dart().into_dart(),
+            self.v_end_v.into_into_dart().into_dart(),
+            self.p_end_w.into_into_dart().into_dart(),
+            self.w_mag_end_j.into_into_dart().into_dart(),
+            self.w_num_end_j.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::FieldTransientSummaryDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::FieldTransientSummaryDto>
+    for crate::api::FieldTransientSummaryDto
+{
+    fn into_into_dart(self) -> crate::api::FieldTransientSummaryDto {
         self
     }
 }
@@ -6014,6 +7268,107 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::FosterElementDto>
     for crate::api::FosterElementDto
 {
     fn into_into_dart(self) -> crate::api::FosterElementDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::GmshBoundaryDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.tag.into_into_dart().into_dart(),
+            self.name.into_into_dart().into_dart(),
+            self.edges.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::GmshBoundaryDto {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::GmshBoundaryDto>
+    for crate::api::GmshBoundaryDto
+{
+    fn into_into_dart(self) -> crate::api::GmshBoundaryDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::GmshPreviewDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.version.into_into_dart().into_dart(),
+            self.vertices.into_into_dart().into_dart(),
+            self.triangles.into_into_dart().into_dart(),
+            self.regions.into_into_dart().into_dart(),
+            self.boundaries.into_into_dart().into_dart(),
+            self.skipped_elements.into_into_dart().into_dart(),
+            self.xs.into_into_dart().into_dart(),
+            self.ys.into_into_dart().into_dart(),
+            self.mesh_triangles.into_into_dart().into_dart(),
+            self.mesh_regions.into_into_dart().into_dart(),
+            self.outlines.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::GmshPreviewDto {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::GmshPreviewDto> for crate::api::GmshPreviewDto {
+    fn into_into_dart(self) -> crate::api::GmshPreviewDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::GmshRegionDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.id.into_into_dart().into_dart(),
+            self.name.into_into_dart().into_dart(),
+            self.triangles.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::GmshRegionDto {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::GmshRegionDto> for crate::api::GmshRegionDto {
+    fn into_into_dart(self) -> crate::api::GmshRegionDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::GmshRegionRole {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Dielectric => 0.into_dart(),
+            Self::Electrode => 1.into_dart(),
+            Self::Ground => 2.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::GmshRegionRole {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::GmshRegionRole> for crate::api::GmshRegionRole {
+    fn into_into_dart(self) -> crate::api::GmshRegionRole {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::GmshRegionSetupDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.id.into_into_dart().into_dart(),
+            self.role.into_into_dart().into_dart(),
+            self.eps_r.into_into_dart().into_dart(),
+            self.voltage.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::GmshRegionSetupDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::GmshRegionSetupDto>
+    for crate::api::GmshRegionSetupDto
+{
+    fn into_into_dart(self) -> crate::api::GmshRegionSetupDto {
         self
     }
 }
@@ -6479,6 +7834,10 @@ impl flutter_rust_bridge::IntoDart for crate::api::SignalKind {
         match self {
             Self::NodeVoltage => 0.into_dart(),
             Self::ElementCurrent => 1.into_dart(),
+            Self::PortCurrent => 2.into_dart(),
+            Self::PortVoltage => 3.into_dart(),
+            Self::Power => 4.into_dart(),
+            Self::Energy => 5.into_dart(),
             _ => unreachable!(),
         }
     }
@@ -6630,6 +7989,50 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::SweepPoint> for crate::api::S
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::ThermalBoundaryHeatDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.kind.into_into_dart().into_dart(),
+            self.t_c.into_into_dart().into_dart(),
+            self.h.into_into_dart().into_dart(),
+            self.heat_w_per_m.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::ThermalBoundaryHeatDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::ThermalBoundaryHeatDto>
+    for crate::api::ThermalBoundaryHeatDto
+{
+    fn into_into_dart(self) -> crate::api::ThermalBoundaryHeatDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::ThermalBoundaryKindDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::FixedTemperature => 0.into_dart(),
+            Self::Convection => 1.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::ThermalBoundaryKindDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::ThermalBoundaryKindDto>
+    for crate::api::ThermalBoundaryKindDto
+{
+    fn into_into_dart(self) -> crate::api::ThermalBoundaryKindDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::ThermalDeviceDto {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -6720,6 +8123,131 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::ThermalReferenceDto>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::ThermalResultDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.t_max_c.into_into_dart().into_dart(),
+            self.t_min_c.into_into_dart().into_dart(),
+            self.conductor_t_c.into_into_dart().into_dart(),
+            self.source_w_per_m.into_into_dart().into_dart(),
+            self.energy_balance_error_w_per_m
+                .into_into_dart()
+                .into_dart(),
+            self.boundaries.into_into_dart().into_dart(),
+            self.r_ohm_per_m.into_into_dart().into_dart(),
+            self.sigma_s_per_m.into_into_dart().into_dart(),
+            self.iterations.into_into_dart().into_dart(),
+            self.maps.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::ThermalResultDto {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::ThermalResultDto>
+    for crate::api::ThermalResultDto
+{
+    fn into_into_dart(self) -> crate::api::ThermalResultDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::ThermalSourceDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.kind.into_into_dart().into_dart(),
+            self.q_w_per_m3.into_into_dart().into_dart(),
+            self.current_rms.into_into_dart().into_dart(),
+            self.f_hz.into_into_dart().into_dart(),
+            self.sigma.into_into_dart().into_dart(),
+            self.alpha.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::ThermalSourceDto {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::ThermalSourceDto>
+    for crate::api::ThermalSourceDto
+{
+    fn into_into_dart(self) -> crate::api::ThermalSourceDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::ThermalSourceKind {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Uniform => 0.into_dart(),
+            Self::Losses => 1.into_dart(),
+            Self::ElectroThermal => 2.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::ThermalSourceKind {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::ThermalSourceKind>
+    for crate::api::ThermalSourceKind
+{
+    fn into_into_dart(self) -> crate::api::ThermalSourceKind {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::ThermalTemplateDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.kind.into_into_dart().into_dart(),
+            self.r_wire.into_into_dart().into_dart(),
+            self.r_insulation.into_into_dart().into_dart(),
+            self.lambda_wire.into_into_dart().into_dart(),
+            self.width.into_into_dart().into_dart(),
+            self.thickness.into_into_dart().into_dart(),
+            self.insulation_thickness.into_into_dart().into_dart(),
+            self.plate_width.into_into_dart().into_dart(),
+            self.plate_thickness.into_into_dart().into_dart(),
+            self.lambda_bar.into_into_dart().into_dart(),
+            self.lambda_plate.into_into_dart().into_dart(),
+            self.t_sink_c.into_into_dart().into_dart(),
+            self.lambda_insulation.into_into_dart().into_dart(),
+            self.h.into_into_dart().into_dart(),
+            self.t_amb_c.into_into_dart().into_dart(),
+            self.fineness.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::ThermalTemplateDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::ThermalTemplateDto>
+    for crate::api::ThermalTemplateDto
+{
+    fn into_into_dart(self) -> crate::api::ThermalTemplateDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::ThermalTemplateKind {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::InsulatedRoundWire => 0.into_dart(),
+            Self::BusbarOnPlate => 1.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::ThermalTemplateKind
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::ThermalTemplateKind>
+    for crate::api::ThermalTemplateKind
+{
+    fn into_into_dart(self) -> crate::api::ThermalTemplateKind {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::Topology {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         match self {
@@ -6733,6 +8261,124 @@ impl flutter_rust_bridge::IntoDart for crate::api::Topology {
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::Topology {}
 impl flutter_rust_bridge::IntoIntoDart<crate::api::Topology> for crate::api::Topology {
     fn into_into_dart(self) -> crate::api::Topology {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::TransientDriveDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.kind.into_into_dart().into_dart(),
+            self.amplitude.into_into_dart().into_dart(),
+            self.f_hz.into_into_dart().into_dart(),
+            self.r_series_ohm.into_into_dart().into_dart(),
+            self.t_stop.into_into_dart().into_dart(),
+            self.h.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::TransientDriveDto {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::TransientDriveDto>
+    for crate::api::TransientDriveDto
+{
+    fn into_into_dart(self) -> crate::api::TransientDriveDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::TransientDriveKind {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::CurrentSine => 0.into_dart(),
+            Self::CurrentStep => 1.into_dart(),
+            Self::VoltageStep => 2.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::TransientDriveKind
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::TransientDriveKind>
+    for crate::api::TransientDriveKind
+{
+    fn into_into_dart(self) -> crate::api::TransientDriveKind {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::TransientLimitsDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.max_steps.into_into_dart().into_dart(),
+            self.max_triangles.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::TransientLimitsDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::TransientLimitsDto>
+    for crate::api::TransientLimitsDto
+{
+    fn into_into_dart(self) -> crate::api::TransientLimitsDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::TransientTemplateDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.kind.into_into_dart().into_dart(),
+            self.r_inner.into_into_dart().into_dart(),
+            self.r_outer_inner.into_into_dart().into_dart(),
+            self.r_outer_outer.into_into_dart().into_dart(),
+            self.turns.into_into_dart().into_dart(),
+            self.r_dc.into_into_dart().into_dart(),
+            self.radius.into_into_dart().into_dart(),
+            self.r_return.into_into_dart().into_dart(),
+            self.sigma.into_into_dart().into_dart(),
+            self.mu_r.into_into_dart().into_dart(),
+            self.f_mesh.into_into_dart().into_dart(),
+            self.length_z.into_into_dart().into_dart(),
+            self.fineness.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::TransientTemplateDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::TransientTemplateDto>
+    for crate::api::TransientTemplateDto
+{
+    fn into_into_dart(self) -> crate::api::TransientTemplateDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::TransientTemplateKind {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::StrandedCoaxLoop => 0.into_dart(),
+            Self::SolidRoundWire => 1.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::TransientTemplateKind
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::TransientTemplateKind>
+    for crate::api::TransientTemplateKind
+{
+    fn into_into_dart(self) -> crate::api::TransientTemplateKind {
         self
     }
 }
@@ -6798,6 +8444,13 @@ impl SseEncode for FieldControl {
     }
 }
 
+impl SseEncode for FieldTransientRun {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<FieldTransientRun>>>::sse_encode(flutter_rust_bridge::for_generated::rust_auto_opaque_encode::<_, MoiArc<_>>(self), serializer);
+    }
+}
+
 impl SseEncode for PeriodicWaveforms {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -6839,6 +8492,17 @@ impl SseEncode
 
 impl SseEncode
     for RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<FieldControl>>
+{
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        let (ptr, size) = self.sse_encode_raw();
+        <usize>::sse_encode(ptr, serializer);
+        <i32>::sse_encode(size, serializer);
+    }
+}
+
+impl SseEncode
+    for RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<FieldTransientRun>>
 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -7116,6 +8780,67 @@ impl SseEncode for crate::api::CoreMaterialKind {
             },
             serializer,
         );
+    }
+}
+
+impl SseEncode for crate::api::CustomCheckDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <u32>::sse_encode(self.vertices, serializer);
+        <u32>::sse_encode(self.triangles, serializer);
+        <Vec<crate::api::CustomShapeRegionDto>>::sse_encode(self.shapes, serializer);
+        <Vec<String>>::sse_encode(self.coils, serializer);
+        <Vec<String>>::sse_encode(self.electrodes, serializer);
+        <bool>::sse_encode(self.planar, serializer);
+    }
+}
+
+impl SseEncode for crate::api::CustomShapeRegionDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.shape, serializer);
+        <Option<u32>>::sse_encode(self.region, serializer);
+    }
+}
+
+impl SseEncode for crate::api::CustomSolveDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <crate::api::CustomSolveKind>::sse_encode(self.kind, serializer);
+        <Option<String>>::sse_encode(self.coil, serializer);
+        <Option<f64>>::sse_encode(self.f_hz, serializer);
+        <f64>::sse_encode(self.current_peak, serializer);
+        <crate::api::FieldQuantityDto>::sse_encode(self.quantity, serializer);
+    }
+}
+
+impl SseEncode for crate::api::CustomSolveKind {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::CustomSolveKind::Magnetostatic => 0,
+                crate::api::CustomSolveKind::EddyCurrent => 1,
+                crate::api::CustomSolveKind::Electrostatic => 2,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::api::CustomSolveResultDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Vec<String>>::sse_encode(self.coil_names, serializer);
+        <Vec<f64>>::sse_encode(self.l_h_per_m, serializer);
+        <Option<f64>>::sse_encode(self.r_ohm_per_m, serializer);
+        <Option<f64>>::sse_encode(self.l_ac_h_per_m, serializer);
+        <Vec<String>>::sse_encode(self.electrode_names, serializer);
+        <Vec<f64>>::sse_encode(self.c_f_per_m, serializer);
+        <crate::api::FieldMapsDto>::sse_encode(self.maps, serializer);
     }
 }
 
@@ -7423,12 +9148,27 @@ impl SseEncode for crate::api::FieldQuantityDto {
                 crate::api::FieldQuantityDto::VectorPotential => 3,
                 crate::api::FieldQuantityDto::ElectricField => 4,
                 crate::api::FieldQuantityDto::Potential => 5,
+                crate::api::FieldQuantityDto::Temperature => 6,
                 _ => {
                     unimplemented!("");
                 }
             },
             serializer,
         );
+    }
+}
+
+impl SseEncode for crate::api::FieldTransientSummaryDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <u32>::sse_encode(self.steps, serializer);
+        <u32>::sse_encode(self.vertices, serializer);
+        <u32>::sse_encode(self.triangles, serializer);
+        <f64>::sse_encode(self.i_end_a, serializer);
+        <f64>::sse_encode(self.v_end_v, serializer);
+        <f64>::sse_encode(self.p_end_w, serializer);
+        <f64>::sse_encode(self.w_mag_end_j, serializer);
+        <f64>::sse_encode(self.w_num_end_j, serializer);
     }
 }
 
@@ -7450,6 +9190,68 @@ impl SseEncode for crate::api::FosterElementDto {
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <f64>::sse_encode(self.r, serializer);
         <f64>::sse_encode(self.tau, serializer);
+    }
+}
+
+impl SseEncode for crate::api::GmshBoundaryDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <u32>::sse_encode(self.tag, serializer);
+        <Option<String>>::sse_encode(self.name, serializer);
+        <u32>::sse_encode(self.edges, serializer);
+    }
+}
+
+impl SseEncode for crate::api::GmshPreviewDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.version, serializer);
+        <u32>::sse_encode(self.vertices, serializer);
+        <u32>::sse_encode(self.triangles, serializer);
+        <Vec<crate::api::GmshRegionDto>>::sse_encode(self.regions, serializer);
+        <Vec<crate::api::GmshBoundaryDto>>::sse_encode(self.boundaries, serializer);
+        <u32>::sse_encode(self.skipped_elements, serializer);
+        <Vec<f64>>::sse_encode(self.xs, serializer);
+        <Vec<f64>>::sse_encode(self.ys, serializer);
+        <Vec<u32>>::sse_encode(self.mesh_triangles, serializer);
+        <Vec<u32>>::sse_encode(self.mesh_regions, serializer);
+        <Vec<f64>>::sse_encode(self.outlines, serializer);
+    }
+}
+
+impl SseEncode for crate::api::GmshRegionDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <u32>::sse_encode(self.id, serializer);
+        <Option<String>>::sse_encode(self.name, serializer);
+        <u32>::sse_encode(self.triangles, serializer);
+    }
+}
+
+impl SseEncode for crate::api::GmshRegionRole {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::GmshRegionRole::Dielectric => 0,
+                crate::api::GmshRegionRole::Electrode => 1,
+                crate::api::GmshRegionRole::Ground => 2,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::api::GmshRegionSetupDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <u32>::sse_encode(self.id, serializer);
+        <crate::api::GmshRegionRole>::sse_encode(self.role, serializer);
+        <f64>::sse_encode(self.eps_r, serializer);
+        <f64>::sse_encode(self.voltage, serializer);
     }
 }
 
@@ -7566,6 +9368,16 @@ impl SseEncode for Vec<crate::api::ComponentInfo> {
     }
 }
 
+impl SseEncode for Vec<crate::api::CustomShapeRegionDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::CustomShapeRegionDto>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Vec<crate::api::DatasheetConditionDto> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -7612,6 +9424,36 @@ impl SseEncode for Vec<crate::api::FosterElementDto> {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <crate::api::FosterElementDto>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::GmshBoundaryDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::GmshBoundaryDto>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::GmshRegionDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::GmshRegionDto>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::GmshRegionSetupDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::GmshRegionSetupDto>::sse_encode(item, serializer);
         }
     }
 }
@@ -7722,6 +9564,16 @@ impl SseEncode for Vec<crate::api::SweepPoint> {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <crate::api::SweepPoint>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::ThermalBoundaryHeatDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::ThermalBoundaryHeatDto>::sse_encode(item, serializer);
         }
     }
 }
@@ -8117,6 +9969,10 @@ impl SseEncode for crate::api::SignalKind {
             match self {
                 crate::api::SignalKind::NodeVoltage => 0,
                 crate::api::SignalKind::ElementCurrent => 1,
+                crate::api::SignalKind::PortCurrent => 2,
+                crate::api::SignalKind::PortVoltage => 3,
+                crate::api::SignalKind::Power => 4,
+                crate::api::SignalKind::Energy => 5,
                 _ => {
                     unimplemented!("");
                 }
@@ -8219,6 +10075,32 @@ impl SseEncode for crate::api::SweepPoint {
     }
 }
 
+impl SseEncode for crate::api::ThermalBoundaryHeatDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <crate::api::ThermalBoundaryKindDto>::sse_encode(self.kind, serializer);
+        <f64>::sse_encode(self.t_c, serializer);
+        <Option<f64>>::sse_encode(self.h, serializer);
+        <f64>::sse_encode(self.heat_w_per_m, serializer);
+    }
+}
+
+impl SseEncode for crate::api::ThermalBoundaryKindDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::ThermalBoundaryKindDto::FixedTemperature => 0,
+                crate::api::ThermalBoundaryKindDto::Convection => 1,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
 impl SseEncode for crate::api::ThermalDeviceDto {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -8286,6 +10168,89 @@ impl SseEncode for crate::api::ThermalReferenceDto {
     }
 }
 
+impl SseEncode for crate::api::ThermalResultDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <f64>::sse_encode(self.t_max_c, serializer);
+        <f64>::sse_encode(self.t_min_c, serializer);
+        <f64>::sse_encode(self.conductor_t_c, serializer);
+        <f64>::sse_encode(self.source_w_per_m, serializer);
+        <f64>::sse_encode(self.energy_balance_error_w_per_m, serializer);
+        <Vec<crate::api::ThermalBoundaryHeatDto>>::sse_encode(self.boundaries, serializer);
+        <Option<f64>>::sse_encode(self.r_ohm_per_m, serializer);
+        <Option<f64>>::sse_encode(self.sigma_s_per_m, serializer);
+        <Option<u32>>::sse_encode(self.iterations, serializer);
+        <crate::api::FieldMapsDto>::sse_encode(self.maps, serializer);
+    }
+}
+
+impl SseEncode for crate::api::ThermalSourceDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <crate::api::ThermalSourceKind>::sse_encode(self.kind, serializer);
+        <Option<f64>>::sse_encode(self.q_w_per_m3, serializer);
+        <Option<f64>>::sse_encode(self.current_rms, serializer);
+        <Option<f64>>::sse_encode(self.f_hz, serializer);
+        <Option<f64>>::sse_encode(self.sigma, serializer);
+        <Option<f64>>::sse_encode(self.alpha, serializer);
+    }
+}
+
+impl SseEncode for crate::api::ThermalSourceKind {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::ThermalSourceKind::Uniform => 0,
+                crate::api::ThermalSourceKind::Losses => 1,
+                crate::api::ThermalSourceKind::ElectroThermal => 2,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::api::ThermalTemplateDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <crate::api::ThermalTemplateKind>::sse_encode(self.kind, serializer);
+        <Option<f64>>::sse_encode(self.r_wire, serializer);
+        <Option<f64>>::sse_encode(self.r_insulation, serializer);
+        <Option<f64>>::sse_encode(self.lambda_wire, serializer);
+        <Option<f64>>::sse_encode(self.width, serializer);
+        <Option<f64>>::sse_encode(self.thickness, serializer);
+        <Option<f64>>::sse_encode(self.insulation_thickness, serializer);
+        <Option<f64>>::sse_encode(self.plate_width, serializer);
+        <Option<f64>>::sse_encode(self.plate_thickness, serializer);
+        <Option<f64>>::sse_encode(self.lambda_bar, serializer);
+        <Option<f64>>::sse_encode(self.lambda_plate, serializer);
+        <Option<f64>>::sse_encode(self.t_sink_c, serializer);
+        <f64>::sse_encode(self.lambda_insulation, serializer);
+        <f64>::sse_encode(self.h, serializer);
+        <f64>::sse_encode(self.t_amb_c, serializer);
+        <f64>::sse_encode(self.fineness, serializer);
+    }
+}
+
+impl SseEncode for crate::api::ThermalTemplateKind {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::ThermalTemplateKind::InsulatedRoundWire => 0,
+                crate::api::ThermalTemplateKind::BusbarOnPlate => 1,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
 impl SseEncode for crate::api::Topology {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -8294,6 +10259,78 @@ impl SseEncode for crate::api::Topology {
                 crate::api::Topology::Buck => 0,
                 crate::api::Topology::HalfBridge => 1,
                 crate::api::Topology::B6 => 2,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::api::TransientDriveDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <crate::api::TransientDriveKind>::sse_encode(self.kind, serializer);
+        <f64>::sse_encode(self.amplitude, serializer);
+        <Option<f64>>::sse_encode(self.f_hz, serializer);
+        <Option<f64>>::sse_encode(self.r_series_ohm, serializer);
+        <f64>::sse_encode(self.t_stop, serializer);
+        <f64>::sse_encode(self.h, serializer);
+    }
+}
+
+impl SseEncode for crate::api::TransientDriveKind {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::TransientDriveKind::CurrentSine => 0,
+                crate::api::TransientDriveKind::CurrentStep => 1,
+                crate::api::TransientDriveKind::VoltageStep => 2,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::api::TransientLimitsDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <u32>::sse_encode(self.max_steps, serializer);
+        <u32>::sse_encode(self.max_triangles, serializer);
+    }
+}
+
+impl SseEncode for crate::api::TransientTemplateDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <crate::api::TransientTemplateKind>::sse_encode(self.kind, serializer);
+        <Option<f64>>::sse_encode(self.r_inner, serializer);
+        <Option<f64>>::sse_encode(self.r_outer_inner, serializer);
+        <Option<f64>>::sse_encode(self.r_outer_outer, serializer);
+        <Option<f64>>::sse_encode(self.turns, serializer);
+        <Option<f64>>::sse_encode(self.r_dc, serializer);
+        <Option<f64>>::sse_encode(self.radius, serializer);
+        <Option<f64>>::sse_encode(self.r_return, serializer);
+        <Option<f64>>::sse_encode(self.sigma, serializer);
+        <Option<f64>>::sse_encode(self.mu_r, serializer);
+        <Option<f64>>::sse_encode(self.f_mesh, serializer);
+        <f64>::sse_encode(self.length_z, serializer);
+        <f64>::sse_encode(self.fineness, serializer);
+    }
+}
+
+impl SseEncode for crate::api::TransientTemplateKind {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::TransientTemplateKind::StrandedCoaxLoop => 0,
+                crate::api::TransientTemplateKind::SolidRoundWire => 1,
                 _ => {
                     unimplemented!("");
                 }
@@ -8413,6 +10450,20 @@ mod io {
     }
 
     #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_jouleon_rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldTransientRun(
+        ptr: *const std::ffi::c_void,
+    ) {
+        MoiArc::<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<FieldTransientRun>>::increment_strong_count(ptr as _);
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_jouleon_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldTransientRun(
+        ptr: *const std::ffi::c_void,
+    ) {
+        MoiArc::<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<FieldTransientRun>>::decrement_strong_count(ptr as _);
+    }
+
+    #[unsafe(no_mangle)]
     pub extern "C" fn frbgen_jouleon_rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPeriodicWaveforms(
         ptr: *const std::ffi::c_void,
     ) {
@@ -8505,6 +10556,20 @@ mod web {
         ptr: *const std::ffi::c_void,
     ) {
         MoiArc::<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<FieldControl>>::decrement_strong_count(ptr as _);
+    }
+
+    #[wasm_bindgen]
+    pub fn rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldTransientRun(
+        ptr: *const std::ffi::c_void,
+    ) {
+        MoiArc::<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<FieldTransientRun>>::increment_strong_count(ptr as _);
+    }
+
+    #[wasm_bindgen]
+    pub fn rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldTransientRun(
+        ptr: *const std::ffi::c_void,
+    ) {
+        MoiArc::<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<FieldTransientRun>>::decrement_strong_count(ptr as _);
     }
 
     #[wasm_bindgen]

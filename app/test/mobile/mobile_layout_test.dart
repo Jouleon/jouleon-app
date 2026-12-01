@@ -182,6 +182,11 @@ void main() {
         await tap(tester, 'nav.field');
         expect(find.byKey(const Key('field.compute')), findsOneWidget);
         await scrollThrough(tester);
+        // The thermal, transient and geometry tabs of the field page fit as well.
+        for (final tab in ['thermal', 'transient', 'geometry', 'templates']) {
+          await tap(tester, 'field.tab.$tab');
+          await scrollThrough(tester);
+        }
         await tap(tester, 'help.open');
         expect(find.byKey(const Key('help.field')), findsOneWidget);
         await scrollThrough(tester);
@@ -450,6 +455,11 @@ void main() {
       await tester.tap(field);
       await tester.pumpAndSettle();
       await scrollThrough(tester);
+      for (final tab in ['thermal', 'transient', 'geometry', 'templates']) {
+        await tester.tap(find.byKey(Key('field.tab.$tab')));
+        await tester.pumpAndSettle();
+        await scrollThrough(tester);
+      }
 
       // The assistant replaces the screen next to the rail (no room for a side panel).
       final toggle = find.byKey(const Key('assistant.toggle'));

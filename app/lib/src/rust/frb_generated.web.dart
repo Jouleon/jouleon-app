@@ -32,6 +32,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldControl;
 
   CrossPlatformFinalizerArg
+  get rust_arc_decrement_strong_count_FieldTransientRunPtr => wire
+      .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldTransientRun;
+
+  CrossPlatformFinalizerArg
   get rust_arc_decrement_strong_count_PeriodicWaveformsPtr => wire
       .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPeriodicWaveforms;
 
@@ -55,6 +59,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   FieldControl
   dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldControl(
+    dynamic raw,
+  );
+
+  @protected
+  FieldTransientRun
+  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldTransientRun(
     dynamic raw,
   );
 
@@ -85,6 +95,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   FieldControl
   dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldControl(
+    dynamic raw,
+  );
+
+  @protected
+  FieldTransientRun
+  dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldTransientRun(
     dynamic raw,
   );
 
@@ -124,6 +140,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   FieldControl
   dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldControl(
+    dynamic raw,
+  );
+
+  @protected
+  FieldTransientRun
+  dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldTransientRun(
     dynamic raw,
   );
 
@@ -195,6 +217,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BuckStudyDto dco_decode_box_autoadd_buck_study_dto(dynamic raw);
 
   @protected
+  CustomSolveDto dco_decode_box_autoadd_custom_solve_dto(dynamic raw);
+
+  @protected
   DatasheetConfirmDto dco_decode_box_autoadd_datasheet_confirm_dto(dynamic raw);
 
   @protected
@@ -256,6 +281,23 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  ThermalSourceDto dco_decode_box_autoadd_thermal_source_dto(dynamic raw);
+
+  @protected
+  ThermalTemplateDto dco_decode_box_autoadd_thermal_template_dto(dynamic raw);
+
+  @protected
+  TransientDriveDto dco_decode_box_autoadd_transient_drive_dto(dynamic raw);
+
+  @protected
+  TransientLimitsDto dco_decode_box_autoadd_transient_limits_dto(dynamic raw);
+
+  @protected
+  TransientTemplateDto dco_decode_box_autoadd_transient_template_dto(
+    dynamic raw,
+  );
+
+  @protected
   int dco_decode_box_autoadd_u_32(dynamic raw);
 
   @protected
@@ -284,6 +326,21 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   CoreMaterialKind dco_decode_core_material_kind(dynamic raw);
+
+  @protected
+  CustomCheckDto dco_decode_custom_check_dto(dynamic raw);
+
+  @protected
+  CustomShapeRegionDto dco_decode_custom_shape_region_dto(dynamic raw);
+
+  @protected
+  CustomSolveDto dco_decode_custom_solve_dto(dynamic raw);
+
+  @protected
+  CustomSolveKind dco_decode_custom_solve_kind(dynamic raw);
+
+  @protected
+  CustomSolveResultDto dco_decode_custom_solve_result_dto(dynamic raw);
 
   @protected
   DatasheetConditionDto dco_decode_datasheet_condition_dto(dynamic raw);
@@ -358,10 +415,28 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FieldQuantityDto dco_decode_field_quantity_dto(dynamic raw);
 
   @protected
+  FieldTransientSummaryDto dco_decode_field_transient_summary_dto(dynamic raw);
+
+  @protected
   FoilWindingDto dco_decode_foil_winding_dto(dynamic raw);
 
   @protected
   FosterElementDto dco_decode_foster_element_dto(dynamic raw);
+
+  @protected
+  GmshBoundaryDto dco_decode_gmsh_boundary_dto(dynamic raw);
+
+  @protected
+  GmshPreviewDto dco_decode_gmsh_preview_dto(dynamic raw);
+
+  @protected
+  GmshRegionDto dco_decode_gmsh_region_dto(dynamic raw);
+
+  @protected
+  GmshRegionRole dco_decode_gmsh_region_role(dynamic raw);
+
+  @protected
+  GmshRegionSetupDto dco_decode_gmsh_region_setup_dto(dynamic raw);
 
   @protected
   HalfBridgeStudyDto dco_decode_half_bridge_study_dto(dynamic raw);
@@ -397,6 +472,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<ComponentInfo> dco_decode_list_component_info(dynamic raw);
 
   @protected
+  List<CustomShapeRegionDto> dco_decode_list_custom_shape_region_dto(
+    dynamic raw,
+  );
+
+  @protected
   List<DatasheetConditionDto> dco_decode_list_datasheet_condition_dto(
     dynamic raw,
   );
@@ -412,6 +492,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<FosterElementDto> dco_decode_list_foster_element_dto(dynamic raw);
+
+  @protected
+  List<GmshBoundaryDto> dco_decode_list_gmsh_boundary_dto(dynamic raw);
+
+  @protected
+  List<GmshRegionDto> dco_decode_list_gmsh_region_dto(dynamic raw);
+
+  @protected
+  List<GmshRegionSetupDto> dco_decode_list_gmsh_region_setup_dto(dynamic raw);
 
   @protected
   List<IsoLineDto> dco_decode_list_iso_line_dto(dynamic raw);
@@ -453,6 +542,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<SweepPoint> dco_decode_list_sweep_point(dynamic raw);
+
+  @protected
+  List<ThermalBoundaryHeatDto> dco_decode_list_thermal_boundary_heat_dto(
+    dynamic raw,
+  );
 
   @protected
   List<ThermalDeviceDto> dco_decode_list_thermal_device_dto(dynamic raw);
@@ -604,6 +698,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SweepPoint dco_decode_sweep_point(dynamic raw);
 
   @protected
+  ThermalBoundaryHeatDto dco_decode_thermal_boundary_heat_dto(dynamic raw);
+
+  @protected
+  ThermalBoundaryKindDto dco_decode_thermal_boundary_kind_dto(dynamic raw);
+
+  @protected
   ThermalDeviceDto dco_decode_thermal_device_dto(dynamic raw);
 
   @protected
@@ -619,7 +719,37 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ThermalReferenceDto dco_decode_thermal_reference_dto(dynamic raw);
 
   @protected
+  ThermalResultDto dco_decode_thermal_result_dto(dynamic raw);
+
+  @protected
+  ThermalSourceDto dco_decode_thermal_source_dto(dynamic raw);
+
+  @protected
+  ThermalSourceKind dco_decode_thermal_source_kind(dynamic raw);
+
+  @protected
+  ThermalTemplateDto dco_decode_thermal_template_dto(dynamic raw);
+
+  @protected
+  ThermalTemplateKind dco_decode_thermal_template_kind(dynamic raw);
+
+  @protected
   Topology dco_decode_topology(dynamic raw);
+
+  @protected
+  TransientDriveDto dco_decode_transient_drive_dto(dynamic raw);
+
+  @protected
+  TransientDriveKind dco_decode_transient_drive_kind(dynamic raw);
+
+  @protected
+  TransientLimitsDto dco_decode_transient_limits_dto(dynamic raw);
+
+  @protected
+  TransientTemplateDto dco_decode_transient_template_dto(dynamic raw);
+
+  @protected
+  TransientTemplateKind dco_decode_transient_template_kind(dynamic raw);
 
   @protected
   int dco_decode_u_16(dynamic raw);
@@ -661,6 +791,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  FieldTransientRun
+  sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldTransientRun(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   PeriodicWaveforms
   sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPeriodicWaveforms(
     SseDeserializer deserializer,
@@ -687,6 +823,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   FieldControl
   sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldControl(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  FieldTransientRun
+  sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldTransientRun(
     SseDeserializer deserializer,
   );
 
@@ -720,6 +862,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   FieldControl
   sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldControl(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  FieldTransientRun
+  sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldTransientRun(
     SseDeserializer deserializer,
   );
 
@@ -799,6 +947,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   BuckStudyDto sse_decode_box_autoadd_buck_study_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  CustomSolveDto sse_decode_box_autoadd_custom_solve_dto(
     SseDeserializer deserializer,
   );
 
@@ -888,6 +1041,31 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  ThermalSourceDto sse_decode_box_autoadd_thermal_source_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  ThermalTemplateDto sse_decode_box_autoadd_thermal_template_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  TransientDriveDto sse_decode_box_autoadd_transient_drive_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  TransientLimitsDto sse_decode_box_autoadd_transient_limits_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  TransientTemplateDto sse_decode_box_autoadd_transient_template_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   int sse_decode_box_autoadd_u_32(SseDeserializer deserializer);
 
   @protected
@@ -918,6 +1096,25 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   CoreMaterialKind sse_decode_core_material_kind(SseDeserializer deserializer);
+
+  @protected
+  CustomCheckDto sse_decode_custom_check_dto(SseDeserializer deserializer);
+
+  @protected
+  CustomShapeRegionDto sse_decode_custom_shape_region_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  CustomSolveDto sse_decode_custom_solve_dto(SseDeserializer deserializer);
+
+  @protected
+  CustomSolveKind sse_decode_custom_solve_kind(SseDeserializer deserializer);
+
+  @protected
+  CustomSolveResultDto sse_decode_custom_solve_result_dto(
+    SseDeserializer deserializer,
+  );
 
   @protected
   DatasheetConditionDto sse_decode_datasheet_condition_dto(
@@ -1012,10 +1209,32 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FieldQuantityDto sse_decode_field_quantity_dto(SseDeserializer deserializer);
 
   @protected
+  FieldTransientSummaryDto sse_decode_field_transient_summary_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   FoilWindingDto sse_decode_foil_winding_dto(SseDeserializer deserializer);
 
   @protected
   FosterElementDto sse_decode_foster_element_dto(SseDeserializer deserializer);
+
+  @protected
+  GmshBoundaryDto sse_decode_gmsh_boundary_dto(SseDeserializer deserializer);
+
+  @protected
+  GmshPreviewDto sse_decode_gmsh_preview_dto(SseDeserializer deserializer);
+
+  @protected
+  GmshRegionDto sse_decode_gmsh_region_dto(SseDeserializer deserializer);
+
+  @protected
+  GmshRegionRole sse_decode_gmsh_region_role(SseDeserializer deserializer);
+
+  @protected
+  GmshRegionSetupDto sse_decode_gmsh_region_setup_dto(
+    SseDeserializer deserializer,
+  );
 
   @protected
   HalfBridgeStudyDto sse_decode_half_bridge_study_dto(
@@ -1059,6 +1278,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<CustomShapeRegionDto> sse_decode_list_custom_shape_region_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<DatasheetConditionDto> sse_decode_list_datasheet_condition_dto(
     SseDeserializer deserializer,
   );
@@ -1078,6 +1302,21 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<FosterElementDto> sse_decode_list_foster_element_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<GmshBoundaryDto> sse_decode_list_gmsh_boundary_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<GmshRegionDto> sse_decode_list_gmsh_region_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<GmshRegionSetupDto> sse_decode_list_gmsh_region_setup_dto(
     SseDeserializer deserializer,
   );
 
@@ -1125,6 +1364,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<SweepPoint> sse_decode_list_sweep_point(SseDeserializer deserializer);
+
+  @protected
+  List<ThermalBoundaryHeatDto> sse_decode_list_thermal_boundary_heat_dto(
+    SseDeserializer deserializer,
+  );
 
   @protected
   List<ThermalDeviceDto> sse_decode_list_thermal_device_dto(
@@ -1310,6 +1554,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SweepPoint sse_decode_sweep_point(SseDeserializer deserializer);
 
   @protected
+  ThermalBoundaryHeatDto sse_decode_thermal_boundary_heat_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  ThermalBoundaryKindDto sse_decode_thermal_boundary_kind_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   ThermalDeviceDto sse_decode_thermal_device_dto(SseDeserializer deserializer);
 
   @protected
@@ -1327,7 +1581,53 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  ThermalResultDto sse_decode_thermal_result_dto(SseDeserializer deserializer);
+
+  @protected
+  ThermalSourceDto sse_decode_thermal_source_dto(SseDeserializer deserializer);
+
+  @protected
+  ThermalSourceKind sse_decode_thermal_source_kind(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  ThermalTemplateDto sse_decode_thermal_template_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  ThermalTemplateKind sse_decode_thermal_template_kind(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   Topology sse_decode_topology(SseDeserializer deserializer);
+
+  @protected
+  TransientDriveDto sse_decode_transient_drive_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  TransientDriveKind sse_decode_transient_drive_kind(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  TransientLimitsDto sse_decode_transient_limits_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  TransientTemplateDto sse_decode_transient_template_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  TransientTemplateKind sse_decode_transient_template_kind(
+    SseDeserializer deserializer,
+  );
 
   @protected
   int sse_decode_u_16(SseDeserializer deserializer);
@@ -1377,6 +1677,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void
+  sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldTransientRun(
+    FieldTransientRun self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void
   sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPeriodicWaveforms(
     PeriodicWaveforms self,
     SseSerializer serializer,
@@ -1407,6 +1714,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void
   sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldControl(
     FieldControl self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void
+  sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldTransientRun(
+    FieldTransientRun self,
     SseSerializer serializer,
   );
 
@@ -1452,6 +1766,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void
   sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldControl(
     FieldControl self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void
+  sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldTransientRun(
+    FieldTransientRun self,
     SseSerializer serializer,
   );
 
@@ -1549,6 +1870,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_buck_study_dto(
     BuckStudyDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_custom_solve_dto(
+    CustomSolveDto self,
     SseSerializer serializer,
   );
 
@@ -1664,6 +1991,36 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_thermal_source_dto(
+    ThermalSourceDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_thermal_template_dto(
+    ThermalTemplateDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_transient_drive_dto(
+    TransientDriveDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_transient_limits_dto(
+    TransientLimitsDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_transient_template_dto(
+    TransientTemplateDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_u_32(int self, SseSerializer serializer);
 
   @protected
@@ -1702,6 +2059,36 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_core_material_kind(
     CoreMaterialKind self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_custom_check_dto(
+    CustomCheckDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_custom_shape_region_dto(
+    CustomShapeRegionDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_custom_solve_dto(
+    CustomSolveDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_custom_solve_kind(
+    CustomSolveKind self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_custom_solve_result_dto(
+    CustomSolveResultDto self,
     SseSerializer serializer,
   );
 
@@ -1829,6 +2216,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_field_transient_summary_dto(
+    FieldTransientSummaryDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_foil_winding_dto(
     FoilWindingDto self,
     SseSerializer serializer,
@@ -1837,6 +2230,33 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_foster_element_dto(
     FosterElementDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_gmsh_boundary_dto(
+    GmshBoundaryDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_gmsh_preview_dto(
+    GmshPreviewDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_gmsh_region_dto(GmshRegionDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_gmsh_region_role(
+    GmshRegionRole self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_gmsh_region_setup_dto(
+    GmshRegionSetupDto self,
     SseSerializer serializer,
   );
 
@@ -1889,6 +2309,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_custom_shape_region_dto(
+    List<CustomShapeRegionDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_datasheet_condition_dto(
     List<DatasheetConditionDto> self,
     SseSerializer serializer,
@@ -1915,6 +2341,24 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_foster_element_dto(
     List<FosterElementDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_gmsh_boundary_dto(
+    List<GmshBoundaryDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_gmsh_region_dto(
+    List<GmshRegionDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_gmsh_region_setup_dto(
+    List<GmshRegionSetupDto> self,
     SseSerializer serializer,
   );
 
@@ -1987,6 +2431,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_sweep_point(
     List<SweepPoint> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_thermal_boundary_heat_dto(
+    List<ThermalBoundaryHeatDto> self,
     SseSerializer serializer,
   );
 
@@ -2211,6 +2661,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_sweep_point(SweepPoint self, SseSerializer serializer);
 
   @protected
+  void sse_encode_thermal_boundary_heat_dto(
+    ThermalBoundaryHeatDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_thermal_boundary_kind_dto(
+    ThermalBoundaryKindDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_thermal_device_dto(
     ThermalDeviceDto self,
     SseSerializer serializer,
@@ -2235,7 +2697,67 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_thermal_result_dto(
+    ThermalResultDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_thermal_source_dto(
+    ThermalSourceDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_thermal_source_kind(
+    ThermalSourceKind self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_thermal_template_dto(
+    ThermalTemplateDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_thermal_template_kind(
+    ThermalTemplateKind self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_topology(Topology self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_transient_drive_dto(
+    TransientDriveDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_transient_drive_kind(
+    TransientDriveKind self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_transient_limits_dto(
+    TransientLimitsDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_transient_template_dto(
+    TransientTemplateDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_transient_template_kind(
+    TransientTemplateKind self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_u_16(int self, SseSerializer serializer);
@@ -2299,6 +2821,22 @@ class RustLibWire implements BaseWire {
     int ptr,
   ) => wasmModule
       .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldControl(
+        ptr,
+      );
+
+  void
+  rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldTransientRun(
+    int ptr,
+  ) => wasmModule
+      .rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldTransientRun(
+        ptr,
+      );
+
+  void
+  rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldTransientRun(
+    int ptr,
+  ) => wasmModule
+      .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldTransientRun(
         ptr,
       );
 
@@ -2374,6 +2912,16 @@ extension type RustLibWasmModule._(JSObject _) implements JSObject {
 
   external void
   rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldControl(
+    int ptr,
+  );
+
+  external void
+  rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldTransientRun(
+    int ptr,
+  );
+
+  external void
+  rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldTransientRun(
     int ptr,
   );
 

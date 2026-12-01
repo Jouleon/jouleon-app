@@ -8,7 +8,7 @@ import 'frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `check_map_args`, `datasheet`, `series`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// Version of the Rust core.
 String coreVersion() => RustLib.instance.api.crateApiCoreVersion();
@@ -292,6 +292,105 @@ Future<ElectrostaticMapsDto> field2DElectrostaticControlled({
   control: control,
 );
 
+/// Steady-state temperature field of a heat-conduction template on refinement level
+/// `refinement` (0 … 4) with the heat source `source`, cancellable with progress through
+/// `control`: T_max/T_min, conductor mean temperature, heat flow per boundary and the
+/// temperature map with `iso_lines` isotherms (0 … 100), decimated to at most
+/// `max_triangles` (1 … 200 000). Async on the Dart side.
+Future<ThermalResultDto> field2DThermalControlled({
+  required ThermalTemplateDto template,
+  required ThermalSourceDto source,
+  required int refinement,
+  required int maxTriangles,
+  required int isoLines,
+  required FieldControl control,
+}) => RustLib.instance.api.crateApiField2DThermalControlled(
+  template: template,
+  source: source,
+  refinement: refinement,
+  maxTriangles: maxTriangles,
+  isoLines: isoLines,
+  control: control,
+);
+
+/// Transient run of an F5 template with the excitation `drive` on refinement level
+/// `refinement` (0 … 3), cancellable with progress through `control` (one step per time
+/// step). Current-driven runs use `jouleon_fem2d::transient::run_current_driven_observed`,
+/// the voltage step `Circuit::transient_coupled` with the field as a device. Errors if the run
+/// exceeds `limits` (the message names the limit). Async on the Dart side.
+Future<FieldTransientRun> field2DTransientControlled({
+  required TransientTemplateDto template,
+  required TransientDriveDto drive,
+  required int refinement,
+  required TransientLimitsDto limits,
+  required FieldControl control,
+}) => RustLib.instance.api.crateApiField2DTransientControlled(
+  template: template,
+  drive: drive,
+  refinement: refinement,
+  limits: limits,
+  control: control,
+);
+
+/// Builds a free-geometry model (`jouleon_fem2d::custom::CustomModel` JSON, version 1, lengths
+/// in m) with `CustomModel::build` and reports its mesh and parts; the error names the
+/// offending item. Async on the Dart side.
+Future<CustomCheckDto> field2DCustomCheck({required String modelJson}) =>
+    RustLib.instance.api.crateApiField2DCustomCheck(modelJson: modelJson);
+
+/// Solves a free-geometry model (JSON as [`field2d_custom_check`]) with F2, F3 or F4,
+/// cancellable through `control`, with a map decimated to at most `max_triangles`
+/// (1 … 200 000) and `iso_lines` contour lines (0 … 100). Async on the Dart side.
+Future<CustomSolveResultDto> field2DCustomSolveControlled({
+  required String modelJson,
+  required CustomSolveDto solve,
+  required int maxTriangles,
+  required int isoLines,
+  required FieldControl control,
+}) => RustLib.instance.api.crateApiField2DCustomSolveControlled(
+  modelJson: modelJson,
+  solve: solve,
+  maxTriangles: maxTriangles,
+  isoLines: isoLines,
+  control: control,
+);
+
+/// Parses a Gmsh `.msh` file text (ASCII 4.1 or 2.2, `jouleon_fem2d::gmsh::parse_msh`, x and y
+/// multiplied by `scale`, finite and > 0, e.g. 1e-3 for mm) and returns the mesh decimated to
+/// at most `max_triangles` (1 … 200 000) for display, with its regions and boundaries. Async
+/// on the Dart side.
+Future<GmshPreviewDto> field2DGmshPreview({
+  required String text,
+  required double scale,
+  required int maxTriangles,
+}) => RustLib.instance.api.crateApiField2DGmshPreview(
+  text: text,
+  scale: scale,
+  maxTriangles: maxTriangles,
+);
+
+/// F4 electrostatics on an imported Gmsh mesh (as [`field2d_gmsh_preview`]) with a role per
+/// region (every region needs one entry): Maxwell capacitance matrix C' (F/m) of the
+/// electrodes (in `regions` order) and the |E| or φ map with the electrodes at their voltages,
+/// cancellable through `control`. Async on the Dart side.
+Future<CustomSolveResultDto> field2DGmshElectrostaticControlled({
+  required String text,
+  required double scale,
+  required List<GmshRegionSetupDto> regions,
+  required FieldQuantityDto quantity,
+  required int maxTriangles,
+  required int isoLines,
+  required FieldControl control,
+}) => RustLib.instance.api.crateApiField2DGmshElectrostaticControlled(
+  text: text,
+  scale: scale,
+  regions: regions,
+  quantity: quantity,
+  maxTriangles: maxTriangles,
+  isoLines: isoLines,
+  control: control,
+);
+
 /// Default port of the app's MCP server (same as `jouleon mcp --http`).
 int mcpDefaultPort() => RustLib.instance.api.crateApiMcpDefaultPort();
 
@@ -486,6 +585,31 @@ abstract class FieldControl implements RustOpaqueInterface {
 
   /// Latest progress of the solve.
   FieldProgress get progress;
+}
+
+// Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<FieldTransientRun>>
+abstract class FieldTransientRun implements RustOpaqueInterface {
+  /// Samples of signal `index` for the time range `[x_min, x_max]` in s on a plot `width`
+  /// pixel columns wide, like [`Waveform::decimate`]. Errors for an index out of range.
+  DecimatedSeries decimate({
+    required int index,
+    required double xMin,
+    required double xMax,
+    required int width,
+  });
+
+  /// Number of time points per signal (saturates at `u32::MAX`).
+  int get sampleCount;
+
+  /// The signals in index order of [`Self::decimate`]: i(t) in A, v(t) in V, P(t) in W,
+  /// W_mag(t) in J.
+  List<SignalInfo> get signals;
+
+  /// Size and end values of the run.
+  FieldTransientSummaryDto get summary;
+
+  /// End time in s (the x range is 0 … t_end).
+  double get tEnd;
 }
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PeriodicWaveforms>>
@@ -1192,6 +1316,195 @@ enum CoreMaterialKind {
 
   /// A material of the built-in library (`material`, see [`list_magnetic_materials`]).
   library_,
+}
+
+/// Result of [`field2d_custom_check`]: the built model's mesh size and parts.
+class CustomCheckDto {
+  /// Mesh vertices, count.
+  final int vertices;
+
+  /// Mesh triangles, count.
+  final int triangles;
+
+  /// Every shape with its region, in shape order (an air box last).
+  final List<CustomShapeRegionDto> shapes;
+
+  /// Coil names in matrix order (F2/F3).
+  final List<String> coils;
+
+  /// Non-ground electrode names in matrix order (F4).
+  final List<String> electrodes;
+
+  /// `true` for a planar model.
+  final bool planar;
+
+  const CustomCheckDto({
+    required this.vertices,
+    required this.triangles,
+    required this.shapes,
+    required this.coils,
+    required this.electrodes,
+    required this.planar,
+  });
+
+  @override
+  int get hashCode =>
+      vertices.hashCode ^
+      triangles.hashCode ^
+      shapes.hashCode ^
+      coils.hashCode ^
+      electrodes.hashCode ^
+      planar.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is CustomCheckDto &&
+          runtimeType == other.runtimeType &&
+          vertices == other.vertices &&
+          triangles == other.triangles &&
+          shapes == other.shapes &&
+          coils == other.coils &&
+          electrodes == other.electrodes &&
+          planar == other.planar;
+}
+
+/// Region of a shape of a free-geometry model.
+class CustomShapeRegionDto {
+  /// Shape name.
+  final String shape;
+
+  /// Region id; `None` for a void (no material).
+  final int? region;
+
+  const CustomShapeRegionDto({required this.shape, this.region});
+
+  @override
+  int get hashCode => shape.hashCode ^ region.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is CustomShapeRegionDto &&
+          runtimeType == other.runtimeType &&
+          shape == other.shape &&
+          region == other.region;
+}
+
+/// Request of [`field2d_custom_solve_controlled`].
+class CustomSolveDto {
+  /// Which formulation.
+  final CustomSolveKind kind;
+
+  /// Coil of the F3 solve (default: the first coil).
+  final String? coil;
+
+  /// Frequency in Hz (F3, finite, ≥ 0).
+  final double? fHz;
+
+  /// Coil current in A (F2: every coil; F3: peak loop current; finite).
+  final double currentPeak;
+
+  /// Quantity of the map: F2 FluxDensity or VectorPotential, F3 CurrentDensity or
+  /// LossDensity, F4 ElectricField or Potential.
+  final FieldQuantityDto quantity;
+
+  const CustomSolveDto({
+    required this.kind,
+    this.coil,
+    this.fHz,
+    required this.currentPeak,
+    required this.quantity,
+  });
+
+  @override
+  int get hashCode =>
+      kind.hashCode ^
+      coil.hashCode ^
+      fHz.hashCode ^
+      currentPeak.hashCode ^
+      quantity.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is CustomSolveDto &&
+          runtimeType == other.runtimeType &&
+          kind == other.kind &&
+          coil == other.coil &&
+          fHz == other.fHz &&
+          currentPeak == other.currentPeak &&
+          quantity == other.quantity;
+}
+
+/// Formulation of a free-geometry solve.
+enum CustomSolveKind {
+  /// F2 magnetostatics: inductance matrix L' and |B| / A_z map with every coil at
+  /// `current_peak`.
+  magnetostatic,
+
+  /// F3 eddy currents of coil `coil` at `f_hz`: R', L' and |J| / p map.
+  eddyCurrent,
+
+  /// F4 electrostatics: capacitance matrix C' and |E| / φ map at the electrode voltages.
+  electrostatic,
+}
+
+/// Result of a free-geometry or Gmsh solve.
+class CustomSolveResultDto {
+  /// Coil names of `l_h_per_m` (F2).
+  final List<String> coilNames;
+
+  /// Inductance matrix L' in H/m, row-major n×n (F2; empty otherwise).
+  final Float64List lHPerM;
+
+  /// Loop resistance per unit length R' in Ω/m (F3).
+  final double? rOhmPerM;
+
+  /// Loop inductance per unit length L' in H/m (F3).
+  final double? lAcHPerM;
+
+  /// Electrode names of `c_f_per_m` (F4).
+  final List<String> electrodeNames;
+
+  /// Maxwell capacitance matrix C' in F/m, row-major n×n (F4; empty otherwise).
+  final Float64List cFPerM;
+
+  /// Field map, nodal potential and contour lines.
+  final FieldMapsDto maps;
+
+  const CustomSolveResultDto({
+    required this.coilNames,
+    required this.lHPerM,
+    this.rOhmPerM,
+    this.lAcHPerM,
+    required this.electrodeNames,
+    required this.cFPerM,
+    required this.maps,
+  });
+
+  @override
+  int get hashCode =>
+      coilNames.hashCode ^
+      lHPerM.hashCode ^
+      rOhmPerM.hashCode ^
+      lAcHPerM.hashCode ^
+      electrodeNames.hashCode ^
+      cFPerM.hashCode ^
+      maps.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is CustomSolveResultDto &&
+          runtimeType == other.runtimeType &&
+          coilNames == other.coilNames &&
+          lHPerM == other.lHPerM &&
+          rOhmPerM == other.rOhmPerM &&
+          lAcHPerM == other.lAcHPerM &&
+          electrodeNames == other.electrodeNames &&
+          cFPerM == other.cFPerM &&
+          maps == other.maps;
 }
 
 /// A test condition of a datasheet value (mirrors `jouleon_library::datasheet::Condition`).
@@ -2243,6 +2556,72 @@ enum FieldQuantityDto {
 
   /// Electric potential φ in V.
   potential,
+
+  /// Temperature T in °C (heat conduction F6; contours are isotherms).
+  temperature,
+}
+
+/// Size and end values of a transient run (from the device record).
+class FieldTransientSummaryDto {
+  /// Time steps of the run, count.
+  final int steps;
+
+  /// Mesh vertices, count.
+  final int vertices;
+
+  /// Mesh triangles, count.
+  final int triangles;
+
+  /// Current at the end in A.
+  final double iEndA;
+
+  /// Port voltage at the end in V.
+  final double vEndV;
+
+  /// Ohmic loss of the last step in W.
+  final double pEndW;
+
+  /// Magnetic energy at the end in J.
+  final double wMagEndJ;
+
+  /// Cumulative numerical dissipation of backward Euler at the end in J.
+  final double wNumEndJ;
+
+  const FieldTransientSummaryDto({
+    required this.steps,
+    required this.vertices,
+    required this.triangles,
+    required this.iEndA,
+    required this.vEndV,
+    required this.pEndW,
+    required this.wMagEndJ,
+    required this.wNumEndJ,
+  });
+
+  @override
+  int get hashCode =>
+      steps.hashCode ^
+      vertices.hashCode ^
+      triangles.hashCode ^
+      iEndA.hashCode ^
+      vEndV.hashCode ^
+      pEndW.hashCode ^
+      wMagEndJ.hashCode ^
+      wNumEndJ.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FieldTransientSummaryDto &&
+          runtimeType == other.runtimeType &&
+          steps == other.steps &&
+          vertices == other.vertices &&
+          triangles == other.triangles &&
+          iEndA == other.iEndA &&
+          vEndV == other.vEndV &&
+          pEndW == other.pEndW &&
+          wMagEndJ == other.wMagEndJ &&
+          wNumEndJ == other.wNumEndJ;
 }
 
 /// Parameters of `jouleon_fem2d::templates::foil_winding`.
@@ -2322,6 +2701,187 @@ class FosterElementDto {
           runtimeType == other.runtimeType &&
           r == other.r &&
           tau == other.tau;
+}
+
+/// A named boundary (1D physical group) of an imported Gmsh mesh.
+class GmshBoundaryDto {
+  /// Physical tag.
+  final int tag;
+
+  /// Name of the physical group, if any.
+  final String? name;
+
+  /// Edges of the group, count.
+  final int edges;
+
+  const GmshBoundaryDto({required this.tag, this.name, required this.edges});
+
+  @override
+  int get hashCode => tag.hashCode ^ name.hashCode ^ edges.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is GmshBoundaryDto &&
+          runtimeType == other.runtimeType &&
+          tag == other.tag &&
+          name == other.name &&
+          edges == other.edges;
+}
+
+/// Result of [`field2d_gmsh_preview`]: the mesh for display (decimated) and its groups.
+class GmshPreviewDto {
+  /// File format version, "4.1" or "2.2".
+  final String version;
+
+  /// Mesh vertices of the file, count.
+  final int vertices;
+
+  /// Mesh triangles of the file, count.
+  final int triangles;
+
+  /// Regions, sorted by id.
+  final List<GmshRegionDto> regions;
+
+  /// Named boundaries, sorted by tag.
+  final List<GmshBoundaryDto> boundaries;
+
+  /// Skipped elements of other types, count.
+  final int skippedElements;
+
+  /// x of every vertex of the display mesh in m.
+  final Float64List xs;
+
+  /// y of every vertex of the display mesh in m.
+  final Float64List ys;
+
+  /// Display mesh triangles, three vertex indices each.
+  final Uint32List meshTriangles;
+
+  /// Region id of every display triangle.
+  final Uint32List meshRegions;
+
+  /// Region outlines as segments x0, y0, x1, y1 in m.
+  final Float64List outlines;
+
+  const GmshPreviewDto({
+    required this.version,
+    required this.vertices,
+    required this.triangles,
+    required this.regions,
+    required this.boundaries,
+    required this.skippedElements,
+    required this.xs,
+    required this.ys,
+    required this.meshTriangles,
+    required this.meshRegions,
+    required this.outlines,
+  });
+
+  @override
+  int get hashCode =>
+      version.hashCode ^
+      vertices.hashCode ^
+      triangles.hashCode ^
+      regions.hashCode ^
+      boundaries.hashCode ^
+      skippedElements.hashCode ^
+      xs.hashCode ^
+      ys.hashCode ^
+      meshTriangles.hashCode ^
+      meshRegions.hashCode ^
+      outlines.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is GmshPreviewDto &&
+          runtimeType == other.runtimeType &&
+          version == other.version &&
+          vertices == other.vertices &&
+          triangles == other.triangles &&
+          regions == other.regions &&
+          boundaries == other.boundaries &&
+          skippedElements == other.skippedElements &&
+          xs == other.xs &&
+          ys == other.ys &&
+          meshTriangles == other.meshTriangles &&
+          meshRegions == other.meshRegions &&
+          outlines == other.outlines;
+}
+
+/// A region (2D physical group) of an imported Gmsh mesh.
+class GmshRegionDto {
+  /// Region id (= physical tag).
+  final int id;
+
+  /// Name of the physical group, if any.
+  final String? name;
+
+  /// Triangles of the region, count.
+  final int triangles;
+
+  const GmshRegionDto({required this.id, this.name, required this.triangles});
+
+  @override
+  int get hashCode => id.hashCode ^ name.hashCode ^ triangles.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is GmshRegionDto &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          name == other.name &&
+          triangles == other.triangles;
+}
+
+/// Role of a Gmsh region in an electrostatic solve.
+enum GmshRegionRole {
+  /// Dielectric with relative permittivity `eps_r`.
+  dielectric,
+
+  /// Electrode (perfect conductor) at `voltage`; a row of the capacitance matrix.
+  electrode,
+
+  /// Ground electrode (0 V reference).
+  ground,
+}
+
+/// Material and role of one Gmsh region (by id) for [`field2d_gmsh_electrostatic_controlled`].
+class GmshRegionSetupDto {
+  /// Region id (physical tag).
+  final int id;
+
+  /// Role of the region.
+  final GmshRegionRole role;
+
+  /// Relative permittivity, dimensionless (dielectric, finite, > 0).
+  final double epsR;
+
+  /// Electrode voltage in V (electrode, finite).
+  final double voltage;
+
+  const GmshRegionSetupDto({
+    required this.id,
+    required this.role,
+    required this.epsR,
+    required this.voltage,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^ role.hashCode ^ epsR.hashCode ^ voltage.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is GmshRegionSetupDto &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          role == other.role &&
+          epsR == other.epsR &&
+          voltage == other.voltage;
 }
 
 /// Synchronous DC-DC half-bridge study (`jouleon_core::topology::HalfBridgeOperatingPoint`).
@@ -3256,6 +3816,18 @@ enum SignalKind {
 
   /// Element current (a → b) in A.
   elementCurrent,
+
+  /// Port current of a field device (into its + terminal) in A.
+  portCurrent,
+
+  /// Port voltage of a field device (v_+ − v_−) in V.
+  portVoltage,
+
+  /// Power in W (e.g. the ohmic loss of a field device).
+  power,
+
+  /// Energy in J (e.g. the stored magnetic energy of a field device).
+  energy,
 }
 
 /// The `simulation` section of a project file (mirrors `jouleon_io::Simulation`). `None`
@@ -3504,6 +4076,52 @@ class SweepPoint {
           error == other.error;
 }
 
+/// Heat flow through one boundary of a thermal solve
+/// (`ThermalSolution::boundary_heat_w_per_m`).
+class ThermalBoundaryHeatDto {
+  /// Type of the boundary.
+  final ThermalBoundaryKindDto kind;
+
+  /// Fixed temperature or ambient temperature in °C.
+  final double tC;
+
+  /// Heat transfer coefficient in W/(m²·K) (convection only).
+  final double? h;
+
+  /// Heat flow out of the domain through this boundary in W/m (positive: leaving).
+  final double heatWPerM;
+
+  const ThermalBoundaryHeatDto({
+    required this.kind,
+    required this.tC,
+    this.h,
+    required this.heatWPerM,
+  });
+
+  @override
+  int get hashCode =>
+      kind.hashCode ^ tC.hashCode ^ h.hashCode ^ heatWPerM.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ThermalBoundaryHeatDto &&
+          runtimeType == other.runtimeType &&
+          kind == other.kind &&
+          tC == other.tC &&
+          h == other.h &&
+          heatWPerM == other.heatWPerM;
+}
+
+/// Type of a thermal boundary condition.
+enum ThermalBoundaryKindDto {
+  /// Fixed temperature (heat sink).
+  fixedTemperature,
+
+  /// Convection to an ambient temperature.
+  convection,
+}
+
 /// Thermal mounting of one device.
 class ThermalDeviceDto {
   /// [`PartDto::id`] of the device.
@@ -3603,6 +4221,272 @@ enum ThermalReferenceDto {
   heatsink,
 }
 
+/// Result of [`field2d_thermal_controlled`].
+class ThermalResultDto {
+  /// Largest vertex temperature in °C.
+  final double tMaxC;
+
+  /// Smallest vertex temperature in °C.
+  final double tMinC;
+
+  /// Area mean temperature of the conductor in °C.
+  final double conductorTC;
+
+  /// Total heat source ∫q dA in W/m.
+  final double sourceWPerM;
+
+  /// Energy balance ∫q dA − Σ boundary heat in W/m (solver residual, ≈ 0).
+  final double energyBalanceErrorWPerM;
+
+  /// Heat flow per boundary, in the template's boundary order.
+  final List<ThermalBoundaryHeatDto> boundaries;
+
+  /// Loop resistance per unit length R' in Ω/m (Losses, ElectroThermal: at the last iterate).
+  final double? rOhmPerM;
+
+  /// Conductivity used in the last F3 solve in S/m (ElectroThermal).
+  final double? sigmaSPerM;
+
+  /// Fixed-point iterations (ElectroThermal), count.
+  final int? iterations;
+
+  /// Temperature map (triangle mean, °C), nodal temperature and isotherms.
+  final FieldMapsDto maps;
+
+  const ThermalResultDto({
+    required this.tMaxC,
+    required this.tMinC,
+    required this.conductorTC,
+    required this.sourceWPerM,
+    required this.energyBalanceErrorWPerM,
+    required this.boundaries,
+    this.rOhmPerM,
+    this.sigmaSPerM,
+    this.iterations,
+    required this.maps,
+  });
+
+  @override
+  int get hashCode =>
+      tMaxC.hashCode ^
+      tMinC.hashCode ^
+      conductorTC.hashCode ^
+      sourceWPerM.hashCode ^
+      energyBalanceErrorWPerM.hashCode ^
+      boundaries.hashCode ^
+      rOhmPerM.hashCode ^
+      sigmaSPerM.hashCode ^
+      iterations.hashCode ^
+      maps.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ThermalResultDto &&
+          runtimeType == other.runtimeType &&
+          tMaxC == other.tMaxC &&
+          tMinC == other.tMinC &&
+          conductorTC == other.conductorTC &&
+          sourceWPerM == other.sourceWPerM &&
+          energyBalanceErrorWPerM == other.energyBalanceErrorWPerM &&
+          boundaries == other.boundaries &&
+          rOhmPerM == other.rOhmPerM &&
+          sigmaSPerM == other.sigmaSPerM &&
+          iterations == other.iterations &&
+          maps == other.maps;
+}
+
+/// Heat source of [`field2d_thermal_controlled`]; the values of `kind` must be `Some`.
+class ThermalSourceDto {
+  /// Which source.
+  final ThermalSourceKind kind;
+
+  /// Heat source density in the conductor in W/m³ (Uniform, finite).
+  final double? qWPerM3;
+
+  /// RMS loop current in A (Losses, ElectroThermal; finite; at 0 Hz the DC current).
+  final double? currentRms;
+
+  /// Frequency in Hz (Losses, ElectroThermal; finite, ≥ 0).
+  final double? fHz;
+
+  /// Conductivity of the conductor in S/m (Losses: fixed; ElectroThermal: σ_20 at 20 °C;
+  /// finite, > 0).
+  final double? sigma;
+
+  /// Temperature coefficient of the resistivity at 20 °C in 1/K (ElectroThermal, finite).
+  final double? alpha;
+
+  const ThermalSourceDto({
+    required this.kind,
+    this.qWPerM3,
+    this.currentRms,
+    this.fHz,
+    this.sigma,
+    this.alpha,
+  });
+
+  @override
+  int get hashCode =>
+      kind.hashCode ^
+      qWPerM3.hashCode ^
+      currentRms.hashCode ^
+      fHz.hashCode ^
+      sigma.hashCode ^
+      alpha.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ThermalSourceDto &&
+          runtimeType == other.runtimeType &&
+          kind == other.kind &&
+          qWPerM3 == other.qWPerM3 &&
+          currentRms == other.currentRms &&
+          fHz == other.fHz &&
+          sigma == other.sigma &&
+          alpha == other.alpha;
+}
+
+/// Heat source of a thermal solve.
+enum ThermalSourceKind {
+  /// Uniform heat source density `q_w_per_m3` in the conductor.
+  uniform,
+
+  /// One-way coupling F3 → F6: the time-averaged ohmic loss density of an eddy-current solve
+  /// on the thermal model's mesh (`jouleon_fem2d::thermal::eddy_heat_source`) for
+  /// `current_rms` at `f_hz` with the conductivity `sigma` (fixed).
+  losses,
+
+  /// Electro-thermal fixed point (`jouleon_fem2d::thermal::solve_electro_thermal`): as
+  /// `Losses`, with σ(T) = `sigma`/(1 + `alpha`·(T − 20 °C)) at the conductor's mean
+  /// temperature.
+  electroThermal,
+}
+
+/// Parameters of a heat-conduction template. The values that the template of `kind` uses must
+/// be `Some`, all others `None`.
+class ThermalTemplateDto {
+  /// Which template.
+  final ThermalTemplateKind kind;
+
+  /// Wire radius in m (round wire, > 0).
+  final double? rWire;
+
+  /// Outer radius of the insulation in m (round wire, > `r_wire`).
+  final double? rInsulation;
+
+  /// Thermal conductivity of the wire in W/(m·K) (round wire, > 0).
+  final double? lambdaWire;
+
+  /// Busbar width in m (busbar, > 0).
+  final double? width;
+
+  /// Busbar thickness in m (busbar, > 0).
+  final double? thickness;
+
+  /// Thickness of the insulation layer under the busbar in m (busbar, > 0).
+  final double? insulationThickness;
+
+  /// Plate width in m (busbar, > `width`).
+  final double? plateWidth;
+
+  /// Plate thickness in m (busbar, > 0).
+  final double? plateThickness;
+
+  /// Thermal conductivity of the busbar in W/(m·K) (busbar, > 0).
+  final double? lambdaBar;
+
+  /// Thermal conductivity of the plate in W/(m·K) (busbar, > 0).
+  final double? lambdaPlate;
+
+  /// Temperature of the plate's bottom face (heat sink) in °C (busbar, finite).
+  final double? tSinkC;
+
+  /// Thermal conductivity of the insulation in W/(m·K) (both, > 0).
+  final double lambdaInsulation;
+
+  /// Heat transfer coefficient of the convective surfaces in W/(m²·K) (> 0).
+  final double h;
+
+  /// Ambient (fluid) temperature of the convective surfaces in °C (finite).
+  final double tAmbC;
+
+  /// Mesh fineness, dimensionless ((0, 16], 1 = template default).
+  final double fineness;
+
+  const ThermalTemplateDto({
+    required this.kind,
+    this.rWire,
+    this.rInsulation,
+    this.lambdaWire,
+    this.width,
+    this.thickness,
+    this.insulationThickness,
+    this.plateWidth,
+    this.plateThickness,
+    this.lambdaBar,
+    this.lambdaPlate,
+    this.tSinkC,
+    required this.lambdaInsulation,
+    required this.h,
+    required this.tAmbC,
+    required this.fineness,
+  });
+
+  @override
+  int get hashCode =>
+      kind.hashCode ^
+      rWire.hashCode ^
+      rInsulation.hashCode ^
+      lambdaWire.hashCode ^
+      width.hashCode ^
+      thickness.hashCode ^
+      insulationThickness.hashCode ^
+      plateWidth.hashCode ^
+      plateThickness.hashCode ^
+      lambdaBar.hashCode ^
+      lambdaPlate.hashCode ^
+      tSinkC.hashCode ^
+      lambdaInsulation.hashCode ^
+      h.hashCode ^
+      tAmbC.hashCode ^
+      fineness.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ThermalTemplateDto &&
+          runtimeType == other.runtimeType &&
+          kind == other.kind &&
+          rWire == other.rWire &&
+          rInsulation == other.rInsulation &&
+          lambdaWire == other.lambdaWire &&
+          width == other.width &&
+          thickness == other.thickness &&
+          insulationThickness == other.insulationThickness &&
+          plateWidth == other.plateWidth &&
+          plateThickness == other.plateThickness &&
+          lambdaBar == other.lambdaBar &&
+          lambdaPlate == other.lambdaPlate &&
+          tSinkC == other.tSinkC &&
+          lambdaInsulation == other.lambdaInsulation &&
+          h == other.h &&
+          tAmbC == other.tAmbC &&
+          fineness == other.fineness;
+}
+
+/// Heat-conduction templates of `jouleon_fem2d::templates::thermal` (planar, per unit length).
+enum ThermalTemplateKind {
+  /// `insulated_round_wire`: round wire in an insulation annulus, convection on the outer
+  /// surface.
+  insulatedRoundWire,
+
+  /// `busbar_on_plate`: busbar on an insulation layer on a heat-spreading plate; the plate's
+  /// bottom face is a heat sink, every other surface convects.
+  busbarOnPlate,
+}
+
 /// Converter topology of a project's study.
 enum Topology {
   /// Synchronous buck converter ([`BuckStudyDto`]).
@@ -3613,6 +4497,198 @@ enum Topology {
 
   /// Three-phase B6 inverter with sine PWM, IGBT + diode per position ([`B6StudyDto`]).
   b6,
+}
+
+/// Excitation and time grid of [`field2d_transient_controlled`].
+class TransientDriveDto {
+  /// Which excitation.
+  final TransientDriveKind kind;
+
+  /// Current amplitude in A or step voltage in V (finite).
+  final double amplitude;
+
+  /// Frequency of the sine in Hz (CurrentSine, finite, ≥ 0).
+  final double? fHz;
+
+  /// Series resistance in Ω (VoltageStep, finite, > 0).
+  final double? rSeriesOhm;
+
+  /// End time in s (finite, > 0).
+  final double tStop;
+
+  /// Fixed time step in s (finite, > 0).
+  final double h;
+
+  const TransientDriveDto({
+    required this.kind,
+    required this.amplitude,
+    this.fHz,
+    this.rSeriesOhm,
+    required this.tStop,
+    required this.h,
+  });
+
+  @override
+  int get hashCode =>
+      kind.hashCode ^
+      amplitude.hashCode ^
+      fHz.hashCode ^
+      rSeriesOhm.hashCode ^
+      tStop.hashCode ^
+      h.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TransientDriveDto &&
+          runtimeType == other.runtimeType &&
+          kind == other.kind &&
+          amplitude == other.amplitude &&
+          fHz == other.fHz &&
+          rSeriesOhm == other.rSeriesOhm &&
+          tStop == other.tStop &&
+          h == other.h;
+}
+
+/// Excitation of a transient run.
+enum TransientDriveKind {
+  /// Prescribed current i(t) = `amplitude`·sin(2π·`f_hz`·t) (A).
+  currentSine,
+
+  /// Prescribed current step to `amplitude` (A) at t = 0+.
+  currentStep,
+
+  /// Voltage step to `amplitude` (V) at t = 0+ through the series resistance
+  /// `r_series_ohm` (Ω), solved with `Circuit::transient_coupled`.
+  voltageStep,
+}
+
+/// Size limits of a transient run, set by the app per platform (strategy §6.7: large F5 runs
+/// on the desktop only).
+class TransientLimitsDto {
+  /// Largest number of time steps, count (≥ 1).
+  final int maxSteps;
+
+  /// Largest number of mesh triangles of the solved model, count (≥ 1).
+  final int maxTriangles;
+
+  const TransientLimitsDto({
+    required this.maxSteps,
+    required this.maxTriangles,
+  });
+
+  @override
+  int get hashCode => maxSteps.hashCode ^ maxTriangles.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TransientLimitsDto &&
+          runtimeType == other.runtimeType &&
+          maxSteps == other.maxSteps &&
+          maxTriangles == other.maxTriangles;
+}
+
+/// Parameters of a transient template; the values of `kind` must be `Some`, the others `None`.
+class TransientTemplateDto {
+  /// Which template.
+  final TransientTemplateKind kind;
+
+  /// Radius of the inner conductor in m (coax).
+  final double? rInner;
+
+  /// Inner radius of the return conductor in m (coax).
+  final double? rOuterInner;
+
+  /// Outer radius of the return conductor in m (coax).
+  final double? rOuterOuter;
+
+  /// Number of turns N (coax, > 0).
+  final double? turns;
+
+  /// DC resistance of the stranded winding in Ω (coax, ≥ 0).
+  final double? rDc;
+
+  /// Wire radius in m (wire).
+  final double? radius;
+
+  /// Radius of the coaxial return in m (wire).
+  final double? rReturn;
+
+  /// Conductivity of the wire in S/m (wire, > 0).
+  final double? sigma;
+
+  /// Relative permeability of the wire, dimensionless (wire, > 0).
+  final double? muR;
+
+  /// Design frequency of the skin-depth graded mesh in Hz (wire, ≥ 0).
+  final double? fMesh;
+
+  /// Model depth l_z in m (> 0): voltages, energies and losses are for this length.
+  final double lengthZ;
+
+  /// Mesh fineness, dimensionless ((0, 16]).
+  final double fineness;
+
+  const TransientTemplateDto({
+    required this.kind,
+    this.rInner,
+    this.rOuterInner,
+    this.rOuterOuter,
+    this.turns,
+    this.rDc,
+    this.radius,
+    this.rReturn,
+    this.sigma,
+    this.muR,
+    this.fMesh,
+    required this.lengthZ,
+    required this.fineness,
+  });
+
+  @override
+  int get hashCode =>
+      kind.hashCode ^
+      rInner.hashCode ^
+      rOuterInner.hashCode ^
+      rOuterOuter.hashCode ^
+      turns.hashCode ^
+      rDc.hashCode ^
+      radius.hashCode ^
+      rReturn.hashCode ^
+      sigma.hashCode ^
+      muR.hashCode ^
+      fMesh.hashCode ^
+      lengthZ.hashCode ^
+      fineness.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TransientTemplateDto &&
+          runtimeType == other.runtimeType &&
+          kind == other.kind &&
+          rInner == other.rInner &&
+          rOuterInner == other.rOuterInner &&
+          rOuterOuter == other.rOuterOuter &&
+          turns == other.turns &&
+          rDc == other.rDc &&
+          radius == other.radius &&
+          rReturn == other.rReturn &&
+          sigma == other.sigma &&
+          muR == other.muR &&
+          fMesh == other.fMesh &&
+          lengthZ == other.lengthZ &&
+          fineness == other.fineness;
+}
+
+/// Transient (F5) templates of `jouleon_fem2d::templates::transient`.
+enum TransientTemplateKind {
+  /// `stranded_coax_loop`: stranded inner conductor and return (no eddy currents).
+  strandedCoaxLoop,
+
+  /// `solid_round_wire`: solid wire with a coaxial return (skin effect).
+  solidRoundWire,
 }
 
 /// A number in an answer that the guard could not trace to a tool result or the user's text.
