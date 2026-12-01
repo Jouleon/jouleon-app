@@ -224,6 +224,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CircuitStudyDto dco_decode_box_autoadd_circuit_study_dto(dynamic raw);
 
   @protected
+  CircuitSweepDto dco_decode_box_autoadd_circuit_sweep_dto(dynamic raw);
+
+  @protected
   CustomSolveDto dco_decode_box_autoadd_custom_solve_dto(dynamic raw);
 
   @protected
@@ -361,7 +364,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CauerElementDto dco_decode_cauer_element_dto(dynamic raw);
 
   @protected
+  CircuitDeviceDto dco_decode_circuit_device_dto(dynamic raw);
+
+  @protected
+  CircuitProjectRunDto dco_decode_circuit_project_run_dto(dynamic raw);
+
+  @protected
   CircuitStudyDto dco_decode_circuit_study_dto(dynamic raw);
+
+  @protected
+  CircuitSweepDto dco_decode_circuit_sweep_dto(dynamic raw);
+
+  @protected
+  CircuitSweepPointDto dco_decode_circuit_sweep_point_dto(dynamic raw);
+
+  @protected
+  CircuitSweepRunDto dco_decode_circuit_sweep_run_dto(dynamic raw);
 
   @protected
   ComponentInfo dco_decode_component_info(dynamic raw);
@@ -542,6 +560,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<CauerElementDto> dco_decode_list_cauer_element_dto(dynamic raw);
+
+  @protected
+  List<CircuitDeviceDto> dco_decode_list_circuit_device_dto(dynamic raw);
+
+  @protected
+  List<CircuitSweepPointDto> dco_decode_list_circuit_sweep_point_dto(
+    dynamic raw,
+  );
 
   @protected
   List<ComponentInfo> dco_decode_list_component_info(dynamic raw);
@@ -744,6 +770,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   CircuitStudyDto? dco_decode_opt_box_autoadd_circuit_study_dto(dynamic raw);
+
+  @protected
+  CircuitSweepDto? dco_decode_opt_box_autoadd_circuit_sweep_dto(dynamic raw);
 
   @protected
   DatasheetSourceDto? dco_decode_opt_box_autoadd_datasheet_source_dto(
@@ -1232,6 +1261,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  CircuitSweepDto sse_decode_box_autoadd_circuit_sweep_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   CustomSolveDto sse_decode_box_autoadd_custom_solve_dto(
     SseDeserializer deserializer,
   );
@@ -1423,7 +1457,28 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CauerElementDto sse_decode_cauer_element_dto(SseDeserializer deserializer);
 
   @protected
+  CircuitDeviceDto sse_decode_circuit_device_dto(SseDeserializer deserializer);
+
+  @protected
+  CircuitProjectRunDto sse_decode_circuit_project_run_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   CircuitStudyDto sse_decode_circuit_study_dto(SseDeserializer deserializer);
+
+  @protected
+  CircuitSweepDto sse_decode_circuit_sweep_dto(SseDeserializer deserializer);
+
+  @protected
+  CircuitSweepPointDto sse_decode_circuit_sweep_point_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  CircuitSweepRunDto sse_decode_circuit_sweep_run_dto(
+    SseDeserializer deserializer,
+  );
 
   @protected
   ComponentInfo sse_decode_component_info(SseDeserializer deserializer);
@@ -1646,6 +1701,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<CauerElementDto> sse_decode_list_cauer_element_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<CircuitDeviceDto> sse_decode_list_circuit_device_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<CircuitSweepPointDto> sse_decode_list_circuit_sweep_point_dto(
     SseDeserializer deserializer,
   );
 
@@ -1912,6 +1977,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   CircuitStudyDto? sse_decode_opt_box_autoadd_circuit_study_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  CircuitSweepDto? sse_decode_opt_box_autoadd_circuit_sweep_dto(
     SseDeserializer deserializer,
   );
 
@@ -2532,6 +2602,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_circuit_sweep_dto(
+    CircuitSweepDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_custom_solve_dto(
     CustomSolveDto self,
     SseSerializer serializer,
@@ -2769,8 +2845,38 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_circuit_device_dto(
+    CircuitDeviceDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_circuit_project_run_dto(
+    CircuitProjectRunDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_circuit_study_dto(
     CircuitStudyDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_circuit_sweep_dto(
+    CircuitSweepDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_circuit_sweep_point_dto(
+    CircuitSweepPointDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_circuit_sweep_run_dto(
+    CircuitSweepRunDto self,
     SseSerializer serializer,
   );
 
@@ -3077,6 +3183,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_cauer_element_dto(
     List<CauerElementDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_circuit_device_dto(
+    List<CircuitDeviceDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_circuit_sweep_point_dto(
+    List<CircuitSweepPointDto> self,
     SseSerializer serializer,
   );
 
@@ -3423,6 +3541,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_circuit_study_dto(
     CircuitStudyDto? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_circuit_sweep_dto(
+    CircuitSweepDto? self,
     SseSerializer serializer,
   );
 

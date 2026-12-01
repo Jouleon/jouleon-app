@@ -158,6 +158,12 @@ pub(crate) fn to_project(d: &ProjectDto) -> Result<Project, String> {
             Study::Circuit {
                 schematic: crate::schematic::to_io(&c.schematic)?,
                 analysis: crate::schematic::analysis_to_io(&c.analysis),
+                junction_temperature: c.junction_temperature,
+                sweep: c.sweep.as_ref().map(|w| jouleon_io::CircuitSweep {
+                    symbol: w.symbol.clone(),
+                    parameter: w.parameter.clone(),
+                    values: w.values.clone(),
+                }),
             }
         }
         (Topology::Buck, Some(b), None, None) => Study::Buck {
@@ -338,10 +344,18 @@ pub(crate) fn from_project(p: &Project) -> ProjectDto {
         Study::Circuit {
             schematic,
             analysis,
+            junction_temperature,
+            sweep,
         } => StudyDto {
             circuit: Some(CircuitStudyDto {
                 schematic: crate::schematic::from_io(schematic),
                 analysis: crate::schematic::analysis_from_io(analysis),
+                junction_temperature: *junction_temperature,
+                sweep: sweep.as_ref().map(|w| crate::api::CircuitSweepDto {
+                    symbol: w.symbol.clone(),
+                    parameter: w.parameter.clone(),
+                    values: w.values.clone(),
+                }),
             }),
             ..empty(Topology::Circuit)
         },
@@ -559,6 +573,8 @@ pub(crate) fn default_project(topology: Topology) -> Project {
             study: Study::Circuit {
                 schematic: jouleon_io::schematic::Schematic::default(),
                 analysis: jouleon_io::CircuitAnalysis::default(),
+                junction_temperature: None,
+                sweep: None,
             },
             simulation: Simulation::default(),
             load_profile: None,

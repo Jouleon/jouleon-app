@@ -116,6 +116,10 @@ pub struct SchematicSymbolDto {
     pub pwl_t: Vec<f64>,
     /// Values of a piecewise-linear source in V or A, one per `pwl_t`; empty otherwise.
     pub pwl_v: Vec<f64>,
+    /// Library part of a diode, MOSFET or IGBT symbol in a project: the id of a placement in
+    /// the project's parts ([`crate::api::PartDto::id`], project format v10); the empty
+    /// string for none (the ideal element as given).
+    pub part: String,
 }
 
 /// An orthogonal wire through `points` (grid units).
@@ -564,6 +568,7 @@ fn symbol_to_io(s: &SchematicSymbolDto) -> Result<Symbol, String> {
         position: GridPoint::new(s.x, s.y),
         rotation: rotation(s.rotation)?,
         mirror: s.mirror,
+        part: (!s.part.trim().is_empty()).then(|| s.part.clone()),
     })
 }
 
@@ -690,6 +695,7 @@ fn symbol_from_io(s: &Symbol) -> SchematicSymbolDto {
         waveform: None,
         pwl_t: Vec::new(),
         pwl_v: Vec::new(),
+        part: s.part.clone().unwrap_or_default(),
     };
     match &s.data {
         SymbolData::Resistor { r } => out.params = vec![param("r", *r)],
@@ -1025,6 +1031,7 @@ pub fn schematic_new_symbol(
         position: GridPoint::new(x, y),
         rotation: Rotation::R0,
         mirror: false,
+        part: None,
     });
     // Starting values of the optional groups, so that switching them on gives a valid part.
     let extra: &[(&str, f64)] = match kind {
@@ -1157,6 +1164,11 @@ pub fn schematic_simulate(
     let mut observer = |p| control.state.observe(p);
     let run = simulate_schematic(&s, &analysis_to_io(&settings), &mut observer)
         .map_err(|e| e.to_string())?;
+    Ok(run_dto(&s, run))
+}
+
+/// The DTO of a run of `s`.
+fn run_dto(s: &Schematic, run: jouleon_io::CircuitRun) -> SchematicRunDto {
     let c = &run.netlist.circuit;
     let probes = run
         .netlist
@@ -1167,18 +1179,9 @@ pub fn schematic_simulate(
             signal: (p.node != NodeId::GROUND).then(|| index(p.node.0 - 1)),
         })
         .collect();
-    let element_power = run
-        .element_power
-        .iter()
-        .map(|e| SchematicElementPower {
-            element: e.element.clone(),
-            symbol: e.symbol.map(index),
-            kind: e.symbol.map(|i| kind_from_io(s.symbols[i].kind())),
-            p_w: e.p,
-        })
-        .collect();
+    let element_power = element_power_dto(s, &run.element_power);
     let steps = u64::try_from(run.waveforms.steps_accepted).unwrap_or(u64::MAX);
-    Ok(SchematicRunDto {
+    SchematicRunDto {
         probes,
         element_power,
         window_start: run.window_start,
@@ -1191,7 +1194,209 @@ pub fn schematic_simulate(
             signals: signals(c),
             result: run.waveforms,
         },
+    }
+}
+
+fn element_power_dto(
+    s: &Schematic,
+    p: &[jouleon_io::CircuitElementPower],
+) -> Vec<SchematicElementPower> {
+    p.iter()
+        .map(|e| SchematicElementPower {
+            element: e.element.clone(),
+            symbol: e.symbol.map(index),
+            kind: e.symbol.map(|i| kind_from_io(s.symbols[i].kind())),
+            p_w: e.p,
+        })
+        .collect()
+}
+
+// ---------------------------------------------------------------------------------------------
+// Own-circuit projects with library parts, thermal setup and sweep (format v10)
+// ---------------------------------------------------------------------------------------------
+
+/// Losses and junction temperature of one device (mirrors `jouleon_io::CircuitDeviceResult`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct CircuitDeviceDto {
+    /// Device name: the symbol name, or `<name>.diode` for the diode of an IGBT symbol.
+    pub name: String,
+    /// Index of the symbol in [`SchematicDto::symbols`].
+    pub symbol: u32,
+    /// Part placement id.
+    pub part: String,
+    /// Library id of the part.
+    pub library_id: String,
+    /// Conduction loss in W.
+    pub conduction_w: f64,
+    /// Switching loss (E_on + E_off) in W.
+    pub switching_w: f64,
+    /// Reverse-recovery loss in W.
+    pub reverse_recovery_w: f64,
+    /// Junction temperature in °C.
+    pub t_j: f64,
+}
+
+/// Result of [`project_circuit_simulate`].
+#[flutter_rust_bridge::frb(non_opaque)]
+pub struct CircuitProjectRunDto {
+    /// Waveforms, probes and element powers (at the final junction temperatures).
+    pub run: SchematicRunDto,
+    /// One entry per device of a symbol with a library part, in symbol order.
+    pub devices: Vec<CircuitDeviceDto>,
+    /// Power delivered by the independent sources over the window in W.
+    pub p_sources_w: f64,
+    /// Ambient temperature in °C of the thermal coupling; `None` without coupling.
+    pub t_ambient: Option<f64>,
+    /// Heat-sink temperature in °C of a shared heat sink; `None` otherwise.
+    pub t_sink: Option<f64>,
+    /// Fixed-point iterations of the electro-thermal coupling, count.
+    pub thermal_iterations: u32,
+}
+
+/// One point of [`project_circuit_sweep`].
+#[derive(Debug, Clone, PartialEq)]
+pub struct CircuitSweepPointDto {
+    /// Parameter value (SI unit of the parameter, °C for temperatures).
+    pub value: f64,
+    /// Error message of this point's run; `None` when it ran.
+    pub error: Option<String>,
+    /// Devices (empty on error).
+    pub devices: Vec<CircuitDeviceDto>,
+    /// Average power per element (empty on error).
+    pub element_power: Vec<SchematicElementPower>,
+    /// Power delivered by the sources in W (0 on error).
+    pub p_sources_w: f64,
+}
+
+/// Result of [`project_circuit_sweep`].
+#[derive(Debug, Clone, PartialEq)]
+pub struct CircuitSweepRunDto {
+    /// Symbol name (empty for a project-level parameter).
+    pub symbol: String,
+    /// Parameter key.
+    pub parameter: String,
+    /// One point per value, in order.
+    pub points: Vec<CircuitSweepPointDto>,
+}
+
+fn device_dto(d: &jouleon_io::CircuitDeviceResult) -> CircuitDeviceDto {
+    CircuitDeviceDto {
+        name: d.name.clone(),
+        symbol: index(d.symbol),
+        part: d.part.clone(),
+        library_id: d.library_id.clone(),
+        conduction_w: d.conduction,
+        switching_w: d.switching,
+        reverse_recovery_w: d.reverse_recovery,
+        t_j: d.t_j,
+    }
+}
+
+fn circuit_document(
+    file: &crate::api::ProjectFileDto,
+) -> Result<jouleon_io::ProjectDocument, String> {
+    let doc = crate::convert::to_document(&file.project)?;
+    if !matches!(doc.project.study, jouleon_io::Study::Circuit { .. }) {
+        return Err("the project has no own-circuit study".into());
+    }
+    Ok(doc)
+}
+
+fn study_schematic(doc: &jouleon_io::ProjectDocument) -> &Schematic {
+    match &doc.project.study {
+        jouleon_io::Study::Circuit { schematic, .. } => schematic,
+        _ => unreachable!("checked by circuit_document"),
+    }
+}
+
+/// Runs the own-circuit study of `file` with its library parts (symbol `part`) and thermal
+/// setup (`jouleon_io::simulate_circuit_document`): waveforms, element powers, device losses
+/// and junction temperatures. Cancel and progress through `control` (progress restarts with
+/// every electro-thermal iteration). Async on the Dart side. Errors: the project's or
+/// schematic's errors, solver errors, thermal runaway; "cancelled by the caller".
+pub fn project_circuit_simulate(
+    file: crate::api::ProjectFileDto,
+    control: &RunControl,
+) -> Result<CircuitProjectRunDto, String> {
+    let doc = circuit_document(&file)?;
+    let mut observer = |p| control.state.observe(p);
+    let r =
+        jouleon_io::simulate_circuit_document(&doc, &mut observer).map_err(|e| e.to_string())?;
+    let s = study_schematic(&doc);
+    Ok(CircuitProjectRunDto {
+        devices: r.devices.iter().map(device_dto).collect(),
+        p_sources_w: r.p_sources,
+        t_ambient: r.t_ambient,
+        t_sink: r.t_sink,
+        thermal_iterations: u32::try_from(r.thermal_iterations).unwrap_or(u32::MAX),
+        run: run_dto(s, r.run),
     })
+}
+
+/// Runs the study's parameter sweep (`jouleon_io::sweep_circuit_document`): one project run
+/// per value; a failing point records its error. Cancel through `control`. Async on the Dart
+/// side. Errors: no or an invalid sweep, the project's errors, "cancelled by the caller".
+pub fn project_circuit_sweep(
+    file: crate::api::ProjectFileDto,
+    control: &RunControl,
+) -> Result<CircuitSweepRunDto, String> {
+    let doc = circuit_document(&file)?;
+    let mut observer = |p| control.state.observe(p);
+    let r = jouleon_io::sweep_circuit_document(&doc, &mut observer, &mut |_, _| {})
+        .map_err(|e| e.to_string())?;
+    let s = study_schematic(&doc);
+    Ok(CircuitSweepRunDto {
+        symbol: r.sweep.symbol.clone(),
+        parameter: r.sweep.parameter.clone(),
+        points: r
+            .points
+            .iter()
+            .map(|p| match &p.result {
+                Ok(v) => CircuitSweepPointDto {
+                    value: p.value,
+                    error: None,
+                    devices: v.devices.iter().map(device_dto).collect(),
+                    element_power: element_power_dto(s, &v.element_power),
+                    p_sources_w: v.p_sources,
+                },
+                Err(e) => CircuitSweepPointDto {
+                    value: p.value,
+                    error: Some(e.clone()),
+                    devices: Vec::new(),
+                    element_power: Vec::new(),
+                    p_sources_w: 0.0,
+                },
+            })
+            .collect(),
+    })
+}
+
+/// Keys of the parameters of `symbol` that a sweep can change
+/// (`jouleon_io::schematic::symbol_parameters`; no on-state keys for a symbol with a library
+/// part). Errors: the symbol's conversion errors.
+#[flutter_rust_bridge::frb(sync)]
+pub fn schematic_sweep_parameters(symbol: SchematicSymbolDto) -> Result<Vec<String>, String> {
+    let s = symbol_to_io(&symbol)?;
+    Ok(jouleon_io::schematic::symbol_parameters(&s)
+        .into_iter()
+        .map(String::from)
+        .collect())
+}
+
+/// Checks the study's sweep against the project (symbol and parameter exist, 1 to 200 finite
+/// values); `None` when it is fine or there is no sweep, else the message.
+#[flutter_rust_bridge::frb(sync)]
+pub fn project_circuit_sweep_check(file: crate::api::ProjectFileDto) -> Option<String> {
+    let doc = match circuit_document(&file) {
+        Ok(d) => d,
+        Err(e) => return Some(e),
+    };
+    match &doc.project.study {
+        jouleon_io::Study::Circuit { sweep: Some(w), .. } => {
+            jouleon_io::check_circuit_sweep(&doc.project, w).err()
+        }
+        _ => None,
+    }
 }
 
 /// [`SchematicSimDto`] → the project's `jouleon_io::CircuitAnalysis` (same fields).
@@ -1539,6 +1744,8 @@ mod tests {
         f.project.study.circuit = Some(CircuitStudyDto {
             schematic: schematic.clone(),
             analysis: analysis.clone(),
+            junction_temperature: None,
+            sweep: None,
         });
         let json = project_file_to_json(f.clone()).unwrap();
         assert!(json.contains("\"type\": \"circuit\""));

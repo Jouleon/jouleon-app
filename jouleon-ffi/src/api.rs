@@ -437,14 +437,31 @@ pub struct StudyDto {
     pub circuit: Option<CircuitStudyDto>,
 }
 
-/// Own-circuit study (`jouleon_io::Study::Circuit`, format v9): the schematic, simulated as
-/// drawn by [`crate::schematic::schematic_simulate`] with `analysis`.
+/// Own-circuit study (`jouleon_io::Study::Circuit`, format v9/v10): the schematic, simulated
+/// with its library parts and the thermal setup by
+/// [`crate::schematic::project_circuit_simulate`] with `analysis`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct CircuitStudyDto {
     /// The schematic of the project.
     pub schematic: crate::schematic::SchematicDto,
     /// Analysis settings (end time, step, period in s).
     pub analysis: crate::schematic::SchematicSimDto,
+    /// Fixed junction temperature in °C of every device with a library part (format v10);
+    /// `None`: electro-thermal coupling through the project's thermal setup.
+    pub junction_temperature: Option<f64>,
+    /// Parameter sweep (format v10); `None`: none.
+    pub sweep: Option<CircuitSweepDto>,
+}
+
+/// Parameter sweep of an own-circuit study (mirrors `jouleon_io::CircuitSweep`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct CircuitSweepDto {
+    /// Symbol name; empty for a project-level parameter (`t_ambient` in °C, `t_j` in °C).
+    pub symbol: String,
+    /// Parameter key (see `schematic_sweep_parameters`) or `t_ambient` / `t_j`.
+    pub parameter: String,
+    /// Values in the parameter's SI unit (°C for temperatures), 1 to 200, run in order.
+    pub values: Vec<f64>,
 }
 
 /// Synchronous buck converter study (`jouleon_core::topology::BuckOperatingPoint`).

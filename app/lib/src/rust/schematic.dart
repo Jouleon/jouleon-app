@@ -5,12 +5,17 @@
 
 import 'api.dart';
 import 'frb_generated.dart';
+import 'magnetics.dart';
+import 'mission.dart';
+import 'optimizer.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `analysis_from_io`, `analysis_to_io`, `anti_params`, `anti`, `default_data`, `defs`, `diagnostic`, `flag`, `flag`, `from_io`, `gate_params`, `gate`, `get`, `grid`, `index`, `kind_from_io`, `kind_to_io`, `new`, `param`, `point`, `prefix`, `rotation`, `schematic_error`, `signals`, `symbol_data`, `symbol_from_io`, `symbol_to_io`, `to_io`, `waveform_params`, `waveform`
+import 'params.dart';
+
+// These functions are ignored because they are not marked as `pub`: `analysis_from_io`, `analysis_to_io`, `anti_params`, `anti`, `circuit_document`, `default_data`, `defs`, `device_dto`, `diagnostic`, `element_power_dto`, `flag`, `flag`, `from_io`, `gate_params`, `gate`, `get`, `grid`, `index`, `kind_from_io`, `kind_to_io`, `new`, `param`, `point`, `prefix`, `rotation`, `run_dto`, `schematic_error`, `signals`, `study_schematic`, `symbol_data`, `symbol_from_io`, `symbol_to_io`, `to_io`, `waveform_params`, `waveform`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Params`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `hash`, `hash`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `hash`, `hash`
 
 /// An empty schematic (no title, no symbols).
 SchematicDto schematicNew() =>
@@ -137,6 +142,230 @@ Future<SchematicRunDto> schematicSimulate({
   settings: settings,
   control: control,
 );
+
+/// Runs the own-circuit study of `file` with its library parts (symbol `part`) and thermal
+/// setup (`jouleon_io::simulate_circuit_document`): waveforms, element powers, device losses
+/// and junction temperatures. Cancel and progress through `control` (progress restarts with
+/// every electro-thermal iteration). Async on the Dart side. Errors: the project's or
+/// schematic's errors, solver errors, thermal runaway; "cancelled by the caller".
+Future<CircuitProjectRunDto> projectCircuitSimulate({
+  required ProjectFileDto file,
+  required RunControl control,
+}) => RustLib.instance.api.crateSchematicProjectCircuitSimulate(
+  file: file,
+  control: control,
+);
+
+/// Runs the study's parameter sweep (`jouleon_io::sweep_circuit_document`): one project run
+/// per value; a failing point records its error. Cancel through `control`. Async on the Dart
+/// side. Errors: no or an invalid sweep, the project's errors, "cancelled by the caller".
+Future<CircuitSweepRunDto> projectCircuitSweep({
+  required ProjectFileDto file,
+  required RunControl control,
+}) => RustLib.instance.api.crateSchematicProjectCircuitSweep(
+  file: file,
+  control: control,
+);
+
+/// Keys of the parameters of `symbol` that a sweep can change
+/// (`jouleon_io::schematic::symbol_parameters`; no on-state keys for a symbol with a library
+/// part). Errors: the symbol's conversion errors.
+List<String> schematicSweepParameters({required SchematicSymbolDto symbol}) =>
+    RustLib.instance.api.crateSchematicSchematicSweepParameters(symbol: symbol);
+
+/// Checks the study's sweep against the project (symbol and parameter exist, 1 to 200 finite
+/// values); `None` when it is fine or there is no sweep, else the message.
+String? projectCircuitSweepCheck({required ProjectFileDto file}) =>
+    RustLib.instance.api.crateSchematicProjectCircuitSweepCheck(file: file);
+
+/// Losses and junction temperature of one device (mirrors `jouleon_io::CircuitDeviceResult`).
+class CircuitDeviceDto {
+  /// Device name: the symbol name, or `<name>.diode` for the diode of an IGBT symbol.
+  final String name;
+
+  /// Index of the symbol in [`SchematicDto::symbols`].
+  final int symbol;
+
+  /// Part placement id.
+  final String part_;
+
+  /// Library id of the part.
+  final String libraryId;
+
+  /// Conduction loss in W.
+  final double conductionW;
+
+  /// Switching loss (E_on + E_off) in W.
+  final double switchingW;
+
+  /// Reverse-recovery loss in W.
+  final double reverseRecoveryW;
+
+  /// Junction temperature in °C.
+  final double tJ;
+
+  const CircuitDeviceDto({
+    required this.name,
+    required this.symbol,
+    required this.part_,
+    required this.libraryId,
+    required this.conductionW,
+    required this.switchingW,
+    required this.reverseRecoveryW,
+    required this.tJ,
+  });
+
+  @override
+  int get hashCode =>
+      name.hashCode ^
+      symbol.hashCode ^
+      part_.hashCode ^
+      libraryId.hashCode ^
+      conductionW.hashCode ^
+      switchingW.hashCode ^
+      reverseRecoveryW.hashCode ^
+      tJ.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is CircuitDeviceDto &&
+          runtimeType == other.runtimeType &&
+          name == other.name &&
+          symbol == other.symbol &&
+          part_ == other.part_ &&
+          libraryId == other.libraryId &&
+          conductionW == other.conductionW &&
+          switchingW == other.switchingW &&
+          reverseRecoveryW == other.reverseRecoveryW &&
+          tJ == other.tJ;
+}
+
+/// Result of [`project_circuit_simulate`].
+class CircuitProjectRunDto {
+  /// Waveforms, probes and element powers (at the final junction temperatures).
+  final SchematicRunDto run;
+
+  /// One entry per device of a symbol with a library part, in symbol order.
+  final List<CircuitDeviceDto> devices;
+
+  /// Power delivered by the independent sources over the window in W.
+  final double pSourcesW;
+
+  /// Ambient temperature in °C of the thermal coupling; `None` without coupling.
+  final double? tAmbient;
+
+  /// Heat-sink temperature in °C of a shared heat sink; `None` otherwise.
+  final double? tSink;
+
+  /// Fixed-point iterations of the electro-thermal coupling, count.
+  final int thermalIterations;
+
+  const CircuitProjectRunDto({
+    required this.run,
+    required this.devices,
+    required this.pSourcesW,
+    this.tAmbient,
+    this.tSink,
+    required this.thermalIterations,
+  });
+
+  @override
+  int get hashCode =>
+      run.hashCode ^
+      devices.hashCode ^
+      pSourcesW.hashCode ^
+      tAmbient.hashCode ^
+      tSink.hashCode ^
+      thermalIterations.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is CircuitProjectRunDto &&
+          runtimeType == other.runtimeType &&
+          run == other.run &&
+          devices == other.devices &&
+          pSourcesW == other.pSourcesW &&
+          tAmbient == other.tAmbient &&
+          tSink == other.tSink &&
+          thermalIterations == other.thermalIterations;
+}
+
+/// One point of [`project_circuit_sweep`].
+class CircuitSweepPointDto {
+  /// Parameter value (SI unit of the parameter, °C for temperatures).
+  final double value;
+
+  /// Error message of this point's run; `None` when it ran.
+  final String? error;
+
+  /// Devices (empty on error).
+  final List<CircuitDeviceDto> devices;
+
+  /// Average power per element (empty on error).
+  final List<SchematicElementPower> elementPower;
+
+  /// Power delivered by the sources in W (0 on error).
+  final double pSourcesW;
+
+  const CircuitSweepPointDto({
+    required this.value,
+    this.error,
+    required this.devices,
+    required this.elementPower,
+    required this.pSourcesW,
+  });
+
+  @override
+  int get hashCode =>
+      value.hashCode ^
+      error.hashCode ^
+      devices.hashCode ^
+      elementPower.hashCode ^
+      pSourcesW.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is CircuitSweepPointDto &&
+          runtimeType == other.runtimeType &&
+          value == other.value &&
+          error == other.error &&
+          devices == other.devices &&
+          elementPower == other.elementPower &&
+          pSourcesW == other.pSourcesW;
+}
+
+/// Result of [`project_circuit_sweep`].
+class CircuitSweepRunDto {
+  /// Symbol name (empty for a project-level parameter).
+  final String symbol;
+
+  /// Parameter key.
+  final String parameter;
+
+  /// One point per value, in order.
+  final List<CircuitSweepPointDto> points;
+
+  const CircuitSweepRunDto({
+    required this.symbol,
+    required this.parameter,
+    required this.points,
+  });
+
+  @override
+  int get hashCode => symbol.hashCode ^ parameter.hashCode ^ points.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is CircuitSweepRunDto &&
+          runtimeType == other.runtimeType &&
+          symbol == other.symbol &&
+          parameter == other.parameter &&
+          points == other.points;
+}
 
 /// A point on the schematic grid in grid units (x to the right, y downwards).
 class GridPointDto {
@@ -557,6 +786,11 @@ class SchematicSymbolDto {
   /// Values of a piecewise-linear source in V or A, one per `pwl_t`; empty otherwise.
   final Float64List pwlV;
 
+  /// Library part of a diode, MOSFET or IGBT symbol in a project: the id of a placement in
+  /// the project's parts ([`crate::api::PartDto::id`], project format v10); the empty
+  /// string for none (the ideal element as given).
+  final String part_;
+
   const SchematicSymbolDto({
     required this.name,
     required this.kind,
@@ -569,6 +803,7 @@ class SchematicSymbolDto {
     this.waveform,
     required this.pwlT,
     required this.pwlV,
+    required this.part_,
   });
 
   @override
@@ -583,7 +818,8 @@ class SchematicSymbolDto {
       net.hashCode ^
       waveform.hashCode ^
       pwlT.hashCode ^
-      pwlV.hashCode;
+      pwlV.hashCode ^
+      part_.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -600,7 +836,8 @@ class SchematicSymbolDto {
           net == other.net &&
           waveform == other.waveform &&
           pwlT == other.pwlT &&
-          pwlV == other.pwlV;
+          pwlV == other.pwlV &&
+          part_ == other.part_;
 }
 
 /// Kind of a schematic symbol (mirrors `jouleon_io::schematic::SymbolKind`).
