@@ -279,7 +279,7 @@ class _Editor extends ConsumerWidget {
         ),
         heading('Formen'),
         for (final shape in m.shapes)
-          _ShapeCard(key: ValueKey('geo.shape.${shape.id}'), shape: shape),
+          _ShapeCard(key: ValueKey(shape.id), shape: shape),
         Wrap(
           spacing: 4,
           children: [
@@ -1271,6 +1271,7 @@ class _GmshSection extends ConsumerWidget {
               width: 160,
               child: DropdownButtonFormField<double>(
                 key: const Key('gmsh.scale'),
+                isExpanded: true,
                 initialValue: s.scale,
                 decoration: const InputDecoration(
                   labelText: 'Einheit der Datei',
@@ -1328,9 +1329,10 @@ class _GmshSection extends ConsumerWidget {
             crossAxisAlignment: WrapCrossAlignment.end,
             children: [
               SizedBox(
-                width: 200,
+                width: 240,
                 child: DropdownButtonFormField<FieldQuantityDto>(
                   key: const Key('gmsh.quantity'),
+                  isExpanded: true,
                   initialValue: s.quantity,
                   decoration: const InputDecoration(labelText: 'Größe'),
                   items: [

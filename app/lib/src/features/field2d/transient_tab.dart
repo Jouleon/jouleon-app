@@ -14,6 +14,7 @@ import '../../platform.dart';
 import '../../platform_android.dart';
 import '../../rust/api.dart';
 import '../../units.dart';
+import '../results/results_providers.dart' show WaveformSource;
 import '../results/waveform_panel.dart';
 import 'field_controller.dart';
 import 'field_page.dart';
@@ -231,12 +232,14 @@ final transientProvider = NotifierProvider<TransientController, TransientState>(
 class TransientController extends Notifier<TransientState> {
   int _token = 0;
   FieldRunControl? _control;
+  // The source shown now; kept outside [state] so onDispose may free it.
+  WaveformSource? _source;
 
   FieldProgress? get progress => state.busy ? _control?.progress : null;
 
   @override
   TransientState build() {
-    ref.onDispose(() => state.result?.source.dispose());
+    ref.onDispose(() => _source?.dispose());
     return TransientState.initial();
   }
 
@@ -279,6 +282,7 @@ class TransientController extends Notifier<TransientState> {
   void _setResult(TransientRunResult? r) {
     final old = state.result;
     state = state.copyWith(result: () => r);
+    _source = r?.source;
     if (old != null && !identical(old, r)) old.source.dispose();
   }
 
