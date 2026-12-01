@@ -229,7 +229,7 @@ const Map<HelpTopic, (String, List<HelpSection>)> helpPages = {
     [
       (
         heading: 'Zeichnen',
-        doc: null,
+        doc: '#15-schematic-editor',
         lines: [
           '• Symbol wählen (links oder Taste: 1 R, 2 C, 3 L, 4 U-Quelle, 5 I-Quelle, '
               '6 MOSFET, 7 Diode, G Masse, L Netzname, P Messpunkt) und in die Fläche '
@@ -246,7 +246,7 @@ const Map<HelpTopic, (String, List<HelpSection>)> helpPages = {
       ),
       (
         heading: 'Bearbeiten',
-        doc: null,
+        doc: '#15-schematic-editor',
         lines: [
           'Klick wählt aus, Umschalt+Klick ergänzt, Ziehen aus der leeren Fläche wählt '
               'per Rahmen, Ziehen eines ausgewählten Objekts verschiebt (Pfeiltasten: '
@@ -261,7 +261,7 @@ const Map<HelpTopic, (String, List<HelpSection>)> helpPages = {
       ),
       (
         heading: 'Simulieren',
-        doc: null,
+        doc: '#15-schematic-editor',
         lines: [
           '„Transient“ rechnet von 0 bis zur Endzeit, „Eingeschwungen“ sucht den '
               'periodisch eingeschwungenen Zustand (Periode: aus der ersten '
@@ -273,7 +273,7 @@ const Map<HelpTopic, (String, List<HelpSection>)> helpPages = {
       ),
       (
         heading: 'Dateien',
-        doc: null,
+        doc: '#15-schematic-editor',
         lines: [
           'Strg+O öffnet, Strg+S speichert Schaltpläne als .jsch.json. Eine '
               'SPICE-Netzliste lässt sich importieren (die Symbole werden automatisch '
@@ -288,7 +288,7 @@ const Map<HelpTopic, (String, List<HelpSection>)> helpPages = {
     [
       (
         heading: 'Drossel auslegen',
-        doc: null,
+        doc: '#16-magnetics-designer',
         lines: [
           'Für die Speicherdrossel eines Buck-Projekts: Kern aus der Bibliothek, '
               'Material (Bibliothek oder eigene Steinmetz-Werte mit μ_r und B_sat), '
@@ -308,7 +308,7 @@ const Map<HelpTopic, (String, List<HelpSection>)> helpPages = {
     [
       (
         heading: 'Simulationsmodus 4: Lastprofil',
-        doc: null,
+        doc: '#17-load-profiles-mode-4',
         lines: [
           'Ein Lastprofil ist eine Zeitreihe von Projektparametern (z. B. '
               'Laststrom, Umgebungstemperatur). Tabelle bearbeiten oder CSV '
@@ -325,7 +325,7 @@ const Map<HelpTopic, (String, List<HelpSection>)> helpPages = {
     [
       (
         heading: 'Parameter optimieren',
-        doc: null,
+        doc: '#18-optimizer',
         lines: [
           '1 bis 3 Projektparameter mit Grenzen wählen, Ziel (Gesamtverlust, '
               'Wirkungsgrad, max. T_j) und optional Grenzwerte (T_j,max, B̂_max).',
