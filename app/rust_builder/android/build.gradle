@@ -45,7 +45,9 @@ android {
     }
 
     defaultConfig {
-        minSdkVersion 19
+        // Cargokit compiles the Rust core for this API level; equal to the app's minSdk and to
+        // the default API level of llama-cpp-sys-2 (28), see app/android/app/build.gradle.kts.
+        minSdkVersion 28
     }
 }
 

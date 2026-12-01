@@ -10,6 +10,8 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../platform_android.dart';
+import 'gemini_nano.dart';
 import '../project/project_io.dart' show jouleonConfigFile;
 
 /// Which assistant backend is configured.
@@ -17,7 +19,8 @@ enum AssistantMode {
   /// No assistant (default).
   off,
 
-  /// A local GGUF model (llama.cpp); no data leaves the device.
+  /// A local model; no data leaves the device. Desktop: a GGUF model (llama.cpp). Android:
+  /// Gemini Nano (AICore) or a GGUF model, see [AssistantSettings.localEngine].
   local,
 
   /// The opt-in cloud backend (Anthropic API, the user's own key).
@@ -41,6 +44,8 @@ class AssistantSettings {
     this.apiKey = '',
     this.cloudConsent = false,
     this.language = 'de',
+    this.localEngine = LocalEngine.geminiNano,
+    this.nanoModel = NanoModel.stableFull,
   });
 
   final AssistantMode mode;
@@ -66,6 +71,12 @@ class AssistantSettings {
   /// Language of the assistant and of its texts: `de` or `en`.
   final String language;
 
+  /// Android: engine of the local assistant (ignored on desktop, which has only GGUF).
+  final LocalEngine localEngine;
+
+  /// Android: the Gemini Nano model of [LocalEngine.geminiNano].
+  final NanoModel nanoModel;
+
   /// The cloud backend may only be used with the user's consent.
   bool get cloudAllowed => cloudConsent && mode == AssistantMode.cloud;
 
@@ -78,6 +89,8 @@ class AssistantSettings {
     String? apiKey,
     bool? cloudConsent,
     String? language,
+    LocalEngine? localEngine,
+    NanoModel? nanoModel,
   }) => AssistantSettings(
     mode: mode ?? this.mode,
     modelPath: modelPath != null ? modelPath() : this.modelPath,
@@ -87,6 +100,8 @@ class AssistantSettings {
     apiKey: apiKey ?? this.apiKey,
     cloudConsent: cloudConsent ?? this.cloudConsent,
     language: language ?? this.language,
+    localEngine: localEngine ?? this.localEngine,
+    nanoModel: nanoModel ?? this.nanoModel,
   );
 
   /// `true` if [other] can keep the backend session of these settings (nothing that the
@@ -99,7 +114,9 @@ class AssistantSettings {
       cloudModel == other.cloudModel &&
       apiKey == other.apiKey &&
       cloudConsent == other.cloudConsent &&
-      language == other.language;
+      language == other.language &&
+      localEngine == other.localEngine &&
+      nanoModel == other.nanoModel;
 
   Map<String, Object?> toJson() => {
     'mode': mode.name,
@@ -110,6 +127,8 @@ class AssistantSettings {
     'api_key': apiKey,
     'cloud_consent': cloudConsent,
     'language': language,
+    'local_engine': localEngine.name,
+    'nano_model': nanoModel.name,
   };
 
   /// Reads [json]; unknown or broken entries fall back to the defaults. Cloud without the
@@ -137,6 +156,12 @@ class AssistantSettings {
       apiKey: get<String>('api_key') ?? '',
       cloudConsent: consent,
       language: lang == 'en' ? 'en' : 'de',
+      localEngine:
+          LocalEngine.values
+              .where((e) => e.name == get<String>('local_engine'))
+              .firstOrNull ??
+          LocalEngine.geminiNano,
+      nanoModel: NanoModel.fromName(get<String>('nano_model')),
     );
   }
 }
@@ -176,8 +201,11 @@ class JsonAssistantSettingsStore implements AssistantSettingsStore {
       if (f == null) return;
       await f.parent.create(recursive: true);
       if (!await f.exists()) await f.create();
-      // Restrict before the key is written (best effort; Windows uses the profile's ACL).
-      if (!Platform.isWindows) await Process.run('chmod', ['600', f.path]);
+      // Restrict before the key is written (best effort; Windows uses the profile's ACL,
+      // Android app storage is private to the app).
+      if (!Platform.isWindows && !Platform.isAndroid) {
+        await Process.run('chmod', ['600', f.path]);
+      }
       await f.writeAsString(jsonEncode(settings.toJson()), flush: true);
     } catch (_) {
       // Never fail a settings change because the file could not be written.
@@ -191,9 +219,10 @@ final assistantSettingsStoreProvider = Provider<AssistantSettingsStore>(
 
 /// Jouleon's per-user data directory (downloaded models, user library):
 /// `$XDG_DATA_HOME/jouleon` or `~/.local/share/jouleon` on Linux,
-/// `~/Library/Application Support/jouleon` on macOS, `%LOCALAPPDATA%\jouleon` on Windows;
-/// `null` if the base directory is unknown.
+/// `~/Library/Application Support/jouleon` on macOS, `%LOCALAPPDATA%\jouleon` on Windows,
+/// the app-private files directory on Android; `null` if the base directory is unknown.
 Directory? jouleonDataDir() {
+  if (Platform.isAndroid) return AndroidPlatform.filesDir;
   final env = Platform.environment;
   String? base;
   if (Platform.isWindows) {

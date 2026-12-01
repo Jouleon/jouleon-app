@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../rust/api.dart';
 import 'assistant_settings.dart';
+import 'gemini_nano.dart';
 
 /// A running conversation with one backend.
 abstract interface class AssistantConnection {
@@ -45,10 +46,27 @@ abstract interface class AssistantService {
 
 /// [AssistantService] backed by `jouleon-ffi`.
 class RustAssistantService implements AssistantService {
-  const RustAssistantService();
+  const RustAssistantService({this.nano});
+
+  /// Gemini Nano client for the local assistant on Android; `null` = the platform channel.
+  final GeminiNanoClient? nano;
 
   @override
   Future<AssistantConnection> connect(AssistantSettings s) async {
+    if (s.mode == AssistantMode.local &&
+        s.localEngine == LocalEngine.geminiNano &&
+        GeminiNanoClient.supported) {
+      final client = nano ?? GeminiNanoClient();
+      final model = s.nanoModel;
+      final status = await client.checkStatus(model);
+      if (!status.ready) throw StateError(status.message(s.language));
+      final session = await assistantCreatePlatform(
+        language: s.language,
+        modelName: model.label,
+        generate: (request) => client.generate(model, request),
+      );
+      return _RustConnection(session);
+    }
     final session = await assistantCreate(
       config: AssistantConfigDto(
         backend: switch (s.mode) {
@@ -119,5 +137,5 @@ class _RustConnection implements AssistantConnection {
 }
 
 final assistantServiceProvider = Provider<AssistantService>(
-  (ref) => const RustAssistantService(),
+  (ref) => RustAssistantService(nano: ref.watch(geminiNanoProvider)),
 );

@@ -107,6 +107,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  FutureOr<PlatformReplyDto> Function(PlatformPromptDto)
+  dco_decode_DartFn_Inputs_platform_prompt_dto_Output_platform_reply_dto_AnyhowException(
+    dynamic raw,
+  );
+
+  @protected
+  Object dco_decode_DartOpaque(dynamic raw);
+
+  @protected
   AssistantSession
   dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAssistantSession(
     dynamic raw,
@@ -370,6 +379,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   InductorThermalDto dco_decode_inductor_thermal_dto(dynamic raw);
 
   @protected
+  PlatformInt64 dco_decode_isize(dynamic raw);
+
+  @protected
   IsoLineDto dco_decode_iso_line_dto(dynamic raw);
 
   @protected
@@ -538,6 +550,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PeriodicStatsDto dco_decode_periodic_stats_dto(dynamic raw);
 
   @protected
+  PlatformPromptDto dco_decode_platform_prompt_dto(dynamic raw);
+
+  @protected
+  PlatformReplyDto dco_decode_platform_reply_dto(dynamic raw);
+
+  @protected
   ProjectDto dco_decode_project_dto(dynamic raw);
 
   @protected
@@ -689,6 +707,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWaveform(
     SseDeserializer deserializer,
   );
+
+  @protected
+  Object sse_decode_DartOpaque(SseDeserializer deserializer);
 
   @protected
   AssistantSession
@@ -1016,6 +1037,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  PlatformInt64 sse_decode_isize(SseDeserializer deserializer);
+
+  @protected
   IsoLineDto sse_decode_iso_line_dto(SseDeserializer deserializer);
 
   @protected
@@ -1224,6 +1248,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PeriodicStatsDto sse_decode_periodic_stats_dto(SseDeserializer deserializer);
 
   @protected
+  PlatformPromptDto sse_decode_platform_prompt_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  PlatformReplyDto sse_decode_platform_reply_dto(SseDeserializer deserializer);
+
+  @protected
   ProjectDto sse_decode_project_dto(SseDeserializer deserializer);
 
   @protected
@@ -1398,6 +1430,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     Waveform self,
     SseSerializer serializer,
   );
+
+  @protected
+  void
+  sse_encode_DartFn_Inputs_platform_prompt_dto_Output_platform_reply_dto_AnyhowException(
+    FutureOr<PlatformReplyDto> Function(PlatformPromptDto) self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_DartOpaque(Object self, SseSerializer serializer);
 
   @protected
   void
@@ -1820,6 +1862,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_isize(PlatformInt64 self, SseSerializer serializer);
+
+  @protected
   void sse_encode_iso_line_dto(IsoLineDto self, SseSerializer serializer);
 
   @protected
@@ -2087,6 +2132,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_periodic_stats_dto(
     PeriodicStatsDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_platform_prompt_dto(
+    PlatformPromptDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_platform_reply_dto(
+    PlatformReplyDto self,
     SseSerializer serializer,
   );
 

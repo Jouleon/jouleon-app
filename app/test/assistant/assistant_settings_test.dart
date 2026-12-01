@@ -1,11 +1,13 @@
 // Widget tests of Settings → Assistant with fakes (no Rust): off by default, the cloud needs
 // the ticked opt-in, local model file and recommended-model download, persistence.
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jouleon/src/features/assistant/assistant_controller.dart';
 import 'package:jouleon/src/features/assistant/assistant_service.dart';
 import 'package:jouleon/src/features/assistant/assistant_settings.dart';
 import 'package:jouleon/src/features/assistant/assistant_settings_card.dart';
+import 'package:jouleon/src/features/assistant/gemini_nano.dart';
 import 'package:jouleon/src/features/assistant/model_download.dart';
 import 'package:jouleon/src/rust/api.dart';
 import 'package:material_ui/material_ui.dart';
@@ -22,6 +24,7 @@ void main() {
     FakeAssistantService? service,
     ModelDownloader? downloader,
     String? pickedModel,
+    GeminiNanoClient? nano,
   }) async {
     tester.view.physicalSize = const Size(1200, 1400);
     tester.view.devicePixelRatio = 1;
@@ -39,6 +42,7 @@ void main() {
           modelFilePickerProvider.overrideWithValue(() async => pickedModel),
           if (downloader != null)
             modelDownloaderProvider.overrideWithValue(downloader),
+          if (nano != null) geminiNanoProvider.overrideWithValue(nano),
         ],
         child: const MaterialApp(
           home: Scaffold(
@@ -256,4 +260,48 @@ void main() {
     expect(find.text('Off'), findsOneWidget);
     expect(find.text('Local model'), findsOneWidget);
   });
+
+  testWidgets(
+    'Android: Gemini Nano is the local engine, with check and download',
+    (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      var status = 'downloadable';
+      final calls = <String>[];
+      final nano = GeminiNanoClient(
+        invoke: (m, [a]) async {
+          calls.add('$m ${a?['stage']}/${a?['preference']}');
+          if (m == 'download') status = 'available';
+          return m == 'checkStatus' ? {'status': status} : null;
+        },
+      );
+      final store = FakeSettingsStore(
+        const AssistantSettings(mode: AssistantMode.local),
+      );
+      final c = await pumpCard(tester, store: store, nano: nano);
+      expect(find.byKey(const Key('assistant.engine')), findsOneWidget);
+      expect(find.byKey(const Key('assistant.nanoModel')), findsOneWidget);
+      // GGUF details are hidden while Gemini Nano is chosen.
+      expect(find.byKey(const Key('assistant.modelPath')), findsNothing);
+
+      await tester.tap(find.byKey(const Key('assistant.nanoCheck')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('assistant.nanoStatus')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('assistant.nanoDownload')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Bereit'), findsOneWidget);
+      expect(calls, [
+        'checkStatus stable/full',
+        'download stable/full',
+        'checkStatus stable/full',
+      ]);
+
+      // GGUF fallback: the download list, but no own-file picker on Android.
+      await tester.tap(find.byKey(const Key('assistant.engine.gguf')));
+      await tester.pumpAndSettle();
+      expect(c.read(assistantProvider).settings.localEngine, LocalEngine.gguf);
+      expect(find.byKey(const Key('assistant.modelPath')), findsOneWidget);
+      expect(find.byKey(const Key('assistant.pickModel')), findsNothing);
+      debugDefaultTargetPlatformOverride = null;
+    },
+  );
 }

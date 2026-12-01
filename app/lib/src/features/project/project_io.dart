@@ -7,6 +7,8 @@ import 'dart:io';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../platform_android.dart';
+
 /// File extension of Jouleon projects, without the dot.
 const projectExtension = 'jouleon';
 
@@ -25,7 +27,8 @@ abstract class ProjectFileSystem {
   Future<void> write(String path, String contents);
 }
 
-/// Native dialogs (`file_selector`) and the local file system.
+/// Native dialogs (`file_selector`) and the local file system; on Android the Storage Access
+/// Framework, where a "path" is a content URI ([isContentUri]).
 class LocalProjectFileSystem implements ProjectFileSystem {
   const LocalProjectFileSystem();
 
@@ -35,22 +38,32 @@ class LocalProjectFileSystem implements ProjectFileSystem {
   );
 
   @override
-  Future<String?> pickOpenPath() async =>
-      (await openFile(acceptedTypeGroups: const [_group]))?.path;
+  Future<String?> pickOpenPath() async => Platform.isAndroid
+      // Android knows no MIME type for `.jouleon`, so every document is offered.
+      ? AndroidPlatform.openDocument()
+      : (await openFile(acceptedTypeGroups: const [_group]))?.path;
 
   @override
   Future<String?> pickSavePath({required String suggestedName}) async =>
-      (await getSaveLocation(
-        suggestedName: suggestedName,
-        acceptedTypeGroups: const [_group],
-      ))?.path;
+      Platform.isAndroid
+      ? AndroidPlatform.createDocument(
+          suggestedName,
+          'application/octet-stream',
+        )
+      : (await getSaveLocation(
+          suggestedName: suggestedName,
+          acceptedTypeGroups: const [_group],
+        ))?.path;
 
   @override
-  Future<String> read(String path) => File(path).readAsString();
+  Future<String> read(String path) async => isContentUri(path)
+      ? utf8.decode(await AndroidPlatform.read(path))
+      : File(path).readAsString();
 
   @override
-  Future<void> write(String path, String contents) =>
-      File(path).writeAsString(contents, flush: true);
+  Future<void> write(String path, String contents) => isContentUri(path)
+      ? AndroidPlatform.write(path, utf8.encode(contents))
+      : File(path).writeAsString(contents, flush: true);
 }
 
 /// Persistent list of recently used project paths, newest first.
@@ -61,8 +74,13 @@ abstract class RecentFilesStore {
 
 /// File [name] in Jouleon's per-user config directory (`$XDG_CONFIG_HOME` or `~/.config` on
 /// Linux, `~/Library/Application Support` on macOS, `%APPDATA%` on Windows, subdirectory
-/// `jouleon`); `null` if the base directory is unknown.
+/// `jouleon`; `config` in the app-private files directory on Android); `null` if the base
+/// directory is unknown.
 File? jouleonConfigFile(String name) {
+  if (Platform.isAndroid) {
+    final files = AndroidPlatform.filesDir;
+    return files == null ? null : File('${files.path}/config/$name');
+  }
   final env = Platform.environment;
   String? base;
   if (Platform.isWindows) {

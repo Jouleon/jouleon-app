@@ -87,7 +87,7 @@ pub(crate) fn create(config: &AssistantConfigDto) -> Result<Session, String> {
     Ok(Session::new(backend, assistant_config))
 }
 
-#[cfg(not(any(target_os = "android", target_os = "ios")))]
+#[cfg(not(target_os = "ios"))]
 fn local_backend(config: &AssistantConfigDto) -> Result<Box<dyn LlmBackend>, String> {
     use jouleon_llm::local::{LocalBackend, LocalOptions};
     let path = config
@@ -109,9 +109,52 @@ fn local_backend(config: &AssistantConfigDto) -> Result<Box<dyn LlmBackend>, Str
     Ok(Box::new(backend))
 }
 
-#[cfg(any(target_os = "android", target_os = "ios"))]
+#[cfg(target_os = "ios")]
 fn local_backend(_config: &AssistantConfigDto) -> Result<Box<dyn LlmBackend>, String> {
     Err("local models are not available on this platform yet".into())
+}
+
+/// A session whose model is provided by the platform (Gemini Nano through Android AICore,
+/// V11-AND-02) and reached through `generate`, which blocks this worker thread until the Dart
+/// side answers. Compact tool set and the first tool call required, as for local GGUF models.
+pub(crate) fn create_platform(
+    language: &str,
+    model_name: &str,
+    generate: Box<jouleon_llm::prompted::GenerateFn>,
+) -> Result<Session, String> {
+    let language = Language::from_code(language)
+        .ok_or_else(|| format!("unsupported assistant language: {language}"))?;
+    let backend =
+        jouleon_llm::prompted::PromptedBackend::new(format!("local: {model_name}"), generate);
+    Ok(Session::new(
+        Box::new(backend),
+        AssistantConfig::local(language),
+    ))
+}
+
+/// Runs `future` to completion on the current thread (the bridge's worker thread), parking it
+/// between polls. Used for the Dart callback of [`create_platform`]; no async runtime needed.
+pub(crate) fn block_on<F: std::future::Future>(future: F) -> F::Output {
+    use std::sync::Arc;
+    use std::task::{Context, Poll, Wake, Waker};
+
+    struct Unpark(std::thread::Thread);
+    impl Wake for Unpark {
+        fn wake(self: Arc<Self>) {
+            self.0.unpark();
+        }
+    }
+
+    // Box::pin, not `pin!`: the macro expands to `super let`, which the bridge codegen cannot parse.
+    let mut future = Box::pin(future);
+    let waker = Waker::from(Arc::new(Unpark(std::thread::current())));
+    let mut cx = Context::from_waker(&waker);
+    loop {
+        if let Poll::Ready(v) = future.as_mut().poll(&mut cx) {
+            return v;
+        }
+        std::thread::park();
+    }
 }
 
 fn cloud_backend(config: &AssistantConfigDto) -> Result<Box<dyn LlmBackend>, String> {
@@ -290,6 +333,80 @@ mod tests {
                 AssistantConfig::local(Language::English),
             ),
         }
+    }
+
+    /// The platform backend (Gemini Nano on Android): the Rust loop runs the tool the platform
+    /// model chose and passes its result back; the answer is checked by the number guard.
+    #[test]
+    fn platform_session_runs_tools_through_the_rust_loop() {
+        let calls = std::sync::Arc::new(std::sync::Mutex::new(Vec::<String>::new()));
+        let seen = calls.clone();
+        let generate = move |r: &jouleon_llm::prompted::PromptRequest| {
+            let mut seen = seen.lock().unwrap();
+            seen.push(r.prompt.clone());
+            Ok(if seen.len() == 1 {
+                "```json\n{\"tool\": \"list_components\", \"arguments\": {}}\n```".to_string()
+            } else {
+                "{\"answer\": \"Die Bibliothek ist geladen.\"}".to_string()
+            })
+        };
+        let s = AssistantSession {
+            inner: create_platform("de", "Gemini Nano (stabil)", Box::new(generate)).unwrap(),
+        };
+        assert_eq!(s.backend_name(), "local: Gemini Nano (stabil)");
+        assert!(s.is_local());
+        let events = send(&s, "Welche Bauteile gibt es?");
+        let kinds: Vec<_> = events.iter().map(|e| e.kind).collect();
+        assert!(kinds.contains(&AssistantEventKind::ToolCallStarted));
+        let finished = events
+            .iter()
+            .find(|e| e.kind == AssistantEventKind::ToolCallFinished)
+            .unwrap();
+        assert_eq!(finished.tool_name, "list_components");
+        assert!(!finished.tool_error, "{}", finished.json);
+        assert_eq!(events.last().unwrap().kind, AssistantEventKind::Answer);
+        assert_eq!(events.last().unwrap().text, "Die Bibliothek ist geladen.");
+        let prompts = calls.lock().unwrap();
+        assert_eq!(prompts.len(), 2);
+        assert!(prompts[1].contains("Tool result for call_1 (list_components)"));
+        assert!(create_platform("xx", "m", Box::new(|_: &_| Ok(String::new()))).is_err());
+    }
+
+    #[test]
+    fn platform_errors_end_the_turn_with_an_error_event() {
+        let s = AssistantSession {
+            inner: create_platform("de", "m", Box::new(|_: &_| Err("AICore busy".into()))).unwrap(),
+        };
+        let events = send(&s, "Hallo");
+        let last = events.last().unwrap();
+        assert_eq!(last.kind, AssistantEventKind::Error);
+        assert!(last.text.contains("AICore busy"), "{}", last.text);
+    }
+
+    #[test]
+    fn block_on_waits_for_a_future_woken_from_another_thread() {
+        use std::sync::mpsc::{channel, Receiver, Sender};
+        use std::task::{Context, Poll};
+        struct Recv(Receiver<u32>, Option<Sender<u32>>);
+        impl std::future::Future for Recv {
+            type Output = u32;
+            fn poll(mut self: std::pin::Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<u32> {
+                if let Ok(v) = self.0.try_recv() {
+                    return Poll::Ready(v);
+                }
+                if let Some(tx) = self.1.take() {
+                    let waker = cx.waker().clone();
+                    std::thread::spawn(move || {
+                        std::thread::sleep(std::time::Duration::from_millis(20));
+                        tx.send(7).unwrap();
+                        waker.wake();
+                    });
+                }
+                Poll::Pending
+            }
+        }
+        let (tx, rx) = channel();
+        assert_eq!(block_on(Recv(rx, Some(tx))), 7);
     }
 
     fn send(s: &AssistantSession, text: &str) -> Vec<AssistantEventDto> {

@@ -5,6 +5,7 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../platform_android.dart';
 import '../../rust/api.dart';
 import '../results/results_format.dart';
 import '../results/results_providers.dart';
@@ -28,20 +29,22 @@ class ReportApi {
   DateTime now() => DateTime.now();
 
   /// Native save dialog for a PDF; null if cancelled.
-  Future<String?> pickSavePath(String suggestedName) async =>
-      (await getSaveLocation(
-        suggestedName: suggestedName,
-        acceptedTypeGroups: const [
-          XTypeGroup(label: 'PDF', extensions: ['pdf']),
-        ],
-      ))?.path;
+  Future<String?> pickSavePath(String suggestedName) async => Platform.isAndroid
+      ? AndroidPlatform.createDocument(suggestedName, 'application/pdf')
+      : (await getSaveLocation(
+          suggestedName: suggestedName,
+          acceptedTypeGroups: const [
+            XTypeGroup(label: 'PDF', extensions: ['pdf']),
+          ],
+        ))?.path;
 
   /// Builds the PDF of [data] (see [buildReportPdf]).
   Future<Uint8List> build(ReportData data) => buildReportPdf(data);
 
   /// Writes [bytes] to [path].
-  Future<void> write(String path, Uint8List bytes) =>
-      File(path).writeAsBytes(bytes, flush: true);
+  Future<void> write(String path, Uint8List bytes) => isContentUri(path)
+      ? AndroidPlatform.write(path, bytes)
+      : File(path).writeAsBytes(bytes, flush: true);
 }
 
 /// The side effects of the report export.
@@ -106,10 +109,12 @@ class _ReportExportButtonState extends ConsumerState<ReportExportButton> {
         suggestedReportName(widget.project.name),
       );
       if (path == null) return;
-      if (!path.toLowerCase().endsWith('.pdf')) path = '$path.pdf';
+      if (!isContentUri(path) && !path.toLowerCase().endsWith('.pdf')) {
+        path = '$path.pdf';
+      }
       await api.write(path, bytes);
       messenger?.showSnackBar(
-        SnackBar(content: Text('Bericht gespeichert: $path')),
+        SnackBar(content: Text('Bericht gespeichert: ${displayPath(path)}')),
       );
     } catch (e) {
       messenger?.showSnackBar(

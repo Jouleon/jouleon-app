@@ -1,6 +1,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Cloud assistant (opt-in) and the download of local assistant models. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- RunService keeps long calculations alive in the background (V11-AND-01). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <application
-        android:label="jouleon"
+        android:label="Jouleon"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
@@ -25,6 +29,10 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <service
+            android:name=".RunService"
+            android:exported="false"
+            android:foregroundServiceType="shortService"/>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

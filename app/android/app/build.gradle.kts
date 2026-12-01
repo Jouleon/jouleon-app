@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
@@ -15,11 +17,12 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
+        // Permanent once the app is in the Play Store (V11-AND-01).
         applicationId = "dev.jouleon.jouleon"
-        // You can update the following values to match your application needs.
-        // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = flutter.minSdkVersion
+        // Android 9. llama-cpp-sys-2 builds llama.cpp for API 28 unless ANDROID_API_LEVEL says
+        // otherwise, so the app must not run below it; rust_builder/android/build.gradle (the
+        // API level Cargokit compiles the Rust core for) uses the same value (V11-AND-01).
+        minSdk = 28
         targetSdk = flutter.targetSdkVersion
         // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
         // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)
@@ -29,11 +32,26 @@ android {
         versionName = flutter.versionName
     }
 
+    // Upload key for Google Play (Play App Signing holds the app signing key), see
+    // docs/releasing.md. Read from the environment (CI: secrets written by release.yml) or from
+    // android/key.properties (local, git-ignored). Without one, release builds are signed with
+    // the debug key, so a local `flutter build apk` still installs; such builds are not for
+    // the Play Store.
+    val upload = uploadKey(rootProject.file("key.properties"))
+    signingConfigs {
+        if (upload != null) {
+            create("upload") {
+                storeFile = file(upload.getValue("storeFile"))
+                storePassword = upload.getValue("storePassword")
+                keyAlias = upload.getValue("keyAlias")
+                keyPassword = upload.getValue("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(if (upload != null) "upload" else "debug")
         }
     }
 }
@@ -46,4 +64,33 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    // Gemini Nano through Android AICore for the local assistant (V11-AND-02, Lukas 2026-11-30,
+    // same as the CERETAU app). ML Kit GenAI Prompt API: Google's proprietary SDK under the ML
+    // Kit terms (https://developers.google.com/ml-kit/terms), Android only, not linked into the
+    // Rust core; an exception to AGENTS.md rule 8 that Lukas asked for. Needs minSdk 26.
+    implementation("com.google.mlkit:genai-prompt:1.0.0-beta4")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
+}
+
+/**
+ * Upload key settings from the environment (`ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_PASSWORD`,
+ * `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`) or from [file] (`storeFile`, `storePassword`,
+ * `keyAlias`, `keyPassword`); `null` if neither is complete.
+ */
+fun uploadKey(file: File): Map<String, String>? {
+    val env = mapOf(
+        "storeFile" to System.getenv("ANDROID_KEYSTORE_PATH"),
+        "storePassword" to System.getenv("ANDROID_KEYSTORE_PASSWORD"),
+        "keyAlias" to System.getenv("ANDROID_KEY_ALIAS"),
+        "keyPassword" to System.getenv("ANDROID_KEY_PASSWORD"),
+    )
+    if (env.values.all { !it.isNullOrEmpty() }) return env.mapValues { it.value!! }
+    if (!file.exists()) return null
+    val props = Properties().apply { file.inputStream().use { load(it) } }
+    val keys = listOf("storeFile", "storePassword", "keyAlias", "keyPassword")
+    if (keys.any { props.getProperty(it).isNullOrEmpty() }) return null
+    return keys.associateWith { props.getProperty(it) }
 }

@@ -113,13 +113,44 @@ desktop entry and the icons in all sizes, and the running window is matched to t
 **Tarball:** `jouleon-<version>-linux-x64.tar.gz`. Unpack it and start `./Jouleon` inside the
 folder `jouleon-<version>/`. The tarball has no menu entry.
 
+### Android (9 and newer)
+
+Jouleon for Android comes from **Google Play** (closed test first, public listing after it) or as
+`jouleon-<version>-android.apk` from the GitHub release. To install the APK, allow your browser
+or file manager to *install unknown apps* when Android asks, then open the file. Play and APK
+installs are signed with the same key only if both come from the release workflow; switching
+between them may need an uninstall first (the app data is removed with it, so save your
+projects outside the app before).
+
+On a phone the app shows a navigation bar at the bottom: **Projekt** (input and results in
+tabs), **Feld 2D**, **Assistent** and **Einstellungen**. Tablets and phones in landscape with
+enough width get the desktop layout. The MCP server and choosing your own model file are
+desktop features.
+
+- **Files:** "Öffnen" and "Speichern unter" use the Android file dialog, so projects can be in
+  *Downloads*, on an SD card or in a cloud drive app. Jouleon keeps access to files you opened
+  or saved, so they stay in the recent list.
+- **Long calculations:** when you switch to another app during a transient run or a field
+  sweep, Jouleon shows a notification "Jouleon rechnet" and keeps calculating. Android limits
+  this to about three minutes; a longer run continues only while Android keeps the app in
+  memory, so stay in the app for very long runs.
+- **Assistant:** on Android, *Lokal* uses **Gemini Nano** of the operating system (Android
+  AICore, for example on Pixel 9/10 and Galaxy S25/S26) by default: choose the model (stable,
+  or Gemini Nano 4 Fast/Full with the AICore Developer Preview), tap *Verfügbarkeit prüfen*
+  and, if needed, *Modell laden* (the system downloads it). Nothing leaves the phone. On phones
+  without AICore choose *GGUF-Modell*: Jouleon downloads a model from Hugging Face and runs it
+  on the CPU with llama.cpp (use the 1.5B model, about 1.1 GB download and 2 to 3 GB of free
+  memory). Gemini Nano only answers while Jouleon is in the foreground. The cloud assistant
+  works as on desktop.
+
 ### Hardware
 
 Any 64-bit x86 computer that runs the desktop works for the calculations. The optional local
 assistant model needs a CPU with AVX2 (Intel from 2013, AMD from 2015) and 4 to 10 GiB of free
 memory, depending on the model (see [Assistant and models](#11-assistant-and-models)).
 
-macOS and Android are not supported in 1.0 (planned: Android 1.1, macOS and iOS 1.2).
+Android needs version 9 or newer (arm64, 32-bit ARM or x86-64). macOS and iOS are planned for
+version 1.2.
 
 ---
 
@@ -423,15 +454,16 @@ The command-line program `jouleon` (`jouleon mcp`) offers the same tools over st
 
 ## 13. Files and folders
 
-| What | Windows | Linux |
-|------|---------|-------|
-| Program (MSI) | `%LOCALAPPDATA%\Programs\Jouleon` or the folder you chose | where you put the AppImage or tarball |
-| Settings, recent files, assistant settings (`assistant.json`, incl. a cloud API key) | `%APPDATA%\jouleon` | `~/.config/jouleon` (or `$XDG_CONFIG_HOME/jouleon`) |
-| Downloaded models (`models/`), own part library (`user_library.json`) | `%LOCALAPPDATA%\jouleon` | `~/.local/share/jouleon` (or `$XDG_DATA_HOME/jouleon`) |
-| Error log (`logs/jouleon.log`, older entries in `jouleon.log.1` … `.3`) | `%LOCALAPPDATA%\jouleon\logs` | `~/.local/share/jouleon/logs` (or `$XDG_DATA_HOME/jouleon/logs`) |
-| Projects | where you save them (`.jouleon`) | where you save them (`.jouleon`) |
+| What | Windows | Linux | Android |
+|------|---------|-------|---------|
+| Program (MSI) | `%LOCALAPPDATA%\Programs\Jouleon` or the folder you chose | where you put the AppImage or tarball | installed app |
+| Settings, recent files, assistant settings (`assistant.json`, incl. a cloud API key) | `%APPDATA%\jouleon` | `~/.config/jouleon` (or `$XDG_CONFIG_HOME/jouleon`) | app-private storage, `config/` |
+| Downloaded models (`models/`), own part library (`user_library.json`) | `%LOCALAPPDATA%\jouleon` | `~/.local/share/jouleon` (or `$XDG_DATA_HOME/jouleon`) | app-private storage |
+| Error log (`logs/jouleon.log`, older entries in `jouleon.log.1` … `.3`) | `%LOCALAPPDATA%\jouleon\logs` | `~/.local/share/jouleon/logs` (or `$XDG_DATA_HOME/jouleon/logs`) | app-private storage, `logs/` |
+| Projects | where you save them (`.jouleon`) | where you save them (`.jouleon`) | where you save them with the file dialog |
 
-Uninstalling keeps these folders. To reset Jouleon, close it and delete the settings folder; to
+Uninstalling keeps these folders on Windows and Linux; on Android uninstalling deletes the
+app-private storage (settings, models, own library, log), but not your saved projects. To reset Jouleon, close it and delete the settings folder; to
 free disk space, delete `models/`.
 
 The cloud API key is stored **unencrypted** in `assistant.json`, readable only by your user

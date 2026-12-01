@@ -1,7 +1,7 @@
 # Jouleon App (Flutter)
 
 Desktop first (Windows, Linux); Android, macOS and iOS later from the same code. The Apple
-platform folders stay in the tree but are not built or tested until the Apple milestone (v1.2.0).
+platform folders stay in the tree but are not built or tested until the Apple milestone (v3.0.0).
 The app contains no physics. All calculations run in the Rust core through
 `flutter_rust_bridge` (crate `crates/jouleon-ffi`).
 
