@@ -190,6 +190,11 @@ pub(crate) fn to_io(d: &InductorDto) -> Result<Inductor, String> {
                 ThermalReferenceDto::Heatsink => ThermalReference::Heatsink,
             },
         },
+        design: d
+            .design
+            .as_ref()
+            .map(crate::magnetics::design_to_io)
+            .transpose()?,
     })
 }
 
@@ -213,6 +218,7 @@ pub(crate) fn from_io(i: &Inductor) -> InductorDto {
                 ThermalReference::Heatsink => ThermalReferenceDto::Heatsink,
             },
         },
+        design: i.design.as_ref().map(crate::magnetics::design_from_io),
     }
 }
 
@@ -255,5 +261,6 @@ pub(crate) fn default_inductor() -> Inductor {
             r_th: 15.0,
             reference: ThermalReference::Ambient,
         },
+        design: None,
     }
 }

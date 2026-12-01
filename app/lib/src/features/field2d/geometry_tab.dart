@@ -377,6 +377,7 @@ class _Editor extends ConsumerWidget {
             'A = 0 liegt auf dem Rand der Luftbox.',
             style: theme.textTheme.bodySmall,
           ),
+        _ThermalBoundaries(model: m, shapeNames: shapeNames),
       ],
     );
   }
@@ -471,6 +472,13 @@ class _MaterialCard extends ConsumerWidget {
                   material.lambda,
                   (x, v) => x.copyWith(lambda: () => v),
                   prefix: false,
+                ),
+                prop(
+                  'q',
+                  'Wärmequelle q',
+                  'W/m³',
+                  material.q,
+                  (x, v) => x.copyWith(q: () => v),
                 ),
               ],
             ),
@@ -1015,7 +1023,8 @@ class _SolveSection extends ConsumerWidget {
                 },
               ),
             ),
-            if (s.solveKind != CustomSolveKind.electrostatic)
+            if (s.solveKind != CustomSolveKind.electrostatic &&
+                s.solveKind != CustomSolveKind.thermal)
               SizedBox(
                 width: 140,
                 child: FieldNumberField(
@@ -1476,6 +1485,135 @@ class _GmshRegionRow extends ConsumerWidget {
               onError: ctl.setFieldError,
             ),
           ),
+      ],
+    );
+  }
+}
+
+/// Thermal boundary conditions (F6) of the model: convection or fixed temperature on a shape's
+/// domain-boundary edges.
+class _ThermalBoundaries extends ConsumerWidget {
+  const _ThermalBoundaries({required this.model, required this.shapeNames});
+
+  final GeoModel model;
+  final List<String> shapeNames;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ctl = ref.read(geometryProvider.notifier);
+    final theme = Theme.of(context);
+    final list = model.thermalBoundaries;
+    void set(int i, GeoThermalBoundary b) => ctl.setModel(
+      (x) => x.copyWith(thermalBoundaries: [...x.thermalBoundaries]..[i] = b),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 8),
+        Text('Thermische Ränder (F6)', style: theme.textTheme.titleSmall),
+        for (final (i, b) in list.indexed)
+          Wrap(
+            key: Key('geo.thermal.$i'),
+            spacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              SizedBox(
+                width: 140,
+                child: DropdownButtonFormField<String>(
+                  key: Key('geo.thermal.$i.shape'),
+                  initialValue: shapeNames.contains(b.shape) ? b.shape : null,
+                  isExpanded: true,
+                  decoration: const InputDecoration(labelText: 'Form'),
+                  items: [
+                    for (final n in shapeNames)
+                      DropdownMenuItem(value: n, child: Text(n)),
+                  ],
+                  onChanged: (v) {
+                    if (v != null) set(i, b.copyWith(shape: v));
+                  },
+                ),
+              ),
+              SizedBox(
+                width: 170,
+                child: DropdownButtonFormField<GeoThermalKind>(
+                  key: Key('geo.thermal.$i.kind'),
+                  initialValue: b.kind,
+                  isExpanded: true,
+                  decoration: const InputDecoration(labelText: 'Art'),
+                  items: const [
+                    DropdownMenuItem(
+                      value: GeoThermalKind.convection,
+                      child: Text('Konvektion'),
+                    ),
+                    DropdownMenuItem(
+                      value: GeoThermalKind.fixedTemperature,
+                      child: Text('Feste Temperatur'),
+                    ),
+                  ],
+                  onChanged: (v) {
+                    if (v != null) set(i, b.copyWith(kind: v));
+                  },
+                ),
+              ),
+              if (b.kind == GeoThermalKind.convection)
+                SizedBox(
+                  width: 120,
+                  child: FieldNumberField(
+                    fieldKey: 'geo.thermal.$i.h',
+                    label: 'h',
+                    unit: 'W/(m²·K)',
+                    prefix: false,
+                    value: b.h,
+                    onChanged: (v) => set(i, b.copyWith(h: v)),
+                    onError: ctl.setFieldError,
+                  ),
+                ),
+              SizedBox(
+                width: 120,
+                child: FieldNumberField(
+                  fieldKey: 'geo.thermal.$i.t',
+                  label: b.kind == GeoThermalKind.convection ? 'T_amb' : 'T',
+                  unit: '°C',
+                  prefix: false,
+                  signed: true,
+                  value: b.t,
+                  onChanged: (v) => set(i, b.copyWith(t: v)),
+                  onError: ctl.setFieldError,
+                ),
+              ),
+              IconButton(
+                key: Key('geo.thermal.$i.delete'),
+                tooltip: 'Randbedingung löschen',
+                onPressed: () => ctl.setModel(
+                  (x) => x.copyWith(
+                    thermalBoundaries: [...x.thermalBoundaries]..removeAt(i),
+                  ),
+                ),
+                icon: const Icon(Icons.delete_outline),
+              ),
+            ],
+          ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            key: const Key('geo.thermal.add'),
+            onPressed: shapeNames.isEmpty
+                ? null
+                : () => ctl.setModel(
+                    (x) => x.copyWith(
+                      thermalBoundaries: [
+                        ...x.thermalBoundaries,
+                        GeoThermalBoundary(
+                          name: 'thermisch_${x.thermalBoundaries.length + 1}',
+                          shape: shapeNames.first,
+                        ),
+                      ],
+                    ),
+                  ),
+            icon: const Icon(Icons.add),
+            label: const Text('Thermischen Rand hinzufügen'),
+          ),
+        ),
       ],
     );
   }

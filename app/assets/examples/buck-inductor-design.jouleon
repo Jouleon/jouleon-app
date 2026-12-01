@@ -1,0 +1,80 @@
+{
+  "format_version": 8,
+  "name": "Example: buck 48 V → 12 V, 20 A, 200 kHz, gapped EE-core inductor design",
+  "units": "si",
+  "parts": [
+    {
+      "id": "high_side",
+      "library_id": "example-si-100v",
+      "kind": "mosfet"
+    },
+    {
+      "id": "low_side",
+      "library_id": "example-si-100v",
+      "kind": "mosfet"
+    }
+  ],
+  "thermal": {
+    "type": "per_device",
+    "t_ambient": 40.0,
+    "devices": [
+      {
+        "part": "high_side",
+        "r_case_ambient": 2.0
+      },
+      {
+        "part": "low_side",
+        "r_case_ambient": 2.0
+      }
+    ]
+  },
+  "study": {
+    "type": "buck",
+    "operating_point": {
+      "v_in": 48.0,
+      "v_out": 12.0,
+      "i_out": 20.0,
+      "i_ripple": 4.0,
+      "f_sw": 200000.0
+    },
+    "high_side": "high_side",
+    "low_side": "low_side",
+    "inductor": {
+      "v_e": 6.142e-6,
+      "a_e": 0.000083,
+      "turns": 10,
+      "core": {
+        "type": "library",
+        "material": "example-ferrite"
+      },
+      "winding": {
+        "r_dc_20": 0.0027876071039631372,
+        "alpha_t": 0.00393,
+        "ac_factor": {
+          "type": "dowell",
+          "layers": 2,
+          "thickness": 0.0018610765434507917,
+          "porosity": 0.4652691358626979,
+          "rho_20": 1.724137931034483e-8
+        }
+      },
+      "thermal": {
+        "r_th": 16.67,
+        "reference": "ambient"
+      },
+      "design": {
+        "core": "example-ee-core",
+        "gap": 0.00133,
+        "fringing": true,
+        "conductor": {
+          "type": "round",
+          "d": 0.0021,
+          "d_outer": 0.0022
+        }
+      }
+    }
+  },
+  "simulation": {
+    "mode": "analytic"
+  }
+}

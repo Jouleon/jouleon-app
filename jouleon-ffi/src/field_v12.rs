@@ -12,22 +12,16 @@ use jouleon_core::circuit::{
     Circuit, CoupledDevice, InitialCondition, IntegrationMethod, NodeId, TransientOptions, Waveform,
 };
 use jouleon_fem2d::custom::{BuiltModel, CustomModel};
-use jouleon_fem2d::eddy::{
-    eddy_field_map, eddy_vector_potential, solve_eddy_current_observed, DirichletBoundary,
-    EddyConductor, EddyCurrentProblem,
-};
+use jouleon_fem2d::eddy::{eddy_field_map, eddy_vector_potential, solve_eddy_current_observed};
 use jouleon_fem2d::electrostatics::{capacitance_matrix, potential, ElectrostaticProblem};
 use jouleon_fem2d::field_map::{electrostatic_field_map, magnetostatic_field_map};
 use jouleon_fem2d::magnetostatics::{inductance_matrix, vector_potential};
-use jouleon_fem2d::templates::thermal::CONDUCTOR;
 use jouleon_fem2d::templates::{self, BusbarOnPlate, ThermalModel, TransientModel};
 use jouleon_fem2d::thermal::{
-    eddy_heat_source, solve_electro_thermal_observed, solve_thermal_observed, thermal_field_maps,
-    ConductorMaterial, ElectroThermalOptions, ElectroThermalProblem, ThermalCondition,
-    ThermalProblem, ThermalSolution,
+    thermal_field_maps, ElectroThermalOptions, ThermalCondition, ThermalSolution,
 };
 use jouleon_fem2d::transient::{run_current_driven_observed, FieldCircuitDevice};
-use jouleon_fem2d::{FieldMap, FieldMaps, FieldQuantity, MaterialId, NodalField, RegionId};
+use jouleon_fem2d::{FieldMap, FieldMaps, FieldQuantity, MaterialId, NodalField};
 
 use crate::api::{
     CustomCheckDto, CustomShapeRegionDto, CustomSolveDto, CustomSolveKind, CustomSolveResultDto,
@@ -138,16 +132,8 @@ pub(crate) fn thermal(
     let model = thermal_model(t)?;
     let mesh = model.mesh(refinement).map_err(fem_error)?;
     let set = |o: Option<f64>| o.is_some();
-    // The F3 problem of the losses: the thermal model's own mesh and conductor, μ_r = 1 and
-    // A = 0 on the whole domain boundary, as `ThermalModel::solve_electro_thermal_dc` builds
-    // it (at f > 0 the boundary acts as a closed return around the model).
-    let mu_r: Vec<(MaterialId, f64)> = model.lambda.iter().map(|&(m, _)| (m, 1.0)).collect();
-    let all: Vec<RegionId> = model.geometry.regions.iter().map(|r| r.id).collect();
-    let dirichlet = DirichletBoundary::Regions(all);
-    let conductors = [EddyConductor {
-        regions: model.conductor_regions.clone(),
-        positive: true,
-    }];
+    // The source setups (uniform q, F3 losses, electro-thermal fixed point) are fem2d helpers
+    // of the template (`ThermalModel::solve_*_observed`); this only checks which inputs are set.
     let (solution, r_ohm, sigma_used, iterations): (ThermalSolution, _, _, _) = match source.kind {
         ThermalSourceKind::Uniform => {
             let n = "a uniform heat source";
@@ -160,18 +146,13 @@ pub(crate) fn thermal(
                     ("alpha", set(source.alpha)),
                 ],
             )?;
-            let q = [(CONDUCTOR, need(source.q_w_per_m3, n, "q in W/m^3")?)];
-            let s = solve_thermal_observed(
-                &ThermalProblem {
-                    mesh: &mesh,
-                    lambda: &model.lambda,
-                    q: &q,
-                    q_triangle: None,
-                    boundaries: &model.boundaries,
-                },
-                &mut |p| state.observe(p),
-            )
-            .map_err(fem_error)?;
+            let s = model
+                .solve_uniform_observed(
+                    &mesh,
+                    need(source.q_w_per_m3, n, "q in W/m^3")?,
+                    &mut |p| state.observe(p),
+                )
+                .map_err(fem_error)?;
             (s, None, None, None)
         }
         ThermalSourceKind::Losses => {
@@ -183,57 +164,31 @@ pub(crate) fn thermal(
                     ("alpha", set(source.alpha)),
                 ],
             )?;
-            let sigma = [(CONDUCTOR, need(source.sigma, n, "sigma in S/m")?)];
-            let eddy = EddyCurrentProblem {
-                mesh: &mesh,
-                mu_r: &mu_r,
-                sigma: &sigma,
-                conductors: &conductors,
-                dirichlet: &dirichlet,
-                frequency: need(source.f_hz, n, "f in Hz")?,
-            };
-            let e = solve_eddy_current_observed(&eddy, &mut |p| state.observe_part(p, 0, 2))
+            let s = model
+                .solve_losses_observed(
+                    &mesh,
+                    need(source.sigma, n, "sigma in S/m")?,
+                    need(source.f_hz, n, "f in Hz")?,
+                    need(source.current_rms, n, "I_rms in A")?,
+                    &mut |p| state.observe(p),
+                )
                 .map_err(fem_error)?;
-            let heat = eddy_heat_source(&eddy, &e, need(source.current_rms, n, "I_rms in A")?)
-                .map_err(fem_error)?;
-            let s = solve_thermal_observed(
-                &ThermalProblem {
-                    mesh: &mesh,
-                    lambda: &model.lambda,
-                    q: &[],
-                    q_triangle: Some(&heat),
-                    boundaries: &model.boundaries,
-                },
-                &mut |p| state.observe_part(p, 1, 2),
-            )
-            .map_err(fem_error)?;
-            (s, Some(e.r_ohm_per_m), None, None)
+            (s.thermal, Some(s.r_ohm_per_m), None, None)
         }
         ThermalSourceKind::ElectroThermal => {
             let n = "the electro-thermal source";
             unused(n, &[("q_w_per_m3", set(source.q_w_per_m3))])?;
-            let materials = [ConductorMaterial {
-                material: CONDUCTOR,
-                sigma_20: need(source.sigma, n, "sigma_20 in S/m")?,
-                alpha: need(source.alpha, n, "alpha in 1/K")?,
-            }];
-            let s = solve_electro_thermal_observed(
-                &ElectroThermalProblem {
-                    mesh: &mesh,
-                    lambda: &model.lambda,
-                    q: &[],
-                    boundaries: &model.boundaries,
-                    mu_r: &mu_r,
-                    conductor_materials: &materials,
-                    conductors: &conductors,
-                    dirichlet: &dirichlet,
-                    frequency: need(source.f_hz, n, "f in Hz")?,
-                    current_rms: need(source.current_rms, n, "I_rms in A")?,
-                },
-                &ElectroThermalOptions::default(),
-                &mut |p| state.observe(p),
-            )
-            .map_err(fem_error)?;
+            let s = model
+                .solve_electro_thermal_observed(
+                    &mesh,
+                    need(source.sigma, n, "sigma_20 in S/m")?,
+                    need(source.alpha, n, "alpha in 1/K")?,
+                    need(source.f_hz, n, "f in Hz")?,
+                    need(source.current_rms, n, "I_rms in A")?,
+                    &ElectroThermalOptions::default(),
+                    &mut |p| state.observe(p),
+                )
+                .map_err(fem_error)?;
             (
                 s.thermal,
                 Some(s.r_ohm_per_m),
@@ -659,6 +614,22 @@ pub(crate) fn custom_solve(
                 l_ac_h_per_m: Some(s.l_h_per_m),
                 ..empty_result(maps)
             })
+        }
+        CustomSolveKind::Thermal => {
+            if solve.quantity != FieldQuantityDto::Temperature {
+                return Err("a thermal solve has only the Temperature map".into());
+            }
+            let th = b.thermal().map_err(fem_error)?;
+            let p = th.problem(mesh, None);
+            let s = jouleon_fem2d::thermal::solve_thermal_observed(&p, &mut |pr| state.observe(pr))
+                .map_err(fem_error)?;
+            let maps = thermal_field_maps(mesh, &s, levels).map_err(fem_error)?;
+            Ok(empty_result(field_maps(
+                maps,
+                solved,
+                max_triangles,
+                iso_lines,
+            )?))
         }
         CustomSolveKind::Electrostatic => {
             let p = b.electrostatic_problem().map_err(fem_error)?;

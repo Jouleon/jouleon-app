@@ -1,0 +1,1562 @@
+//! Schematic editor API (V20-APP-01): the `*.jsch.json` schematic of
+//! `jouleon_io::schematic` as plain DTOs for the Flutter editor, the pin table, validation
+//! with the symbol index, SPICE import/export and the transient / periodic-steady-state runs
+//! of the drawn circuit.
+//!
+//! This module is a second `rust_input` of `flutter_rust_bridge` (see
+//! `app/flutter_rust_bridge.yaml`), so the generated Dart code lives in
+//! `app/lib/src/rust/schematic.dart`.
+//!
+//! Thin layer: net extraction, pin geometry and the solvers are `jouleon-io` and
+//! `jouleon-core`; this module maps data, picks UI defaults for new symbols and calls them.
+//! Symbol parameters cross the bridge as a flat key → value list ([`SchematicParamDto`]) so
+//! that Dart needs no tagged enums; [`schematic_param_defs`] lists the keys of each kind with
+//! their SI unit.
+
+use std::collections::HashMap;
+
+use jouleon_core::circuit::{
+    periodic_steady_state_observed, Circuit, NodeId, PeriodicMode, PeriodicOptions, Pwm,
+    SineModulation, SwitchingOptions, SwitchingResult, Waveform,
+};
+use jouleon_io::schematic::{
+    pin_offsets, transform, AntiparallelDiode, Diagnostic, GridPoint, Rotation, Schematic,
+    SchematicError, Severity, Symbol, SymbolData, SymbolKind, Wire,
+};
+
+use crate::api::{PeriodicWaveforms, RunControl, SignalInfo, SignalKind};
+
+// ---------------------------------------------------------------------------------------------
+// DTOs
+// ---------------------------------------------------------------------------------------------
+
+/// Kind of a schematic symbol (mirrors `jouleon_io::schematic::SymbolKind`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum SchematicSymbolKind {
+    /// Resistor, pins `a`, `b`.
+    Resistor,
+    /// Capacitor, pins `a`, `b`.
+    Capacitor,
+    /// Inductor, pins `a`, `b`.
+    Inductor,
+    /// Independent voltage source, pins `plus`, `minus`.
+    VoltageSource,
+    /// Independent current source (current flows a → b through the source), pins `a`, `b`.
+    CurrentSource,
+    /// Controlled switch with a PWM gate, pins `a`, `b`.
+    Switch,
+    /// Diode, pins `anode`, `cathode`.
+    Diode,
+    /// MOSFET (switch plus optional body diode), pins `drain`, `source`.
+    Mosfet,
+    /// IGBT (plus optional antiparallel diode), pins `collector`, `emitter`.
+    Igbt,
+    /// Ground (node 0), one pin.
+    Ground,
+    /// Net label, one pin.
+    NetLabel,
+    /// Voltage probe, one pin.
+    Probe,
+}
+
+/// Time function of a source symbol (mirrors the variants of `jouleon_core::circuit::Waveform`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SourceWaveformKind {
+    /// Constant `value`.
+    Dc,
+    /// `v0` before `t0`, `v1` from `t0` on.
+    Step,
+    /// Rectangular pulse train `v_low` / `v_high`, `delay`, `width`, `period`.
+    Pulse,
+    /// `offset + amplitude·sin(2π·f·t + phase)`.
+    Sine,
+    /// Piecewise linear through [`SchematicSymbolDto::pwl_t`] / [`SchematicSymbolDto::pwl_v`].
+    Pwl,
+}
+
+/// A point on the schematic grid in grid units (x to the right, y downwards).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct GridPointDto {
+    /// x in grid units.
+    pub x: i32,
+    /// y in grid units (positive is downwards).
+    pub y: i32,
+}
+
+/// One numeric parameter of a symbol: `key` from [`schematic_param_defs`], value in the SI
+/// unit given there. A flag is 1 (set) or 0 (not set).
+#[derive(Debug, Clone, PartialEq)]
+pub struct SchematicParamDto {
+    /// Parameter key, e.g. `r`, `f_sw`, `body_diode`.
+    pub key: String,
+    /// Value in the SI unit of the key ([`SchematicParamDef::unit`]).
+    pub value: f64,
+}
+
+/// A placed symbol (mirrors `jouleon_io::schematic::Symbol`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct SchematicSymbolDto {
+    /// Element or probe name; free (may be empty) for ground and net labels.
+    pub name: String,
+    /// Kind.
+    pub kind: SchematicSymbolKind,
+    /// Position (origin of the pin offsets), grid units.
+    pub x: i32,
+    /// Position, grid units (positive is downwards).
+    pub y: i32,
+    /// Clockwise rotation in degrees: 0, 90, 180 or 270.
+    pub rotation: u16,
+    /// Mirrored about the vertical axis through the position (before the rotation).
+    pub mirror: bool,
+    /// Numeric parameters (keys of [`schematic_param_defs`] for `kind` and `waveform`).
+    pub params: Vec<SchematicParamDto>,
+    /// Net name of a net label; empty for other kinds.
+    pub net: String,
+    /// Time function of a voltage or current source; `None` for other kinds.
+    pub waveform: Option<SourceWaveformKind>,
+    /// Times of a piecewise-linear source in s (strictly increasing); empty otherwise.
+    pub pwl_t: Vec<f64>,
+    /// Values of a piecewise-linear source in V or A, one per `pwl_t`; empty otherwise.
+    pub pwl_v: Vec<f64>,
+}
+
+/// An orthogonal wire through `points` (grid units).
+#[derive(Debug, Clone, PartialEq)]
+pub struct SchematicWireDto {
+    /// Vertices in grid units; every segment horizontal or vertical.
+    pub points: Vec<GridPointDto>,
+}
+
+/// A schematic (mirrors `jouleon_io::schematic::Schematic`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct SchematicDto {
+    /// Title (free text).
+    pub title: String,
+    /// Symbols; element symbols become circuit elements in this order.
+    pub symbols: Vec<SchematicSymbolDto>,
+    /// Wires.
+    pub wires: Vec<SchematicWireDto>,
+    /// Junction dots (connect everything on the point, also crossing wires).
+    pub junctions: Vec<GridPointDto>,
+}
+
+/// A pin of the pin table (`jouleon_io::schematic::pin_offsets`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct SchematicPinDto {
+    /// Pin name, e.g. `drain`.
+    pub name: String,
+    /// Offset from the symbol position at rotation 0 without mirror, grid units.
+    pub x: i32,
+    /// Offset in y, grid units (positive is downwards).
+    pub y: i32,
+}
+
+/// One editable parameter of a symbol kind.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SchematicParamDef {
+    /// Key in [`SchematicSymbolDto::params`].
+    pub key: String,
+    /// SI unit of the value (`Ω`, `F`, `H`, `V`, `A`, `s`, `Hz`, `rad`, or empty for a
+    /// dimensionless value or a flag).
+    pub unit: String,
+    /// `true` for an on/off flag (value 1 or 0).
+    pub flag: bool,
+    /// Key of the flag that switches this parameter on (e.g. `body_diode`); `None` if the
+    /// parameter is always used.
+    pub enabled_by: Option<String>,
+}
+
+/// How serious a [`SchematicDiagnosticDto`] is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SchematicSeverity {
+    /// The circuit cannot be built.
+    Error,
+    /// Suspicious, but the circuit is built.
+    Warning,
+}
+
+/// One problem of a schematic (mirrors `jouleon_io::schematic::Diagnostic`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct SchematicDiagnosticDto {
+    /// Error or warning.
+    pub severity: SchematicSeverity,
+    /// Index of the symbol in [`SchematicDto::symbols`], if the problem is at a symbol.
+    pub symbol: Option<u32>,
+    /// Index of the wire in [`SchematicDto::wires`], if the problem is at a wire.
+    pub wire: Option<u32>,
+    /// Grid point to mark, if any.
+    pub at: Option<GridPointDto>,
+    /// English message from `jouleon-io`; starts with the symbol name when there is one.
+    pub message: String,
+}
+
+/// Analysis of [`schematic_simulate`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SchematicAnalysis {
+    /// Adaptive switching transient from t = 0 to `t_stop`
+    /// (`Circuit::switching_transient_observed`).
+    Transient,
+    /// Periodic steady state by Newton shooting (`periodic_steady_state_observed`).
+    PeriodicShooting,
+    /// Periodic steady state by integrating period after period.
+    PeriodicBruteForce,
+}
+
+/// Settings of [`schematic_simulate`].
+#[derive(Debug, Clone, PartialEq)]
+pub struct SchematicSimDto {
+    /// Which analysis.
+    pub analysis: SchematicAnalysis,
+    /// Transient: end time in s (finite, > 0).
+    pub t_stop: f64,
+    /// Largest time step in s (finite, > 0).
+    pub h_max: f64,
+    /// Period T in s (finite, > 0): required for the periodic analyses; for the transient the
+    /// averaging window of the element powers is the last period (`None`: the whole run).
+    pub period: Option<f64>,
+    /// Transient: start from the DC operating point at t = 0 (`Circuit::switching_dc_state`)
+    /// instead of the elements' initial values v0 / i0.
+    pub dc_start: bool,
+}
+
+/// A probe of the schematic and the signal that shows it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SchematicProbeSignal {
+    /// Probe name.
+    pub name: String,
+    /// Index into [`PeriodicWaveforms::signals`]; `None` for a probe on ground (0 V).
+    pub signal: Option<u32>,
+}
+
+/// Average absorbed power of one circuit element over the averaging window.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SchematicElementPower {
+    /// Element name (the symbol name, or `<name>.body` / `<name>.diode` for the antiparallel
+    /// diode of a MOSFET / IGBT).
+    pub element: String,
+    /// Index of the symbol it belongs to in [`SchematicDto::symbols`].
+    pub symbol: Option<u32>,
+    /// Kind of that symbol (`None` if not found).
+    pub kind: Option<SchematicSymbolKind>,
+    /// Average absorbed power in W: (1/T_w)·∫ v·i dt over the window (negative for a source
+    /// that delivers power).
+    pub p_w: f64,
+}
+
+/// Result of [`schematic_simulate`].
+#[flutter_rust_bridge::frb(non_opaque)]
+pub struct SchematicRunDto {
+    /// Waveforms: node voltages `V(<net>)`, then element currents `I(<element>)`; x from 0 to
+    /// the transient's `t_stop` or the period T.
+    pub waveforms: PeriodicWaveforms,
+    /// Probes in symbol order.
+    pub probes: Vec<SchematicProbeSignal>,
+    /// Average power per element, in element order.
+    pub element_power: Vec<SchematicElementPower>,
+    /// Start of the averaging window in s.
+    pub window_start: f64,
+    /// End of the averaging window in s.
+    pub window_end: f64,
+    /// Warnings of the schematic (the run went ahead).
+    pub warnings: Vec<SchematicDiagnosticDto>,
+    /// Accepted time steps of the returned waveforms, count.
+    pub steps: u64,
+    /// Periodic analyses: scaled steady-state residual, dimensionless; `None` for the
+    /// transient.
+    pub residual: Option<f64>,
+}
+
+// ---------------------------------------------------------------------------------------------
+// Mapping
+// ---------------------------------------------------------------------------------------------
+
+fn kind_to_io(k: SchematicSymbolKind) -> SymbolKind {
+    match k {
+        SchematicSymbolKind::Resistor => SymbolKind::Resistor,
+        SchematicSymbolKind::Capacitor => SymbolKind::Capacitor,
+        SchematicSymbolKind::Inductor => SymbolKind::Inductor,
+        SchematicSymbolKind::VoltageSource => SymbolKind::VoltageSource,
+        SchematicSymbolKind::CurrentSource => SymbolKind::CurrentSource,
+        SchematicSymbolKind::Switch => SymbolKind::Switch,
+        SchematicSymbolKind::Diode => SymbolKind::Diode,
+        SchematicSymbolKind::Mosfet => SymbolKind::Mosfet,
+        SchematicSymbolKind::Igbt => SymbolKind::Igbt,
+        SchematicSymbolKind::Ground => SymbolKind::Ground,
+        SchematicSymbolKind::NetLabel => SymbolKind::NetLabel,
+        SchematicSymbolKind::Probe => SymbolKind::Probe,
+    }
+}
+
+fn kind_from_io(k: SymbolKind) -> SchematicSymbolKind {
+    match k {
+        SymbolKind::Resistor => SchematicSymbolKind::Resistor,
+        SymbolKind::Capacitor => SchematicSymbolKind::Capacitor,
+        SymbolKind::Inductor => SchematicSymbolKind::Inductor,
+        SymbolKind::VoltageSource => SchematicSymbolKind::VoltageSource,
+        SymbolKind::CurrentSource => SchematicSymbolKind::CurrentSource,
+        SymbolKind::Switch => SchematicSymbolKind::Switch,
+        SymbolKind::Diode => SchematicSymbolKind::Diode,
+        SymbolKind::Mosfet => SchematicSymbolKind::Mosfet,
+        SymbolKind::Igbt => SchematicSymbolKind::Igbt,
+        SymbolKind::Ground => SchematicSymbolKind::Ground,
+        SymbolKind::NetLabel => SchematicSymbolKind::NetLabel,
+        SymbolKind::Probe => SchematicSymbolKind::Probe,
+    }
+}
+
+fn point(p: GridPoint) -> GridPointDto {
+    GridPointDto { x: p.x, y: p.y }
+}
+
+fn grid(p: GridPointDto) -> GridPoint {
+    GridPoint::new(p.x, p.y)
+}
+
+fn rotation(deg: u16) -> Result<Rotation, String> {
+    Rotation::try_from(deg)
+}
+
+fn index(i: usize) -> u32 {
+    u32::try_from(i).unwrap_or(u32::MAX)
+}
+
+/// Parameter definitions as (key, unit, flag, enabled_by).
+type Def = (&'static str, &'static str, bool, Option<&'static str>);
+
+const GATE: [Def; 8] = [
+    ("f_sw", "Hz", false, None),
+    ("duty", "", false, None),
+    ("phase", "", false, None),
+    ("t_dead", "s", false, None),
+    ("complementary", "", true, None),
+    ("sine", "", true, None),
+    ("sine_amplitude", "", false, Some("sine")),
+    ("sine_f_m", "Hz", false, Some("sine")),
+];
+const GATE_ANGLE: Def = ("sine_angle", "rad", false, Some("sine"));
+
+fn defs(kind: SchematicSymbolKind, waveform: Option<SourceWaveformKind>) -> Vec<Def> {
+    let unit = match kind {
+        SchematicSymbolKind::CurrentSource => "A",
+        _ => "V",
+    };
+    let gate = || GATE.iter().copied().chain([GATE_ANGLE]);
+    match kind {
+        SchematicSymbolKind::Resistor => vec![("r", "Ω", false, None)],
+        SchematicSymbolKind::Capacitor => vec![("c", "F", false, None), ("v0", "V", false, None)],
+        SchematicSymbolKind::Inductor => vec![("l", "H", false, None), ("i0", "A", false, None)],
+        SchematicSymbolKind::VoltageSource | SchematicSymbolKind::CurrentSource => {
+            match waveform.unwrap_or(SourceWaveformKind::Dc) {
+                SourceWaveformKind::Dc => vec![("value", unit, false, None)],
+                SourceWaveformKind::Step => vec![
+                    ("v0", unit, false, None),
+                    ("v1", unit, false, None),
+                    ("t0", "s", false, None),
+                ],
+                SourceWaveformKind::Pulse => vec![
+                    ("v_low", unit, false, None),
+                    ("v_high", unit, false, None),
+                    ("delay", "s", false, None),
+                    ("width", "s", false, None),
+                    ("period", "s", false, None),
+                ],
+                SourceWaveformKind::Sine => vec![
+                    ("offset", unit, false, None),
+                    ("amplitude", unit, false, None),
+                    ("f", "Hz", false, None),
+                    ("phase", "rad", false, None),
+                ],
+                SourceWaveformKind::Pwl => Vec::new(),
+            }
+        }
+        SchematicSymbolKind::Switch => [("r_on", "Ω", false, None), ("r_off", "Ω", false, None)]
+            .into_iter()
+            .chain(gate())
+            .collect(),
+        SchematicSymbolKind::Diode => vec![
+            ("r_on", "Ω", false, None),
+            ("r_off", "Ω", false, None),
+            ("v_f0", "V", false, None),
+        ],
+        SchematicSymbolKind::Mosfet => [("r_on", "Ω", false, None), ("r_off", "Ω", false, None)]
+            .into_iter()
+            .chain(gate())
+            .chain([
+                ("body_diode", "", true, None),
+                ("body_r_on", "Ω", false, Some("body_diode")),
+                ("body_v_f0", "V", false, Some("body_diode")),
+            ])
+            .collect(),
+        SchematicSymbolKind::Igbt => [
+            ("r_on", "Ω", false, None),
+            ("r_off", "Ω", false, None),
+            ("v_ce0", "V", false, None),
+        ]
+        .into_iter()
+        .chain(gate())
+        .chain([
+            ("diode", "", true, None),
+            ("diode_r_on", "Ω", false, Some("diode")),
+            ("diode_v_f0", "V", false, Some("diode")),
+        ])
+        .collect(),
+        SchematicSymbolKind::Ground
+        | SchematicSymbolKind::NetLabel
+        | SchematicSymbolKind::Probe => Vec::new(),
+    }
+}
+
+/// Flat parameter list → values, for one symbol.
+struct Params<'a> {
+    map: HashMap<&'a str, f64>,
+    label: String,
+}
+
+impl<'a> Params<'a> {
+    fn new(s: &'a SchematicSymbolDto) -> Self {
+        let label = if s.name.is_empty() {
+            format!("symbol at ({}, {})", s.x, s.y)
+        } else {
+            s.name.clone()
+        };
+        Self {
+            map: s.params.iter().map(|p| (p.key.as_str(), p.value)).collect(),
+            label,
+        }
+    }
+
+    fn get(&self, key: &str) -> Result<f64, String> {
+        self.map
+            .get(key)
+            .copied()
+            .ok_or_else(|| format!("{}: parameter {key} is missing", self.label))
+    }
+
+    fn flag(&self, key: &str) -> bool {
+        self.map.get(key).is_some_and(|v| *v != 0.0)
+    }
+
+    fn gate(&self) -> Result<Pwm, String> {
+        Ok(Pwm {
+            f_sw: self.get("f_sw")?,
+            duty: self.get("duty")?,
+            phase: self.get("phase")?,
+            t_dead: self.get("t_dead")?,
+            complementary: self.flag("complementary"),
+            sine: if self.flag("sine") {
+                Some(SineModulation {
+                    amplitude: self.get("sine_amplitude")?,
+                    f_m: self.get("sine_f_m")?,
+                    angle: self.get("sine_angle")?,
+                })
+            } else {
+                None
+            },
+        })
+    }
+
+    /// Antiparallel diode switched on by the flag `flag`, values `{prefix}_r_on`,
+    /// `{prefix}_v_f0`.
+    fn anti(&self, flag: &str, prefix: &str) -> Result<Option<AntiparallelDiode>, String> {
+        if !self.flag(flag) {
+            return Ok(None);
+        }
+        Ok(Some(AntiparallelDiode {
+            r_on: self.get(&format!("{prefix}_r_on"))?,
+            v_f0: self.get(&format!("{prefix}_v_f0"))?,
+        }))
+    }
+
+    fn waveform(&self, s: &SchematicSymbolDto) -> Result<Waveform, String> {
+        Ok(match s.waveform.unwrap_or(SourceWaveformKind::Dc) {
+            SourceWaveformKind::Dc => Waveform::Dc {
+                value: self.get("value")?,
+            },
+            SourceWaveformKind::Step => Waveform::Step {
+                v0: self.get("v0")?,
+                v1: self.get("v1")?,
+                t0: self.get("t0")?,
+            },
+            SourceWaveformKind::Pulse => Waveform::Pulse {
+                v_low: self.get("v_low")?,
+                v_high: self.get("v_high")?,
+                delay: self.get("delay")?,
+                width: self.get("width")?,
+                period: self.get("period")?,
+            },
+            SourceWaveformKind::Sine => Waveform::Sine {
+                offset: self.get("offset")?,
+                amplitude: self.get("amplitude")?,
+                f: self.get("f")?,
+                phase: self.get("phase")?,
+            },
+            SourceWaveformKind::Pwl => {
+                if s.pwl_t.len() != s.pwl_v.len() {
+                    return Err(format!(
+                        "{}: {} PWL times but {} values",
+                        self.label,
+                        s.pwl_t.len(),
+                        s.pwl_v.len()
+                    ));
+                }
+                Waveform::Pwl {
+                    points: s
+                        .pwl_t
+                        .iter()
+                        .copied()
+                        .zip(s.pwl_v.iter().copied())
+                        .collect(),
+                }
+            }
+        })
+    }
+}
+
+fn symbol_data(s: &SchematicSymbolDto) -> Result<SymbolData, String> {
+    let p = Params::new(s);
+    Ok(match s.kind {
+        SchematicSymbolKind::Resistor => SymbolData::Resistor { r: p.get("r")? },
+        SchematicSymbolKind::Capacitor => SymbolData::Capacitor {
+            c: p.get("c")?,
+            v0: p.get("v0")?,
+        },
+        SchematicSymbolKind::Inductor => SymbolData::Inductor {
+            l: p.get("l")?,
+            i0: p.get("i0")?,
+        },
+        SchematicSymbolKind::VoltageSource => SymbolData::VoltageSource {
+            waveform: p.waveform(s)?,
+        },
+        SchematicSymbolKind::CurrentSource => SymbolData::CurrentSource {
+            waveform: p.waveform(s)?,
+        },
+        SchematicSymbolKind::Switch => SymbolData::Switch {
+            r_on: p.get("r_on")?,
+            r_off: p.get("r_off")?,
+            gate: p.gate()?,
+        },
+        SchematicSymbolKind::Diode => SymbolData::Diode {
+            r_on: p.get("r_on")?,
+            r_off: p.get("r_off")?,
+            v_f0: p.get("v_f0")?,
+        },
+        SchematicSymbolKind::Mosfet => SymbolData::Mosfet {
+            r_on: p.get("r_on")?,
+            r_off: p.get("r_off")?,
+            gate: p.gate()?,
+            body_diode: p.anti("body_diode", "body")?,
+        },
+        SchematicSymbolKind::Igbt => SymbolData::Igbt {
+            r_on: p.get("r_on")?,
+            r_off: p.get("r_off")?,
+            v_ce0: p.get("v_ce0")?,
+            gate: p.gate()?,
+            diode: p.anti("diode", "diode")?,
+        },
+        SchematicSymbolKind::Ground => SymbolData::Ground,
+        SchematicSymbolKind::NetLabel => SymbolData::NetLabel { net: s.net.clone() },
+        SchematicSymbolKind::Probe => SymbolData::Probe,
+    })
+}
+
+fn symbol_to_io(s: &SchematicSymbolDto) -> Result<Symbol, String> {
+    Ok(Symbol {
+        name: s.name.clone(),
+        data: symbol_data(s)?,
+        position: GridPoint::new(s.x, s.y),
+        rotation: rotation(s.rotation)?,
+        mirror: s.mirror,
+    })
+}
+
+fn param(key: &str, value: f64) -> SchematicParamDto {
+    SchematicParamDto {
+        key: key.to_string(),
+        value,
+    }
+}
+
+fn flag(key: &str, on: bool) -> SchematicParamDto {
+    param(key, if on { 1.0 } else { 0.0 })
+}
+
+fn gate_params(g: &Pwm) -> Vec<SchematicParamDto> {
+    let mut v = vec![
+        param("f_sw", g.f_sw),
+        param("duty", g.duty),
+        param("phase", g.phase),
+        param("t_dead", g.t_dead),
+        flag("complementary", g.complementary),
+        flag("sine", g.sine.is_some()),
+    ];
+    if let Some(m) = &g.sine {
+        v.extend([
+            param("sine_amplitude", m.amplitude),
+            param("sine_f_m", m.f_m),
+            param("sine_angle", m.angle),
+        ]);
+    }
+    v
+}
+
+fn anti_params(
+    flag_key: &str,
+    prefix: &str,
+    d: &Option<AntiparallelDiode>,
+) -> Vec<SchematicParamDto> {
+    let mut v = vec![flag(flag_key, d.is_some())];
+    if let Some(d) = d {
+        v.extend([
+            param(&format!("{prefix}_r_on"), d.r_on),
+            param(&format!("{prefix}_v_f0"), d.v_f0),
+        ]);
+    }
+    v
+}
+
+/// (kind, params, pwl_t, pwl_v) of a source waveform.
+type WaveformParts = (
+    SourceWaveformKind,
+    Vec<SchematicParamDto>,
+    Vec<f64>,
+    Vec<f64>,
+);
+
+fn waveform_params(w: &Waveform) -> WaveformParts {
+    match w {
+        Waveform::Dc { value } => (
+            SourceWaveformKind::Dc,
+            vec![param("value", *value)],
+            vec![],
+            vec![],
+        ),
+        Waveform::Step { v0, v1, t0 } => (
+            SourceWaveformKind::Step,
+            vec![param("v0", *v0), param("v1", *v1), param("t0", *t0)],
+            vec![],
+            vec![],
+        ),
+        Waveform::Pulse {
+            v_low,
+            v_high,
+            delay,
+            width,
+            period,
+        } => (
+            SourceWaveformKind::Pulse,
+            vec![
+                param("v_low", *v_low),
+                param("v_high", *v_high),
+                param("delay", *delay),
+                param("width", *width),
+                param("period", *period),
+            ],
+            vec![],
+            vec![],
+        ),
+        Waveform::Sine {
+            offset,
+            amplitude,
+            f,
+            phase,
+        } => (
+            SourceWaveformKind::Sine,
+            vec![
+                param("offset", *offset),
+                param("amplitude", *amplitude),
+                param("f", *f),
+                param("phase", *phase),
+            ],
+            vec![],
+            vec![],
+        ),
+        Waveform::Pwl { points } => (
+            SourceWaveformKind::Pwl,
+            vec![],
+            points.iter().map(|p| p.0).collect(),
+            points.iter().map(|p| p.1).collect(),
+        ),
+    }
+}
+
+fn symbol_from_io(s: &Symbol) -> SchematicSymbolDto {
+    let mut out = SchematicSymbolDto {
+        name: s.name.clone(),
+        kind: kind_from_io(s.kind()),
+        x: s.position.x,
+        y: s.position.y,
+        rotation: s.rotation.degrees(),
+        mirror: s.mirror,
+        params: Vec::new(),
+        net: String::new(),
+        waveform: None,
+        pwl_t: Vec::new(),
+        pwl_v: Vec::new(),
+    };
+    match &s.data {
+        SymbolData::Resistor { r } => out.params = vec![param("r", *r)],
+        SymbolData::Capacitor { c, v0 } => out.params = vec![param("c", *c), param("v0", *v0)],
+        SymbolData::Inductor { l, i0 } => out.params = vec![param("l", *l), param("i0", *i0)],
+        SymbolData::VoltageSource { waveform } | SymbolData::CurrentSource { waveform } => {
+            let (k, p, t, v) = waveform_params(waveform);
+            out.waveform = Some(k);
+            out.params = p;
+            out.pwl_t = t;
+            out.pwl_v = v;
+        }
+        SymbolData::Switch { r_on, r_off, gate } => {
+            out.params = vec![param("r_on", *r_on), param("r_off", *r_off)];
+            out.params.extend(gate_params(gate));
+        }
+        SymbolData::Diode { r_on, r_off, v_f0 } => {
+            out.params = vec![
+                param("r_on", *r_on),
+                param("r_off", *r_off),
+                param("v_f0", *v_f0),
+            ];
+        }
+        SymbolData::Mosfet {
+            r_on,
+            r_off,
+            gate,
+            body_diode,
+        } => {
+            out.params = vec![param("r_on", *r_on), param("r_off", *r_off)];
+            out.params.extend(gate_params(gate));
+            out.params
+                .extend(anti_params("body_diode", "body", body_diode));
+        }
+        SymbolData::Igbt {
+            r_on,
+            r_off,
+            v_ce0,
+            gate,
+            diode,
+        } => {
+            out.params = vec![
+                param("r_on", *r_on),
+                param("r_off", *r_off),
+                param("v_ce0", *v_ce0),
+            ];
+            out.params.extend(gate_params(gate));
+            out.params.extend(anti_params("diode", "diode", diode));
+        }
+        SymbolData::Ground | SymbolData::Probe => {}
+        SymbolData::NetLabel { net } => out.net = net.clone(),
+    }
+    out
+}
+
+/// DTO → `jouleon_io` schematic. Errors name the symbol (bad rotation, missing parameter).
+pub(crate) fn to_io(d: &SchematicDto) -> Result<Schematic, String> {
+    Ok(Schematic {
+        title: d.title.clone(),
+        symbols: d
+            .symbols
+            .iter()
+            .map(symbol_to_io)
+            .collect::<Result<_, _>>()?,
+        wires: d
+            .wires
+            .iter()
+            .map(|w| Wire {
+                points: w.points.iter().copied().map(grid).collect(),
+            })
+            .collect(),
+        junctions: d.junctions.iter().copied().map(grid).collect(),
+    })
+}
+
+/// `jouleon_io` schematic → DTO (lossless: `to_io(&from_io(s)) == Ok(s)`).
+pub(crate) fn from_io(s: &Schematic) -> SchematicDto {
+    SchematicDto {
+        title: s.title.clone(),
+        symbols: s.symbols.iter().map(symbol_from_io).collect(),
+        wires: s
+            .wires
+            .iter()
+            .map(|w| SchematicWireDto {
+                points: w.points.iter().copied().map(point).collect(),
+            })
+            .collect(),
+        junctions: s.junctions.iter().copied().map(point).collect(),
+    }
+}
+
+fn diagnostic(d: &Diagnostic) -> SchematicDiagnosticDto {
+    SchematicDiagnosticDto {
+        severity: match d.severity {
+            Severity::Error => SchematicSeverity::Error,
+            Severity::Warning => SchematicSeverity::Warning,
+        },
+        symbol: d.symbol.map(index),
+        wire: d.wire.map(index),
+        at: d.at.map(point),
+        message: d.message.clone(),
+    }
+}
+
+fn schematic_error(e: SchematicError) -> String {
+    e.to_string()
+}
+
+// ---------------------------------------------------------------------------------------------
+// Functions
+// ---------------------------------------------------------------------------------------------
+
+/// An empty schematic (no title, no symbols).
+#[flutter_rust_bridge::frb(sync)]
+pub fn schematic_new() -> SchematicDto {
+    from_io(&Schematic::default())
+}
+
+/// File name extension of schematic files without the leading dot (`jsch.json`).
+#[flutter_rust_bridge::frb(sync)]
+pub fn schematic_file_extension() -> String {
+    jouleon_io::schematic::SCHEMATIC_EXTENSION.to_string()
+}
+
+/// Reads a `*.jsch.json` file (`Schematic::from_json`: format version checked, unknown fields
+/// ignored). Does not validate the circuit ([`schematic_validate`]).
+#[flutter_rust_bridge::frb(sync)]
+pub fn schematic_from_json(json: String) -> Result<SchematicDto, String> {
+    Schematic::from_json(&json)
+        .map(|s| from_io(&s))
+        .map_err(schematic_error)
+}
+
+/// Writes `schematic` as `*.jsch.json` text (current format version). Errors for a symbol
+/// with a bad rotation or a missing parameter.
+#[flutter_rust_bridge::frb(sync)]
+pub fn schematic_to_json(schematic: SchematicDto) -> Result<String, String> {
+    Ok(to_io(&schematic)?.to_json())
+}
+
+/// Imports a SPICE netlist and places it on the grid (`Schematic::from_spice`).
+#[flutter_rust_bridge::frb(sync)]
+pub fn schematic_from_spice(text: String) -> Result<SchematicDto, String> {
+    Schematic::from_spice(&text)
+        .map(|s| from_io(&s))
+        .map_err(schematic_error)
+}
+
+/// The SPICE netlist of `schematic` (`Schematic::to_spice`, no `.tran` card). Errors with the
+/// validation errors if the circuit cannot be built.
+#[flutter_rust_bridge::frb(sync)]
+pub fn schematic_to_spice(schematic: SchematicDto) -> Result<String, String> {
+    to_io(&schematic)?.to_spice().map_err(schematic_error)
+}
+
+/// Every problem of `schematic` (`Schematic::validate`), errors and warnings, each with its
+/// symbol or wire index. A symbol that cannot be converted (bad rotation, missing parameter)
+/// is reported as an error at that symbol, and the circuit checks are then skipped.
+#[flutter_rust_bridge::frb(sync)]
+pub fn schematic_validate(schematic: SchematicDto) -> Vec<SchematicDiagnosticDto> {
+    let mut bad = Vec::new();
+    for (i, s) in schematic.symbols.iter().enumerate() {
+        if let Err(m) = symbol_to_io(s) {
+            bad.push(SchematicDiagnosticDto {
+                severity: SchematicSeverity::Error,
+                symbol: Some(index(i)),
+                wire: None,
+                at: Some(GridPointDto { x: s.x, y: s.y }),
+                message: m,
+            });
+        }
+    }
+    if !bad.is_empty() {
+        return bad;
+    }
+    match to_io(&schematic) {
+        Ok(s) => s.validate().iter().map(diagnostic).collect(),
+        Err(m) => vec![SchematicDiagnosticDto {
+            severity: SchematicSeverity::Error,
+            symbol: None,
+            wire: None,
+            at: None,
+            message: m,
+        }],
+    }
+}
+
+/// Every symbol kind, in palette order.
+#[flutter_rust_bridge::frb(sync)]
+pub fn schematic_symbol_kinds() -> Vec<SchematicSymbolKind> {
+    SymbolKind::ALL.iter().copied().map(kind_from_io).collect()
+}
+
+/// The pin table of `kind` (`jouleon_io::schematic::pin_offsets`): pins at rotation 0
+/// without mirror, in terminal order.
+#[flutter_rust_bridge::frb(sync)]
+pub fn schematic_pin_offsets(kind: SchematicSymbolKind) -> Vec<SchematicPinDto> {
+    pin_offsets(kind_to_io(kind))
+        .iter()
+        .map(|p| SchematicPinDto {
+            name: p.name.to_string(),
+            x: p.x,
+            y: p.y,
+        })
+        .collect()
+}
+
+/// Absolute pin positions (grid units) of a symbol of `kind` at (`x`, `y`) with `rotation`
+/// (degrees, 0/90/180/270) and `mirror`: the pin table mapped by
+/// `jouleon_io::schematic::transform`, in terminal order.
+#[flutter_rust_bridge::frb(sync)]
+pub fn schematic_symbol_pins(
+    kind: SchematicSymbolKind,
+    x: i32,
+    y: i32,
+    rotation: u16,
+    mirror: bool,
+) -> Result<Vec<GridPointDto>, String> {
+    let r = self::rotation(rotation)?;
+    Ok(pin_offsets(kind_to_io(kind))
+        .iter()
+        .map(|p| {
+            let o = transform(GridPoint::new(p.x, p.y), r, mirror);
+            GridPointDto {
+                x: x.saturating_add(o.x),
+                y: y.saturating_add(o.y),
+            }
+        })
+        .collect())
+}
+
+/// Editable parameters of a symbol of `kind` (for a source with the time function
+/// `waveform`; `None` means DC), in display order.
+#[flutter_rust_bridge::frb(sync)]
+pub fn schematic_param_defs(
+    kind: SchematicSymbolKind,
+    waveform: Option<SourceWaveformKind>,
+) -> Vec<SchematicParamDef> {
+    defs(kind, waveform)
+        .into_iter()
+        .map(|(key, unit, flag, enabled_by)| SchematicParamDef {
+            key: key.to_string(),
+            unit: unit.to_string(),
+            flag,
+            enabled_by: enabled_by.map(str::to_string),
+        })
+        .collect()
+}
+
+/// Name prefix of new symbols of `kind` (SPICE letters; `P` for probes, none for ground and
+/// net labels).
+fn prefix(kind: SchematicSymbolKind) -> &'static str {
+    match kind {
+        SchematicSymbolKind::Resistor => "R",
+        SchematicSymbolKind::Capacitor => "C",
+        SchematicSymbolKind::Inductor => "L",
+        SchematicSymbolKind::VoltageSource => "V",
+        SchematicSymbolKind::CurrentSource => "I",
+        SchematicSymbolKind::Switch => "S",
+        SchematicSymbolKind::Diode => "D",
+        SchematicSymbolKind::Mosfet => "M",
+        SchematicSymbolKind::Igbt => "Q",
+        SchematicSymbolKind::Probe => "P",
+        SchematicSymbolKind::Ground | SchematicSymbolKind::NetLabel => "",
+    }
+}
+
+/// Default parameters of a new symbol: editor starting values (not a part model).
+fn default_data(kind: SchematicSymbolKind) -> SymbolData {
+    let gate = Pwm::new(100e3, 0.5);
+    match kind {
+        SchematicSymbolKind::Resistor => SymbolData::Resistor { r: 1e3 },
+        SchematicSymbolKind::Capacitor => SymbolData::Capacitor { c: 1e-6, v0: 0.0 },
+        SchematicSymbolKind::Inductor => SymbolData::Inductor { l: 10e-6, i0: 0.0 },
+        SchematicSymbolKind::VoltageSource => SymbolData::VoltageSource {
+            waveform: Waveform::Dc { value: 10.0 },
+        },
+        SchematicSymbolKind::CurrentSource => SymbolData::CurrentSource {
+            waveform: Waveform::Dc { value: 1.0 },
+        },
+        SchematicSymbolKind::Switch => SymbolData::Switch {
+            r_on: 0.01,
+            r_off: 1e6,
+            gate,
+        },
+        SchematicSymbolKind::Diode => SymbolData::Diode {
+            r_on: 0.01,
+            r_off: 1e6,
+            v_f0: 0.7,
+        },
+        SchematicSymbolKind::Mosfet => SymbolData::Mosfet {
+            r_on: 0.01,
+            r_off: 1e6,
+            gate,
+            body_diode: None,
+        },
+        SchematicSymbolKind::Igbt => SymbolData::Igbt {
+            r_on: 0.01,
+            r_off: 1e6,
+            v_ce0: 1.0,
+            gate,
+            diode: None,
+        },
+        SchematicSymbolKind::Ground => SymbolData::Ground,
+        SchematicSymbolKind::NetLabel => SymbolData::NetLabel { net: "net".into() },
+        SchematicSymbolKind::Probe => SymbolData::Probe,
+    }
+}
+
+/// A new symbol of `kind` at (`x`, `y`) with default parameters (editor starting values,
+/// e.g. 1 kΩ, 10 V DC) and the first free name `<prefix><n>` not in `taken_names` (R1, C2,
+/// …; empty for ground and net labels). Default values for the antiparallel diode of a
+/// MOSFET or IGBT are listed too, switched off.
+#[flutter_rust_bridge::frb(sync)]
+pub fn schematic_new_symbol(
+    kind: SchematicSymbolKind,
+    x: i32,
+    y: i32,
+    taken_names: Vec<String>,
+) -> SchematicSymbolDto {
+    let p = prefix(kind);
+    let name = if p.is_empty() {
+        String::new()
+    } else {
+        (1u32..)
+            .map(|n| format!("{p}{n}"))
+            .find(|n| !taken_names.contains(n))
+            .unwrap_or_default()
+    };
+    let mut s = symbol_from_io(&Symbol {
+        name,
+        data: default_data(kind),
+        position: GridPoint::new(x, y),
+        rotation: Rotation::R0,
+        mirror: false,
+    });
+    // Starting values of the optional groups, so that switching them on gives a valid part.
+    let extra: &[(&str, f64)] = match kind {
+        SchematicSymbolKind::Mosfet => &[("body_r_on", 0.01), ("body_v_f0", 0.7)],
+        SchematicSymbolKind::Igbt => &[("diode_r_on", 0.01), ("diode_v_f0", 0.7)],
+        _ => &[],
+    };
+    s.params.extend(extra.iter().map(|(k, v)| param(k, *v)));
+    if matches!(
+        kind,
+        SchematicSymbolKind::Switch | SchematicSymbolKind::Mosfet | SchematicSymbolKind::Igbt
+    ) {
+        s.params.extend([
+            param("sine_amplitude", 0.4),
+            param("sine_f_m", 50.0),
+            param("sine_angle", 0.0),
+        ]);
+    }
+    s
+}
+
+/// `symbol` (a voltage or current source) with the time function `waveform`: the parameters
+/// of the new function start from the source's present level (its DC value, step end value,
+/// pulse high value, sine amplitude or last PWL value), the others at editor defaults.
+/// Other kinds are returned unchanged.
+#[flutter_rust_bridge::frb(sync)]
+pub fn schematic_symbol_with_waveform(
+    symbol: SchematicSymbolDto,
+    waveform: SourceWaveformKind,
+) -> SchematicSymbolDto {
+    if !matches!(
+        symbol.kind,
+        SchematicSymbolKind::VoltageSource | SchematicSymbolKind::CurrentSource
+    ) {
+        return symbol;
+    }
+    let p = Params::new(&symbol);
+    let level = match symbol.waveform.unwrap_or(SourceWaveformKind::Dc) {
+        SourceWaveformKind::Dc => p.get("value"),
+        SourceWaveformKind::Step => p.get("v1"),
+        SourceWaveformKind::Pulse => p.get("v_high"),
+        SourceWaveformKind::Sine => p.get("amplitude"),
+        SourceWaveformKind::Pwl => symbol
+            .pwl_v
+            .last()
+            .copied()
+            .ok_or_else(|| "no PWL point".to_string()),
+    }
+    .unwrap_or(1.0);
+    let w = match waveform {
+        SourceWaveformKind::Dc => Waveform::Dc { value: level },
+        SourceWaveformKind::Step => Waveform::Step {
+            v0: 0.0,
+            v1: level,
+            t0: 0.0,
+        },
+        SourceWaveformKind::Pulse => Waveform::Pulse {
+            v_low: 0.0,
+            v_high: level,
+            delay: 0.0,
+            width: 5e-6,
+            period: 10e-6,
+        },
+        SourceWaveformKind::Sine => Waveform::Sine {
+            offset: 0.0,
+            amplitude: level,
+            f: 50.0,
+            phase: 0.0,
+        },
+        SourceWaveformKind::Pwl => Waveform::Pwl {
+            points: vec![(0.0, 0.0), (1e-3, level)],
+        },
+    };
+    let (k, params, t, v) = waveform_params(&w);
+    SchematicSymbolDto {
+        waveform: Some(k),
+        params,
+        pwl_t: t,
+        pwl_v: v,
+        ..symbol
+    }
+}
+
+/// Period of the first gated symbol (switch, MOSFET, IGBT) in s (`Pwm::period`), as the
+/// default period of the periodic analyses; `None` without a gated symbol or if a symbol
+/// cannot be converted.
+#[flutter_rust_bridge::frb(sync)]
+pub fn schematic_default_period(schematic: SchematicDto) -> Option<f64> {
+    let s = to_io(&schematic).ok()?;
+    s.symbols.iter().find_map(|y| match &y.data {
+        SymbolData::Switch { gate, .. }
+        | SymbolData::Mosfet { gate, .. }
+        | SymbolData::Igbt { gate, .. } => Some(gate.period()),
+        _ => None,
+    })
+}
+
+/// Signals of a run of `c`: node voltages `V(<node>)` in node order, then element currents
+/// `I(<element>)` in element order (the order of [`PeriodicWaveforms::decimate`]).
+fn signals(c: &Circuit) -> Vec<SignalInfo> {
+    c.nodes
+        .iter()
+        .map(|n| SignalInfo {
+            name: format!("V({n})"),
+            unit: "V".into(),
+            kind: SignalKind::NodeVoltage,
+        })
+        .chain(c.elements.iter().map(|e| SignalInfo {
+            name: format!("I({})", e.name),
+            unit: "A".into(),
+            kind: SignalKind::ElementCurrent,
+        }))
+        .collect()
+}
+
+/// Average absorbed power per element over `[t_a, t_b]`: `SwitchingResult::integrate` of
+/// v·i (the core's exact integral of the piecewise-linear waveforms) over the window length,
+/// as `jouleon_core::circuit::templates::simulate_periodic` does for `element_power`.
+fn element_power(
+    s: &Schematic,
+    c: &Circuit,
+    w: &SwitchingResult,
+    t_a: f64,
+    t_b: f64,
+) -> Vec<SchematicElementPower> {
+    let span = t_b - t_a;
+    c.elements
+        .iter()
+        .enumerate()
+        .map(|(j, e)| {
+            let symbol = s.symbols.iter().position(|y| {
+                y.kind().is_element()
+                    && (e.name == y.name
+                        || e.name
+                            .strip_prefix(y.name.as_str())
+                            .is_some_and(|r| r == ".body" || r == ".diode"))
+            });
+            SchematicElementPower {
+                element: e.name.clone(),
+                symbol: symbol.map(index),
+                kind: symbol.map(|i| kind_from_io(s.symbols[i].kind())),
+                p_w: w.integrate(
+                    &w.element_voltage(c, j),
+                    Some(&w.element_currents[j]),
+                    t_a,
+                    t_b,
+                ) / span,
+            }
+        })
+        .collect()
+}
+
+fn positive(name: &str, x: f64) -> Result<f64, String> {
+    if x.is_finite() && x > 0.0 {
+        Ok(x)
+    } else {
+        Err(format!("{name} = {x} s must be finite and > 0"))
+    }
+}
+
+/// Runs the drawn circuit: `Schematic::to_circuit`, then the adaptive switching transient
+/// (`Circuit::switching_transient_observed`) or the periodic steady state
+/// (`periodic_steady_state_observed`, shooting or brute force, default tolerances of
+/// `PeriodicOptions::new`), with cancel and progress through `control`. Returns the waveforms,
+/// the probe signals and the average power per element over the window (transient: the last
+/// `period` if it is set and shorter than `t_stop`, else the whole run; periodic: one period).
+/// Async on the Dart side. Errors: the validation errors of the schematic, invalid settings
+/// and the solver errors; "cancelled by the caller" after `control.cancel()`.
+pub fn schematic_simulate(
+    schematic: SchematicDto,
+    settings: SchematicSimDto,
+    control: &RunControl,
+) -> Result<SchematicRunDto, String> {
+    let s = to_io(&schematic)?;
+    let n = s.to_circuit().map_err(schematic_error)?;
+    let c = &n.circuit;
+    let h_max = positive("h_max", settings.h_max)?;
+    let mut observer = |p| control.state.observe(p);
+    let (w, x_end, window, residual) = match settings.analysis {
+        SchematicAnalysis::Transient => {
+            let t_stop = positive("t_stop", settings.t_stop)?;
+            let opts = SwitchingOptions::new(t_stop, h_max.min(t_stop));
+            let x0 = if settings.dc_start {
+                Some(
+                    c.switching_dc_state(0.0, opts.abs_tol)
+                        .map_err(|e| e.to_string())?,
+                )
+            } else {
+                None
+            };
+            let w = c
+                .switching_transient_observed(&opts, x0.as_deref(), &mut observer)
+                .map_err(|e| e.to_string())?;
+            let t_a = match settings.period {
+                Some(t) if t.is_finite() && t > 0.0 && t < t_stop => t_stop - t,
+                _ => 0.0,
+            };
+            (w, t_stop, (t_a, t_stop), None)
+        }
+        SchematicAnalysis::PeriodicShooting | SchematicAnalysis::PeriodicBruteForce => {
+            let period = positive(
+                "period",
+                settings
+                    .period
+                    .ok_or_else(|| "the periodic steady state needs a period".to_string())?,
+            )?;
+            let mode = if settings.analysis == SchematicAnalysis::PeriodicShooting {
+                PeriodicMode::Shooting
+            } else {
+                PeriodicMode::BruteForce
+            };
+            let opts = PeriodicOptions::new(mode, h_max);
+            let sol = periodic_steady_state_observed(c, period, None, &opts, &mut observer)
+                .map_err(|e| e.to_string())?;
+            (sol.waveforms, period, (0.0, period), Some(sol.residual))
+        }
+    };
+    let probes = n
+        .probes
+        .iter()
+        .map(|p| SchematicProbeSignal {
+            name: p.name.clone(),
+            signal: (p.node != NodeId::GROUND).then(|| index(p.node.0 - 1)),
+        })
+        .collect();
+    let element_power = element_power(&s, c, &w, window.0, window.1);
+    let steps = u64::try_from(w.steps_accepted).unwrap_or(u64::MAX);
+    Ok(SchematicRunDto {
+        waveforms: PeriodicWaveforms {
+            period: x_end,
+            signals: signals(c),
+            result: w,
+        },
+        probes,
+        element_power,
+        window_start: window.0,
+        window_end: window.1,
+        warnings: n.warnings.iter().map(diagnostic).collect(),
+        steps,
+        residual,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use jouleon_core::circuit::templates::{
+        simulate_periodic, BuckLoad, BuckTemplate, JunctionTemperature, PeriodicTemplate,
+        TemplateDevice,
+    };
+    use jouleon_core::losses::MosfetParams;
+
+    const BUCK: &str = include_str!("../../jouleon-io/tests/data/schematic_buck.jsch.json");
+
+    /// The buck of the fixture as a core template (same as `jouleon-io/tests/schematic.rs`):
+    /// 48 V, D = 0.25, 100 kHz, 22 µH, 100 µF, 10 A sink, 10 mΩ MOSFETs without body diodes.
+    fn buck_template() -> PeriodicTemplate {
+        let m = MosfetParams {
+            r_ds_on_25: 0.01,
+            r_ds_on_tc: 0.005,
+            e_on_ref: 1e-6,
+            e_off_ref: 1e-6,
+            i_ref: 10.0,
+            v_ref: 48.0,
+        };
+        let fet = TemplateDevice::Mosfet {
+            params: m,
+            body_diode: None,
+        };
+        PeriodicTemplate::Buck(BuckTemplate {
+            v_in: 48.0,
+            duty: 0.25,
+            f_sw: 100e3,
+            t_dead: 0.0,
+            l: 22e-6,
+            r_l: 0.0,
+            c_out: 100e-6,
+            esr: 0.0,
+            load: BuckLoad::CurrentSink { i: 10.0 },
+            high_side: fet.clone(),
+            low_side: fet,
+        })
+    }
+
+    fn buck() -> SchematicDto {
+        schematic_from_json(BUCK.to_string()).unwrap()
+    }
+
+    #[test]
+    fn json_round_trip_is_lossless() {
+        let s = Schematic::from_json(BUCK).unwrap();
+        let d = buck();
+        assert_eq!(to_io(&d).unwrap(), s);
+        let back = schematic_from_json(schematic_to_json(d.clone()).unwrap()).unwrap();
+        assert_eq!(back, d);
+        assert!(schematic_validate(d).is_empty());
+    }
+
+    #[test]
+    fn every_kind_round_trips_with_its_param_defs() {
+        for kind in schematic_symbol_kinds() {
+            let s = schematic_new_symbol(kind, 3, 4, vec!["R1".into()]);
+            let io = symbol_to_io(&s).unwrap();
+            assert_eq!(io.kind(), kind_to_io(kind));
+            // Every parameter of the DTO has a definition (with its flag group switched on).
+            let defs: Vec<String> = schematic_param_defs(kind, s.waveform)
+                .into_iter()
+                .map(|d| d.key)
+                .collect();
+            for p in &s.params {
+                assert!(defs.contains(&p.key), "{kind:?}: {}", p.key);
+            }
+            // Map back: the DTO from `jouleon-io` carries no values of switched-off groups.
+            let again = symbol_from_io(&io);
+            assert_eq!(symbol_to_io(&again).unwrap(), io);
+        }
+        assert_eq!(
+            schematic_new_symbol(SchematicSymbolKind::Resistor, 0, 0, vec!["R1".into()]).name,
+            "R2"
+        );
+        assert_eq!(
+            schematic_new_symbol(SchematicSymbolKind::Ground, 0, 0, vec![]).name,
+            ""
+        );
+        // Switching the body diode on uses the listed starting values.
+        let mut m = schematic_new_symbol(SchematicSymbolKind::Mosfet, 0, 0, vec![]);
+        m.params
+            .iter_mut()
+            .find(|p| p.key == "body_diode")
+            .unwrap()
+            .value = 1.0;
+        match symbol_data(&m).unwrap() {
+            SymbolData::Mosfet { body_diode, .. } => assert_eq!(
+                body_diode,
+                Some(AntiparallelDiode {
+                    r_on: 0.01,
+                    v_f0: 0.7
+                })
+            ),
+            d => panic!("{d:?}"),
+        }
+    }
+
+    #[test]
+    fn waveform_change_keeps_the_level() {
+        let v = schematic_new_symbol(SchematicSymbolKind::VoltageSource, 0, 0, vec![]);
+        for k in [
+            SourceWaveformKind::Step,
+            SourceWaveformKind::Pulse,
+            SourceWaveformKind::Sine,
+            SourceWaveformKind::Pwl,
+            SourceWaveformKind::Dc,
+        ] {
+            let w = schematic_symbol_with_waveform(v.clone(), k);
+            assert_eq!(w.waveform, Some(k));
+            let back = schematic_symbol_with_waveform(w, SourceWaveformKind::Dc);
+            assert_eq!(back.params, vec![param("value", 10.0)], "{k:?}");
+        }
+    }
+
+    #[test]
+    fn pins_come_from_the_io_table() {
+        // MOSFET at (10, 20), 90° clockwise: drain (0, −2) → (2, 0), source (0, 2) → (−2, 0)
+        // (worked out by hand on screen axes, as in jouleon-io/tests/schematic.rs).
+        let p = schematic_symbol_pins(SchematicSymbolKind::Mosfet, 10, 20, 90, false).unwrap();
+        assert_eq!(
+            p,
+            vec![GridPointDto { x: 12, y: 20 }, GridPointDto { x: 8, y: 20 }]
+        );
+        assert!(schematic_symbol_pins(SchematicSymbolKind::Mosfet, 0, 0, 45, false).is_err());
+        let offs = schematic_pin_offsets(SchematicSymbolKind::Diode);
+        assert_eq!(offs[0].name, "anode");
+        assert_eq!((offs[0].x, offs[0].y), (0, -2));
+    }
+
+    #[test]
+    fn diagnostics_carry_the_symbol_index() {
+        let mut d = buck();
+        // A resistor with a negative value and a missing parameter at the end.
+        let mut r = schematic_new_symbol(SchematicSymbolKind::Resistor, 40, 0, vec![]);
+        r.params[0].value = -1.0;
+        d.symbols.push(r);
+        let diags = schematic_validate(d.clone());
+        let i = index(d.symbols.len() - 1);
+        assert!(diags
+            .iter()
+            .any(|x| x.symbol == Some(i) && x.severity == SchematicSeverity::Error));
+        d.symbols.last_mut().unwrap().params.clear();
+        let diags = schematic_validate(d);
+        assert_eq!(diags.len(), 1);
+        assert_eq!(diags[0].symbol, Some(i));
+        assert!(diags[0].message.contains("parameter r is missing"));
+    }
+
+    #[test]
+    fn spice_export_and_import() {
+        let text = schematic_to_spice(buck()).unwrap();
+        let back = schematic_from_spice(text).unwrap();
+        // The export gives each gated switch its own control source, so the import has more
+        // elements; it must build without errors (the control sources are warnings only).
+        let c1 = to_io(&back).unwrap().to_circuit().unwrap().circuit;
+        for name in ["HS", "LS", "L", "C"] {
+            assert!(c1.elements.iter().any(|e| e.name.ends_with(name)), "{name}");
+        }
+        assert!(schematic_validate(back)
+            .iter()
+            .all(|d| d.severity == SchematicSeverity::Warning));
+    }
+
+    /// Acceptance 2 of V20-APP-01: the buck drawn in the editor (fixture, through the DTO)
+    /// simulates like the core template.
+    #[test]
+    fn drawn_buck_simulates_like_the_template() {
+        let template = buck_template();
+        let tc = template.build(&[25.0, 25.0]).unwrap();
+        let d = buck();
+        assert_eq!(schematic_default_period(d.clone()), Some(10e-6));
+
+        // Transient over three periods: identical to the template circuit's.
+        let control = RunControl::new();
+        let run = schematic_simulate(
+            d.clone(),
+            SchematicSimDto {
+                analysis: SchematicAnalysis::Transient,
+                t_stop: 30e-6,
+                h_max: 0.1e-6,
+                period: Some(10e-6),
+                dc_start: false,
+            },
+            &control,
+        )
+        .unwrap();
+        let reference = tc
+            .circuit
+            .switching_transient(&SwitchingOptions::new(30e-6, 0.1e-6), None)
+            .unwrap();
+        assert_eq!(run.waveforms.result, reference);
+        // Window: the last period, [t_stop − T, t_stop] (rounding of the subtraction allowed).
+        assert!((run.window_start - 20e-6).abs() < 1e-18);
+        assert_eq!(run.window_end, 30e-6);
+        assert!(control.progress().steps > 0);
+        let out = run
+            .probes
+            .iter()
+            .find(|p| p.name == "v_out")
+            .and_then(|p| p.signal)
+            .unwrap();
+        assert_eq!(run.waveforms.signals[out as usize].name, "V(out)");
+
+        // Periodic steady state (shooting): element powers as the template path's
+        // `simulate_periodic` at T_j = 25 °C, and against the closed form.
+        let run = schematic_simulate(
+            d,
+            SchematicSimDto {
+                analysis: SchematicAnalysis::PeriodicShooting,
+                t_stop: 0.0,
+                h_max: 0.1e-6,
+                period: Some(10e-6),
+                dc_start: false,
+            },
+            &RunControl::new(),
+        )
+        .unwrap();
+        assert!(run.residual.unwrap() < 1e-6);
+        let opts = PeriodicOptions::new(PeriodicMode::Shooting, 0.1e-6);
+        let tp = simulate_periodic(&template, &JunctionTemperature::Fixed(25.0), &opts).unwrap();
+        for e in &run.element_power {
+            let p_t = tp.power(&e.element).unwrap();
+            assert!(
+                (e.p_w - p_t).abs() <= 1e-6 * p_t.abs().max(1.0),
+                "{}: {} vs {}",
+                e.element,
+                e.p_w,
+                p_t
+            );
+        }
+        // Independent check: ideal CCM buck, conduction loss R_on·D·(I² + ΔI²/12) of the high
+        // side and R_on·(1 − D)·(I² + ΔI²/12) of the low side with ΔI = (V_in − V_out)·D/(L·f)
+        // (Erickson & Maksimović, 3rd ed., ch. 2 and 4). 1 % covers the capacitor ripple and
+        // the drops of the 10 mΩ switches, which the closed form neglects.
+        let di = (48.0 - 12.0) * 0.25 / (22e-6 * 100e3);
+        let i2 = 100.0 + di * di / 12.0;
+        let p = |name: &str| {
+            run.element_power
+                .iter()
+                .find(|e| e.element == name)
+                .unwrap()
+                .p_w
+        };
+        assert!(
+            (p("HS") / (0.01 * 0.25 * i2) - 1.0).abs() < 0.01,
+            "{}",
+            p("HS")
+        );
+        assert!(
+            (p("LS") / (0.01 * 0.75 * i2) - 1.0).abs() < 0.01,
+            "{}",
+            p("LS")
+        );
+        let hs = run
+            .element_power
+            .iter()
+            .find(|e| e.element == "HS")
+            .unwrap();
+        assert_eq!(hs.kind, Some(SchematicSymbolKind::Mosfet));
+        assert_eq!(hs.symbol, Some(1));
+    }
+
+    #[test]
+    fn invalid_schematics_and_settings_are_errors() {
+        let control = RunControl::new();
+        let sim = SchematicSimDto {
+            analysis: SchematicAnalysis::PeriodicShooting,
+            t_stop: 1e-3,
+            h_max: 1e-6,
+            period: None,
+            dc_start: false,
+        };
+        let e = schematic_simulate(buck(), sim.clone(), &control)
+            .err()
+            .unwrap();
+        assert!(e.contains("needs a period"), "{e}");
+        let mut lone = schematic_new();
+        lone.symbols.push(schematic_new_symbol(
+            SchematicSymbolKind::Resistor,
+            0,
+            0,
+            vec![],
+        ));
+        let e = schematic_simulate(lone, sim, &control).err().unwrap();
+        assert!(e.contains("invalid schematic"), "{e}");
+    }
+}

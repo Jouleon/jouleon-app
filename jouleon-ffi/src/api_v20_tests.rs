@@ -1,0 +1,368 @@
+//! Tests of the V20-APP-02 additions: project format 8 (load profile, optimizer settings,
+//! inductor design) through the DTOs, mode 4, the optimizer, the grid sweep, the magnetics
+//! designer and the project diff. Expected values come from direct calls of `jouleon-io` /
+//! `jouleon-library` (the ffi only maps).
+
+use crate::api::*;
+use crate::magnetics::*;
+use crate::mission::*;
+use crate::optimizer::*;
+use crate::params::*;
+
+const DRIVE_CYCLE: &str = include_str!("../../../examples/projects/buck-drive-cycle.jouleon");
+const OPTIMIZER: &str = include_str!("../../../examples/projects/buck-optimizer.jouleon");
+const INDUCTOR_DESIGN: &str =
+    include_str!("../../../examples/projects/buck-inductor-design.jouleon");
+const GOLDEN_V8: &str = include_str!("../../jouleon-io/tests/golden/v8.jouleon");
+
+fn canonical(json: &str) -> String {
+    jouleon_io::ProjectDocument::from_json(json)
+        .unwrap()
+        .to_json()
+        .unwrap()
+}
+
+#[test]
+fn v8_files_round_trip_byte_identical() {
+    for text in [DRIVE_CYCLE, OPTIMIZER, INDUCTOR_DESIGN, GOLDEN_V8] {
+        let dto = project_file_from_json(text.into()).unwrap();
+        let json = project_file_to_json(dto.clone()).unwrap();
+        assert_eq!(json, canonical(text));
+        assert_eq!(project_file_from_json(json).unwrap(), dto);
+    }
+    let d = project_file_from_json(DRIVE_CYCLE.into()).unwrap();
+    assert!(d.project.load_profile.is_some());
+    let o = project_file_from_json(OPTIMIZER.into()).unwrap();
+    assert!(o.project.optimizer.is_some());
+    let i = project_file_from_json(INDUCTOR_DESIGN.into()).unwrap();
+    let design = i
+        .project
+        .study
+        .buck
+        .unwrap()
+        .inductor
+        .unwrap()
+        .design
+        .unwrap();
+    assert_eq!(design.core, "example-ee-core");
+    assert_eq!(design.conductor.kind, ConductorKind::Round);
+    assert_eq!(design.gap, 0.00133);
+}
+
+#[test]
+fn every_conductor_kind_round_trips() {
+    let mut f = project_file_from_json(INDUCTOR_DESIGN.into()).unwrap();
+    let conductors = [
+        ConductorDto {
+            kind: ConductorKind::Foil,
+            d: None,
+            d_outer: None,
+            thickness: Some(1e-4),
+            width: Some(0.015),
+            insulation: Some(5e-5),
+            strands: None,
+            d_strand: None,
+        },
+        ConductorDto {
+            kind: ConductorKind::Litz,
+            d: None,
+            d_outer: Some(2e-3),
+            thickness: None,
+            width: None,
+            insulation: None,
+            strands: Some(100),
+            d_strand: Some(1e-4),
+        },
+    ];
+    for c in conductors {
+        let b = f.project.study.buck.as_mut().unwrap();
+        let ind = b.inductor.as_mut().unwrap();
+        let d = ind.design.as_mut().unwrap();
+        d.conductor = c.clone();
+        d.mu_r = Some(2000.0);
+        d.b_sat = Some(vec![BsatPointDto {
+            t: 25.0,
+            b_sat: 0.4,
+        }]);
+        let json = project_file_to_json(f.clone()).unwrap();
+        assert_eq!(project_file_from_json(json).unwrap(), f);
+    }
+    // A conductor DTO without the fields of its kind is an error, not a silent default.
+    let b = f.project.study.buck.as_mut().unwrap();
+    b.inductor
+        .as_mut()
+        .unwrap()
+        .design
+        .as_mut()
+        .unwrap()
+        .conductor
+        .d_outer = None;
+    assert!(project_file_to_json(f).is_err());
+}
+
+#[test]
+fn load_profile_csv_matches_io() {
+    let dto = project_file_from_json(DRIVE_CYCLE.into()).unwrap();
+    let profile = dto.project.load_profile.unwrap();
+    let csv = load_profile_to_csv(profile.clone());
+    let doc = jouleon_io::ProjectDocument::from_json(DRIVE_CYCLE).unwrap();
+    assert_eq!(
+        csv,
+        jouleon_io::load_profile_csv(doc.project.load_profile.as_ref().unwrap())
+    );
+    let back = load_profile_from_csv(csv).unwrap();
+    assert_eq!(back.channels, profile.channels);
+    assert_eq!(back.time, profile.time);
+    assert_eq!(back.values, profile.values);
+    let err = load_profile_from_csv("time [s];load_current [mA]\n0;1\n".into()).unwrap_err();
+    assert!(err.contains("line"), "{err}");
+}
+
+#[test]
+fn mission_run_equals_io_evaluate_mission() {
+    let dto = project_file_from_json(DRIVE_CYCLE.into()).unwrap();
+    let control = FieldControl::new();
+    let out = mission_run_controlled(dto, &control, 400).unwrap();
+    let doc = jouleon_io::ProjectDocument::from_json(DRIVE_CYCLE).unwrap();
+    let e = jouleon_io::evaluate_mission(&doc).unwrap();
+    assert_eq!(out.devices.len(), e.devices.len());
+    for (k, d) in out.devices.iter().enumerate() {
+        assert_eq!(d.id, e.devices[k]);
+        assert_eq!(d.t_j_max, e.result.t_j_max[k]);
+        assert_eq!(d.energy, e.result.energy[k]);
+        assert_eq!(d.cycle_count as usize, e.result.cycles[k].len());
+        assert!(d.t_j.x.len() <= 2 * 400 + 2);
+        // Decimation keeps the extreme: the highest drawn T_j is the highest recorded sample
+        // (the mission maximum is tracked over every step, recorded or not).
+        let recorded = e.result.t_j[k].iter().copied().fold(f64::MIN, f64::max);
+        assert_eq!(d.t_j.y_max, recorded);
+        assert!(recorded <= e.result.t_j_max[k]);
+        assert!(d.cycles.windows(2).all(|w| w[0].range >= w[1].range));
+    }
+    assert_eq!(out.steps as usize, e.result.steps);
+    assert_eq!(out.duration, *e.result.time.last().unwrap());
+    let p = control.progress();
+    assert_eq!(p.fraction, 1.0);
+}
+
+#[test]
+fn mission_run_cancels() {
+    let dto = project_file_from_json(DRIVE_CYCLE.into()).unwrap();
+    let control = FieldControl::new();
+    control.cancel();
+    let err = mission_run_controlled(dto, &control, 100).unwrap_err();
+    assert!(err.contains("cancel"), "{err}");
+}
+
+#[test]
+fn mission_without_profile_is_an_error() {
+    let dto = project_file_new(Topology::Buck);
+    assert!(mission_run_controlled(dto, &FieldControl::new(), 100).is_err());
+}
+
+#[test]
+fn optimizer_run_equals_io_optimize_and_best_diff_lists_f_sw() {
+    let dto = project_file_from_json(OPTIMIZER.into()).unwrap();
+    let settings = dto.project.optimizer.clone().unwrap();
+    let control = FieldControl::new();
+    let out = optimizer_run_controlled(dto.clone(), settings, &control).unwrap();
+    let doc = jouleon_io::ProjectDocument::from_json(OPTIMIZER).unwrap();
+    let r = jouleon_io::optimize(&doc, doc.project.optimizer.as_ref().unwrap()).unwrap();
+    assert_eq!(out.x, r.result.x);
+    assert_eq!(out.evaluations as usize, r.result.evaluations);
+    assert_eq!(out.history.len(), r.result.history.len());
+    let diff = project_file_diff(dto, out.best).unwrap();
+    assert_eq!(diff.len(), 1, "{diff:?}");
+    assert_eq!(diff[0].path, "study.operating_point.f_sw");
+    assert_eq!(diff[0].new_number, Some(r.result.x[0]));
+}
+
+#[test]
+fn grid_sweep_equals_io_sweep() {
+    let mut dto = project_file_from_json(OPTIMIZER.into()).unwrap();
+    let mut settings = dto.project.optimizer.clone().unwrap();
+    settings.parameters.push(OptimizerParameterDto {
+        parameter: ProjectParameterDto::LoadCurrent,
+        lower: 10.0,
+        upper: 20.0,
+        initial: None,
+    });
+    dto.project.optimizer = Some(settings.clone());
+    let out = optimizer_sweep_controlled(
+        dto.clone(),
+        settings.clone(),
+        4,
+        SpacingDto::Linear,
+        &FieldControl::new(),
+    )
+    .unwrap();
+    let doc = crate::sim::to_document(&dto).unwrap();
+    let io = settings_to_io(&settings);
+    let r = jouleon_io::sweep(&doc, &io, 4, jouleon_core::optimize::Spacing::Linear).unwrap();
+    assert_eq!(out.axis_values, r.axis_values);
+    assert_eq!(out.points.len(), 16);
+    for (a, b) in out.points.iter().zip(&r.points) {
+        assert_eq!(a.x, b.x);
+        assert_eq!(a.objective, b.evaluation.as_ref().map(|e| e.objectives[0]));
+    }
+    let cancelled = FieldControl::new();
+    cancelled.cancel();
+    assert!(optimizer_sweep_controlled(dto, settings, 4, SpacingDto::Linear, &cancelled).is_err());
+}
+
+#[test]
+fn parameters_report_availability() {
+    let dto = project_file_from_json(DRIVE_CYCLE.into()).unwrap();
+    let ps = project_parameters(dto);
+    assert_eq!(ps.len(), jouleon_io::ProjectParameter::ALL.len());
+    let get = |p| ps.iter().find(|i| i.parameter == p).unwrap();
+    assert!(get(ProjectParameterDto::LoadCurrent).available);
+    assert!(get(ProjectParameterDto::SinkResistance).available);
+    assert!(!get(ProjectParameterDto::ModulationIndex).available);
+    assert!(!get(ProjectParameterDto::AirGap).available);
+    assert_eq!(get(ProjectParameterDto::SwitchingFrequency).unit, "Hz");
+    assert!(get(ProjectParameterDto::Turns).is_integer);
+}
+
+#[test]
+fn magnetics_designer_equals_io() {
+    let dto = project_file_from_json(INDUCTOR_DESIGN.into()).unwrap();
+    let doc = jouleon_io::ProjectDocument::from_json(INDUCTOR_DESIGN).unwrap();
+    let r = magnetics_evaluate(dto.clone()).unwrap();
+    let e = jouleon_io::evaluate_magnetics_design(&doc).unwrap();
+    assert_eq!(r.l, e.reluctance.l);
+    assert_eq!(r.b_peak, e.b_peak);
+    assert_eq!(r.saturation_margin, e.saturation_margin);
+    assert_eq!(r.p_total, e.p_total);
+    assert_eq!(r.delta_t, e.delta_t);
+    assert_eq!(r.fill_outer, e.layout.fill_outer);
+
+    let target = DesignTargetDto {
+        l_target: 1.0e-5,
+        k_sat: 0.8,
+        fill_limit: 0.5,
+        n_max: 30,
+        gapped: true,
+        t_ambient: 40.0,
+    };
+    let p = magnetics_propose(dto.clone(), target).unwrap();
+    let q = jouleon_io::propose_magnetics_design(
+        &doc,
+        &jouleon_core::losses::DesignTarget {
+            l_target: 1.0e-5,
+            k_sat: 0.8,
+            fill_limit: 0.5,
+            n_max: 30,
+            gapped: true,
+            t_ambient: 40.0,
+        },
+    )
+    .unwrap();
+    assert_eq!(p.smallest_turns, q.smallest_turns);
+    assert_eq!(p.candidates.len(), q.candidates.len());
+    assert!(!p.candidates.is_empty());
+    let c = &p.candidates[0];
+    assert_eq!(c.turns, q.candidates[0].turns);
+    assert_eq!(c.gap, q.candidates[0].l_g);
+
+    let applied = magnetics_apply_candidate(dto.clone(), c.turns, c.gap).unwrap();
+    let ind = applied
+        .project
+        .study
+        .buck
+        .clone()
+        .unwrap()
+        .inductor
+        .unwrap();
+    assert_eq!(ind.turns, c.turns);
+    assert_eq!(ind.design.unwrap().gap, c.gap);
+    let diff = project_file_diff(dto, applied).unwrap();
+    assert!(diff
+        .iter()
+        .all(|d| d.path == "study.inductor.turns" || d.path == "study.inductor.design.gap"));
+}
+
+#[test]
+fn magnetics_without_design_is_an_error() {
+    assert!(magnetics_evaluate(project_file_new(Topology::Buck)).is_err());
+}
+
+#[test]
+fn core_list_matches_library() {
+    let cores = list_magnetic_cores();
+    let lib = jouleon_library::builtin_magnetic_cores();
+    assert_eq!(cores.len(), lib.len());
+    for (a, b) in cores.iter().zip(&lib) {
+        assert_eq!(a.id, b.id);
+        assert_eq!(a.a_e, b.geometry.a_e);
+        assert_eq!(a.is_example, b.is_example());
+    }
+    assert_eq!(inductor_design_new().core, lib[0].id);
+}
+
+#[test]
+fn diff_of_assistant_json_and_identity() {
+    let dto = project_file_from_json(OPTIMIZER.into()).unwrap();
+    assert!(project_file_diff(dto.clone(), dto.clone())
+        .unwrap()
+        .is_empty());
+    let json = OPTIMIZER.replace("\"t_ambient\": 40.0", "\"t_ambient\": 55.0");
+    let diff = project_file_diff_json(dto.clone(), json).unwrap();
+    assert!(diff.iter().any(|d| d.path == "thermal.t_ambient"
+        && d.old_number == Some(40.0)
+        && d.new_number == Some(55.0)));
+    assert!(project_file_diff_json(dto, "{".into()).is_err());
+}
+
+/// Heated rod of radius R = 5 mm, λ = 2 W/(m·K), q = 1e6 W/m³ with its surface at 40 °C.
+const HEATED_ROD: &str = r#"{
+  "version": 1,
+  "model_kind": { "kind": "planar", "length_z": 1.0 },
+  "materials": [ { "name": "m", "lambda": 2.0, "q": 1e6 } ],
+  "shapes": [
+    { "name": "rod", "material": "m", "type": "circle", "center": [0.0, 0.0], "radius": 5e-3 }
+  ],
+  "boundary_conditions": [
+    { "name": "skin", "on": { "shape": "rod" }, "condition": { "type": "fixed_temperature", "t": 40.0 } }
+  ]
+}"#;
+
+#[test]
+fn custom_thermal_matches_the_heated_cylinder() {
+    // Independent value: T(0) = T_s + q·R²/(4λ) = 40 + 1e6·25e-6/8 = 43.125 °C
+    // (Incropera §3.5, cylinder with uniform generation).
+    let c = FieldControl::new();
+    let r = field2d_custom_solve_controlled(
+        HEATED_ROD.into(),
+        CustomSolveDto {
+            kind: CustomSolveKind::Thermal,
+            coil: None,
+            f_hz: None,
+            current_peak: 0.0,
+            quantity: FieldQuantityDto::Temperature,
+        },
+        3000,
+        6,
+        &c,
+    )
+    .unwrap();
+    assert_eq!(r.maps.nodal.quantity, FieldQuantityDto::Temperature);
+    let t_max = r.maps.nodal.values.iter().copied().fold(f64::MIN, f64::max);
+    assert!((t_max - 43.125).abs() < 0.03, "T_max {t_max}");
+    assert_eq!(c.progress().fraction, 1.0);
+    // Other map quantities are refused for F6.
+    assert!(field2d_custom_solve_controlled(
+        HEATED_ROD.into(),
+        CustomSolveDto {
+            kind: CustomSolveKind::Thermal,
+            coil: None,
+            f_hz: None,
+            current_peak: 0.0,
+            quantity: FieldQuantityDto::FluxDensity,
+        },
+        3000,
+        6,
+        &FieldControl::new(),
+    )
+    .is_err());
+}

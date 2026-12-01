@@ -5,7 +5,7 @@ switching and reverse-recovery losses of every semiconductor, inductor core and 
 junction and heat-sink temperatures, and 2D field solutions for conductors and lines. Everything
 runs on your computer; nothing needs an account or a network connection.
 
-This guide covers the desktop application 1.0 for Windows and Linux. The app shows **German
+This guide covers the desktop application 2.0 for Windows and Linux. The app shows **German
 labels**; this guide gives the German label in quotes, with the English meaning where it is not
 obvious ("Berechnen", calculate).
 
@@ -25,6 +25,10 @@ Contents:
 12. [MCP server for AI agents](#12-mcp-server-for-ai-agents)
 13. [Files and folders](#13-files-and-folders)
 14. [Troubleshooting](#14-troubleshooting)
+15. [Schematic editor](#15-schematic-editor)
+16. [Magnetics designer](#16-magnetics-designer)
+17. [Load profiles (mode 4)](#17-load-profiles-mode-4)
+18. [Optimizer](#18-optimizer)
 
 The same topics are summarised in the app: the "?" button at the top of the navigation rail (or
 **F1**) opens the help of the current page, with a link to the matching section of this guide.
@@ -578,3 +582,77 @@ issue; it contains error messages and file paths, but no project contents.
 **Version and licences.** "Einstellungen" → "Über Jouleon" (also in every help page) shows the
 version and, under "Lizenzen anzeigen", the licences of all bundled libraries (Flutter packages,
 llama.cpp, the report fonts).
+
+---
+
+## 15. Schematic editor
+
+The page "Schaltplan" draws a circuit and simulates it with the transient solver (the same
+solver as simulation modes 2 and 3). It is available on desktop windows; on narrow windows the
+plan is shown read-only, on phones the page is not offered.
+
+- **Drawing.** Choose a symbol in the palette or by key (1 R, 2 C, 3 L, 4 voltage source,
+  5 current source, 6 MOSFET, 7 diode, G ground, L net label, P probe) and click into the
+  canvas. R rotates by 90°, M mirrors. Wires (W) run horizontally and vertically on the grid and
+  end on a pin or on another wire. Wires that only cross are not connected; a junction (J)
+  connects them, a wire end on another wire (T-joint) always connects. Net labels with the same
+  name are one net; "0" or "gnd" is ground. A probe shows the voltage of its net in the result.
+- **Editing.** Click selects, Shift+click adds, a drag from empty space selects by rectangle.
+  Delete, Ctrl+C/X/V, Ctrl+Z/Ctrl+Y (undo/redo), arrow keys move by one grid step. Right or middle
+  mouse button pans, the wheel zooms, F fits the plan. Values in the property panel accept SI
+  prefixes (1k, 4.7µ, 10m); the file stores SI units.
+- **Check ("Prüfung").** Floating pins, a missing ground, shorted voltage sources, duplicate
+  names and invalid values are listed and marked red at the symbol.
+- **Simulation ("Simulieren").** "Transient" runs from 0 to the end time, optionally from the DC
+  operating point; "Eingeschwungen" finds the periodic steady state. F5 starts a run, which can
+  be cancelled. The probe waveforms appear in the plot, below it the average power of every
+  element.
+- **Files.** Schematics are saved as `*.jsch.json` (separate from the project file). SPICE
+  netlists can be imported (the symbols are placed automatically) and exported.
+
+## 16. Magnetics designer
+
+The page "Magnetik" designs the storage inductor of a buck project.
+
+- **Inputs.** Core from the library ("Kern (Bibliothek)"; the built-in cores are generic
+  `example-*` cores, add your own data for real parts), material (library or your own Steinmetz
+  parameters with μ_r and B_sat(T)), air gap l_g with optional fringing factor ("Randfeld
+  (McLyman)"), conductor (round wire, foil or litz), layers and porosity.
+- **"Bewerten"** shows L (reluctance model), B̂ and B_dc, the saturation margin at the peak
+  current, core loss (iGSE), winding loss (Dowell, or an F_R table from the field page), fill
+  factor, current density and the temperature rise ΔT (natural-convection surface model after
+  McLyman). Validity notes warn about operating points outside the models' range.
+- **"Vorschlag berechnen"** searches turns and air gap for a target inductance and lists the
+  candidates by total loss; "Übernehmen …" shows the changes to the project and applies them only
+  after you confirm.
+- **"R_ac aus 2D-Feld …"** opens the field page; there compute F_R(f) and use "In Projekt
+  übernehmen".
+
+## 17. Load profiles (mode 4)
+
+The page "Lastprofil" simulates the junction temperatures over a load profile of seconds to
+hours (simulation mode 4, thermal long-term simulation). The losses are calculated at every time
+step with the current junction temperature.
+
+- **Profile.** A table of time (s) and project parameters (load current, ambient temperature,
+  switching frequency, …), step or linear interpolation and a repeat count. CSV import and export
+  use `;` as separator and the header `time [s];load_current [A];…` (SI unit in brackets).
+- **"Profil rechnen"** shows T_j(t) and P(t) of every semiconductor, T_j,max/T_j,min, the energy
+  and a rainflow table of the temperature cycles ΔT_j (ASTM E1049-85), the input for lifetime
+  estimates. The run is cancellable.
+- The thermal model is the project's thermal setup; a shared heat sink can be given a heat
+  capacity. The buck inductor is not part of the mode 4 simulation yet.
+
+## 18. Optimizer
+
+The page "Optimierer" varies 1 to 3 project parameters within bounds.
+
+- **Objective ("Ziel")**: total losses, efficiency or maximum junction temperature; optional
+  limits T_j,max and B̂_max (the latter needs a magnetics design, section 16).
+- **"Raster rechnen"** evaluates a grid (linear or logarithmic), with two parameters as a
+  heatmap. **"Optimieren"** searches the best point (Brent or golden section for one parameter,
+  Nelder–Mead with bounds for more; integer parameters such as turns are enumerated).
+- **"Besten Punkt übernehmen …"** shows every change to the project and applies it only after you
+  confirm. The assistant can propose parameter changes with the same dialog
+  ("Vorschlag prüfen …"); it never changes the project by itself.
+

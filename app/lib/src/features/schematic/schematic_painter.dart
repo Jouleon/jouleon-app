@@ -1,0 +1,497 @@
+// Drawing of the schematic: grid, wires, junction dots, symbols, pins, selection, diagnostics,
+// the symbol about to be placed, the wire in progress and the rubber band.
+//
+// Symbol bodies are drawn in the symbol's own frame (rotation 0, pins on the vertical axis)
+// with the canvas transform translate(position) · rotate(rotation) · scale(mirror ? −1 : 1, 1),
+// which is the order of `jouleon_io::schematic::transform`; the pins themselves are drawn at the
+// positions Rust returns (`SchematicApi.pins`). Drawing only, no physics.
+import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui' show PointMode;
+
+import 'package:material_ui/material_ui.dart';
+
+import '../../rust/schematic.dart';
+import 'schematic_api.dart';
+import 'schematic_controller.dart';
+import 'schematic_model.dart';
+
+/// Colours of the drawing, from the theme.
+class SchematicColors {
+  const SchematicColors({
+    required this.background,
+    required this.grid,
+    required this.wire,
+    required this.symbol,
+    required this.selected,
+    required this.error,
+    required this.warning,
+    required this.text,
+  });
+
+  factory SchematicColors.of(ColorScheme c) => SchematicColors(
+    background: c.surface,
+    grid: c.outlineVariant,
+    wire: c.primary,
+    symbol: c.onSurface,
+    selected: c.tertiary,
+    error: c.error,
+    warning: Colors.orange.shade700,
+    text: c.onSurfaceVariant,
+  );
+
+  final Color background, grid, wire, symbol, selected, error, warning, text;
+}
+
+/// View of the canvas: [origin] is the screen position (logical px) of grid point (0, 0),
+/// [scale] the logical pixels per grid unit.
+class SchematicView {
+  const SchematicView({this.origin = const Offset(60, 60), this.scale = 20});
+
+  final Offset origin;
+  final double scale;
+
+  Offset toScreen(num x, num y) =>
+      Offset(origin.dx + x * scale, origin.dy + y * scale);
+
+  /// Grid coordinates (fractional) of screen point [p].
+  (double, double) toGrid(Offset p) =>
+      ((p.dx - origin.dx) / scale, (p.dy - origin.dy) / scale);
+
+  /// Nearest grid point of screen point [p].
+  GridPointDto snap(Offset p) {
+    final (x, y) = toGrid(p);
+    return gp(x.round(), y.round());
+  }
+}
+
+class SchematicPainter extends CustomPainter {
+  SchematicPainter({
+    required this.state,
+    required this.api,
+    required this.view,
+    required this.colors,
+    this.dragDelta,
+    this.rubberBand,
+    this.readOnly = false,
+  });
+
+  final SchematicState state;
+  final SchematicApi api;
+  final SchematicView view;
+  final SchematicColors colors;
+
+  /// Grid offset of the selection while it is dragged.
+  final GridPointDto? dragDelta;
+
+  /// Rubber band in screen coordinates.
+  final Rect? rubberBand;
+  final bool readOnly;
+
+  double get s => view.scale;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawRect(Offset.zero & size, Paint()..color = colors.background);
+    _grid(canvas, size);
+    final d = state.doc;
+    final sel = state.selection;
+    final delta = dragDelta ?? gp(0, 0);
+
+    final wireErr = {
+      for (final x in state.diagnostics)
+        if (x.wire != null) x.wire!: x.severity,
+    };
+    for (var i = 0; i < d.wires.length; i++) {
+      final w = sel.wires.contains(i) ? d.wires[i].moved(delta) : d.wires[i];
+      final c = sel.wires.contains(i)
+          ? colors.selected
+          : switch (wireErr[i]) {
+              SchematicSeverity.error => colors.error,
+              SchematicSeverity.warning => colors.warning,
+              null => colors.wire,
+            };
+      _polyline(canvas, w.points, c, 2);
+    }
+    for (final p in _dots(d)) {
+      canvas.drawCircle(
+        view.toScreen(p.x, p.y),
+        4,
+        Paint()..color = colors.wire,
+      );
+    }
+    for (var i = 0; i < d.junctions.length; i++) {
+      var p = d.junctions[i];
+      if (sel.junctions.contains(i)) p = p + delta;
+      canvas.drawCircle(
+        view.toScreen(p.x, p.y),
+        4.5,
+        Paint()
+          ..color = sel.junctions.contains(i) ? colors.selected : colors.wire,
+      );
+    }
+
+    for (var i = 0; i < d.symbols.length; i++) {
+      final selected = sel.symbols.contains(i);
+      final sym = selected ? d.symbols[i].moved(delta) : d.symbols[i];
+      final diags = state.diagnosticsAt(i).toList();
+      final severity = diags.any((x) => x.severity == SchematicSeverity.error)
+          ? SchematicSeverity.error
+          : diags.isEmpty
+          ? null
+          : SchematicSeverity.warning;
+      final color = selected ? colors.selected : colors.symbol;
+      _symbol(canvas, sym, color, 1);
+      if (severity != null || selected) {
+        final b = _box(sym);
+        final c = selected
+            ? colors.selected
+            : severity == SchematicSeverity.error
+            ? colors.error
+            : colors.warning;
+        final paint = Paint()
+          ..color = c
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = selected ? 1.5 : 2;
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(b, const Radius.circular(4)),
+          paint,
+        );
+        if (severity != null) {
+          canvas.drawCircle(b.topRight, 6, Paint()..color = c);
+          _text(canvas, '!', b.topRight - const Offset(2, 7), Colors.white, 11);
+        }
+      }
+    }
+
+    // Diagnostic markers that are not at a symbol (e.g. open wire ends).
+    for (final x in state.diagnostics) {
+      final at = x.at;
+      if (at == null || x.symbol != null) continue;
+      canvas.drawCircle(
+        view.toScreen(at.x, at.y),
+        6,
+        Paint()
+          ..color = x.severity == SchematicSeverity.error
+              ? colors.error
+              : colors.warning
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2,
+      );
+    }
+
+    if (!readOnly) _overlay(canvas);
+  }
+
+  void _overlay(Canvas canvas) {
+    final cur = state.cursor;
+    if (state.tool == SchematicTool.place &&
+        state.placeKind != null &&
+        cur != null) {
+      final ghost = SchematicSymbolDto(
+        name: '',
+        kind: state.placeKind!,
+        x: cur.x,
+        y: cur.y,
+        rotation: state.ghostRotation,
+        mirror: state.ghostMirror,
+        params: const [],
+        net: state.placeKind == SchematicSymbolKind.netLabel ? 'net' : '',
+        pwlT: Float64List(0),
+        pwlV: Float64List(0),
+      );
+      _symbol(canvas, ghost, colors.selected.withValues(alpha: 0.6), 1);
+    }
+    final draft = state.wireDraft;
+    if (draft.isNotEmpty) {
+      _polyline(canvas, draft, colors.selected, 2);
+      if (cur != null) {
+        _polyline(
+          canvas,
+          orthogonalRoute(draft.last, cur),
+          colors.selected.withValues(alpha: 0.5),
+          1.5,
+        );
+      }
+    }
+    if ((state.tool == SchematicTool.wire ||
+            state.tool == SchematicTool.junction) &&
+        cur != null) {
+      final c = view.toScreen(cur.x, cur.y);
+      final p = Paint()
+        ..color = colors.selected
+        ..strokeWidth = 1;
+      canvas.drawLine(c - const Offset(6, 0), c + const Offset(6, 0), p);
+      canvas.drawLine(c - const Offset(0, 6), c + const Offset(0, 6), p);
+    }
+    final rb = rubberBand;
+    if (rb != null) {
+      canvas.drawRect(
+        rb,
+        Paint()..color = colors.selected.withValues(alpha: 0.1),
+      );
+      canvas.drawRect(
+        rb,
+        Paint()
+          ..color = colors.selected
+          ..style = PaintingStyle.stroke,
+      );
+    }
+  }
+
+  void _grid(Canvas canvas, Size size) {
+    if (s < 6) return;
+    final p = Paint()..color = colors.grid.withValues(alpha: 0.6);
+    final (gx0, gy0) = view.toGrid(Offset.zero);
+    final (gx1, gy1) = view.toGrid(Offset(size.width, size.height));
+    final pts = <Offset>[];
+    for (var x = gx0.floor(); x <= gx1.ceil(); x++) {
+      for (var y = gy0.floor(); y <= gy1.ceil(); y++) {
+        pts.add(view.toScreen(x, y));
+      }
+    }
+    canvas.drawPoints(
+      PointMode.points,
+      pts,
+      p
+        ..strokeWidth = 1.5
+        ..strokeCap = StrokeCap.round,
+    );
+  }
+
+  void _polyline(Canvas canvas, List<GridPointDto> pts, Color c, double width) {
+    if (pts.length < 2) return;
+    final path = Path()
+      ..moveTo(
+        view.toScreen(pts[0].x, pts[0].y).dx,
+        view.toScreen(pts[0].x, pts[0].y).dy,
+      );
+    for (final p in pts.skip(1)) {
+      final o = view.toScreen(p.x, p.y);
+      path.lineTo(o.dx, o.dy);
+    }
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = c
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = width
+        ..strokeJoin = StrokeJoin.round,
+    );
+  }
+
+  /// Display dots: a wire end on the inside of another wire (T-joint), or three or more wire
+  /// ends and pins at one point.
+  Set<GridPointDto> _dots(SchematicDto d) {
+    final ends = <GridPointDto, int>{};
+    for (final w in d.wires) {
+      if (w.points.length < 2) continue;
+      for (final p in [w.points.first, w.points.last]) {
+        ends[p] = (ends[p] ?? 0) + 1;
+      }
+    }
+    final pins = <GridPointDto, int>{};
+    for (final sym in d.symbols) {
+      for (final p in api.pins(sym)) {
+        pins[p] = (pins[p] ?? 0) + 1;
+      }
+    }
+    final out = <GridPointDto>{};
+    for (final e in ends.entries) {
+      final p = e.key;
+      final tee = d.wires.any((w) => w.contains(p) && !w.hasEnd(p));
+      if (tee || e.value + (pins[p] ?? 0) >= 3) out.add(p);
+    }
+    return out;
+  }
+
+  Rect _box(SchematicSymbolDto sym) {
+    var l = sym.x.toDouble(), r = l, t = sym.y.toDouble(), b = t;
+    for (final p in api.pins(sym)) {
+      l = math.min(l, p.x.toDouble());
+      r = math.max(r, p.x.toDouble());
+      t = math.min(t, p.y.toDouble());
+      b = math.max(b, p.y.toDouble());
+    }
+    const g = 0.8;
+    return Rect.fromPoints(
+      view.toScreen(l - g, t - g),
+      view.toScreen(r + g, b + g),
+    );
+  }
+
+  void _symbol(
+    Canvas canvas,
+    SchematicSymbolDto sym,
+    Color color,
+    double alpha,
+  ) {
+    final pen = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6 / s
+      ..strokeCap = StrokeCap.round;
+    final fill = Paint()..color = color;
+    canvas.save();
+    canvas.translate(
+      view.toScreen(sym.x, sym.y).dx,
+      view.toScreen(sym.x, sym.y).dy,
+    );
+    canvas.scale(s);
+    canvas.rotate(sym.rotation * math.pi / 180);
+    if (sym.mirror) canvas.scale(-1, 1);
+    // Leads from each pin of the Rust pin table half-way to the symbol origin.
+    for (final p in api.pinOffsets(sym.kind)) {
+      canvas.drawLine(
+        Offset(p.x.toDouble(), p.y.toDouble()),
+        Offset(p.x / 2, p.y / 2),
+        pen,
+      );
+    }
+    _body(canvas, sym, pen, fill);
+    canvas.restore();
+
+    // Pins at the positions from Rust.
+    for (final p in api.pins(sym)) {
+      final o = view.toScreen(p.x, p.y);
+      canvas.drawRect(Rect.fromCenter(center: o, width: 4, height: 4), fill);
+    }
+    // Name / net text next to the symbol (upright).
+    final label = switch (sym.kind) {
+      SchematicSymbolKind.netLabel => sym.net,
+      SchematicSymbolKind.ground => '',
+      _ => sym.name,
+    };
+    if (label.isNotEmpty) {
+      final b = _box(sym);
+      final at = sym.kind == SchematicSymbolKind.netLabel
+          ? view.toScreen(sym.x, sym.y) + Offset(0.5 * s, -1.1 * s)
+          : Offset(b.right + 2, b.center.dy - 8);
+      _text(canvas, label, at, color, 12);
+    }
+  }
+
+  void _body(Canvas c, SchematicSymbolDto sym, Paint pen, Paint fill) {
+    switch (sym.kind) {
+      case SchematicSymbolKind.resistor:
+        c.drawRect(const Rect.fromLTRB(-0.35, -1, 0.35, 1), pen);
+      case SchematicSymbolKind.capacitor:
+        c.drawLine(const Offset(0, -1), const Offset(0, -0.2), pen);
+        c.drawLine(const Offset(0, 1), const Offset(0, 0.2), pen);
+        c.drawLine(const Offset(-0.7, -0.2), const Offset(0.7, -0.2), pen);
+        c.drawLine(const Offset(-0.7, 0.2), const Offset(0.7, 0.2), pen);
+      case SchematicSymbolKind.inductor:
+        for (var k = 0; k < 4; k++) {
+          c.drawArc(
+            Rect.fromLTWH(-0.25, -1 + k * 0.5, 0.5, 0.5),
+            -math.pi / 2,
+            math.pi,
+            false,
+            pen,
+          );
+        }
+      case SchematicSymbolKind.voltageSource:
+        c.drawCircle(Offset.zero, 1, pen);
+        c.drawLine(const Offset(-0.25, -0.5), const Offset(0.25, -0.5), pen);
+        c.drawLine(const Offset(0, -0.75), const Offset(0, -0.25), pen);
+        c.drawLine(const Offset(-0.25, 0.5), const Offset(0.25, 0.5), pen);
+      case SchematicSymbolKind.currentSource:
+        c.drawCircle(Offset.zero, 1, pen);
+        c.drawLine(const Offset(0, -0.6), const Offset(0, 0.6), pen);
+        c.drawPath(
+          Path()
+            ..moveTo(-0.25, 0.3)
+            ..lineTo(0, 0.65)
+            ..lineTo(0.25, 0.3)
+            ..close(),
+          fill,
+        );
+      case SchematicSymbolKind.switch_:
+        c.drawLine(const Offset(0, -1), const Offset(0, -0.6), pen);
+        c.drawLine(const Offset(0, 1), const Offset(-0.6, -0.4), pen);
+        c.drawCircle(const Offset(0, -0.6), 0.08, fill);
+        c.drawLine(const Offset(-0.9, 0.2), const Offset(-0.35, 0.2), pen);
+      case SchematicSymbolKind.diode:
+        _diode(c, Offset.zero, 1, pen, fill);
+      case SchematicSymbolKind.mosfet || SchematicSymbolKind.igbt:
+        c.drawLine(const Offset(0, -1), const Offset(0, -0.6), pen);
+        c.drawLine(const Offset(0, 1), const Offset(0, 0.6), pen);
+        c.drawLine(const Offset(0, -0.6), const Offset(-0.4, -0.6), pen);
+        c.drawLine(const Offset(0, 0.6), const Offset(-0.4, 0.6), pen);
+        c.drawLine(const Offset(-0.4, -0.8), const Offset(-0.4, 0.8), pen);
+        c.drawLine(const Offset(-0.65, -0.6), const Offset(-0.65, 0.6), pen);
+        c.drawLine(const Offset(-0.65, 0), const Offset(-1.1, 0), pen);
+        c.drawPath(
+          Path()
+            ..moveTo(-0.1, 0.45)
+            ..lineTo(-0.1, 0.75)
+            ..lineTo(-0.35, 0.6)
+            ..close(),
+          fill,
+        );
+        final anti = sym.param(
+          sym.kind == SchematicSymbolKind.mosfet ? 'body_diode' : 'diode',
+        );
+        if ((anti ?? 0) != 0) {
+          c.drawLine(const Offset(0, -0.8), const Offset(0.7, -0.8), pen);
+          c.drawLine(const Offset(0, 0.8), const Offset(0.7, 0.8), pen);
+          // Anode at the source / emitter: the triangle points up.
+          c.save();
+          c.translate(0.7, 0);
+          c.rotate(math.pi);
+          _diode(c, Offset.zero, 0.8, pen, fill);
+          c.restore();
+        }
+      case SchematicSymbolKind.ground:
+        c.drawLine(Offset.zero, const Offset(0, 0.5), pen);
+        c.drawLine(const Offset(-0.7, 0.5), const Offset(0.7, 0.5), pen);
+        c.drawLine(const Offset(-0.45, 0.75), const Offset(0.45, 0.75), pen);
+        c.drawLine(const Offset(-0.2, 1.0), const Offset(0.2, 1.0), pen);
+      case SchematicSymbolKind.netLabel:
+        c.drawPath(
+          Path()
+            ..moveTo(0, 0)
+            ..lineTo(0.3, -0.3)
+            ..lineTo(0.3, -0.6),
+          pen,
+        );
+      case SchematicSymbolKind.probe:
+        c.drawLine(Offset.zero, const Offset(0.6, -0.6), pen);
+        c.drawCircle(const Offset(0.8, -0.8), 0.25, pen);
+    }
+  }
+
+  void _diode(Canvas c, Offset o, double size, Paint pen, Paint fill) {
+    final h = 0.5 * size;
+    c.drawLine(o + Offset(0, -size), o + Offset(0, size), pen);
+    c.drawPath(
+      Path()
+        ..moveTo(o.dx - h, o.dy - h)
+        ..lineTo(o.dx + h, o.dy - h)
+        ..lineTo(o.dx, o.dy + h)
+        ..close(),
+      fill,
+    );
+    c.drawLine(o + Offset(-h, h), o + Offset(h, h), pen);
+  }
+
+  void _text(Canvas canvas, String t, Offset at, Color c, double size) {
+    final tp = TextPainter(
+      text: TextSpan(
+        text: t,
+        style: TextStyle(color: c, fontSize: size),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    tp.paint(canvas, at);
+  }
+
+  @override
+  bool shouldRepaint(SchematicPainter old) =>
+      old.state != state ||
+      old.view.origin != view.origin ||
+      old.view.scale != view.scale ||
+      old.dragDelta != dragDelta ||
+      old.rubberBand != rubberBand ||
+      old.colors.background != colors.background;
+}

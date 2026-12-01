@@ -5,7 +5,17 @@ import 'package:material_ui/material_ui.dart';
 import '../../about.dart';
 
 /// Screen a help page belongs to (same order as the navigation rail).
-enum HelpTopic { project, field, plot, buck, settings }
+enum HelpTopic {
+  project,
+  field,
+  schematic,
+  magnetics,
+  mission,
+  optimizer,
+  plot,
+  buck,
+  settings,
+}
 
 /// Online address of the user guide (`docs/user/README.md` of the Jouleon repository).
 const userGuideUrl =
@@ -210,6 +220,119 @@ const Map<HelpTopic, (String, List<HelpSection>)> helpPages = {
               'Einheit eingelesen. Die Vorschau zeigt das Netz und die 2D-Gruppen; '
               'je Gruppe Dielektrikum (ε_r), Elektrode (U) oder Masse wählen und '
               "„C' berechnen (F4)“ rechnet die Kapazitätsmatrix und das Feldbild.",
+        ],
+      ),
+    ],
+  ),
+  HelpTopic.schematic: (
+    'Schaltplan',
+    [
+      (
+        heading: 'Zeichnen',
+        doc: '#15-schematic-editor',
+        lines: [
+          '• Symbol wählen (links oder Taste: 1 R, 2 C, 3 L, 4 U-Quelle, 5 I-Quelle, '
+              '6 MOSFET, 7 Diode, G Masse, L Netzname, P Messpunkt) und in die Fläche '
+              'klicken. R dreht um 90°, M spiegelt, Esc beendet das Platzieren.',
+          '• Leitung (W): Klicks setzen Ecken, die Leitung läuft immer waagrecht und '
+              'senkrecht im Raster. Sie endet auf einem Pin oder einer anderen Leitung, '
+              'mit Doppelklick, Enter oder Esc.',
+          '• Leitungen, die sich nur kreuzen, sind nicht verbunden; ein '
+              'Verbindungspunkt (J) verbindet sie. Ein Leitungsende auf einer anderen '
+              'Leitung (T-Stück) verbindet immer.',
+          '• Netznamen mit gleichem Namen sind ein Netz; „0“ oder „gnd“ ist Masse. '
+              'Ein Messpunkt zeigt die Spannung seines Netzes im Ergebnis.',
+        ],
+      ),
+      (
+        heading: 'Bearbeiten',
+        doc: '#15-schematic-editor',
+        lines: [
+          'Klick wählt aus, Umschalt+Klick ergänzt, Ziehen aus der leeren Fläche wählt '
+              'per Rahmen, Ziehen eines ausgewählten Objekts verschiebt (Pfeiltasten: '
+              'um ein Raster). Entf löscht, Strg+C/X/V kopiert, schneidet aus, fügt ein, '
+              'Strg+A wählt alles, Strg+Z/Strg+Y macht rückgängig und wiederholt.',
+          'Rechte oder mittlere Maustaste verschiebt die Ansicht, das Mausrad zoomt, '
+              'F passt den ganzen Plan ein.',
+          'Rechts stehen die Werte des gewählten Symbols. Zahlen nehmen SI-Präfixe an '
+              '(1k, 4.7µ, 10m); gespeichert wird in SI-Einheiten. Fehler der Prüfung '
+              'markiert der Plan rot am Symbol; ein Klick in der Liste wählt es aus.',
+        ],
+      ),
+      (
+        heading: 'Simulieren',
+        doc: '#15-schematic-editor',
+        lines: [
+          '„Transient“ rechnet von 0 bis zur Endzeit, „Eingeschwungen“ sucht den '
+              'periodisch eingeschwungenen Zustand (Periode: aus der ersten '
+              'Schaltfrequenz oder eingeben). F5 startet. Die Kurven der Messpunkte '
+              'erscheinen im Plot, darunter die mittlere Leistung jedes Elements.',
+          'Alle Zahlen kommen aus dem Rust-Rechenkern; der Plan wird dort in eine '
+              'Netzliste übersetzt.',
+        ],
+      ),
+      (
+        heading: 'Dateien',
+        doc: '#15-schematic-editor',
+        lines: [
+          'Strg+O öffnet, Strg+S speichert Schaltpläne als .jsch.json. Eine '
+              'SPICE-Netzliste lässt sich importieren (die Symbole werden automatisch '
+              'platziert) und exportieren.',
+          'Auf schmalen Bildschirmen zeigt die Seite den Plan nur an.',
+        ],
+      ),
+    ],
+  ),
+  HelpTopic.magnetics: (
+    'Magnetik',
+    [
+      (
+        heading: 'Drossel auslegen',
+        doc: '#16-magnetics-designer',
+        lines: [
+          'Für die Speicherdrossel eines Buck-Projekts: Kern aus der Bibliothek, '
+              'Material (Bibliothek oder eigene Steinmetz-Werte mit μ_r und B_sat), '
+              'Luftspalt und Leiter (Runddraht, Folie, Litze) eingeben.',
+          '„Bewerten“ zeigt L, B̂, Sättigungsreserve, Kern- und Wicklungsverluste, '
+              'ΔT und Füllfaktor. Alle Zahlen kommen aus dem Rechenkern.',
+          '„Vorschlag“ sucht Windungszahl und Luftspalt für ein Ziel-L; ein Kandidat '
+              'wird erst nach Bestätigung der Änderungen übernommen.',
+          '„R_ac aus 2D-Feld“ öffnet die Seite Feld 2D: dort F_R(f) rechnen und '
+              '„In Projekt übernehmen“; der Entwurf nutzt dann diese Tabelle.',
+        ],
+      ),
+    ],
+  ),
+  HelpTopic.mission: (
+    'Lastprofil',
+    [
+      (
+        heading: 'Simulationsmodus 4: Lastprofil',
+        doc: '#17-load-profiles-mode-4',
+        lines: [
+          'Ein Lastprofil ist eine Zeitreihe von Projektparametern (z. B. '
+              'Laststrom, Umgebungstemperatur). Tabelle bearbeiten oder CSV '
+              'importieren: Kopfzeile „time [s];load_current [A];…“, Trennzeichen „;“.',
+          '„Profil rechnen“ simuliert T_j(t) und P(t) aller Halbleiter; die Rechnung '
+              'läuft im Hintergrund und kann abgebrochen werden. Die Rainflow-Tabelle '
+              'zeigt die größten Temperaturzyklen ΔT_j.',
+        ],
+      ),
+    ],
+  ),
+  HelpTopic.optimizer: (
+    'Optimierer',
+    [
+      (
+        heading: 'Parameter optimieren',
+        doc: '#18-optimizer',
+        lines: [
+          '1 bis 3 Projektparameter mit Grenzen wählen, Ziel (Gesamtverlust, '
+              'Wirkungsgrad, max. T_j) und optional Grenzwerte (T_j,max, B̂_max).',
+          '„Raster rechnen“ wertet ein Gitter aus (bei zwei Parametern als '
+              'Heatmap). „Optimieren“ sucht den besten Punkt.',
+          '„Besten Punkt übernehmen“ zeigt alle Änderungen am Projekt und übernimmt '
+              'sie erst nach Bestätigung. Rechnungen sind abbrechbar.',
         ],
       ),
     ],

@@ -234,3 +234,114 @@ List<String> balanceWarnings(List<String> balance, List<String>? inductor) {
       if (seen.add(w)) germanWarning(w),
   ];
 }
+
+/// Message rules of the schematic checks (`jouleon_io::schematic::Schematic::validate`).
+final List<_Rule> _schematicRules = [
+  (
+    RegExp(r'^wire (\d+): needs at least 2 points$'),
+    (m) => 'Leitung ${_g(m, 1)}: braucht mindestens 2 Punkte',
+  ),
+  (
+    RegExp(r'^wire (\d+): segment (.+) is neither horizontal nor vertical$'),
+    (m) =>
+        'Leitung ${_g(m, 1)}: Abschnitt ${_g(m, 2)} ist weder waagrecht noch senkrecht',
+  ),
+  (
+    RegExp(r'^wire (\d+): open end at (.+)$'),
+    (m) => 'Leitung ${_g(m, 1)}: offenes Ende bei ${_g(m, 2)}',
+  ),
+  (
+    RegExp(r'^junction at (.+) is on no wire or pin$'),
+    (m) =>
+        'Verbindungspunkt bei ${_g(m, 1)} liegt auf keiner Leitung und keinem Pin',
+  ),
+  (
+    RegExp(r'^the schematic has no ground symbol'),
+    (m) => 'Der Schaltplan hat kein Massesymbol (oder Netzname „0“ / „gnd“)',
+  ),
+  (
+    RegExp(r'^(.+): net label without a name$'),
+    (m) => '${_g(m, 1)}: Netzname fehlt',
+  ),
+  (
+    RegExp(r'^(.+): net label "(.*)" is on the ground net$'),
+    (m) => '${_g(m, 1)}: Netzname „${_g(m, 2)}“ liegt auf dem Massenetz',
+  ),
+  (
+    RegExp(
+      r'^(.+): net labels "(.*)" and "(.*)" are on one net; it is called "(.*)"$',
+    ),
+    (m) =>
+        '${_g(m, 1)}: Netznamen „${_g(m, 2)}“ und „${_g(m, 3)}“ liegen auf einem Netz; '
+        'es heißt „${_g(m, 4)}“',
+  ),
+  (
+    RegExp(r'^(.+): net "(.*)" connects no part$'),
+    (m) => '${_g(m, 1)}: Netz „${_g(m, 2)}“ verbindet kein Bauteil',
+  ),
+  (
+    RegExp(r'^(.+): the ground symbol connects no part$'),
+    (m) => '${_g(m, 1)}: das Massesymbol verbindet kein Bauteil',
+  ),
+  (
+    RegExp(r'^(.+): probe without a name$'),
+    (m) => '${_g(m, 1)}: Messpunkt ohne Namen',
+  ),
+  (
+    RegExp(r'^(.+): probe name is also used by symbol (.+)$'),
+    (m) =>
+        '${_g(m, 1)}: der Messpunktname ist schon an Symbol ${_g(m, 2)} vergeben',
+  ),
+  (
+    RegExp(r'^(.+): the probe is on no net of the circuit$'),
+    (m) => '${_g(m, 1)}: der Messpunkt liegt auf keinem Netz der Schaltung',
+  ),
+  (RegExp(r'^(.+): needs a name$'), (m) => '${_g(m, 1)}: braucht einen Namen'),
+  (
+    RegExp(r'^(.+): element name "(.*)" is also used by (.+)$'),
+    (m) =>
+        '${_g(m, 1)}: der Name „${_g(m, 2)}“ ist auch an ${_g(m, 3)} vergeben',
+  ),
+  (
+    RegExp(r'^(.+): both pins are on the same net \(the (.+) is shorted\)$'),
+    (m) =>
+        '${_g(m, 1)}: beide Pins liegen auf einem Netz (Bauteil kurzgeschlossen)',
+  ),
+  (
+    RegExp(
+      r'^(.+): pin (\S+) is not connected to any other part( \(allowed.*\))?$',
+    ),
+    (m) =>
+        '${_g(m, 1)}: Pin ${_g(m, 2)} ist mit keinem anderen Bauteil verbunden'
+        '${_g(m, 3).isEmpty ? '' : ' (bei einer Spannungsquelle erlaubt)'}',
+  ),
+  (
+    RegExp(r'^(.+): closes a loop of voltage sources \(with (.+)\)'),
+    (m) =>
+        '${_g(m, 1)}: bildet mit ${_g(m, 2)} eine Masche aus Spannungsquellen '
+        '(parallele oder kurzgeschlossene Quellen)',
+  ),
+  (
+    RegExp(r'^(.+): this part of the circuit has no path to ground$'),
+    (m) =>
+        '${_g(m, 1)}: dieser Teil der Schaltung hat keine Verbindung zur Masse',
+  ),
+  (
+    RegExp(r'^(.+): parameter (\S+) is missing$'),
+    (m) => '${_g(m, 1)}: Parameter ${_g(m, 2)} fehlt',
+  ),
+  (
+    RegExp(r'^(.+?): (.+ must .+)$'),
+    (m) => '${_g(m, 1)}: ${_detail(_g(m, 2))}',
+  ),
+];
+
+/// German text of a schematic diagnostic (`SchematicDiagnosticDto.message`); an unknown form
+/// is shown as Rust wrote it.
+String germanDiagnostic(String message) {
+  for (final (re, f) in _schematicRules) {
+    final m = re.firstMatch(message);
+    if (m != null) return f(m);
+  }
+  return message;
+}

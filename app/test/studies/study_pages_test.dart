@@ -1,0 +1,432 @@
+// Study pages of V20-APP-02 against the real Rust library: Lastprofil (mode 4), Magnetik
+// (designer) and Optimierer, with the example projects of examples/projects/ (format 8).
+// Expected numbers come from direct calls of the same Rust functions; the tests check that the
+// pages show them and that proposals are applied only after confirmation.
+// Needs `cargo build -p jouleon-ffi` first (see test/support/rust_library.dart).
+import 'dart:io';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:jouleon/src/app.dart';
+import 'package:jouleon/src/features/magnetics/magnetics_page.dart';
+import 'package:jouleon/src/features/mission/mission_page.dart';
+import 'package:jouleon/src/features/optimizer/optimizer_page.dart';
+import 'package:jouleon/src/features/project/project_controller.dart';
+import 'package:jouleon/src/features/settings/settings_page.dart';
+import 'package:jouleon/src/features/studies/study_files.dart';
+import 'package:jouleon/src/rust/api.dart';
+import 'package:jouleon/src/rust/frb_generated.dart';
+import 'package:jouleon/src/rust/magnetics.dart';
+import 'package:jouleon/src/rust/mission.dart';
+import 'package:jouleon/src/rust/optimizer.dart';
+import 'package:jouleon/src/rust/params.dart';
+import 'package:jouleon/src/units.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../support/rust_library.dart';
+
+String example(String name) =>
+    File('../examples/projects/$name.jouleon').readAsStringSync();
+
+class FakeCsv implements StudyFileSystem {
+  final files = <String, String>{};
+  String? nextOpen;
+  String? nextSave;
+
+  @override
+  Future<String?> pickOpenCsv() async => nextOpen;
+
+  @override
+  Future<String?> pickSaveCsv({required String suggestedName}) async =>
+      nextSave;
+
+  @override
+  Future<String> read(String path) async => files[path]!;
+
+  @override
+  Future<void> write(String path, String contents) async =>
+      files[path] = contents;
+}
+
+void main() {
+  setUpAll(() async {
+    await RustLib.init(
+      externalLibrary: ExternalLibrary.open(rustLibraryPath()),
+    );
+  });
+
+  late FakeCsv fs;
+
+  Future<ProviderContainer> pump(
+    WidgetTester tester,
+    Widget page, {
+    String? project,
+  }) async {
+    tester.view.physicalSize = const Size(1600, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    fs = FakeCsv();
+    final container = ProviderContainer(
+      overrides: [studyFilesProvider.overrideWithValue(fs)],
+    );
+    addTearDown(container.dispose);
+    if (project != null) {
+      container.read(projectProvider.notifier).openExample(project);
+    }
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(home: Scaffold(body: page)),
+      ),
+    );
+    await tester.pumpAndSettle();
+    return container;
+  }
+
+  /// Lets async Rust calls finish until [done] holds.
+  Future<void> waitFor(WidgetTester tester, bool Function() done) async {
+    for (var i = 0; i < 1500 && !done(); i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump();
+    }
+    expect(done(), isTrue, reason: 'async run did not finish');
+  }
+
+  group('Lastprofil', () {
+    testWidgets('drive cycle: table, run, max T_j and rainflow from Rust', (
+      tester,
+    ) async {
+      final c = await pump(
+        tester,
+        const MissionPage(),
+        project: example('buck-drive-cycle'),
+      );
+      final profile = c.read(projectProvider).project.loadProfile!;
+      expect(find.byKey(const Key('mission.table')), findsOneWidget);
+      expect(find.byKey(const Key('mission.profilePlot')), findsOneWidget);
+      expect(profile.channels, [
+        ProjectParameterDto.loadCurrent,
+        ProjectParameterDto.ambientTemperature,
+      ]);
+
+      await tester.tap(find.byKey(const Key('mission.run')));
+      await tester.pump();
+      await waitFor(tester, () => !c.read(missionRunProvider).running);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('mission.error')), findsNothing);
+
+      final expected = await tester.runAsync(
+        () => missionRunControlled(
+          file: c.read(projectProvider).file,
+          control: FieldControl(),
+          width: missionPlotWidth,
+        ),
+      );
+      for (final d in expected!.devices) {
+        expect(
+          tester.widget<Text>(find.byKey(Key('mission.tjMax.${d.id}'))).data,
+          'T_j,max ${formatCelsius(d.tJMax)}',
+        );
+        expect(find.byKey(Key('mission.rainflow.${d.id}')), findsOneWidget);
+      }
+      expect(find.byKey(const Key('mission.tjPlot')), findsOneWidget);
+      expect(find.byKey(const Key('mission.lossPlot')), findsOneWidget);
+    });
+
+    testWidgets('new profile, row edits and CSV import/export', (tester) async {
+      final c = await pump(tester, const MissionPage());
+      expect(c.read(projectProvider).project.loadProfile, isNull);
+      await tester.tap(find.byKey(const Key('mission.create')));
+      await tester.pumpAndSettle();
+      var p = c.read(projectProvider).project.loadProfile!;
+      expect(p.time, [0, 60, 120]);
+      // Default buck: I_out 20 A (Rust default project), so 10 A / 20 A / 10 A.
+      expect(p.values.map((r) => r.first), [10, 20, 10]);
+      expect(c.read(projectProvider).validationError, isNull);
+
+      await tester.tap(find.byKey(const Key('mission.addRow')));
+      await tester.pumpAndSettle();
+      p = c.read(projectProvider).project.loadProfile!;
+      expect(p.time, [0, 60, 120, 180]);
+
+      await tester.enterText(
+        find.descendant(
+          of: find.byKey(const Key('mission.v.1.0')),
+          matching: find.byType(TextField),
+        ),
+        '25',
+      );
+      await tester.pump();
+      expect(c.read(projectProvider).project.loadProfile!.values[1][0], 25);
+
+      // Export writes Rust's CSV text.
+      fs.nextSave = '/out.csv';
+      await tester.tap(find.byKey(const Key('mission.export')));
+      await tester.pumpAndSettle();
+      expect(
+        fs.files['/out.csv'],
+        loadProfileToCsv(profile: c.read(projectProvider).project.loadProfile!),
+      );
+
+      // Import replaces the series and keeps the options.
+      fs.files['/in.csv'] = 'time [s];load_current [A];ambient_temperature [°C]\n0;5;25\n10;15;30\n';
+      fs.nextOpen = '/in.csv';
+      await tester.tap(find.byKey(const Key('mission.import')));
+      await tester.pumpAndSettle();
+      p = c.read(projectProvider).project.loadProfile!;
+      expect(p.time, [0, 10]);
+      expect(p.channels.length, 2);
+
+      // A broken CSV is reported with Rust's line information and changes nothing.
+      fs.files['/bad.csv'] = 'time [s];load_current [mA]\n0;1\n';
+      fs.nextOpen = '/bad.csv';
+      await tester.tap(find.byKey(const Key('mission.import')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('CSV-Import fehlgeschlagen'), findsOneWidget);
+      expect(c.read(projectProvider).project.loadProfile!.time, [0, 10]);
+
+      // The profile is saved with the project (format 8 round trip through Rust).
+      final json = c.read(projectProvider.notifier).toJson();
+      expect(json, contains('"load_profile"'));
+      final back = projectFileFromJson(json: json).project.loadProfile!;
+      final cur = c.read(projectProvider).project.loadProfile!;
+      expect(back.channels, cur.channels);
+      expect(back.time, cur.time);
+      expect(back.values, cur.values);
+      expect(back.interpolation, cur.interpolation);
+    });
+  });
+
+  group('Magnetik', () {
+    testWidgets(
+      'evaluate shows Rust results; candidate applied after confirm',
+      (tester) async {
+        final c = await pump(
+          tester,
+          MagneticsPage(onOpenField: () {}),
+          project: example('buck-inductor-design'),
+        );
+        expect(find.byKey(const Key('magnetics.coreInfo')), findsOneWidget);
+        await tester.tap(find.byKey(const Key('magnetics.evaluate')));
+        await tester.pump();
+        await waitFor(
+          tester,
+          () =>
+              find.byKey(const Key('magnetics.result')).evaluate().isNotEmpty ||
+              find.byKey(const Key('magnetics.error')).evaluate().isNotEmpty,
+        );
+        final r = (await tester.runAsync(
+          () => magneticsEvaluate(file: c.read(projectProvider).file),
+        ))!;
+        expect(
+          tester.widget<Text>(find.byKey(const Key('magnetics.result.l'))).data,
+          formatSi(r.l, 'H'),
+        );
+        expect(
+          tester
+              .widget<Text>(find.byKey(const Key('magnetics.result.pTotal')))
+              .data,
+          formatSi(r.pTotal, 'W'),
+        );
+
+        // Proposal: candidates from Rust; apply shows the diff, cancel keeps the project.
+        await tester.ensureVisible(find.byKey(const Key('magnetics.propose')));
+        await tester.tap(find.byKey(const Key('magnetics.propose')));
+        await tester.pump();
+        await waitFor(
+          tester,
+          () => find
+              .byKey(const Key('magnetics.proposalSummary'))
+              .evaluate()
+              .isNotEmpty,
+        );
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('magnetics.candidates')), findsOneWidget);
+        final before = c.read(projectProvider).project;
+        await tester.ensureVisible(find.byKey(const Key('magnetics.apply.0')));
+        await tester.tap(find.byKey(const Key('magnetics.apply.0')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('proposal.dialog')), findsOneWidget);
+        await tester.tap(find.byKey(const Key('proposal.cancel')));
+        await tester.pumpAndSettle();
+        expect(c.read(projectProvider).project, before);
+
+        await tester.tap(find.byKey(const Key('magnetics.apply.0')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('proposal.apply')));
+        await tester.pumpAndSettle();
+        final after = c.read(projectProvider).project.study.buck!.inductor!;
+        expect(after.turns, isNot(equals(0)));
+        expect(c.read(projectProvider).dirty, isTrue);
+      },
+    );
+
+    testWidgets('create a design and switch the conductor kind', (
+      tester,
+    ) async {
+      final c = await pump(tester, MagneticsPage(onOpenField: () {}));
+      expect(find.byKey(const Key('magnetics.create')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('magnetics.create')));
+      await tester.pumpAndSettle();
+      var d = c.read(projectProvider).project.study.buck!.inductor!.design!;
+      expect(d.core, listMagneticCores().first.id);
+      await tester.tap(find.text('Litze'));
+      await tester.pumpAndSettle();
+      d = c.read(projectProvider).project.study.buck!.inductor!.design!;
+      expect(d.conductor.kind, ConductorKind.litz);
+      expect(find.byKey(const Key('magnetics.strands')), findsOneWidget);
+      // Saved and read back through Rust unchanged (format 8 design section).
+      final json = c.read(projectProvider.notifier).toJson();
+      expect(
+        projectFileFromJson(json: json).project.study.buck!.inductor!.design,
+        d,
+      );
+    });
+  });
+
+  group('Optimierer', () {
+    testWidgets('optimize, apply best point only after confirmation', (
+      tester,
+    ) async {
+      final c = await pump(
+        tester,
+        const OptimizerPage(),
+        project: example('buck-optimizer'),
+      );
+      expect(find.byKey(const Key('optimizer.param.0')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('optimizer.run')));
+      await tester.pump();
+      await waitFor(tester, () => !c.read(optimizationRunProvider).running);
+      await tester.pumpAndSettle();
+      final r = c.read(optimizationRunProvider).result!;
+      final expected = (await tester.runAsync(
+        () => optimizerRunControlled(
+          file: c.read(projectProvider).file,
+          settings: c.read(projectProvider).project.optimizer!,
+          control: FieldControl(),
+        ),
+      ))!;
+      expect(r.x, expected.x);
+      expect(find.byKey(const Key('optimizer.result')), findsOneWidget);
+
+      final fSw = c.read(projectProvider).project.study.buck!.fSw;
+      await tester.tap(find.byKey(const Key('optimizer.apply')));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const Key('proposal.change.study.operating_point.f_sw')),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const Key('proposal.cancel')));
+      await tester.pumpAndSettle();
+      expect(c.read(projectProvider).project.study.buck!.fSw, fSw);
+
+      await tester.tap(find.byKey(const Key('optimizer.apply')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('proposal.apply')));
+      await tester.pumpAndSettle();
+      expect(c.read(projectProvider).project.study.buck!.fSw, expected.x[0]);
+    });
+
+    testWidgets('two-parameter grid shows a heatmap', (tester) async {
+      final c = await pump(
+        tester,
+        const OptimizerPage(),
+        project: example('buck-optimizer'),
+      );
+      await tester.tap(find.byKey(const Key('optimizer.addParam')));
+      await tester.pumpAndSettle();
+      final s = c.read(projectProvider).project.optimizer!;
+      expect(s.parameters, hasLength(2));
+      // Second parameter: the load current from 10 A to 20 A.
+      await tester.enterText(
+        find.descendant(
+          of: find.byKey(const Key('optimizer.lower.1')),
+          matching: find.byType(TextField),
+        ),
+        '10',
+      );
+      await tester.enterText(
+        find.descendant(
+          of: find.byKey(const Key('optimizer.upper.1')),
+          matching: find.byType(TextField),
+        ),
+        '20',
+      );
+      await tester.enterText(
+        find.descendant(
+          of: find.byKey(const Key('optimizer.gridPoints')),
+          matching: find.byType(TextField),
+        ),
+        '4',
+      );
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('optimizer.sweep')));
+      await tester.pump();
+      await waitFor(tester, () => !c.read(gridSweepRunProvider).running);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('optimizer.sweepError')), findsNothing);
+      final r = c.read(gridSweepRunProvider).result!;
+      expect(r.out.points, hasLength(16));
+      expect(find.byKey(const Key('optimizer.heatmap')), findsOneWidget);
+    });
+
+    testWidgets('a running grid can be cancelled', (tester) async {
+      final c = await pump(
+        tester,
+        const OptimizerPage(),
+        project: example('buck-optimizer'),
+      );
+      await tester.enterText(
+        find.descendant(
+          of: find.byKey(const Key('optimizer.gridPoints')),
+          matching: find.byType(TextField),
+        ),
+        '101',
+      );
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('optimizer.sweep')));
+      await tester.pump();
+      expect(find.byKey(const Key('run.cancel')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('run.cancel')));
+      await waitFor(tester, () => !c.read(gridSweepRunProvider).running);
+      await tester.pumpAndSettle();
+      // Either cancelled or (on a very fast machine) already finished.
+      final st = c.read(gridSweepRunProvider);
+      expect(st.error == 'Abgebrochen.' || st.result != null, isTrue);
+    });
+  });
+
+  testWidgets('the rail opens the study pages; R_ac button opens Feld 2D', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1920, 1080);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const ProviderScope(child: JouleonApp()));
+    await tester.pumpAndSettle();
+    for (final (nav, page) in [
+      ('nav.magnetics', 'magnetics.page'),
+      ('nav.mission', 'mission.page'),
+      ('nav.optimizer', 'optimizer.page'),
+    ]) {
+      await tester.tap(find.byKey(Key(nav)));
+      await tester.pumpAndSettle();
+      expect(find.byKey(Key(page)), findsOneWidget, reason: nav);
+    }
+    // The default project is a buck without design: create one, then jump to Feld 2D.
+    await tester.tap(find.byKey(const Key('nav.magnetics')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('magnetics.create')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('magnetics.openField')));
+    await tester.pumpAndSettle();
+    expect(find.byType(MagneticsPage), findsNothing);
+    // Settings moved to the end of the rail and still opens.
+    await tester.tap(find.byKey(const Key('nav.settings')));
+    await tester.pumpAndSettle();
+    expect(find.byType(SettingsPage), findsOneWidget);
+  });
+}

@@ -8,9 +8,13 @@ import 'features/assistant/assistant_panel.dart';
 import 'features/buck/buck_page.dart';
 import 'features/field2d/field_page.dart';
 import 'features/help/help_page.dart';
+import 'features/magnetics/magnetics_page.dart';
+import 'features/mission/mission_page.dart';
+import 'features/optimizer/optimizer_page.dart';
 import 'features/plot/plot_page.dart';
 import 'features/project/project_page.dart';
 import 'features/results/results_view.dart';
+import 'features/schematic/schematic_page.dart';
 import 'features/settings/settings_page.dart';
 import 'layout.dart';
 import 'rust/api.dart';
@@ -47,7 +51,9 @@ Widget buildProjectResults(ProjectFileDto file) =>
 /// button). Medium width ([compactWidth] to [expandedWidth], e.g. a phone in landscape): the
 /// rail scrolls and the assistant replaces the screen. Phone (narrower than [compactWidth]):
 /// bottom navigation bar with Projekt, Feld 2D, Assistent and Einstellungen; the assistant is a
-/// full-screen destination and the demos (Plot, Buck) are not offered.
+/// full-screen destination and the schematic editor, the magnetics designer, the load profile
+/// (mode 4), the optimizer (heavy runs, desktop and tablet only) and the demos (Plot, Buck)
+/// are not offered.
 class HomeShell extends ConsumerStatefulWidget {
   const HomeShell({super.key});
 
@@ -59,7 +65,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   int _index = 0;
 
   /// Index of the settings destination.
-  static const settingsIndex = 4;
+  static const settingsIndex = 8;
 
   /// Destinations of the bottom bar on phones: the rail index of each, `null` for the
   /// assistant.
@@ -94,9 +100,9 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     final size = windowSizeOf(context);
     final compact = size == WindowSize.compact;
     final expanded = size == WindowSize.expanded;
-    // The demos are not offered on phones; a demo selected in a wider window shows the
-    // project there.
-    final index = compact && (_index == 2 || _index == 3) ? 0 : _index;
+    // The schematic editor, the study pages and the demos are not offered on phones; one of
+    // them selected in a wider window shows the project there.
+    final index = compact && (_index >= 2 && _index <= 7) ? 0 : _index;
     final topic = HelpTopic.values[index];
     final panelOpen = ref.watch(assistantProvider.select((s) => s.panelOpen));
     final assistantFullScreen = panelOpen && !expanded;
@@ -116,9 +122,15 @@ class _HomeShellState extends ConsumerState<HomeShell> {
         switch (index) {
           // The field page's state is in Riverpod, so it survives switching away.
           1 => const FieldPage(),
-          2 => const PlotPage(),
-          3 => const BuckPage(),
-          4 => const SettingsPage(),
+          // The editor's document is in Riverpod, so it survives switching away.
+          2 => const SchematicPage(),
+          // Mode 4, optimizer and magnetics designer work on the open project (Riverpod).
+          3 => MagneticsPage(onOpenField: () => _select(1)),
+          4 => const MissionPage(),
+          5 => const OptimizerPage(),
+          6 => const PlotPage(),
+          7 => const BuckPage(),
+          8 => const SettingsPage(),
           _ => const SizedBox.shrink(),
         },
         if (assistantFullScreen)
@@ -190,8 +202,9 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                 _select(i);
               },
               labelType: NavigationRailLabelType.all,
-              // A phone in landscape is too low for all destinations.
-              scrollable: !expanded,
+              // A phone in landscape, and a low desktop window, is too low for all nine
+              // destinations.
+              scrollable: true,
               leading: HelpButton(topic: topic),
               trailing: const Padding(
                 padding: EdgeInsets.only(top: 16),
@@ -214,6 +227,25 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                 NavigationRailDestination(
                   icon: Icon(Icons.grid_on, key: Key('nav.field')),
                   label: Text('Feld 2D'),
+                ),
+                NavigationRailDestination(
+                  icon: Icon(Icons.schema_outlined, key: Key('nav.schematic')),
+                  label: Text('Schaltplan'),
+                ),
+                NavigationRailDestination(
+                  icon: Icon(
+                    Icons.radio_button_checked,
+                    key: Key('nav.magnetics'),
+                  ),
+                  label: Text('Magnetik'),
+                ),
+                NavigationRailDestination(
+                  icon: Icon(Icons.timeline, key: Key('nav.mission')),
+                  label: Text('Lastprofil'),
+                ),
+                NavigationRailDestination(
+                  icon: Icon(Icons.tune, key: Key('nav.optimizer')),
+                  label: Text('Optimierer'),
                 ),
                 NavigationRailDestination(
                   icon: Icon(Icons.show_chart, key: Key('nav.plot')),

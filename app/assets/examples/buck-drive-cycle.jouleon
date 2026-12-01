@@ -1,0 +1,167 @@
+{
+  "format_version": 8,
+  "name": "Example: buck 48 V → 12 V, 10-min drive cycle on a heat sink (mode 4)",
+  "units": "si",
+  "parts": [
+    {
+      "id": "high_side",
+      "library_id": "example-si-100v",
+      "kind": "mosfet"
+    },
+    {
+      "id": "low_side",
+      "library_id": "example-si-100v",
+      "kind": "mosfet"
+    }
+  ],
+  "thermal": {
+    "type": "shared_heatsink",
+    "t_ambient": 25.0,
+    "r_sink_ambient": 1.0,
+    "devices": [
+      {
+        "part": "high_side",
+        "r_case_sink": 0.3
+      },
+      {
+        "part": "low_side",
+        "r_case_sink": 0.3
+      }
+    ]
+  },
+  "study": {
+    "type": "buck",
+    "operating_point": {
+      "v_in": 48.0,
+      "v_out": 12.0,
+      "i_out": 20.0,
+      "i_ripple": 4.0,
+      "f_sw": 200000.0
+    },
+    "high_side": "high_side",
+    "low_side": "low_side"
+  },
+  "simulation": {
+    "mode": "analytic"
+  },
+  "load_profile": {
+    "channels": [
+      "load_current",
+      "ambient_temperature"
+    ],
+    "time": [
+      0.0,
+      30.0,
+      60.0,
+      90.0,
+      120.0,
+      150.0,
+      180.0,
+      210.0,
+      240.0,
+      270.0,
+      300.0,
+      330.0,
+      360.0,
+      390.0,
+      420.0,
+      450.0,
+      480.0,
+      510.0,
+      540.0,
+      570.0,
+      600.0
+    ],
+    "values": [
+      [
+        5.0,
+        25.0
+      ],
+      [
+        12.0,
+        25.0
+      ],
+      [
+        20.0,
+        26.0
+      ],
+      [
+        25.0,
+        27.0
+      ],
+      [
+        18.0,
+        28.0
+      ],
+      [
+        10.0,
+        29.0
+      ],
+      [
+        8.0,
+        30.0
+      ],
+      [
+        22.0,
+        30.0
+      ],
+      [
+        28.0,
+        31.0
+      ],
+      [
+        30.0,
+        32.0
+      ],
+      [
+        24.0,
+        33.0
+      ],
+      [
+        15.0,
+        33.0
+      ],
+      [
+        10.0,
+        33.0
+      ],
+      [
+        6.0,
+        32.0
+      ],
+      [
+        14.0,
+        32.0
+      ],
+      [
+        26.0,
+        32.0
+      ],
+      [
+        20.0,
+        31.0
+      ],
+      [
+        12.0,
+        30.0
+      ],
+      [
+        8.0,
+        29.0
+      ],
+      [
+        5.0,
+        28.0
+      ],
+      [
+        5.0,
+        28.0
+      ]
+    ],
+    "interpolation": "linear",
+    "repeat": 1,
+    "h_max": 0.5,
+    "c_sink": 150.0,
+    "record_every": 2
+  }
+}
