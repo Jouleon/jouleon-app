@@ -1,0 +1,390 @@
+// Simulation of the drawn schematic: settings, the cancellable run in Rust
+// (`schematic_simulate` on the bridge worker pool) and its results (probe waveforms in the
+// shared plot, average power per element). Every number comes from Rust; no physics here.
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../error_log.dart';
+import '../../messages.dart';
+import '../../platform_android.dart';
+import '../../rust/api.dart';
+import '../../rust/schematic.dart';
+import '../../units.dart';
+import '../results/results_providers.dart';
+import '../results/results_view.dart' show RunProgressText;
+import '../results/waveform_panel.dart';
+import 'schematic_api.dart';
+import 'schematic_controller.dart';
+import 'schematic_fields.dart';
+import 'schematic_texts.dart';
+
+enum SchematicRunPhase { idle, running, done, cancelled, failed }
+
+/// Settings and the last run of the editor.
+class SchematicRunState {
+  const SchematicRunState({
+    this.phase = SchematicRunPhase.idle,
+    this.analysis = SchematicAnalysis.transient,
+    this.tStop = 1e-3,
+    this.hMax = 1e-6,
+    this.period,
+    this.dcStart = false,
+    this.result,
+    this.waveforms,
+    this.error,
+  });
+
+  final SchematicRunPhase phase;
+  final SchematicAnalysis analysis;
+
+  /// Transient end time in s.
+  final double tStop;
+
+  /// Largest time step in s.
+  final double hMax;
+
+  /// Period in s; `null`: the first gate's period from Rust (`schematic_default_period`).
+  final double? period;
+
+  /// Transient from the DC operating point.
+  final bool dcStart;
+
+  final SchematicRunDto? result;
+  final WaveformSource? waveforms;
+  final String? error;
+
+  SchematicRunState copyWith({
+    SchematicRunPhase? phase,
+    SchematicAnalysis? analysis,
+    double? tStop,
+    double? hMax,
+    double? period,
+    bool clearPeriod = false,
+    bool? dcStart,
+  }) => SchematicRunState(
+    phase: phase ?? this.phase,
+    analysis: analysis ?? this.analysis,
+    tStop: tStop ?? this.tStop,
+    hMax: hMax ?? this.hMax,
+    period: clearPeriod ? null : (period ?? this.period),
+    dcStart: dcStart ?? this.dcStart,
+    result: result,
+    waveforms: waveforms,
+    error: error,
+  );
+
+  /// Same settings, other run outcome.
+  SchematicRunState withRun({
+    required SchematicRunPhase phase,
+    SchematicRunDto? result,
+    WaveformSource? waveforms,
+    String? error,
+  }) => SchematicRunState(
+    phase: phase,
+    analysis: analysis,
+    tStop: tStop,
+    hMax: hMax,
+    period: period,
+    dcStart: dcStart,
+    result: result,
+    waveforms: waveforms,
+    error: error,
+  );
+}
+
+final schematicRunProvider =
+    NotifierProvider<SchematicRunController, SchematicRunState>(
+      SchematicRunController.new,
+    );
+
+class SchematicRunController extends Notifier<SchematicRunState> {
+  RunControl? _control;
+
+  /// Waveforms of the last run, freed on the next run and on dispose.
+  WaveformSource? _waveforms;
+  int _token = 0;
+
+  @override
+  SchematicRunState build() {
+    ref.onDispose(() {
+      _token++;
+      _control?.cancel();
+      _waveforms?.dispose();
+    });
+    return const SchematicRunState();
+  }
+
+  void set(SchematicRunState s) => state = s;
+
+  /// Latest progress of the running simulation.
+  RunProgress? get progress =>
+      state.phase == SchematicRunPhase.running ? _control?.progress : null;
+
+  /// The period used by the run: the setting, else the first gate's period from Rust.
+  double? effectivePeriod() {
+    final p = state.period;
+    if (p != null) return p;
+    try {
+      return ref
+          .read(schematicApiProvider)
+          .defaultPeriod(ref.read(schematicProvider).doc);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Runs the current schematic with the current settings.
+  Future<void> start() async {
+    if (state.phase == SchematicRunPhase.running) return;
+    final token = ++_token;
+    _waveforms?.dispose();
+    _waveforms = null;
+    final control = RunControl();
+    _control = control;
+    final settings = SchematicSimDto(
+      analysis: state.analysis,
+      tStop: state.tStop,
+      hMax: state.hMax,
+      period: effectivePeriod(),
+      dcStart: state.dcStart,
+    );
+    state = state.withRun(phase: SchematicRunPhase.running);
+    final doc = ref.read(schematicProvider).doc;
+    try {
+      final r = await BackgroundRuns.guard(
+        ref.read(schematicApiProvider).simulate(doc, settings, control),
+      );
+      if (token != _token) {
+        r.waveforms.dispose();
+        return;
+      }
+      state = state.withRun(
+        phase: SchematicRunPhase.done,
+        result: r,
+        waveforms: _waveforms = RustWaveformSource(r.waveforms),
+      );
+    } catch (e, st) {
+      if (token != _token) return;
+      ErrorReporter.instance.reportFfi(e, st, 'Schaltplan simulieren');
+      state = state.withRun(
+        phase: SchematicRunPhase.failed,
+        error: germanError(e),
+      );
+    } finally {
+      if (_control == control) _control = null;
+      control.dispose();
+    }
+  }
+
+  void cancel() {
+    if (state.phase != SchematicRunPhase.running) return;
+    _token++;
+    _control?.cancel();
+    state = state.withRun(phase: SchematicRunPhase.cancelled);
+  }
+}
+
+/// Settings row, start/cancel and the results of the last run.
+class SchematicRunPanel extends ConsumerWidget {
+  const SchematicRunPanel({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final st = ref.watch(schematicRunProvider);
+    final ctl = ref.read(schematicRunProvider.notifier);
+    final hasErrors = ref.watch(schematicProvider.select((s) => s.hasErrors));
+    final running = st.phase == SchematicRunPhase.running;
+    final transient = st.analysis == SchematicAnalysis.transient;
+    final defaultPeriod = st.period == null ? ctl.effectivePeriod() : null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 12,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            DropdownButton<SchematicAnalysis>(
+              key: const Key('schematic.run.analysis'),
+              value: st.analysis,
+              onChanged: running
+                  ? null
+                  : (a) => ctl.set(st.copyWith(analysis: a)),
+              items: [
+                for (final a in SchematicAnalysis.values)
+                  DropdownMenuItem(value: a, child: Text(analysisName(a))),
+              ],
+            ),
+            if (transient)
+              SizedBox(
+                width: 130,
+                child: SiField(
+                  key: const Key('schematic.run.tStop'),
+                  label: 'Endzeit',
+                  unit: 's',
+                  value: st.tStop,
+                  onCommit: (v) => ctl.set(st.copyWith(tStop: v)),
+                ),
+              ),
+            SizedBox(
+              width: 130,
+              child: SiField(
+                key: const Key('schematic.run.hMax'),
+                label: 'Max. Schritt',
+                unit: 's',
+                value: st.hMax,
+                onCommit: (v) => ctl.set(st.copyWith(hMax: v)),
+              ),
+            ),
+            SizedBox(
+              width: 150,
+              child: SiField(
+                key: const Key('schematic.run.period'),
+                label: transient ? 'Mittelungsperiode' : 'Periode',
+                unit: 's',
+                value: st.period,
+                hint: defaultPeriod == null
+                    ? 'keine'
+                    : 'auto: ${formatSi(defaultPeriod, 's')}',
+                optional: true,
+                onCommit: (v) => ctl.set(
+                  v == null
+                      ? st.copyWith(clearPeriod: true)
+                      : st.copyWith(period: v),
+                ),
+              ),
+            ),
+            if (transient)
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Checkbox(
+                    key: const Key('schematic.run.dcStart'),
+                    value: st.dcStart,
+                    onChanged: (v) => ctl.set(st.copyWith(dcStart: v ?? false)),
+                  ),
+                  const Text('Start im DC-Arbeitspunkt'),
+                ],
+              ),
+            if (running)
+              OutlinedButton.icon(
+                key: const Key('schematic.run.cancel'),
+                onPressed: ctl.cancel,
+                icon: const Icon(Icons.stop),
+                label: const Text('Abbrechen'),
+              )
+            else
+              FilledButton.icon(
+                key: const Key('schematic.run.start'),
+                onPressed: hasErrors ? null : ctl.start,
+                icon: const Icon(Icons.play_arrow),
+                label: const Text('Simulieren'),
+              ),
+          ],
+        ),
+        if (hasErrors)
+          const Padding(
+            padding: EdgeInsets.only(top: 4),
+            child: Text(
+              'Der Schaltplan hat Fehler (siehe Prüfung); Simulieren ist gesperrt.',
+            ),
+          ),
+        if (running) ...[
+          const SizedBox(height: 8),
+          const LinearProgressIndicator(),
+          RunProgressText(progress: () => ctl.progress),
+        ],
+        if (st.phase == SchematicRunPhase.cancelled)
+          const Padding(
+            padding: EdgeInsets.only(top: 8),
+            child: Text('Abgebrochen.'),
+          ),
+        if (st.phase == SchematicRunPhase.failed)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              st.error ?? '',
+              key: const Key('schematic.run.error'),
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+          ),
+        if (st.phase == SchematicRunPhase.done &&
+            st.result != null &&
+            st.waveforms != null)
+          _Results(result: st.result!, source: st.waveforms!),
+      ],
+    );
+  }
+}
+
+class _Results extends StatelessWidget {
+  const _Results({required this.result, required this.source});
+
+  final SchematicRunDto result;
+  final WaveformSource source;
+
+  @override
+  Widget build(BuildContext context) {
+    final probes = [
+      for (final p in result.probes)
+        if (p.signal != null) p.signal!,
+    ];
+    final residual = result.residual;
+    return Column(
+      key: const Key('schematic.results'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 12),
+        Text(
+          '${result.steps} Zeitschritte'
+          '${residual == null ? '' : ' · Residuum ${formatScientific(residual)}'}'
+          '${result.probes.isEmpty ? '' : ' · Messpunkte: ${result.probes.map((p) => p.name).join(', ')}'}',
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+        const SizedBox(height: 8),
+        WaveformPanel(
+          key: ValueKey(result),
+          source: source,
+          initialSelection: probes.isEmpty ? null : probes,
+        ),
+        const SizedBox(height: 12),
+        Text(
+          'Mittlere Leistung je Element '
+          '(${formatSi(result.windowStart, 's')} … ${formatSi(result.windowEnd, 's')})',
+          style: Theme.of(context).textTheme.titleSmall,
+        ),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: DataTable(
+            key: const Key('schematic.power'),
+            columns: const [
+              DataColumn(label: Text('Element')),
+              DataColumn(label: Text('Art')),
+              DataColumn(label: Text('P (aufgenommen)'), numeric: true),
+            ],
+            rows: [
+              for (final e in result.elementPower)
+                DataRow(
+                  cells: [
+                    DataCell(Text(e.element)),
+                    DataCell(Text(e.kind == null ? '' : kindName(e.kind!))),
+                    DataCell(
+                      Text(
+                        formatSi(e.pW, 'W'),
+                        key: Key('schematic.power.${e.element}'),
+                      ),
+                    ),
+                  ],
+                ),
+            ],
+          ),
+        ),
+        if (result.warnings.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          for (final w in result.warnings)
+            Text('Hinweis: ${germanDiagnostic(w.message)}'),
+        ],
+      ],
+    );
+  }
+}

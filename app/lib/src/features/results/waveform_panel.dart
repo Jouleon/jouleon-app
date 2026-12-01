@@ -31,9 +31,13 @@ int defaultSignal(List<SignalInfo> signals) {
 /// Signal chips and the plot of the selected signals. Signals of one unit are shown together;
 /// picking a signal of another unit starts a new selection.
 class WaveformPanel extends StatefulWidget {
-  const WaveformPanel({super.key, required this.source});
+  const WaveformPanel({super.key, required this.source, this.initialSelection});
 
   final WaveformSource source;
+
+  /// Signals shown first (indices of [WaveformSource.signals], one unit); `null` for
+  /// [defaultSignal].
+  final List<int>? initialSelection;
 
   @override
   State<WaveformPanel> createState() => _WaveformPanelState();
@@ -42,7 +46,7 @@ class WaveformPanel extends StatefulWidget {
 class _WaveformPanelState extends State<WaveformPanel> {
   late List<int> _selected = widget.source.signals.isEmpty
       ? []
-      : [defaultSignal(widget.source.signals)];
+      : widget.initialSelection ?? [defaultSignal(widget.source.signals)];
 
   void _toggle(int i) {
     final signals = widget.source.signals;
