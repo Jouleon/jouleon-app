@@ -172,6 +172,10 @@ fn quantity_from_fem(q: FieldQuantity) -> FieldQuantityDto {
         FieldQuantity::VectorPotential => FieldQuantityDto::VectorPotential,
         FieldQuantity::ElectricField => FieldQuantityDto::ElectricField,
         FieldQuantity::Potential => FieldQuantityDto::Potential,
+        // No DTO variant yet (api.rs is a contract file; needs an interfaces task with frb
+        // regeneration). No FFI call returns a temperature map today; the DTO carries the
+        // symbol "T" and unit "°C" from the map itself.
+        FieldQuantity::Temperature => FieldQuantityDto::Potential,
     }
 }
 
