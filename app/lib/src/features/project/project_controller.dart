@@ -7,6 +7,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../rust/api.dart';
+import '../../rust/schematic.dart';
 import '../datasheet/datasheet_import.dart';
 import 'project_edit.dart';
 import '../../messages.dart';
@@ -192,6 +193,79 @@ class ProjectController extends Notifier<ProjectState> {
     null,
     state.generation + 1,
   );
+
+  /// Replaces the workspace with a new own-circuit project (format v9) holding [schematic]
+  /// (default: empty) and [analysis] (default: Rust's defaults), named [name] (default: the
+  /// schematic title, else Rust's default name). Returns the new generation.
+  int newCircuit({
+    SchematicDto? schematic,
+    SchematicSimDto? analysis,
+    String? name,
+  }) {
+    final f = projectFileNew(topology: Topology.circuit);
+    final c = f.project.study.circuit!;
+    final title = schematic?.title.trim() ?? '';
+    final project = f.project.copyWith(
+      name: name ?? (title.isEmpty ? null : title),
+      study: StudyDto(
+        topology: Topology.circuit,
+        circuit: CircuitStudyDto(
+          schematic: schematic ?? c.schematic,
+          analysis: analysis ?? c.analysis,
+        ),
+      ),
+    );
+    state = _loaded(
+      ProjectFileDto(project: project, simulation: f.simulation),
+      null,
+      state.generation + 1,
+    );
+    // A new project is unsaved: the baseline is the empty template, so it is dirty unless it
+    // is that template.
+    final json = projectFileToJson(file: f);
+    state = ProjectState(
+      project: state.project,
+      simulation: state.simulation,
+      path: null,
+      savedJson: json,
+      generation: state.generation,
+      dirty: projectFileToJson(file: state.file) != json,
+      validationError: state.validationError,
+      fieldErrors: const {},
+      calculated: null,
+      calculation: state.calculation,
+    );
+    return state.generation;
+  }
+
+  /// Sets the schematic of an own-circuit project; does nothing for other topologies.
+  void setCircuitSchematic(SchematicDto schematic) {
+    final c = state.project.study.circuit;
+    if (c == null || identical(c.schematic, schematic)) return;
+    update(
+      state.project.copyWith(
+        study: StudyDto(
+          topology: Topology.circuit,
+          circuit: CircuitStudyDto(schematic: schematic, analysis: c.analysis),
+        ),
+      ),
+    );
+  }
+
+  /// Sets the analysis settings of an own-circuit project; does nothing for other
+  /// topologies.
+  void setCircuitAnalysis(SchematicSimDto analysis) {
+    final c = state.project.study.circuit;
+    if (c == null || c.analysis == analysis) return;
+    update(
+      state.project.copyWith(
+        study: StudyDto(
+          topology: Topology.circuit,
+          circuit: CircuitStudyDto(schematic: c.schematic, analysis: analysis),
+        ),
+      ),
+    );
+  }
 
   /// Loads a project from `.jouleon` [json]; throws the Rust error text if it is invalid.
   void open(String json, String path) => state = _loaded(

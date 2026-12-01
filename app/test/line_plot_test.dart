@@ -215,4 +215,119 @@ void main() {
     expect(state.yRange.yMin, closeTo(5.9, 1e-12));
     expect(state.yRange.yMax, closeTo(8.1, 1e-12));
   });
+
+  group('inside a scroll view (schematic results)', () {
+    Future<LinePlotState> pumpScrolled(WidgetTester tester) async {
+      tester.view.physicalSize = const Size(plotWidth, 400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: Column(
+                children: [
+                  SizedBox(
+                    height: 320,
+                    child: LinePlot(
+                      key: const Key('plot'),
+                      decimate: _FakeDecimator().call,
+                      xStart: 0,
+                      xEnd: 10,
+                      autofocus: false,
+                    ),
+                  ),
+                  const SizedBox(height: 600),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      return tester.state<LinePlotState>(find.byKey(const Key('plot')));
+    }
+
+    double scrollPixels(WidgetTester tester) => tester
+        .state<ScrollableState>(find.byType(Scrollable).first)
+        .position
+        .pixels;
+
+    testWidgets('zoom buttons zoom in, out and reset around the centre', (
+      tester,
+    ) async {
+      final state = await pumpScrolled(tester);
+      await tester.tap(find.byKey(const Key('linePlot.zoomIn')));
+      await tester.pump();
+      expect(state.view.$1, closeTo(2.5, 1e-9));
+      expect(state.view.$2, closeTo(7.5, 1e-9));
+      await tester.tap(find.byKey(const Key('linePlot.zoomIn')));
+      await tester.tap(find.byKey(const Key('linePlot.zoomOut')));
+      await tester.pump();
+      expect(state.view.$1, closeTo(2.5, 1e-9));
+      await tester.tap(find.byKey(const Key('linePlot.reset')));
+      await tester.pump();
+      expect(state.view, (0.0, 10.0));
+    });
+
+    testWidgets(
+      'a trackpad scroll zooms the plot and does not scroll the page',
+      (tester) async {
+        final state = await pumpScrolled(tester);
+        final pad = TestPointer(7, PointerDeviceKind.trackpad);
+        const at = Offset(72 + 364, 150); // centre of the data area, x = 5 s
+        Future<void> swipe(double dy) async {
+          await tester.sendEventToBinding(pad.panZoomStart(at));
+          for (var i = 1; i <= 10; i++) {
+            await tester.sendEventToBinding(
+              pad.panZoomUpdate(at, pan: Offset(0, dy * i)),
+            );
+            await tester.pump();
+          }
+          await tester.sendEventToBinding(pad.panZoomEnd());
+          await tester.pump();
+        }
+
+        // Fingers down: zoom in around the pointer (like the wheel turned up).
+        await swipe(10);
+        final (lo, hi) = state.view;
+        expect(hi - lo, lessThan(10));
+        expect((lo + hi) / 2, closeTo(5, 1e-6));
+        // Fingers up: zoom out again; the page would scroll down without the plot's claim.
+        await swipe(-10);
+        expect(state.view.$2 - state.view.$1, greaterThan(hi - lo));
+        expect(scrollPixels(tester), 0);
+      },
+    );
+
+    testWidgets('a horizontal trackpad swipe pans with the fingers', (
+      tester,
+    ) async {
+      final state = await pumpScrolled(tester);
+      await tester.tap(find.byKey(const Key('linePlot.zoomIn')));
+      await tester.pump();
+      final pad = TestPointer(8, PointerDeviceKind.trackpad);
+      const at = Offset(400, 150);
+      await tester.sendEventToBinding(pad.panZoomStart(at));
+      // 72.8 px to the right = 1/10 of the 728 px data area = 0.5 s of the 5 s view.
+      await tester.sendEventToBinding(
+        pad.panZoomUpdate(at, pan: const Offset(72.8, 0)),
+      );
+      await tester.sendEventToBinding(pad.panZoomEnd());
+      await tester.pump();
+      expect(state.view.$1, closeTo(2.0, 1e-9));
+      expect(state.view.$2, closeTo(7.0, 1e-9));
+    });
+
+    testWidgets('the mouse wheel zooms and does not scroll the page', (
+      tester,
+    ) async {
+      final state = await pumpScrolled(tester);
+      final mouse = TestPointer(9, PointerDeviceKind.mouse);
+      await tester.sendEventToBinding(mouse.hover(const Offset(436, 150)));
+      await tester.sendEventToBinding(mouse.scroll(const Offset(0, -300)));
+      await tester.pump();
+      expect(state.view.$2 - state.view.$1, lessThan(10));
+      expect(scrollPixels(tester), 0);
+    });
+  });
 }

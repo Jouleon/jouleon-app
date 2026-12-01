@@ -121,7 +121,7 @@ void main() {
     fs.savePaths.add('/p/user.jouleon');
     await shortcut(tester, LogicalKeyboardKey.keyS);
     final saved = fs.files['/p/user.jouleon']!;
-    expect(saved, contains('"format_version": 8'));
+    expect(saved, contains('"format_version": 9'));
     expect(saved, contains('"components"'));
     expect(saved, contains(_userId));
     expect(
@@ -155,12 +155,12 @@ void main() {
       );
       expect(find.byKey(const Key('part.high_side.source')), findsOneWidget);
       expect(find.byKey(const Key('part.low_side.source')), findsNothing);
-      // Saving it unchanged writes the same text in the current format 8 (canonical
+      // Saving it unchanged writes the same text in the current format 9 (canonical
       // writer, component kept; a v7 file differs only in its version number).
       await shortcut(tester, LogicalKeyboardKey.keyS);
       expect(
         fs.files['/p/ex.jouleon'],
-        _example.replaceFirst('"format_version": 7', '"format_version": 8'),
+        _example.replaceFirst('"format_version": 7', '"format_version": 9'),
       );
     },
   );
@@ -171,7 +171,7 @@ void main() {
     await pumpApp(tester);
     fs.files['/p/new.jouleon'] = _example.replaceFirst(
       '"format_version": 7',
-      '"format_version": 9',
+      '"format_version": 10',
     );
     fs.openPaths.add('/p/new.jouleon');
     await shortcut(tester, LogicalKeyboardKey.keyO);

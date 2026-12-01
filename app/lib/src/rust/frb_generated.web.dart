@@ -223,6 +223,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BuckStudyDto dco_decode_box_autoadd_buck_study_dto(dynamic raw);
 
   @protected
+  CircuitStudyDto dco_decode_box_autoadd_circuit_study_dto(dynamic raw);
+
+  @protected
   CustomSolveDto dco_decode_box_autoadd_custom_solve_dto(dynamic raw);
 
   @protected
@@ -358,6 +361,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   CauerElementDto dco_decode_cauer_element_dto(dynamic raw);
+
+  @protected
+  CircuitStudyDto dco_decode_circuit_study_dto(dynamic raw);
 
   @protected
   ComponentInfo dco_decode_component_info(dynamic raw);
@@ -737,6 +743,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   BuckStudyDto? dco_decode_opt_box_autoadd_buck_study_dto(dynamic raw);
+
+  @protected
+  CircuitStudyDto? dco_decode_opt_box_autoadd_circuit_study_dto(dynamic raw);
 
   @protected
   DatasheetSourceDto? dco_decode_opt_box_autoadd_datasheet_source_dto(
@@ -1220,6 +1229,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  CircuitStudyDto sse_decode_box_autoadd_circuit_study_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   CustomSolveDto sse_decode_box_autoadd_custom_solve_dto(
     SseDeserializer deserializer,
   );
@@ -1409,6 +1423,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   CauerElementDto sse_decode_cauer_element_dto(SseDeserializer deserializer);
+
+  @protected
+  CircuitStudyDto sse_decode_circuit_study_dto(SseDeserializer deserializer);
 
   @protected
   ComponentInfo sse_decode_component_info(SseDeserializer deserializer);
@@ -1892,6 +1909,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   BuckStudyDto? sse_decode_opt_box_autoadd_buck_study_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  CircuitStudyDto? sse_decode_opt_box_autoadd_circuit_study_dto(
     SseDeserializer deserializer,
   );
 
@@ -2506,6 +2528,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_circuit_study_dto(
+    CircuitStudyDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_custom_solve_dto(
     CustomSolveDto self,
     SseSerializer serializer,
@@ -2739,6 +2767,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_cauer_element_dto(
     CauerElementDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_circuit_study_dto(
+    CircuitStudyDto self,
     SseSerializer serializer,
   );
 
@@ -3385,6 +3419,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_buck_study_dto(
     BuckStudyDto? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_circuit_study_dto(
+    CircuitStudyDto? self,
     SseSerializer serializer,
   );
 

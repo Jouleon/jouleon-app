@@ -12,9 +12,11 @@ import 'features/magnetics/magnetics_page.dart';
 import 'features/mission/mission_page.dart';
 import 'features/optimizer/optimizer_page.dart';
 import 'features/plot/plot_page.dart';
+import 'features/project/circuit_project.dart';
 import 'features/project/project_page.dart';
 import 'features/results/results_view.dart';
 import 'features/schematic/schematic_page.dart';
+import 'features/schematic/schematic_project.dart';
 import 'features/settings/settings_page.dart';
 import 'layout.dart';
 import 'rust/api.dart';
@@ -44,7 +46,9 @@ class JouleonApp extends StatelessWidget {
 /// Results pane of the project screen: loss balance (in the file's simulation mode) and
 /// sweep plots of the last calculated [file].
 Widget buildProjectResults(ProjectFileDto file) =>
-    ResultsView(project: file.project, simulation: file.simulation);
+    file.project.study.topology == Topology.circuit
+    ? CircuitProjectResults(file: file)
+    : ResultsView(project: file.project, simulation: file.simulation);
 
 /// App shell. Desktop (window at least [expandedWidth] wide): navigation rail on the left, one
 /// screen per destination, the assistant side panel on the right (Ctrl+Shift+A or the rail
@@ -104,6 +108,10 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     // them selected in a wider window shows the project there.
     final index = compact && (_index >= 2 && _index <= 7) ? 0 : _index;
     final topic = HelpTopic.values[index];
+    // Other pages ask for a screen (e.g. the editor's "Zum Projekt").
+    ref.listen(navigationRequestProvider, (_, r) {
+      if (r != null) _select(r.screen == AppScreen.project ? 0 : 2);
+    });
     final panelOpen = ref.watch(assistantProvider.select((s) => s.panelOpen));
     final assistantFullScreen = panelOpen && !expanded;
 

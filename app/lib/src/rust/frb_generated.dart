@@ -4537,6 +4537,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  CircuitStudyDto dco_decode_box_autoadd_circuit_study_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_circuit_study_dto(raw);
+  }
+
+  @protected
   CustomSolveDto dco_decode_box_autoadd_custom_solve_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_custom_solve_dto(raw);
@@ -4851,6 +4857,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     return CauerElementDto(
       r: dco_decode_f_64(arr[0]),
       c: dco_decode_f_64(arr[1]),
+    );
+  }
+
+  @protected
+  CircuitStudyDto dco_decode_circuit_study_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return CircuitStudyDto(
+      schematic: dco_decode_schematic_dto(arr[0]),
+      analysis: dco_decode_schematic_sim_dto(arr[1]),
     );
   }
 
@@ -6179,6 +6197,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  CircuitStudyDto? dco_decode_opt_box_autoadd_circuit_study_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_circuit_study_dto(raw);
+  }
+
+  @protected
   DatasheetSourceDto? dco_decode_opt_box_autoadd_datasheet_source_dto(
     dynamic raw,
   ) {
@@ -6908,13 +6932,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   StudyDto dco_decode_study_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 4)
-      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
     return StudyDto(
       topology: dco_decode_topology(arr[0]),
       buck: dco_decode_opt_box_autoadd_buck_study_dto(arr[1]),
       halfBridge: dco_decode_opt_box_autoadd_half_bridge_study_dto(arr[2]),
       b6: dco_decode_opt_box_autoadd_b_6_study_dto(arr[3]),
+      circuit: dco_decode_opt_box_autoadd_circuit_study_dto(arr[4]),
     );
   }
 
@@ -7615,6 +7640,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  CircuitStudyDto sse_decode_box_autoadd_circuit_study_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_circuit_study_dto(deserializer));
+  }
+
+  @protected
   CustomSolveDto sse_decode_box_autoadd_custom_solve_dto(
     SseDeserializer deserializer,
   ) {
@@ -7991,6 +8024,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_r = sse_decode_f_64(deserializer);
     var var_c = sse_decode_f_64(deserializer);
     return CauerElementDto(r: var_r, c: var_c);
+  }
+
+  @protected
+  CircuitStudyDto sse_decode_circuit_study_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_schematic = sse_decode_schematic_dto(deserializer);
+    var var_analysis = sse_decode_schematic_sim_dto(deserializer);
+    return CircuitStudyDto(schematic: var_schematic, analysis: var_analysis);
   }
 
   @protected
@@ -9837,6 +9878,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  CircuitStudyDto? sse_decode_opt_box_autoadd_circuit_study_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_circuit_study_dto(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
   DatasheetSourceDto? sse_decode_opt_box_autoadd_datasheet_source_dto(
     SseDeserializer deserializer,
   ) {
@@ -10782,11 +10836,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       deserializer,
     );
     var var_b6 = sse_decode_opt_box_autoadd_b_6_study_dto(deserializer);
+    var var_circuit = sse_decode_opt_box_autoadd_circuit_study_dto(
+      deserializer,
+    );
     return StudyDto(
       topology: var_topology,
       buck: var_buck,
       halfBridge: var_halfBridge,
       b6: var_b6,
+      circuit: var_circuit,
     );
   }
 
@@ -11580,6 +11638,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_circuit_study_dto(
+    CircuitStudyDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_circuit_study_dto(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_custom_solve_dto(
     CustomSolveDto self,
     SseSerializer serializer,
@@ -11966,6 +12033,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_f_64(self.r, serializer);
     sse_encode_f_64(self.c, serializer);
+  }
+
+  @protected
+  void sse_encode_circuit_study_dto(
+    CircuitStudyDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_schematic_dto(self.schematic, serializer);
+    sse_encode_schematic_sim_dto(self.analysis, serializer);
   }
 
   @protected
@@ -13429,6 +13506,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_opt_box_autoadd_circuit_study_dto(
+    CircuitStudyDto? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_circuit_study_dto(self, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_opt_box_autoadd_datasheet_source_dto(
     DatasheetSourceDto? self,
     SseSerializer serializer,
@@ -14218,6 +14308,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       serializer,
     );
     sse_encode_opt_box_autoadd_b_6_study_dto(self.b6, serializer);
+    sse_encode_opt_box_autoadd_circuit_study_dto(self.circuit, serializer);
   }
 
   @protected

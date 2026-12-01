@@ -11,9 +11,9 @@ use jouleon_io::{
 };
 
 use crate::api::{
-    B6StudyDto, BuckStudyDto, CauerElementDto, DeviceKind, DeviceLoss, FosterElementDto,
-    HalfBridgeStudyDto, JunctionCaseDto, LossBalance, PartDto, ProjectDto, StudyDto, SweepParam,
-    ThermalDeviceDto, ThermalDto, ThermalKind, ThermalNetwork, Topology,
+    B6StudyDto, BuckStudyDto, CauerElementDto, CircuitStudyDto, DeviceKind, DeviceLoss,
+    FosterElementDto, HalfBridgeStudyDto, JunctionCaseDto, LossBalance, PartDto, ProjectDto,
+    StudyDto, SweepParam, ThermalDeviceDto, ThermalDto, ThermalKind, ThermalNetwork, Topology,
 };
 
 #[cfg(test)]
@@ -146,7 +146,20 @@ pub(crate) fn to_project(d: &ProjectDto) -> Result<Project, String> {
         }
     };
     let s = &d.study;
+    if (s.topology == Topology::Circuit) != s.circuit.is_some() {
+        return Err(format!(
+            "study: topology is {:?}, so exactly the matching study field must be set",
+            s.topology
+        ));
+    }
     let study = match (s.topology, &s.buck, &s.half_bridge, &s.b6) {
+        (Topology::Circuit, None, None, None) => {
+            let c = s.circuit.as_ref().ok_or("study.circuit is missing")?;
+            Study::Circuit {
+                schematic: crate::schematic::to_io(&c.schematic)?,
+                analysis: crate::schematic::analysis_to_io(&c.analysis),
+            }
+        }
         (Topology::Buck, Some(b), None, None) => Study::Buck {
             operating_point: BuckPoint {
                 v_in: b.v_in,
@@ -265,6 +278,7 @@ pub(crate) fn from_project(p: &Project) -> ProjectDto {
         buck: None,
         half_bridge: None,
         b6: None,
+        circuit: None,
     };
     let study = match &p.study {
         Study::Buck {
@@ -321,6 +335,16 @@ pub(crate) fn from_project(p: &Project) -> ProjectDto {
             }),
             ..empty(Topology::B6)
         },
+        Study::Circuit {
+            schematic,
+            analysis,
+        } => StudyDto {
+            circuit: Some(CircuitStudyDto {
+                schematic: crate::schematic::from_io(schematic),
+                analysis: crate::schematic::analysis_from_io(analysis),
+            }),
+            ..empty(Topology::Circuit)
+        },
     };
     ProjectDto {
         components_json: String::new(),
@@ -352,6 +376,7 @@ fn roles(study: &Study) -> Vec<String> {
             .map(|p| format!("igbt_{p}"))
             .chain(B6_POSITIONS.iter().map(|p| format!("diode_{p}")))
             .collect(),
+        Study::Circuit { .. } => Vec::new(),
     }
 }
 
@@ -523,5 +548,21 @@ pub(crate) fn default_project(topology: Topology) -> Project {
                 optimizer: None,
             }
         }
+        Topology::Circuit => Project {
+            name: "Eigene Schaltung".into(),
+            units: UnitSystem::Si,
+            parts: Vec::new(),
+            thermal: ThermalSetup::PerDevice {
+                t_ambient: 25.0,
+                devices: Vec::new(),
+            },
+            study: Study::Circuit {
+                schematic: jouleon_io::schematic::Schematic::default(),
+                analysis: jouleon_io::CircuitAnalysis::default(),
+            },
+            simulation: Simulation::default(),
+            load_profile: None,
+            optimizer: None,
+        },
     }
 }

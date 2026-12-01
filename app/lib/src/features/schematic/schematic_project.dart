@@ -1,0 +1,105 @@
+// Link between the schematic editor and the open project (own-circuit study, format v9).
+//
+// A project of topology `circuit` holds a schematic and its analysis settings. The editor can
+// show that schematic "linked": every edit and every change of the run settings goes straight
+// into the project (so "Datei › Speichern" of the project saves it), and the editor can turn
+// its current drawing into a new own-circuit project. Only data is moved here; the run is
+// Rust's (`schematic_simulate`).
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../rust/api.dart';
+import '../../rust/schematic.dart';
+import '../project/project_controller.dart';
+import 'schematic_controller.dart';
+import 'schematic_run.dart';
+
+/// Screens of the app shell that other pages can ask to show.
+enum AppScreen { project, schematic }
+
+/// Last request to show a screen; the shell listens and switches. Each request is a new
+/// record, so asking for the same screen twice switches twice.
+final navigationRequestProvider =
+    NotifierProvider<NavigationRequests, ({AppScreen screen})?>(
+      NavigationRequests.new,
+    );
+
+class NavigationRequests extends Notifier<({AppScreen screen})?> {
+  @override
+  ({AppScreen screen})? build() => null;
+
+  void go(AppScreen screen) => state = (screen: screen);
+}
+
+/// Workspace actions that other pages call (registered by the project workspace while it
+/// exists): save the project, and ask before the open project is replaced.
+class ProjectActions {
+  /// File › Save of the project; `true` if written.
+  Future<bool> Function()? save;
+
+  /// `true` if the open project may be replaced (clean, saved or discarded).
+  Future<bool> Function()? confirmDiscard;
+}
+
+final projectActionsProvider = Provider<ProjectActions>(
+  (ref) => ProjectActions(),
+);
+
+/// Whether the editor's document is the open project's own circuit: it was linked to the
+/// project of the current generation and that project is an own-circuit study.
+final schematicLinkedProvider = Provider<bool>((ref) {
+  final linked = ref.watch(schematicProvider.select((s) => s.linkedGeneration));
+  final (generation, topology) = ref.watch(
+    projectProvider.select((s) => (s.generation, s.project.study.topology)),
+  );
+  return linked != null && linked == generation && topology == Topology.circuit;
+});
+
+/// The editor ↔ project operations (`ref.read(schematicProjectLinkProvider)`).
+final schematicProjectLinkProvider = Provider<SchematicProjectLink>(
+  SchematicProjectLink.new,
+);
+
+class SchematicProjectLink {
+  SchematicProjectLink(this.ref);
+
+  final Ref ref;
+
+  /// Shows the open project's own circuit in the editor (linked) with its analysis settings,
+  /// and switches to the editor. Does nothing if the project is not an own circuit.
+  void editProjectCircuit() {
+    final p = ref.read(projectProvider);
+    final c = p.project.study.circuit;
+    if (c == null) return;
+    final editor = ref.read(schematicProvider.notifier);
+    if (ref.read(schematicLinkedProvider)) {
+      ref.read(navigationRequestProvider.notifier).go(AppScreen.schematic);
+      return;
+    }
+    editor.load(c.schematic, linkedGeneration: p.generation);
+    final run = ref.read(schematicRunProvider.notifier);
+    run.set(ref.read(schematicRunProvider).withSettings(c.analysis));
+    ref.read(navigationRequestProvider.notifier).go(AppScreen.schematic);
+  }
+
+  /// Replaces the open project by a new own-circuit project made of the editor's drawing and
+  /// run settings, links the editor to it and switches to the project. The caller has asked
+  /// about unsaved changes of the old project.
+  void adoptEditorAsProject() {
+    final st = ref.read(schematicProvider);
+    final run = ref.read(schematicRunProvider);
+    final generation = ref
+        .read(projectProvider.notifier)
+        .newCircuit(schematic: st.doc, analysis: run.settings);
+    ref.read(schematicProvider.notifier).linkTo(generation);
+    ref.read(navigationRequestProvider.notifier).go(AppScreen.project);
+  }
+
+  /// Writes an editor change into the linked project: the schematic [doc] or the run
+  /// [settings]. Does nothing when the editor is not linked.
+  void syncEditorToProject({SchematicDto? doc, SchematicSimDto? settings}) {
+    if (!ref.read(schematicLinkedProvider)) return;
+    final ctl = ref.read(projectProvider.notifier);
+    if (doc != null) ctl.setCircuitSchematic(doc);
+    if (settings != null) ctl.setCircuitAnalysis(settings);
+  }
+}

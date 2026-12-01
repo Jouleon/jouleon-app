@@ -607,8 +607,32 @@ plan is shown read-only, on phones the page is not offered.
   operating point; "Eingeschwungen" finds the periodic steady state. F5 starts a run, which can
   be cancelled. The probe waveforms appear in the plot, below it the average power of every
   element.
-- **Files.** Schematics are saved as `*.jsch.json` (separate from the project file). SPICE
-  netlists can be imported (the symbols are placed automatically) and exported.
+- **Plot.** The wheel or a two-finger trackpad swipe zooms the time axis, dragging or a
+  horizontal swipe pans; the buttons +, − and the frame icon at the top left of the plot zoom
+  and show everything (also keys +, −, 0, double click). The toolbar button with the arrows makes
+  the results area large.
+- **Files.** Schematics are saved as `*.jsch.json`. SPICE netlists can be imported (the symbols
+  are placed automatically) and exported.
+
+### Own circuit as a project (since 2.1)
+
+A project can hold your own schematic instead of a converter template (project type
+"Eigene Schaltung", project format 9):
+
+- **Create.** File › New offers, below the templates, an empty schematic, "Schaltung aus dem
+  Schaltplan-Editor übernehmen" (the drawing and the run settings of the editor), and a
+  schematic file (`*.jsch.json`) or a SPICE netlist. In the editor, the toolbar button "Als
+  Projekt übernehmen" does the same as the second option.
+- **Edit.** "Im Schaltplan-Editor bearbeiten" on the project page opens the project's schematic
+  in the editor. A bar at the top shows that the editor is linked to the project: every change
+  and every simulation setting goes straight into the project, and Ctrl+S / "Speichern" saves
+  the project file ("Speichern unter" still writes a separate `*.jsch.json` copy). "Zum
+  Projekt" goes back. Opening or creating another project or schematic ends the link.
+- **Calculate.** "Berechnen" simulates the circuit as drawn with the analysis settings of the
+  project (transient or periodic steady state, end time, step, averaging period) and shows the
+  waveforms and the average power of every element.
+- **Limits.** Parts from the library, the thermal model (junction temperatures), sweeps, load
+  profiles, the optimizer and the report are available for the templates only so far.
 
 ## 16. Magnetics designer
 

@@ -405,6 +405,8 @@ final Map<Topology, List<StudyField>> studyFields = {
       (s, v) => _b6(s, s.b6!.copyWith(fSw: v)),
     ),
   ],
+  // The own circuit has no operating-point fields: its values are in the schematic.
+  Topology.circuit: [],
 };
 
 /// Display name of a topology.
@@ -412,6 +414,7 @@ String topologyLabel(Topology t) => switch (t) {
   Topology.buck => 'Buck (synchron)',
   Topology.halfBridge => 'Halbbrücke (DC-DC)',
   Topology.b6 => 'B6-Wechselrichter',
+  Topology.circuit => 'Eigene Schaltung (Schaltplan)',
 };
 
 /// Display name of a simulation mode (the selector in the editor and the results).

@@ -21,7 +21,7 @@ void main() {
     );
   });
 
-  for (final topology in Topology.values) {
+  for (final topology in Topology.values.where((t) => t != Topology.circuit)) {
     test('$topology: report of the default project', () async {
       final project = projectNew(topology: topology);
       final balance = await projectEvaluate(project: project);
