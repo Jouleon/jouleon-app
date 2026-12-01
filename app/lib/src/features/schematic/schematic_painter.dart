@@ -199,6 +199,7 @@ class SchematicPainter extends CustomPainter {
         net: state.placeKind == SchematicSymbolKind.netLabel ? 'net' : '',
         pwlT: Float64List(0),
         pwlV: Float64List(0),
+        part_: '',
       );
       _symbol(canvas, ghost, colors.selected.withValues(alpha: 0.6), 1);
     }

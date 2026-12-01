@@ -6,13 +6,16 @@
 //
 // Expected power of the RC step (V = 10 V, R = 1 kΩ, C = 1 µF, τ = 1 ms, averaged over 5 ms),
 // written out independently: P_R = (C·V²/2)·(1 − e^(−10)) / 5 ms ≈ 9.9995 mW.
+import 'dart:io';
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jouleon/src/app.dart';
+import 'package:jouleon/src/features/project/circuit_parts.dart';
 import 'package:jouleon/src/features/project/project_controller.dart';
 import 'package:jouleon/src/features/project/project_io.dart';
 import 'package:jouleon/src/features/schematic/schematic_api.dart';
@@ -206,7 +209,7 @@ void main() {
       await tester.tap(find.byKey(const Key('schematic.save')));
       await tester.pumpAndSettle();
       final saved = fs.files['/p/rc.jouleon']!;
-      expect(saved, contains('"format_version": 9'));
+      expect(saved, contains('"format_version": 10'));
       expect(saved, contains('"type": "circuit"'));
       expect(c.read(projectProvider).dirty, isFalse);
 
@@ -226,6 +229,84 @@ void main() {
         hasLength(schematicFromSpice(text: rcSpice).symbols.length),
       );
       expect(find.byKey(const Key('project.circuit')), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'library MOSFETs in an own buck: losses, junction temperatures and a sweep',
+    (tester) async {
+      final c = await pumpApp(tester);
+      final buck = schematicFromJson(
+        json: File('../crates/jouleon-io/tests/data/schematic_buck.jsch.json')
+            .readAsStringSync(),
+      );
+      c.read(schematicProvider.notifier).load(buck);
+      await newProject(tester, 'fromEditor');
+      final ctl = c.read(projectProvider.notifier);
+      ctl.setCircuitAnalysis(
+        const SchematicSimDto(
+          analysis: SchematicAnalysis.periodicShooting,
+          tStop: 1e-3,
+          hMax: 1e-7,
+          period: 1e-5,
+          dcStart: false,
+        ),
+      );
+      await tester.pumpAndSettle();
+      // Both MOSFET symbols are offered; pick the example part for both.
+      expect(find.byKey(const Key('circuit.part.1')), findsOneWidget);
+      expect(find.byKey(const Key('circuit.part.2')), findsOneWidget);
+      final fet = c
+          .read(partChoicesProvider)
+          .firstWhere((x) => x.id == 'example-si-100v');
+      ctl.setCircuitSymbolPart(1, fet);
+      ctl.setCircuitSymbolPart(2, fet);
+      await tester.pumpAndSettle();
+      final p = c.read(projectProvider).project;
+      expect(p.parts.map((x) => x.id), ['HS', 'LS']);
+      expect(p.thermal.devices.map((d) => d.part_), ['HS', 'LS']);
+      expect(p.study.circuit!.schematic.symbols[1].part_, 'HS');
+      expect(c.read(projectProvider).validationError, isNull);
+      expect(find.byKey(const Key('circuit.tj.mode')), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('project.calculate')));
+      await waitFor(tester, find.byKey(const Key('circuit.devices')));
+      final x = c.read(projectCircuitRunProvider).project!;
+      expect(x.devices.map((d) => d.name), ['HS', 'LS']);
+      for (final d in x.devices) {
+        // Hotter than ambient (25 °C), by R_th,ja = 0.5 + 1.0 K/W times its loss.
+        final p = d.conductionW + d.switchingW + d.reverseRecoveryW;
+        expect(p, greaterThan(0));
+        expect(d.tJ, closeTo(25 + 1.5 * p, 0.01));
+      }
+      expect(x.thermalIterations, greaterThan(0));
+
+      // Back to the ideal element: the part placement and its thermal entry go away.
+      ctl.setCircuitSymbolPart(2, null);
+      await tester.pumpAndSettle();
+      final q = c.read(projectProvider).project;
+      expect(q.parts.map((x) => x.id), ['HS']);
+      expect(q.thermal.devices.map((d) => d.part_), ['HS']);
+
+      // Sweep of the ambient temperature: one junction temperature per point.
+      ctl.setCircuitSweep(
+        CircuitSweepDto(
+          symbol: '',
+          parameter: 't_ambient',
+          values: Float64List.fromList([25, 45]),
+        ),
+      );
+      await tester.tap(find.byKey(const Key('project.calculate')));
+      await waitFor(tester, find.byKey(const Key('circuit.sweep.start')));
+      await tester.ensureVisible(find.byKey(const Key('circuit.sweep.start')));
+      await tester.tap(find.byKey(const Key('circuit.sweep.start')));
+      await waitFor(tester, find.byKey(const Key('circuit.sweep.table')));
+      final r = c.read(circuitSweepProvider).result!;
+      expect(r.points, hasLength(2));
+      expect(
+        r.points[1].devices.single.tJ - r.points[0].devices.single.tJ,
+        greaterThan(20),
+      );
     },
   );
 

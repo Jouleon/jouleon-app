@@ -28,6 +28,7 @@ extension SymbolEdit on SchematicSymbolDto {
     bool? mirror,
     List<SchematicParamDto>? params,
     String? net,
+    String? part,
   }) => SchematicSymbolDto(
     name: name ?? this.name,
     kind: kind,
@@ -40,6 +41,7 @@ extension SymbolEdit on SchematicSymbolDto {
     waveform: waveform,
     pwlT: pwlT,
     pwlV: pwlV,
+    part_: part ?? part_,
   );
 
   /// Position as a grid point.
@@ -88,6 +90,7 @@ extension SymbolEdit on SchematicSymbolDto {
         waveform: waveform,
         pwlT: Float64List.fromList(t),
         pwlV: Float64List.fromList(v),
+        part_: part_,
       );
 }
 

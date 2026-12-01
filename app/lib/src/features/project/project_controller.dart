@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../rust/api.dart';
 import '../../rust/schematic.dart';
 import '../datasheet/datasheet_import.dart';
+import '../schematic/schematic_model.dart';
 import 'project_edit.dart';
 import '../../messages.dart';
 
@@ -212,6 +213,8 @@ class ProjectController extends Notifier<ProjectState> {
         circuit: CircuitStudyDto(
           schematic: schematic ?? c.schematic,
           analysis: analysis ?? c.analysis,
+          junctionTemperature: c.junctionTemperature,
+          sweep: c.sweep,
         ),
       ),
     );
@@ -238,31 +241,118 @@ class ProjectController extends Notifier<ProjectState> {
     return state.generation;
   }
 
-  /// Sets the schematic of an own-circuit project; does nothing for other topologies.
-  void setCircuitSchematic(SchematicDto schematic) {
-    final c = state.project.study.circuit;
-    if (c == null || identical(c.schematic, schematic)) return;
+  /// Replaces the own-circuit study with [f] of the current one; does nothing for other
+  /// topologies. [project] (default: the current project) supplies parts and thermal setup.
+  void _editCircuit(
+    CircuitStudyDto Function(CircuitStudyDto c) f, {
+    ProjectDto? project,
+  }) {
+    final p = project ?? state.project;
+    final c = p.study.circuit;
+    if (c == null) return;
+    final n = f(c);
+    if (n == c && project == null) return;
     update(
-      state.project.copyWith(
-        study: StudyDto(
-          topology: Topology.circuit,
-          circuit: CircuitStudyDto(schematic: schematic, analysis: c.analysis),
-        ),
+      p.copyWith(
+        study: StudyDto(topology: Topology.circuit, circuit: n),
       ),
     );
   }
 
+  /// Sets the schematic of an own-circuit project; does nothing for other topologies.
+  /// Part placements (and their thermal entries) that no symbol uses any more are dropped.
+  void setCircuitSchematic(SchematicDto schematic) {
+    final c = state.project.study.circuit;
+    if (c == null || identical(c.schematic, schematic)) return;
+    final used = {
+      for (final s in schematic.symbols)
+        if (s.part_.isNotEmpty) s.part_,
+    };
+    final p = state.project;
+    final cleaned = p.parts.every((x) => used.contains(x.id))
+        ? p
+        : p.copyWith(
+            parts: [
+              for (final x in p.parts)
+                if (used.contains(x.id)) x,
+            ],
+            thermal: p.thermal.withDevices([
+              for (final d in p.thermal.devices)
+                if (used.contains(d.part_)) d,
+            ]),
+          );
+    _editCircuit((c) => c.copyWith(schematic: schematic), project: cleaned);
+  }
+
   /// Sets the analysis settings of an own-circuit project; does nothing for other
   /// topologies.
-  void setCircuitAnalysis(SchematicSimDto analysis) {
-    final c = state.project.study.circuit;
-    if (c == null || c.analysis == analysis) return;
-    update(
-      state.project.copyWith(
-        study: StudyDto(
-          topology: Topology.circuit,
-          circuit: CircuitStudyDto(schematic: c.schematic, analysis: analysis),
-        ),
+  void setCircuitAnalysis(SchematicSimDto analysis) =>
+      _editCircuit((c) => c.copyWith(analysis: analysis));
+
+  /// Fixed junction temperature in °C of every library part, or `null` for the
+  /// electro-thermal coupling through the thermal setup (format v10).
+  void setCircuitJunctionTemperature(double? tJ) =>
+      _editCircuit((c) => c.copyWith(junctionTemperature: () => tJ));
+
+  /// Parameter sweep of the own-circuit study, `null` for none (format v10).
+  void setCircuitSweep(CircuitSweepDto? sweep) =>
+      _editCircuit((c) => c.copyWith(sweep: () => sweep));
+
+  /// Default case-to-ambient (or case-to-sink) thermal resistance in K/W of a new library
+  /// part in an own circuit.
+  static const double defaultCircuitRTh = 1.0;
+
+  /// Uses library component [c] for symbol [index] of the own circuit, or the ideal element
+  /// drawn in the schematic for `null`. The symbol gets a part placement named after it (and
+  /// a thermal entry with [defaultCircuitRTh]); a user-library record is embedded first, as
+  /// in [usePart]. Throws the Rust error text if embedding fails.
+  void setCircuitSymbolPart(int index, ComponentInfo? c) {
+    final circuit = state.project.study.circuit;
+    if (circuit == null || index >= circuit.schematic.symbols.length) return;
+    final sym = circuit.schematic.symbols[index];
+    final kind = switch (sym.kind) {
+      SchematicSymbolKind.mosfet => DeviceKind.mosfet,
+      SchematicSymbolKind.igbt => DeviceKind.igbt,
+      SchematicSymbolKind.diode => DeviceKind.diode,
+      _ => null,
+    };
+    if (kind == null) return;
+    var p = state.project;
+    final old = sym.part_;
+    String id = old;
+    if (c == null) {
+      id = '';
+    } else {
+      p = _embedded(p, [c]);
+      if (id.isEmpty) {
+        final taken = {for (final x in p.parts) x.id};
+        final base = sym.name.isEmpty ? 'part${index + 1}' : sym.name;
+        id = base;
+        for (var k = 2; taken.contains(id); k++) {
+          id = '$base-$k';
+        }
+      }
+    }
+    final parts = [
+      for (final x in p.parts)
+        if (x.id != old) x,
+      if (c != null) PartDto(id: id, libraryId: c.id, kind: kind),
+    ];
+    final devices = [
+      for (final d in p.thermal.devices)
+        if (d.part_ != old || c != null) d,
+      if (c != null && !p.thermal.devices.any((d) => d.part_ == id))
+        ThermalDeviceDto(part_: id, rTh: defaultCircuitRTh),
+    ];
+    final symbols = [
+      for (final (i, s) in circuit.schematic.symbols.indexed)
+        i == index ? s.copyWith(part: id) : s,
+    ];
+    _editCircuit(
+      (c) => c.copyWith(schematic: c.schematic.copyWith(symbols: symbols)),
+      project: p.copyWith(
+        parts: parts,
+        thermal: p.thermal.withDevices(devices),
       ),
     );
   }

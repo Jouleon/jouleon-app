@@ -32,9 +32,14 @@ class SchematicRunState {
     this.result,
     this.waveforms,
     this.error,
+    this.project,
   });
 
   final SchematicRunPhase phase;
+
+  /// Device losses and thermal data of a project run (`project_circuit_simulate`); `null`
+  /// for a run of the editor's schematic.
+  final CircuitProjectExtras? project;
   final SchematicAnalysis analysis;
 
   /// Transient end time in s.
@@ -73,6 +78,7 @@ class SchematicRunState {
     result: result,
     waveforms: waveforms,
     error: error,
+    project: project,
   );
 
   SchematicRunState copyWith({
@@ -93,6 +99,7 @@ class SchematicRunState {
     result: result,
     waveforms: waveforms,
     error: error,
+    project: project,
   );
 
   /// Same settings, other run outcome.
@@ -101,6 +108,7 @@ class SchematicRunState {
     SchematicRunDto? result,
     WaveformSource? waveforms,
     String? error,
+    CircuitProjectExtras? project,
   }) => SchematicRunState(
     phase: phase,
     analysis: analysis,
@@ -111,7 +119,32 @@ class SchematicRunState {
     result: result,
     waveforms: waveforms,
     error: error,
+    project: project,
   );
+}
+
+/// The parts of a project run beyond the schematic run: device losses, junction and
+/// heat-sink temperatures (all from Rust).
+class CircuitProjectExtras {
+  const CircuitProjectExtras({
+    required this.devices,
+    required this.pSourcesW,
+    required this.tAmbient,
+    required this.tSink,
+    required this.thermalIterations,
+  });
+
+  final List<CircuitDeviceDto> devices;
+
+  /// Power delivered by the sources in W.
+  final double pSourcesW;
+
+  /// Ambient temperature in °C of the coupling; `null` without coupling.
+  final double? tAmbient;
+
+  /// Heat-sink temperature in °C; `null` without a shared heat sink.
+  final double? tSink;
+  final int thermalIterations;
 }
 
 final schematicRunProvider =
@@ -211,6 +244,79 @@ class SchematicRunController extends Notifier<SchematicRunState> {
     } catch (e, st) {
       if (token != _token) return;
       ErrorReporter.instance.reportFfi(e, st, 'Schaltplan simulieren');
+      state = state.withRun(
+        phase: SchematicRunPhase.failed,
+        error: germanError(e),
+      );
+    } finally {
+      if (_control == control) _control = null;
+      control.dispose();
+    }
+  }
+
+  /// Runs the own circuit of the project [file] with its library parts and thermal setup
+  /// (`project_circuit_simulate`); the analysis settings are the project's (an empty period
+  /// becomes the first gate's period, as in the editor).
+  Future<void> startProject(ProjectFileDto file) async {
+    final c = file.project.study.circuit;
+    if (c == null || state.phase == SchematicRunPhase.running) return;
+    state = state.withSettings(c.analysis);
+    final token = ++_token;
+    _waveforms?.dispose();
+    _waveforms = null;
+    final control = RunControl();
+    _control = control;
+    final a = c.analysis;
+    final run = ProjectFileDto(
+      project: ProjectDto(
+        name: file.project.name,
+        parts: file.project.parts,
+        thermal: file.project.thermal,
+        study: StudyDto(
+          topology: Topology.circuit,
+          circuit: CircuitStudyDto(
+            schematic: c.schematic,
+            analysis: SchematicSimDto(
+              analysis: a.analysis,
+              tStop: a.tStop,
+              hMax: a.hMax,
+              period: effectivePeriod(c.schematic),
+              dcStart: a.dcStart,
+            ),
+            junctionTemperature: c.junctionTemperature,
+            sweep: c.sweep,
+          ),
+        ),
+        componentsJson: file.project.componentsJson,
+        loadProfile: file.project.loadProfile,
+        optimizer: file.project.optimizer,
+      ),
+      simulation: file.simulation,
+    );
+    state = state.withRun(phase: SchematicRunPhase.running);
+    try {
+      final r = await BackgroundRuns.guard(
+        projectCircuitSimulate(file: run, control: control),
+      );
+      if (token != _token) {
+        r.run.waveforms.dispose();
+        return;
+      }
+      state = state.withRun(
+        phase: SchematicRunPhase.done,
+        result: r.run,
+        waveforms: _waveforms = RustWaveformSource(r.run.waveforms),
+        project: CircuitProjectExtras(
+          devices: r.devices,
+          pSourcesW: r.pSourcesW,
+          tAmbient: r.tAmbient,
+          tSink: r.tSink,
+          thermalIterations: r.thermalIterations,
+        ),
+      );
+    } catch (e, st) {
+      if (token != _token) return;
+      ErrorReporter.instance.reportFfi(e, st, 'Schaltung simulieren');
       state = state.withRun(
         phase: SchematicRunPhase.failed,
         error: germanError(e),

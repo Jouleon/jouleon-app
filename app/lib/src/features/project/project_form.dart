@@ -7,6 +7,7 @@ import '../../rust/api.dart';
 import '../../units.dart';
 import '../../messages.dart';
 import '../help/field_help.dart';
+import 'circuit_parts.dart';
 import 'circuit_project.dart';
 import 'project_controller.dart';
 import 'inductor_form.dart';
@@ -152,6 +153,18 @@ class ProjectForm extends ConsumerWidget {
         if (p.study.topology == Topology.circuit) ...[
           heading('Schaltung'),
           const CircuitStudyForm(),
+          heading('Bauteile'),
+          const CircuitPartsForm(),
+          if (p.parts.isNotEmpty) ...[
+            heading('Thermik'),
+            const CircuitJunctionForm(),
+            if (p.study.circuit?.junctionTemperature == null) ...[
+              const SizedBox(height: 8),
+              const ThermalEditor(),
+            ],
+          ],
+          heading('Parameter-Sweep'),
+          const CircuitSweepForm(),
         ] else
           ..._templateSections(ref, p, heading),
       ],
@@ -186,7 +199,7 @@ class ProjectForm extends ConsumerWidget {
       heading('Bauteile'),
       const _PartPickers(),
       heading('Thermik'),
-      const _ThermalEditor(),
+      const ThermalEditor(),
       if (p.study.topology == Topology.buck) ...[
         heading('Speicherdrossel'),
         const InductorForm(),
@@ -517,8 +530,8 @@ Future<void> _b6Uniform(
   }
 }
 
-class _ThermalEditor extends ConsumerWidget {
-  const _ThermalEditor();
+class ThermalEditor extends ConsumerWidget {
+  const ThermalEditor({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
