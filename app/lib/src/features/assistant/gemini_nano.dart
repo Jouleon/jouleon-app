@@ -55,7 +55,12 @@ enum NanoAvailability { available, downloadable, downloading, unavailable }
 
 /// Result of [GeminiNanoClient.checkStatus].
 class NanoStatus {
-  const NanoStatus(this.availability, {this.tokenLimit, this.baseModel});
+  const NanoStatus(
+    this.availability, {
+    this.tokenLimit,
+    this.baseModel,
+    this.detail,
+  });
 
   final NanoAvailability availability;
 
@@ -64,6 +69,11 @@ class NanoStatus {
 
   /// Model name as AICore reports it.
   final String? baseModel;
+
+  /// Why the model is unavailable, as the platform reports it (ML Kit error, missing AICore);
+  /// shown under the status line so a failure on a supported phone can be told apart from a
+  /// phone without AICore.
+  final String? detail;
 
   bool get ready => availability == NanoAvailability.available;
 
@@ -88,12 +98,16 @@ class NanoStatus {
         de
             ? 'Wird geladen, gleich nochmals prüfen.'
             : 'Downloading, check again in a moment.',
-      NanoAvailability.unavailable =>
-        de
+      NanoAvailability.unavailable => () {
+        final base = de
             ? 'Auf diesem Gerät nicht verfügbar. Gemini Nano braucht Android AICore '
                   '(z. B. Pixel 9/10, Galaxy S25/S26). Alternative: GGUF-Modell.'
             : 'Not available on this device. Gemini Nano needs Android AICore '
-                  '(e.g. Pixel 9/10, Galaxy S25/S26). Alternative: a GGUF model.',
+                  '(e.g. Pixel 9/10, Galaxy S25/S26). Alternative: a GGUF model.';
+        final why = detail?.trim() ?? '';
+        if (why.isEmpty) return base;
+        return '$base ${de ? 'Grund' : 'Reason'}: $why';
+      }(),
     };
   }
 }
@@ -147,9 +161,15 @@ class GeminiNanoClient {
         baseModel: map['baseModel'] is String
             ? map['baseModel'] as String
             : null,
+        detail: map['detail'] is String ? map['detail'] as String : null,
       );
-    } catch (_) {
-      return const NanoStatus(NanoAvailability.unavailable);
+    } on PlatformException catch (e) {
+      return NanoStatus(
+        NanoAvailability.unavailable,
+        detail: e.message ?? e.code,
+      );
+    } catch (e) {
+      return NanoStatus(NanoAvailability.unavailable, detail: '$e');
     }
   }
 
