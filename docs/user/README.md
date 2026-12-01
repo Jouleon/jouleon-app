@@ -346,6 +346,48 @@ range and plots R'_ac (Ω/m) and F_R = R_ac/R_dc. **"In Projekt übernehmen"** w
 table into the inductor of the open buck project; for the foil winding it stores the field
 calculation itself, which is then solved again at every project calculation.
 
+
+The field page has four tabs: **Vorlagen** (the templates above), **Thermisch**, **Transient**
+and **Geometrie** (since 1.2.0).
+
+**Thermal tab ("Thermisch", 2D heat conduction).** Solves the steady temperature field
+−∇·(λ∇T) = q of an insulated round wire or a busbar on a heat-spreading plate. Enter the
+dimensions, the thermal conductivities λ (W/(m·K)), the convection coefficient h (W/(m²·K)) and
+the ambient temperature. The heat source is either a uniform loss density q (W/m³), a DC current,
+the eddy-current losses of the conductor at a frequency ("aus Verlusten"), or a coupled
+calculation in which the copper conductivity follows the temperature
+(σ(T) = σ_20/(1 + α·(T − 20 °C)), repeated until the temperature no longer changes). The map
+shows T in °C with isotherms; the results list T_max, T_min and the heat flow through every
+boundary (W/m). Currents on this tab are RMS values.
+
+**Transient tab.** Simulates the magnetic field over time (backward Euler steps) for a solid round
+wire (eddy currents, skin effect) or a stranded coaxial winding. Drive it with a sine or step
+current, or with a voltage step through a series resistor: then the field region is a component
+of the circuit simulation and the current rises with the time constant of the winding. The plots
+show current i(t), voltage v(t), loss P(t) and magnetic energy W(t). For a sine current the
+result also gives R' and ωL' of the fundamental; quote R' from the mean loss, because the
+time stepping adds a small numerical damping to the voltage. Use at least 100 steps per period.
+On phones the number of steps and triangles is limited.
+
+**Geometry tab ("Geometrie", free geometry).** Build your own cross-section from rectangles,
+circles and polygons (lengths in m, entered with SI prefixes like the other forms). Each shape gets a material (σ, μ_r, ε_r,
+λ) and optionally a role: conductor of a coil (solid or stranded with turns), or electrode
+(voltage or ground). A shape inside another one cuts a hole into it; partly overlapping shapes
+are an error that names both shapes. The preview updates while you type, errors show next to the
+table. "Berechnen" gives the inductance and resistance (or, for electrodes, the capacitance
+matrix) with a field map. Models are saved as JSON files (`.json`), not inside the project.
+
+**Gmsh import.** "Gmsh-Netz importieren…" reads a mesh file written by the free mesher Gmsh
+(`.msh`, ASCII format 4.1 or 2.2, triangles only). Choose the file's length unit (m, mm, µm);
+the physical surfaces of the file become the regions, to which you assign a material and a role
+for an electrostatic calculation. Gmsh itself is not part of Jouleon; draw and mesh the model in
+Gmsh and export it as ASCII.
+
+The same calculations are available to the assistant and through MCP as the tools
+`field2d_thermal` and `field2d_transient` (and `template: "custom"` with a JSON model for
+`field2d_extract_rl` and `field2d_capacitance`), and on the command line as
+`jouleon field2d thermal <file.json>` and `jouleon field2d transient <file.json>`.
+
 ---
 
 ## 9. Reports
