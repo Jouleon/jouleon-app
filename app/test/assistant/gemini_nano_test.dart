@@ -67,6 +67,23 @@ void main() {
           (await none.checkStatus(NanoModel.stableFull)).availability,
           NanoAvailability.unavailable,
         );
+        // The platform's reason reaches the settings line.
+        final failed = GeminiNanoClient(
+          invoke: (m, [a]) async => {
+            'status': 'unavailable',
+            'detail': 'Gemini Nano: AICore fehlt (Fehler 601)',
+          },
+        );
+        final f = await failed.checkStatus(NanoModel.stableFull);
+        expect(f.availability, NanoAvailability.unavailable);
+        expect(
+          f.message('de'),
+          endsWith('Grund: Gemini Nano: AICore fehlt (Fehler 601)'),
+        );
+        expect(
+          const NanoStatus(NanoAvailability.unavailable).message('en'),
+          endsWith('a GGUF model.'),
+        );
       },
     );
 

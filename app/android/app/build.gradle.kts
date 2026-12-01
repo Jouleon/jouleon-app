@@ -52,6 +52,12 @@ android {
     buildTypes {
         release {
             signingConfig = signingConfigs.getByName(if (upload != null) "upload" else "debug")
+            // No R8 shrinking or obfuscation (Flutter turns it on for release builds): with R8
+            // the v1.1.0 APK reported Gemini Nano as unavailable on a Pixel 10 Pro where the
+            // CERETAU app, built without R8 and with the same ML Kit version, reaches AICore.
+            // The Dart code is AOT-compiled either way; only the Java/Kotlin part grows.
+            isMinifyEnabled = false
+            isShrinkResources = false
         }
     }
 }

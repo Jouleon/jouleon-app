@@ -7,6 +7,10 @@
         android:label="Jouleon"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
+        <!-- Gemini Nano lives in the AICore system service (GeminiNano.kt); optional, so the app
+             still installs on phones without AICore (the settings then show it unavailable).
+             Same declaration as the CERETAU app, where Gemini Nano works on the Pixel 10 Pro. -->
+        <uses-library android:name="com.google.android.aicore" android:required="false"/>
         <activity
             android:name=".MainActivity"
             android:exported="true"
