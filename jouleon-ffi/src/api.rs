@@ -329,6 +329,10 @@ pub struct ProjectDto {
     /// the project embeds none. Opaque in Dart: list with [`project_components`], add with
     /// [`project_embed_component`], prune with [`project_drop_unused_components`].
     pub components_json: String,
+    /// Load profile of simulation mode 4 (file key `load_profile`, format 8); `None`: none.
+    pub load_profile: Option<crate::mission::LoadProfileDto>,
+    /// Optimizer settings (file key `optimizer`, format 8); `None`: none.
+    pub optimizer: Option<crate::optimizer::OptimizerSettingsDto>,
 }
 
 /// One placement of a library part.
@@ -481,6 +485,8 @@ pub struct InductorDto {
     pub winding: WindingDto,
     /// Thermal path of the inductor.
     pub thermal: InductorThermalDto,
+    /// Magnetics design inputs (file key `design`, format 8); `None`: no design.
+    pub design: Option<crate::magnetics::InductorDesignDto>,
 }
 
 /// Variant of a [`CoreMaterialDto`].

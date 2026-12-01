@@ -5,6 +5,9 @@
 import 'dart:typed_data';
 
 import '../../rust/api.dart';
+import '../../rust/magnetics.dart';
+import '../../rust/mission.dart';
+import '../../rust/optimizer.dart';
 
 extension ProjectDtoEdit on ProjectDto {
   ProjectDto copyWith({
@@ -13,12 +16,16 @@ extension ProjectDtoEdit on ProjectDto {
     ThermalDto? thermal,
     StudyDto? study,
     String? componentsJson,
+    LoadProfileDto? Function()? loadProfile,
+    OptimizerSettingsDto? Function()? optimizer,
   }) => ProjectDto(
     name: name ?? this.name,
     parts: List.of(parts ?? this.parts),
     thermal: thermal ?? this.thermal,
     study: study ?? this.study,
     componentsJson: componentsJson ?? this.componentsJson,
+    loadProfile: loadProfile != null ? loadProfile() : this.loadProfile,
+    optimizer: optimizer != null ? optimizer() : this.optimizer,
   );
 
   /// Sets the library id of the part placement [partId].
@@ -139,6 +146,7 @@ extension InductorDtoEdit on InductorDto {
     CoreMaterialDto? core,
     WindingDto? winding,
     InductorThermalDto? thermal,
+    InductorDesignDto? Function()? design,
   }) => InductorDto(
     l: l != null ? l() : this.l,
     vE: vE ?? this.vE,
@@ -147,6 +155,7 @@ extension InductorDtoEdit on InductorDto {
     core: core ?? this.core,
     winding: winding ?? this.winding,
     thermal: thermal ?? this.thermal,
+    design: design != null ? design() : this.design,
   );
 
   /// Copy with the winding's AC factor replaced.

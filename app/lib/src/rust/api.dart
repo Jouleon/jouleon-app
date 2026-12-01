@@ -4,8 +4,13 @@
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
 import 'frb_generated.dart';
+import 'magnetics.dart';
+import 'mission.dart';
+import 'optimizer.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
+
+import 'params.dart';
 
 // These functions are ignored because they are not marked as `pub`: `check_map_args`, `datasheet`, `series`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
@@ -2965,6 +2970,9 @@ class InductorDto {
   /// Thermal path of the inductor.
   final InductorThermalDto thermal;
 
+  /// Magnetics design inputs (file key `design`, format 8); `None`: no design.
+  final InductorDesignDto? design;
+
   const InductorDto({
     this.l,
     required this.vE,
@@ -2973,6 +2981,7 @@ class InductorDto {
     required this.core,
     required this.winding,
     required this.thermal,
+    this.design,
   });
 
   @override
@@ -2983,7 +2992,8 @@ class InductorDto {
       turns.hashCode ^
       core.hashCode ^
       winding.hashCode ^
-      thermal.hashCode;
+      thermal.hashCode ^
+      design.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -2996,7 +3006,8 @@ class InductorDto {
           turns == other.turns &&
           core == other.core &&
           winding == other.winding &&
-          thermal == other.thermal;
+          thermal == other.thermal &&
+          design == other.design;
 }
 
 /// Losses and temperature of the buck inductor (mirrors `jouleon_io::InductorResult`).
@@ -3522,12 +3533,20 @@ class ProjectDto {
   /// [`project_embed_component`], prune with [`project_drop_unused_components`].
   final String componentsJson;
 
+  /// Load profile of simulation mode 4 (file key `load_profile`, format 8); `None`: none.
+  final LoadProfileDto? loadProfile;
+
+  /// Optimizer settings (file key `optimizer`, format 8); `None`: none.
+  final OptimizerSettingsDto? optimizer;
+
   const ProjectDto({
     required this.name,
     required this.parts,
     required this.thermal,
     required this.study,
     required this.componentsJson,
+    this.loadProfile,
+    this.optimizer,
   });
 
   @override
@@ -3536,7 +3555,9 @@ class ProjectDto {
       parts.hashCode ^
       thermal.hashCode ^
       study.hashCode ^
-      componentsJson.hashCode;
+      componentsJson.hashCode ^
+      loadProfile.hashCode ^
+      optimizer.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -3547,7 +3568,9 @@ class ProjectDto {
           parts == other.parts &&
           thermal == other.thermal &&
           study == other.study &&
-          componentsJson == other.componentsJson;
+          componentsJson == other.componentsJson &&
+          loadProfile == other.loadProfile &&
+          optimizer == other.optimizer;
 }
 
 /// A whole project file: project inputs with embedded components plus simulation section

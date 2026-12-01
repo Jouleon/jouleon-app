@@ -190,8 +190,11 @@ pub(crate) fn to_io(d: &InductorDto) -> Result<Inductor, String> {
                 ThermalReferenceDto::Heatsink => ThermalReference::Heatsink,
             },
         },
-        // The DTO has no magnetics design inputs yet (format version 8).
-        design: None,
+        design: d
+            .design
+            .as_ref()
+            .map(crate::magnetics::design_to_io)
+            .transpose()?,
     })
 }
 
@@ -215,6 +218,7 @@ pub(crate) fn from_io(i: &Inductor) -> InductorDto {
                 ThermalReference::Heatsink => ThermalReferenceDto::Heatsink,
             },
         },
+        design: i.design.as_ref().map(crate::magnetics::design_from_io),
     }
 }
 

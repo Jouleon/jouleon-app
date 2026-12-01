@@ -204,8 +204,8 @@ pub(crate) fn to_project(d: &ProjectDto) -> Result<Project, String> {
         study,
         // The DTO has no simulation section; `ProjectFileDto` carries it (format-4 split view).
         simulation: Simulation::default(),
-        load_profile: None,
-        optimizer: None,
+        load_profile: d.load_profile.as_ref().map(crate::mission::profile_to_io),
+        optimizer: d.optimizer.as_ref().map(crate::optimizer::settings_to_io),
     })
 }
 
@@ -336,6 +336,8 @@ pub(crate) fn from_project(p: &Project) -> ProjectDto {
             .collect(),
         thermal,
         study,
+        load_profile: p.load_profile.as_ref().map(crate::mission::profile_from_io),
+        optimizer: p.optimizer.as_ref().map(crate::optimizer::settings_from_io),
     }
 }
 

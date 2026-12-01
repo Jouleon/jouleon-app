@@ -13,7 +13,11 @@ pub mod decimate;
 mod field;
 mod field_v12;
 mod inductor;
+pub mod magnetics;
 mod mcp_host;
+pub mod mission;
+pub mod optimizer;
+pub mod params;
 mod run;
 pub mod schematic;
 mod sim;
@@ -22,6 +26,8 @@ mod sim;
 mod api_beta_tests;
 #[cfg(test)]
 mod api_v12_tests;
+#[cfg(test)]
+mod api_v20_tests;
 #[cfg(test)]
 mod api_v5_tests;
 #[cfg(test)]

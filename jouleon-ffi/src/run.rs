@@ -106,6 +106,26 @@ impl FieldRunState {
         }
     }
 
+    /// Observer of a counted run (mission steps, optimizer evaluations): stores `done` of
+    /// `total` (fraction 0 when `total` is 0, i.e. unknown) and answers [`Control::Stop`] once
+    /// cancelled.
+    pub(crate) fn observe_count(&self, done: usize, total: usize) -> Control {
+        let f = if total == 0 {
+            0.0
+        } else {
+            done.min(total) as f64 / total as f64
+        };
+        self.fraction.store(f.to_bits(), Ordering::Relaxed);
+        self.step.store(count(done), Ordering::Relaxed);
+        self.steps.store(count(total), Ordering::Relaxed);
+        self.iteration.store(0, Ordering::Relaxed);
+        if self.is_cancelled() {
+            Control::Stop
+        } else {
+            Control::Continue
+        }
+    }
+
     pub(crate) fn progress(&self) -> crate::api::FieldProgress {
         crate::api::FieldProgress {
             fraction: f64::from_bits(self.fraction.load(Ordering::Relaxed)),
