@@ -1,0 +1,59 @@
+{
+  "format_version": 8,
+  "name": "Example: buck 48 V → 12 V, 30 A, L = 10 µH, switching frequency optimum",
+  "units": "si",
+  "parts": [
+    {
+      "id": "high_side",
+      "library_id": "example-si-100v",
+      "kind": "mosfet"
+    },
+    {
+      "id": "low_side",
+      "library_id": "example-si-100v",
+      "kind": "mosfet"
+    }
+  ],
+  "thermal": {
+    "type": "per_device",
+    "t_ambient": 40.0,
+    "devices": [
+      {
+        "part": "high_side",
+        "r_case_ambient": 2.0
+      },
+      {
+        "part": "low_side",
+        "r_case_ambient": 2.0
+      }
+    ]
+  },
+  "study": {
+    "type": "buck",
+    "operating_point": {
+      "v_in": 48.0,
+      "v_out": 12.0,
+      "i_out": 30.0,
+      "l": 0.00001,
+      "f_sw": 50000.0
+    },
+    "high_side": "high_side",
+    "low_side": "low_side"
+  },
+  "simulation": {
+    "mode": "analytic"
+  },
+  "optimizer": {
+    "parameters": [
+      {
+        "parameter": "switching_frequency",
+        "lower": 16000.0,
+        "upper": 200000.0
+      }
+    ],
+    "objective": "total_loss",
+    "constraints": {
+      "t_j_max": 125.0
+    }
+  }
+}

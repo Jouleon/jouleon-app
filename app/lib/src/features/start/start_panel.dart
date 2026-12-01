@@ -50,6 +50,27 @@ const exampleProjects = [
         'Bauteil, das in der Projektdatei gespeichert ist (wie ein Teil aus dem '
         'Datenblatt-Import).',
   ),
+  ExampleProject(
+    id: 'buck-drive-cycle',
+    title: 'Buck mit 10-Minuten-Fahrzyklus (Lastprofil)',
+    description:
+        '48 V → 12 V auf gemeinsamem Kühlkörper; Laststrom und Umgebung folgen '
+        'einem Lastprofil (Seite „Lastprofil“, Simulationsmodus 4).',
+  ),
+  ExampleProject(
+    id: 'buck-optimizer',
+    title: 'Buck: Schaltfrequenz optimieren',
+    description:
+        'Gesamtverlust über f_sw minimieren mit T_j ≤ 125 °C (Seite '
+        '„Optimierer“).',
+  ),
+  ExampleProject(
+    id: 'buck-inductor-design',
+    title: 'Buck mit Drosselauslegung (EE-Kern)',
+    description:
+        'EE-Kern mit Luftspalt und Runddraht; L, B̂, Verluste und ΔT auf der '
+        'Seite „Magnetik“.',
+  ),
 ];
 
 /// Reads the `.jouleon` text of an example; tests may override it.
