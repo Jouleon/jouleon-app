@@ -105,6 +105,7 @@ String fieldQuantityLabel(FieldQuantityDto q) => switch (q) {
   FieldQuantityDto.vectorPotential => 'Vektorpotential A_z',
   FieldQuantityDto.electricField => 'Feldstärke |E|',
   FieldQuantityDto.potential => 'Potential φ',
+  FieldQuantityDto.temperature => 'Temperatur T',
 };
 
 /// The "Feld 2D" screen.

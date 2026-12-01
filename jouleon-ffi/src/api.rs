@@ -1090,6 +1090,14 @@ pub enum SignalKind {
     NodeVoltage,
     /// Element current (a → b) in A.
     ElementCurrent,
+    /// Port current of a field device (into its + terminal) in A.
+    PortCurrent,
+    /// Port voltage of a field device (v_+ − v_−) in V.
+    PortVoltage,
+    /// Power in W (e.g. the ohmic loss of a field device).
+    Power,
+    /// Energy in J (e.g. the stored magnetic energy of a field device).
+    Energy,
 }
 
 /// One signal of a [`PeriodicWaveforms`].
@@ -1407,6 +1415,8 @@ pub enum FieldQuantityDto {
     ElectricField,
     /// Electric potential φ in V.
     Potential,
+    /// Temperature T in °C (heat conduction F6; contours are isotherms).
+    Temperature,
 }
 
 /// A scalar field on a triangle mesh for display, one value per triangle (from
@@ -1806,6 +1816,556 @@ pub fn field2d_electrostatic_controlled(
             iso_lines as usize,
         )?,
     })
+}
+
+// ---------------------------------------------------------------------------------------------
+// Heat conduction (F6), transient magnetodynamics (F5), free geometry and Gmsh import
+// (V12-APP-01)
+//
+// Every value comes from `jouleon-fem2d` / `jouleon-core`; the functions build the solver input
+// from the DTO, call the solver and copy its result. Mapping code in `crate::field_v12`.
+// ---------------------------------------------------------------------------------------------
+
+/// Heat-conduction templates of `jouleon_fem2d::templates::thermal` (planar, per unit length).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ThermalTemplateKind {
+    /// `insulated_round_wire`: round wire in an insulation annulus, convection on the outer
+    /// surface.
+    InsulatedRoundWire,
+    /// `busbar_on_plate`: busbar on an insulation layer on a heat-spreading plate; the plate's
+    /// bottom face is a heat sink, every other surface convects.
+    BusbarOnPlate,
+}
+
+/// Parameters of a heat-conduction template. The values that the template of `kind` uses must
+/// be `Some`, all others `None`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ThermalTemplateDto {
+    /// Which template.
+    pub kind: ThermalTemplateKind,
+    /// Wire radius in m (round wire, > 0).
+    pub r_wire: Option<f64>,
+    /// Outer radius of the insulation in m (round wire, > `r_wire`).
+    pub r_insulation: Option<f64>,
+    /// Thermal conductivity of the wire in W/(m·K) (round wire, > 0).
+    pub lambda_wire: Option<f64>,
+    /// Busbar width in m (busbar, > 0).
+    pub width: Option<f64>,
+    /// Busbar thickness in m (busbar, > 0).
+    pub thickness: Option<f64>,
+    /// Thickness of the insulation layer under the busbar in m (busbar, > 0).
+    pub insulation_thickness: Option<f64>,
+    /// Plate width in m (busbar, > `width`).
+    pub plate_width: Option<f64>,
+    /// Plate thickness in m (busbar, > 0).
+    pub plate_thickness: Option<f64>,
+    /// Thermal conductivity of the busbar in W/(m·K) (busbar, > 0).
+    pub lambda_bar: Option<f64>,
+    /// Thermal conductivity of the plate in W/(m·K) (busbar, > 0).
+    pub lambda_plate: Option<f64>,
+    /// Temperature of the plate's bottom face (heat sink) in °C (busbar, finite).
+    pub t_sink_c: Option<f64>,
+    /// Thermal conductivity of the insulation in W/(m·K) (both, > 0).
+    pub lambda_insulation: f64,
+    /// Heat transfer coefficient of the convective surfaces in W/(m²·K) (> 0).
+    pub h: f64,
+    /// Ambient (fluid) temperature of the convective surfaces in °C (finite).
+    pub t_amb_c: f64,
+    /// Mesh fineness, dimensionless ((0, 16], 1 = template default).
+    pub fineness: f64,
+}
+
+/// Heat source of a thermal solve.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ThermalSourceKind {
+    /// Uniform heat source density `q_w_per_m3` in the conductor.
+    Uniform,
+    /// One-way coupling F3 → F6: the time-averaged ohmic loss density of an eddy-current solve
+    /// on the thermal model's mesh (`jouleon_fem2d::thermal::eddy_heat_source`) for
+    /// `current_rms` at `f_hz` with the conductivity `sigma` (fixed).
+    Losses,
+    /// Electro-thermal fixed point (`jouleon_fem2d::thermal::solve_electro_thermal`): as
+    /// `Losses`, with σ(T) = `sigma`/(1 + `alpha`·(T − 20 °C)) at the conductor's mean
+    /// temperature.
+    ElectroThermal,
+}
+
+/// Heat source of [`field2d_thermal_controlled`]; the values of `kind` must be `Some`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ThermalSourceDto {
+    /// Which source.
+    pub kind: ThermalSourceKind,
+    /// Heat source density in the conductor in W/m³ (Uniform, finite).
+    pub q_w_per_m3: Option<f64>,
+    /// RMS loop current in A (Losses, ElectroThermal; finite; at 0 Hz the DC current).
+    pub current_rms: Option<f64>,
+    /// Frequency in Hz (Losses, ElectroThermal; finite, ≥ 0).
+    pub f_hz: Option<f64>,
+    /// Conductivity of the conductor in S/m (Losses: fixed; ElectroThermal: σ_20 at 20 °C;
+    /// finite, > 0).
+    pub sigma: Option<f64>,
+    /// Temperature coefficient of the resistivity at 20 °C in 1/K (ElectroThermal, finite).
+    pub alpha: Option<f64>,
+}
+
+/// Type of a thermal boundary condition.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ThermalBoundaryKindDto {
+    /// Fixed temperature (heat sink).
+    FixedTemperature,
+    /// Convection to an ambient temperature.
+    Convection,
+}
+
+/// Heat flow through one boundary of a thermal solve
+/// (`ThermalSolution::boundary_heat_w_per_m`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct ThermalBoundaryHeatDto {
+    /// Type of the boundary.
+    pub kind: ThermalBoundaryKindDto,
+    /// Fixed temperature or ambient temperature in °C.
+    pub t_c: f64,
+    /// Heat transfer coefficient in W/(m²·K) (convection only).
+    pub h: Option<f64>,
+    /// Heat flow out of the domain through this boundary in W/m (positive: leaving).
+    pub heat_w_per_m: f64,
+}
+
+/// Result of [`field2d_thermal_controlled`].
+#[derive(Debug, Clone, PartialEq)]
+pub struct ThermalResultDto {
+    /// Largest vertex temperature in °C.
+    pub t_max_c: f64,
+    /// Smallest vertex temperature in °C.
+    pub t_min_c: f64,
+    /// Area mean temperature of the conductor in °C.
+    pub conductor_t_c: f64,
+    /// Total heat source ∫q dA in W/m.
+    pub source_w_per_m: f64,
+    /// Energy balance ∫q dA − Σ boundary heat in W/m (solver residual, ≈ 0).
+    pub energy_balance_error_w_per_m: f64,
+    /// Heat flow per boundary, in the template's boundary order.
+    pub boundaries: Vec<ThermalBoundaryHeatDto>,
+    /// Loop resistance per unit length R' in Ω/m (Losses, ElectroThermal: at the last iterate).
+    pub r_ohm_per_m: Option<f64>,
+    /// Conductivity used in the last F3 solve in S/m (ElectroThermal).
+    pub sigma_s_per_m: Option<f64>,
+    /// Fixed-point iterations (ElectroThermal), count.
+    pub iterations: Option<u32>,
+    /// Temperature map (triangle mean, °C), nodal temperature and isotherms.
+    pub maps: FieldMapsDto,
+}
+
+/// Steady-state temperature field of a heat-conduction template on refinement level
+/// `refinement` (0 … 4) with the heat source `source`, cancellable with progress through
+/// `control`: T_max/T_min, conductor mean temperature, heat flow per boundary and the
+/// temperature map with `iso_lines` isotherms (0 … 100), decimated to at most
+/// `max_triangles` (1 … 200 000). Async on the Dart side.
+pub fn field2d_thermal_controlled(
+    template: ThermalTemplateDto,
+    source: ThermalSourceDto,
+    refinement: u32,
+    max_triangles: u32,
+    iso_lines: u32,
+    control: &FieldControl,
+) -> Result<ThermalResultDto, String> {
+    check_map_args(max_triangles, iso_lines)?;
+    crate::field_v12::thermal(
+        &template,
+        &source,
+        refinement,
+        max_triangles as usize,
+        iso_lines as usize,
+        &control.state,
+    )
+}
+
+/// Transient (F5) templates of `jouleon_fem2d::templates::transient`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TransientTemplateKind {
+    /// `stranded_coax_loop`: stranded inner conductor and return (no eddy currents).
+    StrandedCoaxLoop,
+    /// `solid_round_wire`: solid wire with a coaxial return (skin effect).
+    SolidRoundWire,
+}
+
+/// Parameters of a transient template; the values of `kind` must be `Some`, the others `None`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct TransientTemplateDto {
+    /// Which template.
+    pub kind: TransientTemplateKind,
+    /// Radius of the inner conductor in m (coax).
+    pub r_inner: Option<f64>,
+    /// Inner radius of the return conductor in m (coax).
+    pub r_outer_inner: Option<f64>,
+    /// Outer radius of the return conductor in m (coax).
+    pub r_outer_outer: Option<f64>,
+    /// Number of turns N (coax, > 0).
+    pub turns: Option<f64>,
+    /// DC resistance of the stranded winding in Ω (coax, ≥ 0).
+    pub r_dc: Option<f64>,
+    /// Wire radius in m (wire).
+    pub radius: Option<f64>,
+    /// Radius of the coaxial return in m (wire).
+    pub r_return: Option<f64>,
+    /// Conductivity of the wire in S/m (wire, > 0).
+    pub sigma: Option<f64>,
+    /// Relative permeability of the wire, dimensionless (wire, > 0).
+    pub mu_r: Option<f64>,
+    /// Design frequency of the skin-depth graded mesh in Hz (wire, ≥ 0).
+    pub f_mesh: Option<f64>,
+    /// Model depth l_z in m (> 0): voltages, energies and losses are for this length.
+    pub length_z: f64,
+    /// Mesh fineness, dimensionless ((0, 16]).
+    pub fineness: f64,
+}
+
+/// Excitation of a transient run.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TransientDriveKind {
+    /// Prescribed current i(t) = `amplitude`·sin(2π·`f_hz`·t) (A).
+    CurrentSine,
+    /// Prescribed current step to `amplitude` (A) at t = 0+.
+    CurrentStep,
+    /// Voltage step to `amplitude` (V) at t = 0+ through the series resistance
+    /// `r_series_ohm` (Ω), solved with `Circuit::transient_coupled`.
+    VoltageStep,
+}
+
+/// Excitation and time grid of [`field2d_transient_controlled`].
+#[derive(Debug, Clone, PartialEq)]
+pub struct TransientDriveDto {
+    /// Which excitation.
+    pub kind: TransientDriveKind,
+    /// Current amplitude in A or step voltage in V (finite).
+    pub amplitude: f64,
+    /// Frequency of the sine in Hz (CurrentSine, finite, ≥ 0).
+    pub f_hz: Option<f64>,
+    /// Series resistance in Ω (VoltageStep, finite, > 0).
+    pub r_series_ohm: Option<f64>,
+    /// End time in s (finite, > 0).
+    pub t_stop: f64,
+    /// Fixed time step in s (finite, > 0).
+    pub h: f64,
+}
+
+/// Size limits of a transient run, set by the app per platform (strategy §6.7: large F5 runs
+/// on the desktop only).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct TransientLimitsDto {
+    /// Largest number of time steps, count (≥ 1).
+    pub max_steps: u32,
+    /// Largest number of mesh triangles of the solved model, count (≥ 1).
+    pub max_triangles: u32,
+}
+
+/// Size and end values of a transient run (from the device record).
+#[derive(Debug, Clone, PartialEq)]
+pub struct FieldTransientSummaryDto {
+    /// Time steps of the run, count.
+    pub steps: u32,
+    /// Mesh vertices, count.
+    pub vertices: u32,
+    /// Mesh triangles, count.
+    pub triangles: u32,
+    /// Current at the end in A.
+    pub i_end_a: f64,
+    /// Port voltage at the end in V.
+    pub v_end_v: f64,
+    /// Ohmic loss of the last step in W.
+    pub p_end_w: f64,
+    /// Magnetic energy at the end in J.
+    pub w_mag_end_j: f64,
+    /// Cumulative numerical dissipation of backward Euler at the end in J.
+    pub w_num_end_j: f64,
+}
+
+/// Waveforms of a transient field run, held on the Rust side. Opaque in Dart: only
+/// [`FieldTransientRun::decimate`] results cross the bridge.
+#[flutter_rust_bridge::frb(opaque)]
+#[derive(Debug)]
+pub struct FieldTransientRun {
+    pub(crate) times: Vec<f64>,
+    pub(crate) signals: Vec<SignalInfo>,
+    pub(crate) data: Vec<Vec<f64>>,
+    pub(crate) summary: FieldTransientSummaryDto,
+}
+
+impl FieldTransientRun {
+    /// End time in s (the x range is 0 … t_end).
+    #[flutter_rust_bridge::frb(sync, getter)]
+    pub fn t_end(&self) -> f64 {
+        self.times.last().copied().unwrap_or(0.0)
+    }
+
+    /// The signals in index order of [`Self::decimate`]: i(t) in A, v(t) in V, P(t) in W,
+    /// W_mag(t) in J.
+    #[flutter_rust_bridge::frb(sync, getter)]
+    pub fn signals(&self) -> Vec<SignalInfo> {
+        self.signals.clone()
+    }
+
+    /// Number of time points per signal (saturates at `u32::MAX`).
+    #[flutter_rust_bridge::frb(sync, getter)]
+    pub fn sample_count(&self) -> u32 {
+        u32::try_from(self.times.len()).unwrap_or(u32::MAX)
+    }
+
+    /// Size and end values of the run.
+    #[flutter_rust_bridge::frb(sync, getter)]
+    pub fn summary(&self) -> FieldTransientSummaryDto {
+        self.summary.clone()
+    }
+
+    /// Samples of signal `index` for the time range `[x_min, x_max]` in s on a plot `width`
+    /// pixel columns wide, like [`Waveform::decimate`]. Errors for an index out of range.
+    #[flutter_rust_bridge::frb(sync)]
+    pub fn decimate(
+        &self,
+        index: u32,
+        x_min: f64,
+        x_max: f64,
+        width: u32,
+    ) -> Result<DecimatedSeries, String> {
+        let y = self
+            .data
+            .get(index as usize)
+            .ok_or_else(|| format!("signal index {index} out of range"))?;
+        Ok(series(crate::decimate::decimate_min_max(
+            &self.times,
+            y,
+            x_min,
+            x_max,
+            width as usize,
+        )))
+    }
+}
+
+/// Transient run of an F5 template with the excitation `drive` on refinement level
+/// `refinement` (0 … 3), cancellable with progress through `control` (one step per time
+/// step). Current-driven runs use `jouleon_fem2d::transient::run_current_driven_observed`,
+/// the voltage step `Circuit::transient_coupled` with the field as a device. Errors if the run
+/// exceeds `limits` (the message names the limit). Async on the Dart side.
+pub fn field2d_transient_controlled(
+    template: TransientTemplateDto,
+    drive: TransientDriveDto,
+    refinement: u32,
+    limits: TransientLimitsDto,
+    control: &FieldControl,
+) -> Result<FieldTransientRun, String> {
+    crate::field_v12::transient(&template, &drive, refinement, limits, &control.state)
+}
+
+/// Region of a shape of a free-geometry model.
+#[derive(Debug, Clone, PartialEq)]
+pub struct CustomShapeRegionDto {
+    /// Shape name.
+    pub shape: String,
+    /// Region id; `None` for a void (no material).
+    pub region: Option<u32>,
+}
+
+/// Result of [`field2d_custom_check`]: the built model's mesh size and parts.
+#[derive(Debug, Clone, PartialEq)]
+pub struct CustomCheckDto {
+    /// Mesh vertices, count.
+    pub vertices: u32,
+    /// Mesh triangles, count.
+    pub triangles: u32,
+    /// Every shape with its region, in shape order (an air box last).
+    pub shapes: Vec<CustomShapeRegionDto>,
+    /// Coil names in matrix order (F2/F3).
+    pub coils: Vec<String>,
+    /// Non-ground electrode names in matrix order (F4).
+    pub electrodes: Vec<String>,
+    /// `true` for a planar model.
+    pub planar: bool,
+}
+
+/// Builds a free-geometry model (`jouleon_fem2d::custom::CustomModel` JSON, version 1, lengths
+/// in m) with `CustomModel::build` and reports its mesh and parts; the error names the
+/// offending item. Async on the Dart side.
+pub fn field2d_custom_check(model_json: String) -> Result<CustomCheckDto, String> {
+    crate::field_v12::custom_check(&model_json)
+}
+
+/// Formulation of a free-geometry solve.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CustomSolveKind {
+    /// F2 magnetostatics: inductance matrix L' and |B| / A_z map with every coil at
+    /// `current_peak`.
+    Magnetostatic,
+    /// F3 eddy currents of coil `coil` at `f_hz`: R', L' and |J| / p map.
+    EddyCurrent,
+    /// F4 electrostatics: capacitance matrix C' and |E| / φ map at the electrode voltages.
+    Electrostatic,
+}
+
+/// Request of [`field2d_custom_solve_controlled`].
+#[derive(Debug, Clone, PartialEq)]
+pub struct CustomSolveDto {
+    /// Which formulation.
+    pub kind: CustomSolveKind,
+    /// Coil of the F3 solve (default: the first coil).
+    pub coil: Option<String>,
+    /// Frequency in Hz (F3, finite, ≥ 0).
+    pub f_hz: Option<f64>,
+    /// Coil current in A (F2: every coil; F3: peak loop current; finite).
+    pub current_peak: f64,
+    /// Quantity of the map: F2 FluxDensity or VectorPotential, F3 CurrentDensity or
+    /// LossDensity, F4 ElectricField or Potential.
+    pub quantity: FieldQuantityDto,
+}
+
+/// Result of a free-geometry or Gmsh solve.
+#[derive(Debug, Clone, PartialEq)]
+pub struct CustomSolveResultDto {
+    /// Coil names of `l_h_per_m` (F2).
+    pub coil_names: Vec<String>,
+    /// Inductance matrix L' in H/m, row-major n×n (F2; empty otherwise).
+    pub l_h_per_m: Vec<f64>,
+    /// Loop resistance per unit length R' in Ω/m (F3).
+    pub r_ohm_per_m: Option<f64>,
+    /// Loop inductance per unit length L' in H/m (F3).
+    pub l_ac_h_per_m: Option<f64>,
+    /// Electrode names of `c_f_per_m` (F4).
+    pub electrode_names: Vec<String>,
+    /// Maxwell capacitance matrix C' in F/m, row-major n×n (F4; empty otherwise).
+    pub c_f_per_m: Vec<f64>,
+    /// Field map, nodal potential and contour lines.
+    pub maps: FieldMapsDto,
+}
+
+/// Solves a free-geometry model (JSON as [`field2d_custom_check`]) with F2, F3 or F4,
+/// cancellable through `control`, with a map decimated to at most `max_triangles`
+/// (1 … 200 000) and `iso_lines` contour lines (0 … 100). Async on the Dart side.
+pub fn field2d_custom_solve_controlled(
+    model_json: String,
+    solve: CustomSolveDto,
+    max_triangles: u32,
+    iso_lines: u32,
+    control: &FieldControl,
+) -> Result<CustomSolveResultDto, String> {
+    check_map_args(max_triangles, iso_lines)?;
+    crate::field_v12::custom_solve(
+        &model_json,
+        &solve,
+        max_triangles as usize,
+        iso_lines as usize,
+        &control.state,
+    )
+}
+
+/// A region (2D physical group) of an imported Gmsh mesh.
+#[derive(Debug, Clone, PartialEq)]
+pub struct GmshRegionDto {
+    /// Region id (= physical tag).
+    pub id: u32,
+    /// Name of the physical group, if any.
+    pub name: Option<String>,
+    /// Triangles of the region, count.
+    pub triangles: u32,
+}
+
+/// A named boundary (1D physical group) of an imported Gmsh mesh.
+#[derive(Debug, Clone, PartialEq)]
+pub struct GmshBoundaryDto {
+    /// Physical tag.
+    pub tag: u32,
+    /// Name of the physical group, if any.
+    pub name: Option<String>,
+    /// Edges of the group, count.
+    pub edges: u32,
+}
+
+/// Result of [`field2d_gmsh_preview`]: the mesh for display (decimated) and its groups.
+#[derive(Debug, Clone, PartialEq)]
+pub struct GmshPreviewDto {
+    /// File format version, "4.1" or "2.2".
+    pub version: String,
+    /// Mesh vertices of the file, count.
+    pub vertices: u32,
+    /// Mesh triangles of the file, count.
+    pub triangles: u32,
+    /// Regions, sorted by id.
+    pub regions: Vec<GmshRegionDto>,
+    /// Named boundaries, sorted by tag.
+    pub boundaries: Vec<GmshBoundaryDto>,
+    /// Skipped elements of other types, count.
+    pub skipped_elements: u32,
+    /// x of every vertex of the display mesh in m.
+    pub xs: Vec<f64>,
+    /// y of every vertex of the display mesh in m.
+    pub ys: Vec<f64>,
+    /// Display mesh triangles, three vertex indices each.
+    pub mesh_triangles: Vec<u32>,
+    /// Region id of every display triangle.
+    pub mesh_regions: Vec<u32>,
+    /// Region outlines as segments x0, y0, x1, y1 in m.
+    pub outlines: Vec<f64>,
+}
+
+/// Parses a Gmsh `.msh` file text (ASCII 4.1 or 2.2, `jouleon_fem2d::gmsh::parse_msh`, x and y
+/// multiplied by `scale`, finite and > 0, e.g. 1e-3 for mm) and returns the mesh decimated to
+/// at most `max_triangles` (1 … 200 000) for display, with its regions and boundaries. Async
+/// on the Dart side.
+pub fn field2d_gmsh_preview(
+    text: String,
+    scale: f64,
+    max_triangles: u32,
+) -> Result<GmshPreviewDto, String> {
+    check_map_args(max_triangles, 0)?;
+    crate::field_v12::gmsh_preview(&text, scale, max_triangles as usize)
+}
+
+/// Role of a Gmsh region in an electrostatic solve.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GmshRegionRole {
+    /// Dielectric with relative permittivity `eps_r`.
+    Dielectric,
+    /// Electrode (perfect conductor) at `voltage`; a row of the capacitance matrix.
+    Electrode,
+    /// Ground electrode (0 V reference).
+    Ground,
+}
+
+/// Material and role of one Gmsh region (by id) for [`field2d_gmsh_electrostatic_controlled`].
+#[derive(Debug, Clone, PartialEq)]
+pub struct GmshRegionSetupDto {
+    /// Region id (physical tag).
+    pub id: u32,
+    /// Role of the region.
+    pub role: GmshRegionRole,
+    /// Relative permittivity, dimensionless (dielectric, finite, > 0).
+    pub eps_r: f64,
+    /// Electrode voltage in V (electrode, finite).
+    pub voltage: f64,
+}
+
+/// F4 electrostatics on an imported Gmsh mesh (as [`field2d_gmsh_preview`]) with a role per
+/// region (every region needs one entry): Maxwell capacitance matrix C' (F/m) of the
+/// electrodes (in `regions` order) and the |E| or φ map with the electrodes at their voltages,
+/// cancellable through `control`. Async on the Dart side.
+#[allow(clippy::too_many_arguments)]
+pub fn field2d_gmsh_electrostatic_controlled(
+    text: String,
+    scale: f64,
+    regions: Vec<GmshRegionSetupDto>,
+    quantity: FieldQuantityDto,
+    max_triangles: u32,
+    iso_lines: u32,
+    control: &FieldControl,
+) -> Result<CustomSolveResultDto, String> {
+    check_map_args(max_triangles, iso_lines)?;
+    crate::field_v12::gmsh_electrostatic(
+        &text,
+        scale,
+        &regions,
+        quantity,
+        max_triangles as usize,
+        iso_lines as usize,
+        &control.state,
+    )
 }
 
 /// Address of the MCP server hosted by the app (see [`mcp_start`]).

@@ -161,10 +161,11 @@ pub(crate) fn quantity_to_fem(q: FieldQuantityDto) -> FieldQuantity {
         FieldQuantityDto::VectorPotential => FieldQuantity::VectorPotential,
         FieldQuantityDto::ElectricField => FieldQuantity::ElectricField,
         FieldQuantityDto::Potential => FieldQuantity::Potential,
+        FieldQuantityDto::Temperature => FieldQuantity::Temperature,
     }
 }
 
-fn quantity_from_fem(q: FieldQuantity) -> FieldQuantityDto {
+pub(crate) fn quantity_from_fem(q: FieldQuantity) -> FieldQuantityDto {
     match q {
         FieldQuantity::CurrentDensity => FieldQuantityDto::CurrentDensity,
         FieldQuantity::LossDensity => FieldQuantityDto::LossDensity,
@@ -172,10 +173,7 @@ fn quantity_from_fem(q: FieldQuantity) -> FieldQuantityDto {
         FieldQuantity::VectorPotential => FieldQuantityDto::VectorPotential,
         FieldQuantity::ElectricField => FieldQuantityDto::ElectricField,
         FieldQuantity::Potential => FieldQuantityDto::Potential,
-        // No DTO variant yet (api.rs is a contract file; needs an interfaces task with frb
-        // regeneration). No FFI call returns a temperature map today; the DTO carries the
-        // symbol "T" and unit "°C" from the map itself.
-        FieldQuantity::Temperature => FieldQuantityDto::Potential,
+        FieldQuantity::Temperature => FieldQuantityDto::Temperature,
     }
 }
 
