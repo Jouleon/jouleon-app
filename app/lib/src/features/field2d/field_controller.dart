@@ -14,6 +14,7 @@ import '../../rust/api.dart';
 import '../../widgets/colormap.dart';
 import '../project/project_controller.dart';
 import '../project/project_edit.dart';
+import '../results/results_providers.dart';
 import 'field_templates.dart';
 import '../../messages.dart';
 
@@ -97,6 +98,120 @@ class FieldApi {
     isoLines: isoLines,
     control: _inner(control),
   );
+
+  /// F6 temperature field of a thermal template (`field2d_thermal_controlled`).
+  Future<ThermalResultDto> thermal(
+    ThermalTemplateDto template,
+    ThermalSourceDto source, {
+    required int refinement,
+    required int maxTriangles,
+    required int isoLines,
+    required FieldRunControl control,
+  }) => field2DThermalControlled(
+    template: template,
+    source: source,
+    refinement: refinement,
+    maxTriangles: maxTriangles,
+    isoLines: isoLines,
+    control: _inner(control),
+  );
+
+  /// F5 transient run (`field2d_transient_controlled`); the waveforms stay in Rust.
+  Future<TransientRunResult> transient(
+    TransientTemplateDto template,
+    TransientDriveDto drive, {
+    required int refinement,
+    required TransientLimitsDto limits,
+    required FieldRunControl control,
+  }) async {
+    final run = await field2DTransientControlled(
+      template: template,
+      drive: drive,
+      refinement: refinement,
+      limits: limits,
+      control: _inner(control),
+    );
+    return TransientRunResult(
+      source: RustTransientSource(run),
+      summary: run.summary,
+    );
+  }
+
+  /// Builds a free-geometry model (`field2d_custom_check`).
+  Future<CustomCheckDto> customCheck(String modelJson) =>
+      field2DCustomCheck(modelJson: modelJson);
+
+  /// Solves a free-geometry model with F2, F3 or F4 (`field2d_custom_solve_controlled`).
+  Future<CustomSolveResultDto> customSolve(
+    String modelJson,
+    CustomSolveDto solve, {
+    required int maxTriangles,
+    required int isoLines,
+    required FieldRunControl control,
+  }) => field2DCustomSolveControlled(
+    modelJson: modelJson,
+    solve: solve,
+    maxTriangles: maxTriangles,
+    isoLines: isoLines,
+    control: _inner(control),
+  );
+
+  /// Parses a Gmsh `.msh` text for display (`field2d_gmsh_preview`).
+  Future<GmshPreviewDto> gmshPreview(String text, double scale) =>
+      field2DGmshPreview(
+        text: text,
+        scale: scale,
+        maxTriangles: fieldMaxTriangles,
+      );
+
+  /// F4 on an imported Gmsh mesh (`field2d_gmsh_electrostatic_controlled`).
+  Future<CustomSolveResultDto> gmshElectrostatic(
+    String text,
+    double scale,
+    List<GmshRegionSetupDto> regions, {
+    required FieldQuantityDto quantity,
+    required FieldRunControl control,
+  }) => field2DGmshElectrostaticControlled(
+    text: text,
+    scale: scale,
+    regions: regions,
+    quantity: quantity,
+    maxTriangles: fieldMaxTriangles,
+    isoLines: fieldIsoLines,
+    control: _inner(control),
+  );
+}
+
+/// A finished transient run: its waveforms (decimated in Rust per view) and end values.
+class TransientRunResult {
+  const TransientRunResult({required this.source, required this.summary});
+
+  final WaveformSource source;
+  final FieldTransientSummaryDto summary;
+}
+
+/// [WaveformSource] backed by the opaque `FieldTransientRun` of jouleon-ffi (x range 0 …
+/// t_end).
+class RustTransientSource implements WaveformSource {
+  RustTransientSource(this._r) : signals = _r.signals;
+
+  final FieldTransientRun _r;
+
+  @override
+  final List<SignalInfo> signals;
+
+  @override
+  double get period => _r.tEnd;
+
+  @override
+  int get sampleCount => _r.sampleCount;
+
+  @override
+  DecimatedSeries decimate(int index, double xMin, double xMax, int width) =>
+      _r.decimate(index: index, xMin: xMin, xMax: xMax, width: width);
+
+  @override
+  void dispose() => _r.dispose();
 }
 
 final fieldApiProvider = Provider<FieldApi>((ref) => const FieldApi());

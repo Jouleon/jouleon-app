@@ -153,6 +153,65 @@ const Map<HelpTopic, (String, List<HelpSection>)> helpPages = {
               'Drossel des geöffneten Buck-Projekts.',
         ],
       ),
+      (
+        heading: 'Thermisch (Wärmeleitung F6)',
+        doc: '#8-field-page-2d',
+        lines: [
+          'Vorlagen „Isolierter Runddraht“ und „Stromschiene auf Platte“ mit '
+              'Wärmeleitfähigkeiten λ in W/(m·K), Konvektion h in W/(m²·K) zur '
+              'Umgebungstemperatur T_amb und (Stromschiene) einem Kühlkörper T_KK.',
+          '• Wärmequelle q: gleichmäßige Quellendichte im Leiter in W/m³.',
+          '• Aus Verlusten: die Verlustdichte einer Wirbelstromrechnung (F3) für '
+              'I_eff bei f auf dem Netz des Modells, mit A = 0 am Außenrand.',
+          '• Elektrothermisch: dasselbe mit σ(T) = σ_20/(1 + α·(T − 20 °C)) bei der '
+              'mittleren Leitertemperatur, iteriert bis zum Gleichgewicht.',
+          'Ergebnis: Temperaturbild mit Isothermen, T_max, T_min, mittlere '
+              'Leitertemperatur und der Wärmestrom je Rand in W/m.',
+        ],
+      ),
+      (
+        heading: 'Transient (F5)',
+        doc: '#8-field-page-2d',
+        lines: [
+          'Koax-Schleife (Litze) oder massiver Runddraht im Zeitbereich: Strom als '
+              'Sinus oder Sprung vorgegeben, oder ein Spannungssprung über einen '
+              'Vorwiderstand R. Gezeigt werden i(t), v(t), die ohmschen Verluste P(t) '
+              'und die magnetische Energie W_mag(t); die Kurven werden im Rust-Kern auf '
+              'die Bildschirmbreite reduziert.',
+          'Zeitschritt h und Endzeit bestimmen die Zahl der Schritte. Auf '
+              'Mobilgeräten sind Schritte und Netzgröße begrenzt; große Rechnungen '
+              'laufen am Desktop.',
+        ],
+      ),
+      (
+        heading: 'Geometrie-Editor',
+        doc: '#8-field-page-2d',
+        lines: [
+          'Eigene Querschnitte aus Rechtecken, Kreisen und Polygonen (Koordinaten '
+              'in m, SI-Präfixe wie 1.5m erlaubt). Jede Form hat ein Material '
+              '(ohne Material: Hohlraum), kann Leiter einer Spule sein (Richtung +z '
+              'oder −z) und Elektrode oder Masse für die Kapazitätsrechnung.',
+          'Formen dürfen ineinander liegen, sich aber nicht teilweise überlappen. '
+              'Genau eine Form muss alle anderen umschließen, oder die Luftbox ist an.',
+          'Die Vorschau zeigt die Eingabe sofort; der Rechenkern prüft das Modell '
+              'kurz nach jeder Änderung und meldet Fehler unter der betroffenen Form.',
+          "Rechnen: L' (F2, alle Spulen), R' und L' einer Spule bei f (F3) oder "
+              "C' der Elektroden (F4), jeweils mit Feldbild. F2/F3 brauchen den Rand "
+              'A = 0 an einer Form oder die Luftbox.',
+          '„Speichern unter…“ und „Öffnen…“ lesen und schreiben das Modell als '
+              'JSON-Datei (Format von jouleon-fem2d, Version 1).',
+        ],
+      ),
+      (
+        heading: 'Gmsh-Import',
+        doc: '#8-field-page-2d',
+        lines: [
+          'Netze aus Gmsh (.msh, ASCII 4.1 oder 2.2) werden mit der gewählten '
+              'Einheit eingelesen. Die Vorschau zeigt das Netz und die 2D-Gruppen; '
+              'je Gruppe Dielektrikum (ε_r), Elektrode (U) oder Masse wählen und '
+              "„C' berechnen (F4)“ rechnet die Kapazitätsmatrix und das Feldbild.",
+        ],
+      ),
     ],
   ),
   HelpTopic.plot: (
