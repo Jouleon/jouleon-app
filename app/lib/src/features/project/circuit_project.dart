@@ -1,0 +1,305 @@
+// Own-circuit projects (topology `circuit`, project format v9): the project form's circuit
+// section and the results pane.
+//
+// The project holds a schematic and its analysis settings. The circuit is edited in the
+// schematic editor ("Im Schaltplan-Editor bearbeiten" links the editor to the project); this
+// page shows a summary, the analysis settings and runs the circuit on "Berechnen". The run,
+// the checks and every number are Rust's (`schematic_validate`, `schematic_simulate`).
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../rust/api.dart';
+import '../../rust/schematic.dart';
+import '../../units.dart';
+import '../results/results_view.dart' show RunProgressText;
+import '../schematic/schematic_api.dart';
+import '../schematic/schematic_fields.dart';
+import '../schematic/schematic_project.dart';
+import '../schematic/schematic_run.dart';
+import '../schematic/schematic_texts.dart';
+import 'project_controller.dart';
+
+/// Circuit section of the project form: the schematic's summary and checks, the button to
+/// edit it in the editor and the analysis settings.
+class CircuitStudyForm extends ConsumerWidget {
+  const CircuitStudyForm({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = ref.watch(projectProvider.select((s) => s.project.study.circuit));
+    if (c == null) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    final ctl = ref.read(projectProvider.notifier);
+    final api = ref.read(schematicApiProvider);
+    final linked = ref.watch(schematicLinkedProvider);
+    List<SchematicDiagnosticDto> diags;
+    try {
+      diags = api.validate(c.schematic);
+    } catch (_) {
+      diags = const [];
+    }
+    final errors = diags
+        .where((d) => d.severity == SchematicSeverity.error)
+        .length;
+    final elements = c.schematic.symbols
+        .where(
+          (s) => !const {
+            SchematicSymbolKind.ground,
+            SchematicSymbolKind.netLabel,
+            SchematicSymbolKind.probe,
+          }.contains(s.kind),
+        )
+        .length;
+    final a = c.analysis;
+    void set(SchematicSimDto n) {
+      ctl.setCircuitAnalysis(n);
+      // The editor shows the same settings while it is linked.
+      if (linked) {
+        final run = ref.read(schematicRunProvider.notifier);
+        run.set(ref.read(schematicRunProvider).withSettings(n));
+      }
+    }
+
+    SchematicSimDto copy({
+      SchematicAnalysis? analysis,
+      double? tStop,
+      double? hMax,
+      double? Function()? period,
+      bool? dcStart,
+    }) => SchematicSimDto(
+      analysis: analysis ?? a.analysis,
+      tStop: tStop ?? a.tStop,
+      hMax: hMax ?? a.hMax,
+      period: period != null ? period() : a.period,
+      dcStart: dcStart ?? a.dcStart,
+    );
+
+    final transient = a.analysis == SchematicAnalysis.transient;
+    return Column(
+      key: const Key('project.circuit'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          c.schematic.symbols.isEmpty
+              ? 'Der Schaltplan ist noch leer.'
+              : '${c.schematic.title.trim().isEmpty ? 'Schaltplan' : '„${c.schematic.title}“'}: '
+                    '$elements Bauelemente, ${c.schematic.wires.length} Leitungen · '
+                    '${errors == 0 ? 'keine Fehler' : '$errors Fehler'}'
+                    '${diags.length > errors ? ', ${diags.length - errors} Hinweise' : ''}',
+          key: const Key('project.circuit.summary'),
+        ),
+        const SizedBox(height: 8),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: FilledButton.tonalIcon(
+            key: const Key('project.circuit.edit'),
+            onPressed: () =>
+                ref.read(schematicProjectLinkProvider).editProjectCircuit(),
+            icon: const Icon(Icons.schema_outlined),
+            label: Text(
+              linked
+                  ? 'Zum Schaltplan-Editor'
+                  : 'Im Schaltplan-Editor bearbeiten',
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Text('Simulation', style: theme.textTheme.titleMedium),
+        const SizedBox(height: 8),
+        DropdownButton<SchematicAnalysis>(
+          key: const Key('project.circuit.analysis'),
+          isExpanded: true,
+          value: a.analysis,
+          onChanged: (v) => set(copy(analysis: v)),
+          items: [
+            for (final v in SchematicAnalysis.values)
+              DropdownMenuItem(
+                value: v,
+                child: Text(analysisName(v), overflow: TextOverflow.ellipsis),
+              ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 12,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            if (transient)
+              SizedBox(
+                width: 140,
+                child: SiField(
+                  key: const Key('project.circuit.tStop'),
+                  label: 'Endzeit',
+                  unit: 's',
+                  value: a.tStop,
+                  onCommit: (v) {
+                    if (v != null) set(copy(tStop: v));
+                  },
+                ),
+              ),
+            SizedBox(
+              width: 140,
+              child: SiField(
+                key: const Key('project.circuit.hMax'),
+                label: 'Max. Schritt',
+                unit: 's',
+                value: a.hMax,
+                onCommit: (v) {
+                  if (v != null) set(copy(hMax: v));
+                },
+              ),
+            ),
+            SizedBox(
+              width: 170,
+              child: SiField(
+                key: const Key('project.circuit.period'),
+                label: transient ? 'Mittelungsperiode' : 'Periode',
+                unit: 's',
+                value: a.period,
+                optional: true,
+                hint: _autoPeriodHint(api, c.schematic),
+                onCommit: (v) => set(copy(period: () => v)),
+              ),
+            ),
+            if (transient)
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Checkbox(
+                    key: const Key('project.circuit.dcStart'),
+                    value: a.dcStart,
+                    onChanged: (v) => set(copy(dcStart: v ?? false)),
+                  ),
+                  const Text('Start im DC-Arbeitspunkt'),
+                ],
+              ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Text(
+          '„Berechnen“ simuliert die Schaltung wie gezeichnet und zeigt die Verläufe und die '
+          'mittlere Leistung je Element. Bauteile aus der Bibliothek und die Thermik '
+          '(Sperrschichttemperatur) gibt es bisher nur für die Vorlagen.',
+          style: theme.textTheme.bodySmall,
+        ),
+      ],
+    );
+  }
+
+  static String? _autoPeriodHint(SchematicApi api, SchematicDto doc) {
+    try {
+      final p = api.defaultPeriod(doc);
+      return p == null ? 'keine' : 'auto: ${formatSi(p, 's')}';
+    } catch (_) {
+      return null;
+    }
+  }
+}
+
+/// Results pane of an own-circuit project: runs the calculated project's schematic with its
+/// analysis settings (cancellable) and shows waveforms and element powers.
+class CircuitProjectResults extends ConsumerStatefulWidget {
+  const CircuitProjectResults({super.key, required this.file});
+
+  final ProjectFileDto file;
+
+  @override
+  ConsumerState<CircuitProjectResults> createState() =>
+      _CircuitProjectResultsState();
+}
+
+class _CircuitProjectResultsState extends ConsumerState<CircuitProjectResults> {
+  @override
+  void initState() {
+    super.initState();
+    // Start after the first frame: providers must not change while the tree builds.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _run());
+  }
+
+  void _run() {
+    if (!mounted) return;
+    final c = widget.file.project.study.circuit;
+    if (c == null) return;
+    final ctl = ref.read(projectCircuitRunProvider.notifier);
+    ctl.cancel();
+    ctl.startWith(c.schematic, c.analysis);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final st = ref.watch(projectCircuitRunProvider);
+    final ctl = ref.read(projectCircuitRunProvider.notifier);
+    return SingleChildScrollView(
+      key: const Key('circuitResults'),
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Schaltungssimulation', style: theme.textTheme.titleLarge),
+          const SizedBox(height: 4),
+          Text(
+            '${widget.file.project.name} · ${analysisName(st.analysis)}',
+            style: theme.textTheme.bodySmall,
+          ),
+          const SizedBox(height: 12),
+          switch (st.phase) {
+            SchematicRunPhase.running => Row(
+              children: [
+                const SizedBox.square(
+                  dimension: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+                const SizedBox(width: 12),
+                Expanded(child: RunProgressText(progress: () => ctl.progress)),
+                OutlinedButton.icon(
+                  key: const Key('circuitResults.cancel'),
+                  onPressed: ctl.cancel,
+                  icon: const Icon(Icons.stop),
+                  label: const Text('Abbrechen'),
+                ),
+              ],
+            ),
+            SchematicRunPhase.cancelled => _again('Abgebrochen.'),
+            SchematicRunPhase.failed => Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  st.error ?? '',
+                  key: const Key('circuitResults.error'),
+                  style: TextStyle(color: theme.colorScheme.error),
+                ),
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  key: const Key('circuitResults.edit'),
+                  onPressed: () => ref
+                      .read(schematicProjectLinkProvider)
+                      .editProjectCircuit(),
+                  icon: const Icon(Icons.schema_outlined),
+                  label: const Text('Im Schaltplan-Editor bearbeiten'),
+                ),
+              ],
+            ),
+            SchematicRunPhase.done
+                when st.result != null && st.waveforms != null =>
+              SchematicRunResults(result: st.result!, source: st.waveforms!),
+            _ => const SizedBox.shrink(),
+          },
+        ],
+      ),
+    );
+  }
+
+  Widget _again(String text) => Row(
+    children: [
+      Text(text),
+      const SizedBox(width: 12),
+      TextButton(
+        key: const Key('circuitResults.again'),
+        onPressed: _run,
+        child: const Text('Erneut berechnen'),
+      ),
+    ],
+  );
+}

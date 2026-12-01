@@ -313,6 +313,28 @@ class LinePlotState extends State<LinePlot> {
     }
   }
 
+  // Trackpad gesture (two-finger scroll / pinch): scale at the last update.
+  double _panZoomScale = 1;
+
+  void _onPanZoomStart(PointerPanZoomStartEvent e) {
+    _focus.requestFocus();
+    _panZoomScale = 1;
+  }
+
+  /// Trackpad: a vertical two-finger scroll zooms like the mouse wheel, a horizontal one pans
+  /// (the curve follows the fingers), a pinch zooms; all around the pointer.
+  void _onPanZoomUpdate(PointerPanZoomUpdateEvent e) {
+    final anchor = _xAt(e.localPosition.dx);
+    final d = e.localPanDelta;
+    var factor = math.exp(d.dy * _wheelZoomPerPixel);
+    if (e.scale > 0 && _panZoomScale > 0) {
+      factor *= e.scale / _panZoomScale;
+      _panZoomScale = e.scale;
+    }
+    if (factor != 1) zoom(factor, anchor);
+    if (d.dx != 0) pan(-d.dx / _plotWidth * (_xMax - _xMin));
+  }
+
   void _onScaleStart(ScaleStartDetails d) {
     _focus.requestFocus();
     _scaleStartMin = _xMin;
@@ -401,80 +423,118 @@ class LinePlotState extends State<LinePlot> {
         return Listener(
           onPointerSignal: _onPointerSignal,
           onPointerDown: (e) => _downX = e.localPosition.dx,
-          onPointerPanZoomStart: (e) => _downX = e.localPosition.dx,
-          child: MouseRegion(
-            onHover: (e) {
-              final p = e.localPosition;
-              final inside =
-                  p.dx >= _axisLeft && p.dy <= c.maxHeight - _axisBottom;
-              final px = inside ? p.dx : null;
-              if (px != _cursorPx) setState(() => _cursorPx = px);
+          onPointerPanZoomStart: _onPanZoomStart,
+          onPointerPanZoomUpdate: _onPanZoomUpdate,
+          // Trackpad gestures belong to the plot, not to a scrollable around it.
+          child: RawGestureDetector(
+            gestures: {
+              _PanZoomClaim:
+                  GestureRecognizerFactoryWithHandlers<_PanZoomClaim>(
+                    _PanZoomClaim.new,
+                    (_) {},
+                  ),
             },
-            onExit: (_) => setState(() => _cursorPx = null),
-            child: Stack(
-              children: [
-                Positioned.fill(
-                  child: GestureDetector(
-                    onScaleStart: _onScaleStart,
-                    onScaleUpdate: _onScaleUpdate,
-                    onDoubleTap: reset,
-                    child: RepaintBoundary(
-                      child: CustomPaint(
-                        key: const Key('linePlot.paint'),
-                        painter: LinePlotPainter(
-                          series: samples,
-                          colors: colors,
-                          xMin: _xMin,
-                          xMax: _xMax,
-                          yMin: _yRange.yMin,
-                          yMax: _yRange.yMax,
-                          xFormat: _fx,
-                          yFormat: _fy,
-                          gridColor: theme.colorScheme.outlineVariant,
-                          cursorColor: theme.colorScheme.onSurfaceVariant,
-                          labelStyle: theme.textTheme.labelSmall!.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
+            child: MouseRegion(
+              onHover: (e) {
+                final p = e.localPosition;
+                final inside =
+                    p.dx >= _axisLeft && p.dy <= c.maxHeight - _axisBottom;
+                final px = inside ? p.dx : null;
+                if (px != _cursorPx) setState(() => _cursorPx = px);
+              },
+              onExit: (_) => setState(() => _cursorPx = null),
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: GestureDetector(
+                      onScaleStart: _onScaleStart,
+                      onScaleUpdate: _onScaleUpdate,
+                      onDoubleTap: reset,
+                      child: RepaintBoundary(
+                        child: CustomPaint(
+                          key: const Key('linePlot.paint'),
+                          painter: LinePlotPainter(
+                            series: samples,
+                            colors: colors,
+                            xMin: _xMin,
+                            xMax: _xMax,
+                            yMin: _yRange.yMin,
+                            yMax: _yRange.yMax,
+                            xFormat: _fx,
+                            yFormat: _fy,
+                            gridColor: theme.colorScheme.outlineVariant,
+                            cursorColor: theme.colorScheme.onSurfaceVariant,
+                            labelStyle: theme.textTheme.labelSmall!.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                            padding: const EdgeInsets.only(
+                              left: _axisLeft,
+                              bottom: _axisBottom,
+                            ),
+                            cursorX: cursorX,
+                            markers: markers,
                           ),
-                          padding: const EdgeInsets.only(
-                            left: _axisLeft,
-                            bottom: _axisBottom,
-                          ),
-                          cursorX: cursorX,
-                          markers: markers,
                         ),
                       ),
                     ),
                   ),
-                ),
-                Positioned(
-                  left: _axisLeft + 2,
-                  top: 2,
-                  child: IconButton(
-                    key: const Key('linePlot.yLock'),
-                    iconSize: 18,
-                    visualDensity: VisualDensity.compact,
-                    isSelected: _yLocked,
-                    tooltip: _yLocked
-                        ? 'Y-Bereich gesperrt (klicken: automatisch)'
-                        : 'Y-Bereich folgt den sichtbaren Daten (klicken: sperren)',
-                    icon: const Icon(Icons.lock_open),
-                    selectedIcon: const Icon(Icons.lock),
-                    onPressed: () => setYLocked(!_yLocked),
-                  ),
-                ),
-                if (widget.showStatus)
                   Positioned(
-                    right: 8,
-                    top: 4,
-                    child: Text(
-                      status,
-                      key: const Key('linePlot.status'),
-                      style: theme.textTheme.labelSmall,
+                    left: _axisLeft + 2,
+                    top: 2,
+                    child: IconButton(
+                      key: const Key('linePlot.yLock'),
+                      iconSize: 18,
+                      visualDensity: VisualDensity.compact,
+                      isSelected: _yLocked,
+                      tooltip: _yLocked
+                          ? 'Y-Bereich gesperrt (klicken: automatisch)'
+                          : 'Y-Bereich folgt den sichtbaren Daten (klicken: sperren)',
+                      icon: const Icon(Icons.lock_open),
+                      selectedIcon: const Icon(Icons.lock),
+                      onPressed: () => setYLocked(!_yLocked),
                     ),
                   ),
-                if (cursorX != null)
-                  _readout(theme, colors, cursorX, markers, c.maxWidth),
-              ],
+                  Positioned(
+                    left: _axisLeft + 34,
+                    top: 2,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _toolButton(
+                          'linePlot.zoomIn',
+                          Icons.zoom_in,
+                          'Hineinzoomen (+, Mausrad, Touchpad)',
+                          () => zoom(2, (_xMin + _xMax) / 2),
+                        ),
+                        _toolButton(
+                          'linePlot.zoomOut',
+                          Icons.zoom_out,
+                          'Herauszoomen (−)',
+                          () => zoom(0.5, (_xMin + _xMax) / 2),
+                        ),
+                        _toolButton(
+                          'linePlot.reset',
+                          Icons.zoom_out_map,
+                          'Alles zeigen (0, Doppelklick)',
+                          reset,
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (widget.showStatus)
+                    Positioned(
+                      right: 8,
+                      top: 4,
+                      child: Text(
+                        status,
+                        key: const Key('linePlot.status'),
+                        style: theme.textTheme.labelSmall,
+                      ),
+                    ),
+                  if (cursorX != null)
+                    _readout(theme, colors, cursorX, markers, c.maxWidth),
+                ],
+              ),
             ),
           ),
         );
@@ -516,6 +576,20 @@ class LinePlotState extends State<LinePlot> {
           : plot,
     );
   }
+
+  Widget _toolButton(
+    String key,
+    IconData icon,
+    String tooltip,
+    VoidCallback onPressed,
+  ) => IconButton(
+    key: Key(key),
+    iconSize: 18,
+    visualDensity: VisualDensity.compact,
+    tooltip: tooltip,
+    icon: Icon(icon),
+    onPressed: onPressed,
+  );
 
   Widget _readout(
     ThemeData theme,
@@ -756,4 +830,31 @@ List<double> niceTicks(double lo, double hi, int target) {
       // Snap tiny rounding residues (e.g. 1e-19) to exactly zero.
       (i * step).abs() < step * 1e-9 ? 0.0 : i * step,
   ];
+}
+
+/// Claims every trackpad pan/zoom gesture that starts on the plot, so that a scrollable
+/// around it does not scroll while the plot zooms (the plot handles the events itself, see
+/// `LinePlotState._onPanZoomUpdate`). Mouse and touch pointers are not affected.
+class _PanZoomClaim extends OneSequenceGestureRecognizer {
+  @override
+  bool isPointerAllowed(PointerDownEvent event) => false;
+
+  @override
+  void addAllowedPointerPanZoom(PointerPanZoomStartEvent event) {
+    startTrackingPointer(event.pointer, event.transform);
+    resolve(GestureDisposition.accepted);
+  }
+
+  @override
+  void handleEvent(PointerEvent event) {
+    if (event is PointerPanZoomEndEvent || event is PointerCancelEvent) {
+      stopTrackingPointer(event.pointer);
+    }
+  }
+
+  @override
+  void didStopTrackingLastPointer(int pointer) {}
+
+  @override
+  String get debugDescription => 'plot pan/zoom claim';
 }

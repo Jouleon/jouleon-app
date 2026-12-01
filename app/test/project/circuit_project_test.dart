@@ -1,0 +1,284 @@
+// Own-circuit projects (project format v9) with the real Rust library: a project made from the
+// schematic editor, from a SPICE file and empty; the editor linked to the project (edits and
+// run settings go into the project, Ctrl+S / Speichern saves the project); calculate runs the
+// circuit; save and reopen keep the schematic. Needs the native library, see
+// test/support/rust_library.dart.
+//
+// Expected power of the RC step (V = 10 V, R = 1 kΩ, C = 1 µF, τ = 1 ms, averaged over 5 ms),
+// written out independently: P_R = (C·V²/2)·(1 − e^(−10)) / 5 ms ≈ 9.9995 mW.
+import 'dart:math' as math;
+
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:jouleon/src/app.dart';
+import 'package:jouleon/src/features/project/project_controller.dart';
+import 'package:jouleon/src/features/project/project_io.dart';
+import 'package:jouleon/src/features/schematic/schematic_api.dart';
+import 'package:jouleon/src/features/schematic/schematic_controller.dart';
+import 'package:jouleon/src/features/schematic/schematic_project.dart';
+import 'package:jouleon/src/features/schematic/schematic_run.dart';
+import 'package:jouleon/src/rust/api.dart';
+import 'package:jouleon/src/rust/frb_generated.dart';
+import 'package:jouleon/src/rust/schematic.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../support/rust_library.dart';
+import 'project_workspace_test.dart' show MemoryFileSystem, MemoryRecentStore;
+
+const rcSpice =
+    'RC step\n'
+    'V1 in 0 DC 10\n'
+    'R1 in out 1k\n'
+    'C1 out 0 1uF IC=0\n'
+    '.end\n';
+
+class FakeSchematicFiles implements SchematicFileSystem {
+  final files = <String, String>{};
+  String? nextOpen;
+
+  @override
+  Future<String?> pickOpen(SchematicFileKind kind) async => nextOpen;
+
+  @override
+  Future<String?> pickSave(
+    SchematicFileKind kind, {
+    required String suggestedName,
+  }) async => null;
+
+  @override
+  Future<String> read(String path) async => files[path]!;
+
+  @override
+  Future<void> write(String path, String contents) async =>
+      files[path] = contents;
+}
+
+void main() {
+  setUpAll(() async {
+    await RustLib.init(
+      externalLibrary: ExternalLibrary.open(rustLibraryPath()),
+    );
+  });
+
+  late MemoryFileSystem fs;
+  late FakeSchematicFiles sfs;
+
+  Future<ProviderContainer> pumpApp(WidgetTester tester) async {
+    fs = MemoryFileSystem();
+    sfs = FakeSchematicFiles();
+    tester.view.physicalSize = const Size(1800, 1100);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          projectFileSystemProvider.overrideWithValue(fs),
+          recentFilesStoreProvider.overrideWithValue(MemoryRecentStore()),
+          schematicFileSystemProvider.overrideWithValue(sfs),
+        ],
+        child: const JouleonApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    return ProviderScope.containerOf(tester.element(find.byType(HomeShell)));
+  }
+
+  Future<void> shortcut(
+    WidgetTester tester,
+    LogicalKeyboardKey key, {
+    bool shift = false,
+  }) async {
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    if (shift) await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyEvent(key);
+    if (shift) await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> commitField(WidgetTester tester, String key, String text) async {
+    final f = find.byKey(Key(key));
+    await tester.ensureVisible(f);
+    await tester.enterText(
+      find.descendant(of: f, matching: find.byType(TextField)),
+      text,
+    );
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> newProject(WidgetTester tester, String option) async {
+    await tester.tap(find.byKey(const Key('nav.project')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('menu.file')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('menu.new')));
+    await tester.pumpAndSettle();
+    if (find.byKey(const Key('dialog.unsaved')).evaluate().isNotEmpty) {
+      await tester.tap(find.byKey(const Key('dialog.unsaved.discard')));
+      await tester.pumpAndSettle();
+    }
+    await tester.tap(find.byKey(Key('dialog.new.$option')));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> waitFor(WidgetTester tester, Finder f) async {
+    for (var i = 0; i < 200 && f.evaluate().isEmpty; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump();
+    }
+    expect(f, findsOneWidget);
+  }
+
+  testWidgets(
+    'editor drawing → project → calculate → edit linked → save → reopen',
+    (tester) async {
+      final c = await pumpApp(tester);
+      c
+          .read(schematicProvider.notifier)
+          .load(schematicFromSpice(text: rcSpice));
+      c
+          .read(schematicRunProvider.notifier)
+          .set(
+            c
+                .read(schematicRunProvider)
+                .withSettings(
+                  const SchematicSimDto(
+                    analysis: SchematicAnalysis.transient,
+                    tStop: 5e-3,
+                    hMax: 10e-6,
+                    dcStart: false,
+                  ),
+                ),
+          );
+
+      await newProject(tester, 'fromEditor');
+      final p = c.read(projectProvider);
+      expect(p.project.study.topology, Topology.circuit);
+      expect(p.project.name, 'RC step');
+      expect(p.project.study.circuit!.analysis.tStop, 5e-3);
+      expect(p.dirty, isTrue);
+      expect(c.read(schematicLinkedProvider), isTrue);
+      expect(find.byKey(const Key('project.circuit')), findsOneWidget);
+      expect(
+        tester
+            .widget<Text>(find.byKey(const Key('project.circuit.summary')))
+            .data,
+        contains('3 Bauelemente'),
+      );
+      // Template sections are not shown for an own circuit.
+      expect(find.byKey(const Key('project.thermal.tAmbient')), findsNothing);
+
+      // Calculate: Rust runs the circuit; the resistor's average power is the closed form.
+      await tester.tap(find.byKey(const Key('project.calculate')));
+      await waitFor(tester, find.byKey(const Key('schematic.power.R1')));
+      final run = c.read(projectCircuitRunProvider).result!;
+      final pR = run.elementPower.firstWhere((e) => e.element == 'R1').pW;
+      final want = 1e-6 * 100 / 2 * (1 - math.exp(-10)) / 5e-3;
+      expect(pR, closeTo(want, 1e-3 * want));
+
+      // Edit in the linked editor: the project follows.
+      await tester.tap(find.byKey(const Key('project.circuit.edit')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('schematic.linked')), findsOneWidget);
+      expect(find.byKey(const Key('schematic.toProject')), findsNothing);
+      c.read(schematicProvider.notifier).setTitle('RC neu');
+      await tester.pumpAndSettle();
+      expect(
+        c.read(projectProvider).project.study.circuit!.schematic.title,
+        'RC neu',
+      );
+      c
+          .read(schematicRunProvider.notifier)
+          .set(c.read(schematicRunProvider).copyWith(tStop: 2e-3));
+      await tester.pumpAndSettle();
+      expect(
+        c.read(projectProvider).project.study.circuit!.analysis.tStop,
+        2e-3,
+      );
+
+      // "Speichern" in the editor saves the project (format v9, circuit study).
+      fs.savePaths.add('/p/rc.jouleon');
+      await tester.tap(find.byKey(const Key('schematic.save')));
+      await tester.pumpAndSettle();
+      final saved = fs.files['/p/rc.jouleon']!;
+      expect(saved, contains('"format_version": 9'));
+      expect(saved, contains('"type": "circuit"'));
+      expect(c.read(projectProvider).dirty, isFalse);
+
+      // Another project unlinks the editor; reopening the file gives the circuit back.
+      await newProject(tester, 'buck');
+      expect(c.read(schematicLinkedProvider), isFalse);
+      fs.openPaths.add('/p/rc.jouleon');
+      await tester.tap(find.byKey(const Key('menu.file')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('menu.open')));
+      await tester.pumpAndSettle();
+      final q = c.read(projectProvider).project;
+      expect(q.study.circuit!.schematic.title, 'RC neu');
+      expect(q.study.circuit!.analysis.tStop, 2e-3);
+      expect(
+        q.study.circuit!.schematic.symbols,
+        hasLength(schematicFromSpice(text: rcSpice).symbols.length),
+      );
+      expect(find.byKey(const Key('project.circuit')), findsOneWidget);
+    },
+  );
+
+  testWidgets('new project from a SPICE netlist and an empty one', (
+    tester,
+  ) async {
+    final c = await pumpApp(tester);
+    // The editor is empty, so "from the editor" is offered but disabled.
+    await tester.tap(find.byKey(const Key('nav.project')));
+    await tester.pumpAndSettle();
+    await shortcut(tester, LogicalKeyboardKey.keyN);
+    final fromEditor = tester.widget<SimpleDialogOption>(
+      find.byKey(const Key('dialog.new.fromEditor')),
+    );
+    expect(fromEditor.onPressed, isNull);
+    await tester.tap(find.byKey(const Key('dialog.new.fromSpice')));
+    await tester.pumpAndSettle();
+    // Cancelled file dialog: nothing changes.
+    expect(c.read(projectProvider).project.study.topology, Topology.buck);
+
+    sfs.files['/n/rc.cir'] = rcSpice;
+    sfs.nextOpen = '/n/rc.cir';
+    await newProject(tester, 'fromSpice');
+    final p = c.read(projectProvider).project;
+    expect(p.study.topology, Topology.circuit);
+    expect(p.study.circuit!.schematic.symbols.length, greaterThanOrEqualTo(3));
+    expect(c.read(schematicLinkedProvider), isFalse);
+
+    await newProject(tester, 'circuit');
+    final e = c.read(projectProvider).project;
+    expect(e.study.circuit!.schematic.symbols, isEmpty);
+    expect(
+      tester
+          .widget<Text>(find.byKey(const Key('project.circuit.summary')))
+          .data,
+      'Der Schaltplan ist noch leer.',
+    );
+    // Analysis settings on the project page go into the project.
+    await commitField(tester, 'project.circuit.hMax', '2u');
+    expect(c.read(projectProvider).project.study.circuit!.analysis.hMax, 2e-6);
+  });
+
+  testWidgets('"Als Projekt übernehmen" in the editor', (tester) async {
+    final c = await pumpApp(tester);
+    await tester.tap(find.byKey(const Key('nav.schematic')));
+    await tester.pumpAndSettle();
+    c.read(schematicProvider.notifier).load(schematicFromSpice(text: rcSpice));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('schematic.toProject')));
+    await tester.pumpAndSettle();
+    // The default project was clean, so no question; the shell shows the project.
+    expect(c.read(projectProvider).project.study.topology, Topology.circuit);
+    expect(find.byKey(const Key('project.circuit')), findsOneWidget);
+    expect(c.read(schematicLinkedProvider), isTrue);
+  });
+}

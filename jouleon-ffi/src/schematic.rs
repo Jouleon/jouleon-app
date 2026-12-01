@@ -15,14 +15,12 @@
 
 use std::collections::HashMap;
 
-use jouleon_core::circuit::{
-    periodic_steady_state_observed, Circuit, NodeId, PeriodicMode, PeriodicOptions, Pwm,
-    SineModulation, SwitchingOptions, SwitchingResult, Waveform,
-};
+use jouleon_core::circuit::{Circuit, NodeId, Pwm, SineModulation, Waveform};
 use jouleon_io::schematic::{
     pin_offsets, transform, AntiparallelDiode, Diagnostic, GridPoint, Rotation, Schematic,
     SchematicError, Severity, Symbol, SymbolData, SymbolKind, Wire,
 };
+use jouleon_io::{simulate_schematic, CircuitAnalysis, CircuitAnalysisMode};
 
 use crate::api::{PeriodicWaveforms, RunControl, SignalInfo, SignalKind};
 
@@ -1142,51 +1140,6 @@ fn signals(c: &Circuit) -> Vec<SignalInfo> {
         .collect()
 }
 
-/// Average absorbed power per element over `[t_a, t_b]`: `SwitchingResult::integrate` of
-/// v·i (the core's exact integral of the piecewise-linear waveforms) over the window length,
-/// as `jouleon_core::circuit::templates::simulate_periodic` does for `element_power`.
-fn element_power(
-    s: &Schematic,
-    c: &Circuit,
-    w: &SwitchingResult,
-    t_a: f64,
-    t_b: f64,
-) -> Vec<SchematicElementPower> {
-    let span = t_b - t_a;
-    c.elements
-        .iter()
-        .enumerate()
-        .map(|(j, e)| {
-            let symbol = s.symbols.iter().position(|y| {
-                y.kind().is_element()
-                    && (e.name == y.name
-                        || e.name
-                            .strip_prefix(y.name.as_str())
-                            .is_some_and(|r| r == ".body" || r == ".diode"))
-            });
-            SchematicElementPower {
-                element: e.name.clone(),
-                symbol: symbol.map(index),
-                kind: symbol.map(|i| kind_from_io(s.symbols[i].kind())),
-                p_w: w.integrate(
-                    &w.element_voltage(c, j),
-                    Some(&w.element_currents[j]),
-                    t_a,
-                    t_b,
-                ) / span,
-            }
-        })
-        .collect()
-}
-
-fn positive(name: &str, x: f64) -> Result<f64, String> {
-    if x.is_finite() && x > 0.0 {
-        Ok(x)
-    } else {
-        Err(format!("{name} = {x} s must be finite and > 0"))
-    }
-}
-
 /// Runs the drawn circuit: `Schematic::to_circuit`, then the adaptive switching transient
 /// (`Circuit::switching_transient_observed`) or the periodic steady state
 /// (`periodic_steady_state_observed`, shooting or brute force, default tolerances of
@@ -1201,50 +1154,12 @@ pub fn schematic_simulate(
     control: &RunControl,
 ) -> Result<SchematicRunDto, String> {
     let s = to_io(&schematic)?;
-    let n = s.to_circuit().map_err(schematic_error)?;
-    let c = &n.circuit;
-    let h_max = positive("h_max", settings.h_max)?;
     let mut observer = |p| control.state.observe(p);
-    let (w, x_end, window, residual) = match settings.analysis {
-        SchematicAnalysis::Transient => {
-            let t_stop = positive("t_stop", settings.t_stop)?;
-            let opts = SwitchingOptions::new(t_stop, h_max.min(t_stop));
-            let x0 = if settings.dc_start {
-                Some(
-                    c.switching_dc_state(0.0, opts.abs_tol)
-                        .map_err(|e| e.to_string())?,
-                )
-            } else {
-                None
-            };
-            let w = c
-                .switching_transient_observed(&opts, x0.as_deref(), &mut observer)
-                .map_err(|e| e.to_string())?;
-            let t_a = match settings.period {
-                Some(t) if t.is_finite() && t > 0.0 && t < t_stop => t_stop - t,
-                _ => 0.0,
-            };
-            (w, t_stop, (t_a, t_stop), None)
-        }
-        SchematicAnalysis::PeriodicShooting | SchematicAnalysis::PeriodicBruteForce => {
-            let period = positive(
-                "period",
-                settings
-                    .period
-                    .ok_or_else(|| "the periodic steady state needs a period".to_string())?,
-            )?;
-            let mode = if settings.analysis == SchematicAnalysis::PeriodicShooting {
-                PeriodicMode::Shooting
-            } else {
-                PeriodicMode::BruteForce
-            };
-            let opts = PeriodicOptions::new(mode, h_max);
-            let sol = periodic_steady_state_observed(c, period, None, &opts, &mut observer)
-                .map_err(|e| e.to_string())?;
-            (sol.waveforms, period, (0.0, period), Some(sol.residual))
-        }
-    };
-    let probes = n
+    let run = simulate_schematic(&s, &analysis_to_io(&settings), &mut observer)
+        .map_err(|e| e.to_string())?;
+    let c = &run.netlist.circuit;
+    let probes = run
+        .netlist
         .probes
         .iter()
         .map(|p| SchematicProbeSignal {
@@ -1252,22 +1167,61 @@ pub fn schematic_simulate(
             signal: (p.node != NodeId::GROUND).then(|| index(p.node.0 - 1)),
         })
         .collect();
-    let element_power = element_power(&s, c, &w, window.0, window.1);
-    let steps = u64::try_from(w.steps_accepted).unwrap_or(u64::MAX);
+    let element_power = run
+        .element_power
+        .iter()
+        .map(|e| SchematicElementPower {
+            element: e.element.clone(),
+            symbol: e.symbol.map(index),
+            kind: e.symbol.map(|i| kind_from_io(s.symbols[i].kind())),
+            p_w: e.p,
+        })
+        .collect();
+    let steps = u64::try_from(run.waveforms.steps_accepted).unwrap_or(u64::MAX);
     Ok(SchematicRunDto {
-        waveforms: PeriodicWaveforms {
-            period: x_end,
-            signals: signals(c),
-            result: w,
-        },
         probes,
         element_power,
-        window_start: window.0,
-        window_end: window.1,
-        warnings: n.warnings.iter().map(diagnostic).collect(),
+        window_start: run.window_start,
+        window_end: run.window_end,
+        warnings: run.netlist.warnings.iter().map(diagnostic).collect(),
         steps,
-        residual,
+        residual: run.residual,
+        waveforms: PeriodicWaveforms {
+            period: run.t_end,
+            signals: signals(c),
+            result: run.waveforms,
+        },
     })
+}
+
+/// [`SchematicSimDto`] → the project's `jouleon_io::CircuitAnalysis` (same fields).
+pub(crate) fn analysis_to_io(d: &SchematicSimDto) -> CircuitAnalysis {
+    CircuitAnalysis {
+        mode: match d.analysis {
+            SchematicAnalysis::Transient => CircuitAnalysisMode::Transient,
+            SchematicAnalysis::PeriodicShooting => CircuitAnalysisMode::PeriodicShooting,
+            SchematicAnalysis::PeriodicBruteForce => CircuitAnalysisMode::PeriodicBruteForce,
+        },
+        t_stop: d.t_stop,
+        h_max: d.h_max,
+        period: d.period,
+        dc_start: d.dc_start,
+    }
+}
+
+/// `jouleon_io::CircuitAnalysis` → [`SchematicSimDto`].
+pub(crate) fn analysis_from_io(a: &CircuitAnalysis) -> SchematicSimDto {
+    SchematicSimDto {
+        analysis: match a.mode {
+            CircuitAnalysisMode::Transient => SchematicAnalysis::Transient,
+            CircuitAnalysisMode::PeriodicShooting => SchematicAnalysis::PeriodicShooting,
+            CircuitAnalysisMode::PeriodicBruteForce => SchematicAnalysis::PeriodicBruteForce,
+        },
+        t_stop: a.t_stop,
+        h_max: a.h_max,
+        period: a.period,
+        dc_start: a.dc_start,
+    }
 }
 
 #[cfg(test)]
@@ -1277,6 +1231,7 @@ mod tests {
         simulate_periodic, BuckLoad, BuckTemplate, JunctionTemperature, PeriodicTemplate,
         TemplateDevice,
     };
+    use jouleon_core::circuit::{PeriodicMode, PeriodicOptions, SwitchingOptions};
     use jouleon_core::losses::MosfetParams;
 
     const BUCK: &str = include_str!("../../jouleon-io/tests/data/schematic_buck.jsch.json");
@@ -1558,5 +1513,46 @@ mod tests {
         ));
         let e = schematic_simulate(lone, sim, &control).err().unwrap();
         assert!(e.contains("invalid schematic"), "{e}");
+    }
+
+    /// Own-circuit project (format v9): the DTO round trip through the project file keeps the
+    /// schematic and the analysis, and a mismatching topology / study field is an error.
+    #[test]
+    fn circuit_project_round_trips_through_the_file() {
+        use crate::api::{
+            project_file_from_json, project_file_new, project_file_to_json, project_validate,
+            CircuitStudyDto, Topology,
+        };
+        let mut f = project_file_new(Topology::Circuit);
+        assert!(f.project.study.circuit.is_some());
+        let schematic = schematic_from_spice(
+            "RC\nV1 in 0 DC 10\nR1 in out 1k\nC1 out 0 1uF IC=0\n.end\n".into(),
+        )
+        .unwrap();
+        let analysis = SchematicSimDto {
+            analysis: SchematicAnalysis::PeriodicShooting,
+            t_stop: 2e-3,
+            h_max: 1e-7,
+            period: Some(1e-5),
+            dc_start: true,
+        };
+        f.project.study.circuit = Some(CircuitStudyDto {
+            schematic: schematic.clone(),
+            analysis: analysis.clone(),
+        });
+        let json = project_file_to_json(f.clone()).unwrap();
+        assert!(json.contains("\"type\": \"circuit\""));
+        let back = project_file_from_json(json.clone()).unwrap();
+        let c = back.project.study.circuit.as_ref().unwrap();
+        assert_eq!(c.schematic, schematic);
+        assert_eq!(c.analysis, analysis);
+        assert_eq!(project_file_to_json(back).unwrap(), json);
+
+        let mut wrong = f.project.clone();
+        wrong.study.topology = Topology::Buck;
+        assert!(project_validate(wrong).is_err());
+        let mut missing = f.project;
+        missing.study.circuit = None;
+        assert!(project_validate(missing).is_err());
     }
 }

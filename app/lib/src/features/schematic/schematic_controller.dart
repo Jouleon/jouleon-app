@@ -45,6 +45,7 @@ class SchematicState {
     this.canUndo = false,
     this.canRedo = false,
     this.message,
+    this.linkedGeneration,
   });
 
   /// The schematic.
@@ -79,6 +80,10 @@ class SchematicState {
   /// Last status or error text for the status line.
   final String? message;
 
+  /// `ProjectState.generation` of the project whose own circuit this document is (edits go
+  /// into that project), `null` for a free document. See `schematicLinkedProvider`.
+  final int? linkedGeneration;
+
   /// Diagnostics at symbol [i].
   Iterable<SchematicDiagnosticDto> diagnosticsAt(int i) =>
       diagnostics.where((d) => d.symbol == i);
@@ -103,6 +108,8 @@ class SchematicState {
     bool? canRedo,
     String? message,
     bool clearMessage = false,
+    int? linkedGeneration,
+    bool unlink = false,
   }) => SchematicState(
     doc: doc ?? this.doc,
     selection: selection ?? this.selection,
@@ -118,6 +125,9 @@ class SchematicState {
     canUndo: canUndo ?? this.canUndo,
     canRedo: canRedo ?? this.canRedo,
     message: clearMessage ? null : (message ?? this.message),
+    linkedGeneration: unlink
+        ? null
+        : (linkedGeneration ?? this.linkedGeneration),
   );
 }
 
@@ -192,8 +202,14 @@ class SchematicController extends Notifier<SchematicState> {
     path: null,
   );
 
-  /// Shows [doc] (opened from [path]); clears the history.
-  void load(SchematicDto doc, {String? path, bool dirty = false}) {
+  /// Shows [doc] (opened from [path]); clears the history. [linkedGeneration]: the document
+  /// is the own circuit of the project of that generation (`null`: a free document).
+  void load(
+    SchematicDto doc, {
+    String? path,
+    bool dirty = false,
+    int? linkedGeneration,
+  }) {
     _undo.clear();
     _redo.clear();
     state = SchematicState(
@@ -201,8 +217,13 @@ class SchematicController extends Notifier<SchematicState> {
       diagnostics: _validate(doc),
       path: path,
       dirty: dirty,
+      linkedGeneration: linkedGeneration,
     );
   }
+
+  /// Makes the document the own circuit of the project of [generation].
+  void linkTo(int generation) =>
+      state = state.copyWith(linkedGeneration: generation, dirty: false);
 
   /// Marks the document as saved to [path].
   void markSaved(String path) =>
@@ -262,6 +283,7 @@ class SchematicController extends Notifier<SchematicState> {
     dirty: state.dirty,
     canUndo: state.canUndo,
     canRedo: state.canRedo,
+    linkedGeneration: state.linkedGeneration,
   );
 
   /// Pointer moved to grid point [p] (`null`: left the canvas).

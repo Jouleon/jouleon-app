@@ -21,7 +21,7 @@ void main() {
     );
   });
 
-  for (final topology in Topology.values) {
+  for (final topology in Topology.values.where((t) => t != Topology.circuit)) {
     testWidgets('$topology: shown values equal project_evaluate', (
       tester,
     ) async {

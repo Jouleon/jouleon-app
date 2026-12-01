@@ -7,6 +7,7 @@ import '../../rust/api.dart';
 import '../../units.dart';
 import '../../messages.dart';
 import '../help/field_help.dart';
+import 'circuit_project.dart';
 import 'project_controller.dart';
 import 'inductor_form.dart';
 import 'project_edit.dart';
@@ -148,35 +149,51 @@ class ProjectForm extends ConsumerWidget {
           'Topologie: ${topologyLabel(p.study.topology)}',
           key: const Key('project.topology'),
         ),
-        heading('Arbeitspunkt'),
-        for (final (i, f) in studyFields[p.study.topology]!.indexed)
-          if (f.key == 'buck.iRipple')
-            const _BuckRippleInput()
-          else
-            SiField(
-              fieldKey: f.key,
-              label: f.label,
-              unit: f.unit,
-              prefix: f.prefix,
-              value: f.get(p.study),
-              helper: i == 0 ? 'SI-Präfixe: 200k, 4.7µ, 10m' : null,
-              onChanged: (v) {
-                final cur = ref.read(projectProvider).project;
-                ctl.update(cur.copyWith(study: f.set(cur.study, v)));
-              },
-            ),
-        heading('Bauteile'),
-        const _PartPickers(),
-        heading('Thermik'),
-        const _ThermalEditor(),
-        if (p.study.topology == Topology.buck) ...[
-          heading('Speicherdrossel'),
-          const InductorForm(),
-        ],
-        heading('Simulation'),
-        const SimulationForm(),
+        if (p.study.topology == Topology.circuit) ...[
+          heading('Schaltung'),
+          const CircuitStudyForm(),
+        ] else
+          ..._templateSections(ref, p, heading),
       ],
     );
+  }
+
+  /// Operating point, parts, thermal setup, inductor and simulation of a template study.
+  List<Widget> _templateSections(
+    WidgetRef ref,
+    ProjectDto p,
+    Widget Function(String) heading,
+  ) {
+    final ctl = ref.read(projectProvider.notifier);
+    return [
+      heading('Arbeitspunkt'),
+      for (final (i, f) in studyFields[p.study.topology]!.indexed)
+        if (f.key == 'buck.iRipple')
+          const _BuckRippleInput()
+        else
+          SiField(
+            fieldKey: f.key,
+            label: f.label,
+            unit: f.unit,
+            prefix: f.prefix,
+            value: f.get(p.study),
+            helper: i == 0 ? 'SI-Präfixe: 200k, 4.7µ, 10m' : null,
+            onChanged: (v) {
+              final cur = ref.read(projectProvider).project;
+              ctl.update(cur.copyWith(study: f.set(cur.study, v)));
+            },
+          ),
+      heading('Bauteile'),
+      const _PartPickers(),
+      heading('Thermik'),
+      const _ThermalEditor(),
+      if (p.study.topology == Topology.buck) ...[
+        heading('Speicherdrossel'),
+        const InductorForm(),
+      ],
+      heading('Simulation'),
+      const SimulationForm(),
+    ];
   }
 }
 

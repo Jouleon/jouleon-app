@@ -8,7 +8,7 @@ import 'frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `anti_params`, `anti`, `default_data`, `defs`, `diagnostic`, `element_power`, `flag`, `flag`, `from_io`, `gate_params`, `gate`, `get`, `grid`, `index`, `kind_from_io`, `kind_to_io`, `new`, `param`, `point`, `positive`, `prefix`, `rotation`, `schematic_error`, `signals`, `symbol_data`, `symbol_from_io`, `symbol_to_io`, `to_io`, `waveform_params`, `waveform`
+// These functions are ignored because they are not marked as `pub`: `analysis_from_io`, `analysis_to_io`, `anti_params`, `anti`, `default_data`, `defs`, `diagnostic`, `flag`, `flag`, `from_io`, `gate_params`, `gate`, `get`, `grid`, `index`, `kind_from_io`, `kind_to_io`, `new`, `param`, `point`, `prefix`, `rotation`, `schematic_error`, `signals`, `symbol_data`, `symbol_from_io`, `symbol_to_io`, `to_io`, `waveform_params`, `waveform`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Params`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `hash`, `hash`
 

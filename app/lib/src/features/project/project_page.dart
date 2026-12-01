@@ -11,6 +11,9 @@ import 'project_controller.dart';
 import 'project_edit.dart';
 import 'project_form.dart';
 import 'project_io.dart';
+import '../schematic/schematic_api.dart';
+import '../schematic/schematic_controller.dart';
+import '../schematic/schematic_project.dart';
 import '../start/start_panel.dart';
 import '../../error_log.dart';
 import '../../layout.dart';
@@ -25,6 +28,9 @@ String newerVersionMessage(String path) =>
 typedef ResultsBuilder = Widget Function(ProjectFileDto file);
 
 enum _Unsaved { save, discard, cancel }
+
+/// Choices of File › New besides the templates.
+enum _NewCircuit { empty, fromEditor, fromSchematicFile, fromSpice }
 
 const _newKey = SingleActivator(LogicalKeyboardKey.keyN, control: true);
 const _openKey = SingleActivator(LogicalKeyboardKey.keyO, control: true);
@@ -61,6 +67,9 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
   /// shows the start page while it is visible, so it is selected first then.
   late final TabController _tabs;
 
+  /// Where this workspace registered its save / confirm actions for other pages.
+  late final ProjectActions _actions;
+
   @override
   void initState() {
     super.initState();
@@ -69,6 +78,10 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
       vsync: this,
       initialIndex: ref.read(startVisibleProvider) ? 1 : 0,
     );
+    // Other pages (the schematic editor) save the project and ask before replacing it.
+    _actions = ref.read(projectActionsProvider)
+      ..save = save
+      ..confirmDiscard = confirmDiscard;
     // Ask before the window closes with unsaved changes (desktop).
     _lifecycle = AppLifecycleListener(
       onExitRequested: () async => await confirmDiscard()
@@ -79,6 +92,10 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
 
   @override
   void dispose() {
+    if (_actions.save == save) _actions.save = null;
+    if (_actions.confirmDiscard == confirmDiscard) {
+      _actions.confirmDiscard = null;
+    }
     _lifecycle.dispose();
     _tabs.dispose();
     super.dispose();
@@ -129,27 +146,82 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
     };
   }
 
-  /// File › New: asks for the topology and starts a default project.
+  /// File › New: a template (topology with default values) or an own circuit: empty, the
+  /// schematic editor's drawing, or a schematic / SPICE file.
   Future<void> newProject() async {
     if (!await confirmDiscard() || !mounted) return;
-    final t = await showDialog<Topology>(
+    final editorHasDrawing = ref.read(schematicProvider).doc.symbols.isNotEmpty;
+    Widget option(Object value, String key, String text, {bool on = true}) =>
+        SimpleDialogOption(
+          key: Key('dialog.new.$key'),
+          onPressed: on ? () => Navigator.pop(context, value) : null,
+          child: Text(
+            text,
+            style: on
+                ? null
+                : TextStyle(color: Theme.of(context).disabledColor),
+          ),
+        );
+    final choice = await showDialog<Object>(
       context: context,
       builder: (context) => SimpleDialog(
         key: const Key('dialog.new'),
         title: const Text('Neues Projekt'),
         children: [
+          const _DialogHeading('Vorlage'),
           for (final t in Topology.values)
-            SimpleDialogOption(
-              key: Key('dialog.new.${t.name}'),
-              onPressed: () => Navigator.pop(context, t),
-              child: Text(topologyLabel(t)),
-            ),
+            if (t != Topology.circuit) option(t, t.name, topologyLabel(t)),
+          const _DialogHeading('Eigene Schaltung'),
+          option(_NewCircuit.empty, 'circuit', 'Leerer Schaltplan'),
+          option(
+            _NewCircuit.fromEditor,
+            'fromEditor',
+            editorHasDrawing
+                ? 'Schaltung aus dem Schaltplan-Editor übernehmen'
+                : 'Schaltung aus dem Schaltplan-Editor übernehmen (Editor ist leer)',
+            on: editorHasDrawing,
+          ),
+          option(
+            _NewCircuit.fromSchematicFile,
+            'fromSchematicFile',
+            'Aus Schaltplan-Datei (.jsch.json)…',
+          ),
+          option(_NewCircuit.fromSpice, 'fromSpice', 'Aus SPICE-Netzliste…'),
         ],
       ),
     );
-    if (t != null) {
-      _ctl.newProject(t);
+    switch (choice) {
+      case Topology t:
+        _ctl.newProject(t);
+        _hideStart();
+      case _NewCircuit.empty:
+        _ctl.newCircuit();
+        _hideStart();
+      case _NewCircuit.fromEditor:
+        ref.read(schematicProjectLinkProvider).adoptEditorAsProject();
+        _hideStart();
+      case _NewCircuit.fromSchematicFile || _NewCircuit.fromSpice:
+        await _newCircuitFromFile(choice == _NewCircuit.fromSpice);
+    }
+  }
+
+  /// New own-circuit project from a schematic file or (with [spice]) a SPICE netlist; the
+  /// netlist is placed automatically by Rust (`schematic_from_spice`).
+  Future<void> _newCircuitFromFile(bool spice) async {
+    final fs = ref.read(schematicFileSystemProvider);
+    final api = ref.read(schematicApiProvider);
+    final path = await fs.pickOpen(
+      spice ? SchematicFileKind.spice : SchematicFileKind.schematic,
+    );
+    if (path == null) return;
+    try {
+      final text = await fs.read(path);
+      final doc = spice ? api.fromSpice(text) : api.fromJson(text);
+      _ctl.newCircuit(schematic: doc);
       _hideStart();
+    } catch (e, st) {
+      ErrorReporter.instance.reportFfi(e, st, 'Schaltung aus $path');
+      _snack('${displayPath(path)} nicht übernommen: ${germanError(e)}');
     }
   }
 
@@ -482,4 +554,17 @@ class _KeepAliveState extends State<_KeepAlive>
     super.build(context);
     return widget.child;
   }
+}
+
+/// Section heading inside the File › New dialog.
+class _DialogHeading extends StatelessWidget {
+  const _DialogHeading(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(24, 12, 24, 4),
+    child: Text(text, style: Theme.of(context).textTheme.labelLarge),
+  );
 }

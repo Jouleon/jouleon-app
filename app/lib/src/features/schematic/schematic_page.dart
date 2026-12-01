@@ -13,11 +13,13 @@ import '../../layout.dart';
 import '../../messages.dart';
 import '../../rust/schematic.dart';
 import '../../units.dart';
+import '../project/project_controller.dart';
 import 'schematic_api.dart';
 import 'schematic_canvas.dart';
 import 'schematic_controller.dart';
 import 'schematic_fields.dart';
 import 'schematic_model.dart';
+import 'schematic_project.dart';
 import 'schematic_run.dart';
 import 'schematic_texts.dart';
 
@@ -41,6 +43,8 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
   }
 
   Future<bool> _confirmDiscard() async {
+    // A linked document lives in the project; replacing it here loses nothing.
+    if (ref.read(schematicLinkedProvider)) return true;
     if (!ref.read(schematicProvider).dirty) return true;
     final ok = await showDialog<bool>(
       context: context,
@@ -84,6 +88,16 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
   }
 
   Future<void> save({bool saveAs = false}) async {
+    // Linked: the schematic is part of the project, so "Speichern" saves the project.
+    if (!saveAs && ref.read(schematicLinkedProvider)) {
+      final saveProject = ref.read(projectActionsProvider).save;
+      if (saveProject != null && await saveProject()) {
+        _ctl.setMessage(
+          'Projekt gespeichert: ${ref.read(projectProvider).fileName ?? ''}',
+        );
+      }
+      return;
+    }
     final st = ref.read(schematicProvider);
     var path = st.path;
     if (saveAs || path == null) {
@@ -103,6 +117,20 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
     } catch (e, st) {
       _error(e, st, 'Schaltplan speichern');
     }
+  }
+
+  /// "Als Projekt übernehmen": the drawing and the run settings become a new own-circuit
+  /// project (after asking about unsaved changes of the open project); the editor stays
+  /// linked to it. If the editor already shows the project's circuit, only switches there.
+  Future<void> toProject() async {
+    final link = ref.read(schematicProjectLinkProvider);
+    if (ref.read(schematicLinkedProvider)) {
+      ref.read(navigationRequestProvider.notifier).go(AppScreen.project);
+      return;
+    }
+    final confirm = ref.read(projectActionsProvider).confirmDiscard;
+    if (confirm != null && !await confirm()) return;
+    link.adoptEditorAsProject();
   }
 
   Future<void> importSpice() async {
@@ -177,11 +205,24 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
     final expanded = isExpanded(context);
     if (!expanded) return _readOnly(context);
     final st = ref.watch(schematicProvider);
+    final large = ref.watch(schematicResultsLargeProvider);
+    final linked = ref.watch(schematicLinkedProvider);
+    // Linked: every edit and every run setting goes straight into the project.
+    final link = ref.read(schematicProjectLinkProvider);
+    ref.listen(
+      schematicProvider.select((s) => s.doc),
+      (_, doc) => link.syncEditorToProject(doc: doc),
+    );
+    ref.listen(
+      schematicRunProvider.select((s) => s.settings),
+      (_, settings) => link.syncEditorToProject(settings: settings),
+    );
     return Scaffold(
       body: Column(
         children: [
-          _toolbar(context, st),
+          _toolbar(context, st, linked),
           const Divider(height: 1),
+          if (linked) _linkedBanner(context),
           Expanded(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -192,12 +233,12 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
                   child: Column(
                     children: [
                       Expanded(
-                        flex: 3,
+                        flex: large ? 1 : 3,
                         child: SchematicCanvas(key: canvasKey, onKey: _onKey),
                       ),
                       const Divider(height: 1),
                       Expanded(
-                        flex: 2,
+                        flex: large ? 4 : 2,
                         child: SingleChildScrollView(
                           padding: const EdgeInsets.all(12),
                           child: const SchematicRunPanel(),
@@ -252,7 +293,37 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
     ],
   );
 
-  Widget _toolbar(BuildContext context, SchematicState st) {
+  Widget _linkedBanner(BuildContext context) {
+    final name = ref.watch(projectProvider.select((s) => s.project.name));
+    final dirty = ref.watch(projectProvider.select((s) => s.dirty));
+    return Container(
+      key: const Key('schematic.linked'),
+      width: double.infinity,
+      color: Theme.of(context).colorScheme.secondaryContainer,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      child: Wrap(
+        spacing: 12,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Text(
+            'Schaltplan des Projekts „$name“${dirty ? ' (ungespeichert)' : ''}: '
+            'Änderungen und Simulationseinstellungen gehen direkt ins Projekt; '
+            'Strg+S speichert das Projekt.',
+          ),
+          TextButton.icon(
+            key: const Key('schematic.goProject'),
+            onPressed: () => ref
+                .read(navigationRequestProvider.notifier)
+                .go(AppScreen.project),
+            icon: const Icon(Icons.arrow_back),
+            label: const Text('Zum Projekt'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _toolbar(BuildContext context, SchematicState st, bool linked) {
     Widget b(
       String key,
       IconData icon,
@@ -274,11 +345,18 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
         children: [
           b('new', Icons.note_add_outlined, 'Neu (Strg+N)', newDocument),
           b('open', Icons.folder_open, 'Öffnen… (Strg+O)', open),
-          b('save', Icons.save_outlined, 'Speichern (Strg+S)', () => save()),
+          b(
+            'save',
+            Icons.save_outlined,
+            linked ? 'Projekt speichern (Strg+S)' : 'Speichern (Strg+S)',
+            () => save(),
+          ),
           b(
             'saveAs',
             Icons.save_as_outlined,
-            'Speichern unter… (Strg+Umschalt+S)',
+            linked
+                ? 'Schaltplan als Datei speichern… (Strg+Umschalt+S)'
+                : 'Speichern unter… (Strg+Umschalt+S)',
             () => save(saveAs: true),
           ),
           b(
@@ -293,6 +371,13 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
             'SPICE-Netzliste exportieren…',
             exportSpice,
           ),
+          if (!linked)
+            b(
+              'toProject',
+              Icons.drive_file_move_outline,
+              'Als Projekt übernehmen (neues Projekt „Eigene Schaltung“)',
+              toProject,
+            ),
           const SizedBox(height: 24, child: VerticalDivider()),
           b(
             'tool.select',
@@ -348,6 +433,17 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
             Icons.redo,
             'Wiederholen (Strg+Y)',
             st.canRedo ? _ctl.redo : null,
+          ),
+          b(
+            'run.large',
+            ref.watch(schematicResultsLargeProvider)
+                ? Icons.close_fullscreen
+                : Icons.open_in_full,
+            ref.watch(schematicResultsLargeProvider)
+                ? 'Ergebnisse verkleinern'
+                : 'Ergebnisse vergrößern',
+            ref.read(schematicResultsLargeProvider.notifier).toggle,
+            active: ref.watch(schematicResultsLargeProvider),
           ),
           b('fit', Icons.fit_screen, 'Einpassen (F)', () {
             final c = canvasKey.currentState;
@@ -406,7 +502,8 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
             ),
           ),
           Text(
-            '${st.path ?? 'ohne Datei'}${st.dirty ? ' *' : ''} · '
+            '${ref.watch(schematicLinkedProvider) ? 'im Projekt' : (st.path ?? 'ohne Datei')}'
+            '${!ref.watch(schematicLinkedProvider) && st.dirty ? ' *' : ''} · '
             '$errors Fehler, $warnings Hinweise'
             '${cur == null ? '' : ' · (${cur.x}, ${cur.y})'}',
             style: Theme.of(context).textTheme.bodySmall,

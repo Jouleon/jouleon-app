@@ -309,6 +309,8 @@ pub enum Topology {
     HalfBridge,
     /// Three-phase B6 inverter with sine PWM, IGBT + diode per position ([`B6StudyDto`]).
     B6,
+    /// Own circuit drawn in the schematic editor ([`CircuitStudyDto`], format v9).
+    Circuit,
 }
 
 /// A Jouleon project as edited in the app. Mirrors `jouleon_io::ProjectDocument` (format
@@ -431,6 +433,18 @@ pub struct StudyDto {
     pub half_bridge: Option<HalfBridgeStudyDto>,
     /// B6 study, `Some` iff `topology` is B6.
     pub b6: Option<B6StudyDto>,
+    /// Own-circuit study, `Some` iff `topology` is Circuit.
+    pub circuit: Option<CircuitStudyDto>,
+}
+
+/// Own-circuit study (`jouleon_io::Study::Circuit`, format v9): the schematic, simulated as
+/// drawn by [`crate::schematic::schematic_simulate`] with `analysis`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct CircuitStudyDto {
+    /// The schematic of the project.
+    pub schematic: crate::schematic::SchematicDto,
+    /// Analysis settings (end time, step, period in s).
+    pub analysis: crate::schematic::SchematicSimDto,
 }
 
 /// Synchronous buck converter study (`jouleon_core::topology::BuckOperatingPoint`).

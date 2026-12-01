@@ -53,6 +53,28 @@ class SchematicRunState {
   final WaveformSource? waveforms;
   final String? error;
 
+  /// The settings as the bridge DTO (`period` as set, `null` for automatic).
+  SchematicSimDto get settings => SchematicSimDto(
+    analysis: analysis,
+    tStop: tStop,
+    hMax: hMax,
+    period: period,
+    dcStart: dcStart,
+  );
+
+  /// Same run outcome, settings from [s] (the analysis of a project's own circuit).
+  SchematicRunState withSettings(SchematicSimDto s) => SchematicRunState(
+    phase: phase,
+    analysis: s.analysis,
+    tStop: s.tStop,
+    hMax: s.hMax,
+    period: s.period,
+    dcStart: s.dcStart,
+    result: result,
+    waveforms: waveforms,
+    error: error,
+  );
+
   SchematicRunState copyWith({
     SchematicRunPhase? phase,
     SchematicAnalysis? analysis,
@@ -97,6 +119,25 @@ final schematicRunProvider =
       SchematicRunController.new,
     );
 
+/// Run of the open project's own circuit (results pane of the project page), separate from
+/// the editor's run so that both keep their results.
+final projectCircuitRunProvider =
+    NotifierProvider<SchematicRunController, SchematicRunState>(
+      SchematicRunController.new,
+    );
+
+/// Whether the schematic editor shows its results large (canvas small).
+final schematicResultsLargeProvider = NotifierProvider<_ResultsLarge, bool>(
+  _ResultsLarge.new,
+);
+
+class _ResultsLarge extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void toggle() => state = !state;
+}
+
 class SchematicRunController extends Notifier<SchematicRunState> {
   RunControl? _control;
 
@@ -120,22 +161,27 @@ class SchematicRunController extends Notifier<SchematicRunState> {
   RunProgress? get progress =>
       state.phase == SchematicRunPhase.running ? _control?.progress : null;
 
-  /// The period used by the run: the setting, else the first gate's period from Rust.
-  double? effectivePeriod() {
+  /// The period used by the run of [doc] (default: the editor's document): the setting,
+  /// else the first gate's period from Rust.
+  double? effectivePeriod([SchematicDto? doc]) {
     final p = state.period;
     if (p != null) return p;
     try {
       return ref
           .read(schematicApiProvider)
-          .defaultPeriod(ref.read(schematicProvider).doc);
+          .defaultPeriod(doc ?? ref.read(schematicProvider).doc);
     } catch (_) {
       return null;
     }
   }
 
-  /// Runs the current schematic with the current settings.
-  Future<void> start() async {
+  /// Runs the editor's schematic with the current settings.
+  Future<void> start() => startWith(ref.read(schematicProvider).doc);
+
+  /// Runs [doc] with [settings] (stored as this run's settings) or the current settings.
+  Future<void> startWith(SchematicDto doc, [SchematicSimDto? using]) async {
     if (state.phase == SchematicRunPhase.running) return;
+    if (using != null) state = state.withSettings(using);
     final token = ++_token;
     _waveforms?.dispose();
     _waveforms = null;
@@ -145,11 +191,10 @@ class SchematicRunController extends Notifier<SchematicRunState> {
       analysis: state.analysis,
       tStop: state.tStop,
       hMax: state.hMax,
-      period: effectivePeriod(),
+      period: effectivePeriod(doc),
       dcStart: state.dcStart,
     );
     state = state.withRun(phase: SchematicRunPhase.running);
-    final doc = ref.read(schematicProvider).doc;
     try {
       final r = await BackgroundRuns.guard(
         ref.read(schematicApiProvider).simulate(doc, settings, control),
@@ -311,14 +356,19 @@ class SchematicRunPanel extends ConsumerWidget {
         if (st.phase == SchematicRunPhase.done &&
             st.result != null &&
             st.waveforms != null)
-          _Results(result: st.result!, source: st.waveforms!),
+          SchematicRunResults(result: st.result!, source: st.waveforms!),
       ],
     );
   }
 }
 
-class _Results extends StatelessWidget {
-  const _Results({required this.result, required this.source});
+/// Results of one run: probe waveforms in the shared plot and the average power per element.
+class SchematicRunResults extends StatelessWidget {
+  const SchematicRunResults({
+    super.key,
+    required this.result,
+    required this.source,
+  });
 
   final SchematicRunDto result;
   final WaveformSource source;

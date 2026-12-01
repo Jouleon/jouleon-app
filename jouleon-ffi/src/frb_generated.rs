@@ -4901,6 +4901,18 @@ impl SseDecode for crate::api::CauerElementDto {
     }
 }
 
+impl SseDecode for crate::api::CircuitStudyDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_schematic = <crate::schematic::SchematicDto>::sse_decode(deserializer);
+        let mut var_analysis = <crate::schematic::SchematicSimDto>::sse_decode(deserializer);
+        return crate::api::CircuitStudyDto {
+            schematic: var_schematic,
+            analysis: var_analysis,
+        };
+    }
+}
+
 impl SseDecode for crate::api::ComponentInfo {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -6792,6 +6804,17 @@ impl SseDecode for Option<crate::api::BuckStudyDto> {
     }
 }
 
+impl SseDecode for Option<crate::api::CircuitStudyDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::CircuitStudyDto>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
 impl SseDecode for Option<crate::api::DatasheetSourceDto> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -7805,11 +7828,13 @@ impl SseDecode for crate::api::StudyDto {
         let mut var_buck = <Option<crate::api::BuckStudyDto>>::sse_decode(deserializer);
         let mut var_halfBridge = <Option<crate::api::HalfBridgeStudyDto>>::sse_decode(deserializer);
         let mut var_b6 = <Option<crate::api::B6StudyDto>>::sse_decode(deserializer);
+        let mut var_circuit = <Option<crate::api::CircuitStudyDto>>::sse_decode(deserializer);
         return crate::api::StudyDto {
             topology: var_topology,
             buck: var_buck,
             half_bridge: var_halfBridge,
             b6: var_b6,
+            circuit: var_circuit,
         };
     }
 }
@@ -8062,6 +8087,7 @@ impl SseDecode for crate::api::Topology {
             0 => crate::api::Topology::Buck,
             1 => crate::api::Topology::HalfBridge,
             2 => crate::api::Topology::B6,
+            3 => crate::api::Topology::Circuit,
             _ => unreachable!("Invalid variant for Topology: {}", inner),
         };
     }
@@ -8749,6 +8775,24 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::CauerElementDto>
     for crate::api::CauerElementDto
 {
     fn into_into_dart(self) -> crate::api::CauerElementDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::CircuitStudyDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.schematic.into_into_dart().into_dart(),
+            self.analysis.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::CircuitStudyDto {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::CircuitStudyDto>
+    for crate::api::CircuitStudyDto
+{
+    fn into_into_dart(self) -> crate::api::CircuitStudyDto {
         self
     }
 }
@@ -11164,6 +11208,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::StudyDto {
             self.buck.into_into_dart().into_dart(),
             self.half_bridge.into_into_dart().into_dart(),
             self.b6.into_into_dart().into_dart(),
+            self.circuit.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -11479,6 +11524,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::Topology {
             Self::Buck => 0.into_dart(),
             Self::HalfBridge => 1.into_dart(),
             Self::B6 => 2.into_dart(),
+            Self::Circuit => 3.into_dart(),
             _ => unreachable!(),
         }
     }
@@ -11955,6 +12001,14 @@ impl SseEncode for crate::api::CauerElementDto {
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <f64>::sse_encode(self.r, serializer);
         <f64>::sse_encode(self.c, serializer);
+    }
+}
+
+impl SseEncode for crate::api::CircuitStudyDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <crate::schematic::SchematicDto>::sse_encode(self.schematic, serializer);
+        <crate::schematic::SchematicSimDto>::sse_encode(self.analysis, serializer);
     }
 }
 
@@ -13314,6 +13368,16 @@ impl SseEncode for Option<crate::api::BuckStudyDto> {
     }
 }
 
+impl SseEncode for Option<crate::api::CircuitStudyDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::CircuitStudyDto>::sse_encode(value, serializer);
+        }
+    }
+}
+
 impl SseEncode for Option<crate::api::DatasheetSourceDto> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -14109,6 +14173,7 @@ impl SseEncode for crate::api::StudyDto {
         <Option<crate::api::BuckStudyDto>>::sse_encode(self.buck, serializer);
         <Option<crate::api::HalfBridgeStudyDto>>::sse_encode(self.half_bridge, serializer);
         <Option<crate::api::B6StudyDto>>::sse_encode(self.b6, serializer);
+        <Option<crate::api::CircuitStudyDto>>::sse_encode(self.circuit, serializer);
     }
 }
 
@@ -14327,6 +14392,7 @@ impl SseEncode for crate::api::Topology {
                 crate::api::Topology::Buck => 0,
                 crate::api::Topology::HalfBridge => 1,
                 crate::api::Topology::B6 => 2,
+                crate::api::Topology::Circuit => 3,
                 _ => {
                     unimplemented!("");
                 }
