@@ -204,6 +204,8 @@ pub(crate) fn to_project(d: &ProjectDto) -> Result<Project, String> {
         study,
         // The DTO has no simulation section; `ProjectFileDto` carries it (format-4 split view).
         simulation: Simulation::default(),
+        load_profile: None,
+        optimizer: None,
     })
 }
 
@@ -387,124 +389,21 @@ pub(crate) fn balance(p: &Project, r: ProjectResult) -> LossBalance {
     }
 }
 
-/// Copy of `p` with the field selected by `param` set to `value`.
+/// Copy of `p` with the field selected by `param` set to `value`
+/// (`jouleon_io::with_parameter`, the one mapping shared with the optimizer and the AI tools).
 pub(crate) fn with_param(p: &Project, param: SweepParam, value: f64) -> Result<Project, String> {
-    let mut p = p.clone();
-    if param == SweepParam::AmbientTemperature {
-        match &mut p.thermal {
-            ThermalSetup::PerDevice { t_ambient, .. }
-            | ThermalSetup::SharedHeatsink { t_ambient, .. } => *t_ambient = value,
-        }
-        return Ok(p);
-    }
-    let field = match (&mut p.study, param) {
-        (
-            Study::Buck {
-                operating_point: o, ..
-            },
-            SweepParam::LoadCurrent,
-        ) => &mut o.i_out,
-        (
-            Study::Buck {
-                operating_point: o, ..
-            },
-            SweepParam::SwitchingFrequency,
-        ) => &mut o.f_sw,
-        (
-            Study::Buck {
-                operating_point: o, ..
-            },
-            SweepParam::InputVoltage,
-        ) => &mut o.v_in,
-        (
-            Study::Buck {
-                operating_point: o, ..
-            },
-            SweepParam::OutputVoltage,
-        ) => &mut o.v_out,
-        (
-            Study::Buck {
-                operating_point: o, ..
-            },
-            SweepParam::RippleCurrent,
-        ) => {
-            // The swept ripple replaces an inductance given instead.
-            o.l = None;
-            o.i_ripple.insert(value)
-        }
-        (
-            Study::HalfBridge {
-                operating_point: o, ..
-            },
-            SweepParam::LoadCurrent,
-        ) => &mut o.i_l_avg,
-        (
-            Study::HalfBridge {
-                operating_point: o, ..
-            },
-            SweepParam::SwitchingFrequency,
-        ) => &mut o.f_sw,
-        (
-            Study::HalfBridge {
-                operating_point: o, ..
-            },
-            SweepParam::InputVoltage,
-        ) => &mut o.v_dc,
-        (
-            Study::HalfBridge {
-                operating_point: o, ..
-            },
-            SweepParam::OutputVoltage,
-        ) => &mut o.v_out,
-        (
-            Study::HalfBridge {
-                operating_point: o, ..
-            },
-            SweepParam::RippleCurrent,
-        ) => &mut o.i_ripple,
-        (
-            Study::B6 {
-                operating_point: o, ..
-            },
-            SweepParam::LoadCurrent,
-        ) => &mut o.i_peak,
-        (
-            Study::B6 {
-                operating_point: o, ..
-            },
-            SweepParam::SwitchingFrequency,
-        ) => &mut o.f_sw,
-        (
-            Study::B6 {
-                operating_point: o, ..
-            },
-            SweepParam::InputVoltage,
-        ) => &mut o.v_dc,
-        (
-            Study::B6 {
-                operating_point: o, ..
-            },
-            SweepParam::ModulationIndex,
-        ) => &mut o.m,
-        (
-            Study::B6 {
-                operating_point: o, ..
-            },
-            SweepParam::PowerFactor,
-        ) => &mut o.cos_phi,
-        (s, param) => {
-            let topology = match s {
-                Study::Buck { .. } => "buck",
-                Study::HalfBridge { .. } => "half bridge",
-                Study::B6 { .. } => "B6",
-            };
-            return Err(format!(
-                "sweep parameter {param:?} does not exist for a {topology} study"
-            ));
-        }
+    use jouleon_io::ProjectParameter as P;
+    let param = match param {
+        SweepParam::LoadCurrent => P::LoadCurrent,
+        SweepParam::SwitchingFrequency => P::SwitchingFrequency,
+        SweepParam::InputVoltage => P::InputVoltage,
+        SweepParam::OutputVoltage => P::OutputVoltage,
+        SweepParam::RippleCurrent => P::RippleCurrent,
+        SweepParam::ModulationIndex => P::ModulationIndex,
+        SweepParam::PowerFactor => P::PowerFactor,
+        SweepParam::AmbientTemperature => P::AmbientTemperature,
     };
-    *field = value;
-    Ok(p)
+    jouleon_io::with_parameter(p, param, value).map_err(|e| e.to_string())
 }
 
 fn part(id: &str, library_id: &str, kind: PartKind) -> PartRef {
@@ -555,6 +454,8 @@ pub(crate) fn default_project(topology: Topology) -> Project {
                 inductor: None,
             },
             simulation: Simulation::default(),
+            load_profile: None,
+            optimizer: None,
         },
         Topology::HalfBridge => Project {
             name: "Half bridge 800 V, D = 0.5".into(),
@@ -573,6 +474,8 @@ pub(crate) fn default_project(topology: Topology) -> Project {
                 low_side: "low_side".into(),
             },
             simulation: Simulation::default(),
+            load_profile: None,
+            optimizer: None,
         },
         Topology::B6 => {
             let igbts = B6_POSITIONS.map(|p| format!("igbt_{p}"));
@@ -614,6 +517,8 @@ pub(crate) fn default_project(topology: Topology) -> Project {
                     diodes,
                 },
                 simulation: Simulation::default(),
+                load_profile: None,
+                optimizer: None,
             }
         }
     }
