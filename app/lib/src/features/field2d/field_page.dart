@@ -17,6 +17,9 @@ import '../../widgets/log_frequency_plot.dart';
 import '../project/project_controller.dart';
 import 'field_controller.dart';
 import 'field_templates.dart';
+import 'geometry_tab.dart';
+import 'thermal_tab.dart';
+import 'transient_tab.dart';
 
 /// Number input with SI prefixes and unit for the field page (errors go to
 /// [FieldController.setFieldError]).
@@ -31,6 +34,8 @@ class FieldNumberField extends ConsumerStatefulWidget {
     this.prefix = true,
     this.integer = false,
     this.positive = true,
+    this.signed = false,
+    this.onError,
   });
 
   /// Widget key `field.<fieldKey>` and error bookkeeping id.
@@ -46,6 +51,12 @@ class FieldNumberField extends ConsumerStatefulWidget {
 
   /// Only values > 0 (all inputs of the templates except a gap).
   final bool positive;
+
+  /// Any finite value (temperatures in °C, coordinates); overrides [positive].
+  final bool signed;
+
+  /// Error bookkeeping of the owning tab; default [FieldController.setFieldError].
+  final void Function(String key, bool hasError)? onError;
 
   @override
   ConsumerState<FieldNumberField> createState() => _FieldNumberFieldState();
@@ -64,15 +75,15 @@ class _FieldNumberFieldState extends ConsumerState<FieldNumberField> {
       error = 'Keine Zahl';
     } else if (widget.integer && (v < 1 || v != v.roundToDouble())) {
       error = 'Ganzzahl ≥ 1';
-    } else if (widget.positive ? v <= 0 : v < 0) {
+    } else if (!widget.signed && (widget.positive ? v <= 0 : v < 0)) {
       error = widget.positive ? 'Muss > 0 sein' : 'Muss ≥ 0 sein';
     } else {
       error = null;
     }
     setState(() => _error = error);
-    ref
-        .read(fieldProvider.notifier)
-        .setFieldError(widget.fieldKey, error != null);
+    final onError =
+        widget.onError ?? ref.read(fieldProvider.notifier).setFieldError;
+    onError(widget.fieldKey, error != null);
     if (error == null) widget.onChanged(v!);
   }
 
@@ -105,11 +116,86 @@ String fieldQuantityLabel(FieldQuantityDto q) => switch (q) {
   FieldQuantityDto.vectorPotential => 'Vektorpotential A_z',
   FieldQuantityDto.electricField => 'Feldstärke |E|',
   FieldQuantityDto.potential => 'Potential φ',
+  FieldQuantityDto.temperature => 'Temperatur T',
 };
 
-/// The "Feld 2D" screen.
-class FieldPage extends ConsumerWidget {
+/// The "Feld 2D" screen: tabs for the templates (F2–F4), heat conduction (F6), transients
+/// (F5) and the geometry editor with Gmsh import.
+class FieldPage extends StatelessWidget {
   const FieldPage({super.key});
+
+  @override
+  Widget build(BuildContext context) => DefaultTabController(
+    length: 4,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TabBar(
+          key: const Key('field.tabs'),
+          isScrollable: isCompact(context),
+          tabs: const [
+            Tab(key: Key('field.tab.templates'), text: 'Vorlagen'),
+            Tab(key: Key('field.tab.thermal'), text: 'Thermisch'),
+            Tab(key: Key('field.tab.transient'), text: 'Transient'),
+            Tab(key: Key('field.tab.geometry'), text: 'Geometrie'),
+          ],
+        ),
+        const Expanded(
+          child: TabBarView(
+            // Dragging pans the field maps; tabs switch by tapping only.
+            physics: NeverScrollableScrollPhysics(),
+            children: [
+              FieldTemplatesTab(),
+              ThermalTab(),
+              TransientTab(),
+              GeometryTab(),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Two-pane layout of a field tab: [inputs] left (340 px) and [results] right on the desktop,
+/// stacked in one scrolling column below the desktop width.
+Widget fieldTabLayout(
+  BuildContext context, {
+  required Widget inputs,
+  required List<Widget> results,
+}) {
+  if (!isExpanded(context)) {
+    return SingleChildScrollView(
+      padding: EdgeInsets.all(isCompact(context) ? 12 : 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [inputs, const Divider(height: 32), ...results],
+      ),
+    );
+  }
+  return Padding(
+    padding: const EdgeInsets.all(16),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(width: 340, child: SingleChildScrollView(child: inputs)),
+        const VerticalDivider(width: 32),
+        Expanded(
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: results,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// The template tab (eddy-current and electrostatic templates, R_ac(f) sweep).
+class FieldTemplatesTab extends ConsumerWidget {
+  const FieldTemplatesTab({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -121,37 +207,7 @@ class FieldPage extends ConsumerWidget {
       const SizedBox(height: 24),
       const _SweepResults(),
     ];
-    // Below the desktop width inputs and results are stacked in one scrolling column.
-    if (!isExpanded(context)) {
-      return SingleChildScrollView(
-        padding: EdgeInsets.all(isCompact(context) ? 12 : 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [const _Inputs(), const Divider(height: 32), ...results],
-        ),
-      );
-    }
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SizedBox(
-            width: 340,
-            child: SingleChildScrollView(child: const _Inputs()),
-          ),
-          const VerticalDivider(width: 32),
-          Expanded(
-            child: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: results,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
+    return fieldTabLayout(context, inputs: const _Inputs(), results: results);
   }
 }
 
@@ -307,7 +363,7 @@ class _Inputs extends ConsumerWidget {
         ],
         if (s.mapBusy || s.sweepBusy) ...[
           const SizedBox(height: 12),
-          _FieldProgressBar(progress: () => ctl.progress),
+          FieldProgressBar(progress: () => ctl.progress),
           const SizedBox(height: 4),
           Row(
             children: [
@@ -348,19 +404,19 @@ class _FieldImage extends ConsumerWidget {
           Wrap(
             spacing: 32,
             children: [
-              _value(
+              fieldValue(
                 'field.cPerM',
                 "C' (Kapazitätsbelag)",
                 formatSi(es.cFPerM, 'F/m'),
               ),
               if (es.epsEff case final e?)
-                _value(
+                fieldValue(
                   'field.epsEff',
                   'ε_eff',
                   formatSiInput(e, prefix: false),
                 ),
               if (es.z0Ohm case final z?)
-                _value('field.z0', 'Z0', formatSi(z, 'Ω')),
+                fieldValue('field.z0', 'Z0', formatSi(z, 'Ω')),
             ],
           ),
         if (map == null)
@@ -437,7 +493,8 @@ class _FieldImage extends ConsumerWidget {
   }
 }
 
-Widget _value(String key, String label, String value) => Builder(
+/// A labelled result value (label above, value with [key] below).
+Widget fieldValue(String key, String label, String value) => Builder(
   builder: (context) {
     final theme = Theme.of(context);
     return Column(
@@ -559,16 +616,16 @@ class _SweepResults extends ConsumerWidget {
 
 /// Progress bar of a running solve, polled every 200 ms from the Rust `FieldControl`
 /// (fraction done 0 … 1; indeterminate until the first report).
-class _FieldProgressBar extends StatefulWidget {
-  const _FieldProgressBar({required this.progress});
+class FieldProgressBar extends StatefulWidget {
+  const FieldProgressBar({super.key, required this.progress});
 
   final FieldProgress? Function() progress;
 
   @override
-  State<_FieldProgressBar> createState() => _FieldProgressBarState();
+  State<FieldProgressBar> createState() => FieldProgressBarState();
 }
 
-class _FieldProgressBarState extends State<_FieldProgressBar> {
+class FieldProgressBarState extends State<FieldProgressBar> {
   Timer? _timer;
   FieldProgress? _p;
 

@@ -244,7 +244,7 @@ class FieldMapViewState extends State<FieldMapView> {
                 readout =
                     'x = ${formatSi(x + _g.center.dx, 'm', digits: 3)}, '
                     'y = ${formatSi(y + _g.center.dy, 'm', digits: 3)}'
-                    '${t < 0 ? '' : ': ${widget.map.symbol} = ${formatSi(widget.map.values[t], unit)}'}';
+                    '${t < 0 ? '' : ': ${widget.map.symbol} = ${formatSiAny(widget.map.values[t], widget.map.unit)}'}';
               }
               return Focus(
                 focusNode: _focus,
@@ -470,7 +470,7 @@ class FieldLegend extends StatelessWidget {
                         0.0,
                       ].indexed)
                         Text(
-                          formatSi(norm.valueAt(t), unit, digits: 3),
+                          formatSiAny(norm.valueAt(t), unit, digits: 3),
                           key: Key('field.legend.tick.$i'),
                           style: style,
                         ),

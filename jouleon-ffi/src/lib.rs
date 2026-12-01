@@ -11,6 +11,7 @@ mod convert;
 mod datasheet;
 pub mod decimate;
 mod field;
+mod field_v12;
 mod inductor;
 mod mcp_host;
 mod run;
@@ -18,6 +19,8 @@ mod sim;
 
 #[cfg(test)]
 mod api_beta_tests;
+#[cfg(test)]
+mod api_v12_tests;
 #[cfg(test)]
 mod api_v5_tests;
 #[cfg(test)]

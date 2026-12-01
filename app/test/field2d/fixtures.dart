@@ -4,6 +4,8 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:jouleon/src/features/field2d/field_controller.dart';
+import 'package:jouleon/src/features/field2d/geometry_files.dart';
+import 'package:jouleon/src/features/results/results_providers.dart';
 import 'package:jouleon/src/rust/api.dart';
 
 /// Map on the unit square [0, size]² (m) split into n × n squares of two triangles each
@@ -154,6 +156,159 @@ class FakeFieldApi extends FieldApi {
     return fakeSweep(frequencies);
   }
 
+  final thermalRequests = <(ThermalTemplateDto, ThermalSourceDto, int)>[];
+  Completer<void>? pendingThermal;
+
+  @override
+  Future<ThermalResultDto> thermal(
+    ThermalTemplateDto template,
+    ThermalSourceDto source, {
+    required int refinement,
+    required int maxTriangles,
+    required int isoLines,
+    required FieldRunControl control,
+  }) async {
+    thermalRequests.add((template, source, refinement));
+    if (pendingThermal != null) await pendingThermal!.future;
+    if ((control as FakeFieldControl).cancelled) {
+      throw 'cancelled by the caller';
+    }
+    return ThermalResultDto(
+      tMaxC: 81.25,
+      tMinC: 40.5,
+      conductorTC: 80,
+      sourceWPerM: 2.5,
+      energyBalanceErrorWPerM: 1e-12,
+      boundaries: const [
+        ThermalBoundaryHeatDto(
+          kind: ThermalBoundaryKindDto.fixedTemperature,
+          tC: 40,
+          heatWPerM: 2,
+        ),
+        ThermalBoundaryHeatDto(
+          kind: ThermalBoundaryKindDto.convection,
+          tC: 25,
+          h: 10,
+          heatWPerM: 0.5,
+        ),
+      ],
+      rOhmPerM: source.kind == ThermalSourceKind.uniform ? null : 5.5e-3,
+      maps: fakeMaps(map),
+    );
+  }
+
+  final transientRequests =
+      <(TransientTemplateDto, TransientDriveDto, TransientLimitsDto)>[];
+  final transientSources = <FakeTransientSource>[];
+
+  @override
+  Future<TransientRunResult> transient(
+    TransientTemplateDto template,
+    TransientDriveDto drive, {
+    required int refinement,
+    required TransientLimitsDto limits,
+    required FieldRunControl control,
+  }) async {
+    transientRequests.add((template, drive, limits));
+    final src = FakeTransientSource();
+    transientSources.add(src);
+    return TransientRunResult(
+      source: src,
+      summary: const FieldTransientSummaryDto(
+        steps: 100,
+        vertices: 50,
+        triangles: 80,
+        iEndA: 9.5,
+        vEndV: 0.05,
+        pEndW: 0.9,
+        wMagEndJ: 2e-3,
+        wNumEndJ: 1e-6,
+      ),
+    );
+  }
+
+  /// Models sent to [customCheck]; [checkError] makes the check fail with that text.
+  final checkRequests = <String>[];
+  String? checkError;
+
+  @override
+  Future<CustomCheckDto> customCheck(String modelJson) async {
+    checkRequests.add(modelJson);
+    if (checkError != null) throw checkError!;
+    return const CustomCheckDto(
+      vertices: 400,
+      triangles: 700,
+      shapes: [],
+      coils: ['Spule'],
+      electrodes: ['Innenleiter'],
+      planar: true,
+    );
+  }
+
+  final solveRequests = <(String, CustomSolveDto)>[];
+
+  @override
+  Future<CustomSolveResultDto> customSolve(
+    String modelJson,
+    CustomSolveDto solve, {
+    required int maxTriangles,
+    required int isoLines,
+    required FieldRunControl control,
+  }) async {
+    solveRequests.add((modelJson, solve));
+    return CustomSolveResultDto(
+      coilNames: const ['Spule'],
+      lHPerM: Float64List.fromList([2.5e-7]),
+      electrodeNames: const [],
+      cFPerM: Float64List(0),
+      maps: fakeMaps(map),
+    );
+  }
+
+  final gmshRequests = <(String, double)>[];
+  final gmshSolves = <List<GmshRegionSetupDto>>[];
+
+  @override
+  Future<GmshPreviewDto> gmshPreview(String text, double scale) async {
+    gmshRequests.add((text, scale));
+    if (!text.startsWith(r'$MeshFormat')) throw 'msh: line 1: no mesh';
+    return GmshPreviewDto(
+      version: '4.1',
+      vertices: 8,
+      triangles: 6,
+      regions: const [
+        GmshRegionDto(id: 1, name: 'left', triangles: 2),
+        GmshRegionDto(id: 2, name: 'gap', triangles: 2),
+        GmshRegionDto(id: 3, triangles: 2),
+      ],
+      boundaries: const [GmshBoundaryDto(tag: 4, name: 'bottom', edges: 3)],
+      skippedElements: 0,
+      xs: Float64List.fromList([0, 1, 0]),
+      ys: Float64List.fromList([0, 0, 1]),
+      meshTriangles: Uint32List.fromList([0, 1, 2]),
+      meshRegions: Uint32List.fromList([1]),
+      outlines: Float64List.fromList([0, 0, 1, 0]),
+    );
+  }
+
+  @override
+  Future<CustomSolveResultDto> gmshElectrostatic(
+    String text,
+    double scale,
+    List<GmshRegionSetupDto> regions, {
+    required FieldQuantityDto quantity,
+    required FieldRunControl control,
+  }) async {
+    gmshSolves.add(regions);
+    return CustomSolveResultDto(
+      coilNames: const [],
+      lHPerM: Float64List(0),
+      electrodeNames: const ['left'],
+      cFPerM: Float64List.fromList([3.5e-11]),
+      maps: fakeMaps(map),
+    );
+  }
+
   @override
   Future<ElectrostaticMapsDto> electrostatic(
     ElectrostaticTemplateDto template, {
@@ -173,4 +328,61 @@ class FakeFieldApi extends FieldApi {
       maps: fakeMaps(map),
     );
   }
+}
+
+/// Waveforms of a fake transient run (test data): four signals, three samples each.
+class FakeTransientSource implements WaveformSource {
+  bool disposed = false;
+
+  @override
+  double get period => 5e-4;
+
+  @override
+  int get sampleCount => 3;
+
+  @override
+  List<SignalInfo> get signals => const [
+    SignalInfo(name: 'i(t)', unit: 'A', kind: SignalKind.portCurrent),
+    SignalInfo(name: 'v(t)', unit: 'V', kind: SignalKind.portVoltage),
+    SignalInfo(name: 'P(t)', unit: 'W', kind: SignalKind.power),
+    SignalInfo(name: 'W_mag(t)', unit: 'J', kind: SignalKind.energy),
+  ];
+
+  @override
+  DecimatedSeries decimate(int index, double xMin, double xMax, int width) =>
+      DecimatedSeries(
+        x: Float64List.fromList([0, 2.5e-4, 5e-4]),
+        y: Float64List.fromList([0, index + 1.0, index + 0.5]),
+        yMin: 0,
+        yMax: index + 1.0,
+      );
+
+  @override
+  void dispose() => disposed = true;
+}
+
+/// In-memory geometry files: [files] by path; the next open/save dialog answers [nextPath].
+class MemoryGeometryFiles implements GeometryFileSystem {
+  final files = <String, String>{};
+  String? nextPath;
+  final openRequests = <List<String>>[];
+
+  @override
+  Future<String?> pickOpen({
+    required String label,
+    required List<String> extensions,
+  }) async {
+    openRequests.add(extensions);
+    return nextPath;
+  }
+
+  @override
+  Future<String?> pickSave({required String suggestedName}) async => nextPath;
+
+  @override
+  Future<String> read(String path) async => files[path]!;
+
+  @override
+  Future<void> write(String path, String contents) async =>
+      files[path] = contents;
 }
