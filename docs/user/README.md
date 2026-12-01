@@ -643,7 +643,8 @@ A project can hold your own schematic instead of a converter template (project t
   symbol's on-state values (they are not used and cannot be swept), and its losses are split into conduction,
   switching (E_on + E_off, scaled with the simulated current and voltage of every switching
   event) and reverse recovery. An IGBT part also gives the antiparallel diode its library model
-  (shown as "<name>.diode"); a MOSFET's body diode keeps the symbol values.
+  (shown as "<name>.diode"); a MOSFET's body diode keeps the symbol values (independent of
+  temperature, without reverse recovery; its loss heats the MOSFET junction).
 - **Thermal model.** "Thermik" offers a fixed junction temperature for all parts ("Feste T_j"), or the
   electro-thermal coupling ("Gekoppelt") with the project's thermal setup (per device or shared heat sink,
   R_th per part, ambient temperature, as for the templates). With coupling the circuit is
