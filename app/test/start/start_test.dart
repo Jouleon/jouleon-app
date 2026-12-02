@@ -179,6 +179,8 @@ void main() {
     ('full-bridge-dc-dc', Topology.fullBridge),
     ('flyback-converter', Topology.flyback),
     ('push-pull-converter', Topology.pushPull),
+    ('cllc-converter', Topology.cllc),
+    ('bidirectional-cll', Topology.bidirectionalCll),
   ]) {
     test('example $id opens and calculates', () async {
       final json = File('../examples/projects/$id.jouleon').readAsStringSync();

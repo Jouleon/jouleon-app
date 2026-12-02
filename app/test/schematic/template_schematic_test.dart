@@ -9,6 +9,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jouleon/src/features/project/project_controller.dart';
 import 'package:jouleon/src/features/project/project_edit.dart';
+import 'package:jouleon/src/features/project/template_registry.dart';
 import 'package:jouleon/src/features/schematic/schematic_canvas.dart';
 import 'package:jouleon/src/features/schematic/schematic_controller.dart';
 import 'package:jouleon/src/features/schematic/schematic_model.dart';
@@ -161,13 +162,44 @@ void main() {
     }
   });
 
-  testWidgets('a template without a layout shows the editor', (tester) async {
-    // The resonant converters have no stored schematic yet; the editor opens as usual.
-    final c = await pumpPage(tester, topology: Topology.cllc);
-    expect(c.read(projectProvider).project.study.schematic, isNull);
-    expect(find.byKey(const Key('schematic.template.hint')), findsNothing);
-    expect(find.byKey(const Key('schematic.templateBanner')), findsNothing);
-  });
+  testWidgets(
+    'every template has a layout, a project without one shows the editor',
+    (tester) async {
+      for (final info in templateRegistryEntries) {
+        final c = await pumpPage(tester, topology: info.topology);
+        expect(
+          c.read(projectProvider).project.study.schematic,
+          isNotNull,
+          reason: info.key,
+        );
+        expect(
+          find.byKey(const Key('schematic.template.hint')),
+          findsOneWidget,
+          reason: info.key,
+        );
+      }
+      // No template lacks a layout any more, so the case is made up: the layout of an operating
+      // point the core rejects (V_1 < 0) is dropped by the controller, and the page then opens
+      // the editor as usual.
+      final c = await pumpPage(tester, topology: Topology.cllc);
+      final p = c.read(projectProvider).project;
+      c
+          .read(projectProvider.notifier)
+          .update(
+            p.copyWith(
+              study: StudyDto(
+                topology: Topology.cllc,
+                template: p.study.template!.withValue('v_in', -1),
+                schematic: p.study.schematic,
+              ),
+            ),
+          );
+      await tester.pumpAndSettle();
+      expect(c.read(projectProvider).project.study.schematic, isNull);
+      expect(find.byKey(const Key('schematic.template.hint')), findsNothing);
+      expect(find.byKey(const Key('schematic.templateBanner')), findsNothing);
+    },
+  );
 
   test('every bundled example carries a schematic, an old file gets one', () {
     final dir = Directory('assets/examples');

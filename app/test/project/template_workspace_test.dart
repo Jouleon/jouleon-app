@@ -6,13 +6,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jouleon/src/app.dart';
+import 'package:jouleon/src/features/project/new_project_templates.dart';
 import 'package:jouleon/src/features/project/project_controller.dart';
 import 'package:jouleon/src/features/project/project_edit.dart';
 import 'package:jouleon/src/features/project/template_registry.dart';
 import 'package:jouleon/src/rust/api.dart';
+import 'package:jouleon/l10n/l10n.dart';
 import 'package:jouleon/src/rust/frb_generated.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../support/l10n.dart';
 import '../support/rust_library.dart';
 
 void main() {
@@ -102,28 +105,14 @@ void main() {
   ) async {
     await pumpApp(tester);
     await openNewDialog(tester);
-    // The resonant converters have no stored schematic yet (no preview picture but the dialog
-    // entry stays).
-    for (final t in [
-      Topology.buck,
-      Topology.halfBridge,
-      Topology.b6,
-      Topology.boost,
-      Topology.dab,
-      Topology.fullBridge,
-      Topology.flyback,
-      Topology.pushPull,
-    ]) {
-      final preview = find.byKey(Key('dialog.new.preview.${t.name}'));
-      await scrollTo(tester, preview);
-      expect(preview, findsOneWidget, reason: t.name);
-    }
-    for (final t in [Topology.cllc]) {
-      expect(
-        find.byKey(Key('dialog.new.preview.${t.name}')),
-        findsNothing,
-        reason: t.name,
+    // Every template has a layout, hence a preview picture (the case without one is covered
+    // with a made-up entry below).
+    for (final info in templateRegistryEntries) {
+      final preview = find.byKey(
+        Key('dialog.new.preview.${info.topology.name}'),
       );
+      await scrollTo(tester, preview);
+      expect(preview, findsOneWidget, reason: info.key);
     }
   });
 
@@ -245,26 +234,127 @@ void main() {
     expect(r.devices.map((d) => d.role), contains('high_side'));
   });
 
-  testWidgets('a template that is not calculated yet says so', (tester) async {
+  testWidgets('every template is calculated and the app can calculate it', (
+    tester,
+  ) async {
     final c = await pumpApp(tester);
-    c.read(projectProvider.notifier).newProject(Topology.bidirectionalCll);
-    await tester.pumpAndSettle();
-    final info = templateInfoOf(Topology.bidirectionalCll)!;
-    expect(info.implemented, isFalse);
-    final button = find.byKey(const Key('project.calculate'));
-    await tester.ensureVisible(button);
-    await tester.tap(button);
-    for (
-      var i = 0;
-      i < 50 && find.textContaining(info.task!).evaluate().isEmpty;
-      i++
-    ) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
-      await tester.pump();
+    for (final info in templateRegistryEntries) {
+      expect(info.implemented, isTrue, reason: info.key);
+      expect(info.task, isNull, reason: info.key);
+      expect(topologyAvailable(info.topology), isTrue, reason: info.key);
+      c.read(projectProvider.notifier).newProject(info.topology);
+      final r = (await tester.runAsync(
+        () => projectEvaluate(project: c.read(projectProvider).project),
+      ))!;
+      expect(r.totalW, greaterThan(0), reason: info.key);
     }
-    // The error of the library names the open task.
-    expect(find.textContaining(info.task!), findsWidgets);
+  });
+
+  // No template is unimplemented any more, so the dialog's handling of one that is (not
+  // selectable, "not available" text, no preview) is checked with a made-up registry entry.
+  testWidgets(
+    'a template that is not calculated or has no layout is disabled',
+    (tester) async {
+      final real = templateInfoOf(Topology.cllc)!;
+      final fake = TemplateInfoDto(
+        topology: real.topology,
+        key: real.key,
+        group: real.group,
+        labelKey: real.labelKey,
+        groupLabelKey: real.groupLabelKey,
+        defaultName: real.defaultName,
+        implemented: false,
+        task: 'V23-FAKE-01',
+        modes: real.modes,
+        parameters: real.parameters,
+        roles: real.roles,
+      );
+      late BuildContext ctx;
+      await tester.pumpWidget(
+        ProviderScope(
+          child: l10nApp(
+            home: Scaffold(
+              body: Builder(
+                builder: (c) {
+                  ctx = c;
+                  return ListView(
+                    children: newProjectTemplateOptions(
+                      c,
+                      entries: [fake],
+                      previewOf: (_) => null,
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final entry = find.byKey(const Key('dialog.new.cllc'));
+      expect(entry, findsOneWidget);
+      expect(tester.widget<SimpleDialogOption>(entry).onPressed, isNull);
+      expect(
+        find.descendant(
+          of: entry,
+          matching: find.text(
+            ctx.l10n.projectNewNotAvailable(templateText(fake.labelKey)),
+          ),
+        ),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('dialog.new.preview.cllc')), findsNothing);
+    },
+  );
+
+  testWidgets('the power direction of the resonant templates calculates', (
+    tester,
+  ) async {
+    final c = await pumpApp(tester);
+    for (final t in [Topology.cllc, Topology.bidirectionalCll]) {
+      c.read(projectProvider.notifier).newProject(t);
+      final p = c.read(projectProvider).project;
+      ProjectDto with_(TemplateStudyDto tpl) => p.copyWith(
+        study: StudyDto(
+          topology: t,
+          template: tpl,
+          schematic: p.study.schematic,
+        ),
+      );
+      Future<LossBalance> run(ProjectDto x) async =>
+          (await tester.runAsync(() => projectEvaluate(project: x)))!;
+      final tpl = p.study.template!;
+      final byDefault = await run(with_(tpl));
+      final forward = await run(with_(tpl.withChoice('direction', 'forward')));
+      expect(forward.totalW, byDefault.totalW, reason: '$t');
+      expect(forward.totalW, greaterThan(0), reason: '$t');
+      // The reverse gain is V_1/(n·V_2) (core). The defaults have no first-harmonic operating
+      // point that way round (CLLC: M = 1.053, CLL: M = 1 at the end of the gain range; Rust
+      // says so as an error), so the reverse run lowers the gain: CLLC with the two voltages
+      // exchanged, CLL with V_1 = 400 V (M = 0.889).
+      var reverseTpl = tpl.withChoice('direction', 'reverse');
+      final error = await tester.runAsync<Object?>(() async {
+        try {
+          await projectEvaluate(project: with_(reverseTpl));
+          return null;
+        } catch (e) {
+          return e;
+        }
+      });
+      expect(error, isNotNull, reason: '$t: no operating point at the default');
+      reverseTpl = t == Topology.cllc
+          ? reverseTpl
+                .withValue('v_in', tpl.valueOf('v_out'))
+                .withValue('v_out', tpl.valueOf('v_in'))
+          : reverseTpl.withValue('v_in', 400);
+      final reverse = await run(with_(reverseTpl));
+      expect(reverse.totalW, greaterThan(0), reason: '$t');
+      expect(reverse.devices, isNotEmpty, reason: '$t');
+      // The direction is an input of the calculation: it changes the loss of the CLL, whose
+      // two sides differ (450 V and 36 V), and the losses by device role.
+      if (t == Topology.bidirectionalCll) {
+        expect(reverse.totalW, isNot(forward.totalW), reason: '$t');
+      }
+    }
   });
 }

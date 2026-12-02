@@ -30,6 +30,8 @@ class ExampleProject {
     'full-bridge-dc-dc' => l.startExampleFullBridgeTitle,
     'flyback-converter' => l.startExampleFlybackTitle,
     'push-pull-converter' => l.startExamplePushPullTitle,
+    'cllc-converter' => l.startExampleCllcTitle,
+    'bidirectional-cll' => l.startExampleBidirectionalCllTitle,
     _ => id,
   };
 
@@ -47,6 +49,8 @@ class ExampleProject {
     'full-bridge-dc-dc' => l.startExampleFullBridgeText,
     'flyback-converter' => l.startExampleFlybackText,
     'push-pull-converter' => l.startExamplePushPullText,
+    'cllc-converter' => l.startExampleCllcText,
+    'bidirectional-cll' => l.startExampleBidirectionalCllText,
     _ => '',
   };
 }
@@ -65,6 +69,8 @@ const exampleProjects = [
   ExampleProject(id: 'full-bridge-dc-dc'),
   ExampleProject(id: 'flyback-converter'),
   ExampleProject(id: 'push-pull-converter'),
+  ExampleProject(id: 'cllc-converter'),
+  ExampleProject(id: 'bidirectional-cll'),
 ];
 
 /// Reads the `.jouleon` text of an example; tests may override it.

@@ -1597,5 +1597,13 @@
   "startExamplePushPullTitle": "Push-pull converter 24 V → 12 V",
   "@startExamplePushPullTitle": {"description": "UI text of the start area: title of the push-pull example."},
   "startExamplePushPullText": "10 A, 100 kHz, centre-tapped primary and secondary, two switches and two rectifiers.",
-  "@startExamplePushPullText": {"description": "UI text of the start area: short description of the push-pull example."}
+  "@startExamplePushPullText": {"description": "UI text of the start area: short description of the push-pull example."},
+  "startExampleCllcTitle": "CLLC converter 400 V ↔ 380 V",
+  "@startExampleCllcTitle": {"description": "UI text of the start area: title of the CLLC example."},
+  "startExampleCllcText": "Symmetric bidirectional resonant converter, 140 kHz, power flow forward; the direction can be switched.",
+  "@startExampleCllcText": {"description": "UI text of the start area: short description of the CLLC example."},
+  "startExampleBidirectionalCllTitle": "Bidirectional CLL converter 450 V ↔ 36 V",
+  "@startExampleBidirectionalCllTitle": {"description": "UI text of the start area: title of the bidirectional CLL example."},
+  "startExampleBidirectionalCllText": "Resonant converter for battery charging, 102 kHz, turns ratio 12.5; the direction can be switched.",
+  "@startExampleBidirectionalCllText": {"description": "UI text of the start area: short description of the bidirectional CLL example."}
 }

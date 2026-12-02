@@ -42,16 +42,24 @@ class _GroupHeading extends StatelessWidget {
 }
 
 /// The entries of every template group; choosing one pops the dialog with its [Topology].
-List<Widget> newProjectTemplateOptions(BuildContext context) {
+/// [entries] and [previewOf] default to the registry and the Rust layouts; tests pass others
+/// to show a template that is not calculated or has no layout.
+List<Widget> newProjectTemplateOptions(
+  BuildContext context, {
+  List<TemplateInfoDto>? entries,
+  SchematicDto? Function(Topology)? previewOf,
+}) {
+  final all = entries ?? templateRegistryEntries;
+  final layoutOf = previewOf ?? templatePreviewSchematic;
   final theme = Theme.of(context);
   final out = <Widget>[];
   for (final group in TemplateGroupDto.values) {
-    final infos = templateRegistryEntries.where((i) => i.group == group);
+    final infos = all.where((i) => i.group == group);
     if (infos.isEmpty) continue;
     out.add(_GroupHeading(group, templateText(infos.first.groupLabelKey)));
     for (final info in infos) {
       final name = templateText(info.labelKey);
-      final preview = templatePreviewSchematic(info.topology);
+      final preview = layoutOf(info.topology);
       out.add(
         SimpleDialogOption(
           key: Key('dialog.new.${info.topology.name}'),
