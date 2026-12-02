@@ -95,23 +95,54 @@ fn template_project_becomes_an_own_circuit_project() {
     assert!(e.contains("own-circuit"), "{e}");
 }
 
-/// The DAB, full-bridge and flyback layouts have a transformer, which the schematic DTO cannot
-/// carry yet: the io project stores it, the DTO leaves it out, and "edit as my own circuit"
-/// says so instead of building a circuit the app cannot show.
+/// The DAB, full-bridge and flyback layouts have a transformer, which the schematic
+/// DTO carries (kind `Transformer` / `Transformer3`, flat winding parameters): the template
+/// project shows its stored schematic, it is lossless through the DTO, and "edit as my own
+/// circuit" works for it.
 #[test]
-fn transformer_templates_keep_their_schematic_out_of_the_bridge() {
+fn transformer_templates_show_their_schematic_and_become_circuits() {
+    use crate::schematic::{schematic_param_defs, schematic_pin_offsets, SchematicSymbolKind as K};
+    let mut with_transformer = 0;
     for t in [Topology::Dab, Topology::FullBridge, Topology::Flyback] {
         let file = project_file_new(t);
         let doc = crate::sim::to_document(&file).unwrap();
-        let mut stored = doc.clone();
-        stored.refresh_template_schematic().unwrap();
-        assert!(stored.project.study.template_schematic().is_some(), "{t:?}");
-        assert!(file.project.study.schematic.is_none(), "{t:?}");
+        let stored = doc.project.study.template_schematic().unwrap();
+        let shown = file.project.study.schematic.as_ref().unwrap();
+        assert_eq!(&crate::schematic::from_io(stored), shown, "{t:?}");
+        assert_eq!(&crate::schematic::to_io(shown).unwrap(), stored, "{t:?}");
+        let transformers: Vec<_> = shown
+            .symbols
+            .iter()
+            .filter(|s| matches!(s.kind, K::Transformer | K::Transformer3))
+            .collect();
+        assert!(!transformers.is_empty(), "{t:?}");
+        with_transformer += 1;
+        for s in transformers {
+            // The pins come from Rust, two per winding; the parameters are defined.
+            let windings = if s.kind == K::Transformer3 { 3 } else { 2 };
+            assert_eq!(schematic_pin_offsets(s.kind).len(), 2 * windings);
+            let defs: Vec<String> = schematic_param_defs(s.kind, None)
+                .into_iter()
+                .map(|d| d.key)
+                .collect();
+            for p in &s.params {
+                assert!(defs.contains(&p.key), "{t:?}: {}", p.key);
+            }
+            assert!(s
+                .params
+                .iter()
+                .any(|p| p.key == format!("w{windings}_l_leak")));
+        }
         assert_eq!(
             project_file_refresh_template_schematic(file.clone()).unwrap(),
             file
         );
-        let e = project_file_template_to_circuit(file).unwrap_err();
-        assert!(e.contains("transformer"), "{t:?}: {e}");
+        let c = project_file_template_to_circuit(file).unwrap();
+        project_file_validate(c.clone()).unwrap();
+        assert_eq!(
+            project_file_from_json(project_file_to_json(c.clone()).unwrap()).unwrap(),
+            c
+        );
     }
+    assert_eq!(with_transformer, 3);
 }

@@ -466,8 +466,20 @@ pub struct StudyDto {
 pub struct TemplateStudyDto {
     /// Operating-point values ([`TemplateParameterDto::key`], value in its SI unit).
     pub values: Vec<TemplateValueDto>,
+    /// Enum operating-point values ([`TemplateParameterDto::choices`], e.g. the power
+    /// `direction` of the resonant templates). Keys the DTO leaves out keep the default.
+    pub choices: Vec<TemplateChoiceValueDto>,
     /// Part placements per role ([`TemplateRoleDto::key`]).
     pub parts: Vec<TemplatePartsDto>,
+}
+
+/// One enum operating-point value of a template study.
+#[derive(Debug, Clone, PartialEq)]
+pub struct TemplateChoiceValueDto {
+    /// Registry key of the enum parameter (e.g. `direction`).
+    pub key: String,
+    /// Key of the chosen value ([`TemplateChoiceDto::key`], e.g. `reverse`).
+    pub choice: String,
 }
 
 /// One operating-point value of a template study.
@@ -871,6 +883,10 @@ pub struct LossBalance {
     /// Losses and temperature of the buck inductor; `None` without an inductor. Included in
     /// `total_w` and `efficiency`.
     pub inductor: Option<InductorLoss>,
+    /// Loss of the RCD clamp of a flyback in W (`jouleon_io::ProjectResult::clamp_loss`);
+    /// `None` for every other study. Included in `total_w` and `efficiency`, so the devices,
+    /// the inductor and the clamp add up to the total.
+    pub clamp_w: Option<f64>,
     /// Model validity warnings, display text (format v6, `jouleon_io::loss_warning_message`):
     /// inductor core outside its Steinmetz fit range, analytic buck beyond the CCM boundary.
     /// The values are computed anyway.
@@ -1325,6 +1341,22 @@ pub struct TemplateParameterDto {
     pub label_key: String,
     /// The project parameter of sweeps, optimizer and load profiles for this field.
     pub parameter: Option<crate::params::ProjectParameterDto>,
+    /// The allowed values of an enum parameter (e.g. `direction`: forward, reverse), empty for
+    /// a numeric parameter. An enum parameter has no unit and range (`unit` is empty,
+    /// `default_value` is `None`) and is stored in [`TemplateStudyDto::choices`].
+    pub choices: Vec<TemplateChoiceDto>,
+    /// Key of the default among `choices`; `None` for a numeric parameter.
+    pub default_choice: Option<String>,
+}
+
+/// One allowed value of an enum parameter of a template (mirrors
+/// `jouleon_io::TemplateChoice`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct TemplateChoiceDto {
+    /// The value in the project file (e.g. `reverse`).
+    pub key: String,
+    /// Translation key `template.<topology>.<parameter>.<key>` (ARB key: its lowerCamelCase).
+    pub label_key: String,
 }
 
 /// One part role of a template (mirrors `jouleon_io::TemplateRole`).
@@ -1424,21 +1456,11 @@ pub fn project_file_refresh_template_schematic(
 /// `jouleon_io::Project::to_circuit_project`): its study is the template's schematic with a
 /// periodic-steady-state analysis over the template period, the parts the schematic uses and
 /// their thermal setup are kept. Errors for an own-circuit project, for a template without a
-/// layout yet, for a template whose schematic has a transformer (the bridge has no transformer
-/// symbol yet: DAB, full bridge, flyback) and for an operating point the core rejects.
+/// layout yet and for an operating point the core rejects.
 #[flutter_rust_bridge::frb(sync)]
 pub fn project_file_template_to_circuit(file: ProjectFileDto) -> Result<ProjectFileDto, String> {
     let doc = crate::sim::to_document(&file)?;
     let circuit = doc.to_circuit_document().map_err(|e| e.to_string())?;
-    if let jouleon_io::Study::Circuit { schematic, .. } = &circuit.project.study {
-        if !crate::schematic::bridgeable(schematic) {
-            return Err(
-                "not supported: the app has no transformer symbol yet, so this template \
-                        cannot become an own circuit"
-                    .into(),
-            );
-        }
-    }
     crate::sim::from_document(&circuit)
 }
 

@@ -6420,6 +6420,22 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<TemplateChoiceDto> dco_decode_list_template_choice_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_template_choice_dto).toList();
+  }
+
+  @protected
+  List<TemplateChoiceValueDto> dco_decode_list_template_choice_value_dto(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>)
+        .map(dco_decode_template_choice_value_dto)
+        .toList();
+  }
+
+  @protected
   List<TemplateInfoDto> dco_decode_list_template_info_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_template_info_dto).toList();
@@ -6499,15 +6515,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   LossBalance dco_decode_loss_balance(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 6)
-      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    if (arr.length != 7)
+      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
     return LossBalance(
       devices: dco_decode_list_device_loss(arr[0]),
       totalW: dco_decode_f_64(arr[1]),
       tSink: dco_decode_opt_box_autoadd_f_64(arr[2]),
       efficiency: dco_decode_opt_box_autoadd_f_64(arr[3]),
       inductor: dco_decode_opt_box_autoadd_inductor_loss(arr[4]),
-      warnings: dco_decode_list_String(arr[5]),
+      clampW: dco_decode_opt_box_autoadd_f_64(arr[5]),
+      warnings: dco_decode_list_String(arr[6]),
     );
   }
 
@@ -7491,6 +7508,30 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  TemplateChoiceDto dco_decode_template_choice_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return TemplateChoiceDto(
+      key: dco_decode_String(arr[0]),
+      labelKey: dco_decode_String(arr[1]),
+    );
+  }
+
+  @protected
+  TemplateChoiceValueDto dco_decode_template_choice_value_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return TemplateChoiceValueDto(
+      key: dco_decode_String(arr[0]),
+      choice: dco_decode_String(arr[1]),
+    );
+  }
+
+  @protected
   TemplateGroupDto dco_decode_template_group_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return TemplateGroupDto.values[raw as int];
@@ -7521,8 +7562,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TemplateParameterDto dco_decode_template_parameter_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 11)
-      throw Exception('unexpected arr length: expect 11 but see ${arr.length}');
+    if (arr.length != 13)
+      throw Exception('unexpected arr length: expect 13 but see ${arr.length}');
     return TemplateParameterDto(
       key: dco_decode_String(arr[0]),
       symbol: dco_decode_String(arr[1]),
@@ -7535,6 +7576,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       optional: dco_decode_bool(arr[8]),
       labelKey: dco_decode_String(arr[9]),
       parameter: dco_decode_opt_box_autoadd_project_parameter_dto(arr[10]),
+      choices: dco_decode_list_template_choice_dto(arr[11]),
+      defaultChoice: dco_decode_opt_String(arr[12]),
     );
   }
 
@@ -7570,11 +7613,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TemplateStudyDto dco_decode_template_study_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 2)
-      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
     return TemplateStudyDto(
       values: dco_decode_list_template_value_dto(arr[0]),
-      parts: dco_decode_list_template_parts_dto(arr[1]),
+      choices: dco_decode_list_template_choice_value_dto(arr[1]),
+      parts: dco_decode_list_template_parts_dto(arr[2]),
     );
   }
 
@@ -10366,6 +10410,34 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<TemplateChoiceDto> sse_decode_list_template_choice_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <TemplateChoiceDto>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_template_choice_dto(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<TemplateChoiceValueDto> sse_decode_list_template_choice_value_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <TemplateChoiceValueDto>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_template_choice_value_dto(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
   List<TemplateInfoDto> sse_decode_list_template_info_dto(
     SseDeserializer deserializer,
   ) {
@@ -10508,6 +10580,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_tSink = sse_decode_opt_box_autoadd_f_64(deserializer);
     var var_efficiency = sse_decode_opt_box_autoadd_f_64(deserializer);
     var var_inductor = sse_decode_opt_box_autoadd_inductor_loss(deserializer);
+    var var_clampW = sse_decode_opt_box_autoadd_f_64(deserializer);
     var var_warnings = sse_decode_list_String(deserializer);
     return LossBalance(
       devices: var_devices,
@@ -10515,6 +10588,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       tSink: var_tSink,
       efficiency: var_efficiency,
       inductor: var_inductor,
+      clampW: var_clampW,
       warnings: var_warnings,
     );
   }
@@ -11822,6 +11896,26 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  TemplateChoiceDto sse_decode_template_choice_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_key = sse_decode_String(deserializer);
+    var var_labelKey = sse_decode_String(deserializer);
+    return TemplateChoiceDto(key: var_key, labelKey: var_labelKey);
+  }
+
+  @protected
+  TemplateChoiceValueDto sse_decode_template_choice_value_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_key = sse_decode_String(deserializer);
+    var var_choice = sse_decode_String(deserializer);
+    return TemplateChoiceValueDto(key: var_key, choice: var_choice);
+  }
+
+  @protected
   TemplateGroupDto sse_decode_template_group_dto(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_i_32(deserializer);
@@ -11875,6 +11969,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_parameter = sse_decode_opt_box_autoadd_project_parameter_dto(
       deserializer,
     );
+    var var_choices = sse_decode_list_template_choice_dto(deserializer);
+    var var_defaultChoice = sse_decode_opt_String(deserializer);
     return TemplateParameterDto(
       key: var_key,
       symbol: var_symbol,
@@ -11887,6 +11983,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       optional: var_optional,
       labelKey: var_labelKey,
       parameter: var_parameter,
+      choices: var_choices,
+      defaultChoice: var_defaultChoice,
     );
   }
 
@@ -11921,8 +12019,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TemplateStudyDto sse_decode_template_study_dto(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_values = sse_decode_list_template_value_dto(deserializer);
+    var var_choices = sse_decode_list_template_choice_value_dto(deserializer);
     var var_parts = sse_decode_list_template_parts_dto(deserializer);
-    return TemplateStudyDto(values: var_values, parts: var_parts);
+    return TemplateStudyDto(
+      values: var_values,
+      choices: var_choices,
+      parts: var_parts,
+    );
   }
 
   @protected
@@ -14484,6 +14587,30 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_list_template_choice_dto(
+    List<TemplateChoiceDto> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_template_choice_dto(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_template_choice_value_dto(
+    List<TemplateChoiceValueDto> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_template_choice_value_dto(item, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_list_template_info_dto(
     List<TemplateInfoDto> self,
     SseSerializer serializer,
@@ -14603,6 +14730,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_box_autoadd_f_64(self.tSink, serializer);
     sse_encode_opt_box_autoadd_f_64(self.efficiency, serializer);
     sse_encode_opt_box_autoadd_inductor_loss(self.inductor, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.clampW, serializer);
     sse_encode_list_String(self.warnings, serializer);
   }
 
@@ -15674,6 +15802,26 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_template_choice_dto(
+    TemplateChoiceDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.key, serializer);
+    sse_encode_String(self.labelKey, serializer);
+  }
+
+  @protected
+  void sse_encode_template_choice_value_dto(
+    TemplateChoiceValueDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.key, serializer);
+    sse_encode_String(self.choice, serializer);
+  }
+
+  @protected
   void sse_encode_template_group_dto(
     TemplateGroupDto self,
     SseSerializer serializer,
@@ -15721,6 +15869,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       self.parameter,
       serializer,
     );
+    sse_encode_list_template_choice_dto(self.choices, serializer);
+    sse_encode_opt_String(self.defaultChoice, serializer);
   }
 
   @protected
@@ -15754,6 +15904,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_list_template_value_dto(self.values, serializer);
+    sse_encode_list_template_choice_value_dto(self.choices, serializer);
     sse_encode_list_template_parts_dto(self.parts, serializer);
   }
 
