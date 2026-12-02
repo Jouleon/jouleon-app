@@ -227,7 +227,7 @@ void main() {
       ),
     );
     expect(find.text('Help: Settings'), findsOneWidget);
-    expect(find.text('Error log, version and licences'), findsOneWidget);
+    expect(find.text('Error log, version and licenses'), findsOneWidget);
     expect(find.text('About Jouleon'), findsOneWidget);
     expect(find.textContaining('Full user guide'), findsOneWidget);
     // No German text is left on any page: every heading and line differs from German.

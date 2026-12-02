@@ -58,10 +58,8 @@ fn refresh_follows_the_operating_point_and_the_simulation() {
     let mut rest = fresh.clone();
     rest.project.study.schematic = file.project.study.schematic.clone();
     assert_eq!(rest, file);
-    // A template without a layout, and the own circuit.
-    let e =
-        project_file_refresh_template_schematic(project_file_new(Topology::PushPull)).unwrap_err();
-    assert!(e.contains("not supported"), "{e}");
+    // Every template has a layout (`every_template_is_laid_out` in jouleon-io); the own
+    // circuit is returned unchanged.
     let c = project_file_new(Topology::Circuit);
     assert_eq!(
         project_file_refresh_template_schematic(c.clone()).unwrap(),
