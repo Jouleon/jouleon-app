@@ -7,9 +7,8 @@ use crate::api::*;
 const V11_DAB: &str = include_str!("../../jouleon-io/tests/data/v11_dab.jouleon");
 const V11_BUCK: &str = include_str!("../../jouleon-io/tests/data/v11_buck_schematic.jouleon");
 
-const NEW: [Topology; 7] = [
+const NEW: [Topology; 6] = [
     Topology::Boost,
-    Topology::Dab,
     Topology::FullBridge,
     Topology::Flyback,
     Topology::PushPull,
@@ -93,6 +92,18 @@ fn new_templates_round_trip_through_the_dto_and_are_not_available_yet() {
     }
     let file = project_file_from_json(V11_DAB.into()).unwrap();
     assert_eq!(project_file_to_json(file).unwrap(), V11_DAB);
+}
+
+/// The DAB (V23-CORE-03) evaluates through the generic template DTO and has its schematic.
+#[test]
+fn dab_runs_and_has_a_schematic() {
+    let run = project_run(project_file_new(Topology::Dab)).unwrap();
+    let doc = crate::sim::to_document(&project_file_new(Topology::Dab)).unwrap();
+    let expected = jouleon_io::evaluate_document(&doc).unwrap();
+    assert_eq!(run.balance.total_w, expected.total_loss);
+    assert_eq!(run.balance.devices.len(), 8);
+    assert_eq!(run.balance.devices[4].role, "secondary_a_upper");
+    assert!(project_template_schematic(project_new(Topology::Dab)).is_ok());
 }
 
 #[test]
