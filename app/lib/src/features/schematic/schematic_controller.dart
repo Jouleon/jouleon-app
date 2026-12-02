@@ -165,7 +165,7 @@ class SchematicController extends Notifier<SchematicState> {
     try {
       return api.validate(d);
     } catch (e, st) {
-      ErrorReporter.instance.reportFfi(e, st, 'Schaltplan prüfen');
+      ErrorReporter.instance.reportFfi(e, st, 'check schematic');
       return const [];
     }
   }
@@ -663,7 +663,7 @@ class SchematicController extends Notifier<SchematicState> {
     try {
       updateSymbol(i, api.withWaveform(state.doc.symbols[i], w));
     } catch (e) {
-      setMessage(germanError(e));
+      setMessage(localizedError(e));
     }
   }
 }

@@ -17,6 +17,7 @@ import 'schematic_api.dart';
 import 'schematic_controller.dart';
 import 'schematic_fields.dart';
 import 'schematic_texts.dart';
+import '../../../l10n/l10n.dart';
 
 enum SchematicRunPhase { idle, running, done, cancelled, failed }
 
@@ -243,10 +244,10 @@ class SchematicRunController extends Notifier<SchematicRunState> {
       );
     } catch (e, st) {
       if (token != _token) return;
-      ErrorReporter.instance.reportFfi(e, st, 'Schaltplan simulieren');
+      ErrorReporter.instance.reportFfi(e, st, 'simulate schematic');
       state = state.withRun(
         phase: SchematicRunPhase.failed,
-        error: germanError(e),
+        error: localizedError(e),
       );
     } finally {
       if (_control == control) _control = null;
@@ -316,10 +317,10 @@ class SchematicRunController extends Notifier<SchematicRunState> {
       );
     } catch (e, st) {
       if (token != _token) return;
-      ErrorReporter.instance.reportFfi(e, st, 'Schaltung simulieren');
+      ErrorReporter.instance.reportFfi(e, st, 'simulate circuit');
       state = state.withRun(
         phase: SchematicRunPhase.failed,
-        error: germanError(e),
+        error: localizedError(e),
       );
     } finally {
       if (_control == control) _control = null;
@@ -382,7 +383,7 @@ class SchematicRunPanel extends ConsumerWidget {
                 width: 130,
                 child: SiField(
                   key: const Key('schematic.run.tStop'),
-                  label: 'Endzeit',
+                  label: context.l10n.schematicRunStopTime,
                   unit: 's',
                   value: st.tStop,
                   onCommit: (v) => ctl.set(st.copyWith(tStop: v)),
@@ -392,7 +393,7 @@ class SchematicRunPanel extends ConsumerWidget {
               width: 130,
               child: SiField(
                 key: const Key('schematic.run.hMax'),
-                label: 'Max. Schritt',
+                label: context.l10n.schematicRunMaxStep,
                 unit: 's',
                 value: st.hMax,
                 onCommit: (v) => ctl.set(st.copyWith(hMax: v)),
@@ -402,12 +403,16 @@ class SchematicRunPanel extends ConsumerWidget {
               width: 150,
               child: SiField(
                 key: const Key('schematic.run.period'),
-                label: transient ? 'Mittelungsperiode' : 'Periode',
+                label: transient
+                    ? context.l10n.schematicRunAveragingPeriod
+                    : context.l10n.schematicRunPeriod,
                 unit: 's',
                 value: st.period,
                 hint: defaultPeriod == null
-                    ? 'keine'
-                    : 'auto: ${formatSi(defaultPeriod, 's')}',
+                    ? context.l10n.schematicRunPeriodNone
+                    : context.l10n.schematicRunPeriodAuto(
+                        formatSi(defaultPeriod, 's'),
+                      ),
                 optional: true,
                 onCommit: (v) => ctl.set(
                   v == null
@@ -425,7 +430,7 @@ class SchematicRunPanel extends ConsumerWidget {
                     value: st.dcStart,
                     onChanged: (v) => ctl.set(st.copyWith(dcStart: v ?? false)),
                   ),
-                  const Text('Start im DC-Arbeitspunkt'),
+                  Text(context.l10n.schematicRunDcStart),
                 ],
               ),
             if (running)
@@ -433,23 +438,21 @@ class SchematicRunPanel extends ConsumerWidget {
                 key: const Key('schematic.run.cancel'),
                 onPressed: ctl.cancel,
                 icon: const Icon(Icons.stop),
-                label: const Text('Abbrechen'),
+                label: Text(context.l10n.schematicRunCancelButton),
               )
             else
               FilledButton.icon(
                 key: const Key('schematic.run.start'),
                 onPressed: hasErrors ? null : ctl.start,
                 icon: const Icon(Icons.play_arrow),
-                label: const Text('Simulieren'),
+                label: Text(context.l10n.schematicRunStartButton),
               ),
           ],
         ),
         if (hasErrors)
-          const Padding(
-            padding: EdgeInsets.only(top: 4),
-            child: Text(
-              'Der Schaltplan hat Fehler (siehe Prüfung); Simulieren ist gesperrt.',
-            ),
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(context.l10n.schematicRunBlockedByErrors),
           ),
         if (running) ...[
           const SizedBox(height: 8),
@@ -457,9 +460,9 @@ class SchematicRunPanel extends ConsumerWidget {
           RunProgressText(progress: () => ctl.progress),
         ],
         if (st.phase == SchematicRunPhase.cancelled)
-          const Padding(
-            padding: EdgeInsets.only(top: 8),
-            child: Text('Abgebrochen.'),
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(context.l10n.schematicRunCancelled),
           ),
         if (st.phase == SchematicRunPhase.failed)
           Padding(
@@ -503,9 +506,15 @@ class SchematicRunResults extends StatelessWidget {
       children: [
         const SizedBox(height: 12),
         Text(
-          '${result.steps} Zeitschritte'
-          '${residual == null ? '' : ' · Residuum ${formatScientific(residual)}'}'
-          '${result.probes.isEmpty ? '' : ' · Messpunkte: ${result.probes.map((p) => p.name).join(', ')}'}',
+          [
+            context.l10n.schematicRunSteps(result.steps.toString()),
+            if (residual != null)
+              context.l10n.schematicRunResidual(formatScientific(residual)),
+            if (result.probes.isNotEmpty)
+              context.l10n.schematicRunProbes(
+                result.probes.map((p) => p.name).join(', '),
+              ),
+          ].join(' · '),
           style: Theme.of(context).textTheme.bodySmall,
         ),
         const SizedBox(height: 8),
@@ -516,18 +525,23 @@ class SchematicRunResults extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         Text(
-          'Mittlere Leistung je Element '
-          '(${formatSi(result.windowStart, 's')} … ${formatSi(result.windowEnd, 's')})',
+          context.l10n.schematicRunPowerTitle(
+            formatSi(result.windowStart, 's'),
+            formatSi(result.windowEnd, 's'),
+          ),
           style: Theme.of(context).textTheme.titleSmall,
         ),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: DataTable(
             key: const Key('schematic.power'),
-            columns: const [
-              DataColumn(label: Text('Element')),
-              DataColumn(label: Text('Art')),
-              DataColumn(label: Text('P (aufgenommen)'), numeric: true),
+            columns: [
+              DataColumn(label: Text(context.l10n.schematicRunColumnElement)),
+              DataColumn(label: Text(context.l10n.schematicRunColumnKind)),
+              DataColumn(
+                label: Text(context.l10n.schematicRunColumnPower),
+                numeric: true,
+              ),
             ],
             rows: [
               for (final e in result.elementPower)
@@ -549,7 +563,7 @@ class SchematicRunResults extends StatelessWidget {
         if (result.warnings.isNotEmpty) ...[
           const SizedBox(height: 8),
           for (final w in result.warnings)
-            Text('Hinweis: ${germanDiagnostic(w.message)}'),
+            Text(context.l10n.schematicRunNote(localizedDiagnostic(w.message))),
         ],
       ],
     );

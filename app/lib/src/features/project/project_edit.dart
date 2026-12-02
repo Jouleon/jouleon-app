@@ -9,6 +9,7 @@ import '../../rust/magnetics.dart';
 import '../../rust/mission.dart';
 import '../../rust/optimizer.dart';
 import '../../rust/schematic.dart';
+import '../../../l10n/l10n.dart';
 
 extension ProjectDtoEdit on ProjectDto {
   ProjectDto copyWith({
@@ -283,7 +284,7 @@ extension B6StudyDtoEdit on B6StudyDto {
 class StudyField {
   const StudyField(
     this.key,
-    this.label,
+    this._label,
     this.unit,
     this.get,
     this.set, {
@@ -293,8 +294,16 @@ class StudyField {
   /// Stable widget key suffix, e.g. `buck.fSw`.
   final String key;
 
-  /// Symbol shown as label, e.g. `f_sw`.
-  final String label;
+  final String _label;
+
+  /// Symbol shown as label, e.g. `f_sw`; the few labels with words follow the language.
+  String get label => switch (key) {
+    'buck.iRipple' ||
+    'halfBridge.iRipple' => currentL10n.projectFieldRippleLabel,
+    'b6.iPeak' => currentL10n.projectFieldPhaseCurrentLabel,
+    'b6.m' => currentL10n.projectFieldModulationLabel,
+    _ => _label,
+  };
 
   /// SI unit shown next to the field (empty for dimensionless).
   final String unit;
@@ -463,24 +472,24 @@ bool topologyAvailable(Topology t) => switch (t) {
 
 /// Display name of a topology.
 String topologyLabel(Topology t) => switch (t) {
-  Topology.buck => 'Buck (synchron)',
-  Topology.halfBridge => 'Halbbrücke (DC-DC)',
-  Topology.b6 => 'B6-Wechselrichter',
-  Topology.circuit => 'Eigene Schaltung (Schaltplan)',
-  Topology.boost => 'Boost (Hochsetzsteller)',
-  Topology.dab => 'Dual Active Bridge (DAB)',
-  Topology.fullBridge => 'Vollbrücke (Phase-Shift, isoliert)',
-  Topology.flyback => 'Flyback (Sperrwandler)',
-  Topology.pushPull => 'Push-Pull (Gegentaktwandler)',
-  Topology.cllc => 'CLLC (resonant, bidirektional)',
-  Topology.bidirectionalCll => 'Bidirektionaler CLL (resonant)',
+  Topology.buck => currentL10n.projectTopologyBuck,
+  Topology.halfBridge => currentL10n.projectTopologyHalfBridge,
+  Topology.b6 => currentL10n.projectTopologyB6,
+  Topology.circuit => currentL10n.projectTopologyCircuit,
+  Topology.boost => currentL10n.projectTopologyBoost,
+  Topology.dab => currentL10n.projectTopologyDab,
+  Topology.fullBridge => currentL10n.projectTopologyFullBridge,
+  Topology.flyback => currentL10n.projectTopologyFlyback,
+  Topology.pushPull => currentL10n.projectTopologyPushPull,
+  Topology.cllc => currentL10n.projectTopologyCllc,
+  Topology.bidirectionalCll => currentL10n.projectTopologyBidirectionalCll,
 };
 
 /// Display name of a simulation mode (the selector in the editor and the results).
 String simulationModeLabel(SimulationModeDto m) => switch (m) {
-  SimulationModeDto.analytic => 'Analytisch',
-  SimulationModeDto.switching => 'Schaltzyklus',
-  SimulationModeDto.shooting => 'Eingeschwungen',
+  SimulationModeDto.analytic => currentL10n.projectSimModeAnalytic,
+  SimulationModeDto.switching => currentL10n.projectSimModeSwitching,
+  SimulationModeDto.shooting => currentL10n.projectSimModeShooting,
 };
 
 extension SimulationDtoEdit on SimulationDto {

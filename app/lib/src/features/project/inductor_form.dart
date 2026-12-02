@@ -9,30 +9,39 @@ import '../../units.dart';
 import 'project_controller.dart';
 import 'project_edit.dart';
 import 'project_form.dart';
+import '../../../l10n/l10n.dart';
 
 /// Display text of the F_R(f) source of a winding.
-String acFactorSummary(AcFactorDto ac) => switch (ac.kind) {
-  AcFactorKind.none => 'keiner (F_R = 1)',
-  AcFactorKind.table =>
-    ac.frequencies.isEmpty
-        ? 'Tabelle (leer)'
-        : 'Tabelle, ${ac.frequencies.length} Punkte, '
-              '${formatSi(ac.frequencies.first, 'Hz')} … '
-              '${formatSi(ac.frequencies.last, 'Hz')}',
-  AcFactorKind.dowell => switch (ac.dowell) {
-    null => 'Dowell',
-    final d =>
-      'Dowell, ${d.layers} Lagen, ${formatSi(d.thickness, 'm')}, '
-          'η = ${d.porosity}',
-  },
-  AcFactorKind.fem2D => switch (ac.fem2D) {
-    null => 'Feldrechnung',
-    final f =>
-      'Feldrechnung Folienwicklung, ${f.model.layers} Lagen × '
-          '${formatSi(f.model.thickness, 'm')}, ${f.frequencies.length} '
-          'Frequenzen (bei jeder Berechnung neu)',
-  },
-};
+String acFactorSummary(AcFactorDto ac) {
+  final l = currentL10n;
+  return switch (ac.kind) {
+    AcFactorKind.none => l.projectInductorAcNone,
+    AcFactorKind.table =>
+      ac.frequencies.isEmpty
+          ? l.projectInductorAcTableEmpty
+          : l.projectInductorAcTable(
+              ac.frequencies.length,
+              formatSi(ac.frequencies.first, 'Hz'),
+              formatSi(ac.frequencies.last, 'Hz'),
+            ),
+    AcFactorKind.dowell => switch (ac.dowell) {
+      null => l.projectInductorAcDowellPlain,
+      final d => l.projectInductorAcDowell(
+        d.layers,
+        formatSi(d.thickness, 'm'),
+        formatSiInput(d.porosity, prefix: false),
+      ),
+    },
+    AcFactorKind.fem2D => switch (ac.fem2D) {
+      null => l.projectInductorAcFieldPlain,
+      final f => l.projectInductorAcField(
+        f.model.layers,
+        formatSi(f.model.thickness, 'm'),
+        f.frequencies.length,
+      ),
+    },
+  };
+}
 
 /// Display text of a Steinmetz fit range, e.g. `f 20 kHz … 500 kHz, B̂ 50 mT … 300 mT`;
 /// an open bound is `…`.
@@ -46,7 +55,9 @@ String fitRangeSummary(SteinmetzFitRangeDto r) {
     range('B̂', r.bPeakMin, r.bPeakMax, (v) => formatSi(v, 'T')),
     range('T', r.tMin, r.tMax, formatCelsius),
   ].where((p) => p.isNotEmpty);
-  return parts.isEmpty ? 'ohne Grenzen' : parts.join(', ');
+  return parts.isEmpty
+      ? currentL10n.projectInductorFitUnbounded
+      : parts.join(', ');
 }
 
 /// Inductor editor of a buck study: on/off switch plus the inductor's inputs.
@@ -54,7 +65,9 @@ class InductorForm extends ConsumerWidget {
   const InductorForm({super.key});
 
   static String? _turns(double v) =>
-      v >= 1 && v == v.roundToDouble() && v <= 1e6 ? null : 'Ganzzahl ≥ 1';
+      v >= 1 && v == v.roundToDouble() && v <= 1e6
+      ? null
+      : currentL10n.projectInductorTurnsError;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -71,8 +84,8 @@ class InductorForm extends ConsumerWidget {
     final toggle = SwitchListTile(
       key: const Key('inductor.enabled'),
       contentPadding: EdgeInsets.zero,
-      title: const Text('Drossel in der Verlustbilanz'),
-      subtitle: const Text('Kern- und Wicklungsverluste, Wicklungstemperatur'),
+      title: Text(context.l10n.projectInductorEnabledTitle),
+      subtitle: Text(context.l10n.projectInductorEnabledSubtitle),
       value: ind != null,
       onChanged: (on) {
         ctl.clearFieldErrors('inductor.');
@@ -91,30 +104,30 @@ class InductorForm extends ConsumerWidget {
         toggle,
         SiField(
           fieldKey: 'inductor.l',
-          label: 'L (nur Information)',
+          label: context.l10n.projectInductorLLabel,
           unit: 'H',
           value: ind.l,
-          helper: 'leer = nicht angegeben; die Verluste nutzen ΔI_L',
+          helper: context.l10n.projectInductorLHelper,
           onChanged: (v) => edit((i) => i.copyWith(l: () => v)),
           onCleared: () => edit((i) => i.copyWith(l: () => null)),
         ),
         SiField(
           fieldKey: 'inductor.vE',
-          label: 'V_e (effektives Kernvolumen)',
+          label: context.l10n.projectInductorVeLabel,
           unit: 'm³',
           value: ind.vE,
           onChanged: (v) => edit((i) => i.copyWith(vE: v)),
         ),
         SiField(
           fieldKey: 'inductor.aE',
-          label: 'A_e (effektiver Kernquerschnitt)',
+          label: context.l10n.projectInductorAeLabel,
           unit: 'm²',
           value: ind.aE,
           onChanged: (v) => edit((i) => i.copyWith(aE: v)),
         ),
         SiField(
           fieldKey: 'inductor.turns',
-          label: 'N (Windungen)',
+          label: context.l10n.projectInductorTurnsLabel,
           unit: '',
           prefix: false,
           value: ind.turns.toDouble(),
@@ -124,14 +137,14 @@ class InductorForm extends ConsumerWidget {
         const SizedBox(height: 12),
         SegmentedButton<CoreMaterialKind>(
           key: const Key('inductor.core.kind'),
-          segments: const [
+          segments: [
             ButtonSegment(
               value: CoreMaterialKind.library_,
-              label: Text('Kernmaterial aus Bibliothek'),
+              label: Text(context.l10n.projectInductorCoreLibrarySegment),
             ),
             ButtonSegment(
               value: CoreMaterialKind.steinmetz,
-              label: Text('Eigene Steinmetz-Parameter'),
+              label: Text(context.l10n.projectInductorCoreSteinmetzSegment),
             ),
           ],
           selected: {core.kind},
@@ -158,12 +171,18 @@ class InductorForm extends ConsumerWidget {
                 key: const Key('inductor.core.material'),
                 initialValue: core.material,
                 isExpanded: true,
-                decoration: const InputDecoration(labelText: 'Kernmaterial'),
+                decoration: InputDecoration(
+                  labelText: context.l10n.projectInductorCoreMaterialLabel,
+                ),
                 items: [
                   if (!known && core.material != null)
                     DropdownMenuItem(
                       value: core.material,
-                      child: Text('${core.material} · nicht in der Bibliothek'),
+                      child: Text(
+                        context.l10n.projectInductorCoreNotInLibrary(
+                          core.material!,
+                        ),
+                      ),
                     ),
                   for (final m in materials)
                     DropdownMenuItem(
@@ -182,7 +201,7 @@ class InductorForm extends ConsumerWidget {
             else ...[
               SiField(
                 fieldKey: 'inductor.core.k',
-                label: 'k (Steinmetz, f in Hz, B̂ in T)',
+                label: context.l10n.projectInductorSteinmetzKLabel,
                 unit: 'W/m³',
                 value: core.k,
                 onChanged: (v) => edit(
@@ -198,7 +217,7 @@ class InductorForm extends ConsumerWidget {
               ),
               SiField(
                 fieldKey: 'inductor.core.alpha',
-                label: 'α (Frequenzexponent)',
+                label: context.l10n.projectInductorSteinmetzAlphaLabel,
                 unit: '',
                 prefix: false,
                 value: core.alpha,
@@ -215,7 +234,7 @@ class InductorForm extends ConsumerWidget {
               ),
               SiField(
                 fieldKey: 'inductor.core.beta',
-                label: 'β (Flussdichteexponent)',
+                label: context.l10n.projectInductorSteinmetzBetaLabel,
                 unit: '',
                 prefix: false,
                 value: core.beta,
@@ -234,7 +253,7 @@ class InductorForm extends ConsumerWidget {
                 Padding(
                   padding: const EdgeInsets.only(top: 6),
                   child: Text(
-                    'Fitbereich: ${fitRangeSummary(r)}',
+                    context.l10n.projectInductorFitRange(fitRangeSummary(r)),
                     key: const Key('inductor.core.fitRange'),
                     style: theme.textTheme.bodySmall,
                   ),
@@ -245,7 +264,7 @@ class InductorForm extends ConsumerWidget {
         const SizedBox(height: 12),
         SiField(
           fieldKey: 'inductor.rDc20',
-          label: 'R_dc,20 (Wicklung bei 20 °C)',
+          label: context.l10n.projectInductorRdcLabel,
           unit: 'Ω',
           value: w.rDc20,
           onChanged: (v) => edit(
@@ -260,10 +279,10 @@ class InductorForm extends ConsumerWidget {
         ),
         SiField(
           fieldKey: 'inductor.alphaT',
-          label: 'α_T (Temperaturkoeffizient)',
+          label: context.l10n.projectInductorAlphaTLabel,
           unit: '1/K',
           value: w.alphaT,
-          helper: 'leer = Kupfer, 3.93 m/K',
+          helper: context.l10n.projectInductorAlphaTHelper,
           onChanged: (v) => edit(
             (i) => i.copyWith(
               winding: WindingDto(
@@ -287,7 +306,9 @@ class InductorForm extends ConsumerWidget {
           children: [
             Expanded(
               child: Text(
-                'F_R(f): ${acFactorSummary(w.acFactor)}',
+                context.l10n.projectInductorAcFactorLine(
+                  acFactorSummary(w.acFactor),
+                ),
                 key: const Key('inductor.acFactor'),
               ),
             ),
@@ -295,19 +316,18 @@ class InductorForm extends ConsumerWidget {
               TextButton(
                 key: const Key('inductor.acFactor.clear'),
                 onPressed: () => edit((i) => i.withAcFactor(noAcFactor)),
-                child: const Text('Entfernen'),
+                child: Text(context.l10n.projectInductorRemoveButton),
               ),
           ],
         ),
         Text(
-          'F_R-Tabellen und Feldrechnungen kommen von der Seite „Feld 2D“ '
-          '(„In Projekt übernehmen“).',
+          context.l10n.projectInductorAcFactorHint,
           style: theme.textTheme.bodySmall,
         ),
         const SizedBox(height: 12),
         SiField(
           fieldKey: 'inductor.rTh',
-          label: 'R_th (Wicklung → Bezugsknoten)',
+          label: context.l10n.projectInductorRthLabel,
           unit: 'K/W',
           value: ind.thermal.rTh,
           onChanged: (v) => edit(
@@ -322,14 +342,14 @@ class InductorForm extends ConsumerWidget {
         const SizedBox(height: 8),
         SegmentedButton<ThermalReferenceDto>(
           key: const Key('inductor.reference'),
-          segments: const [
+          segments: [
             ButtonSegment(
               value: ThermalReferenceDto.ambient,
-              label: Text('Bezug: Umgebung'),
+              label: Text(context.l10n.projectInductorReferenceAmbient),
             ),
             ButtonSegment(
               value: ThermalReferenceDto.heatsink,
-              label: Text('Bezug: Kühlkörper'),
+              label: Text(context.l10n.projectInductorReferenceHeatsink),
             ),
           ],
           selected: {ind.thermal.reference},

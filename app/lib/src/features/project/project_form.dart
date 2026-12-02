@@ -13,6 +13,7 @@ import 'project_controller.dart';
 import 'inductor_form.dart';
 import 'project_edit.dart';
 import 'simulation_form.dart';
+import '../../../l10n/l10n.dart';
 
 /// Text field for one SI number. Accepts SI prefixes (`200k`, `4.7µ`) and shows the unit.
 ///
@@ -78,7 +79,9 @@ class _SiFieldState extends ConsumerState<SiField> {
       return;
     }
     final v = parseSi(text);
-    final error = v == null ? 'Keine Zahl' : widget.validator?.call(v);
+    final error = v == null
+        ? context.l10n.projectFieldNotANumberError
+        : widget.validator?.call(v);
     setState(() => _error = error);
     ref
         .read(projectProvider.notifier)
@@ -142,44 +145,45 @@ class ProjectForm extends ConsumerWidget {
         TextFormField(
           key: const Key('project.name'),
           initialValue: p.name,
-          decoration: const InputDecoration(labelText: 'Projektname'),
+          decoration: InputDecoration(labelText: context.l10n.projectNameLabel),
           onChanged: (v) => ctl.update(p.copyWith(name: v)),
         ),
         const SizedBox(height: 8),
         Text(
-          'Topologie: ${topologyLabel(p.study.topology)}',
+          context.l10n.projectTopologyLine(topologyLabel(p.study.topology)),
           key: const Key('project.topology'),
         ),
         if (p.study.topology == Topology.circuit) ...[
-          heading('Schaltung'),
+          heading(context.l10n.projectSectionCircuit),
           const CircuitStudyForm(),
-          heading('Bauteile'),
+          heading(context.l10n.projectSectionParts),
           const CircuitPartsForm(),
           if (p.parts.isNotEmpty) ...[
-            heading('Thermik'),
+            heading(context.l10n.projectSectionThermal),
             const CircuitJunctionForm(),
             if (p.study.circuit?.junctionTemperature == null) ...[
               const SizedBox(height: 8),
               const ThermalEditor(),
             ],
           ],
-          heading('Parameter-Sweep'),
+          heading(context.l10n.projectSectionSweep),
           const CircuitSweepForm(),
         ] else
-          ..._templateSections(ref, p, heading),
+          ..._templateSections(context, ref, p, heading),
       ],
     );
   }
 
   /// Operating point, parts, thermal setup, inductor and simulation of a template study.
   List<Widget> _templateSections(
+    BuildContext context,
     WidgetRef ref,
     ProjectDto p,
     Widget Function(String) heading,
   ) {
     final ctl = ref.read(projectProvider.notifier);
     return [
-      heading('Arbeitspunkt'),
+      heading(context.l10n.projectSectionOperatingPoint),
       for (final (i, f) in studyFields[p.study.topology]!.indexed)
         if (f.key == 'buck.iRipple')
           const _BuckRippleInput()
@@ -190,21 +194,21 @@ class ProjectForm extends ConsumerWidget {
             unit: f.unit,
             prefix: f.prefix,
             value: f.get(p.study),
-            helper: i == 0 ? 'SI-Präfixe: 200k, 4.7µ, 10m' : null,
+            helper: i == 0 ? context.l10n.projectSiPrefixHint : null,
             onChanged: (v) {
               final cur = ref.read(projectProvider).project;
               ctl.update(cur.copyWith(study: f.set(cur.study, v)));
             },
           ),
-      heading('Bauteile'),
+      heading(context.l10n.projectSectionParts),
       const _PartPickers(),
-      heading('Thermik'),
+      heading(context.l10n.projectSectionThermal),
       const ThermalEditor(),
       if (p.study.topology == Topology.buck) ...[
-        heading('Speicherdrossel'),
+        heading(context.l10n.projectSectionInductor),
         const InductorForm(),
       ],
-      heading('Simulation'),
+      heading(context.l10n.projectSectionSimulation),
       const SimulationForm(),
     ];
   }
@@ -261,9 +265,15 @@ class _BuckRippleInputState extends ConsumerState<_BuckRippleInput> {
         const SizedBox(height: 8),
         SegmentedButton<bool>(
           key: const Key('buck.rippleMode'),
-          segments: const [
-            ButtonSegment(value: false, label: Text('ΔI_L vorgeben')),
-            ButtonSegment(value: true, label: Text('L vorgeben')),
+          segments: [
+            ButtonSegment(
+              value: false,
+              label: Text(context.l10n.projectRippleByRipple),
+            ),
+            ButtonSegment(
+              value: true,
+              label: Text(context.l10n.projectRippleByInductance),
+            ),
           ],
           selected: {_byL},
           onSelectionChanged: (v) => _setMode(v.single),
@@ -272,7 +282,7 @@ class _BuckRippleInputState extends ConsumerState<_BuckRippleInput> {
           SiField(
             key: const ValueKey('buck.iRipple'),
             fieldKey: 'buck.iRipple',
-            label: 'ΔI_L (Spitze-Spitze)',
+            label: context.l10n.projectRippleLabel,
             unit: 'A',
             value: b.iRipple,
             onChanged: (v) => _edit((b) => b.copyWith(iRipple: v)),
@@ -281,18 +291,20 @@ class _BuckRippleInputState extends ConsumerState<_BuckRippleInput> {
           SiField(
             key: const ValueKey('buck.l'),
             fieldKey: 'buck.l',
-            label: 'L (Ausgangsinduktivität)',
+            label: context.l10n.projectRippleInductanceLabel,
             unit: 'H',
             value: b.l,
-            validator: (v) => v > 0 && v.isFinite ? null : 'muss > 0 sein',
+            validator: (v) => v > 0 && v.isFinite
+                ? null
+                : context.l10n.projectFieldPositiveError,
             onChanged: (v) => _edit((b) => b.copyWith(l: () => v)),
           ),
           Padding(
             padding: const EdgeInsets.only(top: 6),
             child: Text(
               ripple == null
-                  ? 'ΔI_L folgt aus L (nach gültiger Eingabe)'
-                  : 'ΔI_L aus L (Rechenkern): ${formatSi(ripple, 'A')}',
+                  ? context.l10n.projectRippleFromLPending
+                  : context.l10n.projectRippleFromL(formatSi(ripple, 'A')),
               key: const Key('buck.rippleFromL'),
               style: theme.textTheme.bodySmall,
             ),
@@ -313,9 +325,14 @@ class _PartPickers extends ConsumerWidget {
   /// Dropdown text of [c]: id and technology, plus a marker for an own component.
   static String _label(ComponentInfo c) => switch (c.origin) {
     ComponentOriginDto.builtin => '${c.id} · ${c.technology}',
-    ComponentOriginDto.project => '${c.id} · ${c.technology} · eigenes Bauteil',
-    ComponentOriginDto.userLibrary =>
-      '${c.id} · ${c.technology} · eigene Bibliothek',
+    ComponentOriginDto.project => currentL10n.projectPartOriginProject(
+      c.id,
+      c.technology,
+    ),
+    ComponentOriginDto.userLibrary => currentL10n.projectPartOriginUserLibrary(
+      c.id,
+      c.technology,
+    ),
   };
 
   static void _use(
@@ -329,7 +346,9 @@ class _PartPickers extends ConsumerWidget {
     } catch (e) {
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(
         SnackBar(
-          content: Text('„${c.id}“ nicht übernommen: ${germanError(e)}'),
+          content: Text(
+            context.l10n.projectPartNotApplied(c.id, localizedError(e)),
+          ),
         ),
       );
     }
@@ -353,7 +372,7 @@ class _PartPickers extends ConsumerWidget {
             child: OutlinedButton.icon(
               key: const Key('parts.b6Uniform'),
               icon: const Icon(Icons.auto_awesome_motion_outlined),
-              label: const Text('B6 aus einem IGBT + einer Diode …'),
+              label: Text(context.l10n.projectB6UniformButton),
               onPressed: () => _b6Uniform(context, ref, library),
             ),
           ),
@@ -386,7 +405,9 @@ class _PartPickers extends ConsumerWidget {
                         DropdownMenuItem(
                           value: part.libraryId,
                           child: Text(
-                            '${part.libraryId} · nicht in der Bibliothek',
+                            context.l10n.projectPartNotInLibrary(
+                              part.libraryId,
+                            ),
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
@@ -478,27 +499,24 @@ Future<void> _b6Uniform(
           key: const Key('dialog.b6Uniform'),
           // Scrolls on a phone in landscape.
           scrollable: true,
-          title: const Text('B6 aus einem IGBT + einer Diode'),
+          title: Text(context.l10n.projectB6UniformTitle),
           content: SizedBox(
             width: 420,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text(
-                  'Setzt alle sechs IGBT-Plätze und alle sechs Dioden-Plätze. '
-                  'Einzelne Plätze bleiben danach änderbar.',
-                ),
+                Text(context.l10n.projectB6UniformIntro),
                 const SizedBox(height: 12),
                 pick(
                   'dialog.b6Uniform.igbt',
-                  'IGBT (alle 6 Schalter)',
+                  context.l10n.projectB6UniformIgbtLabel,
                   igbt,
                   (v) => igbt = v,
                 ),
                 pick(
                   'dialog.b6Uniform.diode',
-                  'Diode (alle 6, antiparallele Diode des Datensatzes)',
+                  context.l10n.projectB6UniformDiodeLabel,
                   diode,
                   (v) => diode = v,
                 ),
@@ -508,12 +526,12 @@ Future<void> _b6Uniform(
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('Abbrechen'),
+              child: Text(context.l10n.projectB6UniformCancel),
             ),
             FilledButton(
               key: const Key('dialog.b6Uniform.apply'),
               onPressed: () => Navigator.pop(context, true),
-              child: const Text('Übernehmen'),
+              child: Text(context.l10n.projectB6UniformApply),
             ),
           ],
         );
@@ -528,7 +546,9 @@ Future<void> _b6Uniform(
   } catch (e) {
     if (context.mounted) {
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-        SnackBar(content: Text('Nicht übernommen: ${germanError(e)}')),
+        SnackBar(
+          content: Text(context.l10n.projectNotApplied(localizedError(e))),
+        ),
       );
     }
   }
@@ -552,16 +572,16 @@ class ThermalEditor extends ConsumerWidget {
       children: [
         SegmentedButton<ThermalKind>(
           key: const Key('thermal.kind'),
-          segments: const [
+          segments: [
             ButtonSegment(
               value: ThermalKind.perDevice,
-              label: Text('Je Bauteil'),
-              icon: Icon(Icons.view_module_outlined),
+              label: Text(context.l10n.projectThermalPerDevice),
+              icon: const Icon(Icons.view_module_outlined),
             ),
             ButtonSegment(
               value: ThermalKind.sharedHeatsink,
-              label: Text('Gemeinsamer Kühlkörper'),
-              icon: Icon(Icons.dehaze),
+              label: Text(context.l10n.projectThermalSharedHeatsink),
+              icon: const Icon(Icons.dehaze),
             ),
           ],
           selected: {th.kind},
@@ -584,7 +604,7 @@ class ThermalEditor extends ConsumerWidget {
         if (shared)
           SiField(
             fieldKey: 'thermal.rSinkAmbient',
-            label: 'R_th,sa (Kühlkörper → Umgebung)',
+            label: context.l10n.projectThermalSinkResistanceLabel,
             unit: 'K/W',
             value: th.rSinkAmbient,
             onChanged: (v) => edit((t) => t.withRSinkAmbient(v)),
@@ -602,8 +622,10 @@ class ThermalEditor extends ConsumerWidget {
                 onChanged: (v) => edit((t) => t.withDeviceRTh(i, v)),
               );
               final source = Text(switch (d.junctionCase) {
-                null => 'Z_th,jc: Bibliothek',
-                final jc => 'Z_th,jc: eigenes ${jc.network.name}-Netz',
+                null => context.l10n.projectThermalZthLibrary,
+                final jc => context.l10n.projectThermalZthCustom(
+                  jc.network.name,
+                ),
               }, style: Theme.of(context).textTheme.bodySmall);
               // On phones the Z_th,jc source goes below the field.
               if (box.maxWidth < 360) {

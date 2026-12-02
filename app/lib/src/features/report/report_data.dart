@@ -2,23 +2,27 @@
 import '../../rust/api.dart';
 import '../../rust/schematic.dart';
 import '../results/results_format.dart';
+import '../../../l10n/l10n.dart';
 
-/// Marker text for generic example parts (AGENTS.md rule 9: their values are not from a real
+/// Marker text (in the current language) for generic example parts (AGENTS.md rule 9: their values are not from a real
 /// datasheet).
-const examplePartMarker = 'Beispielteil – kein echtes Datenblatt';
+String get examplePartMarker => currentL10n.reportExamplePartMarker;
 
 /// Whether [libraryId] names a generic example part (`example-*`) of the built-in library.
 bool isExamplePart(String libraryId) => libraryId.startsWith('example-');
 
 /// Citation of the datasheet a real library part's values come from (AGENTS.md rule 9), e.g.
 /// `Datenblatt: Infineon, IKW40N120H3, Rev. 2.2, S. 5–7, https://…`.
-String datasheetCitation(DatasheetSourceDto d) => [
-  'Datenblatt: ${d.manufacturer}, ${d.title}',
-  if (d.documentNumber case final n?) n,
-  'Rev. ${d.revision}',
-  'S. ${d.page}',
-  if (d.url case final u?) u,
-].join(', ');
+String datasheetCitation(DatasheetSourceDto d) =>
+    currentL10n.reportDatasheetCitation(
+      [
+        '${d.manufacturer}, ${d.title}',
+        if (d.documentNumber case final n?) n,
+        currentL10n.reportDatasheetRevision(d.revision),
+        currentL10n.reportDatasheetPage(d.page),
+        if (d.url case final u?) u,
+      ].join(', '),
+    );
 
 /// A finished sweep for the report: the swept parameter and the points from `project_sweep`.
 class ReportSweep {
@@ -70,7 +74,7 @@ class CircuitReportSweep {
     required this.result,
   });
 
-  /// Display name of the swept parameter, e.g. `RL.r` or `Umgebungstemperatur T_amb`.
+  /// Display name of the swept parameter, e.g. `RL.r` or `Ambient temperature T_amb`.
   final String label;
 
   /// SI unit of the parameter (`°C` for temperatures, empty if dimensionless).

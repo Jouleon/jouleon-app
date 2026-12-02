@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../rust/api.dart';
 import '../../widgets/line_plot.dart';
 import 'results_providers.dart';
+import '../../../l10n/l10n.dart';
 
 /// Maps decimated Rust samples onto the plot's sample record (no copy, no change).
 PlotSamples plotSamplesOf(DecimatedSeries d) =>
@@ -66,7 +67,7 @@ class _WaveformPanelState extends State<WaveformPanel> {
   Widget build(BuildContext context) {
     final src = widget.source;
     final signals = src.signals;
-    if (signals.isEmpty) return const Text('Keine Signale.');
+    if (signals.isEmpty) return Text(context.l10n.resultsWaveformNoSignals);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

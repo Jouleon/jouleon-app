@@ -1,6 +1,7 @@
 // PDF report built from fixed Rust results (no Rust): the text of the PDF must hold every
 // input value, the loss balance with units and the example-part marker. Expected text is
 // written out by hand.
+import 'package:jouleon/l10n/l10n.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jouleon/src/features/project/project_edit.dart';
 import 'package:jouleon/src/features/report/report_data.dart';
@@ -52,6 +53,8 @@ void expectAll(String text, List<String> parts) {
 }
 
 void main() {
+  // The report follows the interface language; the tests read German text.
+  setUp(() => setActiveLanguageCode('de'));
   TestWidgetsFlutterBinding.ensureInitialized();
   test('report holds header, every input value and the loss balance', () async {
     final text = await textOf(buckReport());
@@ -65,21 +68,41 @@ void main() {
       'I_out 20 A',
       'ΔI_L (Spitze-Spitze) 4 A',
       'f_sw 200 kHz',
-      'T_amb 40.0 °C',
+      'T_amb 40,0 °C',
       'hs: R_th,ca 10 K/W',
       'ls: R_th,ca 10 K/W',
       'Je Bauteil',
       // Loss balance.
-      'Gesamtverluste 4.72 W',
+      'Gesamtverluste 4,72 W',
       'Wirkungsgrad –',
-      'High-Side (hs) 850 mW 1.5 W 0 W 2.35 W 61.0 °C 49.8 %',
-      'Low-Side (ls) 2.25 W 0 W 120 mW 2.37 W 71.0 °C 50.2 %',
-      'Summe 4.72 W',
+      'High-Side (hs) 850 mW 1,5 W 0 W 2,35 W 61,0 °C 49,8 %',
+      'Low-Side (ls) 2,25 W 0 W 120 mW 2,37 W 71,0 °C 50,2 %',
+      'Summe 4,72 W',
       // Bar chart legend.
       'Reverse Recovery',
     ]);
     expect(text, isNot(contains('Parameter-Sweep')));
     expect(text, isNot(contains('T_sink')));
+  });
+
+  test('the report follows the English interface language', () async {
+    setActiveLanguageCode('en');
+    final text = await textOf(buckReport());
+    expectAll(text, [
+      'Test-Buck',
+      'Loss report',
+      'Page 1 of 1',
+      'Topology Buck (synchronous)',
+      'ΔI_L (peak to peak) 4 A',
+      'Cooling Per part',
+      'T_amb 40.0 °C',
+      'Total losses 4.72 W',
+      'High side (hs) 850 mW 1.5 W 0 W 2.35 W 61.0 °C 49.8 %',
+      'Sum 4.72 W',
+      'Reverse recovery',
+      'Example part – not a real datasheet',
+    ]);
+    expect(text, isNot(contains('Verlustbericht')));
   });
 
   test('example parts are marked as not a real datasheet', () async {
@@ -159,11 +182,11 @@ void main() {
     );
     expectAll(text, [
       'Gemeinsamer Kühlkörper',
-      'T_amb 25.0 °C',
-      'R_th,sa (Kühlkörper → Umgebung) 1.5 K/W',
+      'T_amb 25,0 °C',
+      'R_th,sa (Kühlkörper → Umgebung) 1,5 K/W',
       'hs: R_th,cs 500 mK/W',
-      'Kühlkörper T_sink 32.1 °C',
-      'Wirkungsgrad 98.1 %',
+      'Kühlkörper T_sink 32,1 °C',
+      'Wirkungsgrad 98,1 %',
     ]);
   });
 

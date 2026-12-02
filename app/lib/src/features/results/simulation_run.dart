@@ -125,9 +125,9 @@ class SimulationRunController extends Notifier<SimulationRunState> {
               if (_current(token)) state = state.copyWith(analytic: b);
             },
             onError: (Object e, StackTrace st) {
-              ErrorReporter.instance.reportFfi(e, st, 'Analytische Berechnung');
+              ErrorReporter.instance.reportFfi(e, st, 'analytic calculation');
               if (_current(token)) {
-                state = state.copyWith(analyticError: germanError(e));
+                state = state.copyWith(analyticError: localizedError(e));
               }
             },
           );
@@ -138,12 +138,12 @@ class SimulationRunController extends Notifier<SimulationRunState> {
     try {
       out = await BackgroundRuns.guard(handle.result);
     } catch (e, st) {
-      ErrorReporter.instance.reportFfi(e, st, 'Berechnung');
+      ErrorReporter.instance.reportFfi(e, st, 'calculation');
       if (_current(token)) {
         _handle = null;
         state = SimulationRunState(
           phase: RunPhase.failed,
-          error: germanError(e),
+          error: localizedError(e),
         );
       }
       return;

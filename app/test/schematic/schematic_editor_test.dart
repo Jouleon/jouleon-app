@@ -22,6 +22,7 @@ import 'package:jouleon/src/units.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/rust_library.dart';
+import '../support/l10n.dart';
 
 /// In-memory files; [nextOpen] / [nextSave] are the paths the dialogs return.
 class FakeFiles implements SchematicFileSystem {
@@ -63,7 +64,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [schematicFileSystemProvider.overrideWithValue(fs)],
-        child: const MaterialApp(home: SchematicPage()),
+        child: l10nApp(home: SchematicPage()),
       ),
     );
     await tester.pumpAndSettle();
@@ -74,6 +75,25 @@ void main() {
       tester.element(find.byType(SchematicPage)),
     );
   }
+
+  testWidgets('the editor is English in English', (tester) async {
+    tester.view.physicalSize = const Size(1600, 1100);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [schematicFileSystemProvider.overrideWithValue(FakeFiles())],
+        child: l10nApp(locale: const Locale('en'), home: SchematicPage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Resistor'), findsOneWidget);
+    expect(find.text('Net name'), findsOneWidget);
+    expect(find.text('Select a symbol to edit its values.'), findsOneWidget);
+    expect(find.text('No errors.'), findsOneWidget);
+    expect(find.byTooltip('Undo (Ctrl+Z)'), findsOneWidget);
+    expect(find.text('Simulate'), findsOneWidget);
+  });
 
   Future<void> tapGrid(WidgetTester tester, int x, int y) async {
     final canvas = find.byType(SchematicCanvas);
@@ -331,7 +351,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
-      const ProviderScope(child: MaterialApp(home: SchematicPage())),
+      ProviderScope(child: l10nApp(home: SchematicPage())),
     );
     await tester.pumpAndSettle();
     final c = ProviderScope.containerOf(

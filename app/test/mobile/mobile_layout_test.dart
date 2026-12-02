@@ -25,6 +25,7 @@ import '../results/mode_results_test.dart'
     show ControlledApi, FakeWaveforms, shooting, shootingRun;
 import '../settings/mcp_settings_test.dart' show FakeMcpSettingsStore;
 import '../support/rust_library.dart';
+import '../support/l10n.dart';
 
 /// Phone screens in logical pixels.
 const phones = {
@@ -285,7 +286,7 @@ void main() {
         await tester.pumpWidget(
           ProviderScope(
             overrides: [resultsApiProvider.overrideWithValue(FakeResultsApi())],
-            child: const MaterialApp(
+            child: l10nApp(
               home: Scaffold(body: ResultsView(project: buckProject)),
             ),
           ),
@@ -305,7 +306,7 @@ void main() {
         await tester.pumpWidget(
           ProviderScope(
             overrides: [resultsApiProvider.overrideWithValue(api)],
-            child: const MaterialApp(
+            child: l10nApp(
               home: Scaffold(
                 body: ResultsView(project: buckProject, simulation: shooting),
               ),

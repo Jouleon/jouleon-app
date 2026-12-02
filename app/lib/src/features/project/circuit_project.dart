@@ -20,6 +20,7 @@ import '../schematic/schematic_run.dart';
 import '../schematic/schematic_texts.dart';
 import 'circuit_parts.dart';
 import 'project_controller.dart';
+import '../../../l10n/l10n.dart';
 
 /// Circuit section of the project form: the schematic's summary and checks, the button to
 /// edit it in the editor and the analysis settings.
@@ -83,11 +84,18 @@ class CircuitStudyForm extends ConsumerWidget {
       children: [
         Text(
           c.schematic.symbols.isEmpty
-              ? 'Der Schaltplan ist noch leer.'
-              : '${c.schematic.title.trim().isEmpty ? 'Schaltplan' : '„${c.schematic.title}“'}: '
-                    '$elements Bauelemente, ${c.schematic.wires.length} Leitungen · '
-                    '${errors == 0 ? 'keine Fehler' : '$errors Fehler'}'
-                    '${diags.length > errors ? ', ${diags.length - errors} Hinweise' : ''}',
+              ? context.l10n.projectCircuitEmpty
+              : context.l10n.projectCircuitSummary(
+                  c.schematic.title.trim().isEmpty
+                      ? context.l10n.projectCircuitTitleUntitled
+                      : context.l10n.projectCircuitTitleNamed(
+                          c.schematic.title,
+                        ),
+                  elements,
+                  c.schematic.wires.length,
+                  errors,
+                  diags.length > errors ? diags.length - errors : 0,
+                ),
           key: const Key('project.circuit.summary'),
         ),
         const SizedBox(height: 8),
@@ -100,13 +108,16 @@ class CircuitStudyForm extends ConsumerWidget {
             icon: const Icon(Icons.schema_outlined),
             label: Text(
               linked
-                  ? 'Zum Schaltplan-Editor'
-                  : 'Im Schaltplan-Editor bearbeiten',
+                  ? context.l10n.projectCircuitEditLinked
+                  : context.l10n.projectCircuitEditButton,
             ),
           ),
         ),
         const SizedBox(height: 16),
-        Text('Simulation', style: theme.textTheme.titleMedium),
+        Text(
+          context.l10n.projectCircuitSimulationTitle,
+          style: theme.textTheme.titleMedium,
+        ),
         const SizedBox(height: 8),
         DropdownButton<SchematicAnalysis>(
           key: const Key('project.circuit.analysis'),
@@ -132,7 +143,7 @@ class CircuitStudyForm extends ConsumerWidget {
                 width: 140,
                 child: SiField(
                   key: const Key('project.circuit.tStop'),
-                  label: 'Endzeit',
+                  label: context.l10n.projectCircuitStopTime,
                   unit: 's',
                   value: a.tStop,
                   onCommit: (v) {
@@ -144,7 +155,7 @@ class CircuitStudyForm extends ConsumerWidget {
               width: 140,
               child: SiField(
                 key: const Key('project.circuit.hMax'),
-                label: 'Max. Schritt',
+                label: context.l10n.projectCircuitMaxStep,
                 unit: 's',
                 value: a.hMax,
                 onCommit: (v) {
@@ -156,11 +167,13 @@ class CircuitStudyForm extends ConsumerWidget {
               width: 170,
               child: SiField(
                 key: const Key('project.circuit.period'),
-                label: transient ? 'Mittelungsperiode' : 'Periode',
+                label: transient
+                    ? context.l10n.projectCircuitAveragingPeriod
+                    : context.l10n.projectCircuitPeriod,
                 unit: 's',
                 value: a.period,
                 optional: true,
-                hint: _autoPeriodHint(api, c.schematic),
+                hint: _autoPeriodHint(context, api, c.schematic),
                 onCommit: (v) => set(copy(period: () => v)),
               ),
             ),
@@ -173,26 +186,30 @@ class CircuitStudyForm extends ConsumerWidget {
                     value: a.dcStart,
                     onChanged: (v) => set(copy(dcStart: v ?? false)),
                   ),
-                  const Text('Start im DC-Arbeitspunkt'),
+                  Text(context.l10n.projectCircuitDcStart),
                 ],
               ),
           ],
         ),
         const SizedBox(height: 12),
         Text(
-          '„Berechnen“ simuliert die Schaltung und zeigt die Verläufe, die mittlere Leistung '
-          'je Element und für Bauteile aus der Bibliothek Verluste und '
-          'Sperrschichttemperatur. Bauteile, Thermik und Sweep stehen unten.',
+          context.l10n.projectCircuitCalculateHint,
           style: theme.textTheme.bodySmall,
         ),
       ],
     );
   }
 
-  static String? _autoPeriodHint(SchematicApi api, SchematicDto doc) {
+  static String? _autoPeriodHint(
+    BuildContext context,
+    SchematicApi api,
+    SchematicDto doc,
+  ) {
     try {
       final p = api.defaultPeriod(doc);
-      return p == null ? 'keine' : 'auto: ${formatSi(p, 's')}';
+      return p == null
+          ? context.l10n.projectCircuitPeriodNone
+          : context.l10n.projectCircuitPeriodAuto(formatSi(p, 's'));
     } catch (_) {
       return null;
     }
@@ -239,10 +256,16 @@ class _CircuitProjectResultsState extends ConsumerState<CircuitProjectResults> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Schaltungssimulation', style: theme.textTheme.titleLarge),
+          Text(
+            context.l10n.projectCircuitResultsTitle,
+            style: theme.textTheme.titleLarge,
+          ),
           const SizedBox(height: 4),
           Text(
-            '${widget.file.project.name} · ${analysisName(st.analysis)}',
+            context.l10n.projectCircuitResultsSubtitle(
+              widget.file.project.name,
+              analysisName(st.analysis),
+            ),
             style: theme.textTheme.bodySmall,
           ),
           const SizedBox(height: 12),
@@ -259,11 +282,13 @@ class _CircuitProjectResultsState extends ConsumerState<CircuitProjectResults> {
                   key: const Key('circuitResults.cancel'),
                   onPressed: ctl.cancel,
                   icon: const Icon(Icons.stop),
-                  label: const Text('Abbrechen'),
+                  label: Text(context.l10n.projectCircuitCancelButton),
                 ),
               ],
             ),
-            SchematicRunPhase.cancelled => _again('Abgebrochen.'),
+            SchematicRunPhase.cancelled => _again(
+              context.l10n.projectCircuitCancelled,
+            ),
             SchematicRunPhase.failed => Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -279,7 +304,7 @@ class _CircuitProjectResultsState extends ConsumerState<CircuitProjectResults> {
                       .read(schematicProjectLinkProvider)
                       .editProjectCircuit(),
                   icon: const Icon(Icons.schema_outlined),
-                  label: const Text('Im Schaltplan-Editor bearbeiten'),
+                  label: Text(context.l10n.projectCircuitEditButton),
                 ),
               ],
             ),
@@ -318,7 +343,7 @@ class _CircuitProjectResultsState extends ConsumerState<CircuitProjectResults> {
       TextButton(
         key: const Key('circuitResults.again'),
         onPressed: _run,
-        child: const Text('Erneut berechnen'),
+        child: Text(context.l10n.projectCircuitAgainButton),
       ),
     ],
   );

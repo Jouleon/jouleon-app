@@ -12,6 +12,7 @@ import '../datasheet/datasheet_import.dart';
 import '../schematic/schematic_model.dart';
 import 'project_edit.dart';
 import '../../messages.dart';
+import '../../../l10n/l10n.dart';
 
 /// Library parts from Rust (all kinds); pickers filter by kind.
 final libraryComponentsProvider = Provider<List<ComponentInfo>>(
@@ -44,20 +45,23 @@ final partChoicesProvider = Provider<List<ComponentInfo>>((ref) {
   }
 });
 
-/// Display text of where a non-built-in component comes from: „Eigenes Bauteil“ plus its
+/// Display text of where a non-built-in component comes from: “custom part” plus its
 /// datasheet source, or `null` for a built-in part.
 String? componentSourceText(ComponentInfo c) {
+  final l = currentL10n;
   final lead = switch (c.origin) {
     ComponentOriginDto.builtin => null,
-    ComponentOriginDto.project => 'Eigenes Bauteil (im Projekt gespeichert)',
-    ComponentOriginDto.userLibrary => 'Eigenes Bauteil (eigene Bibliothek)',
+    ComponentOriginDto.project => l.projectComponentOriginProject,
+    ComponentOriginDto.userLibrary => l.projectComponentOriginUserLibrary,
   };
   if (lead == null) return null;
   final d = c.datasheet;
-  if (d == null) return '$lead · Quelle: Beispielwerte';
+  if (d == null) return l.projectComponentSourceExample(lead);
   final doc = d.documentNumber == null ? '' : ', ${d.documentNumber}';
-  return '$lead · Quelle: ${d.manufacturer}, ${d.title}$doc, '
-      '${d.revision}, ${d.page}';
+  return l.projectComponentSource(
+    lead,
+    '${d.manufacturer}, ${d.title}$doc, ${d.revision}, ${d.page}',
+  );
 }
 
 /// Magnetic core materials of the built-in library, for the inductor editor.
@@ -173,7 +177,7 @@ class ProjectController extends Notifier<ProjectState> {
       projectFileValidate(file: f);
       return null;
     } catch (e) {
-      return germanError(e);
+      return localizedError(e);
     }
   }
 
@@ -404,7 +408,7 @@ class ProjectController extends Notifier<ProjectState> {
       if (c.origin != ComponentOriginDto.userLibrary) continue;
       final json = ref.read(userLibraryJsonProvider);
       if (json == null) {
-        throw 'Die eigene Bibliothek ist nicht geladen';
+        throw currentL10n.projectUserLibraryNotLoaded;
       }
       p = projectEmbedComponent(
         project: p,

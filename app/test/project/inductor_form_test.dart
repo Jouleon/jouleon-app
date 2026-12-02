@@ -15,6 +15,7 @@ import 'package:jouleon/src/units.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/rust_library.dart';
+import '../support/l10n.dart';
 
 late ProviderContainer container;
 
@@ -27,7 +28,7 @@ Future<void> pumpForm(WidgetTester tester) async {
   await tester.pumpWidget(
     UncontrolledProviderScope(
       container: container,
-      child: const MaterialApp(
+      child: l10nApp(
         home: Scaffold(body: SingleChildScrollView(child: ProjectForm())),
       ),
     ),
@@ -42,6 +43,31 @@ void main() {
     await RustLib.init(
       externalLibrary: ExternalLibrary.open(rustLibraryPath()),
     );
+  });
+
+  testWidgets('the project form is English in English', (tester) async {
+    tester.view.physicalSize = const Size(900, 4000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    container = ProviderContainer();
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: l10nApp(
+          locale: const Locale('en'),
+          home: Scaffold(body: SingleChildScrollView(child: ProjectForm())),
+        ),
+      ),
+    );
+    expect(find.text('Project name'), findsOneWidget);
+    expect(find.text('Topology: Buck (synchronous)'), findsOneWidget);
+    expect(find.text('Operating point'), findsOneWidget);
+    expect(find.text('Storage inductor'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('inductor.enabled')));
+    await tester.pump();
+    expect(find.text('Inductor in the loss balance'), findsOneWidget);
+    expect(find.text('Core material from library'), findsOneWidget);
   });
 
   testWidgets('switching the inductor on adds the default, inputs are SI', (
@@ -152,7 +178,7 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       ProviderScope(
-        child: MaterialApp(
+        child: l10nApp(
           home: Scaffold(body: ResultsView(project: file.project)),
         ),
       ),

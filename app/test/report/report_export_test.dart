@@ -3,6 +3,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jouleon/l10n/l10n.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jouleon/src/features/report/report_data.dart';
 import 'package:jouleon/src/features/report/report_export.dart';
@@ -14,6 +15,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../results/fixtures.dart';
 import 'pdf_text.dart';
+import '../support/l10n.dart';
 
 class FakeReportApi extends ReportApi {
   FakeReportApi({this.path = '/reports/out'});
@@ -59,7 +61,7 @@ Future<void> pump(WidgetTester tester, FakeReportApi report) async {
         resultsApiProvider.overrideWithValue(FakeResultsApi()),
         reportApiProvider.overrideWithValue(report),
       ],
-      child: const MaterialApp(
+      child: l10nApp(
         home: Scaffold(body: ResultsView(project: buckProject)),
       ),
     ),
@@ -73,6 +75,8 @@ Future<void> export(WidgetTester tester) async {
 }
 
 void main() {
+  // The report follows the interface language; the tests read German text.
+  setUp(() => setActiveLanguageCode('de'));
   testWidgets('exports the balance as PDF and adds .pdf to the path', (
     tester,
   ) async {
@@ -86,7 +90,7 @@ void main() {
     expect(report.data!.balance, buckBalance);
     expect(report.data!.sweep, isNull);
     final text = pdfText(bytes);
-    expect(text, contains('Gesamtverluste 4.72 W'));
+    expect(text, contains('Gesamtverluste 4,72 W'));
     expect(text, contains('Jouleon 0.1.0'));
     expect(find.text('Bericht gespeichert: /reports/out.pdf'), findsOneWidget);
   });

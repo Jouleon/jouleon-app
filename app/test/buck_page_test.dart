@@ -8,6 +8,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:jouleon/src/rust/api.dart';
 import 'package:jouleon/src/rust/frb_generated.dart';
 
+import 'support/l10n.dart';
+
 class _FakeRustApi implements RustLibApi {
   BuckInput? lastInput;
 
@@ -74,9 +76,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     // The buck demo is no longer the start screen; pump it on its own (no project API mocked).
-    await tester.pumpWidget(
-      const ProviderScope(child: MaterialApp(home: BuckPage())),
-    );
+    await tester.pumpWidget(ProviderScope(child: l10nApp(home: BuckPage())));
   }
 
   testWidgets('shows core version and library parts', (tester) async {
@@ -103,11 +103,31 @@ void main() {
     expect(input.lowSide, 'example-a');
 
     expect(find.text('850 mW'), findsOneWidget);
-    expect(find.text('1.5 W'), findsOneWidget);
+    expect(find.text('1,5 W'), findsOneWidget);
+    expect(find.text('2,25 W'), findsOneWidget);
+    expect(find.text('61,0 °C'), findsOneWidget);
+    expect(find.text('71,0 °C'), findsOneWidget);
+    expect(find.text('4,6 W'), findsOneWidget);
+  });
+
+  testWidgets('shows English texts and decimal points in English', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        child: l10nApp(locale: const Locale('en'), home: BuckPage()),
+      ),
+    );
+    expect(find.text('Enter the parameters and calculate.'), findsOneWidget);
+    expect(find.text('Switch (both)'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('buck.calculate')));
+    await tester.pumpAndSettle();
+    expect(find.text('Total'), findsOneWidget);
     expect(find.text('2.25 W'), findsOneWidget);
-    expect(find.text('61.0 °C'), findsOneWidget);
     expect(find.text('71.0 °C'), findsOneWidget);
-    expect(find.text('4.6 W'), findsOneWidget);
   });
 
   testWidgets('rejects non-numeric input without calling Rust', (tester) async {
