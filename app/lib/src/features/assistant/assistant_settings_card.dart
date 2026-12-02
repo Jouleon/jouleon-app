@@ -4,13 +4,13 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../l10n/l10n.dart';
 import '../../platform.dart';
 import '../../rust/api.dart';
 import '../../units.dart';
 import 'assistant_controller.dart';
 import 'assistant_service.dart';
 import 'assistant_settings.dart';
-import 'assistant_strings.dart';
 import 'gemini_nano.dart';
 import 'model_download.dart';
 
@@ -35,21 +35,16 @@ final _recommendedModelsProvider = Provider<List<RecommendedModelDto>>((ref) {
 });
 
 /// Shows the cloud opt-in dialog; `true` only if the user ticked the checkbox and confirmed.
-Future<bool> showCloudOptInDialog(
-  BuildContext context,
-  AssistantStrings str,
-) async {
+Future<bool> showCloudOptInDialog(BuildContext context) async {
   final ok = await showDialog<bool>(
     context: context,
-    builder: (context) => _CloudOptInDialog(strings: str),
+    builder: (context) => const _CloudOptInDialog(),
   );
   return ok ?? false;
 }
 
 class _CloudOptInDialog extends StatefulWidget {
-  const _CloudOptInDialog({required this.strings});
-
-  final AssistantStrings strings;
+  const _CloudOptInDialog();
 
   @override
   State<_CloudOptInDialog> createState() => _CloudOptInDialogState();
@@ -60,10 +55,10 @@ class _CloudOptInDialogState extends State<_CloudOptInDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final s = widget.strings;
+    final l10n = context.l10n;
     return AlertDialog(
       key: const Key('assistant.optIn'),
-      title: Text(s.optInTitle),
+      title: Text(l10n.assistantOptInTitle),
       content: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 520),
         child: SingleChildScrollView(
@@ -71,14 +66,17 @@ class _CloudOptInDialogState extends State<_CloudOptInDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(s.optInBody, key: const Key('assistant.optIn.body')),
+              Text(
+                l10n.assistantOptInBody,
+                key: const Key('assistant.optIn.body'),
+              ),
               const SizedBox(height: 12),
               CheckboxListTile(
                 key: const Key('assistant.optIn.checkbox'),
                 contentPadding: EdgeInsets.zero,
                 controlAffinity: ListTileControlAffinity.leading,
                 value: _ticked,
-                title: Text(s.optInCheckbox),
+                title: Text(l10n.assistantOptInCheckbox),
                 onChanged: (v) => setState(() => _ticked = v ?? false),
               ),
             ],
@@ -89,12 +87,12 @@ class _CloudOptInDialogState extends State<_CloudOptInDialog> {
         TextButton(
           key: const Key('assistant.optIn.cancel'),
           onPressed: () => Navigator.of(context).pop(false),
-          child: Text(s.optInCancel),
+          child: Text(l10n.assistantOptInCancel),
         ),
         FilledButton(
           key: const Key('assistant.optIn.confirm'),
           onPressed: _ticked ? () => Navigator.of(context).pop(true) : null,
-          child: Text(s.optInConfirm),
+          child: Text(l10n.assistantOptInConfirm),
         ),
       ],
     );
@@ -145,9 +143,9 @@ class _AssistantSettingsCardState extends ConsumerState<AssistantSettingsCard> {
   void _update(AssistantSettings s) =>
       ref.read(assistantProvider.notifier).updateSettings(s);
 
-  Future<void> _setMode(AssistantMode mode, AssistantStrings str) async {
+  Future<void> _setMode(AssistantMode mode) async {
     if (mode == AssistantMode.cloud && !_s.cloudConsent) {
-      final ok = await showCloudOptInDialog(context, str);
+      final ok = await showCloudOptInDialog(context);
       if (!ok || !mounted) return;
       _update(_s.copyWith(mode: AssistantMode.cloud, cloudConsent: true));
       return;
@@ -159,7 +157,7 @@ class _AssistantSettingsCardState extends ConsumerState<AssistantSettingsCard> {
   Widget build(BuildContext context) {
     final state = ref.watch(assistantProvider);
     final s = state.settings;
-    final str = AssistantStrings.of(s.language);
+    final l10n = context.l10n;
     final theme = Theme.of(context);
     // The stored settings arrive after the first build.
     ref.listen(assistantProvider.select((st) => st.settings), (prev, next) {
@@ -180,9 +178,9 @@ class _AssistantSettingsCardState extends ConsumerState<AssistantSettingsCard> {
     });
 
     final modeHint = switch (s.mode) {
-      AssistantMode.off => str.modeOffHint,
-      AssistantMode.local => str.modeLocalHint,
-      AssistantMode.cloud => str.modeCloudHint,
+      AssistantMode.off => l10n.assistantSettingsModeOffHint,
+      AssistantMode.local => l10n.assistantSettingsModeLocalHint,
+      AssistantMode.cloud => l10n.assistantSettingsModeCloudHint,
     };
 
     return Card(
@@ -191,7 +189,10 @@ class _AssistantSettingsCardState extends ConsumerState<AssistantSettingsCard> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(str.settingsTitle, style: theme.textTheme.titleMedium),
+            Text(
+              l10n.assistantSettingsTitle,
+              style: theme.textTheme.titleMedium,
+            ),
             const SizedBox(height: 12),
             SegmentedButton<AssistantMode>(
               key: const Key('assistant.mode'),
@@ -199,7 +200,7 @@ class _AssistantSettingsCardState extends ConsumerState<AssistantSettingsCard> {
                 ButtonSegment(
                   value: AssistantMode.off,
                   label: Text(
-                    str.modeOff,
+                    l10n.assistantSettingsModeOff,
                     key: const Key('assistant.mode.off'),
                   ),
                 ),
@@ -207,60 +208,37 @@ class _AssistantSettingsCardState extends ConsumerState<AssistantSettingsCard> {
                   value: AssistantMode.local,
                   enabled: isDesktopPlatform || GeminiNanoClient.supported,
                   label: Text(
-                    str.modeLocal,
+                    l10n.assistantSettingsModeLocal,
                     key: const Key('assistant.mode.local'),
                   ),
                 ),
                 ButtonSegment(
                   value: AssistantMode.cloud,
                   label: Text(
-                    str.modeCloud,
+                    l10n.assistantSettingsModeCloud,
                     key: const Key('assistant.mode.cloud'),
                   ),
                 ),
               ],
               selected: {s.mode},
-              onSelectionChanged: (sel) => _setMode(sel.first, str),
+              onSelectionChanged: (sel) => _setMode(sel.first),
             ),
             const SizedBox(height: 8),
             Text(modeHint, key: const Key('assistant.modeHint')),
-            const SizedBox(height: 12),
-            Wrap(
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 12,
-              children: [
-                Text(str.language),
-                DropdownButton<String>(
-                  key: const Key('assistant.language'),
-                  value: s.language,
-                  items: const [
-                    DropdownMenuItem(value: 'de', child: Text('Deutsch')),
-                    DropdownMenuItem(value: 'en', child: Text('English')),
-                  ],
-                  onChanged: (v) {
-                    if (v != null) _update(_s.copyWith(language: v));
-                  },
-                ),
-              ],
-            ),
-            if (s.mode == AssistantMode.local) ..._local(context, s, str),
-            if (s.mode == AssistantMode.cloud) ..._cloud(context, s, str),
+            if (s.mode == AssistantMode.local) ..._local(context, s),
+            if (s.mode == AssistantMode.cloud) ..._cloud(context, s),
           ],
         ),
       ),
     );
   }
 
-  List<Widget> _local(
-    BuildContext context,
-    AssistantSettings s,
-    AssistantStrings str,
-  ) {
+  List<Widget> _local(BuildContext context, AssistantSettings s) {
+    final l10n = context.l10n;
     final theme = Theme.of(context);
     final models = ref.watch(_recommendedModelsProvider);
     final downloads = ref.watch(modelDownloadsProvider);
     final android = GeminiNanoClient.supported;
-    final de = s.language != 'en';
     return [
       if (android) ...[
         const SizedBox(height: 16),
@@ -277,7 +255,7 @@ class _AssistantSettingsCardState extends ConsumerState<AssistantSettingsCard> {
             ButtonSegment(
               value: LocalEngine.gguf,
               label: Text(
-                de ? 'GGUF-Modell' : 'GGUF model',
+                l10n.assistantSettingsEngineGguf,
                 key: const Key('assistant.engine.gguf'),
               ),
             ),
@@ -289,28 +267,23 @@ class _AssistantSettingsCardState extends ConsumerState<AssistantSettingsCard> {
         const SizedBox(height: 8),
         Text(
           s.localEngine == LocalEngine.geminiNano
-              ? (de
-                    ? 'Gemini Nano des Systems (Android AICore). Keine Daten verlassen das '
-                          'Gerät, kein Download durch Jouleon.'
-                    : 'The system\'s Gemini Nano (Android AICore). No data leaves the '
-                          'device, no download by Jouleon.')
-              : (de
-                    ? 'Ein GGUF-Modell von Hugging Face läuft auf dem Prozessor des Geräts '
-                          '(llama.cpp); für Geräte ohne AICore.'
-                    : 'A GGUF model from Hugging Face runs on the phone\'s CPU '
-                          '(llama.cpp); for devices without AICore.'),
+              ? l10n.assistantSettingsEngineNanoHint
+              : l10n.assistantSettingsEngineGgufHint,
         ),
       ],
       if (android && s.localEngine == LocalEngine.geminiNano)
         ..._nano(context, s)
       else ...[
         const SizedBox(height: 16),
-        Text(str.modelFile, style: theme.textTheme.labelLarge),
+        Text(
+          l10n.assistantSettingsModelFileLabel,
+          style: theme.textTheme.labelLarge,
+        ),
         Row(
           children: [
             Expanded(
               child: SelectableText(
-                s.modelPath ?? str.noModel,
+                s.modelPath ?? l10n.assistantSettingsNoModel,
                 key: const Key('assistant.modelPath'),
               ),
             ),
@@ -322,7 +295,7 @@ class _AssistantSettingsCardState extends ConsumerState<AssistantSettingsCard> {
                   final p = await ref.read(modelFilePickerProvider)();
                   if (p != null) _update(_s.copyWith(modelPath: () => p));
                 },
-                child: Text(str.pickModel),
+                child: Text(l10n.assistantSettingsPickModelButton),
               ),
           ],
         ),
@@ -338,7 +311,9 @@ class _AssistantSettingsCardState extends ConsumerState<AssistantSettingsCard> {
                 controller: _nCtx,
                 keyboardType: TextInputType.number,
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                decoration: InputDecoration(labelText: str.contextSize),
+                decoration: InputDecoration(
+                  labelText: l10n.assistantSettingsContextSizeLabel,
+                ),
                 onChanged: (v) {
                   final n = int.tryParse(v);
                   if (n != null && n > 0) _update(_s.copyWith(nCtx: n));
@@ -353,8 +328,8 @@ class _AssistantSettingsCardState extends ConsumerState<AssistantSettingsCard> {
                 keyboardType: TextInputType.number,
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                 decoration: InputDecoration(
-                  labelText: str.threads,
-                  helperText: str.threadsHelper,
+                  labelText: l10n.assistantSettingsThreadsLabel,
+                  helperText: l10n.assistantSettingsThreadsHint,
                 ),
                 onChanged: (v) {
                   final n = int.tryParse(v);
@@ -366,12 +341,14 @@ class _AssistantSettingsCardState extends ConsumerState<AssistantSettingsCard> {
         ),
         if (models.isNotEmpty) ...[
           const SizedBox(height: 16),
-          Text(str.recommendedModels, style: theme.textTheme.labelLarge),
+          Text(
+            l10n.assistantSettingsRecommendedModels,
+            style: theme.textTheme.labelLarge,
+          ),
           for (final m in models)
             _ModelTile(
               model: m,
               progress: downloads[m.id],
-              strings: str,
               onDownload: () async {
                 final path = await ref
                     .read(modelDownloadsProvider.notifier)
@@ -388,7 +365,7 @@ class _AssistantSettingsCardState extends ConsumerState<AssistantSettingsCard> {
 
   /// Gemini Nano (Android): model choice, availability and the AICore download.
   List<Widget> _nano(BuildContext context, AssistantSettings s) {
-    final de = s.language != 'en';
+    final l10n = context.l10n;
     final status = _nanoStatus;
     final client = ref.read(geminiNanoProvider);
 
@@ -417,7 +394,7 @@ class _AssistantSettingsCardState extends ConsumerState<AssistantSettingsCard> {
         value: s.nanoModel,
         items: [
           for (final m in NanoModel.values)
-            DropdownMenuItem(value: m, child: Text(m.label)),
+            DropdownMenuItem(value: m, child: Text(m.label(l10n))),
         ],
         onChanged: (m) {
           if (m == null) return;
@@ -427,10 +404,7 @@ class _AssistantSettingsCardState extends ConsumerState<AssistantSettingsCard> {
       ),
       const SizedBox(height: 8),
       if (status != null)
-        Text(
-          status.message(s.language),
-          key: const Key('assistant.nanoStatus'),
-        ),
+        Text(status.message(l10n), key: const Key('assistant.nanoStatus')),
       if (_nanoError != null)
         Text(
           _nanoError!,
@@ -445,7 +419,7 @@ class _AssistantSettingsCardState extends ConsumerState<AssistantSettingsCard> {
           OutlinedButton(
             key: const Key('assistant.nanoCheck'),
             onPressed: _nanoBusy ? null : check,
-            child: Text(de ? 'Verfügbarkeit prüfen' : 'Check availability'),
+            child: Text(l10n.assistantSettingsNanoCheckButton),
           ),
           if (status?.availability == NanoAvailability.downloadable)
             FilledButton(
@@ -456,7 +430,7 @@ class _AssistantSettingsCardState extends ConsumerState<AssistantSettingsCard> {
                       await client.download(_s.nanoModel);
                       _nanoStatus = await client.checkStatus(_s.nanoModel);
                     }),
-              child: Text(de ? 'Modell laden' : 'Download model'),
+              child: Text(l10n.assistantSettingsNanoDownloadButton),
             ),
           if (_nanoBusy)
             const SizedBox(
@@ -469,11 +443,8 @@ class _AssistantSettingsCardState extends ConsumerState<AssistantSettingsCard> {
     ];
   }
 
-  List<Widget> _cloud(
-    BuildContext context,
-    AssistantSettings s,
-    AssistantStrings str,
-  ) {
+  List<Widget> _cloud(BuildContext context, AssistantSettings s) {
+    final l10n = context.l10n;
     final theme = Theme.of(context);
     return [
       const SizedBox(height: 16),
@@ -484,7 +455,7 @@ class _AssistantSettingsCardState extends ConsumerState<AssistantSettingsCard> {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              str.optInGiven,
+              l10n.assistantSettingsConsentGiven,
               key: const Key('assistant.consentGiven'),
             ),
           ),
@@ -493,7 +464,7 @@ class _AssistantSettingsCardState extends ConsumerState<AssistantSettingsCard> {
             onPressed: () => _update(
               _s.copyWith(mode: AssistantMode.off, cloudConsent: false),
             ),
-            child: Text(str.optInRevoke),
+            child: Text(l10n.assistantSettingsRevokeButton),
           ),
         ],
       ),
@@ -503,7 +474,9 @@ class _AssistantSettingsCardState extends ConsumerState<AssistantSettingsCard> {
         child: TextField(
           key: const Key('assistant.cloudModel'),
           controller: _cloudModel,
-          decoration: InputDecoration(labelText: str.cloudModel),
+          decoration: InputDecoration(
+            labelText: l10n.assistantSettingsCloudModelLabel,
+          ),
           onChanged: (v) => _update(
             _s.copyWith(
               cloudModel: v.trim().isEmpty ? defaultCloudModel : v.trim(),
@@ -521,7 +494,7 @@ class _AssistantSettingsCardState extends ConsumerState<AssistantSettingsCard> {
           autocorrect: false,
           enableSuggestions: false,
           decoration: InputDecoration(
-            labelText: str.apiKey,
+            labelText: l10n.assistantSettingsApiKeyLabel,
             suffixIcon: IconButton(
               icon: Icon(_showKey ? Icons.visibility_off : Icons.visibility),
               onPressed: () => setState(() => _showKey = !_showKey),
@@ -532,7 +505,7 @@ class _AssistantSettingsCardState extends ConsumerState<AssistantSettingsCard> {
       ),
       const SizedBox(height: 4),
       Text(
-        str.apiKeyStorageNote,
+        l10n.assistantSettingsApiKeyNote,
         key: const Key('assistant.apiKeyNote'),
         style: theme.textTheme.bodySmall,
       ),
@@ -544,27 +517,28 @@ class _ModelTile extends StatelessWidget {
   const _ModelTile({
     required this.model,
     required this.progress,
-    required this.strings,
     required this.onDownload,
     required this.onCancel,
   });
 
   final RecommendedModelDto model;
   final DownloadProgress? progress;
-  final AssistantStrings strings;
   final VoidCallback onDownload;
   final VoidCallback onCancel;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = context.l10n;
     final verified = model.sha256 != null;
     final size = model.totalSizeBytes;
     final p = progress;
     final info = [
       if (size != null) formatSi(size.toDouble(), 'B', digits: 3),
-      '${strings.licence}: ${model.licence}',
-      '${strings.minRam} ${formatSi(model.minRamBytes.toDouble(), 'B', digits: 2)}',
+      l10n.assistantModelLicence(model.licence),
+      l10n.assistantModelMinRam(
+        formatSi(model.minRamBytes.toDouble(), 'B', digits: 2),
+      ),
     ].join(' · ');
     return Padding(
       key: Key('assistant.model.${model.id}'),
@@ -585,7 +559,7 @@ class _ModelTile extends StatelessWidget {
               ),
               if (!verified)
                 Text(
-                  strings.manualDownload,
+                  l10n.assistantModelManualDownload,
                   key: Key('assistant.model.${model.id}.manual'),
                   style: theme.textTheme.labelMedium,
                 )
@@ -593,14 +567,16 @@ class _ModelTile extends StatelessWidget {
                 TextButton(
                   key: Key('assistant.model.${model.id}.cancel'),
                   onPressed: onCancel,
-                  child: Text(strings.cancel),
+                  child: Text(l10n.assistantModelCancelButton),
                 )
               else
                 OutlinedButton(
                   key: Key('assistant.model.${model.id}.download'),
                   onPressed: onDownload,
                   child: Text(
-                    p != null && p.done ? strings.use : strings.download,
+                    p != null && p.done
+                        ? l10n.assistantModelUseButton
+                        : l10n.assistantModelDownloadButton,
                   ),
                 ),
             ],
@@ -612,7 +588,7 @@ class _ModelTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    strings.manualDownloadHint,
+                    l10n.assistantModelManualDownloadHint,
                     style: theme.textTheme.bodySmall,
                   ),
                   SelectableText(
@@ -633,21 +609,27 @@ class _ModelTile extends StatelessWidget {
             ),
             Text(
               p.verifying
-                  ? strings.verifying
-                  : '${strings.downloading} ${formatSi(p.received.toDouble(), 'B', digits: 3)}'
-                        '${p.total != null ? ' / ${formatSi(p.total!.toDouble(), 'B', digits: 3)}' : ''}',
+                  ? l10n.assistantModelVerifying
+                  : p.total != null
+                  ? l10n.assistantModelDownloadingOf(
+                      formatSi(p.received.toDouble(), 'B', digits: 3),
+                      formatSi(p.total!.toDouble(), 'B', digits: 3),
+                    )
+                  : l10n.assistantModelDownloading(
+                      formatSi(p.received.toDouble(), 'B', digits: 3),
+                    ),
               style: theme.textTheme.bodySmall,
             ),
           ],
           if (p != null && p.done)
             Text(
-              '${strings.downloadDone}: ${p.path}',
+              l10n.assistantModelDownloadDone(p.path ?? ''),
               key: Key('assistant.model.${model.id}.done'),
               style: theme.textTheme.bodySmall,
             ),
           if (p?.error != null)
             Text(
-              '${strings.downloadFailed}: ${p!.error}',
+              l10n.assistantModelDownloadFailed(p!.error!),
               key: Key('assistant.model.${model.id}.error'),
               style: TextStyle(color: theme.colorScheme.error),
             ),

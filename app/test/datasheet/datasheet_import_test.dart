@@ -6,6 +6,7 @@ import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jouleon/l10n/l10n.dart';
 import 'package:jouleon/src/features/assistant/assistant_settings.dart';
 import 'package:jouleon/src/features/datasheet/datasheet_import.dart';
 import 'package:jouleon/src/rust/api.dart';
@@ -179,6 +180,8 @@ void main() {
   testWidgets('import: review every value, then save with source', (
     tester,
   ) async {
+    // The datasheet texts follow the language of the app (here German).
+    setActiveLanguageCode('de');
     tester.view.physicalSize = const Size(1600, 1200);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -332,10 +335,7 @@ void main() {
             userLibraryStoreProvider.overrideWithValue(store),
             assistantSettingsStoreProvider.overrideWithValue(
               FakeSettingsStore(
-                const AssistantSettings(
-                  mode: AssistantMode.local,
-                  language: 'en',
-                ),
+                const AssistantSettings(mode: AssistantMode.local),
               ),
             ),
             pdfPickerProvider.overrideWithValue(

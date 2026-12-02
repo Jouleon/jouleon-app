@@ -4,6 +4,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jouleon/l10n/l10n.dart';
 import 'package:jouleon/src/features/assistant/assistant_controller.dart';
 import 'package:jouleon/src/features/assistant/assistant_panel.dart';
 import 'package:jouleon/src/features/assistant/assistant_service.dart';
@@ -11,6 +12,7 @@ import 'package:jouleon/src/features/assistant/assistant_settings.dart';
 import 'package:jouleon/src/rust/api.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../support/l10n.dart';
 import 'fakes.dart';
 
 void main() {
@@ -20,6 +22,7 @@ void main() {
     AssistantSettings? stored,
     VoidCallback? onOpenSettings,
     bool settle = true,
+    Locale locale = const Locale('de'),
   }) async {
     tester.view.physicalSize = const Size(1400, 1000);
     tester.view.devicePixelRatio = 1;
@@ -32,7 +35,8 @@ void main() {
           assistantProjectProvider.overrideWithValue(null),
           assistantSettingsStoreProvider.overrideWithValue(store),
         ],
-        child: MaterialApp(
+        child: l10nApp(
+          locale: locale,
           home: Scaffold(
             body: Row(
               children: [
@@ -171,10 +175,7 @@ void main() {
     final tooltip = tester.widget<Tooltip>(
       find.ancestor(of: mark, matching: find.byType(Tooltip)).first,
     );
-    expect(
-      tooltip.message,
-      'nicht durch ein Werkzeug belegt / not backed by a tool result',
-    );
+    expect(tooltip.message, 'nicht durch ein Werkzeug belegt');
     expect(
       find.byKey(const Key('assistant.unverifiedSummary.0')),
       findsOneWidget,
@@ -239,12 +240,14 @@ void main() {
         mode: AssistantMode.cloud,
         cloudConsent: true,
         apiKey: 'k',
-        language: 'en',
       ),
+      locale: const Locale('en'),
     );
     expect(find.byKey(const Key('assistant.badge.cloud')), findsOneWidget);
     expect(find.text('Cloud'), findsOneWidget);
     expect(find.text('Assistant'), findsOneWidget);
+    expect(find.text('Ask the assistant'), findsOneWidget);
+    expect(find.text('Examples'), findsOneWidget);
     expect(
       find.byKey(const Key('assistant.example.buck-losses')),
       findsOneWidget,
@@ -305,5 +308,69 @@ void main() {
     conn.controller!.add(ev(AssistantEventKind.token, text: 'late'));
     await tester.pumpAndSettle();
     expect(c.read(assistantProvider).turns, isEmpty);
+  });
+
+  testWidgets('English: tooltip of an unverified number and the project line', (
+    tester,
+  ) async {
+    final service = FakeAssistantService();
+    final conn = service.connection;
+    final c = await pumpPanel(
+      tester,
+      service: service,
+      stored: local,
+      locale: const Locale('en'),
+    );
+    final first = c.read(assistantProvider.notifier).send('x');
+    await tester.pump();
+    conn.push(
+      ev(
+        AssistantEventKind.answer,
+        text: 'Loss 99 W',
+        unverified: const [
+          UnverifiedNumberDto(text: '99 W', value: 99, start: 5, end: 9),
+        ],
+      ),
+    );
+    await first;
+    await tester.pumpAndSettle();
+    final tooltip = tester.widget<Tooltip>(
+      find
+          .ancestor(
+            of: find.byKey(const Key('assistant.unverified.0.0')),
+            matching: find.byType(Tooltip),
+          )
+          .first,
+    );
+    expect(tooltip.message, 'not backed by a tool result');
+    expect(
+      find.text('1 number is not backed by a tool result (marked).'),
+      findsOneWidget,
+    );
+    expect(find.text('Knows no project (invalid inputs)'), findsOneWidget);
+  });
+
+  testWidgets('a change of the app language starts a new session (the model '
+      'answers in the app language)', (tester) async {
+    setActiveLanguageCode('de');
+    final service = FakeAssistantService();
+    final c = await pumpPanel(tester, service: service, stored: local);
+    final ctl = c.read(assistantProvider.notifier);
+    final first = ctl.send('a');
+    await tester.pump();
+    service.connection.push(ev(AssistantEventKind.answer, text: 'ok'));
+    await first;
+    expect(service.connected.length, 1);
+    expect(c.read(assistantProvider).turns.length, 1);
+
+    setActiveLanguageCode('en');
+    final second = ctl.send('b');
+    await tester.pump();
+    service.connection.push(ev(AssistantEventKind.answer, text: 'ok'));
+    await second;
+    expect(service.connected.length, 2);
+    // The conversation of the old language is gone; only the new turn remains.
+    expect(c.read(assistantProvider).turns.length, 1);
+    expect(c.read(assistantProvider).turns.single.user, 'b');
   });
 }

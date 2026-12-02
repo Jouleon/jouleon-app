@@ -14,6 +14,8 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart'
     show PanicException;
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
+
 /// Log file with size-based rotation: `jouleon.log` is the newest; when it would grow beyond
 /// [maxBytes] it is renamed to `jouleon.log.1` (older ones shift up to `jouleon.log.<keep>`,
 /// the oldest is deleted) and a new file is started.
@@ -84,7 +86,7 @@ class ErrorReport {
     DateTime? time,
   }) : time = time ?? DateTime.now();
 
-  /// Where it happened, e.g. `FlutterError`, `PlatformDispatcher`, `Rust: Öffnen`.
+  /// Where it happened, e.g. `FlutterError`, `PlatformDispatcher`, `Rust: open`.
   final String where;
   final Object error;
   final StackTrace? stack;
@@ -105,7 +107,7 @@ class ErrorReport {
         'Jouleon ${version ?? '?'} · ${Platform.operatingSystem} '
         '${Platform.operatingSystemVersion}',
       )
-      ..writeln('Fehler: $error');
+      ..writeln('Error: $error');
     final s = stack?.toString().trim() ?? '';
     if (s.isNotEmpty) b.writeln(s);
     return b.toString();
@@ -168,7 +170,7 @@ class ErrorReporter {
     return written;
   }
 
-  /// A failed bridge call at [where] (e.g. "Öffnen"): always logged; shown with details
+  /// A failed bridge call at [where] (e.g. "open"): always logged; shown with details
   /// only when it is unexpected (a Rust panic), because the calling screen already shows the
   /// error text of an expected failure (invalid input, unreadable file).
   Future<void> reportFfi(Object error, StackTrace? stack, String where) =>
@@ -187,11 +189,11 @@ class ErrorReporter {
       messenger.showSnackBar(
         SnackBar(
           key: const Key('error.snack'),
-          content: Text('Unerwarteter Fehler: ${r.summary}'),
+          content: Text(currentL10n.errorSnackbarText(r.summary)),
           duration: const Duration(seconds: 10),
           action: SnackBarAction(
             key: const Key('error.details'),
-            label: 'Details',
+            label: currentL10n.errorDetailsAction,
             onPressed: () {
               final ctx = navigatorKey.currentContext;
               if (ctx != null) showErrorDetails(ctx, r, this);
@@ -203,7 +205,7 @@ class ErrorReporter {
   }
 }
 
-/// Dialog with the full text of [r], a "Details kopieren" button and where the log is.
+/// Dialog with the full text of [r], a "Copy details" button and where the log is.
 Future<void> showErrorDetails(
   BuildContext context,
   ErrorReport r,
@@ -211,25 +213,23 @@ Future<void> showErrorDetails(
 ) {
   final text = r.details(version: reporter.version);
   final path = reporter.log.file?.path;
+  final l10n = context.l10n;
   return showDialog<void>(
     context: context,
     builder: (context) => AlertDialog(
       key: const Key('error.dialog'),
-      title: const Text('Unerwarteter Fehler'),
+      title: Text(l10n.errorDialogTitle),
       content: SizedBox(
         width: 640,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text(
-              'Jouleon ist auf einen Fehler gestoßen, mit dem es nicht gerechnet hat. '
-              'Bitte die Details kopieren und mit einer kurzen Beschreibung melden.',
-            ),
+            Text(l10n.errorDialogBody),
             if (path != null) ...[
               const SizedBox(height: 8),
               Text(
-                'Protokolldatei: $path',
+                l10n.errorDialogLogPath(path),
                 key: const Key('error.logPath'),
                 style: Theme.of(context).textTheme.bodySmall,
               ),
@@ -261,14 +261,14 @@ Future<void> showErrorDetails(
             if (context.mounted) {
               ScaffoldMessenger.maybeOf(
                 context,
-              )?.showSnackBar(const SnackBar(content: Text('Details kopiert')));
+              )?.showSnackBar(SnackBar(content: Text(l10n.errorDialogCopied)));
             }
           },
-          child: const Text('Details kopieren'),
+          child: Text(l10n.errorDialogCopyButton),
         ),
         FilledButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Schließen'),
+          child: Text(l10n.errorDialogCloseButton),
         ),
       ],
     ),

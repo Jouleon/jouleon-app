@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../l10n/l10n.dart';
 import '../../messages.dart';
 import '../../rust/api.dart';
 import '../../rust/params.dart';
@@ -13,7 +14,6 @@ import '../studies/study_widgets.dart';
 import 'assistant_controller.dart';
 import 'assistant_service.dart';
 import 'assistant_settings.dart';
-import 'assistant_strings.dart';
 
 /// Shortcut that shows or hides the panel.
 const assistantPanelKey = SingleActivator(
@@ -76,7 +76,7 @@ class _AssistantPanelState extends ConsumerState<AssistantPanel> {
   Widget build(BuildContext context) {
     final s = ref.watch(assistantProvider);
     final ctl = ref.read(assistantProvider.notifier);
-    final str = AssistantStrings.of(s.settings.language);
+    final l10n = context.l10n;
     final theme = Theme.of(context);
     ref.listen(
       assistantProvider.select((s) => s.turns),
@@ -89,24 +89,24 @@ class _AssistantPanelState extends ConsumerState<AssistantPanel> {
         children: [
           Flexible(
             child: Text(
-              str.panelTitle,
+              l10n.assistantPanelTitle,
               style: theme.textTheme.titleMedium,
               overflow: TextOverflow.ellipsis,
             ),
           ),
           const SizedBox(width: 8),
           if (s.enabled && s.connection == ConnectionStatus.ready)
-            _Badge(local: s.isLocal, strings: str, name: s.backendName),
+            _Badge(local: s.isLocal, name: s.backendName),
           const Spacer(),
           IconButton(
             key: const Key('assistant.clear'),
-            tooltip: str.clearChat,
+            tooltip: l10n.assistantPanelClearTooltip,
             icon: const Icon(Icons.delete_sweep_outlined),
             onPressed: s.turns.isEmpty ? null : ctl.clear,
           ),
           IconButton(
             key: const Key('assistant.close'),
-            tooltip: str.togglePanel,
+            tooltip: l10n.assistantPanelToggleTooltip,
             icon: const Icon(Icons.close),
             onPressed: () => ctl.setPanelOpen(false),
           ),
@@ -130,8 +130,8 @@ class _AssistantPanelState extends ConsumerState<AssistantPanel> {
                 Expanded(
                   child: Text(
                     s.projectName == null
-                        ? str.noProject
-                        : str.seesProject(s.projectName!),
+                        ? l10n.assistantPanelNoProject
+                        : l10n.assistantPanelSeesProject(s.projectName!),
                     key: const Key('assistant.project'),
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodySmall,
@@ -149,13 +149,16 @@ class _AssistantPanelState extends ConsumerState<AssistantPanel> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(str.offHint, key: const Key('assistant.offHint')),
+            Text(
+              l10n.assistantPanelOffHint,
+              key: const Key('assistant.offHint'),
+            ),
             const SizedBox(height: 12),
             if (widget.onOpenSettings != null)
               OutlinedButton.icon(
                 key: const Key('assistant.openSettings'),
                 icon: const Icon(Icons.settings_outlined),
-                label: Text(str.openSettings),
+                label: Text(l10n.assistantPanelOpenSettings),
                 onPressed: widget.onOpenSettings,
               ),
           ],
@@ -174,7 +177,10 @@ class _AssistantPanelState extends ConsumerState<AssistantPanel> {
                     child: CircularProgressIndicator(strokeWidth: 2),
                   ),
                   const SizedBox(width: 12),
-                  Text(str.connecting, key: const Key('assistant.connecting')),
+                  Text(
+                    l10n.assistantPanelConnecting,
+                    key: const Key('assistant.connecting'),
+                  ),
                 ],
               ),
             ),
@@ -185,28 +191,28 @@ class _AssistantPanelState extends ConsumerState<AssistantPanel> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '${str.connectFailed}: ${s.connectError ?? ''}',
+                    '${l10n.assistantPanelConnectFailed}: ${s.connectError ?? ''}',
                     key: const Key('assistant.connectError'),
                     style: TextStyle(color: theme.colorScheme.error),
                   ),
                   TextButton(
                     key: const Key('assistant.retry'),
                     onPressed: ctl.reconnect,
-                    child: Text(str.retry),
+                    child: Text(l10n.assistantPanelRetry),
                   ),
                 ],
               ),
             ),
           Expanded(
             child: s.turns.isEmpty
-                ? _Examples(strings: str, onPick: _send)
+                ? _Examples(onPick: _send)
                 : ListView.builder(
                     key: const Key('assistant.chat'),
                     controller: _scroll,
                     padding: const EdgeInsets.all(12),
                     itemCount: s.turns.length,
                     itemBuilder: (context, i) =>
-                        _TurnView(turn: s.turns[i], index: i, strings: str),
+                        _TurnView(turn: s.turns[i], index: i),
                   ),
           ),
           const Divider(height: 1),
@@ -223,7 +229,7 @@ class _AssistantPanelState extends ConsumerState<AssistantPanel> {
                     maxLines: 5,
                     textInputAction: TextInputAction.send,
                     decoration: InputDecoration(
-                      hintText: str.inputHint,
+                      hintText: l10n.assistantPanelInputHint,
                       border: const OutlineInputBorder(),
                       isDense: true,
                     ),
@@ -234,14 +240,14 @@ class _AssistantPanelState extends ConsumerState<AssistantPanel> {
                 if (s.busy)
                   IconButton.filledTonal(
                     key: const Key('assistant.cancel'),
-                    tooltip: str.cancel,
+                    tooltip: l10n.assistantPanelCancelTooltip,
                     icon: const Icon(Icons.stop),
                     onPressed: ctl.cancel,
                   )
                 else
                   IconButton.filled(
                     key: const Key('assistant.send'),
-                    tooltip: str.send,
+                    tooltip: l10n.assistantPanelSendTooltip,
                     icon: const Icon(Icons.send),
                     onPressed: () => _send(_input.text),
                   ),
@@ -278,14 +284,9 @@ class _AssistantPanelState extends ConsumerState<AssistantPanel> {
 }
 
 class _Badge extends StatelessWidget {
-  const _Badge({
-    required this.local,
-    required this.strings,
-    required this.name,
-  });
+  const _Badge({required this.local, required this.name});
 
   final bool local;
-  final AssistantStrings strings;
   final String name;
 
   @override
@@ -293,7 +294,7 @@ class _Badge extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return Tooltip(
       message:
-          '${local ? strings.badgeLocalTooltip : strings.badgeCloudTooltip}\n$name',
+          '${local ? context.l10n.assistantPanelBadgeLocalTooltip : context.l10n.assistantPanelBadgeCloudTooltip}\n$name',
       child: Container(
         key: Key(local ? 'assistant.badge.local' : 'assistant.badge.cloud'),
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
@@ -307,7 +308,9 @@ class _Badge extends StatelessWidget {
             Icon(local ? Icons.computer : Icons.cloud_outlined, size: 14),
             const SizedBox(width: 4),
             Text(
-              local ? strings.badgeLocal : strings.badgeCloud,
+              local
+                  ? context.l10n.assistantPanelBadgeLocal
+                  : context.l10n.assistantPanelBadgeCloud,
               style: Theme.of(context).textTheme.labelSmall,
             ),
           ],
@@ -319,20 +322,23 @@ class _Badge extends StatelessWidget {
 
 /// Example prompt chips of the assistant's language.
 class _Examples extends ConsumerWidget {
-  const _Examples({required this.strings, required this.onPick});
+  const _Examples({required this.onPick});
 
-  final AssistantStrings strings;
   final void Function(String) onPick;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final all = ref.watch(_examplesProvider);
-    final mine = all.where((p) => p.language == strings.code).toList();
+    final lang = Localizations.localeOf(context).languageCode;
+    final mine = all.where((p) => p.language == lang).toList();
     final shown = mine.isEmpty ? all : mine;
     return ListView(
       padding: const EdgeInsets.all(12),
       children: [
-        Text(strings.examples, style: Theme.of(context).textTheme.labelLarge),
+        Text(
+          context.l10n.assistantPanelExamples,
+          style: Theme.of(context).textTheme.labelLarge,
+        ),
         const SizedBox(height: 8),
         Wrap(
           spacing: 8,
@@ -366,15 +372,10 @@ final _examplesProvider = Provider<List<ExamplePromptDto>>(
 );
 
 class _TurnView extends StatelessWidget {
-  const _TurnView({
-    required this.turn,
-    required this.index,
-    required this.strings,
-  });
+  const _TurnView({required this.turn, required this.index});
 
   final ChatTurn turn;
   final int index;
-  final AssistantStrings strings;
 
   @override
   Widget build(BuildContext context) {
@@ -402,9 +403,8 @@ class _TurnView extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           if (turn.tools.isNotEmpty)
-            _ToolTraceView(tools: turn.tools, index: index, strings: strings),
-          if (turn.answer.isNotEmpty)
-            _AnswerText(turn: turn, index: index, strings: strings),
+            _ToolTraceView(tools: turn.tools, index: index),
+          if (turn.answer.isNotEmpty) _AnswerText(turn: turn, index: index),
           if (turn.status == TurnStatus.running && turn.answer.isEmpty)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 8),
@@ -419,7 +419,9 @@ class _TurnView extends StatelessWidget {
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
-                      strings.unverifiedSummary(turn.unverified.length),
+                      context.l10n.assistantPanelUnverifiedSummary(
+                        turn.unverified.length,
+                      ),
                       key: Key('assistant.unverifiedSummary.$index'),
                       style: theme.textTheme.bodySmall,
                     ),
@@ -429,13 +431,13 @@ class _TurnView extends StatelessWidget {
             ),
           if (turn.status == TurnStatus.cancelled)
             Text(
-              strings.cancelled,
+              context.l10n.assistantPanelCancelled,
               key: Key('assistant.cancelled.$index'),
               style: theme.textTheme.bodySmall,
             ),
           if (turn.status == TurnStatus.error)
             Text(
-              '${strings.errorPrefix}: ${turn.error ?? ''}',
+              '${context.l10n.assistantPanelErrorPrefix}: ${turn.error ?? ''}',
               key: Key('assistant.error.$index'),
               style: TextStyle(color: scheme.error),
             ),
@@ -447,15 +449,10 @@ class _TurnView extends StatelessWidget {
 
 /// The answer with every unverified number highlighted and explained in a tooltip.
 class _AnswerText extends StatelessWidget {
-  const _AnswerText({
-    required this.turn,
-    required this.index,
-    required this.strings,
-  });
+  const _AnswerText({required this.turn, required this.index});
 
   final ChatTurn turn;
   final int index;
-  final AssistantStrings strings;
 
   @override
   Widget build(BuildContext context) {
@@ -478,7 +475,7 @@ class _AnswerText extends StatelessWidget {
           alignment: PlaceholderAlignment.baseline,
           baseline: TextBaseline.alphabetic,
           child: Tooltip(
-            message: strings.unverifiedTooltip,
+            message: context.l10n.assistantPanelUnverifiedTooltip,
             child: Container(
               key: Key('assistant.unverified.$index.$i'),
               decoration: BoxDecoration(
@@ -507,15 +504,10 @@ class _AnswerText extends StatelessWidget {
 }
 
 class _ToolTraceView extends StatelessWidget {
-  const _ToolTraceView({
-    required this.tools,
-    required this.index,
-    required this.strings,
-  });
+  const _ToolTraceView({required this.tools, required this.index});
 
   final List<ToolTrace> tools;
   final int index;
-  final AssistantStrings strings;
 
   @override
   Widget build(BuildContext context) {
@@ -527,7 +519,7 @@ class _ToolTraceView extends StatelessWidget {
         dense: true,
         leading: const Icon(Icons.build_outlined, size: 18),
         title: Text(
-          '${strings.toolTrace} (${tools.length}): '
+          '${context.l10n.assistantPanelToolTrace} (${tools.length}): '
           '${tools.map((t) => t.name).join(', ')}',
           style: theme.textTheme.bodySmall,
         ),
@@ -543,15 +535,20 @@ class _ToolTraceView extends StatelessWidget {
                 style: theme.textTheme.labelLarge,
               ),
             ),
-            Text(strings.arguments, style: theme.textTheme.labelSmall),
+            Text(
+              context.l10n.assistantPanelArguments,
+              style: theme.textTheme.labelSmall,
+            ),
             _JsonBox(
               text: t.argumentsJson,
               key: Key('assistant.trace.$index.$j.args'),
             ),
             Text(
               t.running
-                  ? strings.running
-                  : (t.isError ? strings.toolError : strings.result),
+                  ? context.l10n.assistantPanelRunning
+                  : (t.isError
+                        ? context.l10n.assistantPanelToolError
+                        : context.l10n.assistantPanelResult),
               style: theme.textTheme.labelSmall?.copyWith(
                 color: t.isError ? theme.colorScheme.error : null,
               ),
@@ -609,10 +606,9 @@ class AssistantToggleButton extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(assistantProvider);
-    final str = AssistantStrings.of(s.settings.language);
     return IconButton(
       key: const Key('assistant.toggle'),
-      tooltip: str.togglePanel,
+      tooltip: context.l10n.assistantPanelToggleTooltip,
       isSelected: s.panelOpen,
       icon: Icon(
         s.settings.mode == AssistantMode.off
@@ -637,23 +633,28 @@ class ProposalButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) => OutlinedButton.icon(
     onPressed: () async {
       final messenger = ScaffoldMessenger.of(context);
+      final l10n = context.l10n;
       try {
         final cur = ref.read(projectProvider).file;
         final next = projectFileFromJson(json: projectJson);
         final changes = projectFileDiff(old: cur, new_: next);
         final ok = await confirmProjectChanges(
           context,
-          title: 'Vorschlag des Assistenten übernehmen?',
+          title: l10n.assistantPanelProposalDialogTitle,
           changes: changes,
         );
         if (ok) ref.read(projectProvider.notifier).applyFile(next);
       } catch (e) {
         messenger.showSnackBar(
-          SnackBar(content: Text('Vorschlag nicht lesbar: ${germanError(e)}')),
+          SnackBar(
+            content: Text(
+              l10n.assistantPanelProposalUnreadable(localizedError(e)),
+            ),
+          ),
         );
       }
     },
     icon: const Icon(Icons.difference_outlined, size: 18),
-    label: const Text('Vorschlag prüfen …'),
+    label: Text(context.l10n.assistantPanelProposalButton),
   );
 }

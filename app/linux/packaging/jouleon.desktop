@@ -2,10 +2,13 @@
 Type=Application
 Name=Jouleon
 GenericName=Power electronics loss simulation
+GenericName[de]=Verlustsimulation für Leistungselektronik
 Comment=Electro-thermal loss simulation for power electronics
+Comment[de]=Elektrothermische Verlustsimulation für Leistungselektronik
 Exec=Jouleon
 Icon=jouleon
 Terminal=false
 Categories=Science;Engineering;Electronics;
 Keywords=power electronics;losses;thermal;buck;MOSFET;
+Keywords[de]=Leistungselektronik;Verluste;thermisch;Tiefsetzsteller;MOSFET;
 StartupWMClass=dev.jouleon.jouleon
