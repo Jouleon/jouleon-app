@@ -4,6 +4,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../l10n/l10n.dart';
 import '../../error_log.dart';
 import '../../rust/api.dart';
 import '../project/project_controller.dart';
@@ -166,6 +167,10 @@ class AssistantController extends Notifier<AssistantState> {
   /// Completes when the stored settings have been read (tests wait for it).
   late Future<void> restored;
 
+  /// Language the open session was created for: the system instruction asks the model to
+  /// answer in it. A change of the app language ends the session (see [_syncLanguage]).
+  String? _connLanguage;
+
   /// `.jouleon` text last given to the connection (`null`: none given yet or cleared).
   String? _sentProject;
 
@@ -205,7 +210,7 @@ class AssistantController extends Notifier<AssistantState> {
       try {
         await c.setProject(json);
       } catch (e, st) {
-        ErrorReporter.instance.reportFfi(e, st, 'Projekt an den Assistenten');
+        ErrorReporter.instance.reportFfi(e, st, 'assistant: send project');
         _sentProject = null;
         if (identical(c, _conn)) {
           state = state.copyWith(projectName: () => null);
@@ -214,8 +219,21 @@ class AssistantController extends Notifier<AssistantState> {
     });
   }
 
+  /// Ends the session (and the chat) if the app language changed since it was created: the
+  /// language is part of the system instruction, which cannot be changed afterwards.
+  void _syncLanguage() {
+    if (_conn == null || _connLanguage == activeLanguageCode) return;
+    _drop();
+    state = state.copyWith(
+      connection: ConnectionStatus.none,
+      connectError: () => null,
+      turns: const [],
+    );
+  }
+
   void _drop() {
     _stopListening();
+    _connLanguage = null;
     _sentProject = null;
     _conn?.dispose();
     _conn = null;
@@ -242,6 +260,7 @@ class AssistantController extends Notifier<AssistantState> {
   }
 
   void setPanelOpen(bool open) {
+    _syncLanguage();
     state = state.copyWith(panelOpen: open);
     if (open && state.enabled) unawaited(_ensureConnected());
   }
@@ -269,6 +288,7 @@ class AssistantController extends Notifier<AssistantState> {
       connection: ConnectionStatus.connecting,
       connectError: () => null,
     );
+    final language = activeLanguageCode;
     try {
       final c = await _service.connect(s);
       // Settings changed while loading: this session is stale.
@@ -277,6 +297,7 @@ class AssistantController extends Notifier<AssistantState> {
         return null;
       }
       _conn = c;
+      _connLanguage = language;
       state = state.copyWith(
         connection: ConnectionStatus.ready,
         isLocal: c.isLocal,
@@ -298,6 +319,7 @@ class AssistantController extends Notifier<AssistantState> {
   Future<void> send(String text) async {
     final t = text.trim();
     if (t.isEmpty || state.busy || !state.enabled) return;
+    _syncLanguage();
     state = state.copyWith(
       turns: [
         ...state.turns,
@@ -309,7 +331,7 @@ class AssistantController extends Notifier<AssistantState> {
       _updateLast(
         (turn) => turn.copyWith(
           status: TurnStatus.error,
-          error: state.connectError ?? 'not connected',
+          error: state.connectError ?? currentL10n.assistantPanelNotConnected,
         ),
       );
       return;

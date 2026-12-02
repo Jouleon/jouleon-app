@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../l10n/l10n.dart';
 import '../../rust/api.dart';
 
 /// Engine of the local assistant on Android.
@@ -36,12 +37,13 @@ enum NanoModel {
   /// `full` or `fast`.
   final String preference;
 
-  /// Display name, also the backend name of the session (`local: <label>`).
-  String get label => switch (this) {
-    NanoModel.stableFull => 'Gemini Nano (stabil)',
-    NanoModel.stableFast => 'Gemini Nano (stabil, schnell)',
-    NanoModel.previewFull => 'Gemini Nano 4 Full (Vorschau)',
-    NanoModel.previewFast => 'Gemini Nano 4 Fast (Vorschau)',
+  /// Display name in the language of [l10n], also the backend name of the session
+  /// (`local: <label>`).
+  String label(AppLocalizations l10n) => switch (this) {
+    NanoModel.stableFull => l10n.assistantNanoModelStableFull,
+    NanoModel.stableFast => l10n.assistantNanoModelStableFast,
+    NanoModel.previewFull => l10n.assistantNanoModelPreviewFull,
+    NanoModel.previewFast => l10n.assistantNanoModelPreviewFast,
   };
 
   /// The model stored under [name]; unknown names give the stable full model.
@@ -77,36 +79,22 @@ class NanoStatus {
 
   bool get ready => availability == NanoAvailability.available;
 
-  /// One line for the settings card, German or English.
-  String message(String language) {
-    final de = language != 'en';
+  /// One line for the settings card, in the language of [l10n].
+  String message(AppLocalizations l10n) {
     return switch (availability) {
-      NanoAvailability.available => () {
-        final context = tokenLimit == null
-            ? ''
-            : de
-            ? ' (Kontext: $tokenLimit Token)'
-            : ' (context: $tokenLimit tokens)';
-        final base = baseModel == null ? '' : ', $baseModel';
-        return '${de ? 'Bereit' : 'Ready'}$context$base.';
-      }(),
-      NanoAvailability.downloadable =>
-        de
-            ? 'Auf diesem Gerät möglich, aber noch nicht geladen: „Modell laden“ tippen.'
-            : 'Supported here but not downloaded yet: tap "Download model".',
-      NanoAvailability.downloading =>
-        de
-            ? 'Wird geladen, gleich nochmals prüfen.'
-            : 'Downloading, check again in a moment.',
+      NanoAvailability.available => switch ((tokenLimit, baseModel)) {
+        (null, null) => l10n.assistantNanoReady,
+        (final t?, null) => l10n.assistantNanoReadyContext(t),
+        (null, final b?) => l10n.assistantNanoReadyBase(b),
+        (final t?, final b?) => l10n.assistantNanoReadyContextBase(t, b),
+      },
+      NanoAvailability.downloadable => l10n.assistantNanoDownloadable,
+      NanoAvailability.downloading => l10n.assistantNanoDownloading,
       NanoAvailability.unavailable => () {
-        final base = de
-            ? 'Auf diesem Gerät nicht verfügbar. Gemini Nano braucht Android AICore '
-                  '(z. B. Pixel 9/10, Galaxy S25/S26). Alternative: GGUF-Modell.'
-            : 'Not available on this device. Gemini Nano needs Android AICore '
-                  '(e.g. Pixel 9/10, Galaxy S25/S26). Alternative: a GGUF model.';
         final why = detail?.trim() ?? '';
-        if (why.isEmpty) return base;
-        return '$base ${de ? 'Grund' : 'Reason'}: $why';
+        return why.isEmpty
+            ? l10n.assistantNanoUnavailable
+            : l10n.assistantNanoUnavailableReason(why);
       }(),
     };
   }

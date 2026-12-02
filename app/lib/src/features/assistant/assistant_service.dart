@@ -3,6 +3,7 @@
 // `jouleon-ffi`); Dart only shows the events.
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../l10n/l10n.dart';
 import '../../rust/api.dart';
 import 'assistant_settings.dart';
 import 'gemini_nano.dart';
@@ -59,10 +60,10 @@ class RustAssistantService implements AssistantService {
       final client = nano ?? GeminiNanoClient();
       final model = s.nanoModel;
       final status = await client.checkStatus(model);
-      if (!status.ready) throw StateError(status.message(s.language));
+      if (!status.ready) throw StateError(status.message(currentL10n));
       final session = await assistantCreatePlatform(
-        language: s.language,
-        modelName: model.label,
+        language: activeLanguageCode,
+        modelName: model.label(currentL10n),
         generate: (request) => client.generate(model, request),
       );
       return _RustConnection(session);
@@ -79,7 +80,7 @@ class RustAssistantService implements AssistantService {
         nThreads: s.nThreads,
         cloudApiKey: s.mode == AssistantMode.cloud ? s.apiKey : null,
         cloudModel: s.cloudModel,
-        language: s.language,
+        language: activeLanguageCode,
         cloudConsent: s.cloudAllowed,
       ),
     );

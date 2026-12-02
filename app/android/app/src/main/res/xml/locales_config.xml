@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Languages of the user interface (Android 13+: per-app language in the system settings).
+     Keep in step with supportedLanguageCodes in lib/l10n/l10n.dart. -->
+<locale-config xmlns:android="http://schemas.android.com/apk/res/android">
+    <locale android:name="de"/>
+    <locale android:name="en"/>
+</locale-config>

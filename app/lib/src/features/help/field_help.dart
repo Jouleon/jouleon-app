@@ -1,185 +1,157 @@
-// Tooltip texts of the project inputs: meaning, unit and valid range (German).
+// Tooltip texts of the project inputs: meaning, unit and valid range (German and English).
 //
 // The ranges are those that Rust checks (doc comments of `jouleon-ffi/src/api.rs` and
 // `jouleon-io`); they are shown, not enforced, here.
 
+import '../../../l10n/l10n.dart';
+
 /// Meaning, SI unit and valid range of one input.
 typedef FieldHelp = ({String meaning, String unit, String range});
 
-const Map<String, FieldHelp> _help = {
-  'buck.vIn': (meaning: 'Eingangsspannung', unit: 'V', range: '> 0'),
-  'buck.vOut': (
-    meaning: 'Ausgangsspannung',
+/// The help of each input for the translations passed in; units and numeric ranges are
+/// language-neutral literals, words come from the ARB files.
+final Map<String, FieldHelp Function(AppLocalizations)> _help = {
+  'buck.vIn': (l) =>
+      (meaning: l.helpFieldBuckVInMeaning, unit: 'V', range: '> 0'),
+  'buck.vOut': (l) => (
+    meaning: l.helpFieldBuckVOutMeaning,
     unit: 'V',
     range: '0 < V_out < V_in',
   ),
-  'buck.iOut': (
-    meaning: 'Ausgangsstrom (Gleichanteil des Drosselstroms)',
+  'buck.iOut': (l) =>
+      (meaning: l.helpFieldBuckIOutMeaning, unit: 'A', range: '≥ 0'),
+  'buck.iRipple': (l) => (
+    meaning: l.helpFieldBuckIRippleMeaning,
     unit: 'A',
-    range: '≥ 0',
+    range: l.helpFieldRangeRipple,
   ),
-  'buck.iRipple': (
-    meaning: 'Rippelstrom der Drossel, Spitze-Spitze',
-    unit: 'A',
-    range: '≥ 0; ΔI_L/2 > I_out bedeutet Lückbetrieb',
-  ),
-  'buck.l': (
-    meaning: 'Ausgangsinduktivität; ΔI_L wird daraus berechnet',
-    unit: 'H',
-    range: '> 0',
-  ),
-  'buck.fSw': (meaning: 'Schaltfrequenz', unit: 'Hz', range: '> 0'),
-  'halfBridge.vDc': (meaning: 'Zwischenkreisspannung', unit: 'V', range: '> 0'),
-  'halfBridge.vOut': (
-    meaning: 'Spannung der Drosselseite',
+  'buck.l': (l) => (meaning: l.helpFieldBuckLMeaning, unit: 'H', range: '> 0'),
+  'buck.fSw': (l) =>
+      (meaning: l.helpFieldBuckFSwMeaning, unit: 'Hz', range: '> 0'),
+  'halfBridge.vDc': (l) =>
+      (meaning: l.helpFieldHalfBridgeVDcMeaning, unit: 'V', range: '> 0'),
+  'halfBridge.vOut': (l) => (
+    meaning: l.helpFieldHalfBridgeVOutMeaning,
     unit: 'V',
     range: '0 < V_out < V_dc',
   ),
-  'halfBridge.iLAvg': (
-    meaning:
-        'Mittlerer Drosselstrom (positiv: Tiefsetzer, negativ: Hochsetzer)',
+  'halfBridge.iLAvg': (l) => (
+    meaning: l.helpFieldHalfBridgeILAvgMeaning,
     unit: 'A',
-    range: 'beliebiges Vorzeichen',
+    range: l.helpFieldRangeAnySign,
   ),
-  'halfBridge.iRipple': (
-    meaning: 'Rippelstrom der Drossel, Spitze-Spitze',
-    unit: 'A',
-    range: '≥ 0',
+  'halfBridge.iRipple': (l) =>
+      (meaning: l.helpFieldHalfBridgeIRippleMeaning, unit: 'A', range: '≥ 0'),
+  'halfBridge.fSw': (l) =>
+      (meaning: l.helpFieldHalfBridgeFSwMeaning, unit: 'Hz', range: '> 0'),
+  'b6.vDc': (l) => (meaning: l.helpFieldB6VDcMeaning, unit: 'V', range: '> 0'),
+  'b6.iPeak': (l) =>
+      (meaning: l.helpFieldB6IPeakMeaning, unit: 'A', range: '≥ 0'),
+  'b6.m': (l) => (
+    meaning: l.helpFieldB6MMeaning,
+    unit: l.helpFieldUnitDimensionless,
+    range: '0 … 1',
   ),
-  'halfBridge.fSw': (meaning: 'Schaltfrequenz', unit: 'Hz', range: '> 0'),
-  'b6.vDc': (meaning: 'Zwischenkreisspannung', unit: 'V', range: '> 0'),
-  'b6.iPeak': (
-    meaning: 'Scheitelwert des sinusförmigen Phasenstroms',
-    unit: 'A',
-    range: '≥ 0',
-  ),
-  'b6.m': (meaning: 'Modulationsgrad', unit: 'dimensionslos', range: '0 … 1'),
-  'b6.cosPhi': (
-    meaning: 'Leistungsfaktor cos φ',
-    unit: 'dimensionslos',
+  'b6.cosPhi': (l) => (
+    meaning: l.helpFieldB6CosPhiMeaning,
+    unit: l.helpFieldUnitDimensionless,
     range: '−1 … 1',
   ),
-  'b6.fSw': (meaning: 'Schaltfrequenz', unit: 'Hz', range: '≥ 0'),
-  'thermal.tAmbient': (
-    meaning: 'Umgebungstemperatur',
+  'b6.fSw': (l) => (meaning: l.helpFieldB6FSwMeaning, unit: 'Hz', range: '≥ 0'),
+  'thermal.tAmbient': (l) => (
+    meaning: l.helpFieldThermalTAmbientMeaning,
     unit: '°C',
-    range: 'endlich',
+    range: l.helpFieldRangeFinite,
   ),
-  'thermal.rSinkAmbient': (
-    meaning: 'Wärmewiderstand Kühlkörper → Umgebung',
+  'thermal.rSinkAmbient': (l) => (
+    meaning: l.helpFieldThermalRSinkAmbientMeaning,
     unit: 'K/W',
     range: '> 0',
   ),
-  'thermal.rTh': (
-    meaning:
-        'Wärmewiderstand Gehäuse → Umgebung (je Bauteil) bzw. '
-        'Gehäuse → Kühlkörper (gemeinsamer Kühlkörper)',
-    unit: 'K/W',
-    range: '≥ 0',
-  ),
-  'inductor.l': (
-    meaning: 'Induktivität der Drossel (nur Information)',
+  'thermal.rTh': (l) =>
+      (meaning: l.helpFieldThermalRThMeaning, unit: 'K/W', range: '≥ 0'),
+  'inductor.l': (l) => (
+    meaning: l.helpFieldInductorLMeaning,
     unit: 'H',
-    range: '> 0 oder leer',
+    range: l.helpFieldRangePositiveOrEmpty,
   ),
-  'inductor.vE': (
-    meaning: 'Effektives Kernvolumen V_e',
-    unit: 'm³',
-    range: '≥ 0',
+  'inductor.vE': (l) =>
+      (meaning: l.helpFieldInductorVEMeaning, unit: 'm³', range: '≥ 0'),
+  'inductor.aE': (l) =>
+      (meaning: l.helpFieldInductorAEMeaning, unit: 'm²', range: '> 0'),
+  'inductor.turns': (l) => (
+    meaning: l.helpFieldInductorTurnsMeaning,
+    unit: l.helpFieldUnitCount,
+    range: l.helpFieldRangeInteger,
   ),
-  'inductor.aE': (
-    meaning: 'Effektiver Kernquerschnitt A_e',
-    unit: 'm²',
-    range: '> 0',
-  ),
-  'inductor.turns': (
-    meaning: 'Windungszahl N',
-    unit: 'Anzahl',
-    range: 'ganzzahlig ≥ 1',
-  ),
-  'inductor.rDc20': (
-    meaning: 'Gleichstromwiderstand der Wicklung bei 20 °C',
-    unit: 'Ω',
-    range: '≥ 0',
-  ),
-  'inductor.rTh': (
-    meaning: 'Wärmewiderstand Wicklung → Bezugsknoten',
-    unit: 'K/W',
-    range: '≥ 0',
-  ),
-  'inductor.alphaT': (
-    meaning:
-        'Temperaturkoeffizient des Wicklungswiderstands bei 20 °C '
-        '(leer: Kupfer, 0.00393 1/K)',
+  'inductor.rDc20': (l) =>
+      (meaning: l.helpFieldInductorRDc20Meaning, unit: 'Ω', range: '≥ 0'),
+  'inductor.rTh': (l) =>
+      (meaning: l.helpFieldInductorRThMeaning, unit: 'K/W', range: '≥ 0'),
+  'inductor.alphaT': (l) => (
+    meaning: l.helpFieldInductorAlphaTMeaning,
     unit: '1/K',
-    range: 'endlich oder leer',
+    range: l.helpFieldRangeFiniteOrEmpty,
   ),
-  'inductor.core.k': (
-    meaning: 'Steinmetz-Koeffizient k (P_v = k·f^α·B̂^β, f in Hz, B̂ in T)',
-    unit: 'W/m³',
+  'inductor.core.k': (l) =>
+      (meaning: l.helpFieldInductorCoreKMeaning, unit: 'W/m³', range: '> 0'),
+  'inductor.core.alpha': (l) => (
+    meaning: l.helpFieldInductorCoreAlphaMeaning,
+    unit: l.helpFieldUnitDimensionless,
     range: '> 0',
   ),
-  'inductor.core.alpha': (
-    meaning: 'Steinmetz-Frequenzexponent α',
-    unit: 'dimensionslos',
+  'inductor.core.beta': (l) => (
+    meaning: l.helpFieldInductorCoreBetaMeaning,
+    unit: l.helpFieldUnitDimensionless,
     range: '> 0',
   ),
-  'inductor.core.beta': (
-    meaning: 'Steinmetz-Flussdichteexponent β',
-    unit: 'dimensionslos',
-    range: '> 0',
-  ),
-  'sim.cOut': (
-    meaning:
-        'Ausgangskondensator (Buck, Halbbrücke; Modi Schaltzyklus und '
-        'Eingeschwungen)',
+  'sim.cOut': (l) => (
+    meaning: l.helpFieldSimCOutMeaning,
     unit: 'F',
-    range: '> 0, dort erforderlich',
+    range: l.helpFieldRangePositiveRequired,
   ),
-  'sim.fOut': (
-    meaning:
-        'Grundfrequenz des Ausgangs (B6; Modi Schaltzyklus und Eingeschwungen)',
+  'sim.fOut': (l) => (
+    meaning: l.helpFieldSimFOutMeaning,
     unit: 'Hz',
-    range: '> 0, dort erforderlich',
+    range: l.helpFieldRangePositiveRequired,
   ),
-  'sim.relTol': (
-    meaning: 'Relative Fehlertoleranz der Zeitintegration',
-    unit: 'dimensionslos',
-    range: '> 0 oder leer (Standard)',
+  'sim.relTol': (l) => (
+    meaning: l.helpFieldSimRelTolMeaning,
+    unit: l.helpFieldUnitDimensionless,
+    range: l.helpFieldRangePositiveOrDefault,
   ),
-  'sim.ssTol': (
-    meaning: 'Toleranz für den eingeschwungenen Zustand (skaliertes Residuum)',
-    unit: 'dimensionslos',
-    range: '> 0 oder leer (Standard)',
+  'sim.ssTol': (l) => (
+    meaning: l.helpFieldSimSsTolMeaning,
+    unit: l.helpFieldUnitDimensionless,
+    range: l.helpFieldRangePositiveOrDefault,
   ),
-  'sim.hMax': (
-    meaning: 'Größte Integrationsschrittweite',
+  'sim.hMax': (l) => (
+    meaning: l.helpFieldSimHMaxMeaning,
     unit: 's',
-    range: '> 0 oder leer (Standard)',
+    range: l.helpFieldRangePositiveOrDefault,
   ),
-  'sim.tStop': (
-    meaning: 'Simulierte Zeit (Modus Schaltzyklus)',
+  'sim.tStop': (l) => (
+    meaning: l.helpFieldSimTStopMeaning,
     unit: 's',
-    range: '> 0 oder leer (Standard)',
+    range: l.helpFieldRangePositiveOrDefault,
   ),
-  'sim.maxPeriods': (
-    meaning: 'Höchstzahl simulierter Perioden (Modus Schaltzyklus)',
-    unit: 'Anzahl',
-    range: 'ganzzahlig ≥ 1 oder leer (Standard)',
+  'sim.maxPeriods': (l) => (
+    meaning: l.helpFieldSimMaxPeriodsMeaning,
+    unit: l.helpFieldUnitCount,
+    range: l.helpFieldRangeIntegerOrDefault,
   ),
 };
 
-/// Help of input [key] (`buck.fSw`, `thermal.rTh.0`, …); `null` if none is known.
+/// Help of input [key] (`buck.fSw`, `thermal.rTh.0`, …) in the current language; `null` if
+/// none is known.
 FieldHelp? fieldHelp(String key) {
-  final h = _help[key];
-  if (h != null) return h;
+  final h = _help[key] ?? _help[key.replaceFirst(RegExp(r'\.\d+$'), '')];
   // Indexed fields (`thermal.rTh.3`) share one text.
-  final base = key.replaceFirst(RegExp(r'\.\d+$'), '');
-  return _help[base];
+  return h?.call(currentL10n);
 }
 
 /// Tooltip text of input [key]: meaning, unit and valid range; `null` if unknown.
 String? fieldTooltip(String key) => switch (fieldHelp(key)) {
   null => null,
-  final h => '${h.meaning}\nEinheit: ${h.unit}\nGültiger Bereich: ${h.range}',
+  final h => currentL10n.helpFieldTooltip(h.meaning, h.unit, h.range),
 };

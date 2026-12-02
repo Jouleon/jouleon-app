@@ -12,6 +12,7 @@ import 'package:jouleon/src/features/assistant/model_download.dart';
 import 'package:jouleon/src/rust/api.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../support/l10n.dart';
 import 'fakes.dart';
 
 /// Local models are a desktop feature; `flutter test` defaults to Android.
@@ -25,6 +26,7 @@ void main() {
     ModelDownloader? downloader,
     String? pickedModel,
     GeminiNanoClient? nano,
+    Locale locale = const Locale('de'),
   }) async {
     tester.view.physicalSize = const Size(1200, 1400);
     tester.view.devicePixelRatio = 1;
@@ -44,8 +46,9 @@ void main() {
             modelDownloaderProvider.overrideWithValue(downloader),
           if (nano != null) geminiNanoProvider.overrideWithValue(nano),
         ],
-        child: const MaterialApp(
-          home: Scaffold(
+        child: l10nApp(
+          locale: locale,
+          home: const Scaffold(
             body: SingleChildScrollView(child: AssistantSettingsCard()),
           ),
         ),
@@ -75,13 +78,11 @@ void main() {
         mode: AssistantMode.cloud,
         cloudConsent: true,
         apiKey: 'k',
-        language: 'en',
         nCtx: 4096,
       ).toJson(),
     );
     expect(back.mode, AssistantMode.cloud);
     expect(back.nCtx, 4096);
-    expect(back.language, 'en');
   });
 
   testWidgets('off by default', (tester) async {
@@ -252,10 +253,7 @@ void main() {
   }, variant: desktop);
 
   testWidgets('English texts', (tester) async {
-    await pumpCard(
-      tester,
-      store: FakeSettingsStore(const AssistantSettings(language: 'en')),
-    );
+    await pumpCard(tester, locale: const Locale('en'));
     expect(find.text('Assistant'), findsOneWidget);
     expect(find.text('Off'), findsOneWidget);
     expect(find.text('Local model'), findsOneWidget);
