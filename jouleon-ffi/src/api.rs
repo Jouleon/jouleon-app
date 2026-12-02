@@ -1425,7 +1425,7 @@ pub fn project_file_refresh_template_schematic(
 /// periodic-steady-state analysis over the template period, the parts the schematic uses and
 /// their thermal setup are kept. Errors for an own-circuit project, for a template without a
 /// layout yet, for a template whose schematic has a transformer (the bridge has no transformer
-/// symbol yet: DAB, full bridge, flyback) and for an operating point the core rejects.
+/// symbol yet: DAB, full bridge, flyback, CLLC, bidirectional CLL) and for an operating point the core rejects.
 #[flutter_rust_bridge::frb(sync)]
 pub fn project_file_template_to_circuit(file: ProjectFileDto) -> Result<ProjectFileDto, String> {
     let doc = crate::sim::to_document(&file)?;

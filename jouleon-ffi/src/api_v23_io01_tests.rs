@@ -26,7 +26,7 @@ fn new_template_projects_store_their_schematic() {
         assert_eq!(back, dto);
     }
     // No layout yet: none stored.
-    assert!(project_new(Topology::Cllc).study.schematic.is_none());
+    assert!(project_new(Topology::PushPull).study.schematic.is_none());
     assert!(project_new(Topology::Circuit).study.schematic.is_none());
 }
 
@@ -59,7 +59,8 @@ fn refresh_follows_the_operating_point_and_the_simulation() {
     rest.project.study.schematic = file.project.study.schematic.clone();
     assert_eq!(rest, file);
     // A template without a layout, and the own circuit.
-    let e = project_file_refresh_template_schematic(project_file_new(Topology::Cllc)).unwrap_err();
+    let e =
+        project_file_refresh_template_schematic(project_file_new(Topology::PushPull)).unwrap_err();
     assert!(e.contains("not supported"), "{e}");
     let c = project_file_new(Topology::Circuit);
     assert_eq!(
@@ -95,12 +96,18 @@ fn template_project_becomes_an_own_circuit_project() {
     assert!(e.contains("own-circuit"), "{e}");
 }
 
-/// The DAB, full-bridge and flyback layouts have a transformer, which the schematic DTO cannot
+/// The DAB, full-bridge, flyback and resonant layouts have a transformer, which the schematic DTO cannot
 /// carry yet: the io project stores it, the DTO leaves it out, and "edit as my own circuit"
 /// says so instead of building a circuit the app cannot show.
 #[test]
 fn transformer_templates_keep_their_schematic_out_of_the_bridge() {
-    for t in [Topology::Dab, Topology::FullBridge, Topology::Flyback] {
+    for t in [
+        Topology::Dab,
+        Topology::FullBridge,
+        Topology::Flyback,
+        Topology::Cllc,
+        Topology::BidirectionalCll,
+    ] {
         let file = project_file_new(t);
         let doc = crate::sim::to_document(&file).unwrap();
         let mut stored = doc.clone();

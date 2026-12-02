@@ -7,9 +7,6 @@ use crate::api::*;
 const V11_DAB: &str = include_str!("../../jouleon-io/tests/data/v11_dab.jouleon");
 const V11_BUCK: &str = include_str!("../../jouleon-io/tests/data/v11_buck_schematic.jouleon");
 
-// Templates whose tasks are still open.
-const NEW: [Topology; 2] = [Topology::Cllc, Topology::BidirectionalCll];
-
 #[test]
 fn registry_lists_every_template_topology() {
     let r = template_registry();
@@ -19,7 +16,9 @@ fn registry_lists_every_template_topology() {
         assert_eq!(dto.parameters.len(), info.parameters.len());
         assert_eq!(dto.roles.len(), info.roles.len());
         assert_eq!(converter_template_info(dto.topology).as_ref(), Some(dto));
-        assert_eq!(dto.implemented, !NEW.contains(&dto.topology), "{}", dto.key);
+        // Every v2.3.0 template has its model (V23-CORE-02 … 06): no task is open.
+        assert!(dto.implemented, "{}", dto.key);
+        assert_eq!(dto.task, None, "{}", dto.key);
     }
     assert_eq!(converter_template_info(Topology::Circuit), None);
     let dab = converter_template_info(Topology::Dab).unwrap();
@@ -65,24 +64,24 @@ fn registry_defaults_match_the_default_projects() {
 }
 
 #[test]
-fn new_templates_round_trip_through_the_dto_and_are_not_available_yet() {
-    for t in NEW {
+fn template_projects_round_trip_through_the_dto() {
+    for t in template_registry().into_iter().map(|i| i.topology) {
         let dto = project_new(t);
         assert_eq!(dto.study.topology, t);
-        let tpl = dto.study.template.as_ref().unwrap();
-        assert!(dto.study.buck.is_none() && dto.study.circuit.is_none());
         let info = converter_template_info(t).unwrap();
-        assert_eq!(tpl.values.len(), info.parameters.len());
+        if matches!(t, Topology::Buck | Topology::HalfBridge | Topology::B6) {
+            assert!(dto.study.template.is_none(), "{t:?}");
+        } else {
+            let tpl = dto.study.template.as_ref().unwrap();
+            assert!(dto.study.buck.is_none() && dto.study.circuit.is_none());
+            assert_eq!(tpl.values.len(), info.parameters.len(), "{t:?}");
+        }
         // DTO → project → DTO is lossless, and the file round trip too.
         let p = crate::convert::to_project(&dto).unwrap();
-        assert_eq!(crate::convert::from_project(&p), dto);
+        assert_eq!(crate::convert::from_project(&p), dto, "{t:?}");
         let json = project_to_json(dto.clone()).unwrap();
-        assert_eq!(project_from_json(json).unwrap(), dto);
-        assert!(project_validate(dto.clone()).is_ok());
-        // Evaluating names the open task; the schematic layout is not there yet either.
-        let e = project_run(project_file_new(t)).unwrap_err();
-        assert!(e.contains(info.task.as_deref().unwrap()), "{e}");
-        assert!(project_template_schematic(dto).is_err());
+        assert_eq!(project_from_json(json).unwrap(), dto, "{t:?}");
+        assert!(project_validate(dto.clone()).is_ok(), "{t:?}");
     }
     let file = project_file_from_json(V11_DAB.into()).unwrap();
     assert_eq!(project_file_to_json(file).unwrap(), V11_DAB);
@@ -98,6 +97,21 @@ fn dab_runs_and_has_a_schematic() {
     assert_eq!(run.balance.devices.len(), 8);
     assert_eq!(run.balance.devices[4].role, "secondary_a_upper");
     assert!(project_template_schematic(project_new(Topology::Dab)).is_ok());
+}
+
+/// The resonant converters (V23-CORE-06) evaluate through the generic template DTO and have
+/// their schematics.
+#[test]
+fn resonant_converters_run_and_have_a_schematic() {
+    for t in [Topology::Cllc, Topology::BidirectionalCll] {
+        let run = project_run(project_file_new(t)).unwrap();
+        let doc = crate::sim::to_document(&project_file_new(t)).unwrap();
+        let expected = jouleon_io::evaluate_document(&doc).unwrap();
+        assert_eq!(run.balance.total_w, expected.total_loss);
+        assert_eq!(run.balance.devices.len(), 8);
+        assert_eq!(run.balance.devices[4].role, "secondary_a_upper");
+        assert!(project_template_schematic(project_new(t)).is_ok());
+    }
 }
 
 #[test]
