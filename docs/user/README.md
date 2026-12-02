@@ -153,8 +153,8 @@ Any 64-bit x86 computer that runs the desktop works for the calculations. The op
 assistant model needs a CPU with AVX2 (Intel from 2013, AMD from 2015) and 4 to 10 GiB of free
 memory, depending on the model (see [Assistant and models](#11-assistant-and-models)).
 
-Android needs version 9 or newer (arm64, 32-bit ARM or x86-64). macOS and iOS are planned for
-version 1.2.
+Android needs version 9 or newer (arm64, 32-bit ARM or x86-64). macOS and iOS will follow
+once the desktop application is finished (version 3.0, not yet scheduled).
 
 ---
 
