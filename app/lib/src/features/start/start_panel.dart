@@ -29,6 +29,7 @@ class ExampleProject {
     'dab-800v-400v' => l.startExampleDabTitle,
     'full-bridge-dc-dc' => l.startExampleFullBridgeTitle,
     'flyback-converter' => l.startExampleFlybackTitle,
+    'push-pull-converter' => l.startExamplePushPullTitle,
     _ => id,
   };
 
@@ -45,6 +46,7 @@ class ExampleProject {
     'dab-800v-400v' => l.startExampleDabText,
     'full-bridge-dc-dc' => l.startExampleFullBridgeText,
     'flyback-converter' => l.startExampleFlybackText,
+    'push-pull-converter' => l.startExamplePushPullText,
     _ => '',
   };
 }
@@ -62,6 +64,7 @@ const exampleProjects = [
   ExampleProject(id: 'dab-800v-400v'),
   ExampleProject(id: 'full-bridge-dc-dc'),
   ExampleProject(id: 'flyback-converter'),
+  ExampleProject(id: 'push-pull-converter'),
 ];
 
 /// Reads the `.jouleon` text of an example; tests may override it.

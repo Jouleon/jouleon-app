@@ -877,6 +877,11 @@ enum SchematicSymbolKind {
   /// `a1`, `b1`, `a2`, `b2`, `a3`, `b3`; the `a` pin of each winding is its dotted end.
   transformer3,
 
+  /// Transformer with four windings (centre-tapped primary and secondary: wire `b1` to `a2`
+  /// and `b3` to `a4`), pins `a1`, `b1`, `a2`, `b2`, `a3`, `b3`, `a4`, `b4`; the `a` pin of
+  /// each winding is its dotted end.
+  transformer4,
+
   /// Ground (node 0), one pin.
   ground,
 

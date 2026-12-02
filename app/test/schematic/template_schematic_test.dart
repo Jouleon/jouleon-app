@@ -140,12 +140,16 @@ void main() {
   testWidgets('transformer templates show the transformer symbol', (
     tester,
   ) async {
-    for (final t in [Topology.dab, Topology.fullBridge, Topology.flyback]) {
+    for (final (t, kind) in [
+      (Topology.dab, SchematicSymbolKind.transformer),
+      (Topology.fullBridge, SchematicSymbolKind.transformer),
+      (Topology.flyback, SchematicSymbolKind.transformer),
+      // Centre-tapped primary and secondary.
+      (Topology.pushPull, SchematicSymbolKind.transformer4),
+    ]) {
       final c = await pumpPage(tester, topology: t);
       final s = c.read(projectProvider).project.study.schematic!;
-      final transformers = s.symbols.where(
-        (x) => x.kind == SchematicSymbolKind.transformer,
-      );
+      final transformers = s.symbols.where((x) => x.kind == kind);
       expect(transformers, isNotEmpty, reason: '$t');
       // The painter draws it without a framework error and the page stays read-only.
       expect(tester.takeException(), isNull, reason: '$t');
@@ -158,8 +162,8 @@ void main() {
   });
 
   testWidgets('a template without a layout shows the editor', (tester) async {
-    // Push-pull has no stored schematic yet (V23-IO-01 follow-up); the editor opens as usual.
-    final c = await pumpPage(tester, topology: Topology.pushPull);
+    // The resonant converters have no stored schematic yet; the editor opens as usual.
+    final c = await pumpPage(tester, topology: Topology.cllc);
     expect(c.read(projectProvider).project.study.schematic, isNull);
     expect(find.byKey(const Key('schematic.template.hint')), findsNothing);
     expect(find.byKey(const Key('schematic.templateBanner')), findsNothing);

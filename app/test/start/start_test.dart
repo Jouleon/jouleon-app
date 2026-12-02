@@ -178,6 +178,7 @@ void main() {
     ('dab-800v-400v', Topology.dab),
     ('full-bridge-dc-dc', Topology.fullBridge),
     ('flyback-converter', Topology.flyback),
+    ('push-pull-converter', Topology.pushPull),
   ]) {
     test('example $id opens and calculates', () async {
       final json = File('../examples/projects/$id.jouleon').readAsStringSync();

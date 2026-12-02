@@ -2888,6 +2888,8 @@
   "@schematicKindTransformer": {"description": "Name of the transformer symbol with two windings in the palette and the property panel."},
   "schematicKindTransformer3": "Transformator (3 Wicklungen)",
   "@schematicKindTransformer3": {"description": "Name of the transformer symbol with three windings (centre-tapped secondary) in the palette and the property panel."},
+  "schematicKindTransformer4": "Transformator (4 Wicklungen)",
+  "@schematicKindTransformer4": {"description": "Name of the transformer symbol with four windings (centre-tapped primary and secondary) in the palette and the property panel."},
   "schematicParamWindingTurns": "Windungszahl N_{winding}",
   "@schematicParamWindingTurns": {"description": "Label of the turns of transformer winding {winding} (1-based) in the property panel.", "placeholders": {"winding": {"type": "int"}}},
   "schematicParamWindingResistance": "Wicklungswiderstand R_{winding}",
@@ -2917,5 +2919,9 @@
   "startExampleFlybackTitle": "Sperrwandler 48 V → 12 V",
   "@startExampleFlybackTitle": {"description": "UI text of the start area: title of the flyback example."},
   "startExampleFlybackText": "2 A, 100 kHz, RCD-Klemmschaltung, eigene Zeile in der Verlusttabelle.",
-  "@startExampleFlybackText": {"description": "UI text of the start area: short description of the flyback example."}
+  "@startExampleFlybackText": {"description": "UI text of the start area: short description of the flyback example."},
+  "startExamplePushPullTitle": "Gegentaktwandler 24 V → 12 V",
+  "@startExamplePushPullTitle": {"description": "UI text of the start area: title of the push-pull example."},
+  "startExamplePushPullText": "10 A, 100 kHz, Mittelanzapfung an Primär- und Sekundärseite, zwei Schalter und zwei Gleichrichter.",
+  "@startExamplePushPullText": {"description": "UI text of the start area: short description of the push-pull example."}
 }

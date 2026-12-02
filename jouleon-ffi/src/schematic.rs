@@ -57,6 +57,10 @@ pub enum SchematicSymbolKind {
     /// Transformer with three windings (centre-tapped secondary: wire `b2` to `a3`), pins
     /// `a1`, `b1`, `a2`, `b2`, `a3`, `b3`; the `a` pin of each winding is its dotted end.
     Transformer3,
+    /// Transformer with four windings (centre-tapped primary and secondary: wire `b1` to `a2`
+    /// and `b3` to `a4`), pins `a1`, `b1`, `a2`, `b2`, `a3`, `b3`, `a4`, `b4`; the `a` pin of
+    /// each winding is its dotted end.
+    Transformer4,
     /// Ground (node 0), one pin.
     Ground,
     /// Net label, one pin.
@@ -291,9 +295,9 @@ fn kind_to_io(k: SchematicSymbolKind) -> SymbolKind {
         SchematicSymbolKind::Diode => SymbolKind::Diode,
         SchematicSymbolKind::Mosfet => SymbolKind::Mosfet,
         SchematicSymbolKind::Igbt => SymbolKind::Igbt,
-        SchematicSymbolKind::Transformer | SchematicSymbolKind::Transformer3 => {
-            SymbolKind::Transformer
-        }
+        SchematicSymbolKind::Transformer
+        | SchematicSymbolKind::Transformer3
+        | SchematicSymbolKind::Transformer4 => SymbolKind::Transformer,
         SchematicSymbolKind::Ground => SymbolKind::Ground,
         SchematicSymbolKind::NetLabel => SymbolKind::NetLabel,
         SchematicSymbolKind::Probe => SymbolKind::Probe,
@@ -319,12 +323,15 @@ fn kind_from_io(k: SymbolKind) -> SchematicSymbolKind {
 }
 
 /// The DTO kind of a symbol: a transformer with three windings is [`SchematicSymbolKind::
-/// Transformer3`], every other transformer [`SchematicSymbolKind::Transformer`] (the symbol
-/// editor offers two and three windings; other counts are reported by `Schematic::validate`).
+/// Transformer3`], one with four [`SchematicSymbolKind::Transformer4`], every other transformer
+/// [`SchematicSymbolKind::Transformer`] (other counts are reported by `Schematic::validate`).
 fn kind_of(s: &Symbol) -> SchematicSymbolKind {
     match &s.data {
         SymbolData::Transformer { windings, .. } if windings.len() == 3 => {
             SchematicSymbolKind::Transformer3
+        }
+        SymbolData::Transformer { windings, .. } if windings.len() == 4 => {
+            SchematicSymbolKind::Transformer4
         }
         d => kind_from_io(d.kind()),
     }
@@ -335,6 +342,7 @@ fn pins_of(kind: SchematicSymbolKind) -> &'static [jouleon_io::schematic::PinDef
     match kind {
         SchematicSymbolKind::Transformer => transformer_pin_offsets(2),
         SchematicSymbolKind::Transformer3 => transformer_pin_offsets(3),
+        SchematicSymbolKind::Transformer4 => transformer_pin_offsets(4),
         k => pin_offsets(kind_to_io(k)),
     }
 }
@@ -372,7 +380,7 @@ const GATE_ANGLE: Def = ("sine_angle", "rad", false, Some("sine"));
 
 /// Parameters of transformer winding k (index k − 1): turns N_k, resistance, leakage
 /// inductance and initial current (the keys of `jouleon_io::schematic::symbol_parameters`).
-const WINDING: [[Def; 4]; 3] = [
+const WINDING: [[Def; 4]; 4] = [
     [
         ("w1_turns", "", false, None),
         ("w1_r", "Ω", false, None),
@@ -390,6 +398,12 @@ const WINDING: [[Def; 4]; 3] = [
         ("w3_r", "Ω", false, None),
         ("w3_l_leak", "H", false, None),
         ("w3_i0", "A", false, None),
+    ],
+    [
+        ("w4_turns", "", false, None),
+        ("w4_r", "Ω", false, None),
+        ("w4_l_leak", "H", false, None),
+        ("w4_i0", "A", false, None),
     ],
 ];
 
@@ -469,11 +483,13 @@ fn defs(kind: SchematicSymbolKind, waveform: Option<SourceWaveformKind>) -> Vec<
             ("diode_v_f0", "V", false, Some("diode")),
         ])
         .collect(),
-        SchematicSymbolKind::Transformer | SchematicSymbolKind::Transformer3 => {
-            let n = if kind == SchematicSymbolKind::Transformer3 {
-                3
-            } else {
-                2
+        SchematicSymbolKind::Transformer
+        | SchematicSymbolKind::Transformer3
+        | SchematicSymbolKind::Transformer4 => {
+            let n = match kind {
+                SchematicSymbolKind::Transformer3 => 3,
+                SchematicSymbolKind::Transformer4 => 4,
+                _ => 2,
             };
             let mut v = vec![("l_m", "H", false, None)];
             for winding in WINDING.iter().take(n) {
@@ -661,11 +677,13 @@ fn symbol_data(s: &SchematicSymbolDto) -> Result<SymbolData, String> {
             gate: p.gate()?,
             diode: p.anti("diode", "diode")?,
         },
-        SchematicSymbolKind::Transformer | SchematicSymbolKind::Transformer3 => {
-            let n = if s.kind == SchematicSymbolKind::Transformer3 {
-                3
-            } else {
-                2
+        SchematicSymbolKind::Transformer
+        | SchematicSymbolKind::Transformer3
+        | SchematicSymbolKind::Transformer4 => {
+            let n = match s.kind {
+                SchematicSymbolKind::Transformer3 => 3,
+                SchematicSymbolKind::Transformer4 => 4,
+                _ => 2,
             };
             SymbolData::Transformer {
                 l_m: p.get("l_m")?,
@@ -869,9 +887,13 @@ fn symbol_from_io(s: &Symbol) -> SchematicSymbolDto {
             core,
         } => {
             out.params = vec![param("l_m", *l_m)];
-            // The two- and three-winding kinds list their windings; a symbol with another
-            // count (reported by `Schematic::validate`) keeps its first two.
-            let n = if windings.len() == 3 { 3 } else { 2 };
+            // Two to four windings are listed; a symbol with another count is shown as a
+            // two-winding one (the validation reports it).
+            let n = if (3..=4).contains(&windings.len()) {
+                windings.len()
+            } else {
+                2
+            };
             for (k, w) in windings.iter().take(n).enumerate() {
                 let k = k + 1;
                 out.params.extend([
@@ -1040,6 +1062,7 @@ pub fn schematic_symbol_kinds() -> Vec<SchematicSymbolKind> {
             SymbolKind::Transformer => vec![
                 SchematicSymbolKind::Transformer,
                 SchematicSymbolKind::Transformer3,
+                SchematicSymbolKind::Transformer4,
             ],
             k => vec![kind_from_io(k)],
         })
@@ -1115,7 +1138,9 @@ fn prefix(kind: SchematicSymbolKind) -> &'static str {
         SchematicSymbolKind::Diode => "D",
         SchematicSymbolKind::Mosfet => "M",
         SchematicSymbolKind::Igbt => "Q",
-        SchematicSymbolKind::Transformer | SchematicSymbolKind::Transformer3 => "T",
+        SchematicSymbolKind::Transformer
+        | SchematicSymbolKind::Transformer3
+        | SchematicSymbolKind::Transformer4 => "T",
         SchematicSymbolKind::Probe => "P",
         SchematicSymbolKind::Ground | SchematicSymbolKind::NetLabel => "",
     }
@@ -1158,7 +1183,9 @@ fn default_data(kind: SchematicSymbolKind) -> SymbolData {
             diode: None,
         },
         // 1:1 windings with a small leakage inductance (L_σ > 0 is required), no core data.
-        SchematicSymbolKind::Transformer | SchematicSymbolKind::Transformer3 => {
+        SchematicSymbolKind::Transformer
+        | SchematicSymbolKind::Transformer3
+        | SchematicSymbolKind::Transformer4 => {
             let winding = SymbolWinding {
                 turns: 10.0,
                 r: 0.01,
@@ -1169,10 +1196,10 @@ fn default_data(kind: SchematicSymbolKind) -> SymbolData {
                 l_m: 1e-3,
                 windings: vec![
                     winding;
-                    if kind == SchematicSymbolKind::Transformer3 {
-                        3
-                    } else {
-                        2
+                    match kind {
+                        SchematicSymbolKind::Transformer3 => 3,
+                        SchematicSymbolKind::Transformer4 => 4,
+                        _ => 2,
                     }
                 ],
                 core: None,
@@ -1217,7 +1244,9 @@ pub fn schematic_new_symbol(
         SchematicSymbolKind::Mosfet => &[("body_r_on", 0.01), ("body_v_f0", 0.7)],
         SchematicSymbolKind::Igbt => &[("diode_r_on", 0.01), ("diode_v_f0", 0.7)],
         // Starting values of the core group (a ferrite-like iGSE set; A_e 100 mm², V_e 1 cm³).
-        SchematicSymbolKind::Transformer | SchematicSymbolKind::Transformer3 => &[
+        SchematicSymbolKind::Transformer
+        | SchematicSymbolKind::Transformer3
+        | SchematicSymbolKind::Transformer4 => &[
             ("core_k", 1.0),
             ("core_alpha", 1.5),
             ("core_beta", 2.5),
@@ -1659,17 +1688,24 @@ mod tests {
         }
     }
 
-    /// The transformer symbol crosses the bridge without loss (two and three windings, with
+    /// The transformer symbol crosses the bridge without loss (two, three and four windings, with
     /// and without core data), its pins are the io pin tables and its parameters are defined.
     #[test]
     fn transformer_is_lossless_through_the_dto() {
-        for (n, core) in [(2, false), (2, true), (3, false), (3, true)] {
+        for (n, core) in [
+            (2, false),
+            (2, true),
+            (3, false),
+            (3, true),
+            (4, false),
+            (4, true),
+        ] {
             let io = transformer(n, core);
             let dto = symbol_from_io(&io);
-            let kind = if n == 3 {
-                SchematicSymbolKind::Transformer3
-            } else {
-                SchematicSymbolKind::Transformer
+            let kind = match n {
+                3 => SchematicSymbolKind::Transformer3,
+                4 => SchematicSymbolKind::Transformer4,
+                _ => SchematicSymbolKind::Transformer,
             };
             assert_eq!(dto.kind, kind);
             assert_eq!(symbol_to_io(&dto).unwrap(), io, "{n} windings, core {core}");
@@ -1706,6 +1742,7 @@ mod tests {
         for kind in [
             SchematicSymbolKind::Transformer,
             SchematicSymbolKind::Transformer3,
+            SchematicSymbolKind::Transformer4,
         ] {
             let s = schematic_new_symbol(kind, 0, 0, vec![]);
             assert_eq!(s.name, "T1");
@@ -1727,6 +1764,7 @@ mod tests {
         }
         assert!(schematic_symbol_kinds().contains(&SchematicSymbolKind::Transformer));
         assert!(schematic_symbol_kinds().contains(&SchematicSymbolKind::Transformer3));
+        assert!(schematic_symbol_kinds().contains(&SchematicSymbolKind::Transformer4));
     }
 
     /// The buck of the fixture as a core template (same as `jouleon-io/tests/schematic.rs`):

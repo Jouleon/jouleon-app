@@ -8295,9 +8295,10 @@ impl SseDecode for crate::schematic::SchematicSymbolKind {
             8 => crate::schematic::SchematicSymbolKind::Igbt,
             9 => crate::schematic::SchematicSymbolKind::Transformer,
             10 => crate::schematic::SchematicSymbolKind::Transformer3,
-            11 => crate::schematic::SchematicSymbolKind::Ground,
-            12 => crate::schematic::SchematicSymbolKind::NetLabel,
-            13 => crate::schematic::SchematicSymbolKind::Probe,
+            11 => crate::schematic::SchematicSymbolKind::Transformer4,
+            12 => crate::schematic::SchematicSymbolKind::Ground,
+            13 => crate::schematic::SchematicSymbolKind::NetLabel,
+            14 => crate::schematic::SchematicSymbolKind::Probe,
             _ => unreachable!("Invalid variant for SchematicSymbolKind: {}", inner),
         };
     }
@@ -11941,9 +11942,10 @@ impl flutter_rust_bridge::IntoDart for crate::schematic::SchematicSymbolKind {
             Self::Igbt => 8.into_dart(),
             Self::Transformer => 9.into_dart(),
             Self::Transformer3 => 10.into_dart(),
-            Self::Ground => 11.into_dart(),
-            Self::NetLabel => 12.into_dart(),
-            Self::Probe => 13.into_dart(),
+            Self::Transformer4 => 11.into_dart(),
+            Self::Ground => 12.into_dart(),
+            Self::NetLabel => 13.into_dart(),
+            Self::Probe => 14.into_dart(),
             _ => unreachable!(),
         }
     }
@@ -15404,9 +15406,10 @@ impl SseEncode for crate::schematic::SchematicSymbolKind {
                 crate::schematic::SchematicSymbolKind::Igbt => 8,
                 crate::schematic::SchematicSymbolKind::Transformer => 9,
                 crate::schematic::SchematicSymbolKind::Transformer3 => 10,
-                crate::schematic::SchematicSymbolKind::Ground => 11,
-                crate::schematic::SchematicSymbolKind::NetLabel => 12,
-                crate::schematic::SchematicSymbolKind::Probe => 13,
+                crate::schematic::SchematicSymbolKind::Transformer4 => 11,
+                crate::schematic::SchematicSymbolKind::Ground => 12,
+                crate::schematic::SchematicSymbolKind::NetLabel => 13,
+                crate::schematic::SchematicSymbolKind::Probe => 14,
                 _ => {
                     unimplemented!("");
                 }

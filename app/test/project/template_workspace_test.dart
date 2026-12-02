@@ -102,8 +102,8 @@ void main() {
   ) async {
     await pumpApp(tester);
     await openNewDialog(tester);
-    // Push-pull and the resonant converters have no stored schematic yet (no preview picture
-    // but the dialog entry stays).
+    // The resonant converters have no stored schematic yet (no preview picture but the dialog
+    // entry stays).
     for (final t in [
       Topology.buck,
       Topology.halfBridge,
@@ -112,12 +112,13 @@ void main() {
       Topology.dab,
       Topology.fullBridge,
       Topology.flyback,
+      Topology.pushPull,
     ]) {
       final preview = find.byKey(Key('dialog.new.preview.${t.name}'));
       await scrollTo(tester, preview);
       expect(preview, findsOneWidget, reason: t.name);
     }
-    for (final t in [Topology.pushPull, Topology.cllc]) {
+    for (final t in [Topology.cllc]) {
       expect(
         find.byKey(Key('dialog.new.preview.${t.name}')),
         findsNothing,
