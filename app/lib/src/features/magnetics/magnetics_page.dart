@@ -18,6 +18,7 @@ import '../project/inductor_form.dart' show acFactorSummary;
 import '../project/project_controller.dart';
 import '../project/project_edit.dart';
 import '../studies/study_widgets.dart';
+import '../../../l10n/l10n.dart';
 
 /// Core shapes of the built-in library.
 final magneticCoresProvider = Provider<List<MagneticCoreInfo>>(
@@ -144,7 +145,7 @@ class _MagneticsPageState extends ConsumerState<MagneticsPage> {
           .evaluate(ref.read(projectProvider).file);
       if (mounted) setState(() => _result = r);
     } catch (e) {
-      if (mounted) setState(() => _error = germanError(e));
+      if (mounted) setState(() => _error = localizedError(e));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -172,7 +173,7 @@ class _MagneticsPageState extends ConsumerState<MagneticsPage> {
           );
       if (mounted) setState(() => _proposal = p);
     } catch (e) {
-      if (mounted) setState(() => _proposalError = germanError(e));
+      if (mounted) setState(() => _proposalError = localizedError(e));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -191,7 +192,7 @@ class _MagneticsPageState extends ConsumerState<MagneticsPage> {
       if (!mounted) return;
       final ok = await confirmProjectChanges(
         context,
-        title: 'Kandidat übernehmen?',
+        title: context.l10n.magneticsApplyConfirmTitle,
         changes: changes,
       );
       if (ok) {
@@ -199,7 +200,7 @@ class _MagneticsPageState extends ConsumerState<MagneticsPage> {
         setState(() => _result = null);
       }
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(germanError(e))));
+      messenger.showSnackBar(SnackBar(content: Text(localizedError(e))));
     }
   }
 
@@ -210,16 +211,12 @@ class _MagneticsPageState extends ConsumerState<MagneticsPage> {
     final ind = buck?.inductor;
     final theme = Theme.of(context);
     final children = <Widget>[
-      Text('Magnetik: Drosselauslegung', style: theme.textTheme.titleLarge),
+      Text(context.l10n.magneticsTitle, style: theme.textTheme.titleLarge),
       const SizedBox(height: 8),
     ];
     if (buck == null) {
       children.add(
-        const Text(
-          'Der Drossel-Entwurf gibt es für die Speicherdrossel eines Buck-Projekts. '
-          'Unter „Projekt“ einen Buck anlegen oder öffnen.',
-          key: Key('magnetics.noBuck'),
-        ),
+        Text(context.l10n.magneticsNoBuck, key: const Key('magnetics.noBuck')),
       );
     } else if (ind == null || ind.design == null) {
       children.add(
@@ -229,8 +226,8 @@ class _MagneticsPageState extends ConsumerState<MagneticsPage> {
           children: [
             Text(
               ind == null
-                  ? 'Das Projekt hat noch keine Drossel.'
-                  : 'Die Drossel hat noch keine Auslegungsdaten.',
+                  ? context.l10n.magneticsNoInductor
+                  : context.l10n.magneticsNoDesign,
             ),
             FilledButton.icon(
               key: const Key('magnetics.create'),
@@ -240,7 +237,7 @@ class _MagneticsPageState extends ConsumerState<MagneticsPage> {
                 ),
               ),
               icon: const Icon(Icons.add),
-              label: const Text('Auslegung anlegen'),
+              label: Text(context.l10n.magneticsCreateButton),
             ),
           ],
         ),
@@ -258,16 +255,18 @@ class _MagneticsPageState extends ConsumerState<MagneticsPage> {
               key: const Key('magnetics.evaluate'),
               onPressed: _busy ? null : _evaluate,
               icon: const Icon(Icons.calculate_outlined),
-              label: const Text('Bewerten'),
+              label: Text(context.l10n.magneticsEvaluateButton),
             ),
             OutlinedButton.icon(
               key: const Key('magnetics.openField'),
               onPressed: widget.onOpenField,
               icon: const Icon(Icons.grid_on),
-              label: const Text('R_ac aus 2D-Feld …'),
+              label: Text(context.l10n.magneticsOpenFieldButton),
             ),
             Text(
-              'F_R(f): ${acFactorSummary(ind.winding.acFactor)}',
+              context.l10n.magneticsAcSource(
+                acFactorSummary(ind.winding.acFactor),
+              ),
               key: const Key('magnetics.acSource'),
               style: theme.textTheme.bodySmall,
             ),
@@ -279,7 +278,7 @@ class _MagneticsPageState extends ConsumerState<MagneticsPage> {
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: ErrorText(
-              'Bewertung fehlgeschlagen: $_error',
+              context.l10n.magneticsEvaluateFailed(_error!),
               key: const Key('magnetics.error'),
             ),
           ),
@@ -328,7 +327,10 @@ class _MagneticsPageState extends ConsumerState<MagneticsPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Kern und Material', style: theme.textTheme.titleMedium),
+        Text(
+          context.l10n.magneticsCoreSectionTitle,
+          style: theme.textTheme.titleMedium,
+        ),
         const SizedBox(height: 8),
         Wrap(
           spacing: 12,
@@ -337,7 +339,7 @@ class _MagneticsPageState extends ConsumerState<MagneticsPage> {
           children: [
             DropdownMenu<String>(
               key: const Key('magnetics.core'),
-              label: const Text('Kern (Bibliothek)'),
+              label: Text(context.l10n.magneticsCoreLabel),
               width: 320,
               initialSelection: d.core,
               dropdownMenuEntries: [
@@ -350,15 +352,15 @@ class _MagneticsPageState extends ConsumerState<MagneticsPage> {
             ),
             DropdownMenu<String>(
               key: const Key('magnetics.material'),
-              label: const Text('Material'),
+              label: Text(context.l10n.magneticsMaterialLabel),
               width: 320,
               initialSelection: ownMaterial ? '' : ind.core.material,
               dropdownMenuEntries: [
                 for (final m in materials)
                   DropdownMenuEntry(value: m.id, label: m.id),
-                const DropdownMenuEntry(
+                DropdownMenuEntry(
                   value: '',
-                  label: 'Eigenes Material (Steinmetz)',
+                  label: context.l10n.magneticsOwnMaterial,
                 ),
               ],
               onSelected: (id) {
@@ -386,9 +388,13 @@ class _MagneticsPageState extends ConsumerState<MagneticsPage> {
           Padding(
             padding: const EdgeInsets.only(top: 6),
             child: Text(
-              '${core.description} · A_e ${formatSi(core.aE, 'm²')} · '
-              'l_e ${formatSi(core.lE, 'm')} · A_w ${formatSi(core.aW, 'm²')} · '
-              'MLT ${formatSi(core.mlt, 'm')}',
+              context.l10n.magneticsCoreInfo(
+                core.description,
+                formatSi(core.aE, 'm²'),
+                formatSi(core.lE, 'm'),
+                formatSi(core.aW, 'm²'),
+                formatSi(core.mlt, 'm'),
+              ),
               key: const Key('magnetics.coreInfo'),
               style: theme.textTheme.bodySmall,
             ),
@@ -460,7 +466,7 @@ class _MagneticsPageState extends ConsumerState<MagneticsPage> {
           children: [
             SiField(
               key: const Key('magnetics.muR'),
-              label: ownMaterial ? 'μ_r' : 'μ_r (überschreibt)',
+              label: ownMaterial ? 'μ_r' : context.l10n.magneticsMuROverride,
               value: d.muR,
               unit: '',
               prefix: false,
@@ -470,7 +476,7 @@ class _MagneticsPageState extends ConsumerState<MagneticsPage> {
             for (var i = 0; i < bSat.length; i++) ...[
               SiField(
                 key: Key('magnetics.bSatT.$i'),
-                label: 'T (B_sat ${i + 1})',
+                label: context.l10n.magneticsBsatTempLabel(i + 1),
                 value: bSat[i].t,
                 unit: '°C',
                 prefix: false,
@@ -484,7 +490,7 @@ class _MagneticsPageState extends ConsumerState<MagneticsPage> {
               ),
               SiField(
                 key: Key('magnetics.bSat.$i'),
-                label: 'B_sat ${i + 1}',
+                label: context.l10n.magneticsBsatLabel(i + 1),
                 value: bSat[i].bSat,
                 unit: 'T',
                 width: 120,
@@ -510,19 +516,22 @@ class _MagneticsPageState extends ConsumerState<MagneticsPage> {
                   ],
                 ),
               ),
-              child: const Text('B_sat-Punkt hinzufügen'),
+              child: Text(context.l10n.magneticsAddBsatButton),
             ),
             if (bSat.isNotEmpty)
               TextButton(
                 key: const Key('magnetics.clearBsat'),
                 onPressed: () =>
                     _editDesign((x) => _design(x, bSat: () => null)),
-                child: const Text('B_sat-Tabelle entfernen'),
+                child: Text(context.l10n.magneticsClearBsatButton),
               ),
           ],
         ),
         const SizedBox(height: 16),
-        Text('Wicklung und Luftspalt', style: theme.textTheme.titleMedium),
+        Text(
+          context.l10n.magneticsWindingSectionTitle,
+          style: theme.textTheme.titleMedium,
+        ),
         const SizedBox(height: 8),
         Wrap(
           spacing: 12,
@@ -531,7 +540,7 @@ class _MagneticsPageState extends ConsumerState<MagneticsPage> {
           children: [
             SiField(
               key: const Key('magnetics.turns'),
-              label: 'Windungen N',
+              label: context.l10n.magneticsTurnsLabel,
               value: ind.turns.toDouble(),
               unit: '',
               prefix: false,
@@ -544,7 +553,7 @@ class _MagneticsPageState extends ConsumerState<MagneticsPage> {
             ),
             SiField(
               key: const Key('magnetics.gap'),
-              label: 'Luftspalt l_g',
+              label: context.l10n.magneticsGapLabel,
               value: d.gap,
               unit: 'm',
               onChanged: (v) {
@@ -556,20 +565,26 @@ class _MagneticsPageState extends ConsumerState<MagneticsPage> {
               child: SwitchListTile(
                 key: const Key('magnetics.fringing'),
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Randfeld (McLyman)'),
+                title: Text(context.l10n.magneticsFringingTitle),
                 value: d.fringing,
                 onChanged: (v) => _editDesign((x) => _design(x, fringing: v)),
               ),
             ),
             SegmentedButton<ConductorKind>(
               key: const Key('magnetics.conductorKind'),
-              segments: const [
+              segments: [
                 ButtonSegment(
                   value: ConductorKind.round,
-                  label: Text('Runddraht'),
+                  label: Text(context.l10n.magneticsConductorRound),
                 ),
-                ButtonSegment(value: ConductorKind.foil, label: Text('Folie')),
-                ButtonSegment(value: ConductorKind.litz, label: Text('Litze')),
+                ButtonSegment(
+                  value: ConductorKind.foil,
+                  label: Text(context.l10n.magneticsConductorFoil),
+                ),
+                ButtonSegment(
+                  value: ConductorKind.litz,
+                  label: Text(context.l10n.magneticsConductorLitz),
+                ),
               ],
               selected: {c.kind},
               onSelectionChanged: (s) => conductor(defaultConductor(s.first)),
@@ -584,14 +599,14 @@ class _MagneticsPageState extends ConsumerState<MagneticsPage> {
             ConductorKind.round => [
               SiField(
                 key: const Key('magnetics.d'),
-                label: 'Durchmesser blank',
+                label: context.l10n.magneticsBareDiameterLabel,
                 value: c.d,
                 unit: 'm',
                 onChanged: (v) => v == null ? null : conductor(cw(dd: v)),
               ),
               SiField(
                 key: const Key('magnetics.dOuter'),
-                label: 'Außendurchmesser',
+                label: context.l10n.magneticsOuterDiameterLabel,
                 value: c.dOuter,
                 unit: 'm',
                 onChanged: (v) => v == null ? null : conductor(cw(dOuter: v)),
@@ -600,7 +615,7 @@ class _MagneticsPageState extends ConsumerState<MagneticsPage> {
             ConductorKind.foil => [
               SiField(
                 key: const Key('magnetics.thickness'),
-                label: 'Foliendicke',
+                label: context.l10n.magneticsFoilThicknessLabel,
                 value: c.thickness,
                 unit: 'm',
                 onChanged: (v) =>
@@ -608,14 +623,14 @@ class _MagneticsPageState extends ConsumerState<MagneticsPage> {
               ),
               SiField(
                 key: const Key('magnetics.width'),
-                label: 'Folienbreite',
+                label: context.l10n.magneticsFoilWidthLabel,
                 value: c.width,
                 unit: 'm',
                 onChanged: (v) => v == null ? null : conductor(cw(width: v)),
               ),
               SiField(
                 key: const Key('magnetics.insulation'),
-                label: 'Isolation',
+                label: context.l10n.magneticsInsulationLabel,
                 value: c.insulation,
                 unit: 'm',
                 onChanged: (v) =>
@@ -625,7 +640,7 @@ class _MagneticsPageState extends ConsumerState<MagneticsPage> {
             ConductorKind.litz => [
               SiField(
                 key: const Key('magnetics.strands'),
-                label: 'Litzen n_s',
+                label: context.l10n.magneticsStrandsLabel,
                 value: c.strands?.toDouble(),
                 unit: '',
                 prefix: false,
@@ -636,14 +651,14 @@ class _MagneticsPageState extends ConsumerState<MagneticsPage> {
               ),
               SiField(
                 key: const Key('magnetics.dStrand'),
-                label: 'Einzeldraht d_s',
+                label: context.l10n.magneticsStrandDiameterLabel,
                 value: c.dStrand,
                 unit: 'm',
                 onChanged: (v) => v == null ? null : conductor(cw(dStrand: v)),
               ),
               SiField(
                 key: const Key('magnetics.dOuter'),
-                label: 'Bündel außen',
+                label: context.l10n.magneticsBundleOuterLabel,
                 value: c.dOuter,
                 unit: 'm',
                 onChanged: (v) => v == null ? null : conductor(cw(dOuter: v)),
@@ -658,7 +673,7 @@ class _MagneticsPageState extends ConsumerState<MagneticsPage> {
           children: [
             SiField(
               key: const Key('magnetics.layers'),
-              label: 'Lagen (leer: automatisch)',
+              label: context.l10n.magneticsLayersLabel,
               value: d.layers?.toDouble(),
               unit: '',
               prefix: false,
@@ -672,7 +687,7 @@ class _MagneticsPageState extends ConsumerState<MagneticsPage> {
             ),
             SiField(
               key: const Key('magnetics.porosity'),
-              label: 'Porosität η (optional)',
+              label: context.l10n.magneticsPorosityLabel,
               value: d.porosity,
               unit: '',
               prefix: false,
@@ -683,7 +698,7 @@ class _MagneticsPageState extends ConsumerState<MagneticsPage> {
             ),
             SiField(
               key: const Key('magnetics.rho20'),
-              label: 'ρ₂₀ (leer: Kupfer)',
+              label: context.l10n.magneticsRho20Label,
               value: d.rho20,
               unit: 'Ω·m',
               prefix: false,
@@ -710,7 +725,7 @@ class _MagneticsPageState extends ConsumerState<MagneticsPage> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Vorschlag: Windungszahl und Luftspalt',
+          context.l10n.magneticsProposalTitle,
           style: theme.textTheme.titleMedium,
         ),
         const SizedBox(height: 8),
@@ -721,14 +736,14 @@ class _MagneticsPageState extends ConsumerState<MagneticsPage> {
           children: [
             SiField(
               key: const Key('magnetics.lTarget'),
-              label: 'Ziel-L',
+              label: context.l10n.magneticsTargetLLabel,
               value: lDefault,
               unit: 'H',
               onChanged: (v) => _lTarget = v,
             ),
             SiField(
               key: const Key('magnetics.kSat'),
-              label: 'k_sat (B̂ < k·B_sat)',
+              label: context.l10n.magneticsKSatLabel,
               value: _kSat,
               unit: '',
               prefix: false,
@@ -736,7 +751,7 @@ class _MagneticsPageState extends ConsumerState<MagneticsPage> {
             ),
             SiField(
               key: const Key('magnetics.fill'),
-              label: 'Füllgrenze',
+              label: context.l10n.magneticsFillLimitLabel,
               value: _fill,
               unit: '',
               prefix: false,
@@ -744,7 +759,7 @@ class _MagneticsPageState extends ConsumerState<MagneticsPage> {
             ),
             SiField(
               key: const Key('magnetics.nMax'),
-              label: 'N max',
+              label: context.l10n.magneticsNMaxLabel,
               value: _nMax,
               unit: '',
               prefix: false,
@@ -756,7 +771,7 @@ class _MagneticsPageState extends ConsumerState<MagneticsPage> {
               child: SwitchListTile(
                 key: const Key('magnetics.gapped'),
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Mit Luftspalt'),
+                title: Text(context.l10n.magneticsGappedTitle),
                 value: _gapped,
                 onChanged: (v) => setState(() => _gapped = v),
               ),
@@ -767,7 +782,7 @@ class _MagneticsPageState extends ConsumerState<MagneticsPage> {
                   ? null
                   : () => _propose(_lTarget ?? lDefault, tAmb),
               icon: const Icon(Icons.auto_fix_high),
-              label: const Text('Vorschlag berechnen'),
+              label: Text(context.l10n.magneticsProposeButton),
             ),
           ],
         ),
@@ -775,7 +790,7 @@ class _MagneticsPageState extends ConsumerState<MagneticsPage> {
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: ErrorText(
-              'Vorschlag fehlgeschlagen: $_proposalError',
+              context.l10n.magneticsProposalFailed(_proposalError!),
               key: const Key('magnetics.proposalError'),
             ),
           ),
@@ -783,9 +798,11 @@ class _MagneticsPageState extends ConsumerState<MagneticsPage> {
           const SizedBox(height: 8),
           Text(
             p.candidates.isEmpty
-                ? 'Kein Entwurf erfüllt die Anforderungen.'
-                : '${p.candidates.length} mögliche Entwürfe, kleinste Windungszahl '
-                      '${p.smallestTurns}; sortiert nach Gesamtverlust.',
+                ? context.l10n.magneticsNoCandidates
+                : context.l10n.magneticsProposalSummary(
+                    p.candidates.length,
+                    p.smallestTurns ?? 0,
+                  ),
             key: const Key('magnetics.proposalSummary'),
           ),
           if (p.candidates.isNotEmpty)
@@ -793,15 +810,15 @@ class _MagneticsPageState extends ConsumerState<MagneticsPage> {
               scrollDirection: Axis.horizontal,
               child: DataTable(
                 key: const Key('magnetics.candidates'),
-                columns: const [
+                columns: [
                   DataColumn(label: Text('N'), numeric: true),
                   DataColumn(label: Text('l_g')),
                   DataColumn(label: Text('L')),
                   DataColumn(label: Text('B̂')),
-                  DataColumn(label: Text('Reserve')),
-                  DataColumn(label: Text('P gesamt')),
+                  DataColumn(label: Text(context.l10n.magneticsColumnReserve)),
+                  DataColumn(label: Text(context.l10n.magneticsColumnPTotal)),
                   DataColumn(label: Text('ΔT')),
-                  DataColumn(label: Text('Füllung')),
+                  DataColumn(label: Text(context.l10n.magneticsColumnFill)),
                   DataColumn(label: Text('')),
                 ],
                 rows: [
@@ -815,14 +832,14 @@ class _MagneticsPageState extends ConsumerState<MagneticsPage> {
                         DataCell(Text(_percent(c.result.saturationMargin))),
                         DataCell(Text(formatSi(c.result.pTotal, 'W'))),
                         DataCell(
-                          Text('${c.result.deltaT.toStringAsFixed(1)} K'),
+                          Text('${formatFixedDecimals(c.result.deltaT, 1)} K'),
                         ),
                         DataCell(Text(_percent(c.result.fillOuter))),
                         DataCell(
                           TextButton(
                             key: Key('magnetics.apply.$i'),
                             onPressed: () => _apply(c),
-                            child: const Text('Übernehmen …'),
+                            child: Text(context.l10n.magneticsApplyButton),
                           ),
                         ),
                       ],
@@ -836,7 +853,7 @@ class _MagneticsPageState extends ConsumerState<MagneticsPage> {
   }
 }
 
-String _percent(double v) => '${(100 * v).toStringAsFixed(1)} %';
+String _percent(double v) => '${formatFixedDecimals(100 * v, 1)} %';
 
 class _ResultView extends StatelessWidget {
   const _ResultView({required this.result});
@@ -848,47 +865,76 @@ class _ResultView extends StatelessWidget {
     final r = result;
     final theme = Theme.of(context);
     final saturated = r.saturationMargin < 0;
+    final marginLabel = context.l10n.magneticsResultSaturationMargin;
     final rows = <(String, String, Key?)>[
-      ('Induktivität L', formatSi(r.l, 'H'), const Key('magnetics.result.l')),
+      (
+        context.l10n.magneticsResultInductance,
+        formatSi(r.l, 'H'),
+        const Key('magnetics.result.l'),
+      ),
       ('A_L', formatSi(r.aL, 'H'), null),
-      ('Randfeldfaktor', r.fringingFactor.toStringAsFixed(3), null),
-      ('Spitzenstrom', formatSi(r.iPeak, 'A'), null),
-      ('Effektivstrom', formatSi(r.iRms, 'A'), null),
+      (
+        context.l10n.magneticsResultFringingFactor,
+        formatFixedDecimals(r.fringingFactor, 3),
+        null,
+      ),
+      (context.l10n.magneticsResultPeakCurrent, formatSi(r.iPeak, 'A'), null),
+      (context.l10n.magneticsResultRmsCurrent, formatSi(r.iRms, 'A'), null),
       ('B̂', formatSi(r.bPeak, 'T'), const Key('magnetics.result.bPeak')),
       (
         'B_dc / B_ac',
         '${formatSi(r.bDc, 'T')} / ${formatSi(r.bAc, 'T')}',
         null,
       ),
-      ('B_sat (bei T)', formatSi(r.bSat, 'T'), null),
+      (context.l10n.magneticsResultBSat, formatSi(r.bSat, 'T'), null),
       (
-        'Sättigungsreserve',
-        '${_percent(r.saturationMargin)}${saturated ? ' – GESÄTTIGT' : ''}',
+        context.l10n.magneticsResultSaturationMargin,
+        saturated
+            ? context.l10n.magneticsResultSaturated(
+                _percent(r.saturationMargin),
+              )
+            : _percent(r.saturationMargin),
         const Key('magnetics.result.margin'),
       ),
-      ('Kernverlust', formatSi(r.pCore, 'W'), null),
+      (context.l10n.magneticsResultCoreLoss, formatSi(r.pCore, 'W'), null),
       (
-        'Wicklungsverlust',
-        '${formatSi(r.pWinding, 'W')}${r.windingExtrapolated ? ' (F_R extrapoliert)' : ''}',
+        context.l10n.magneticsResultWindingLoss,
+        r.windingExtrapolated
+            ? context.l10n.magneticsResultExtrapolated(
+                formatSi(r.pWinding, 'W'),
+              )
+            : formatSi(r.pWinding, 'W'),
         null,
       ),
       (
-        'Gesamtverlust',
+        context.l10n.magneticsResultTotalLoss,
         formatSi(r.pTotal, 'W'),
         const Key('magnetics.result.pTotal'),
       ),
-      ('R_dc (bei T)', formatSi(r.rDc, 'Ω'), null),
-      ('F_R (Grundwelle)', r.fRFundamental.toStringAsFixed(3), null),
-      ('Stromdichte', formatSi(r.jRms, 'A/m²'), null),
+      (context.l10n.magneticsResultRdc, formatSi(r.rDc, 'Ω'), null),
       (
-        'Erwärmung ΔT',
-        '${r.deltaT.toStringAsFixed(1)} K',
+        context.l10n.magneticsResultFr,
+        formatFixedDecimals(r.fRFundamental, 3),
+        null,
+      ),
+      (
+        context.l10n.magneticsResultCurrentDensity,
+        formatSi(r.jRms, 'A/m²'),
+        null,
+      ),
+      (
+        context.l10n.magneticsResultRise,
+        '${formatFixedDecimals(r.deltaT, 1)} K',
         const Key('magnetics.result.dT'),
       ),
-      ('Temperatur', formatCelsius(r.t), null),
-      ('Lagen × Windungen/Lage', '${r.layers} × ${r.turnsPerLayer}', null),
+      (context.l10n.magneticsResultTemperature, formatCelsius(r.t), null),
       (
-        'Füllfaktor Cu / brutto',
+        context.l10n.magneticsResultLayers,
+        '${r.layers} × ${r.turnsPerLayer}',
+        null,
+      ),
+      (
+        context.l10n.magneticsResultFill,
         '${_percent(r.fillCu)} / ${_percent(r.fillOuter)}',
         null,
       ),
@@ -912,7 +958,7 @@ class _ResultView extends StatelessWidget {
                     Text(
                       value,
                       key: key,
-                      style: label == 'Sättigungsreserve' && saturated
+                      style: label == marginLabel && saturated
                           ? TextStyle(color: theme.colorScheme.error)
                           : null,
                     ),

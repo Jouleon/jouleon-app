@@ -1,4 +1,4 @@
-// "Feld 2D" page: a field template with its SI inputs, the field image (triangles coloured by
+// context.l10n.field2dTitle page: a field template with its SI inputs, the field image (triangles coloured by
 // value, legend, region outlines, zoom/pan), the R_ac(f) / F_R(f) sweep over a log frequency
 // axis, and "In Projekt übernehmen" into the buck inductor of the open project.
 //
@@ -20,6 +20,7 @@ import 'field_templates.dart';
 import 'geometry_tab.dart';
 import 'thermal_tab.dart';
 import 'transient_tab.dart';
+import '../../../l10n/l10n.dart';
 
 /// Number input with SI prefixes and unit for the field page (errors go to
 /// [FieldController.setFieldError]).
@@ -72,11 +73,13 @@ class _FieldNumberFieldState extends ConsumerState<FieldNumberField> {
     final v = parseSi(text);
     final String? error;
     if (v == null || !v.isFinite) {
-      error = 'Keine Zahl';
+      error = context.l10n.field2dInputNotANumber;
     } else if (widget.integer && (v < 1 || v != v.roundToDouble())) {
-      error = 'Ganzzahl ≥ 1';
+      error = context.l10n.field2dInputIntegerMin1;
     } else if (!widget.signed && (widget.positive ? v <= 0 : v < 0)) {
-      error = widget.positive ? 'Muss > 0 sein' : 'Muss ≥ 0 sein';
+      error = widget.positive
+          ? context.l10n.field2dInputMustBePositive
+          : context.l10n.field2dInputMustBeNonNegative;
     } else {
       error = null;
     }
@@ -110,16 +113,17 @@ class _FieldNumberFieldState extends ConsumerState<FieldNumberField> {
 
 /// Display text of a field quantity.
 String fieldQuantityLabel(FieldQuantityDto q) => switch (q) {
-  FieldQuantityDto.currentDensity => 'Stromdichte |J|',
-  FieldQuantityDto.lossDensity => 'Verlustdichte p',
-  FieldQuantityDto.fluxDensity => 'Flussdichte |B|',
-  FieldQuantityDto.vectorPotential => 'Vektorpotential A_z',
-  FieldQuantityDto.electricField => 'Feldstärke |E|',
-  FieldQuantityDto.potential => 'Potential φ',
-  FieldQuantityDto.temperature => 'Temperatur T',
+  FieldQuantityDto.currentDensity => currentL10n.field2dQuantityCurrentDensity,
+  FieldQuantityDto.lossDensity => currentL10n.field2dQuantityLossDensity,
+  FieldQuantityDto.fluxDensity => currentL10n.field2dQuantityFluxDensity,
+  FieldQuantityDto.vectorPotential =>
+    currentL10n.field2dQuantityVectorPotential,
+  FieldQuantityDto.electricField => currentL10n.field2dQuantityElectricField,
+  FieldQuantityDto.potential => currentL10n.field2dQuantityPotential,
+  FieldQuantityDto.temperature => currentL10n.field2dQuantityTemperature,
 };
 
-/// The "Feld 2D" screen: tabs for the templates (F2–F4), heat conduction (F6), transients
+/// The context.l10n.field2dTitle screen: tabs for the templates (F2–F4), heat conduction (F6), transients
 /// (F5) and the geometry editor with Gmsh import.
 class FieldPage extends StatelessWidget {
   const FieldPage({super.key});
@@ -133,11 +137,23 @@ class FieldPage extends StatelessWidget {
         TabBar(
           key: const Key('field.tabs'),
           isScrollable: isCompact(context),
-          tabs: const [
-            Tab(key: Key('field.tab.templates'), text: 'Vorlagen'),
-            Tab(key: Key('field.tab.thermal'), text: 'Thermisch'),
-            Tab(key: Key('field.tab.transient'), text: 'Transient'),
-            Tab(key: Key('field.tab.geometry'), text: 'Geometrie'),
+          tabs: [
+            Tab(
+              key: Key('field.tab.templates'),
+              text: context.l10n.field2dTabTemplates,
+            ),
+            Tab(
+              key: Key('field.tab.thermal'),
+              text: context.l10n.field2dTabThermal,
+            ),
+            Tab(
+              key: Key('field.tab.transient'),
+              text: context.l10n.field2dTabTransient,
+            ),
+            Tab(
+              key: Key('field.tab.geometry'),
+              text: context.l10n.field2dTabGeometry,
+            ),
           ],
         ),
         const Expanded(
@@ -201,7 +217,10 @@ class FieldTemplatesTab extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final results = [
-      Text('Feldbild', style: theme.textTheme.titleLarge),
+      Text(
+        context.l10n.field2dFieldImageTitle,
+        style: theme.textTheme.titleLarge,
+      ),
       const SizedBox(height: 8),
       const _FieldImage(),
       const SizedBox(height: 24),
@@ -232,19 +251,21 @@ class _Inputs extends ConsumerWidget {
       key: ValueKey(s.template),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Feld 2D', style: theme.textTheme.titleLarge),
+        Text(context.l10n.field2dTitle, style: theme.textTheme.titleLarge),
         const SizedBox(height: 12),
         DropdownButtonFormField<FieldTemplate>(
           key: const Key('field.template'),
           initialValue: s.template,
           isExpanded: true,
-          decoration: const InputDecoration(labelText: 'Vorlage'),
+          decoration: InputDecoration(
+            labelText: context.l10n.field2dTemplateLabel,
+          ),
           items: [
             for (final t in fieldTemplates)
               DropdownMenuItem(
                 value: t.template,
                 child: Text(
-                  t.label,
+                  fieldTemplateLabel(context.l10n, t.template),
                   key: Key('field.template.${t.template.name}'),
                 ),
               ),
@@ -254,12 +275,15 @@ class _Inputs extends ConsumerWidget {
           },
         ),
         const SizedBox(height: 4),
-        Text(info.description, style: theme.textTheme.bodySmall),
-        heading('Geometrie und Material'),
+        Text(
+          fieldTemplateDescription(context.l10n, s.template),
+          style: theme.textTheme.bodySmall,
+        ),
+        heading(context.l10n.field2dGeometryAndMaterial),
         for (final p in info.params)
           FieldNumberField(
             fieldKey: p.key,
-            label: p.label,
+            label: fieldParamLabel(context.l10n, p.label),
             unit: p.unit,
             prefix: p.prefix,
             integer: p.integer,
@@ -267,11 +291,11 @@ class _Inputs extends ConsumerWidget {
             value: s.currentValues[p.key]!,
             onChanged: (v) => ctl.setValue(p.key, v),
           ),
-        heading('Feldbild'),
+        heading(context.l10n.field2dFieldImageTitle),
         if (info.eddy) ...[
           FieldNumberField(
             fieldKey: 'frequency',
-            label: 'f (Frequenz)',
+            label: context.l10n.field2dFrequencyLabel,
             unit: 'Hz',
             positive: false,
             value: s.frequency,
@@ -279,7 +303,7 @@ class _Inputs extends ConsumerWidget {
           ),
           FieldNumberField(
             fieldKey: 'currentPeak',
-            label: 'Î (Scheitelwert des Stroms)',
+            label: context.l10n.field2dCurrentPeakLabel,
             unit: 'A',
             value: s.currentPeak,
             onChanged: ctl.setCurrentPeak,
@@ -287,7 +311,7 @@ class _Inputs extends ConsumerWidget {
         ] else
           FieldNumberField(
             fieldKey: 'voltage',
-            label: 'U (Leiterspannung)',
+            label: context.l10n.field2dVoltageLabel,
             unit: 'V',
             value: s.voltage,
             onChanged: ctl.setVoltage,
@@ -296,7 +320,9 @@ class _Inputs extends ConsumerWidget {
         DropdownButtonFormField<FieldQuantityDto>(
           key: const Key('field.quantity'),
           initialValue: s.quantity,
-          decoration: const InputDecoration(labelText: 'Größe'),
+          decoration: InputDecoration(
+            labelText: context.l10n.field2dQuantityLabel,
+          ),
           items: [
             for (final q in quantities)
               DropdownMenuItem(value: q, child: Text(fieldQuantityLabel(q))),
@@ -308,8 +334,8 @@ class _Inputs extends ConsumerWidget {
         DropdownButtonFormField<int>(
           key: const Key('field.refinement'),
           initialValue: s.refinement,
-          decoration: const InputDecoration(
-            labelText: 'Verfeinerung (jede ×4 Dreiecke)',
+          decoration: InputDecoration(
+            labelText: context.l10n.field2dRefinementLabel,
           ),
           items: [
             for (var r = 0; r <= 3; r++)
@@ -324,27 +350,31 @@ class _Inputs extends ConsumerWidget {
           key: const Key('field.compute'),
           onPressed: s.valid && !s.mapBusy ? ctl.computeField : null,
           icon: const Icon(Icons.grid_on),
-          label: Text(info.eddy ? 'Feld berechnen' : 'Feld und C\' berechnen'),
+          label: Text(
+            info.eddy
+                ? context.l10n.field2dComputeFieldTitle
+                : context.l10n.field2dComputeFieldAndCTitle,
+          ),
         ),
         if (info.eddy) ...[
-          heading('R_ac(f)-Sweep'),
+          heading(context.l10n.field2dSweepTitle),
           FieldNumberField(
             fieldKey: 'fMin',
-            label: 'f_min',
+            label: context.l10n.field2dFMinLabel,
             unit: 'Hz',
             value: s.fMin,
             onChanged: (v) => ctl.setSweepRange(fMin: v),
           ),
           FieldNumberField(
             fieldKey: 'fMax',
-            label: 'f_max',
+            label: context.l10n.field2dFMaxLabel,
             unit: 'Hz',
             value: s.fMax,
             onChanged: (v) => ctl.setSweepRange(fMax: v),
           ),
           FieldNumberField(
             fieldKey: 'points',
-            label: 'Punkte (logarithmisch verteilt)',
+            label: context.l10n.field2dPointsLabel,
             unit: '',
             prefix: false,
             integer: true,
@@ -358,7 +388,7 @@ class _Inputs extends ConsumerWidget {
                 ? ctl.computeSweep
                 : null,
             icon: const Icon(Icons.show_chart),
-            label: const Text('R_ac(f) berechnen'),
+            label: Text(context.l10n.field2dComputeSweepButton),
           ),
         ],
         if (s.mapBusy || s.sweepBusy) ...[
@@ -367,11 +397,11 @@ class _Inputs extends ConsumerWidget {
           const SizedBox(height: 4),
           Row(
             children: [
-              const Expanded(child: Text('Wird in Rust berechnet …')),
+              Expanded(child: Text(context.l10n.field2dBusyInRust)),
               TextButton(
                 key: const Key('field.cancel'),
                 onPressed: ctl.cancel,
-                child: const Text('Abbrechen'),
+                child: Text(context.l10n.field2dCancelButton),
               ),
             ],
           ),
@@ -396,7 +426,7 @@ class _FieldImage extends ConsumerWidget {
       children: [
         if (s.mapError != null)
           Text(
-            'Feldrechnung fehlgeschlagen: ${s.mapError}',
+            context.l10n.field2dFieldFailed(s.mapError!),
             key: const Key('field.error'),
             style: TextStyle(color: theme.colorScheme.error),
           ),
@@ -406,7 +436,7 @@ class _FieldImage extends ConsumerWidget {
             children: [
               fieldValue(
                 'field.cPerM',
-                "C' (Kapazitätsbelag)",
+                context.l10n.field2dCapacitancePerLength,
                 formatSi(es.cFPerM, 'F/m'),
               ),
               if (es.epsEff case final e?)
@@ -424,7 +454,7 @@ class _FieldImage extends ConsumerWidget {
             height: 120,
             child: Center(
               child: Text(
-                'Noch kein Feld berechnet.',
+                context.l10n.field2dNoFieldYet,
                 key: const Key('field.empty'),
               ),
             ),
@@ -434,11 +464,18 @@ class _FieldImage extends ConsumerWidget {
             children: [
               Expanded(
                 child: Text(
-                  '${fieldQuantityLabel(map.quantity)} · '
-                  '${map.values.length} Dreiecke angezeigt '
-                  '(${map.trianglesSolved} gerechnet'
-                  '${map.values.length > fieldMaxTriangles ? '; Basisnetz feiner als $fieldMaxTriangles Dreiecke, Netzfeinheit senken' : ''}) · '
-                  'Mausrad: Zoom, Ziehen: Verschieben, Doppelklick: alles',
+                  map.values.length > fieldMaxTriangles
+                      ? context.l10n.field2dFieldInfoCapped(
+                          fieldQuantityLabel(map.quantity),
+                          map.values.length,
+                          map.trianglesSolved,
+                          fieldMaxTriangles,
+                        )
+                      : context.l10n.field2dFieldInfo(
+                          fieldQuantityLabel(map.quantity),
+                          map.values.length,
+                          map.trianglesSolved,
+                        ),
                   key: const Key('field.info'),
                   style: theme.textTheme.bodySmall,
                 ),
@@ -447,7 +484,9 @@ class _FieldImage extends ConsumerWidget {
                 FilterChip(
                   key: const Key('field.isoLines'),
                   label: Text(
-                    s.info.eddy ? 'Feldlinien' : 'Äquipotentiallinien',
+                    s.info.eddy
+                        ? context.l10n.field2dIsoLinesFlux
+                        : context.l10n.field2dIsoLinesEquipotential,
                   ),
                   selected: s.showIsoLines,
                   onSelected: ctl.setShowIsoLines,
@@ -456,12 +495,15 @@ class _FieldImage extends ConsumerWidget {
               ],
               SegmentedButton<ColorScale>(
                 key: const Key('field.scale'),
-                segments: const [
+                segments: [
                   ButtonSegment(
                     value: ColorScale.linear,
-                    label: Text('linear'),
+                    label: Text(context.l10n.field2dScaleLinear),
                   ),
-                  ButtonSegment(value: ColorScale.log, label: Text('log')),
+                  ButtonSegment(
+                    value: ColorScale.log,
+                    label: Text(context.l10n.field2dScaleLog),
+                  ),
                 ],
                 selected: {s.scale},
                 onSelectionChanged: (v) => ctl.setScale(v.single),
@@ -482,7 +524,7 @@ class _FieldImage extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.only(top: 4),
               child: Text(
-                'Halbmodell x ≥ 0: die Anordnung ist symmetrisch zu x = 0.',
+                context.l10n.field2dHalfModel,
                 key: const Key('field.halfModel'),
                 style: theme.textTheme.bodySmall,
               ),
@@ -526,9 +568,9 @@ class _SweepResults extends ConsumerWidget {
           content: Text(
             ok
                 ? kind == ApplyKind.table
-                      ? 'F_R-Tabelle in die Drossel des Projekts übernommen.'
-                      : 'Feldrechnung in die Drossel des Projekts übernommen.'
-                : 'Nicht übernommen: das Projekt ist kein Buck-Projekt.',
+                      ? context.l10n.field2dAppliedTable
+                      : context.l10n.field2dAppliedFem2d
+                : context.l10n.field2dNotApplied,
           ),
         ),
       );
@@ -537,21 +579,26 @@ class _SweepResults extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('R_ac(f) und F_R(f)', style: theme.textTheme.titleLarge),
+        Text(
+          context.l10n.field2dSweepResultsTitle,
+          style: theme.textTheme.titleLarge,
+        ),
         const SizedBox(height: 8),
         if (s.sweepError != null)
           Text(
-            'Sweep fehlgeschlagen: ${s.sweepError}',
+            context.l10n.field2dSweepFailed(s.sweepError!),
             key: const Key('field.sweepError'),
             style: TextStyle(color: theme.colorScheme.error),
           ),
         if (sw == null)
-          const Text('Noch kein Sweep berechnet.', key: Key('field.noSweep'))
+          Text(context.l10n.field2dNoSweepYet, key: Key('field.noSweep'))
         else ...[
           Text(
-            "R'_dc = ${formatSi(sw.result.rDcOhmPerM, 'Ω/m')} · "
-            '${sw.result.points.length} Frequenzen · '
-            'Vorlage ${templateInfo(sw.template).label}',
+            context.l10n.field2dRDcSummary(
+              formatSi(sw.result.rDcOhmPerM, 'Ω/m'),
+              sw.result.points.length,
+              fieldTemplateLabel(context.l10n, sw.template),
+            ),
             key: const Key('field.rDc'),
           ),
           const SizedBox(height: 8),
@@ -592,18 +639,18 @@ class _SweepResults extends ConsumerWidget {
                 key: const Key('field.apply.table'),
                 onPressed: isBuck ? () => apply(ApplyKind.table) : null,
                 icon: const Icon(Icons.input),
-                label: const Text('In Projekt übernehmen (F_R-Tabelle)'),
+                label: Text(context.l10n.field2dApplyTable),
               ),
               if (sw.template == FieldTemplate.foilWinding)
                 OutlinedButton.icon(
                   key: const Key('field.apply.fem2d'),
                   onPressed: isBuck ? () => apply(ApplyKind.fem2d) : null,
                   icon: const Icon(Icons.functions),
-                  label: const Text('In Projekt übernehmen (Feldrechnung)'),
+                  label: Text(context.l10n.field2dApplyFem2d),
                 ),
               if (!isBuck)
                 Text(
-                  'Nur für Buck-Projekte (Speicherdrossel).',
+                  context.l10n.field2dBuckOnly,
                   style: theme.textTheme.bodySmall,
                 ),
             ],
@@ -658,9 +705,23 @@ class FieldProgressBarState extends State<FieldProgressBar> {
         ),
         if (started)
           Text(
-            '${(100 * p.fraction).clamp(0, 100).toStringAsFixed(0)} %'
-            '${p.steps > BigInt.one ? ' · Schritt ${p.step} von ${p.steps}' : ''}'
-            ' · Iteration ${p.iteration}',
+            p.steps > BigInt.one
+                ? context.l10n.field2dProgressStep(
+                    formatSiInput(
+                      (100 * p.fraction).clamp(0, 100).roundToDouble(),
+                      prefix: false,
+                    ),
+                    '${p.step}',
+                    '${p.steps}',
+                    '${p.iteration}',
+                  )
+                : context.l10n.field2dProgress(
+                    formatSiInput(
+                      (100 * p.fraction).clamp(0, 100).roundToDouble(),
+                      prefix: false,
+                    ),
+                    '${p.iteration}',
+                  ),
             key: const Key('field.progressText'),
             style: Theme.of(context).textTheme.bodySmall,
           ),

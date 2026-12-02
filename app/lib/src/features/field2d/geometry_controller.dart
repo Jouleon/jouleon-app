@@ -13,16 +13,17 @@ import '../../rust/api.dart';
 import 'field_controller.dart';
 import 'geometry_files.dart';
 import 'geometry_model.dart';
+import '../../../l10n/l10n.dart';
 
 /// Delay between the last edit and the validation in Rust.
 const geometryCheckDelay = Duration(milliseconds: 400);
 
 /// Display text of a solve formulation.
 String customSolveLabel(CustomSolveKind k) => switch (k) {
-  CustomSolveKind.magnetostatic => "Induktivität L' (F2)",
-  CustomSolveKind.eddyCurrent => "Wirbelstrom R', L' (F3)",
-  CustomSolveKind.electrostatic => "Kapazität C' (F4)",
-  CustomSolveKind.thermal => 'Wärmeleitung T (F6)',
+  CustomSolveKind.magnetostatic => currentL10n.field2dSolveMagnetostatic,
+  CustomSolveKind.eddyCurrent => currentL10n.field2dSolveEddy,
+  CustomSolveKind.electrostatic => currentL10n.field2dSolveElectrostatic,
+  CustomSolveKind.thermal => currentL10n.field2dSolveThermal,
 };
 
 /// The map quantities of a formulation.
@@ -206,7 +207,7 @@ class GeometryController extends Notifier<GeometryState> {
       state = state.copyWith(
         checking: false,
         check: () => null,
-        checkError: () => germanError(e),
+        checkError: () => localizedError(e),
       );
     }
   }
@@ -217,9 +218,9 @@ class GeometryController extends Notifier<GeometryState> {
   void addShape(GeoShapeKind kind) {
     final names = {for (final s in state.model.shapes) s.name};
     final base = switch (kind) {
-      GeoShapeKind.rectangle => 'Rechteck',
-      GeoShapeKind.circle => 'Kreis',
-      GeoShapeKind.polygon => 'Polygon',
+      GeoShapeKind.rectangle => currentL10n.field2dGeoShapeRectangle,
+      GeoShapeKind.circle => currentL10n.field2dGeoShapeCircle,
+      GeoShapeKind.polygon => currentL10n.field2dGeoShapePolygon,
     };
     var n = 1;
     while (names.contains('$base $n')) {
@@ -230,6 +231,7 @@ class GeometryController extends Notifier<GeometryState> {
     final shape = GeoShape(
       id: id,
       name: '$base $n',
+      coil: currentL10n.field2dGeoExampleCoil,
       kind: kind,
       material: mats.isEmpty ? null : mats.first.name,
     );
@@ -282,14 +284,14 @@ class GeometryController extends Notifier<GeometryState> {
   void addMaterial() {
     final names = {for (final m in state.model.materials) m.name};
     var n = 1;
-    while (names.contains('Material $n')) {
+    while (names.contains(currentL10n.field2dGeoMaterialName(n))) {
       n++;
     }
     _edit(
       state.model.copyWith(
         materials: [
           ...state.model.materials,
-          GeoMaterial(name: 'Material $n'),
+          GeoMaterial(name: currentL10n.field2dGeoMaterialName(n)),
         ],
       ),
     );
@@ -398,7 +400,7 @@ class GeometryController extends Notifier<GeometryState> {
       state = state.copyWith(busy: false, result: () => r);
     } catch (e) {
       if (token != _solveToken) return;
-      state = state.copyWith(busy: false, solveError: () => germanError(e));
+      state = state.copyWith(busy: false, solveError: () => localizedError(e));
     }
   }
 
@@ -453,7 +455,7 @@ class GeometryController extends Notifier<GeometryState> {
   Future<void> open() async {
     try {
       final path = await _files.pickOpen(
-        label: 'Jouleon-Geometrie',
+        label: currentL10n.field2dGeoFileTypeGeometry,
         extensions: const ['json'],
       );
       if (path == null) return;
@@ -462,20 +464,22 @@ class GeometryController extends Notifier<GeometryState> {
     } on FormatException catch (e) {
       state = state.copyWith(fileError: () => e.message);
     } catch (e) {
-      state = state.copyWith(fileError: () => germanError(e));
+      state = state.copyWith(fileError: () => localizedError(e));
     }
   }
 
   /// "Speichern unter…": writes the model as JSON; returns the path or `null`.
   Future<String?> saveAs() async {
     try {
-      final path = await _files.pickSave(suggestedName: 'geometrie.json');
+      final path = await _files.pickSave(
+        suggestedName: currentL10n.field2dGeoSuggestedFile,
+      );
       if (path == null) return null;
       await _files.write(path, state.model.toJsonText());
       state = state.copyWith(path: () => path, fileError: () => null);
       return path;
     } catch (e) {
-      state = state.copyWith(fileError: () => germanError(e));
+      state = state.copyWith(fileError: () => localizedError(e));
       return null;
     }
   }
@@ -574,7 +578,7 @@ class GmshController extends Notifier<GmshState> {
     final files = ref.read(geometryFileSystemProvider);
     try {
       final path = await files.pickOpen(
-        label: 'Gmsh-Netz',
+        label: currentL10n.field2dGeoFileTypeMesh,
         extensions: const ['msh'],
       );
       if (path == null) return;
@@ -586,7 +590,7 @@ class GmshController extends Notifier<GmshState> {
       );
       await _parse();
     } catch (e) {
-      state = state.copyWith(error: () => germanError(e));
+      state = state.copyWith(error: () => localizedError(e));
     }
   }
 
@@ -615,7 +619,7 @@ class GmshController extends Notifier<GmshState> {
       state = state.copyWith(
         loading: false,
         preview: () => null,
-        error: () => germanError(e),
+        error: () => localizedError(e),
       );
     }
   }
@@ -662,7 +666,7 @@ class GmshController extends Notifier<GmshState> {
       state = state.copyWith(busy: false, result: () => r);
     } catch (e) {
       if (token != _token) return;
-      state = state.copyWith(busy: false, solveError: () => germanError(e));
+      state = state.copyWith(busy: false, solveError: () => localizedError(e));
     }
   }
 

@@ -16,6 +16,7 @@ import '../../widgets/colormap.dart';
 import '../../widgets/field_map_view.dart';
 import 'field_controller.dart';
 import 'field_page.dart';
+import '../../../l10n/l10n.dart';
 
 /// One input of a thermal template (SI unit; `signed`: any finite value, e.g. °C).
 typedef ThermalParam = ({
@@ -47,16 +48,26 @@ const _lambdaUnit = 'W/(m·K)';
 
 /// The heat-conduction templates of jouleon-fem2d. Default values are generic example values
 /// (copper, aluminium, a polymer insulation), not data of a real part.
-final List<ThermalTemplateInfo> thermalTemplates = [
+List<ThermalTemplateInfo> get thermalTemplates => [
   (
     kind: ThermalTemplateKind.insulatedRoundWire,
-    label: 'Isolierter Runddraht',
-    description: 'Runddraht in einem Isolationsring; Konvektion (h, T_amb) an der Außenfläche.',
+    label: currentL10n.field2dThermalTemplateWireLabel,
+    description: currentL10n.field2dThermalTemplateWireDescription,
     params: [
-      _p('rWire', 'r_Draht (Drahtradius)', 'm'),
-      _p('rInsulation', 'r_Iso (Außenradius der Isolation)', 'm'),
-      _p('lambdaWire', 'λ_Draht', _lambdaUnit, prefix: false),
-      _p('lambdaInsulation', 'λ_Iso', _lambdaUnit, prefix: false),
+      _p('rWire', currentL10n.field2dThermalParamWireRadius, 'm'),
+      _p('rInsulation', currentL10n.field2dThermalParamInsulationRadius, 'm'),
+      _p(
+        'lambdaWire',
+        currentL10n.field2dThermalParamLambdaWire,
+        _lambdaUnit,
+        prefix: false,
+      ),
+      _p(
+        'lambdaInsulation',
+        currentL10n.field2dThermalParamLambdaInsulation,
+        _lambdaUnit,
+        prefix: false,
+      ),
     ],
     defaults: {
       'rWire': 1e-3,
@@ -67,20 +78,43 @@ final List<ThermalTemplateInfo> thermalTemplates = [
   ),
   (
     kind: ThermalTemplateKind.busbarOnPlate,
-    label: 'Stromschiene auf Platte',
-    description:
-        'Stromschiene auf einer Isolierschicht auf einer Wärmespreizplatte; die '
-        'Plattenunterseite ist Kühlkörper (T_KK), alle anderen Flächen konvektiv.',
+    label: currentL10n.field2dThermalTemplateBarLabel,
+    description: currentL10n.field2dThermalTemplateBarDescription,
     params: [
-      _p('width', 'b (Schienenbreite)', 'm'),
-      _p('thickness', 'd (Schienendicke)', 'm'),
-      _p('insulationThickness', 'd_Iso (Isolierschicht)', 'm'),
-      _p('plateWidth', 'B (Plattenbreite)', 'm'),
-      _p('plateThickness', 'D (Plattendicke)', 'm'),
-      _p('lambdaBar', 'λ_Schiene', _lambdaUnit, prefix: false),
-      _p('lambdaInsulation', 'λ_Iso', _lambdaUnit, prefix: false),
-      _p('lambdaPlate', 'λ_Platte', _lambdaUnit, prefix: false),
-      _p('tSink', 'T_KK (Kühlkörper)', '°C', prefix: false, signed: true),
+      _p('width', currentL10n.field2dThermalParamBarWidth, 'm'),
+      _p('thickness', currentL10n.field2dThermalParamBarThickness, 'm'),
+      _p(
+        'insulationThickness',
+        currentL10n.field2dThermalParamInsulationThickness,
+        'm',
+      ),
+      _p('plateWidth', currentL10n.field2dThermalParamPlateWidth, 'm'),
+      _p('plateThickness', currentL10n.field2dThermalParamPlateThickness, 'm'),
+      _p(
+        'lambdaBar',
+        currentL10n.field2dThermalParamLambdaBar,
+        _lambdaUnit,
+        prefix: false,
+      ),
+      _p(
+        'lambdaInsulation',
+        currentL10n.field2dThermalParamLambdaInsulation,
+        _lambdaUnit,
+        prefix: false,
+      ),
+      _p(
+        'lambdaPlate',
+        currentL10n.field2dThermalParamLambdaPlate,
+        _lambdaUnit,
+        prefix: false,
+      ),
+      _p(
+        'tSink',
+        currentL10n.field2dThermalParamSink,
+        '°C',
+        prefix: false,
+        signed: true,
+      ),
     ],
     defaults: {
       'width': 10e-3,
@@ -101,9 +135,9 @@ ThermalTemplateInfo thermalTemplateInfo(ThermalTemplateKind k) =>
 
 /// Display text of a heat source.
 String thermalSourceLabel(ThermalSourceKind k) => switch (k) {
-  ThermalSourceKind.uniform => 'Wärmequelle q (gleichmäßig)',
-  ThermalSourceKind.losses => 'Aus Verlusten (Wirbelstrom F3)',
-  ThermalSourceKind.electroThermal => 'Elektrothermisch gekoppelt (σ(T))',
+  ThermalSourceKind.uniform => currentL10n.field2dThermalSourceUniform,
+  ThermalSourceKind.losses => currentL10n.field2dThermalSourceLosses,
+  ThermalSourceKind.electroThermal => currentL10n.field2dThermalSourceCoupled,
 };
 
 /// Largest refinement level offered (desktop; phones one less, smaller meshes).
@@ -335,11 +369,11 @@ class ThermalController extends Notifier<ThermalState> {
       state = state.copyWith(busy: false, result: () => r);
     } catch (e) {
       if (token != _token) return;
-      state = state.copyWith(busy: false, error: () => germanError(e));
+      state = state.copyWith(busy: false, error: () => localizedError(e));
     }
   }
 
-  /// "Abbrechen": stops the solve in Rust and drops its result.
+  /// context.l10n.field2dCancelButton: stops the solve in Rust and drops its result.
   void cancel() {
     _token++;
     _control?.cancel();
@@ -397,13 +431,18 @@ class _ThermalInputs extends ConsumerWidget {
       key: ValueKey(s.template),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Wärmeleitung (F6)', style: theme.textTheme.titleLarge),
+        Text(
+          context.l10n.field2dThermalTitle,
+          style: theme.textTheme.titleLarge,
+        ),
         const SizedBox(height: 12),
         DropdownButtonFormField<ThermalTemplateKind>(
           key: const Key('thermal.template'),
           initialValue: s.template,
           isExpanded: true,
-          decoration: const InputDecoration(labelText: 'Vorlage'),
+          decoration: InputDecoration(
+            labelText: context.l10n.field2dTemplateLabel,
+          ),
           items: [
             for (final t in thermalTemplates)
               DropdownMenuItem(
@@ -420,7 +459,7 @@ class _ThermalInputs extends ConsumerWidget {
         ),
         const SizedBox(height: 4),
         Text(s.info.description, style: theme.textTheme.bodySmall),
-        heading('Geometrie und Wärmeleitfähigkeit'),
+        heading(context.l10n.field2dThermalGeometryHeading),
         for (final p in s.info.params)
           number(
             p.key,
@@ -431,10 +470,10 @@ class _ThermalInputs extends ConsumerWidget {
             prefix: p.prefix,
             signed: p.signed,
           ),
-        heading('Randbedingung'),
+        heading(context.l10n.field2dThermalBoundaryHeading),
         number(
           'h',
-          'h (Wärmeübergangskoeffizient)',
+          context.l10n.field2dThermalHLabel,
           'W/(m²·K)',
           s.h,
           ctl.setH,
@@ -442,19 +481,21 @@ class _ThermalInputs extends ConsumerWidget {
         ),
         number(
           'tAmb',
-          'T_amb (Umgebung)',
+          context.l10n.field2dThermalTAmbLabel,
           '°C',
           s.tAmb,
           ctl.setTAmb,
           prefix: false,
           signed: true,
         ),
-        heading('Wärmequelle im Leiter'),
+        heading(context.l10n.field2dThermalSourceHeading),
         DropdownButtonFormField<ThermalSourceKind>(
           key: const Key('thermal.source'),
           initialValue: s.source,
           isExpanded: true,
-          decoration: const InputDecoration(labelText: 'Quelle'),
+          decoration: InputDecoration(
+            labelText: context.l10n.field2dThermalSourceLabel,
+          ),
           items: [
             for (final k in ThermalSourceKind.values)
               DropdownMenuItem(value: k, child: Text(thermalSourceLabel(k))),
@@ -464,18 +505,18 @@ class _ThermalInputs extends ConsumerWidget {
           },
         ),
         if (!loss)
-          number('q', 'q (Wärmequellendichte)', 'W/m³', s.q, ctl.setQ)
+          number('q', context.l10n.field2dThermalQLabel, 'W/m³', s.q, ctl.setQ)
         else ...[
           number(
             'currentRms',
-            'I_eff (Effektivwert des Stroms)',
+            context.l10n.field2dThermalCurrentLabel,
             'A',
             s.currentRms,
             ctl.setCurrentRms,
           ),
           number(
             'frequency',
-            'f (0 = Gleichstrom)',
+            context.l10n.field2dThermalFrequencyLabel,
             'Hz',
             s.frequency,
             ctl.setFrequency,
@@ -484,8 +525,8 @@ class _ThermalInputs extends ConsumerWidget {
           number(
             'sigma',
             s.source == ThermalSourceKind.electroThermal
-                ? 'σ_20 (Leitfähigkeit bei 20 °C)'
-                : 'σ (Leitfähigkeit)',
+                ? context.l10n.field2dThermalSigma20Label
+                : context.l10n.field2dParamSigma,
             'S/m',
             s.sigma,
             ctl.setSigma,
@@ -493,7 +534,7 @@ class _ThermalInputs extends ConsumerWidget {
           if (s.source == ThermalSourceKind.electroThermal)
             number(
               'alpha',
-              'α (Temperaturkoeffizient)',
+              context.l10n.field2dThermalAlphaLabel,
               '1/K',
               s.alpha,
               ctl.setAlpha,
@@ -503,16 +544,15 @@ class _ThermalInputs extends ConsumerWidget {
           Padding(
             padding: const EdgeInsets.only(top: 4),
             child: Text(
-              'Die Verlustdichte kommt aus einer Wirbelstromrechnung (F3) auf dem Netz '
-              'dieses Modells mit A = 0 am Außenrand.',
+              context.l10n.field2dThermalLossNote,
               style: theme.textTheme.bodySmall,
             ),
           ),
         ],
-        heading('Netz'),
+        heading(context.l10n.field2dThermalMeshHeading),
         number(
           'fineness',
-          'Netzfeinheit',
+          context.l10n.field2dThermalFinenessLabel,
           '',
           s.fineness,
           ctl.setFineness,
@@ -521,8 +561,8 @@ class _ThermalInputs extends ConsumerWidget {
         DropdownButtonFormField<int>(
           key: const Key('thermal.refinement'),
           initialValue: s.refinement,
-          decoration: const InputDecoration(
-            labelText: 'Verfeinerung (jede ×4 Dreiecke)',
+          decoration: InputDecoration(
+            labelText: context.l10n.field2dRefinementLabel,
           ),
           items: [
             for (var r = 0; r <= thermalMaxRefinement; r++)
@@ -537,18 +577,18 @@ class _ThermalInputs extends ConsumerWidget {
           key: const Key('thermal.compute'),
           onPressed: s.valid && !s.busy ? ctl.compute : null,
           icon: const Icon(Icons.thermostat),
-          label: const Text('Temperaturfeld berechnen'),
+          label: Text(context.l10n.field2dThermalComputeButton),
         ),
         if (s.busy) ...[
           const SizedBox(height: 12),
           FieldProgressBar(progress: () => ctl.progress),
           Row(
             children: [
-              const Expanded(child: Text('Wird in Rust berechnet …')),
+              Expanded(child: Text(context.l10n.field2dBusyInRust)),
               TextButton(
                 key: const Key('thermal.cancel'),
                 onPressed: ctl.cancel,
-                child: const Text('Abbrechen'),
+                child: Text(context.l10n.field2dCancelButton),
               ),
             ],
           ),
@@ -561,10 +601,12 @@ class _ThermalInputs extends ConsumerWidget {
 /// Display text of one boundary of the result.
 String thermalBoundaryLabel(ThermalBoundaryHeatDto b) => switch (b.kind) {
   ThermalBoundaryKindDto.fixedTemperature =>
-    'Kühlkörper (T = ${formatCelsius(b.tC)})',
+    currentL10n.field2dThermalBoundarySink(formatCelsius(b.tC)),
   ThermalBoundaryKindDto.convection =>
-    'Konvektion (h = ${formatSiAny(b.h ?? 0, 'W/(m²·K)')}, '
-        'T_amb = ${formatCelsius(b.tC)})',
+    currentL10n.field2dThermalBoundaryConvection(
+      formatSiAny(b.h ?? 0, 'W/(m²·K)'),
+      formatCelsius(b.tC),
+    ),
 };
 
 class _ThermalResults extends ConsumerWidget {
@@ -579,20 +621,23 @@ class _ThermalResults extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Temperaturfeld', style: theme.textTheme.titleLarge),
+        Text(
+          context.l10n.field2dThermalResultsHeading,
+          style: theme.textTheme.titleLarge,
+        ),
         const SizedBox(height: 8),
         if (s.error != null)
           Text(
-            'Rechnung fehlgeschlagen: ${s.error}',
+            context.l10n.field2dThermalFailed(s.error!),
             key: const Key('thermal.error'),
             style: TextStyle(color: theme.colorScheme.error),
           ),
         if (r == null)
-          const SizedBox(
+          SizedBox(
             height: 120,
             child: Center(
               child: Text(
-                'Noch kein Temperaturfeld berechnet.',
+                context.l10n.field2dThermalNoResult,
                 key: Key('thermal.empty'),
               ),
             ),
@@ -606,12 +651,12 @@ class _ThermalResults extends ConsumerWidget {
               fieldValue('thermal.tMin', 'T_min', formatCelsius(r.tMinC)),
               fieldValue(
                 'thermal.tConductor',
-                'T_Leiter (Mittelwert)',
+                context.l10n.field2dThermalConductorMean,
                 formatCelsius(r.conductorTC),
               ),
               fieldValue(
                 'thermal.source',
-                "Q' (Wärmequelle)",
+                context.l10n.field2dThermalSourcePerLength,
                 formatSi(r.sourceWPerM, 'W/m'),
               ),
               if (r.rOhmPerM case final rp?)
@@ -619,12 +664,16 @@ class _ThermalResults extends ConsumerWidget {
               if (r.sigmaSPerM case final sg?)
                 fieldValue('thermal.sigma', 'σ(T)', formatSi(sg, 'S/m')),
               if (r.iterations case final it?)
-                fieldValue('thermal.iterations', 'Iterationen', '$it'),
+                fieldValue(
+                  'thermal.iterations',
+                  context.l10n.field2dThermalIterations,
+                  '$it',
+                ),
             ],
           ),
           const SizedBox(height: 12),
           Text(
-            'Wärmeströme über die Ränder',
+            context.l10n.field2dThermalHeatFlows,
             style: theme.textTheme.titleSmall,
           ),
           for (final (i, b) in r.boundaries.indexed)
@@ -633,7 +682,9 @@ class _ThermalResults extends ConsumerWidget {
               key: Key('thermal.boundary.$i'),
             ),
           Text(
-            'Energiebilanz (Rest): ${formatSi(r.energyBalanceErrorWPerM, 'W/m', digits: 2)}',
+            context.l10n.field2dThermalEnergyBalance(
+              formatSi(r.energyBalanceErrorWPerM, 'W/m', digits: 2),
+            ),
             style: theme.textTheme.bodySmall,
           ),
           const SizedBox(height: 8),
@@ -641,8 +692,10 @@ class _ThermalResults extends ConsumerWidget {
             children: [
               Expanded(
                 child: Text(
-                  '${r.maps.map.values.length} Dreiecke angezeigt '
-                  '(${r.maps.map.trianglesSolved} gerechnet)',
+                  context.l10n.field2dThermalInfo(
+                    r.maps.map.values.length,
+                    r.maps.map.trianglesSolved,
+                  ),
                   key: const Key('thermal.info'),
                   style: theme.textTheme.bodySmall,
                 ),
@@ -650,7 +703,7 @@ class _ThermalResults extends ConsumerWidget {
               if (r.maps.isoLines.isNotEmpty)
                 FilterChip(
                   key: const Key('thermal.isoLines'),
-                  label: const Text('Isothermen'),
+                  label: Text(context.l10n.field2dThermalIsotherms),
                   selected: s.showIsoLines,
                   onSelected: ctl.setShowIsoLines,
                 ),

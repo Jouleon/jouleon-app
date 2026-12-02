@@ -119,3 +119,35 @@ Quantity symbols (`T_j`, `R_th`, `V_DS`, `f_sw`, …) are not translated.
 | Neu | new | |
 | Warnung / Hinweis / Fehler | warning / note / error | |
 | Eingabe / Ergebnis | input / result | |
+
+## Field 2D, magnetics, optimizer, load profile
+
+| Deutsch | English | Note |
+|---|---|---|
+| Vorlage (Feld 2D) | template | e.g. round wire, busbar, microstrip |
+| Runddraht / Rohrleiter / Doppelleitung | round wire / tubular conductor / two-wire line | |
+| Folienwicklung | foil winding | |
+| Stromschiene | busbar | |
+| Koaxialleitung / Mikrostreifen | coaxial line / microstrip | |
+| Rückleiter | return conductor | `r_ret` |
+| Netzfeinheit / Verfeinerung | mesh fineness / refinement | |
+| Feldbild | field map | the coloured triangle image |
+| Feldlinien / Äquipotentiallinien / Isothermen | field lines / equipotential lines / isotherms | contour lines |
+| Stromverdrängung | current displacement | skin and proximity effect together |
+| Eindringtiefe | skin depth | |
+| Wärmeleitung (F6) | heat conduction | |
+| Wärmequelle | heat source | |
+| Wärmeübergangskoeffizient | heat transfer coefficient | `h` |
+| Kapazitätsbelag / Induktivitätsbelag | capacitance / inductance per length | `C'`, `L'` |
+| Luftbox | air box | |
+| Hohlraum | void | shape without material |
+| Randfeld | fringing field | air gap, McLyman |
+| Randbedingung | boundary condition | |
+| Sättigungsreserve | saturation margin | |
+| Lagen (Wicklung) | layers | |
+| Litze | litz wire | |
+| Auslegung / Entwurf (Drossel) | design | |
+| Rasterauswertung | grid evaluation | optimizer |
+| Strafgewicht | penalty weight | |
+| Zeitreihe / Lastprofil | time series / load profile | |
+| Rainflow-Zyklen | rainflow cycles | |

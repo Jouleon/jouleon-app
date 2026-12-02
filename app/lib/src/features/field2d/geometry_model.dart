@@ -11,6 +11,8 @@
 // shape are not kept (the tab says so).
 import 'dart:convert';
 
+import '../../../l10n/l10n.dart';
+
 /// Outline type of a shape.
 enum GeoShapeKind { rectangle, circle, polygon }
 
@@ -365,26 +367,24 @@ class GeoModel {
     try {
       data = jsonDecode(text);
     } on FormatException catch (e) {
-      throw FormatException('Keine JSON-Datei: ${e.message}');
+      throw FormatException(currentL10n.field2dGeoNotJson(e.message));
     }
     if (data is! Map<String, Object?>) {
-      throw const FormatException('Die Datei enthält kein Geometriemodell.');
+      throw FormatException(currentL10n.field2dGeoNoModel);
     }
     final notes = <String>[];
     if (data['version'] != 1) {
       throw FormatException(
-        'Formatversion ${data['version']} wird nicht unterstützt (erwartet 1).',
+        currentL10n.field2dGeoUnsupportedVersion('${data['version']}'),
       );
     }
     final kind = data['model_kind'];
     if (kind is! Map || kind['kind'] != 'planar') {
-      throw const FormatException(
-        'Nur ebene Modelle (model_kind planar) lassen sich bearbeiten.',
-      );
+      throw FormatException(currentL10n.field2dGeoPlanarOnly);
     }
     double num_(Object? v, String what) {
       if (v is num) return v.toDouble();
-      throw FormatException('$what ist keine Zahl.');
+      throw FormatException(currentL10n.field2dGeoNotANumber(what));
     }
 
     double? opt(Object? v, String what) => v == null ? null : num_(v, what);
@@ -410,7 +410,7 @@ class GeoModel {
         if (v is List && v.length == 2) {
           return [num_(v[0], name), num_(v[1], name)];
         }
-        throw FormatException('Form „$name“: Punkt [x, y] erwartet.');
+        throw FormatException(currentL10n.field2dGeoPointExpected(name));
       }
 
       shapes.add(switch (s['type']) {
@@ -442,7 +442,7 @@ class GeoModel {
           vertices: [for (final v in (s['vertices'] as List? ?? [])) pair(v)],
         ),
         _ => throw FormatException(
-          'Form „$name“: unbekannter Typ ${s['type']}.',
+          currentL10n.field2dGeoUnknownShapeType(name, '${s['type']}'),
         ),
       });
     }
@@ -462,9 +462,7 @@ class GeoModel {
       if (c is! Map) continue;
       final parts = [for (final n in (c['shapes'] as List? ?? [])) '$n'];
       if (parts.length > 1) {
-        notes.add(
-          'Leiter „${c['name']}“ wurde in einen Leiter je Form geteilt.',
-        );
+        notes.add(currentL10n.field2dGeoNoteConductorSplit('${c['name']}'));
       }
       for (final n in parts) {
         if (byName(n) == null) continue;
@@ -484,9 +482,7 @@ class GeoModel {
       if (e is! Map) continue;
       final parts = [for (final n in (e['shapes'] as List? ?? [])) '$n'];
       if (parts.length > 1) {
-        notes.add(
-          'Elektrode „${e['name']}“ wurde in eine Elektrode je Form geteilt.',
-        );
+        notes.add(currentL10n.field2dGeoNoteElectrodeSplit('${e['name']}'));
       }
       for (final n in parts) {
         setRole(
@@ -541,7 +537,9 @@ class GeoModel {
         dirichlet = on['shape'] as String;
       } else {
         notes.add(
-          'Randbedingung „${b is Map ? b['name'] : b}“ wurde nicht übernommen.',
+          currentL10n.field2dGeoNoteBoundaryDropped(
+            '${b is Map ? b['name'] : b}',
+          ),
         );
       }
     }
@@ -568,17 +566,26 @@ class GeoModel {
 /// Example model of a new editor: a coax (copper core, PTFE-like dielectric, copper shield)
 /// with core and shield as the two conductors of one coil, the core as electrode and the
 /// shield as ground for F4, and A = 0 on the shield. Generic example values.
-GeoModel exampleGeoModel() => const GeoModel(
+GeoModel exampleGeoModel() => GeoModel(
   materials: [
-    GeoMaterial(name: 'Kupfer', sigma: 5.8e7, lambda: 400),
-    GeoMaterial(name: 'Dielektrikum', epsR: 2.1, lambda: 0.25),
+    GeoMaterial(
+      name: currentL10n.field2dGeoExampleCopper,
+      sigma: 5.8e7,
+      lambda: 400,
+    ),
+    GeoMaterial(
+      name: currentL10n.field2dGeoExampleDielectric,
+      epsR: 2.1,
+      lambda: 0.25,
+    ),
   ],
   shapes: [
     GeoShape(
       id: 0,
-      name: 'Innenleiter',
+      name: currentL10n.field2dGeoExampleInner,
       kind: GeoShapeKind.circle,
-      material: 'Kupfer',
+      material: currentL10n.field2dGeoExampleCopper,
+      coil: currentL10n.field2dGeoExampleCoil,
       radius: 1e-3,
       conductor: true,
       electrode: GeoElectrode.electrode,
@@ -586,21 +593,22 @@ GeoModel exampleGeoModel() => const GeoModel(
     ),
     GeoShape(
       id: 1,
-      name: 'Isolation',
+      name: currentL10n.field2dGeoExampleInsulation,
       kind: GeoShapeKind.circle,
-      material: 'Dielektrikum',
+      material: currentL10n.field2dGeoExampleDielectric,
       radius: 3.3e-3,
     ),
     GeoShape(
       id: 2,
-      name: 'Schirm',
+      name: currentL10n.field2dGeoExampleShield,
       kind: GeoShapeKind.circle,
-      material: 'Kupfer',
+      material: currentL10n.field2dGeoExampleCopper,
+      coil: currentL10n.field2dGeoExampleCoil,
       radius: 3.8e-3,
       conductor: true,
       positive: false,
       electrode: GeoElectrode.ground,
     ),
   ],
-  dirichletShape: 'Schirm',
+  dirichletShape: currentL10n.field2dGeoExampleShield,
 );

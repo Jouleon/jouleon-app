@@ -14,6 +14,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../units.dart';
+import '../../l10n/l10n.dart';
 
 /// Samples selected for one view: x and y in the series' units, plus the y range of the
 /// samples inside the view. A non-finite y (NaN) is a gap: the line is not drawn through it.
@@ -416,9 +417,12 @@ class LinePlotState extends State<LinePlot> {
         ];
         final drawn = samples.fold<int>(0, (n, s) => n + s.x.length);
         final status = [
-          if (widget.sampleCount != null) '${widget.sampleCount} Abtastwerte',
-          '$drawn gezeichnet',
-          'Dezimierung ${(_lastDecimation.inMicroseconds / 1000).toStringAsFixed(2)} ms',
+          if (widget.sampleCount != null)
+            currentL10n.widgetsLinePlotSampleCount(widget.sampleCount!),
+          currentL10n.widgetsLinePlotDrawn(drawn),
+          currentL10n.widgetsLinePlotDecimation(
+            formatSi(_lastDecimation.inMicroseconds / 1e6, 's', digits: 3),
+          ),
         ].join(' · ');
         return Listener(
           onPointerSignal: _onPointerSignal,
@@ -487,8 +491,8 @@ class LinePlotState extends State<LinePlot> {
                       visualDensity: VisualDensity.compact,
                       isSelected: _yLocked,
                       tooltip: _yLocked
-                          ? 'Y-Bereich gesperrt (klicken: automatisch)'
-                          : 'Y-Bereich folgt den sichtbaren Daten (klicken: sperren)',
+                          ? currentL10n.widgetsLinePlotYLocked
+                          : currentL10n.widgetsLinePlotYAuto,
                       icon: const Icon(Icons.lock_open),
                       selectedIcon: const Icon(Icons.lock),
                       onPressed: () => setYLocked(!_yLocked),
@@ -503,19 +507,19 @@ class LinePlotState extends State<LinePlot> {
                         _toolButton(
                           'linePlot.zoomIn',
                           Icons.zoom_in,
-                          'Hineinzoomen (+, Mausrad, Touchpad)',
+                          currentL10n.widgetsLinePlotZoomIn,
                           () => zoom(2, (_xMin + _xMax) / 2),
                         ),
                         _toolButton(
                           'linePlot.zoomOut',
                           Icons.zoom_out,
-                          'Herauszoomen (−)',
+                          currentL10n.widgetsLinePlotZoomOut,
                           () => zoom(0.5, (_xMin + _xMax) / 2),
                         ),
                         _toolButton(
                           'linePlot.reset',
                           Icons.zoom_out_map,
-                          'Alles zeigen (0, Doppelklick)',
+                          currentL10n.widgetsLinePlotReset,
                           reset,
                         ),
                       ],

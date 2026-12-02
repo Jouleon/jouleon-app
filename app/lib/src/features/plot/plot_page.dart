@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../rust/api.dart';
 import '../../widgets/line_plot.dart';
+import '../../../l10n/l10n.dart';
 
 /// Number of samples of the demo waveform (acceptance criterion of P0-APP-02).
 const demoSampleCount = 100000;
@@ -22,17 +23,15 @@ class PlotPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final w = ref.watch(demoWaveformProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Plot-Prototyp · Demo-Signal')),
+      appBar: AppBar(title: Text(context.l10n.plotTitle)),
       body: Padding(
         padding: const EdgeInsets.fromLTRB(8, 8, 16, 8),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Padding(
-              padding: EdgeInsets.only(left: 72, bottom: 8),
-              child: Text(
-                'Ziehen: verschieben · Mausrad: zoomen · Doppelklick oder 0: alles zeigen',
-              ),
+            Padding(
+              padding: const EdgeInsets.only(left: 72, bottom: 8),
+              child: Text(context.l10n.plotHint),
             ),
             Expanded(
               child: LinePlot(

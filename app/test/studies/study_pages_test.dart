@@ -25,6 +25,7 @@ import 'package:jouleon/src/units.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/rust_library.dart';
+import '../support/l10n.dart';
 
 String example(String name) =>
     File('../examples/projects/$name.jouleon').readAsStringSync();
@@ -77,7 +78,7 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: MaterialApp(home: Scaffold(body: page)),
+        child: l10nApp(home: Scaffold(body: page)),
       ),
     );
     await tester.pumpAndSettle();
