@@ -5,15 +5,17 @@ switching and reverse-recovery losses of every semiconductor, inductor core and 
 junction and heat-sink temperatures, and 2D field solutions for conductors and lines. Everything
 runs on your computer; nothing needs an account or a network connection.
 
-This guide covers the desktop application 2.0 for Windows and Linux. The app shows **German
-labels**; this guide gives the German label in quotes, with the English meaning where it is not
-obvious ("Berechnen", calculate).
+This guide covers the desktop application 2.3 for Windows and Linux (the Android app shows the
+same pages in a phone layout). The app is available in **German and English** (see
+[Language](#language)). This guide names controls by their German label in quotes, with the
+English label where it is not obvious ("Berechnen", "Calculate"); the example project names and
+the labels of the new converter templates are given in both languages.
 
 Contents:
 
 1. [Install](#1-install)
 2. [First project](#2-first-project)
-3. [Topologies: buck, half-bridge, B6 inverter](#3-topologies)
+3. [Topologies and converter templates](#3-topologies)
 4. [Thermal model](#4-thermal-model)
 5. [Simulation modes and waveforms](#5-simulation-modes-and-waveforms)
 6. [Results, warnings and parameter sweep](#6-results-warnings-and-parameter-sweep)
@@ -160,19 +162,33 @@ once the desktop application is finished (version 3.0, not yet scheduled).
 
 ## 2. First project
 
-When Jouleon starts, the project page ("Projekt") shows the welcome panel ("Willkommen bei
-Jouleon") with three examples and the steps of a project:
+When Jouleon starts, the project page ("Projekt", Project) shows the welcome panel ("Willkommen
+bei Jouleon") with example projects and the steps of a project. The examples are listed in the
+app's language; the English title is in parentheses:
 
 | Example | What it shows |
 |---------|---------------|
-| "Buck 48 V → 12 V mit Speicherdrossel" | 20 A, 200 kHz, two Si MOSFETs each with its own cooling, ferrite inductor with foil winding (core and winding losses) |
-| "SiC-Halbbrücke 800 V → 400 V" | 20 A, 50 kHz, two SiC MOSFETs |
-| "B6-Wechselrichter auf gemeinsamem Kühlkörper" | 600 V, 100 A peak, 16 kHz, six IGBTs and six diodes on one heat sink |
+| "Buck 48 V → 12 V mit Speicherdrossel" (storage inductor) | 20 A, 200 kHz, two Si MOSFETs each with its own cooling, ferrite inductor with foil winding (core and winding losses) |
+| "SiC-Halbbrücke 800 V → 400 V" (SiC half bridge) | 20 A, 50 kHz, two SiC MOSFETs |
+| "B6-Wechselrichter auf gemeinsamem Kühlkörper" (B6 inverter on a common heat sink) | 600 V, 100 A peak, 16 kHz, six IGBTs and six diodes on one heat sink |
+| "Hochsetzsteller 12 V → 48 V" (Boost converter) | 5 A, 200 kHz, MOSFET switch and synchronous rectifier |
+| "Dual Active Bridge 800 V → 400 V" | 100 kHz, phase shift 30°, SiC primary, GaN secondary |
+| "Isolierter Vollbrücken-Wandler 400 V → 48 V" (isolated full-bridge converter) | 20 A, 100 kHz, transformer with leakage inductance, synchronous rectifier |
+| "Sperrwandler 48 V → 12 V" (Flyback converter) | 2 A, 100 kHz, RCD clamp with its own row in the loss table |
+| "Gegentaktwandler 24 V → 12 V" (Push-pull converter) | 10 A, 100 kHz, centre-tapped primary and secondary |
+| "CLLC-Wandler 400 V ↔ 380 V" (CLLC converter) | symmetric bidirectional resonant converter, 140 kHz, forward; the direction can be switched |
+| "Bidirektionaler CLL-Wandler 450 V ↔ 36 V" (bidirectional CLL converter) | resonant converter for battery charging, 102 kHz, n = 12.5; the direction can be switched |
 
-Open an example ("Beispiel öffnen") to see a complete project, or create your own:
+Further examples (own part in the project, drive cycle, optimizer, inductor design) are on the
+start page too. The files are in `examples/projects/` of the repository (one project per
+template, [README](../../examples/projects/README.md)).
 
-1. **Topology:** "Datei" (File) → "Neu…" (Ctrl+N) and choose "Buck (synchron)", "Halbbrücke
-   (DC-DC)" or "B6-Wechselrichter".
+Open an example ("Beispiel öffnen", Open an example) to see a complete project, or create your
+own:
+
+1. **Topology:** "Datei" (File) → "Neu…" (New…, Ctrl+N) and choose a template. The dialog groups
+   them: non-isolated ("Nicht isoliert"), isolated ("Isoliert"), resonant ("Resonant") and
+   inverter ("Wechselrichter"); see [section 3](#3-topologies) for every template.
 2. **Operating point** ("Arbeitspunkt"): enter voltages, currents and the switching frequency.
 3. **Parts** ("Bauteile"): choose a library part for every position.
 4. **Cooling** ("Thermik"): thermal resistances per part or a shared heat sink.
@@ -198,9 +214,54 @@ plausible but do not come from a datasheet. Use them to learn the program, and u
 (from your own library, see [section 10](#10-datasheet-import-and-your-own-part-library)) for
 design decisions.
 
+**Language.** "Einstellungen" (Settings) → "Sprache" (Language) offers "System", "Deutsch" and
+"English". The choice applies immediately and is remembered in the settings. With "System"
+Jouleon follows the language of the operating system; if that is neither German nor English, it
+shows English. The setting changes the texts of the app, the PDF report and the assistant's
+language, the messages of the calculation engine (German translation in German, the engine's
+English text in English) and the number format (decimal comma in German, decimal point in
+English; a decimal point is accepted as input in both languages, a comma only in German). SI
+prefixes are the same in both. **Project files do not depend on the language:** a project saved
+in one language opens unchanged in the other. Names you typed (project name, part names) stay as
+typed, and a text that was stored in a result (for example a validity note) keeps the language
+it was created in until you calculate again.
+
 ---
 
-## 3. Topologies
+## 3. Topologies and converter templates
+
+Ten templates are available. The form of every template is built from the same description
+(the template registry of the calculation engine): one field per operating-point value with its
+unit, a tooltip with the valid range, one part picker per switch position. Every template has
+all three simulation modes (section 5) and a stored **schematic** (below).
+
+| Group | German label | English label |
+|-------|--------------|---------------|
+| Non-isolated | "Buck (synchron)" | Buck (synchronous) |
+| | "Halbbrücke (DC-DC)" | Half bridge (DC-DC) |
+| | "Boost (Hochsetzsteller)" | Boost converter |
+| Isolated | "Dual Active Bridge (DAB)" | Dual active bridge (DAB) |
+| | "Vollbrücke (Phase-Shift, isoliert)" | Full bridge (phase shift, isolated) |
+| | "Flyback (Sperrwandler)" | Flyback converter |
+| | "Push-Pull (Gegentaktwandler)" | Push-pull converter |
+| Resonant | "CLLC (resonant, bidirektional)" | CLLC (resonant, bidirectional) |
+| | "Bidirektionaler CLL (resonant)" | Bidirectional CLL (resonant) |
+| Inverter | "B6-Wechselrichter" | B6 inverter |
+
+**Turns ratio.** In every isolated template **n = N_p/N_s**: primary turns over secondary turns.
+n = 4 therefore steps 400 V down to about 100 V (before duty cycle). Inductances of the
+transformer (leakage L_lk, series L_s, magnetizing L_m, L_p) are given **referred to the
+primary**, except the secondary resonant elements L_r2 and C_r2 of the CLLC, which are given on
+the secondary side. In the push-pull converter n is the ratio of one primary half winding to one
+secondary half winding.
+
+**Stored schematic.** The page "Schaltplan" (Schematic) shows the circuit of a template project
+read-only, generated from its operating point and parts; it is stored in the project file and
+updated when you change values or parts. "Als eigene Schaltung weiterbearbeiten" (Continue
+editing as own circuit) turns the project into an own-circuit project that you can edit and
+simulate as drawn ([section 15](#15-schematic-editor)); "Freien Schaltplan-Editor öffnen" opens
+the free editor. The drawing is for orientation and editing: the template is always calculated
+from its operating point, not from the drawing.
 
 ### Synchronous buck ("Buck (synchron)")
 
@@ -216,8 +277,78 @@ The buck is the only topology with an **inductor** model (section 7).
 
 ### Half-bridge DC-DC ("Halbbrücke (DC-DC)")
 
-Inputs: V_dc, V_out, the average inductor current I_L,avg, ΔI_L (peak to peak) and f_sw. Two
-switch positions.
+Inputs: V_dc, V_out, the average inductor current I_L,avg (negative: boost mode), ΔI_L (peak to
+peak) and f_sw. Two switch positions.
+
+### Boost ("Boost (Hochsetzsteller)")
+
+Inputs: V_in, V_out (> V_in), I_out, the inductor ripple ΔI_L (peak to peak, from which the
+inductance follows in CCM) and f_sw. Two positions: the high-side rectifier and the low-side
+switch. The rectifier is a **synchronous MOSFET** (forced continuous conduction) or a **boost
+diode**; with a diode the converter runs in DCM when the inductor current reaches zero, which the
+analytical mode calculates (zero-current turn-on, no diode recovery loss in DCM).
+
+### Dual active bridge ("Dual Active Bridge (DAB)")
+
+Two MOSFET full bridges connected by a series inductance and a transformer, single phase shift
+(SPS). Inputs: V_1, V_2, n, the series inductance L_s (referred to the primary), the phase shift
+φ in rad (−π/2 … π/2; **φ > 0 transfers power from the primary to the secondary side**, φ < 0
+back) and f_sw. The power is P = n·V_1·V_2·φ·(π − |φ|)/(2π²·f_sw·L_s). Positions: the four
+primary and the four secondary switches (leg A upper, leg A lower, leg B upper, leg B lower).
+The results show whether each bridge switches at zero voltage; at a voltage mismatch (n·V_2 ≠ V_1)
+and a small phase shift one bridge loses it. Other modulation schemes (triple phase shift) are
+not available.
+
+### Isolated phase-shifted full bridge ("Vollbrücke (Phase-Shift, isoliert)")
+
+Primary full bridge, transformer with leakage inductance, rectifier (diodes or synchronous
+MOSFETs), output inductor. Inputs: V_in, V_out, I_out, n, the leakage inductance L_lk (referred
+to the primary), the output-inductor ripple ΔI_L and f_sw. n·V_out must be below V_in, and the
+output inductor must stay in CCM (I_out ≥ ΔI_L/2). Jouleon finds the primary duty that delivers
+V_out, including the **duty-cycle loss** caused by L_lk, and the zero-voltage conditions of the
+leading and lagging leg. Positions: four primary switches and four rectifier devices.
+
+### Flyback ("Flyback (Sperrwandler)")
+
+Coupled inductor with RCD clamp. Inputs: V_in, V_out, I_out, n, the magnetizing inductance L_m
+and the leakage inductance L_lk (both referred to the primary), the clamp voltage V_cl (> n·V_out)
+and f_sw. **CCM and DCM** follow from L_m. The leakage energy (and the magnetizing energy that
+the reset diverts into the clamp) is dissipated in the clamp resistor; the loss balance shows it
+as its own row. With L_lk = 0 there is no clamp loss. Positions: the primary switch and the
+output rectifier (diode or synchronous MOSFET).
+
+### Push-pull ("Push-Pull (Gegentaktwandler)")
+
+Centre-tapped primary with two switches, centre-tapped secondary with two rectifiers and an
+output inductor. Inputs: V_in, V_out, I_out, n, ΔI_L of the output inductor and f_sw (of each
+switch; the inductor sees 2·f_sw). V_out must be below V_in/n (duty below ½) and the output
+inductor must stay in CCM. Positions: switches a and b, rectifiers a and b.
+
+### CLLC and bidirectional CLL (resonant)
+
+Two full bridges and a resonant tank, both DC sides fixed, power set by the switching frequency
+(frequency control).
+
+- **CLLC:** symmetric tank with L_r1, C_r1 on the primary side, L_r2, C_r2 on the secondary
+  side (not referred) and the magnetizing inductance L_m. Inputs also V_1, V_2, n, f_sw.
+- **Bidirectional CLL:** series C_s–L_s with the parallel inductance L_p as magnetizing
+  inductance, after Hillers, Christen, Biela, "Design of a Highly Efficient Bidirectional
+  Isolated LLC Resonant Converter", EPE-PEMC 2012 (DOI 10.1109/EPEPEMC.2012.6397282; the paper
+  calls it a bidirectional LLC converter). Inputs: V_dc (V_1), V_bat (V_2), n, C_s, L_s, L_p, f_sw.
+- **Power direction** ("Leistungsrichtung"): forward (V_1 → V_2) or reverse (the secondary bridge
+  drives). For the example "CLLC-Wandler 400 V ↔ 380 V" the tank is symmetric.
+- Positions: four primary and four secondary switches; the receiving bridge rectifies
+  synchronously through its MOSFET channels.
+
+**Limits of the resonant templates.** In the analytical mode these two templates use the
+**first-harmonic approximation (FHA)**: the bridge voltages are replaced by their fundamentals.
+It is accurate near the series resonance and can be off by tens of percent far from it,
+because the power between two fixed DC voltages is very sensitive to the tank there. A gain the
+tank cannot deliver (no FHA operating point) is reported as an error. Use "Eingeschwungen" or
+"Schaltzyklus" for the exact circuit. Those modes contain a small numerical snubber across the
+receiving bridge (see the [release notes](../releases/v2.3.0.md#known-limitations)); the
+power can be a few percent above the snubber-free value (about 7 % for the tank of the example
+CLLC at 162 kHz, above its 150 kHz resonance, a sensitive point; smaller below resonance).
 
 ### B6 inverter ("B6-Wechselrichter")
 
@@ -253,12 +384,16 @@ Under "Simulation" choose how the operating point is calculated:
 
 | Mode | German label | What it does | Speed |
 |------|--------------|--------------|-------|
-| Analytical | "Analytisch" | Closed-form loss equations from the datasheet curves (mode 1) | instant |
+| Analytical | "Analytisch" | Closed-form loss equations from the datasheet curves (mode 1); for CLLC and bidirectional CLL the first-harmonic approximation | instant |
 | Switching cycle | "Schaltzyklus" | Simulates the circuit in the time domain, period by period, until it has settled (mode 2) | seconds |
 | Steady state | "Eingeschwungen" | Finds the periodic steady state directly with a shooting method, including the thermal coupling (mode 3) | seconds |
 
-The two circuit modes need the output capacitor **C_out** (buck and half-bridge) or the
-fundamental output frequency **f_out** (B6; f_sw must be an integer multiple of f_out). The
+The two circuit modes need the output capacitor **C_out** (buck, half bridge, boost and flyback;
+for the full bridge and the push-pull it is optional, empty = a value derived from the operating
+point) or the fundamental output frequency **f_out** (B6; f_sw must be an integer multiple of
+f_out). DAB, CLLC and bidirectional CLL simulate between two fixed DC voltages and need neither.
+In the circuit modes every part needs its own cooling path ("Je Bauteil", per part); a shared
+heat sink is calculated in the analytical mode only. The
 advanced solver options ("Erweiterte Solver-Optionen") set the relative tolerance, the steady-state
 tolerance, the maximum time step h_max (empty = 1/(100·f_sw)), the simulated time t_stop and the
 maximum number of periods; leave them empty for the defaults.
@@ -290,8 +425,9 @@ the material, an F_R table used outside its frequency range, or a buck beyond th
 the analytical mode. Treat such values as extrapolated.
 
 **Parameter sweep ("Parameter-Sweep").** Choose one parameter (load current, switching frequency,
-input voltage, output voltage, ripple current, modulation index, cos φ or ambient temperature,
-depending on the topology), a range "Von" (from) < "Bis" (to) and the number of points, then
+input voltage, output voltage, ripple current, modulation index, cos φ, ambient temperature, and
+for the transformer templates the phase shift, the turns ratio n, the series or leakage
+inductance, the magnetizing inductance or the resonant capacitance, depending on the topology), a range "Von" (from) < "Bis" (to) and the number of points, then
 "Sweep berechnen". Two plots show the losses per part and the junction temperatures over the
 parameter. Points that cannot be calculated are left as gaps and listed below the plots. The sweep
 always uses the analytical mode.
@@ -496,6 +632,17 @@ claude mcp add --transport http jouleon http://127.0.0.1:<port>/mcp
 The command-line program `jouleon` (`jouleon mcp`) offers the same tools over stdio; see
 [examples/README.md](../../examples/README.md).
 
+**Converter tools (since 2.3).** Besides `buck_losses`, `half_bridge_losses` and `b6_losses` the
+assistant, the MCP server, the Python package and the command line have mode-1 tools for the
+new templates: `boost_losses`, `dab_losses`, `full_bridge_losses`, `flyback_losses` and
+`push_pull_losses` (command line: `jouleon boost`, `dab`, `full-bridge`, `flyback`,
+`push-pull`, with inline example devices; `--json` prints the tool result). `periodic_steady_state`
+also takes the templates `boost`, `dab`, `full_bridge`, `flyback` and `push_pull`
+(modes 2 and 3). The CLLC and the bidirectional CLL have no tool of their own yet: calculate
+them in the app, or give `evaluate_project` a project file with the study type `cllc` or
+`bidirectional_cll`. `evaluate_project` works for every template. The turns ratio in all tools is
+n = N_p/N_s.
+
 ---
 
 ## 13. Files and folders
@@ -545,7 +692,7 @@ the message.
 integration tool (section 1). The tarball has no desktop entry.
 
 **"Berechnen" is greyed out.** A field is invalid; the red box at the top of the form lists which
-one. Values must be numbers with an optional SI prefix (`4.7µ`, not `4,7 µH`).
+one. Values must be numbers with an optional SI prefix (`4.7µ`, not `4.7 µH`; in the German interface a decimal comma is also accepted).
 
 **"Berechnung fehlgeschlagen" (calculation failed).** The message says what the calculation
 engine rejected, for example a buck operating point without ΔI_L or L. "Das Gleichungssystem ist
@@ -607,6 +754,16 @@ scrolling tool row, a strip of symbols, the canvas, and the buttons "Plan", "Eig
   one finger elsewhere pans; two fingers pinch to zoom. The tool row has buttons for what the
   keyboard does on the desktop: ✓ ends a wire, ✕ cancels (Esc), "Alles auswählen", rotate,
   mirror, delete, copy/paste and undo/redo.
+- **Transformer (since 2.3).** The palette has "Transformator" symbols with 2, 3 or 4 windings
+  (three windings: centre-tapped secondary, four: centre-tapped primary and secondary; a centre
+  tap is two windings that share the tap node). Per winding you enter the turns N_k, the
+  resistance R_k and the leakage inductance L_σ,k (> 0 on every winding), and for the
+  transformer the magnetizing inductance L_m referred to winding 1; optional core data
+  (Steinmetz parameters, A_e, V_e) add the core loss. The dotted pin of each winding is the
+  start of its current and voltage reference. The turns ratio of a two-winding transformer is
+  n = N_1/N_2 (primary over secondary). An isolated secondary needs no ground of its own. In a
+  SPICE export a winding becomes R, leakage L and magnetizing L, coupled by `K` cards; the
+  import reads these cards back into one transformer (core data is not written to SPICE).
 - **Check ("Prüfung").** Floating pins, a missing ground, shorted voltage sources, duplicate
   names and invalid values are listed and marked red at the symbol.
 - **Simulation ("Simulieren").** "Transient" runs from 0 to the end time, optionally from the DC
