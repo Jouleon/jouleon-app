@@ -7,6 +7,8 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jouleon/src/features/results/results_view.dart';
+import 'package:jouleon/src/features/project/project_edit.dart'
+    show topologyAvailable;
 import 'package:jouleon/src/rust/api.dart';
 import 'package:jouleon/src/rust/frb_generated.dart';
 import 'package:jouleon/src/units.dart';
@@ -21,7 +23,10 @@ void main() {
     );
   });
 
-  for (final topology in Topology.values.where((t) => t != Topology.circuit)) {
+  // The v2.3.0 templates cannot be calculated yet (`topologyAvailable`).
+  for (final topology in Topology.values.where(
+    (t) => t != Topology.circuit && topologyAvailable(t),
+  )) {
     testWidgets('$topology: shown values equal project_evaluate', (
       tester,
     ) async {

@@ -170,7 +170,15 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
         children: [
           const _DialogHeading('Vorlage'),
           for (final t in Topology.values)
-            if (t != Topology.circuit) option(t, t.name, topologyLabel(t)),
+            if (t != Topology.circuit)
+              option(
+                t,
+                t.name,
+                topologyAvailable(t)
+                    ? topologyLabel(t)
+                    : '${topologyLabel(t)} (noch nicht verfügbar)',
+                on: topologyAvailable(t),
+              ),
           const _DialogHeading('Eigene Schaltung'),
           option(_NewCircuit.empty, 'circuit', 'Leerer Schaltplan'),
           option(

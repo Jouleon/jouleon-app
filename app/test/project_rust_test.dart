@@ -3,6 +3,8 @@
 // Needs the native library built first, see test/support/rust_library.dart.
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jouleon/src/features/project/project_edit.dart'
+    show topologyAvailable;
 import 'package:jouleon/src/rust/api.dart';
 import 'package:jouleon/src/rust/frb_generated.dart';
 
@@ -23,6 +25,23 @@ void main() {
       // Generated `==` compares List fields by identity, so compare the JSON text.
       final json = projectToJson(project: p);
       expect(projectToJson(project: projectFromJson(json: json)), json);
+    }
+  });
+
+  test('v2.3.0 templates open but are not calculated yet', () async {
+    for (final info in templateRegistry()) {
+      expect(
+        topologyAvailable(info.topology),
+        info.implemented,
+        reason: info.key,
+      );
+      if (info.implemented) continue;
+      final p = projectNew(topology: info.topology);
+      expect(p.study.template, isNotNull);
+      expect(
+        () => projectEvaluate(project: p),
+        throwsA(isA<String>().having((e) => e, 'error', contains(info.task!))),
+      );
     }
   });
 

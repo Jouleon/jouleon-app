@@ -39,6 +39,16 @@ pub enum ProjectParameterDto {
     Turns,
     /// Air gap of the buck inductor's design in m.
     AirGap,
+    /// Phase shift in rad (DAB).
+    PhaseShift,
+    /// Transformer turns ratio N_p/N_s, dimensionless (isolated templates).
+    TurnsRatio,
+    /// Series / leakage inductance in H referred to the primary.
+    SeriesInductance,
+    /// Magnetizing inductance in H referred to the primary.
+    MagnetizingInductance,
+    /// Resonant capacitance in F on the primary side.
+    ResonantCapacitance,
 }
 
 /// Description of a [`ProjectParameterDto`] for pickers and table headers.
@@ -71,6 +81,11 @@ pub(crate) fn param_to_io(p: ProjectParameterDto) -> ProjectParameter {
         D::SinkResistance => ProjectParameter::SinkResistance,
         D::Turns => ProjectParameter::Turns,
         D::AirGap => ProjectParameter::AirGap,
+        D::PhaseShift => ProjectParameter::PhaseShift,
+        D::TurnsRatio => ProjectParameter::TurnsRatio,
+        D::SeriesInductance => ProjectParameter::SeriesInductance,
+        D::MagnetizingInductance => ProjectParameter::MagnetizingInductance,
+        D::ResonantCapacitance => ProjectParameter::ResonantCapacitance,
     }
 }
 
@@ -89,6 +104,11 @@ pub(crate) fn param_from_io(p: ProjectParameter) -> ProjectParameterDto {
         ProjectParameter::SinkResistance => D::SinkResistance,
         ProjectParameter::Turns => D::Turns,
         ProjectParameter::AirGap => D::AirGap,
+        ProjectParameter::PhaseShift => D::PhaseShift,
+        ProjectParameter::TurnsRatio => D::TurnsRatio,
+        ProjectParameter::SeriesInductance => D::SeriesInductance,
+        ProjectParameter::MagnetizingInductance => D::MagnetizingInductance,
+        ProjectParameter::ResonantCapacitance => D::ResonantCapacitance,
     }
 }
 

@@ -227,7 +227,11 @@ class _BuckRippleInputState extends ConsumerState<_BuckRippleInput> {
     final ctl = ref.read(projectProvider.notifier);
     ctl.update(
       cur.copyWith(
-        study: StudyDto(topology: Topology.buck, buck: f(cur.study.buck!)),
+        study: StudyDto(
+          topology: Topology.buck,
+          buck: f(cur.study.buck!),
+          schematic: cur.study.schematic,
+        ),
       ),
     );
   }

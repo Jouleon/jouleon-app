@@ -14,7 +14,7 @@ import 'params.dart';
 import 'schematic.dart';
 
 // These functions are ignored because they are not marked as `pub`: `check_map_args`, `datasheet`, `series`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// Version of the Rust core.
 String coreVersion() => RustLib.instance.api.crateApiCoreVersion();
@@ -144,6 +144,22 @@ Future<List<SweepPoint>> projectSweep({
 /// New project file for `topology`: [`project_new`] with the analytic mode and no options.
 ProjectFileDto projectFileNew({required Topology topology}) =>
     RustLib.instance.api.crateApiProjectFileNew(topology: topology);
+
+/// Every converter template of the registry (`jouleon_io::templates`), in dialog order:
+/// buck, half bridge, B6, then the v2.3.0 templates.
+List<TemplateInfoDto> templateRegistry() =>
+    RustLib.instance.api.crateApiTemplateRegistry();
+
+/// The registry entry of `topology`; `None` for [`Topology::Circuit`].
+TemplateInfoDto? converterTemplateInfo({required Topology topology}) =>
+    RustLib.instance.api.crateApiConverterTemplateInfo(topology: topology);
+
+/// The schematic of the template study of `project`, laid out from its operating point and
+/// parts (`jouleon_io::schematic::templates::template_schematic`). It is what a template
+/// project stores in [`StudyDto::schematic`]. Errors for an own-circuit study and, while the
+/// layout of the template is not implemented yet, with "not supported: …".
+SchematicDto projectTemplateSchematic({required ProjectDto project}) =>
+    RustLib.instance.api.crateApiProjectTemplateSchematic(project: project);
 
 /// Reads a `.jouleon` file (any supported format version, migrated to v7) with its
 /// simulation section and embedded components (older versions: analytic mode, no
@@ -4090,7 +4106,8 @@ class SteinmetzFitRangeDto {
           tMax == other.tMax;
 }
 
-/// The study of a project. Exactly the field of `topology` is `Some`.
+/// The study of a project. Exactly the field of `topology` is `Some` (`template` for the
+/// v2.3.0 templates Boost … BidirectionalCll).
 class StudyDto {
   /// Which topology.
   final Topology topology;
@@ -4107,12 +4124,22 @@ class StudyDto {
   /// Own-circuit study, `Some` iff `topology` is Circuit.
   final CircuitStudyDto? circuit;
 
+  /// Generic template study (values and part roles by registry key), `Some` iff
+  /// `topology` is one of the v2.3.0 templates ([`template_registry`]).
+  final TemplateStudyDto? template;
+
+  /// Schematic stored with a template study (format v11, `study.schematic`); `None` for
+  /// none and always for Circuit (its schematic is [`CircuitStudyDto::schematic`]).
+  final SchematicDto? schematic;
+
   const StudyDto({
     required this.topology,
     this.buck,
     this.halfBridge,
     this.b6,
     this.circuit,
+    this.template,
+    this.schematic,
   });
 
   @override
@@ -4121,7 +4148,9 @@ class StudyDto {
       buck.hashCode ^
       halfBridge.hashCode ^
       b6.hashCode ^
-      circuit.hashCode;
+      circuit.hashCode ^
+      template.hashCode ^
+      schematic.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -4132,7 +4161,9 @@ class StudyDto {
           buck == other.buck &&
           halfBridge == other.halfBridge &&
           b6 == other.b6 &&
-          circuit == other.circuit;
+          circuit == other.circuit &&
+          template == other.template &&
+          schematic == other.schematic;
 }
 
 /// Swept quantity of [`project_sweep`]. Each value replaces one field of the project; a
@@ -4188,6 +4219,304 @@ class SweepPoint {
           value == other.value &&
           balance == other.balance &&
           error == other.error;
+}
+
+/// Group of a template in the "new project" dialog (mirrors `jouleon_io::TemplateGroup`).
+enum TemplateGroupDto {
+  /// Non-isolated DC-DC converters (buck, boost, half bridge).
+  nonIsolated,
+
+  /// Isolated DC-DC converters (DAB, full bridge, flyback, push-pull).
+  isolated,
+
+  /// Resonant isolated DC-DC converters (CLLC, bidirectional CLL).
+  resonant,
+
+  /// DC-AC inverters (B6).
+  inverter,
+}
+
+/// Registry entry of a converter template (mirrors `jouleon_io::TemplateInfo`).
+class TemplateInfoDto {
+  /// The topology of the template's studies.
+  final Topology topology;
+
+  /// The study's `type` tag in the project file (e.g. `full_bridge`).
+  final String key;
+
+  /// Group in the "new project" dialog.
+  final TemplateGroupDto group;
+
+  /// Translation key `template.<topology>.name`.
+  final String labelKey;
+
+  /// Translation key of the group, `template.group.<group>`.
+  final String groupLabelKey;
+
+  /// Name of a new project (English).
+  final String defaultName;
+
+  /// `false` while the model is not implemented: the study opens and saves, but evaluating
+  /// it fails ("noch nicht verfügbar" in the app).
+  final bool implemented;
+
+  /// Id of the open task that implements the template, `None` once done.
+  final String? task;
+
+  /// Simulation modes the template offers (planned ones while not implemented).
+  final List<SimulationModeDto> modes;
+
+  /// Operating-point inputs, in form order.
+  final List<TemplateParameterDto> parameters;
+
+  /// Part roles, in the device order of the results.
+  final List<TemplateRoleDto> roles;
+
+  const TemplateInfoDto({
+    required this.topology,
+    required this.key,
+    required this.group,
+    required this.labelKey,
+    required this.groupLabelKey,
+    required this.defaultName,
+    required this.implemented,
+    this.task,
+    required this.modes,
+    required this.parameters,
+    required this.roles,
+  });
+
+  @override
+  int get hashCode =>
+      topology.hashCode ^
+      key.hashCode ^
+      group.hashCode ^
+      labelKey.hashCode ^
+      groupLabelKey.hashCode ^
+      defaultName.hashCode ^
+      implemented.hashCode ^
+      task.hashCode ^
+      modes.hashCode ^
+      parameters.hashCode ^
+      roles.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TemplateInfoDto &&
+          runtimeType == other.runtimeType &&
+          topology == other.topology &&
+          key == other.key &&
+          group == other.group &&
+          labelKey == other.labelKey &&
+          groupLabelKey == other.groupLabelKey &&
+          defaultName == other.defaultName &&
+          implemented == other.implemented &&
+          task == other.task &&
+          modes == other.modes &&
+          parameters == other.parameters &&
+          roles == other.roles;
+}
+
+/// One operating-point input of a template (mirrors `jouleon_io::TemplateParameter`).
+class TemplateParameterDto {
+  /// Field name in `study.operating_point` (e.g. `phase_shift`).
+  final String key;
+
+  /// Formula symbol, language neutral (e.g. `φ`, `V_in`).
+  final String symbol;
+
+  /// SI unit symbol (`V`, `A`, `Hz`, `H`, `F`, `rad`, `1` for dimensionless).
+  final String unit;
+
+  /// Lower bound of the valid range in `unit` (`-inf`: none).
+  final double min;
+
+  /// `true` if `min` itself is valid.
+  final bool minInclusive;
+
+  /// Upper bound of the valid range in `unit` (`inf`: none).
+  final double max;
+
+  /// `true` if `max` itself is valid.
+  final bool maxInclusive;
+
+  /// Value of a new project in `unit`; `None`: absent (optional parameters only).
+  final double? defaultValue;
+
+  /// `true` if the value may be absent.
+  final bool optional;
+
+  /// Translation key `template.<topology>.<key>` (ARB key: its lowerCamelCase).
+  final String labelKey;
+
+  /// The project parameter of sweeps, optimizer and load profiles for this field.
+  final ProjectParameterDto? parameter;
+
+  const TemplateParameterDto({
+    required this.key,
+    required this.symbol,
+    required this.unit,
+    required this.min,
+    required this.minInclusive,
+    required this.max,
+    required this.maxInclusive,
+    this.defaultValue,
+    required this.optional,
+    required this.labelKey,
+    this.parameter,
+  });
+
+  @override
+  int get hashCode =>
+      key.hashCode ^
+      symbol.hashCode ^
+      unit.hashCode ^
+      min.hashCode ^
+      minInclusive.hashCode ^
+      max.hashCode ^
+      maxInclusive.hashCode ^
+      defaultValue.hashCode ^
+      optional.hashCode ^
+      labelKey.hashCode ^
+      parameter.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TemplateParameterDto &&
+          runtimeType == other.runtimeType &&
+          key == other.key &&
+          symbol == other.symbol &&
+          unit == other.unit &&
+          min == other.min &&
+          minInclusive == other.minInclusive &&
+          max == other.max &&
+          maxInclusive == other.maxInclusive &&
+          defaultValue == other.defaultValue &&
+          optional == other.optional &&
+          labelKey == other.labelKey &&
+          parameter == other.parameter;
+}
+
+/// The placements of one part role of a template study.
+class TemplatePartsDto {
+  /// Registry key of the role (e.g. `primary`).
+  final String role;
+
+  /// [`PartDto::id`]s, one per position ([`TemplateRoleDto::positions`]).
+  final List<String> parts;
+
+  const TemplatePartsDto({required this.role, required this.parts});
+
+  @override
+  int get hashCode => role.hashCode ^ parts.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TemplatePartsDto &&
+          runtimeType == other.runtimeType &&
+          role == other.role &&
+          parts == other.parts;
+}
+
+/// One part role of a template (mirrors `jouleon_io::TemplateRole`).
+class TemplateRoleDto {
+  /// Field name in the study (e.g. `primary`).
+  final String key;
+
+  /// Position names in order (e.g. `a_upper`); empty: a single part.
+  final List<String> positions;
+
+  /// Number of parts (1 for a single part, else the number of positions).
+  final int count;
+
+  /// Allowed device classes; the first one is the default.
+  final List<DeviceKind> kinds;
+
+  /// Library id of the parts of a new project (an `example-*` part).
+  final String defaultLibraryId;
+
+  /// Translation key `template.<topology>.role.<key>`.
+  final String labelKey;
+
+  const TemplateRoleDto({
+    required this.key,
+    required this.positions,
+    required this.count,
+    required this.kinds,
+    required this.defaultLibraryId,
+    required this.labelKey,
+  });
+
+  @override
+  int get hashCode =>
+      key.hashCode ^
+      positions.hashCode ^
+      count.hashCode ^
+      kinds.hashCode ^
+      defaultLibraryId.hashCode ^
+      labelKey.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TemplateRoleDto &&
+          runtimeType == other.runtimeType &&
+          key == other.key &&
+          positions == other.positions &&
+          count == other.count &&
+          kinds == other.kinds &&
+          defaultLibraryId == other.defaultLibraryId &&
+          labelKey == other.labelKey;
+}
+
+/// A v2.3.0 template study in generic form (mirrors `jouleon_io::Study::Dab` etc. through
+/// the template registry): the operating-point values and part roles by their registry keys.
+/// Keys the DTO leaves out keep the registry default; unknown keys are an error.
+class TemplateStudyDto {
+  /// Operating-point values ([`TemplateParameterDto::key`], value in its SI unit).
+  final List<TemplateValueDto> values;
+
+  /// Part placements per role ([`TemplateRoleDto::key`]).
+  final List<TemplatePartsDto> parts;
+
+  const TemplateStudyDto({required this.values, required this.parts});
+
+  @override
+  int get hashCode => values.hashCode ^ parts.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TemplateStudyDto &&
+          runtimeType == other.runtimeType &&
+          values == other.values &&
+          parts == other.parts;
+}
+
+/// One operating-point value of a template study.
+class TemplateValueDto {
+  /// Registry key (field of `study.operating_point`, e.g. `phase_shift`).
+  final String key;
+
+  /// Value in the parameter's SI unit ([`TemplateParameterDto::unit`]); `None`: absent
+  /// (optional parameters only).
+  final double? value;
+
+  const TemplateValueDto({required this.key, this.value});
+
+  @override
+  int get hashCode => key.hashCode ^ value.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TemplateValueDto &&
+          runtimeType == other.runtimeType &&
+          key == other.key &&
+          value == other.value;
 }
 
 /// Heat flow through one boundary of a thermal solve
@@ -4614,6 +4943,28 @@ enum Topology {
 
   /// Own circuit drawn in the schematic editor ([`CircuitStudyDto`], format v9).
   circuit,
+
+  /// Synchronous or asynchronous boost converter ([`TemplateStudyDto`], format v11).
+  boost,
+
+  /// Dual active bridge, single phase shift ([`TemplateStudyDto`], format v11).
+  dab,
+
+  /// Isolated phase-shifted full bridge ([`TemplateStudyDto`], format v11).
+  fullBridge,
+
+  /// Flyback converter ([`TemplateStudyDto`], format v11).
+  flyback,
+
+  /// Push-pull converter ([`TemplateStudyDto`], format v11).
+  pushPull,
+
+  /// Symmetric bidirectional CLLC resonant converter ([`TemplateStudyDto`], format v11).
+  cllc,
+
+  /// Bidirectional CLL resonant converter after Hillers/Christen/Biela 2012
+  /// ([`TemplateStudyDto`], format v11).
+  bidirectionalCll,
 }
 
 /// Excitation and time grid of [`field2d_transient_controlled`].

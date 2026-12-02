@@ -476,6 +476,7 @@ class ProjectController extends Notifier<ProjectState> {
         study: StudyDto(
           topology: Topology.buck,
           buck: b.withInductor(inductor),
+          schematic: state.project.study.schematic,
         ),
       ),
     );
