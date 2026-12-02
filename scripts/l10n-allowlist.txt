@@ -1,0 +1,11 @@
+# German text that deliberately stays in Dart code. Format: path|needle|reason
+# (see the header of scripts/check-l10n.sh). Keep this list short.
+
+# German translation tables of the Rust error and warning texts: they are the German side of
+# localizedError / localizedWarning and must match the Rust wording, so they are code, not ARB.
+app/lib/src/messages.dart|*|German translation of Rust error/warning forms (localizedError and friends)
+# The assistant prompt for a datasheet import: German for a German UI, English prompt in the
+# other branch of the same expression. It is an instruction to the model, not a UI text.
+app/lib/src/features/datasheet/datasheet_import.dart|Lies den folgenden Datenblattauszug|German assistant prompt of the datasheet import (language branch next to the English prompt)
+app/lib/src/features/datasheet/datasheet_import.dart|Keine Werte raten|second line of the same German assistant prompt
+app/lib/src/features/datasheet/datasheet_import.dart|Werkzeug propose_component|middle line of the same German assistant prompt

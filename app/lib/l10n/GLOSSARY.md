@@ -129,7 +129,7 @@ Quantity symbols (`T_j`, `R_th`, `V_DS`, `f_sw`, …) are not translated.
 | Folienwicklung | foil winding | |
 | Stromschiene | busbar | |
 | Koaxialleitung / Mikrostreifen | coaxial line / microstrip | |
-| Rückleiter | return conductor | `r_ret` |
+| Rückleiter | return conductor | `r_R` (transient: `r_o1`, `r_o2` inside, outside) |
 | Netzfeinheit / Verfeinerung | mesh fineness / refinement | |
 | Feldbild | field map | the coloured triangle image |
 | Feldlinien / Äquipotentiallinien / Isothermen | field lines / equipotential lines / isotherms | contour lines |

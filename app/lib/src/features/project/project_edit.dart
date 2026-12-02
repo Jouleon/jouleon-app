@@ -352,7 +352,7 @@ final Map<Topology, List<StudyField>> studyFields = {
     ),
     StudyField(
       'buck.iRipple',
-      'ΔI_L (Spitze-Spitze)',
+      'ΔI_L',
       'A',
       (s) => s.buck!.iRipple,
       (s, v) => _buck(s, s.buck!.copyWith(iRipple: v)),
@@ -389,7 +389,7 @@ final Map<Topology, List<StudyField>> studyFields = {
     ),
     StudyField(
       'halfBridge.iRipple',
-      'ΔI_L (Spitze-Spitze)',
+      'ΔI_L',
       'A',
       (s) => s.halfBridge!.iRipple,
       (s, v) => _hb(s, s.halfBridge!.copyWith(iRipple: v)),
@@ -412,14 +412,14 @@ final Map<Topology, List<StudyField>> studyFields = {
     ),
     StudyField(
       'b6.iPeak',
-      'Î (Phasenstrom)',
+      'Î',
       'A',
       (s) => s.b6!.iPeak,
       (s, v) => _b6(s, s.b6!.copyWith(iPeak: v)),
     ),
     StudyField(
       'b6.m',
-      'm (Modulationsgrad)',
+      'm',
       '',
       (s) => s.b6!.m,
       (s, v) => _b6(s, s.b6!.copyWith(m: v)),

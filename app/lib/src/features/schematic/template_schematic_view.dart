@@ -45,7 +45,7 @@ class TemplateSchematicView extends ConsumerWidget {
       if (generation == null) return;
       ref.read(schematicProjectLinkProvider).editProjectCircuit();
     } catch (e, st) {
-      ErrorReporter.instance.reportFfi(e, st, 'Vorlage als Schaltung');
+      ErrorReporter.instance.reportFfi(e, st, 'template as circuit');
       messenger?.showSnackBar(
         SnackBar(content: Text(l10n.projectTemplateEditFailed(germanError(e)))),
       );
