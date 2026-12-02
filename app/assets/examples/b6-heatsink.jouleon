@@ -1,5 +1,5 @@
 {
-  "format_version": 5,
+  "format_version": 11,
   "name": "Example: B6 inverter 600 V, 100 A peak, 16 kHz on one heat sink",
   "units": "si",
   "parts": [
@@ -251,7 +251,687 @@
       "diode_b_lower",
       "diode_c_upper",
       "diode_c_lower"
-    ]
+    ],
+    "schematic": {
+      "title": "B6 inverter",
+      "symbols": [
+        {
+          "name": "V_p",
+          "kind": "voltage_source",
+          "params": {
+            "waveform": {
+              "Dc": {
+                "value": 300.0
+              }
+            }
+          },
+          "position": {
+            "x": -10,
+            "y": 4
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "V_n",
+          "kind": "voltage_source",
+          "params": {
+            "waveform": {
+              "Dc": {
+                "value": 300.0
+              }
+            }
+          },
+          "position": {
+            "x": -10,
+            "y": 12
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "",
+          "kind": "ground",
+          "position": {
+            "x": -10,
+            "y": 8
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "",
+          "kind": "net_label",
+          "params": {
+            "net": "p"
+          },
+          "position": {
+            "x": -6,
+            "y": 0
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "",
+          "kind": "net_label",
+          "params": {
+            "net": "n"
+          },
+          "position": {
+            "x": -6,
+            "y": 16
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "T_a+",
+          "kind": "igbt",
+          "params": {
+            "r_on": 0.01,
+            "r_off": 1000000000.0,
+            "v_ce0": 0.8,
+            "gate": {
+              "f_sw": 16000.0,
+              "duty": 0.5,
+              "phase": 0.0,
+              "t_dead": 0.0,
+              "complementary": false,
+              "sine": {
+                "amplitude": 0.4,
+                "f_m": 50.0,
+                "angle": 0.0
+              }
+            },
+            "diode": {
+              "r_on": 0.008,
+              "v_f0": 1.0
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 4
+          },
+          "rotation": 0,
+          "mirror": false,
+          "part": "igbt_a_upper"
+        },
+        {
+          "name": "T_a-",
+          "kind": "igbt",
+          "params": {
+            "r_on": 0.01,
+            "r_off": 1000000000.0,
+            "v_ce0": 0.8,
+            "gate": {
+              "f_sw": 16000.0,
+              "duty": 0.5,
+              "phase": 0.0,
+              "t_dead": 0.0,
+              "complementary": true,
+              "sine": {
+                "amplitude": 0.4,
+                "f_m": 50.0,
+                "angle": 0.0
+              }
+            },
+            "diode": {
+              "r_on": 0.008,
+              "v_f0": 1.0
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 12
+          },
+          "rotation": 0,
+          "mirror": false,
+          "part": "igbt_a_lower"
+        },
+        {
+          "name": "L_a",
+          "kind": "inductor",
+          "params": {
+            "l": 0.004024323296330859,
+            "i0": -52.67826876426369
+          },
+          "position": {
+            "x": 4,
+            "y": 8
+          },
+          "rotation": 270,
+          "mirror": false
+        },
+        {
+          "name": "R_a",
+          "kind": "resistor",
+          "params": {
+            "r": 2.04
+          },
+          "position": {
+            "x": 6,
+            "y": 10
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "",
+          "kind": "ground",
+          "position": {
+            "x": 6,
+            "y": 12
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "",
+          "kind": "net_label",
+          "params": {
+            "net": "sw_a"
+          },
+          "position": {
+            "x": 0,
+            "y": 8
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "",
+          "kind": "net_label",
+          "params": {
+            "net": "x_a"
+          },
+          "position": {
+            "x": 6,
+            "y": 8
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "T_b+",
+          "kind": "igbt",
+          "params": {
+            "r_on": 0.01,
+            "r_off": 1000000000.0,
+            "v_ce0": 0.8,
+            "gate": {
+              "f_sw": 16000.0,
+              "duty": 0.5,
+              "phase": 0.0,
+              "t_dead": 0.0,
+              "complementary": false,
+              "sine": {
+                "amplitude": 0.4,
+                "f_m": 50.0,
+                "angle": -2.0943951023931953
+              }
+            },
+            "diode": {
+              "r_on": 0.008,
+              "v_f0": 1.0
+            }
+          },
+          "position": {
+            "x": 12,
+            "y": 4
+          },
+          "rotation": 0,
+          "mirror": false,
+          "part": "igbt_b_upper"
+        },
+        {
+          "name": "T_b-",
+          "kind": "igbt",
+          "params": {
+            "r_on": 0.01,
+            "r_off": 1000000000.0,
+            "v_ce0": 0.8,
+            "gate": {
+              "f_sw": 16000.0,
+              "duty": 0.5,
+              "phase": 0.0,
+              "t_dead": 0.0,
+              "complementary": true,
+              "sine": {
+                "amplitude": 0.4,
+                "f_m": 50.0,
+                "angle": -2.0943951023931953
+              }
+            },
+            "diode": {
+              "r_on": 0.008,
+              "v_f0": 1.0
+            }
+          },
+          "position": {
+            "x": 12,
+            "y": 12
+          },
+          "rotation": 0,
+          "mirror": false,
+          "part": "igbt_b_lower"
+        },
+        {
+          "name": "L_b",
+          "kind": "inductor",
+          "params": {
+            "l": 0.004024323296330859,
+            "i0": -47.27302493954546
+          },
+          "position": {
+            "x": 16,
+            "y": 8
+          },
+          "rotation": 270,
+          "mirror": false
+        },
+        {
+          "name": "R_b",
+          "kind": "resistor",
+          "params": {
+            "r": 2.04
+          },
+          "position": {
+            "x": 18,
+            "y": 10
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "",
+          "kind": "ground",
+          "position": {
+            "x": 18,
+            "y": 12
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "",
+          "kind": "net_label",
+          "params": {
+            "net": "sw_b"
+          },
+          "position": {
+            "x": 12,
+            "y": 8
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "",
+          "kind": "net_label",
+          "params": {
+            "net": "x_b"
+          },
+          "position": {
+            "x": 18,
+            "y": 8
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "T_c+",
+          "kind": "igbt",
+          "params": {
+            "r_on": 0.01,
+            "r_off": 1000000000.0,
+            "v_ce0": 0.8,
+            "gate": {
+              "f_sw": 16000.0,
+              "duty": 0.5,
+              "phase": 0.0,
+              "t_dead": 0.0,
+              "complementary": false,
+              "sine": {
+                "amplitude": 0.4,
+                "f_m": 50.0,
+                "angle": -4.1887902047863905
+              }
+            },
+            "diode": {
+              "r_on": 0.008,
+              "v_f0": 1.0
+            }
+          },
+          "position": {
+            "x": 24,
+            "y": 4
+          },
+          "rotation": 0,
+          "mirror": false,
+          "part": "igbt_c_upper"
+        },
+        {
+          "name": "T_c-",
+          "kind": "igbt",
+          "params": {
+            "r_on": 0.01,
+            "r_off": 1000000000.0,
+            "v_ce0": 0.8,
+            "gate": {
+              "f_sw": 16000.0,
+              "duty": 0.5,
+              "phase": 0.0,
+              "t_dead": 0.0,
+              "complementary": true,
+              "sine": {
+                "amplitude": 0.4,
+                "f_m": 50.0,
+                "angle": -4.1887902047863905
+              }
+            },
+            "diode": {
+              "r_on": 0.008,
+              "v_f0": 1.0
+            }
+          },
+          "position": {
+            "x": 24,
+            "y": 12
+          },
+          "rotation": 0,
+          "mirror": false,
+          "part": "igbt_c_lower"
+        },
+        {
+          "name": "L_c",
+          "kind": "inductor",
+          "params": {
+            "l": 0.004024323296330859,
+            "i0": 99.95129370380913
+          },
+          "position": {
+            "x": 28,
+            "y": 8
+          },
+          "rotation": 270,
+          "mirror": false
+        },
+        {
+          "name": "R_c",
+          "kind": "resistor",
+          "params": {
+            "r": 2.04
+          },
+          "position": {
+            "x": 30,
+            "y": 10
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "",
+          "kind": "ground",
+          "position": {
+            "x": 30,
+            "y": 12
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "",
+          "kind": "net_label",
+          "params": {
+            "net": "sw_c"
+          },
+          "position": {
+            "x": 24,
+            "y": 8
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "",
+          "kind": "net_label",
+          "params": {
+            "net": "x_c"
+          },
+          "position": {
+            "x": 30,
+            "y": 8
+          },
+          "rotation": 0,
+          "mirror": false
+        }
+      ],
+      "wires": [
+        {
+          "points": [
+            {
+              "x": -10,
+              "y": 6
+            },
+            {
+              "x": -10,
+              "y": 10
+            }
+          ]
+        },
+        {
+          "points": [
+            {
+              "x": -10,
+              "y": 2
+            },
+            {
+              "x": -10,
+              "y": 0
+            },
+            {
+              "x": 24,
+              "y": 0
+            }
+          ]
+        },
+        {
+          "points": [
+            {
+              "x": -10,
+              "y": 14
+            },
+            {
+              "x": -10,
+              "y": 16
+            },
+            {
+              "x": 24,
+              "y": 16
+            }
+          ]
+        },
+        {
+          "points": [
+            {
+              "x": 0,
+              "y": 2
+            },
+            {
+              "x": 0,
+              "y": 0
+            }
+          ]
+        },
+        {
+          "points": [
+            {
+              "x": 0,
+              "y": 14
+            },
+            {
+              "x": 0,
+              "y": 16
+            }
+          ]
+        },
+        {
+          "points": [
+            {
+              "x": 0,
+              "y": 6
+            },
+            {
+              "x": 0,
+              "y": 10
+            }
+          ]
+        },
+        {
+          "points": [
+            {
+              "x": 0,
+              "y": 8
+            },
+            {
+              "x": 2,
+              "y": 8
+            }
+          ]
+        },
+        {
+          "points": [
+            {
+              "x": 12,
+              "y": 2
+            },
+            {
+              "x": 12,
+              "y": 0
+            }
+          ]
+        },
+        {
+          "points": [
+            {
+              "x": 12,
+              "y": 14
+            },
+            {
+              "x": 12,
+              "y": 16
+            }
+          ]
+        },
+        {
+          "points": [
+            {
+              "x": 12,
+              "y": 6
+            },
+            {
+              "x": 12,
+              "y": 10
+            }
+          ]
+        },
+        {
+          "points": [
+            {
+              "x": 12,
+              "y": 8
+            },
+            {
+              "x": 14,
+              "y": 8
+            }
+          ]
+        },
+        {
+          "points": [
+            {
+              "x": 24,
+              "y": 2
+            },
+            {
+              "x": 24,
+              "y": 0
+            }
+          ]
+        },
+        {
+          "points": [
+            {
+              "x": 24,
+              "y": 14
+            },
+            {
+              "x": 24,
+              "y": 16
+            }
+          ]
+        },
+        {
+          "points": [
+            {
+              "x": 24,
+              "y": 6
+            },
+            {
+              "x": 24,
+              "y": 10
+            }
+          ]
+        },
+        {
+          "points": [
+            {
+              "x": 24,
+              "y": 8
+            },
+            {
+              "x": 26,
+              "y": 8
+            }
+          ]
+        }
+      ],
+      "junctions": [
+        {
+          "x": -10,
+          "y": 8
+        },
+        {
+          "x": 0,
+          "y": 8
+        },
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 0,
+          "y": 16
+        },
+        {
+          "x": 12,
+          "y": 8
+        },
+        {
+          "x": 12,
+          "y": 0
+        },
+        {
+          "x": 12,
+          "y": 16
+        },
+        {
+          "x": 24,
+          "y": 8
+        }
+      ]
+    }
   },
   "simulation": {
     "mode": "analytic"

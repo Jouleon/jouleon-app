@@ -1331,5 +1331,10 @@
   "schematicRunNote": "Note: {message}",
   "schematicFileTypeSchematic": "Jouleon schematic",
   "schematicFileTypeSpice": "SPICE netlist",
-  "schematicFieldNotANumberError": "not a number"
+  "schematicFieldNotANumberError": "not a number",
+  "schematicTemplateReadOnlyHint": "Schematic of \"{name}\", generated from the template's operating point and parts (read-only).",
+  "schematicTemplateEditButton": "Continue editing as own circuit",
+  "schematicTemplateFreeEditorButton": "Open free schematic editor",
+  "schematicTemplateBackButton": "Back to the template schematic",
+  "projectTemplateEditFailed": "The circuit could not be created: {error}"
 }

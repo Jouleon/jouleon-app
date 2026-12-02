@@ -1389,17 +1389,57 @@ pub fn converter_template_info(topology: Topology) -> Option<TemplateInfoDto> {
 }
 
 /// The schematic of the template study of `project`, laid out from its operating point and
-/// parts (`jouleon_io::schematic::templates::template_schematic`). It is what a template
-/// project stores in [`StudyDto::schematic`]. Errors for an own-circuit study and, while the
+/// parts, with the values of the library parts and the default simulation inputs
+/// (`jouleon_io::schematic::templates::project_template_schematic`). It is what a template
+/// project stores in [`StudyDto::schematic`] ([`project_file_refresh_template_schematic`] uses
+/// the file's simulation inputs as well). Errors for an own-circuit study and, while the
 /// layout of the template is not implemented yet, with "not supported: …".
 #[flutter_rust_bridge::frb(sync)]
 pub fn project_template_schematic(
     project: ProjectDto,
 ) -> Result<crate::schematic::SchematicDto, String> {
-    let p = crate::convert::to_project(&project)?;
-    jouleon_io::schematic::templates::template_schematic(&p.study)
+    let doc = crate::convert::to_document(&project)?;
+    jouleon_io::schematic::templates::project_template_schematic(&doc.project, &doc.components)
         .map(|s| crate::schematic::from_io(&s))
         .map_err(|e| e.to_string())
+}
+
+/// `file` with the stored schematic of its template study laid out again from the operating
+/// point, the parts and the simulation inputs (`jouleon_io::Project::refresh_template_schematic`):
+/// the app calls it after every edit of a template project, so that `study.schematic` always
+/// matches the study. An own-circuit project is returned unchanged. Errors (the project is
+/// unchanged then): a template without a layout yet ("not supported: …"), or an operating point
+/// the core rejects, e.g. no ripple given.
+#[flutter_rust_bridge::frb(sync)]
+pub fn project_file_refresh_template_schematic(
+    file: ProjectFileDto,
+) -> Result<ProjectFileDto, String> {
+    let mut doc = crate::sim::to_document(&file)?;
+    doc.refresh_template_schematic()
+        .map_err(|e| e.to_string())?;
+    crate::sim::from_document(&doc)
+}
+
+/// The own-circuit project made from the template project `file` ("edit as my own circuit",
+/// `jouleon_io::Project::to_circuit_project`): its study is the template's schematic with a
+/// periodic-steady-state analysis over the template period, the parts the schematic uses and
+/// their thermal setup are kept. Errors for an own-circuit project, for a template without a
+/// layout yet, for a template whose schematic has a transformer (the bridge has no transformer
+/// symbol yet: DAB, full bridge, flyback) and for an operating point the core rejects.
+#[flutter_rust_bridge::frb(sync)]
+pub fn project_file_template_to_circuit(file: ProjectFileDto) -> Result<ProjectFileDto, String> {
+    let doc = crate::sim::to_document(&file)?;
+    let circuit = doc.to_circuit_document().map_err(|e| e.to_string())?;
+    if let jouleon_io::Study::Circuit { schematic, .. } = &circuit.project.study {
+        if !crate::schematic::bridgeable(schematic) {
+            return Err(
+                "not supported: the app has no transformer symbol yet, so this template \
+                        cannot become an own circuit"
+                    .into(),
+            );
+        }
+    }
+    crate::sim::from_document(&circuit)
 }
 
 /// Reads a `.jouleon` file (any supported format version, migrated to v7) with its

@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jouleon/src/features/project/project_controller.dart';
 import 'package:jouleon/src/features/schematic/schematic_api.dart';
 import 'package:jouleon/src/features/schematic/schematic_canvas.dart';
 import 'package:jouleon/src/features/schematic/schematic_controller.dart';
@@ -61,9 +62,16 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     fs = FakeFiles();
+    // The free editor: the open project is an own circuit (a template project would show its
+    // stored schematic read-only, see template_schematic_test.dart).
+    final container = ProviderContainer(
+      overrides: [schematicFileSystemProvider.overrideWithValue(fs)],
+    );
+    addTearDown(container.dispose);
+    container.read(projectProvider.notifier).newCircuit();
     await tester.pumpWidget(
-      ProviderScope(
-        overrides: [schematicFileSystemProvider.overrideWithValue(fs)],
+      UncontrolledProviderScope(
+        container: container,
         child: l10nApp(home: SchematicPage()),
       ),
     );
@@ -80,9 +88,15 @@ void main() {
     tester.view.physicalSize = const Size(1600, 1100);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
+    // Own circuit open: the free editor (a template project shows its schematic read-only).
+    final container = ProviderContainer(
+      overrides: [schematicFileSystemProvider.overrideWithValue(FakeFiles())],
+    );
+    addTearDown(container.dispose);
+    container.read(projectProvider.notifier).newCircuit();
     await tester.pumpWidget(
-      ProviderScope(
-        overrides: [schematicFileSystemProvider.overrideWithValue(FakeFiles())],
+      UncontrolledProviderScope(
+        container: container,
         child: l10nApp(locale: const Locale('en'), home: SchematicPage()),
       ),
     );
@@ -350,8 +364,15 @@ void main() {
     tester.view.physicalSize = const Size(420, 860);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
+    // Own circuit open: the free editor (a template project shows its schematic read-only).
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    container.read(projectProvider.notifier).newCircuit();
     await tester.pumpWidget(
-      ProviderScope(child: l10nApp(home: SchematicPage())),
+      UncontrolledProviderScope(
+        container: container,
+        child: l10nApp(home: SchematicPage()),
+      ),
     );
     await tester.pumpAndSettle();
     final c = ProviderScope.containerOf(

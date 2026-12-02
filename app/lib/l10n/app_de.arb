@@ -2663,5 +2663,15 @@
   "schematicFileTypeSpice": "SPICE-Netzliste",
   "@schematicFileTypeSpice": {"description": "UI text of the schematic area: SPICE netlist"},
   "schematicFieldNotANumberError": "keine Zahl",
-  "@schematicFieldNotANumberError": {"description": "UI text of the schematic area: not a number"}
+  "@schematicFieldNotANumberError": {"description": "UI text of the schematic area: not a number"},
+  "schematicTemplateReadOnlyHint": "Schaltplan von „{name}“, aus Arbeitspunkt und Bauteilen der Vorlage erzeugt (schreibgeschützt).",
+  "@schematicTemplateReadOnlyHint": {"description": "Hint above the read-only schematic of a template project; name is the schematic title or the project name.", "placeholders": {"name": {"type": "String"}}},
+  "schematicTemplateEditButton": "Als eigene Schaltung weiterbearbeiten",
+  "@schematicTemplateEditButton": {"description": "Button of the read-only template schematic: creates an own-circuit project from the template's schematic and opens it in the schematic editor."},
+  "schematicTemplateFreeEditorButton": "Freien Schaltplan-Editor öffnen",
+  "@schematicTemplateFreeEditorButton": {"description": "Button of the read-only template schematic that shows the free schematic editor (its own document, not the project)."},
+  "schematicTemplateBackButton": "Zurück zum Schaltplan der Vorlage",
+  "@schematicTemplateBackButton": {"description": "Button in the free schematic editor, shown while a template project is open: back to the read-only schematic of the template."},
+  "projectTemplateEditFailed": "Die Schaltung konnte nicht erzeugt werden: {error}",
+  "@projectTemplateEditFailed": {"description": "Snackbar when the own-circuit project could not be made from a template project; error is the (already translated) reason.", "placeholders": {"error": {"type": "String"}}}
 }

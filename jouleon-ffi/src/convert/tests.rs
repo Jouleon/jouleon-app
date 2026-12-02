@@ -55,7 +55,10 @@ fn shared_with_overrides() -> Project {
 #[test]
 fn project_new_matches_the_v3_example_files() {
     for (t, mut expected) in examples() {
-        let new = to_project(&project_new(t)).unwrap();
+        let mut new = to_project(&project_new(t)).unwrap();
+        // The new project stores the schematic of its template (V23-IO-01).
+        assert!(new.study.template_schematic().is_some(), "{t:?}");
+        *new.study.template_schematic_mut().unwrap() = None;
         expected.name = new.name.clone();
         assert_eq!(new, expected, "{t:?}");
     }

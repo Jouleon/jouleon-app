@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../l10n/l10n.dart';
 import '../../error_log.dart';
 import '../../layout.dart';
 import '../../messages.dart';
@@ -24,7 +25,7 @@ import 'schematic_model.dart';
 import 'schematic_project.dart';
 import 'schematic_run.dart';
 import 'schematic_texts.dart';
-import '../../../l10n/l10n.dart';
+import 'template_schematic_view.dart';
 
 class SchematicPage extends ConsumerStatefulWidget {
   const SchematicPage({super.key});
@@ -205,8 +206,19 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
     return true;
   }
 
+  /// The free editor is shown although the open project is a template project.
+  bool _freeEditor = false;
+
   @override
   Widget build(BuildContext context) {
+    // A template project shows its stored schematic read-only (the editor stays reachable).
+    final template = ref.watch(templateSchematicProvider);
+    if (template != null && !_freeEditor) {
+      return TemplateSchematicView(
+        schematic: template,
+        onOpenFreeEditor: () => setState(() => _freeEditor = true),
+      );
+    }
     final expanded = isExpanded(context);
     final st = ref.watch(schematicProvider);
     final large = ref.watch(schematicResultsLargeProvider);
@@ -221,13 +233,14 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
       schematicRunProvider.select((s) => s.settings),
       (_, settings) => link.syncEditorToProject(settings: settings),
     );
-    if (!expanded) return _touchLayout(context, st, linked);
+    if (!expanded) return _touchLayout(context, st, linked, template != null);
     return Scaffold(
       body: Column(
         children: [
           _toolbar(context, st, linked),
           const Divider(height: 1),
           if (linked) _linkedBanner(context),
+          if (template != null) _templateBanner(context),
           Expanded(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -275,7 +288,12 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
 
   /// Narrow windows (Android): tool row, symbol strip and canvas, or the properties, or the
   /// simulation, switched with the bar at the bottom.
-  Widget _touchLayout(BuildContext context, SchematicState st, bool linked) {
+  Widget _touchLayout(
+    BuildContext context,
+    SchematicState st,
+    bool linked,
+    bool templateProject,
+  ) {
     final body = switch (_view) {
       _TouchView.plan => Column(
         children: [
@@ -305,6 +323,7 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
           _toolbar(context, st, linked, touch: true),
           const Divider(height: 1),
           if (linked) _linkedBanner(context),
+          if (templateProject) _templateBanner(context),
           Expanded(child: body),
           const Divider(height: 1),
           _status(context, st),
@@ -333,6 +352,26 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
           ),
           const SizedBox(height: 4),
         ],
+      ),
+    );
+  }
+
+  /// Shown in the free editor while a template project is open: back to its stored schematic.
+  Widget _templateBanner(BuildContext context) {
+    final l10n = context.l10n;
+    return Container(
+      key: const Key('schematic.templateBanner'),
+      width: double.infinity,
+      color: Theme.of(context).colorScheme.secondaryContainer,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton.icon(
+          key: const Key('schematic.template.back'),
+          onPressed: () => setState(() => _freeEditor = false),
+          icon: const Icon(Icons.arrow_back),
+          label: Text(l10n.schematicTemplateBackButton),
+        ),
       ),
     );
   }

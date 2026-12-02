@@ -777,6 +777,15 @@ pub(crate) fn to_io(d: &SchematicDto) -> Result<Schematic, String> {
     })
 }
 
+/// Whether the DTO can carry `s`: the bridge has no transformer kind yet (`kind_from_io`), so
+/// a schematic with a transformer symbol (DAB, full bridge, flyback templates) would come
+/// back from the DTO without its winding parameters and fail `to_io`.
+pub(crate) fn bridgeable(s: &Schematic) -> bool {
+    !s.symbols
+        .iter()
+        .any(|sym| sym.kind() == SymbolKind::Transformer)
+}
+
 /// `jouleon_io` schematic → DTO (lossless: `to_io(&from_io(s)) == Ok(s)`).
 pub(crate) fn from_io(s: &Schematic) -> SchematicDto {
     SchematicDto {
