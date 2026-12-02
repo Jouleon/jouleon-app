@@ -6,7 +6,12 @@
     <application
         android:label="Jouleon"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/data_extraction_rules">
+        <!-- No backup or device transfer of app data: the settings hold the cloud API key in
+             plain text, and docs/privacy.md promises that uninstalling deletes everything. -->
         <!-- Gemini Nano lives in the AICore system service (GeminiNano.kt); optional, so the app
              still installs on phones without AICore (the settings then show it unavailable).
              Same declaration as the CERETAU app, where Gemini Nano works on the Pixel 10 Pro. -->

@@ -16,7 +16,7 @@ default**.
 - Your projects (`.jouleon` files) are stored where you save them. On Android you choose the
   location with the system file dialog; Jouleon only gets access to the files you pick.
 - Settings, the list of recent files, your own part library, downloaded assistant models and an
-  error log are stored in the app's private storage. Uninstalling the app deletes them.
+  error log are stored in the app's private storage. Uninstalling the app deletes them; they are not included in Android backups or device transfers.
 - Calculations run entirely on your device.
 
 ## On-device assistant (Android)
