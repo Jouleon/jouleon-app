@@ -213,7 +213,7 @@ class McpController extends Notifier<McpState> {
         final info = await _backend.start(state.port);
         state = state.copyWith(info: () => info, busy: false);
       } catch (e) {
-        state = state.copyWith(busy: false, error: () => germanError(e));
+        state = state.copyWith(busy: false, error: () => localizedError(e));
       }
     } else {
       await _backend.stop();

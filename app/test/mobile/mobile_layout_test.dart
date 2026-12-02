@@ -191,7 +191,9 @@ void main() {
         await tap(tester, 'help.open');
         expect(find.byKey(const Key('help.field')), findsOneWidget);
         await scrollThrough(tester);
-        await tester.pageBack();
+        await tester.tap(
+          find.byTooltip('Zurück'),
+        ); // German, like the app (test/flutter_test_config.dart)
         await tester.pumpAndSettle();
 
         // The schematic editor in its touch layout: tools, symbol strip, canvas.

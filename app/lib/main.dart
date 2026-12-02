@@ -7,6 +7,7 @@ import 'src/about.dart';
 import 'src/app.dart';
 import 'src/error_log.dart';
 import 'src/features/assistant/assistant_settings.dart';
+import 'src/features/settings/language_settings.dart';
 import 'src/platform_android.dart';
 import 'src/rust/frb_generated.dart';
 
@@ -28,5 +29,15 @@ Future<void> main() async {
   registerBundledLicenses();
   await RustLib.init();
   reporter.version = appVersion();
-  runApp(const ProviderScope(child: JouleonApp()));
+  // The stored interface language is read before the first frame (no flash of the wrong one).
+  final language = await const JsonLanguageStore().load();
+  runApp(
+    ProviderScope(
+      overrides: [
+        if (language != null)
+          initialLanguageProvider.overrideWithValue(language),
+      ],
+      child: const JouleonApp(),
+    ),
+  );
 }

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import 'error_log.dart';
 import 'features/assistant/assistant_controller.dart';
 import 'features/assistant/assistant_panel.dart';
@@ -17,19 +18,33 @@ import 'features/project/project_page.dart';
 import 'features/results/results_view.dart';
 import 'features/schematic/schematic_page.dart';
 import 'features/schematic/schematic_project.dart';
+import 'features/settings/language_settings.dart';
 import 'features/settings/settings_page.dart';
 import 'layout.dart';
 import 'rust/api.dart';
 
 /// Root widget. Expects `RustLib.init()` to have run and a `ProviderScope` above it.
-class JouleonApp extends StatelessWidget {
-  const JouleonApp({super.key});
+///
+/// The interface language is [languageProvider]: a chosen language is forced, "System" follows
+/// the operating system (German or English, English for anything else, see
+/// [resolveAppLocale]). A change takes effect in the next frame, without a restart.
+class JouleonApp extends ConsumerWidget {
+  /// [home] replaces the app shell; for tests of the app frame without the Rust library.
+  const JouleonApp({super.key, @visibleForTesting this.home});
+
+  final Widget? home;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final errors = ErrorReporter.instance;
+    final language = ref.watch(languageProvider);
     return MaterialApp(
       title: 'Jouleon',
+      locale: language.locale,
+      localizationsDelegates: appLocalizationsDelegates,
+      supportedLocales: appSupportedLocales,
+      localeListResolutionCallback: (locales, _) => resolveAppLocale(locales),
+      builder: (context, child) => ActiveLanguage(child: child!),
       scaffoldMessengerKey: errors.messengerKey,
       navigatorKey: errors.navigatorKey,
       theme: ThemeData(colorSchemeSeed: Colors.deepOrange, useMaterial3: true),
@@ -38,8 +53,47 @@ class JouleonApp extends StatelessWidget {
         brightness: Brightness.dark,
         useMaterial3: true,
       ),
-      home: const HomeShell(),
+      home: home ?? const HomeShell(),
     );
+  }
+}
+
+/// Publishes the language of the surrounding [Localizations] as [activeLanguageCode] (read by
+/// number formatting and error texts, which have no BuildContext) and, when it changes,
+/// rebuilds the whole widget tree once: widgets that call `formatSi` or `localizedError` do not
+/// depend on [Localizations] and would otherwise keep their old text until something else
+/// rebuilds them. The state of the screens (selected tab, Riverpod, scroll) is kept.
+class ActiveLanguage extends StatefulWidget {
+  const ActiveLanguage({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  State<ActiveLanguage> createState() => _ActiveLanguageState();
+}
+
+class _ActiveLanguageState extends State<ActiveLanguage> {
+  String? _code;
+
+  void _rebuildAll() {
+    if (!mounted) return;
+    void mark(Element e) {
+      e.markNeedsBuild();
+      e.visitChildren(mark);
+    }
+
+    (context as Element).visitChildren(mark);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final code = Localizations.localeOf(context).languageCode;
+    setActiveLanguageCode(code);
+    if (_code != null && _code != code) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _rebuildAll());
+    }
+    _code = code;
+    return widget.child;
   }
 }
 
@@ -54,7 +108,7 @@ Widget buildProjectResults(ProjectFileDto file) =>
 /// screen per destination, the assistant side panel on the right (Ctrl+Shift+A or the rail
 /// button). Medium width ([compactWidth] to [expandedWidth], e.g. a phone in landscape): the
 /// rail scrolls and the assistant replaces the screen. Phone (narrower than [compactWidth]):
-/// bottom navigation bar with Projekt, Feld 2D, Assistent and Einstellungen; the assistant is a
+/// bottom navigation bar with Project, Field 2D, Schematic, Assistant and Settings; the assistant is a
 /// full-screen destination and the schematic editor, the magnetics designer, the load profile
 /// (mode 4), the optimizer (heavy runs, desktop and tablet only) and the demos (Plot, Buck)
 /// are not offered.
@@ -101,6 +155,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final size = windowSizeOf(context);
     final compact = size == WindowSize.compact;
     final expanded = size == WindowSize.expanded;
@@ -176,26 +231,38 @@ class _HomeShellState extends ConsumerState<HomeShell> {
             assistant.setPanelOpen(false);
             _select(target);
           },
-          destinations: const [
+          destinations: [
             NavigationDestination(
-              icon: Icon(Icons.folder_open_outlined, key: Key('nav.project')),
-              label: 'Projekt',
+              icon: const Icon(
+                Icons.folder_open_outlined,
+                key: Key('nav.project'),
+              ),
+              label: l10n.navProject,
             ),
             NavigationDestination(
-              icon: Icon(Icons.grid_on, key: Key('nav.field')),
-              label: 'Feld 2D',
+              icon: const Icon(Icons.grid_on, key: Key('nav.field')),
+              label: l10n.navField,
             ),
             NavigationDestination(
-              icon: Icon(Icons.schema_outlined, key: Key('nav.schematic')),
-              label: 'Schaltplan',
+              icon: const Icon(
+                Icons.schema_outlined,
+                key: Key('nav.schematic'),
+              ),
+              label: l10n.navSchematic,
             ),
             NavigationDestination(
-              icon: Icon(Icons.chat_bubble_outline, key: Key('nav.assistant')),
-              label: 'Assistent',
+              icon: const Icon(
+                Icons.chat_bubble_outline,
+                key: Key('nav.assistant'),
+              ),
+              label: l10n.navAssistant,
             ),
             NavigationDestination(
-              icon: Icon(Icons.settings_outlined, key: Key('nav.settings')),
-              label: 'Einstellungen',
+              icon: const Icon(
+                Icons.settings_outlined,
+                key: Key('nav.settings'),
+              ),
+              label: l10n.navSettings,
             ),
           ],
         ),
@@ -228,48 +295,57 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                   ],
                 ),
               ),
-              destinations: const [
+              destinations: [
                 NavigationRailDestination(
-                  icon: Icon(
+                  icon: const Icon(
                     Icons.folder_open_outlined,
                     key: Key('nav.project'),
                   ),
-                  label: Text('Projekt'),
+                  label: Text(l10n.navProject),
                 ),
                 NavigationRailDestination(
-                  icon: Icon(Icons.grid_on, key: Key('nav.field')),
-                  label: Text('Feld 2D'),
+                  icon: const Icon(Icons.grid_on, key: Key('nav.field')),
+                  label: Text(l10n.navField),
                 ),
                 NavigationRailDestination(
-                  icon: Icon(Icons.schema_outlined, key: Key('nav.schematic')),
-                  label: Text('Schaltplan'),
+                  icon: const Icon(
+                    Icons.schema_outlined,
+                    key: Key('nav.schematic'),
+                  ),
+                  label: Text(l10n.navSchematic),
                 ),
                 NavigationRailDestination(
-                  icon: Icon(
+                  icon: const Icon(
                     Icons.radio_button_checked,
                     key: Key('nav.magnetics'),
                   ),
-                  label: Text('Magnetik'),
+                  label: Text(l10n.navMagnetics),
                 ),
                 NavigationRailDestination(
-                  icon: Icon(Icons.timeline, key: Key('nav.mission')),
-                  label: Text('Lastprofil'),
+                  icon: const Icon(Icons.timeline, key: Key('nav.mission')),
+                  label: Text(l10n.navMission),
                 ),
                 NavigationRailDestination(
-                  icon: Icon(Icons.tune, key: Key('nav.optimizer')),
-                  label: Text('Optimierer'),
+                  icon: const Icon(Icons.tune, key: Key('nav.optimizer')),
+                  label: Text(l10n.navOptimizer),
                 ),
                 NavigationRailDestination(
-                  icon: Icon(Icons.show_chart, key: Key('nav.plot')),
-                  label: Text('Plot'),
+                  icon: const Icon(Icons.show_chart, key: Key('nav.plot')),
+                  label: Text(l10n.navPlot),
                 ),
                 NavigationRailDestination(
-                  icon: Icon(Icons.calculate_outlined, key: Key('nav.buck')),
-                  label: Text('Buck (Demo)'),
+                  icon: const Icon(
+                    Icons.calculate_outlined,
+                    key: Key('nav.buck'),
+                  ),
+                  label: Text(l10n.navBuck),
                 ),
                 NavigationRailDestination(
-                  icon: Icon(Icons.settings_outlined, key: Key('nav.settings')),
-                  label: Text('Einstellungen'),
+                  icon: const Icon(
+                    Icons.settings_outlined,
+                    key: Key('nav.settings'),
+                  ),
+                  label: Text(l10n.navSettings),
                 ),
               ],
             ),

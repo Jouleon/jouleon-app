@@ -1,57 +1,126 @@
-// Settings screen: the MCP server hosted by the app (P3-APP-06, desktop only), the built-in
-// assistant (P6-APP-01) and the user library with the datasheet import.
+// Settings screen: the interface language (V23-APP-01), the MCP server hosted by the app
+// (P3-APP-06, desktop only), the built-in assistant (P6-APP-01) and the user library with the
+// datasheet import.
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../l10n/l10n.dart';
 import '../../about.dart';
 import '../../platform.dart';
 import '../assistant/assistant_settings_card.dart';
 import '../datasheet/datasheet_import.dart';
 import '../mcp/mcp_controller.dart';
+import 'language_settings.dart';
 
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
+    final l10n = context.l10n;
+    // A column in a scroll view instead of a lazy ListView: the cards are few, and all of them
+    // stay in the tree (and findable) however far down they are.
+    return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
-      children: [
-        Text('Einstellungen', style: Theme.of(context).textTheme.headlineSmall),
-        const SizedBox(height: 16),
-        Align(
-          alignment: Alignment.topLeft,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 720),
-            child: isDesktopPlatform
-                ? const McpSettingsCard()
-                : const Text(
-                    'Der MCP-Server für KI-Agenten ist nur in der Desktop-App '
-                    'verfügbar.',
-                    key: Key('settings.desktopOnly'),
-                  ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            l10n.settingsTitle,
+            style: Theme.of(context).textTheme.headlineSmall,
           ),
-        ),
-        const SizedBox(height: 16),
-        Align(
-          alignment: Alignment.topLeft,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 720),
-            child: const AssistantSettingsCard(),
+          const SizedBox(height: 16),
+          Align(
+            alignment: Alignment.topLeft,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 720),
+              child: const LanguageCard(),
+            ),
           ),
-        ),
-        const SizedBox(height: 16),
-        Align(
-          alignment: Alignment.topLeft,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 720),
-            child: const UserLibraryCard(),
+          const SizedBox(height: 16),
+          Align(
+            alignment: Alignment.topLeft,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 720),
+              child: isDesktopPlatform
+                  ? const McpSettingsCard()
+                  : Text(
+                      l10n.settingsMcpDesktopOnly,
+                      key: const Key('settings.desktopOnly'),
+                    ),
+            ),
           ),
+          const SizedBox(height: 16),
+          Align(
+            alignment: Alignment.topLeft,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 720),
+              child: const AssistantSettingsCard(),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Align(
+            alignment: Alignment.topLeft,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 720),
+              child: const UserLibraryCard(),
+            ),
+          ),
+          const SizedBox(height: 16),
+          const Align(alignment: Alignment.topLeft, child: AboutButton()),
+        ],
+      ),
+    );
+  }
+}
+
+/// Choice of the interface language: System / Deutsch / English. Takes effect at once.
+class LanguageCard extends ConsumerWidget {
+  const LanguageCard({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final language = ref.watch(languageProvider);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              l10n.settingsLanguageLabel,
+              style: theme.textTheme.titleMedium,
+            ),
+            const SizedBox(height: 12),
+            SegmentedButton<AppLanguage>(
+              key: const Key('settings.language'),
+              showSelectedIcon: false,
+              segments: [
+                ButtonSegment(
+                  value: AppLanguage.system,
+                  label: Text(l10n.settingsLanguageSystem),
+                ),
+                ButtonSegment(
+                  value: AppLanguage.de,
+                  label: Text(l10n.settingsLanguageDe),
+                ),
+                ButtonSegment(
+                  value: AppLanguage.en,
+                  label: Text(l10n.settingsLanguageEn),
+                ),
+              ],
+              selected: {language},
+              onSelectionChanged: (s) =>
+                  ref.read(languageProvider.notifier).set(s.first),
+            ),
+            const SizedBox(height: 8),
+            Text(l10n.settingsLanguageHint, style: theme.textTheme.bodySmall),
+          ],
         ),
-        const SizedBox(height: 16),
-        const Align(alignment: Alignment.topLeft, child: AboutButton()),
-      ],
+      ),
     );
   }
 }
@@ -93,6 +162,7 @@ class _McpSettingsCardState extends ConsumerState<McpSettingsCard> {
     ref.listen(mcpProvider.select((s) => s.port), (_, port) {
       if (_parsedPort != port) _port.text = '$port';
     });
+    final l10n = context.l10n;
     final theme = Theme.of(context);
     final portValid = _parsedPort != null;
     final info = s.info;
@@ -105,12 +175,8 @@ class _McpSettingsCardState extends ConsumerState<McpSettingsCard> {
             SwitchListTile(
               key: const Key('mcp.enabled'),
               contentPadding: EdgeInsets.zero,
-              title: const Text('MCP-Server aktivieren'),
-              subtitle: const Text(
-                'KI-Agenten (z. B. Claude Code) lesen das offene Projekt und rufen '
-                'Jouleon-Werkzeuge auf. Nur auf diesem Rechner (127.0.0.1) erreichbar, '
-                'ohne Anmeldung; Agenten können das Projekt nicht ändern.',
-              ),
+              title: Text(l10n.settingsMcpEnableTitle),
+              subtitle: Text(l10n.settingsMcpEnableSubtitle),
               value: s.running,
               onChanged: s.busy || (!s.running && !portValid)
                   ? null
@@ -126,11 +192,13 @@ class _McpSettingsCardState extends ConsumerState<McpSettingsCard> {
                 keyboardType: TextInputType.number,
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                 decoration: InputDecoration(
-                  labelText: 'Port',
+                  labelText: l10n.settingsMcpPortLabel,
                   helperText: s.running
-                      ? 'Zum Ändern Server ausschalten'
-                      : '0 = freien Port wählen',
-                  errorText: portValid ? null : 'Port 0 … $maxPort',
+                      ? l10n.settingsMcpPortHelperRunning
+                      : l10n.settingsMcpPortHelperIdle,
+                  errorText: portValid
+                      ? null
+                      : l10n.settingsMcpPortError(maxPort),
                 ),
                 onChanged: (_) {
                   final p = _parsedPort;
@@ -142,19 +210,21 @@ class _McpSettingsCardState extends ConsumerState<McpSettingsCard> {
             if (s.error != null) ...[
               const SizedBox(height: 12),
               Text(
-                'Start fehlgeschlagen: ${s.error}',
+                l10n.settingsMcpStartFailed(s.error!),
                 key: const Key('mcp.error'),
                 style: TextStyle(color: theme.colorScheme.error),
               ),
             ],
             if (info != null) ...[
               const SizedBox(height: 16),
-              Text('Läuft auf', style: theme.textTheme.labelLarge),
+              Text(
+                l10n.settingsMcpRunningOn,
+                style: theme.textTheme.labelLarge,
+              ),
               SelectableText(info.url, key: const Key('mcp.url')),
               const SizedBox(height: 12),
               Text(
-                'In Claude Code verbinden (Ressource jouleon://project/current ist '
-                'das hier geöffnete Projekt):',
+                l10n.settingsMcpConnectHint,
                 style: theme.textTheme.labelLarge,
               ),
               const SizedBox(height: 4),
@@ -191,14 +261,14 @@ class _CommandBox extends StatelessWidget {
           ),
           IconButton(
             key: const Key('mcp.copy'),
-            tooltip: 'Befehl kopieren',
+            tooltip: context.l10n.settingsMcpCopyTooltip,
             icon: const Icon(Icons.copy),
             onPressed: () async {
+              final copied = context.l10n.settingsMcpCopied;
               await Clipboard.setData(ClipboardData(text: command));
               if (!context.mounted) return;
-              ScaffoldMessenger.of(
-                context,
-              ).showSnackBar(const SnackBar(content: Text('Befehl kopiert')));
+              ScaffoldMessenger.of(context)
+                  .showSnackBar(SnackBar(content: Text(copied)));
             },
           ),
         ],
@@ -216,7 +286,7 @@ class McpStatusIndicator extends ConsumerWidget {
     final info = ref.watch(mcpProvider).info;
     if (info == null) return const SizedBox.shrink();
     return Tooltip(
-      message: 'MCP-Server läuft: ${info.url}',
+      message: context.l10n.settingsMcpIndicatorTooltip(info.url),
       child: Icon(
         Icons.hub,
         key: const Key('mcp.indicator'),
