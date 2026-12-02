@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
+import 'package:jouleon/l10n/l10n.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jouleon/src/app.dart';
 import 'package:jouleon/src/features/project/project_controller.dart';
@@ -71,7 +72,7 @@ void main() {
     expect(find.byKey(const Key('start.panel')), findsOneWidget);
     for (final e in exampleProjects) {
       expect(find.byKey(Key('start.example.${e.id}')), findsOneWidget);
-      expect(find.text(e.title), findsOneWidget);
+      expect(find.text(e.title(currentL10n)), findsOneWidget);
     }
     expect(find.byKey(const Key('start.new')), findsOneWidget);
     for (var i = 0; i < startSteps.length; i++) {
@@ -121,6 +122,21 @@ void main() {
       tester.widget<Text>(find.byKey(const Key('results.totalW'))).data,
       '10,9 W',
     );
+  });
+
+  testWidgets('the start page and the guided steps are English in English', (
+    tester,
+  ) async {
+    tester.platformDispatcher.localesTestValue = const [Locale('en')];
+    await pumpApp(tester);
+    expect(find.text('Welcome to Jouleon'), findsOneWidget);
+    expect(find.text('Open an example'), findsOneWidget);
+    expect(find.text('1. Choose a topology'), findsOneWidget);
+    expect(find.text('5. Report'), findsOneWidget);
+    for (final e in exampleProjects) {
+      expect(find.text(e.title(currentL10n)), findsOneWidget);
+    }
+    expect(find.text('Buck 48 V → 12 V with storage inductor'), findsOneWidget);
   });
 
   testWidgets('the start page comes back through the File menu', (

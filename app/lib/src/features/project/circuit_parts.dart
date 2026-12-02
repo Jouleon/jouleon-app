@@ -20,6 +20,7 @@ import '../schematic/schematic_api.dart';
 import '../schematic/schematic_fields.dart';
 import '../schematic/schematic_texts.dart';
 import 'project_controller.dart';
+import '../../../l10n/l10n.dart';
 
 /// Device class of the library parts a symbol of [kind] may use; `null` for other kinds.
 DeviceKind? symbolDeviceKind(SchematicSymbolKind kind) => switch (kind) {
@@ -65,15 +66,18 @@ class CircuitPartsForm extends ConsumerWidget {
           initialValue: value,
           isExpanded: true,
           decoration: InputDecoration(
-            labelText:
-                '${s.name.isEmpty ? 'Symbol ${i + 1}' : s.name} '
-                '(${kindName(s.kind)})',
+            labelText: context.l10n.projectPartsSymbolLabel(
+              s.name.isEmpty
+                  ? context.l10n.projectPartsSymbolFallback(i + 1)
+                  : s.name,
+              kindName(s.kind),
+            ),
           ),
           items: [
-            const DropdownMenuItem(
+            DropdownMenuItem(
               value: ideal,
               child: Text(
-                'Ideal (Werte aus dem Schaltplan)',
+                context.l10n.projectPartsIdeal,
                 overflow: TextOverflow.ellipsis,
               ),
             ),
@@ -81,7 +85,7 @@ class CircuitPartsForm extends ConsumerWidget {
               DropdownMenuItem(
                 value: value,
                 child: Text(
-                  '$value · nicht in der Bibliothek',
+                  context.l10n.projectPartNotInLibrary(value),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
@@ -100,7 +104,11 @@ class CircuitPartsForm extends ConsumerWidget {
               ctl.setCircuitSymbolPart(i, pick);
             } catch (e) {
               ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-                SnackBar(content: Text('Nicht übernommen: ${germanError(e)}')),
+                SnackBar(
+                  content: Text(
+                    context.l10n.projectNotApplied(localizedError(e)),
+                  ),
+                ),
               );
             }
           },
@@ -109,8 +117,7 @@ class CircuitPartsForm extends ConsumerWidget {
     }
     if (rows.isEmpty) {
       return Text(
-        'Der Schaltplan hat keine Diode, keinen MOSFET und keinen IGBT. '
-        'Für diese Symbole lassen sich Bauteile aus der Bibliothek wählen.',
+        context.l10n.projectPartsNone,
         key: const Key('circuit.parts.none'),
         style: small,
       );
@@ -121,12 +128,7 @@ class CircuitPartsForm extends ConsumerWidget {
       children: [
         ...rows,
         const SizedBox(height: 4),
-        Text(
-          'Mit einem Bauteil kommen Durchlasswerte und Schaltenergien aus dem Datenblatt­modell '
-          'bei Sperrschichttemperatur; die Werte im Schaltplan gelten dann nicht. '
-          'Eine Body-Diode eines MOSFETs behält ihre Schaltplanwerte.',
-          style: small,
-        ),
+        Text(context.l10n.projectPartsHint, style: small),
       ],
     );
   }
@@ -152,16 +154,16 @@ class CircuitJunctionForm extends ConsumerWidget {
       children: [
         SegmentedButton<bool>(
           key: const Key('circuit.tj.mode'),
-          segments: const [
+          segments: [
             ButtonSegment(
               value: false,
-              label: Text('Gekoppelt'),
-              icon: Icon(Icons.thermostat_auto_outlined),
+              label: Text(context.l10n.projectJunctionCoupled),
+              icon: const Icon(Icons.thermostat_auto_outlined),
             ),
             ButtonSegment(
               value: true,
-              label: Text('Feste T_j'),
-              icon: Icon(Icons.thermostat_outlined),
+              label: Text(context.l10n.projectJunctionFixed),
+              icon: const Icon(Icons.thermostat_outlined),
             ),
           ],
           selected: {tJ != null},
@@ -177,7 +179,7 @@ class CircuitJunctionForm extends ConsumerWidget {
               width: 170,
               child: SiField(
                 key: const Key('circuit.tj.value'),
-                label: 'T_j aller Bauteile',
+                label: context.l10n.projectJunctionFixedLabel,
                 unit: '°C',
                 value: tJ,
                 onCommit: (v) {
@@ -188,9 +190,7 @@ class CircuitJunctionForm extends ConsumerWidget {
           )
         else
           Text(
-            'Die Sperrschichttemperaturen folgen aus Verlusten und Wärmepfad '
-            '(R_th,jc aus der Bibliothek plus die Werte unten); die Schaltung wird bei jeder '
-            'Iteration neu simuliert.',
+            context.l10n.projectJunctionCoupledHint,
             style: Theme.of(context).textTheme.bodySmall,
           ),
       ],
@@ -230,8 +230,8 @@ List<(SweepTarget, String)> circuitSweepTargets(
 
 /// Display name of a sweep target.
 String sweepTargetLabel(SweepTarget t) => switch (t) {
-  (symbol: '', parameter: 't_ambient') => 'Umgebungstemperatur T_amb',
-  (symbol: '', parameter: 't_j') => 'Feste Sperrschichttemperatur T_j',
+  (symbol: '', parameter: 't_ambient') => currentL10n.projectSweepTargetAmbient,
+  (symbol: '', parameter: 't_j') => currentL10n.projectSweepTargetJunction,
   _ => '${t.symbol}.${t.parameter}',
 };
 
@@ -253,7 +253,7 @@ class CircuitSweepForm extends ConsumerWidget {
         child: OutlinedButton.icon(
           key: const Key('circuit.sweep.add'),
           icon: const Icon(Icons.stacked_line_chart),
-          label: const Text('Parameter-Sweep anlegen'),
+          label: Text(context.l10n.projectSweepAddButton),
           onPressed: () => ctl.setCircuitSweep(
             CircuitSweepDto(
               symbol: '',
@@ -298,7 +298,9 @@ class CircuitSweepForm extends ConsumerWidget {
           key: const Key('circuit.sweep.target'),
           initialValue: targets.any((t) => t.$1 == target) ? target : null,
           isExpanded: true,
-          decoration: const InputDecoration(labelText: 'Parameter'),
+          decoration: InputDecoration(
+            labelText: context.l10n.projectSweepParameterLabel,
+          ),
           items: [
             for (final t in targets)
               DropdownMenuItem(
@@ -323,7 +325,7 @@ class CircuitSweepForm extends ConsumerWidget {
               width: 140,
               child: SiField(
                 key: ValueKey('circuit.sweep.start.$target'),
-                label: 'Start',
+                label: context.l10n.projectSweepStart,
                 unit: unit,
                 value: start,
                 onCommit: (x) {
@@ -335,7 +337,7 @@ class CircuitSweepForm extends ConsumerWidget {
               width: 140,
               child: SiField(
                 key: ValueKey('circuit.sweep.stop.$target'),
-                label: 'Ende',
+                label: context.l10n.projectSweepEnd,
                 unit: unit,
                 value: stop,
                 onCommit: (x) {
@@ -347,7 +349,7 @@ class CircuitSweepForm extends ConsumerWidget {
               width: 110,
               child: SiField(
                 key: const Key('circuit.sweep.count'),
-                label: 'Punkte',
+                label: context.l10n.projectSweepPoints,
                 unit: '',
                 value: n.toDouble(),
                 onCommit: (x) {
@@ -357,7 +359,7 @@ class CircuitSweepForm extends ConsumerWidget {
             ),
             IconButton(
               key: const Key('circuit.sweep.remove'),
-              tooltip: 'Sweep entfernen',
+              tooltip: context.l10n.projectSweepRemoveTooltip,
               icon: const Icon(Icons.delete_outline),
               onPressed: () => ctl.setCircuitSweep(null),
             ),
@@ -367,7 +369,7 @@ class CircuitSweepForm extends ConsumerWidget {
           Padding(
             padding: const EdgeInsets.only(top: 4),
             child: Text(
-              germanError(problem),
+              localizedError(problem),
               key: const Key('circuit.sweep.problem'),
               style: TextStyle(color: Theme.of(context).colorScheme.error),
             ),
@@ -410,13 +412,18 @@ class CircuitDevicesTable extends StatelessWidget {
       key: const Key('circuit.devices'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Bauteilverluste', style: theme.textTheme.titleSmall),
+        Text(
+          context.l10n.projectDevicesTitle,
+          style: theme.textTheme.titleSmall,
+        ),
         Text(
           [
-            'Summe ${formatSi(sum, 'W')}',
+            context.l10n.projectDevicesSum(formatSi(sum, 'W')),
             if (tAmbient != null) 'T_amb ${formatCelsius(tAmbient!)}',
-            if (tSink != null) 'Kühlkörper ${formatCelsius(tSink!)}',
-            if (iterations > 0) '$iterations thermische Iterationen',
+            if (tSink != null)
+              context.l10n.projectDevicesSink(formatCelsius(tSink!)),
+            if (iterations > 0)
+              context.l10n.projectDevicesIterations(iterations),
           ].join(' · '),
           key: const Key('circuit.devices.summary'),
           style: theme.textTheme.bodySmall,
@@ -424,14 +431,26 @@ class CircuitDevicesTable extends StatelessWidget {
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: DataTable(
-            columns: const [
-              DataColumn(label: Text('Bauteil')),
-              DataColumn(label: Text('Bibliothek')),
-              DataColumn(label: Text('Durchlass'), numeric: true),
-              DataColumn(label: Text('Schalten'), numeric: true),
-              DataColumn(label: Text('Recovery'), numeric: true),
-              DataColumn(label: Text('Summe'), numeric: true),
-              DataColumn(label: Text('T_j'), numeric: true),
+            columns: [
+              DataColumn(label: Text(context.l10n.projectDevicesColumnPart)),
+              DataColumn(label: Text(context.l10n.projectDevicesColumnLibrary)),
+              DataColumn(
+                label: Text(context.l10n.projectDevicesColumnOnState),
+                numeric: true,
+              ),
+              DataColumn(
+                label: Text(context.l10n.projectDevicesColumnSwitching),
+                numeric: true,
+              ),
+              DataColumn(
+                label: Text(context.l10n.projectDevicesColumnRecovery),
+                numeric: true,
+              ),
+              DataColumn(
+                label: Text(context.l10n.projectDevicesColumnSum),
+                numeric: true,
+              ),
+              const DataColumn(label: Text('T_j'), numeric: true),
             ],
             rows: [
               for (final d in devices)
@@ -519,10 +538,10 @@ class CircuitSweepController extends Notifier<CircuitSweepState> {
       state = CircuitSweepState(phase: CircuitSweepPhase.done, result: r);
     } catch (e, st) {
       if (token != _token) return;
-      ErrorReporter.instance.reportFfi(e, st, 'Parameter-Sweep');
+      ErrorReporter.instance.reportFfi(e, st, 'parameter sweep');
       state = CircuitSweepState(
         phase: CircuitSweepPhase.failed,
-        error: germanError(e),
+        error: localizedError(e),
       );
     } finally {
       if (_control == control) _control = null;
@@ -558,9 +577,15 @@ class CircuitSweepPanel extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: 16),
-        Text('Parameter-Sweep', style: theme.textTheme.titleMedium),
         Text(
-          '${sweepTargetLabel(target)} · ${sweep.values.length} Punkte',
+          context.l10n.projectSweepPanelTitle,
+          style: theme.textTheme.titleMedium,
+        ),
+        Text(
+          context.l10n.projectSweepPanelSummary(
+            sweepTargetLabel(target),
+            sweep.values.length,
+          ),
           style: theme.textTheme.bodySmall,
         ),
         const SizedBox(height: 8),
@@ -571,7 +596,7 @@ class CircuitSweepPanel extends ConsumerWidget {
                 key: const Key('circuit.sweep.cancel'),
                 onPressed: ctl.cancel,
                 icon: const Icon(Icons.stop),
-                label: const Text('Abbrechen'),
+                label: Text(context.l10n.projectSweepCancelButton),
               ),
               const SizedBox(width: 12),
               const SizedBox.square(
@@ -583,14 +608,14 @@ class CircuitSweepPanel extends ConsumerWidget {
                 key: const Key('circuit.sweep.start'),
                 onPressed: () => ctl.start(file),
                 icon: const Icon(Icons.play_arrow),
-                label: const Text('Sweep berechnen'),
+                label: Text(context.l10n.projectSweepRunButton),
               ),
           ],
         ),
         if (st.phase == CircuitSweepPhase.cancelled)
-          const Padding(
-            padding: EdgeInsets.only(top: 8),
-            child: Text('Abgebrochen.'),
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(context.l10n.projectSweepCancelled),
           ),
         if (st.phase == CircuitSweepPhase.failed)
           Padding(
@@ -682,15 +707,23 @@ class CircuitSweepResults extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: Text(
-              '${failed.length} von ${points.length} Punkten nicht berechenbar, '
-              'z. B. bei ${failed.first.value}: ${germanError(failed.first.error!)}',
+              context.l10n.projectSweepPointsFailed(
+                failed.length,
+                points.length,
+                formatSiInput(failed.first.value, prefix: false),
+                localizedError(failed.first.error!),
+              ),
               key: const Key('circuit.sweep.failed'),
               style: TextStyle(color: theme.colorScheme.error),
             ),
           ),
         if (canPlot && names.isNotEmpty) ...[
-          plot('circuit.sweep.loss', 'Bauteilverluste', [
-            series('Summe', ys(lossSum), theme.colorScheme.onSurface),
+          plot('circuit.sweep.loss', context.l10n.projectSweepPlotLosses, [
+            series(
+              context.l10n.projectSweepSeriesSum,
+              ys(lossSum),
+              theme.colorScheme.onSurface,
+            ),
             for (final (i, n) in names.indexed)
               series(
                 n,
@@ -698,7 +731,7 @@ class CircuitSweepResults extends StatelessWidget {
                 plotPalette[i % plotPalette.length],
               ),
           ], 'W'),
-          plot('circuit.sweep.tj', 'Sperrschichttemperatur', [
+          plot('circuit.sweep.tj', context.l10n.projectSweepPlotJunction, [
             for (final (i, n) in names.indexed)
               series(
                 n,
@@ -714,8 +747,14 @@ class CircuitSweepResults extends StatelessWidget {
             key: const Key('circuit.sweep.table'),
             columns: [
               DataColumn(label: Text(result.parameter), numeric: true),
-              const DataColumn(label: Text('P_Quellen'), numeric: true),
-              const DataColumn(label: Text('P_Bauteile'), numeric: true),
+              DataColumn(
+                label: Text(context.l10n.projectSweepColumnSources),
+                numeric: true,
+              ),
+              DataColumn(
+                label: Text(context.l10n.projectSweepColumnParts),
+                numeric: true,
+              ),
               for (final n in names)
                 DataColumn(label: Text('T_j $n'), numeric: true),
             ],

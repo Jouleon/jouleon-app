@@ -9,6 +9,7 @@ import '../../widgets/line_plot.dart';
 import 'results_format.dart';
 import 'results_providers.dart';
 import '../../messages.dart';
+import '../../../l10n/l10n.dart';
 
 /// Largest point count `project_sweep` accepts.
 const maxSweepPoints = 10000;
@@ -79,11 +80,11 @@ class _SweepPanelState extends ConsumerState<SweepPanel> {
     final n = int.tryParse(_n.text.trim());
     String? err;
     if (from == null || to == null) {
-      err = 'Bereich: Zahl eingeben, z. B. 5, 200k, 4.7m';
+      err = context.l10n.resultsSweepRangeError;
     } else if (from >= to) {
-      err = '„Von“ muss kleiner als „Bis“ sein';
+      err = context.l10n.resultsSweepOrderError;
     } else if (n == null || n < 2 || n > maxSweepPoints) {
-      err = 'Punkte: ganze Zahl von 2 bis $maxSweepPoints';
+      err = context.l10n.resultsSweepPointsError(maxSweepPoints);
     }
     setState(() {
       _inputError = err;
@@ -118,7 +119,7 @@ class _SweepPanelState extends ConsumerState<SweepPanel> {
           children: [
             DropdownMenu<SweepParamInfo>(
               key: const Key('sweep.param'),
-              label: const Text('Parameter'),
+              label: Text(context.l10n.resultsSweepParameterLabel),
               width: 280,
               initialSelection: _param,
               dropdownMenuEntries: [
@@ -132,14 +133,14 @@ class _SweepPanelState extends ConsumerState<SweepPanel> {
                 if (p != null) setState(() => _selectParam(p));
               },
             ),
-            _field('sweep.from', 'Von', _from, unit),
-            _field('sweep.to', 'Bis', _to, unit),
-            _field('sweep.n', 'Punkte', _n, ''),
+            _field('sweep.from', context.l10n.resultsSweepFrom, _from, unit),
+            _field('sweep.to', context.l10n.resultsSweepTo, _to, unit),
+            _field('sweep.n', context.l10n.resultsSweepPoints, _n, ''),
             FilledButton.icon(
               key: const Key('sweep.run'),
               onPressed: _run,
               icon: const Icon(Icons.show_chart),
-              label: const Text('Sweep berechnen'),
+              label: Text(context.l10n.resultsSweepRunButton),
             ),
           ],
         ),
@@ -162,7 +163,7 @@ class _SweepPanelState extends ConsumerState<SweepPanel> {
                   child: Center(child: CircularProgressIndicator()),
                 ),
                 error: (e, _) => Text(
-                  'Sweep fehlgeschlagen: ${germanError(e)}',
+                  context.l10n.resultsSweepFailed(localizedError(e)),
                   key: const Key('sweep.error'),
                   style: TextStyle(color: theme.colorScheme.error),
                 ),
@@ -212,8 +213,10 @@ class SweepPlots extends StatelessWidget {
     if (points.length < 2 || ok.isEmpty) {
       return Text(
         failed.isEmpty
-            ? 'Zu wenige Punkte zum Zeichnen.'
-            : 'Kein Punkt berechenbar: ${germanError(failed.first.error!)}',
+            ? context.l10n.resultsSweepTooFewPoints
+            : context.l10n.resultsSweepNoPoint(
+                localizedError(failed.first.error!),
+              ),
         key: const Key('sweep.error'),
         style: TextStyle(color: theme.colorScheme.error),
       );
@@ -238,7 +241,11 @@ class SweepPlots extends StatelessWidget {
 
     final devices = ok.first.balance!.devices;
     final lossSeries = [
-      series('Gesamt', ys((b) => b.totalW), theme.colorScheme.onSurface),
+      series(
+        context.l10n.resultsSweepSeriesTotal,
+        ys((b) => b.totalW),
+        theme.colorScheme.onSurface,
+      ),
       for (var i = 0; i < devices.length; i++)
         series(
           roleLabel(devices[i].role),
@@ -292,23 +299,26 @@ class SweepPlots extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: Text(
-              '${failed.length} von ${points.length} Punkten nicht berechenbar '
-              '(Lücken), z. B. bei ${param.format(failed.first.value)}: '
-              '${germanError(failed.first.error!)}',
+              context.l10n.resultsSweepPointsFailed(
+                failed.length,
+                points.length,
+                param.format(failed.first.value),
+                localizedError(failed.first.error!),
+              ),
               key: const Key('sweep.failed'),
               style: TextStyle(color: theme.colorScheme.error),
             ),
           ),
         plot(
           'sweep.lossPlot',
-          'Verluste [W]',
+          context.l10n.resultsSweepLossPlotTitle,
           lossSeries,
           (v) => formatSi(v, 'W'),
         ),
         const SizedBox(height: 16),
         plot(
           'sweep.tjPlot',
-          'Sperrschichttemperatur T_j [°C]',
+          context.l10n.resultsSweepTjPlotTitle,
           tjSeries,
           formatCelsius,
         ),

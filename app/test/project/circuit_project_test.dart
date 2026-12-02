@@ -12,6 +12,7 @@ import 'dart:math' as math;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
+import 'package:jouleon/l10n/l10n.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jouleon/src/app.dart';
 import 'package:jouleon/src/features/project/circuit_parts.dart';
@@ -87,6 +88,8 @@ class FakeCircuitReportApi extends ReportApi {
 }
 
 void main() {
+  // The report follows the interface language; the tests read German text.
+  setUp(() => setActiveLanguageCode('de'));
   setUpAll(() async {
     await RustLib.init(
       externalLibrary: ExternalLibrary.open(rustLibraryPath()),

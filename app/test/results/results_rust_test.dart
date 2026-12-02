@@ -15,6 +15,7 @@ import 'package:jouleon/src/units.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/rust_library.dart';
+import '../support/l10n.dart';
 
 void main() {
   setUpAll(() async {
@@ -39,7 +40,7 @@ void main() {
       ))!;
       await tester.pumpWidget(
         ProviderScope(
-          child: MaterialApp(
+          child: l10nApp(
             home: Scaffold(body: ResultsView(project: project)),
           ),
         ),
@@ -91,7 +92,7 @@ void main() {
     final expected = (await tester.runAsync(() => projectRun(file: file)))!;
     await tester.pumpWidget(
       ProviderScope(
-        child: MaterialApp(
+        child: l10nApp(
           home: Scaffold(
             body: ResultsView(
               project: file.project,

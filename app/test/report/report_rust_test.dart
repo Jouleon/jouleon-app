@@ -2,6 +2,7 @@
 // holds the total loss of project_evaluate, the core version, and the example-part marker for
 // every example-* part. Needs `cargo build -p jouleon-ffi` first (see test/support/rust_library.dart).
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
+import 'package:jouleon/l10n/l10n.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jouleon/src/features/report/report_data.dart';
 import 'package:jouleon/src/features/report/report_pdf.dart';
@@ -16,6 +17,8 @@ import '../support/rust_library.dart';
 import 'pdf_text.dart';
 
 void main() {
+  // The report follows the interface language; the tests read German text.
+  setUp(() => setActiveLanguageCode('de'));
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() async {
     await RustLib.init(

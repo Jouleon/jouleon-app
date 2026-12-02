@@ -11,6 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../platform_android.dart';
 import '../../rust/api.dart';
 import '../../rust/schematic.dart';
+import '../../../l10n/l10n.dart';
 
 /// The Rust calls of the editor.
 class SchematicApi {
@@ -106,13 +107,13 @@ class LocalSchematicFileSystem implements SchematicFileSystem {
   const LocalSchematicFileSystem();
 
   static XTypeGroup _group(SchematicFileKind k) => switch (k) {
-    SchematicFileKind.schematic => const XTypeGroup(
-      label: 'Jouleon-Schaltplan',
-      extensions: ['jsch.json', 'json'],
+    SchematicFileKind.schematic => XTypeGroup(
+      label: currentL10n.schematicFileTypeSchematic,
+      extensions: const ['jsch.json', 'json'],
     ),
-    SchematicFileKind.spice => const XTypeGroup(
-      label: 'SPICE-Netzliste',
-      extensions: ['cir', 'net', 'sp', 'spice', 'txt'],
+    SchematicFileKind.spice => XTypeGroup(
+      label: currentL10n.schematicFileTypeSpice,
+      extensions: const ['cir', 'net', 'sp', 'spice', 'txt'],
     ),
   };
 

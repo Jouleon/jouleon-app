@@ -10,5 +10,11 @@ Widget l10nApp({required Widget home, Locale locale = const Locale('de')}) =>
       locale: locale,
       localizationsDelegates: appLocalizationsDelegates,
       supportedLocales: appSupportedLocales,
+      // Keeps `currentL10n` and the number format (units.dart) in step with the shown language,
+      // as `JouleonApp` does.
+      builder: (context, child) {
+        setActiveLanguageCode(locale.languageCode);
+        return child ?? const SizedBox.shrink();
+      },
       home: home,
     );

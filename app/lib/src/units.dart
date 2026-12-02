@@ -75,6 +75,11 @@ String _decimal(String text) => isGerman ? text.replaceAll('.', ',') : text;
 String formatCelsius(double tCelsius) =>
     '${_decimal(tCelsius.toStringAsFixed(1))} °C';
 
+/// Formats [value] with exactly [decimals] decimals and the decimal separator of the interface
+/// language, e.g. `formatFixedDecimals(25, 1)` gives `25,0` in German and `25.0` in English.
+String formatFixedDecimals(double value, int decimals) =>
+    _decimal(value.toStringAsFixed(decimals));
+
 String _significant(double v, int digits) {
   // Number of digits before the decimal point of |v| (v is in [1, 1000) after scaling).
   final intDigits = v.abs() < 1 ? 1 : v.abs().floor().toString().length;

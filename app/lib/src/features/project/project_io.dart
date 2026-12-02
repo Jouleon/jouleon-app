@@ -8,6 +8,7 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../platform_android.dart';
+import '../../../l10n/l10n.dart';
 
 /// File extension of Jouleon projects, without the dot.
 const projectExtension = 'jouleon';
@@ -32,16 +33,16 @@ abstract class ProjectFileSystem {
 class LocalProjectFileSystem implements ProjectFileSystem {
   const LocalProjectFileSystem();
 
-  static const _group = XTypeGroup(
-    label: 'Jouleon-Projekt',
-    extensions: [projectExtension],
+  static XTypeGroup get _group => XTypeGroup(
+    label: currentL10n.projectFileTypeLabel,
+    extensions: const [projectExtension],
   );
 
   @override
   Future<String?> pickOpenPath() async => Platform.isAndroid
       // Android knows no MIME type for `.jouleon`, so every document is offered.
       ? AndroidPlatform.openDocument()
-      : (await openFile(acceptedTypeGroups: const [_group]))?.path;
+      : (await openFile(acceptedTypeGroups: [_group]))?.path;
 
   @override
   Future<String?> pickSavePath({required String suggestedName}) async =>
@@ -52,7 +53,7 @@ class LocalProjectFileSystem implements ProjectFileSystem {
         )
       : (await getSaveLocation(
           suggestedName: suggestedName,
-          acceptedTypeGroups: const [_group],
+          acceptedTypeGroups: [_group],
         ))?.path;
 
   @override

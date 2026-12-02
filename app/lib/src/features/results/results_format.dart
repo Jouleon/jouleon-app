@@ -3,10 +3,11 @@
 // Values are only scaled for display (fraction → %); SI formatting comes from units.dart.
 import '../../rust/api.dart';
 import '../../units.dart';
+import '../../../l10n/l10n.dart';
 
 /// Formats a fraction (0.25) as a percentage with one decimal (`25.0 %`); `–` if not finite.
 String formatPercent(double fraction) =>
-    fraction.isFinite ? '${(fraction * 100).toStringAsFixed(1)} %' : '–';
+    fraction.isFinite ? '${formatFixedDecimals(fraction * 100, 1)} %' : '–';
 
 /// Share of [part] in [total] for display (`part / total`), NaN when [total] is not positive.
 double displayShare(double part, double total) =>
@@ -18,15 +19,17 @@ final RegExp _b6Role = RegExp(r'^(igbt|diode)_([abc])_(upper|lower)$');
 String roleLabel(String role) {
   switch (role) {
     case 'high_side':
-      return 'High-Side';
+      return currentL10n.resultsRoleHighSide;
     case 'low_side':
-      return 'Low-Side';
+      return currentL10n.resultsRoleLowSide;
   }
   final m = _b6Role.firstMatch(role);
   if (m == null) return role;
   final kind = m.group(1) == 'igbt' ? 'IGBT' : 'Diode';
-  final pos = m.group(3) == 'upper' ? 'oben' : 'unten';
-  return '$kind ${m.group(2)!.toUpperCase()} $pos';
+  final phase = m.group(2)!.toUpperCase();
+  return m.group(3) == 'upper'
+      ? currentL10n.resultsRoleUpper(kind, phase)
+      : currentL10n.resultsRoleLower(kind, phase);
 }
 
 /// Display data of a sweep parameter: label, SI unit and how its values are formatted.
@@ -35,7 +38,7 @@ class SweepParamInfo {
 
   final SweepParam param;
 
-  /// German label for the parameter picker and the x axis.
+  /// Label for the parameter picker and the x axis.
   final String label;
 
   /// SI unit (`A`, `Hz`, `V`, `°C`, or empty for dimensionless).
@@ -52,30 +55,50 @@ List<SweepParamInfo> sweepParamsFor(Topology topology) {
   return [
     SweepParamInfo(
       SweepParam.loadCurrent,
-      b6 ? 'Laststrom (Scheitelwert)' : 'Laststrom',
+      b6
+          ? currentL10n.resultsSweepLoadCurrentPeak
+          : currentL10n.studiesParamLoadCurrent,
       'A',
     ),
-    const SweepParamInfo(SweepParam.switchingFrequency, 'Schaltfrequenz', 'Hz'),
+    SweepParamInfo(
+      SweepParam.switchingFrequency,
+      currentL10n.studiesParamSwitchingFrequency,
+      'Hz',
+    ),
     SweepParamInfo(
       SweepParam.inputVoltage,
-      topology == Topology.buck ? 'Eingangsspannung' : 'Zwischenkreisspannung',
+      topology == Topology.buck
+          ? currentL10n.studiesParamInputVoltage
+          : currentL10n.resultsSweepDcLinkVoltage,
       'V',
     ),
     if (!b6) ...[
-      const SweepParamInfo(SweepParam.outputVoltage, 'Ausgangsspannung', 'V'),
-      const SweepParamInfo(
+      SweepParamInfo(
+        SweepParam.outputVoltage,
+        currentL10n.studiesParamOutputVoltage,
+        'V',
+      ),
+      SweepParamInfo(
         SweepParam.rippleCurrent,
-        'Rippelstrom (Spitze-Spitze)',
+        currentL10n.resultsSweepRippleCurrent,
         'A',
       ),
     ],
     if (b6) ...[
-      const SweepParamInfo(SweepParam.modulationIndex, 'Modulationsgrad', ''),
-      const SweepParamInfo(SweepParam.powerFactor, 'Leistungsfaktor cos φ', ''),
+      SweepParamInfo(
+        SweepParam.modulationIndex,
+        currentL10n.studiesParamModulationIndex,
+        '',
+      ),
+      SweepParamInfo(
+        SweepParam.powerFactor,
+        currentL10n.resultsSweepPowerFactorCosPhi,
+        '',
+      ),
     ],
-    const SweepParamInfo(
+    SweepParamInfo(
       SweepParam.ambientTemperature,
-      'Umgebungstemperatur',
+      currentL10n.studiesParamAmbientTemperature,
       '°C',
     ),
   ];

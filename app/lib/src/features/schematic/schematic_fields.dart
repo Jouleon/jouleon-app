@@ -4,6 +4,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../units.dart';
+import '../../../l10n/l10n.dart';
 
 class SiField extends StatefulWidget {
   const SiField({
@@ -77,7 +78,7 @@ class _SiFieldState extends State<SiField> {
     }
     final v = parseSi(t);
     if (v == null || !v.isFinite) {
-      setState(() => _error = 'keine Zahl');
+      setState(() => _error = context.l10n.schematicFieldNotANumberError);
       return;
     }
     setState(() => _error = null);

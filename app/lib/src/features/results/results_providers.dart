@@ -144,7 +144,7 @@ final lossBalanceProvider = FutureProvider.autoDispose
     .family<LossBalance, ProjectDto>(
       (ref, project) => _logged(
         ref.watch(resultsApiProvider).evaluate(project),
-        'Verlustbilanz',
+        'loss balance',
       ),
       retry: _noRetry,
     );
@@ -165,7 +165,7 @@ final sweepProvider = FutureProvider.autoDispose
         ref
             .watch(resultsApiProvider)
             .sweep(r.project, r.param, r.from, r.to, r.n),
-        'Sweep',
+        'sweep',
       ),
       retry: _noRetry,
     );

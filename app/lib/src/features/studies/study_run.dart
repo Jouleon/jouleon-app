@@ -3,6 +3,7 @@
 // an async Rust call on the bridge's worker pool, so the UI never blocks.
 import '../../messages.dart';
 import '../../rust/api.dart';
+import '../../../l10n/l10n.dart';
 
 /// Snapshot of a run with result type [T].
 class StudyRun<T> {
@@ -14,7 +15,7 @@ class StudyRun<T> {
   /// Result of the last finished run.
   final T? result;
 
-  /// German error text of the last failed run.
+  /// Localized error text of the last failed run.
   final String? error;
 
   /// `true` while a run is in progress.
@@ -43,7 +44,9 @@ Future<void> runStudy<T>({
     emit(
       StudyRun<T>(
         result: previous,
-        error: control.isCancelled ? 'Abgebrochen.' : germanError(e),
+        error: control.isCancelled
+            ? currentL10n.studiesRunCancelled
+            : localizedError(e),
       ),
     );
   }

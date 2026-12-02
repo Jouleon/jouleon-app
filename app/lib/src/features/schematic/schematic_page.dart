@@ -24,6 +24,7 @@ import 'schematic_model.dart';
 import 'schematic_project.dart';
 import 'schematic_run.dart';
 import 'schematic_texts.dart';
+import '../../../l10n/l10n.dart';
 
 class SchematicPage extends ConsumerStatefulWidget {
   const SchematicPage({super.key});
@@ -41,7 +42,7 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
 
   void _error(Object e, StackTrace st, String where) {
     ErrorReporter.instance.reportFfi(e, st, where);
-    _ctl.setMessage(germanError(e));
+    _ctl.setMessage(localizedError(e));
   }
 
   Future<bool> _confirmDiscard() async {
@@ -52,18 +53,18 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
       context: context,
       builder: (c) => AlertDialog(
         key: const Key('schematic.unsaved'),
-        title: const Text('Ungespeicherte Änderungen'),
-        content: const Text('Die Änderungen am Schaltplan gehen verloren.'),
+        title: Text(c.l10n.schematicUnsavedTitle),
+        content: Text(c.l10n.schematicUnsavedMessage),
         actions: [
           TextButton(
             key: const Key('schematic.unsaved.cancel'),
             onPressed: () => Navigator.pop(c, false),
-            child: const Text('Abbrechen'),
+            child: Text(c.l10n.schematicUnsavedCancel),
           ),
           FilledButton(
             key: const Key('schematic.unsaved.discard'),
             onPressed: () => Navigator.pop(c, true),
-            child: const Text('Verwerfen'),
+            child: Text(c.l10n.schematicUnsavedDiscard),
           ),
         ],
       ),
@@ -85,7 +86,7 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
       _ctl.load(d, path: path);
       _fitSoon();
     } catch (e, st) {
-      _error(e, st, 'Schaltplan öffnen');
+      _error(e, st, 'open schematic');
     }
   }
 
@@ -95,7 +96,9 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
       final saveProject = ref.read(projectActionsProvider).save;
       if (saveProject != null && await saveProject()) {
         _ctl.setMessage(
-          'Projekt gespeichert: ${ref.read(projectProvider).fileName ?? ''}',
+          currentL10n.schematicProjectSaved(
+            ref.read(projectProvider).fileName ?? '',
+          ),
         );
       }
       return;
@@ -104,7 +107,7 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
     var path = st.path;
     if (saveAs || path == null) {
       final name = st.doc.title.trim().isEmpty
-          ? 'schaltplan'
+          ? context.l10n.schematicDefaultFileName
           : st.doc.title.trim();
       path = await _fs.pickSave(
         SchematicFileKind.schematic,
@@ -115,9 +118,9 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
     try {
       await _fs.write(path, _api.toJson(st.doc));
       _ctl.markSaved(path);
-      _ctl.setMessage('Gespeichert: $path');
+      _ctl.setMessage(currentL10n.schematicSaved(path));
     } catch (e, st) {
-      _error(e, st, 'Schaltplan speichern');
+      _error(e, st, 'save schematic');
     }
   }
 
@@ -142,10 +145,10 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
     try {
       final d = _api.fromSpice(await _fs.read(path));
       _ctl.load(d, dirty: true);
-      _ctl.setMessage('SPICE-Netzliste importiert und automatisch platziert.');
+      _ctl.setMessage(currentL10n.schematicSpiceImported);
       _fitSoon();
     } catch (e, st) {
-      _error(e, st, 'SPICE importieren');
+      _error(e, st, 'import SPICE');
     }
   }
 
@@ -155,11 +158,11 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
     try {
       text = _api.toSpice(st.doc);
     } catch (e, s) {
-      _error(e, s, 'SPICE exportieren');
+      _error(e, s, 'export SPICE');
       return;
     }
     final name = st.doc.title.trim().isEmpty
-        ? 'schaltplan'
+        ? context.l10n.schematicDefaultFileName
         : st.doc.title.trim();
     final path = await _fs.pickSave(
       SchematicFileKind.spice,
@@ -168,9 +171,9 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
     if (path == null) return;
     try {
       await _fs.write(path, text);
-      _ctl.setMessage('SPICE-Netzliste exportiert: $path');
+      _ctl.setMessage(currentL10n.schematicSpiceExported(path));
     } catch (e, s) {
-      _error(e, s, 'SPICE exportieren');
+      _error(e, s, 'export SPICE');
     }
   }
 
@@ -308,21 +311,21 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
           SegmentedButton<_TouchView>(
             key: const Key('schematic.touch.view'),
             showSelectedIcon: false,
-            segments: const [
+            segments: [
               ButtonSegment(
                 value: _TouchView.plan,
-                icon: Icon(Icons.schema_outlined),
-                label: Text('Plan'),
+                icon: const Icon(Icons.schema_outlined),
+                label: Text(context.l10n.schematicTouchPlan),
               ),
               ButtonSegment(
                 value: _TouchView.properties,
-                icon: Icon(Icons.tune),
-                label: Text('Eigenschaften'),
+                icon: const Icon(Icons.tune),
+                label: Text(context.l10n.schematicTouchProperties),
               ),
               ButtonSegment(
                 value: _TouchView.run,
-                icon: Icon(Icons.play_arrow),
-                label: Text('Simulation'),
+                icon: const Icon(Icons.play_arrow),
+                label: Text(context.l10n.schematicTouchSimulation),
               ),
             ],
             selected: {_view},
@@ -347,9 +350,10 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           Text(
-            'Schaltplan des Projekts „$name“${dirty ? ' (ungespeichert)' : ''}: '
-            'Änderungen und Simulationseinstellungen gehen direkt ins Projekt; '
-            'Strg+S speichert das Projekt.',
+            context.l10n.schematicLinkedBanner(
+              name,
+              dirty ? context.l10n.schematicLinkedUnsaved : '',
+            ),
           ),
           TextButton.icon(
             key: const Key('schematic.goProject'),
@@ -357,7 +361,7 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
                 .read(navigationRequestProvider.notifier)
                 .go(AppScreen.project),
             icon: const Icon(Icons.arrow_back),
-            label: const Text('Zum Projekt'),
+            label: Text(context.l10n.schematicGoProjectButton),
           ),
         ],
       ),
@@ -385,39 +389,46 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
     );
     final sel = !st.selection.isEmpty;
     final files = <Widget>[
-      b('new', Icons.note_add_outlined, 'Neu (Strg+N)', newDocument),
-      b('open', Icons.folder_open, 'Öffnen… (Strg+O)', open),
+      b(
+        'new',
+        Icons.note_add_outlined,
+        context.l10n.schematicToolbarNew,
+        newDocument,
+      ),
+      b('open', Icons.folder_open, context.l10n.schematicToolbarOpen, open),
       b(
         'save',
         Icons.save_outlined,
-        linked ? 'Projekt speichern (Strg+S)' : 'Speichern (Strg+S)',
+        linked
+            ? context.l10n.schematicToolbarSaveProject
+            : context.l10n.schematicToolbarSave,
         () => save(),
       ),
       b(
         'saveAs',
         Icons.save_as_outlined,
         linked
-            ? 'Schaltplan als Datei speichern… (Strg+Umschalt+S)'
-            : 'Speichern unter… (Strg+Umschalt+S)',
+            ? context.l10n.schematicToolbarSaveAsFile
+            : context.l10n.schematicToolbarSaveAs,
         () => save(saveAs: true),
       ),
       b(
         'importSpice',
         Icons.file_download_outlined,
-        'SPICE-Netzliste importieren…',
+        context.l10n.schematicToolbarImportSpice,
         importSpice,
       ),
       b(
         'exportSpice',
         Icons.file_upload_outlined,
-        'SPICE-Netzliste exportieren…',
+        context.l10n.schematicToolbarExportSpice,
         exportSpice,
       ),
       if (!linked)
         b(
           'toProject',
           Icons.drive_file_move_outline,
-          'Als Projekt übernehmen (neues Projekt „Eigene Schaltung“)',
+          context.l10n.schematicToolbarToProject,
           toProject,
         ),
     ];
@@ -425,21 +436,21 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
       b(
         'tool.select',
         Icons.near_me_outlined,
-        'Auswählen (S)',
+        context.l10n.schematicToolbarSelect,
         () => _ctl.setTool(SchematicTool.select),
         active: st.tool == SchematicTool.select,
       ),
       b(
         'tool.wire',
         Icons.timeline,
-        'Leitung zeichnen (W)',
+        context.l10n.schematicToolbarWire,
         () => _ctl.setTool(SchematicTool.wire),
         active: st.tool == SchematicTool.wire,
       ),
       b(
         'tool.junction',
         Icons.circle,
-        'Verbindungspunkt (J)',
+        context.l10n.schematicToolbarJunction,
         () => _ctl.setTool(SchematicTool.junction),
         active: st.tool == SchematicTool.junction,
       ),
@@ -449,44 +460,59 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
         b(
           'finishWire',
           Icons.check,
-          'Leitung beenden',
+          context.l10n.schematicToolbarFinishWire,
           st.tool == SchematicTool.wire ? _ctl.finishWire : null,
         ),
-        b('escape', Icons.close, 'Abbrechen (Esc)', _ctl.escape),
-        b('selectAll', Icons.select_all, 'Alles auswählen', _ctl.selectAll),
+        b(
+          'escape',
+          Icons.close,
+          context.l10n.schematicToolbarEscape,
+          _ctl.escape,
+        ),
+        b(
+          'selectAll',
+          Icons.select_all,
+          context.l10n.schematicToolbarSelectAll,
+          _ctl.selectAll,
+        ),
       ],
       const SizedBox(height: 24, child: VerticalDivider()),
       b(
         'rotate',
         Icons.rotate_right,
-        'Drehen (R)',
+        context.l10n.schematicToolbarRotate,
         sel || st.tool == SchematicTool.place ? _ctl.rotate : null,
       ),
       b(
         'mirror',
         Icons.flip,
-        'Spiegeln (M)',
+        context.l10n.schematicToolbarMirror,
         sel || st.tool == SchematicTool.place ? _ctl.mirror : null,
       ),
       b(
         'delete',
         Icons.delete_outline,
-        'Löschen (Entf)',
+        context.l10n.schematicToolbarDelete,
         sel ? _ctl.deleteSelection : null,
       ),
-      b('copy', Icons.copy, 'Kopieren (Strg+C)', sel ? _ctl.copy : null),
-      b('paste', Icons.paste, 'Einfügen (Strg+V)', _ctl.paste),
+      b(
+        'copy',
+        Icons.copy,
+        context.l10n.schematicToolbarCopy,
+        sel ? _ctl.copy : null,
+      ),
+      b('paste', Icons.paste, context.l10n.schematicToolbarPaste, _ctl.paste),
       const SizedBox(height: 24, child: VerticalDivider()),
       b(
         'undo',
         Icons.undo,
-        'Rückgängig (Strg+Z)',
+        context.l10n.schematicToolbarUndo,
         st.canUndo ? _ctl.undo : null,
       ),
       b(
         'redo',
         Icons.redo,
-        'Wiederholen (Strg+Y)',
+        context.l10n.schematicToolbarRedo,
         st.canRedo ? _ctl.redo : null,
       ),
       if (!touch)
@@ -496,12 +522,12 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
               ? Icons.close_fullscreen
               : Icons.open_in_full,
           ref.watch(schematicResultsLargeProvider)
-              ? 'Ergebnisse verkleinern'
-              : 'Ergebnisse vergrößern',
+              ? context.l10n.schematicToolbarShrinkResults
+              : context.l10n.schematicToolbarEnlargeResults,
           ref.read(schematicResultsLargeProvider.notifier).toggle,
           active: ref.watch(schematicResultsLargeProvider),
         ),
-      b('fit', Icons.fit_screen, 'Einpassen (F)', () {
+      b('fit', Icons.fit_screen, context.l10n.schematicToolbarFit, () {
         final c = canvasKey.currentState;
         final size = c?.context.size;
         if (c != null && size != null) c.fit(size);
@@ -575,11 +601,12 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
     final warnings = st.diagnostics.length - errors;
     final cur = st.cursor;
     final tool = switch (st.tool) {
-      SchematicTool.select => 'Auswählen',
-      SchematicTool.place =>
-        'Platzieren: ${kindName(st.placeKind!)} (R drehen, M spiegeln, Esc beendet)',
-      SchematicTool.wire => 'Leitung: klicken/tippen setzt Ecken, Doppelklick, Doppeltippen, Enter oder Esc beendet',
-      SchematicTool.junction => 'Verbindungspunkt setzen',
+      SchematicTool.select => context.l10n.schematicStatusSelect,
+      SchematicTool.place => context.l10n.schematicStatusPlace(
+        kindName(st.placeKind!),
+      ),
+      SchematicTool.wire => context.l10n.schematicStatusWire,
+      SchematicTool.junction => context.l10n.schematicStatusJunction,
     };
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
@@ -594,10 +621,15 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
           ),
           Flexible(
             child: Text(
-              '${ref.watch(schematicLinkedProvider) ? 'im Projekt' : (st.path ?? 'ohne Datei')}'
-              '${!ref.watch(schematicLinkedProvider) && st.dirty ? ' *' : ''} · '
-              '$errors Fehler, $warnings Hinweise'
-              '${cur == null ? '' : ' · (${cur.x}, ${cur.y})'}',
+              context.l10n.schematicStatusCounts(
+                ref.watch(schematicLinkedProvider)
+                    ? context.l10n.schematicStatusInProject
+                    : (st.path ?? context.l10n.schematicStatusNoFile),
+                !ref.watch(schematicLinkedProvider) && st.dirty ? ' *' : '',
+                errors,
+                warnings,
+                cur == null ? '' : ' · (${cur.x}, ${cur.y})',
+              ),
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.bodySmall,
             ),
@@ -625,7 +657,7 @@ class SchematicProperties extends ConsumerWidget {
       children: [
         CommitTextField(
           key: const Key('schematic.title'),
-          label: 'Titel',
+          label: context.l10n.schematicTitleLabel,
           value: st.doc.title,
           onCommit: ctl.setTitle,
         ),
@@ -638,15 +670,21 @@ class SchematicProperties extends ConsumerWidget {
         else
           Text(
             st.selection.isEmpty
-                ? 'Ein Symbol auswählen, um seine Werte zu bearbeiten.'
-                : 'Mehrere Objekte ausgewählt.',
+                ? context.l10n.schematicSelectHint
+                : context.l10n.schematicSelectedMany,
             style: theme.textTheme.bodySmall,
           ),
         const SizedBox(height: 16),
-        Text('Prüfung', style: theme.textTheme.titleSmall),
+        Text(
+          context.l10n.schematicChecksTitle,
+          style: theme.textTheme.titleSmall,
+        ),
         const SizedBox(height: 4),
         if (st.diagnostics.isEmpty)
-          const Text('Keine Fehler.', key: Key('schematic.diagnostics.ok'))
+          Text(
+            context.l10n.schematicChecksOk,
+            key: const Key('schematic.diagnostics.ok'),
+          )
         else
           for (final (k, d) in st.diagnostics.indexed)
             ListTile(
@@ -661,7 +699,7 @@ class SchematicProperties extends ConsumerWidget {
                     ? theme.colorScheme.error
                     : Colors.orange.shade700,
               ),
-              title: Text(germanDiagnostic(d.message)),
+              title: Text(localizedDiagnostic(d.message)),
               onTap: d.symbol == null
                   ? (d.wire == null
                         ? null
@@ -693,22 +731,27 @@ class _SymbolProperties extends ConsumerWidget {
       children: [
         Text(kindName(s.kind), style: theme.textTheme.titleSmall),
         Text(
-          'Position (${s.x}, ${s.y}) · ${s.rotation}°${s.mirror ? ' · gespiegelt' : ''}'
-          '${pins.isEmpty ? '' : ' · Pins: $pins'}',
+          context.l10n.schematicSymbolPosition(
+            '${s.x}',
+            '${s.y}',
+            '${s.rotation}',
+            s.mirror ? context.l10n.schematicSymbolMirrored : '',
+            pins.isEmpty ? '' : context.l10n.schematicSymbolPins(pins),
+          ),
           style: theme.textTheme.bodySmall,
         ),
         const SizedBox(height: 8),
         if (s.kind == SchematicSymbolKind.netLabel)
           CommitTextField(
             key: const Key('schematic.prop.net'),
-            label: 'Netzname',
+            label: context.l10n.schematicNetLabel,
             value: s.net,
             onCommit: (v) => update(s.copyWith(net: v)),
           )
         else if (s.kind != SchematicSymbolKind.ground)
           CommitTextField(
             key: const Key('schematic.prop.name'),
-            label: 'Name',
+            label: context.l10n.schematicNameLabel,
             value: s.name,
             onCommit: (v) => update(s.copyWith(name: v)),
           ),
@@ -718,8 +761,8 @@ class _SymbolProperties extends ConsumerWidget {
             key: const Key('schematic.prop.waveform'),
             isExpanded: true,
             initialValue: s.waveform,
-            decoration: const InputDecoration(
-              labelText: 'Zeitverlauf',
+            decoration: InputDecoration(
+              labelText: context.l10n.schematicWaveformLabel,
               isDense: true,
             ),
             items: [
@@ -759,7 +802,7 @@ class _SymbolProperties extends ConsumerWidget {
           const SizedBox(height: 8),
           CommitTextField(
             key: const Key('schematic.prop.pwl'),
-            label: 'Punkte t, Wert; … (SI-Präfixe erlaubt)',
+            label: context.l10n.schematicPwlLabel,
             value: [
               for (var k = 0; k < s.pwlT.length; k++)
                 '${formatSiInput(s.pwlT[k])}, ${formatSiInput(s.pwlV[k])}',
@@ -783,7 +826,7 @@ class _SymbolProperties extends ConsumerWidget {
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: Text(
-              germanDiagnostic(d.message),
+              localizedDiagnostic(d.message),
               style: TextStyle(
                 color: d.severity == SchematicSeverity.error
                     ? theme.colorScheme.error

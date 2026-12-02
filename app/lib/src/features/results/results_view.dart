@@ -14,6 +14,7 @@ import 'simulation_run.dart';
 import 'sweep_panel.dart';
 import 'waveform_panel.dart';
 import '../../messages.dart';
+import '../../../l10n/l10n.dart';
 
 /// Colours of the loss components: conduction, switching, reverse recovery.
 const lossComponentColors = [
@@ -62,7 +63,10 @@ class ResultsView extends ConsumerWidget {
             spacing: 12,
             runSpacing: 4,
             children: [
-              Text('Verlustbilanz', style: theme.textTheme.titleLarge),
+              Text(
+                context.l10n.resultsLossBalanceTitle,
+                style: theme.textTheme.titleLarge,
+              ),
               ReportExportButton(project: project),
             ],
           ),
@@ -71,8 +75,8 @@ class ResultsView extends ConsumerWidget {
           const SizedBox(height: 32),
           Text(
             sim == null || sim.mode == SimulationModeDto.analytic
-                ? 'Parameter-Sweep'
-                : 'Parameter-Sweep (analytisch)',
+                ? context.l10n.resultsSweepTitle
+                : context.l10n.resultsSweepTitleAnalytic,
             style: theme.textTheme.titleLarge,
           ),
           const SizedBox(height: 12),
@@ -98,7 +102,7 @@ class _AnalyticBalance extends ConsumerWidget {
         child: Center(child: CircularProgressIndicator()),
       ),
       error: (e, _) => Text(
-        'Berechnung fehlgeschlagen: ${germanError(e)}',
+        context.l10n.resultsCalculationFailed(localizedError(e)),
         key: const Key('results.error'),
         style: TextStyle(color: theme.colorScheme.error),
       ),
@@ -143,7 +147,7 @@ class ModeResults extends ConsumerWidget {
                 key: const Key('run.cancel'),
                 onPressed: ctl.cancel,
                 icon: const Icon(Icons.stop),
-                label: const Text('Abbrechen'),
+                label: Text(context.l10n.resultsRunCancelButton),
               ),
             ],
           ),
@@ -154,15 +158,18 @@ class ModeResults extends ConsumerWidget {
       key: const Key('run.restart'),
       onPressed: ctl.restart,
       icon: const Icon(Icons.refresh),
-      label: const Text('Erneut berechnen'),
+      label: Text(context.l10n.resultsRunRestartButton),
     );
     switch (s.phase) {
       case RunPhase.running:
-        return busy('Modus „$mode“ wird in Rust berechnet …');
+        return busy(context.l10n.resultsRunRunning(mode));
       case RunPhase.cancelled:
         return Row(
           children: [
-            const Text('Berechnung abgebrochen.', key: Key('run.cancelled')),
+            Text(
+              context.l10n.resultsRunCancelled,
+              key: const Key('run.cancelled'),
+            ),
             const SizedBox(width: 12),
             again,
           ],
@@ -172,7 +179,7 @@ class ModeResults extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Berechnung fehlgeschlagen: ${s.error}',
+              context.l10n.resultsCalculationFailed(s.error ?? ''),
               key: const Key('results.error'),
               style: TextStyle(color: theme.colorScheme.error),
             ),
@@ -191,23 +198,26 @@ class ModeResults extends ConsumerWidget {
         LossBalanceView(
           balance: run.balance,
           comparison: s.analytic,
-          comparisonLabel: 'Analytisch',
+          comparisonLabel: context.l10n.resultsComparisonAnalytic,
         ),
         if (s.analyticError != null)
           Text(
-            'Analytischer Vergleich nicht verfügbar: ${s.analyticError}',
+            context.l10n.resultsAnalyticUnavailable(s.analyticError!),
             key: const Key('results.analyticError'),
             style: theme.textTheme.bodySmall,
           ),
         const SizedBox(height: 24),
-        Text('Kurvenformen (eine Periode)', style: theme.textTheme.titleMedium),
+        Text(
+          context.l10n.resultsWaveformsTitle,
+          style: theme.textTheme.titleMedium,
+        ),
         const SizedBox(height: 8),
         if (s.waveforms != null)
           WaveformPanel(source: s.waveforms!)
         else
-          const Text(
-            'Keine Kurvenformen in diesem Lauf.',
-            key: Key('waveform.error'),
+          Text(
+            context.l10n.resultsWaveformsMissing,
+            key: const Key('waveform.error'),
           ),
       ],
     );
@@ -251,8 +261,11 @@ class _RunProgressTextState extends State<RunProgressText> {
     final p = _p;
     if (p == null || p.steps == BigInt.zero) return const SizedBox.shrink();
     return Text(
-      'Simuliert: ${formatSi(p.tSimulated, 's')} · Periode ${p.period} · '
-      'Newton-Iteration ${p.shootingIteration}',
+      context.l10n.resultsRunProgress(
+        formatSi(p.tSimulated, 's'),
+        p.period.toString(),
+        p.shootingIteration.toString(),
+      ),
       key: const Key('run.progressText'),
       style: Theme.of(context).textTheme.bodySmall,
     );
@@ -280,19 +293,31 @@ class RunStatsView extends StatelessWidget {
       spacing: 32,
       runSpacing: 8,
       children: [
-        item('run.mode', 'Modus', simulationModeLabel(run.mode)),
+        item(
+          'run.mode',
+          context.l10n.resultsStatsMode,
+          simulationModeLabel(run.mode),
+        ),
         if (p != null) ...[
-          item('run.period', 'Periode T', formatSi(p.period, 's')),
+          item(
+            'run.period',
+            context.l10n.resultsStatsPeriod,
+            formatSi(p.period, 's'),
+          ),
           item(
             'run.iterations',
-            'Iterationen (Newton / Perioden / thermisch)',
+            context.l10n.resultsStatsIterations,
             '${p.newtonIterations} / ${p.periodIntegrations} / '
                 '${p.thermalIterations}',
           ),
-          item('run.residual', 'Residuum', formatScientific(p.residual)),
+          item(
+            'run.residual',
+            context.l10n.resultsStatsResidual,
+            formatScientific(p.residual),
+          ),
           item(
             'run.energyResidual',
-            'Energie-Residuum',
+            context.l10n.resultsStatsEnergyResidual,
             formatSi(p.energyResidual, 'W'),
           ),
         ],
@@ -347,7 +372,7 @@ class LossBalanceView extends StatelessWidget {
     );
     DataColumn col(String label) =>
         DataColumn(label: Text(label, style: head), numeric: true);
-    final warnings = balanceWarnings(b.warnings, b.inductor?.warnings);
+    final warnings = localizedBalanceWarnings(b.warnings, b.inductor?.warnings);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -359,16 +384,16 @@ class LossBalanceView extends StatelessWidget {
           spacing: 40,
           runSpacing: 12,
           children: [
-            total('results.totalW', 'Gesamtverluste', w(b.totalW)),
+            total('results.totalW', context.l10n.resultsTotalLoss, w(b.totalW)),
             if (b.tSink != null)
               total(
                 'results.tSink',
-                'Kühlkörper T_sink',
+                context.l10n.resultsHeatSinkTemperature,
                 formatCelsius(b.tSink!),
               ),
             total(
               'results.efficiency',
-              'Wirkungsgrad',
+              context.l10n.resultsEfficiency,
               eff == null ? '–' : formatPercent(eff),
             ),
           ],
@@ -393,14 +418,16 @@ class LossBalanceView extends StatelessWidget {
             dataRowMinHeight: 32,
             dataRowMaxHeight: 40,
             columns: [
-              DataColumn(label: Text('Bauteil', style: head)),
-              col('Leitend'),
-              col('Schalten'),
-              col('Recovery'),
-              col('Gesamt'),
+              DataColumn(
+                label: Text(context.l10n.resultsTablePart, style: head),
+              ),
+              col(context.l10n.resultsTableConduction),
+              col(context.l10n.resultsTableSwitching),
+              col(context.l10n.resultsTableRecovery),
+              col(context.l10n.resultsTableTotal),
               if (cmp != null) col(comparisonLabel),
               col('T_j'),
-              col('Anteil'),
+              col(context.l10n.resultsTableShare),
             ],
             rows: [
               for (final d in b.devices)
@@ -435,7 +462,7 @@ class LossBalanceView extends StatelessWidget {
                 ),
               DataRow(
                 cells: [
-                  DataCell(Text('Summe', style: head)),
+                  DataCell(Text(context.l10n.resultsTableSum, style: head)),
                   const DataCell(SizedBox()),
                   const DataCell(SizedBox()),
                   const DataCell(SizedBox()),
@@ -469,7 +496,11 @@ class LossBalanceBars extends StatelessWidget {
           total: d.totalW,
         ),
     ],
-    segmentLabels: const ['Leitend', 'Schalten', 'Reverse Recovery'],
+    segmentLabels: [
+      context.l10n.resultsTableConduction,
+      context.l10n.resultsTableSwitching,
+      context.l10n.resultsBarsReverseRecovery,
+    ],
     colors: lossComponentColors,
     format: (v) => formatSi(v, 'W'),
   );
@@ -509,29 +540,40 @@ class InductorLossView extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Speicherdrossel', style: theme.textTheme.titleMedium),
+        Text(
+          context.l10n.resultsInductorTitle,
+          style: theme.textTheme.titleMedium,
+        ),
         const SizedBox(height: 8),
         Wrap(
           spacing: 32,
           runSpacing: 8,
           children: [
-            item('results.inductor.core', 'Kernverluste', w(loss.coreW)),
+            item(
+              'results.inductor.core',
+              context.l10n.resultsInductorCore,
+              w(loss.coreW),
+            ),
             item(
               'results.inductor.winding',
-              'Wicklungsverluste',
+              context.l10n.resultsInductorWinding,
               w(loss.windingW),
             ),
-            item('results.inductor.total', 'Drossel gesamt', w(loss.totalW)),
+            item(
+              'results.inductor.total',
+              context.l10n.resultsInductorTotal,
+              w(loss.totalW),
+            ),
             if (cmp != null)
               item('results.inductor.compare', comparisonLabel, w(cmp.totalW)),
             item(
               'results.inductor.tWinding',
-              'T_Wicklung',
+              context.l10n.resultsInductorWindingTemperature,
               formatCelsius(loss.tWinding),
             ),
             item(
               'results.inductor.share',
-              'Anteil',
+              context.l10n.resultsTableShare,
               formatPercent(displayShare(loss.totalW, total)),
             ),
           ],
@@ -540,9 +582,9 @@ class InductorLossView extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(top: 6),
             child: Text(
-              'Warnung: F_R-Tabelle außerhalb ihres Frequenzbereichs genutzt; '
-              '${w(loss.windingExtrapolatedW)} der Wicklungsverluste sind eine '
-              'Untergrenze.',
+              context.l10n.resultsInductorExtrapolated(
+                w(loss.windingExtrapolatedW),
+              ),
               key: const Key('results.inductor.extrapolated'),
               style: TextStyle(color: theme.colorScheme.error),
             ),
@@ -552,7 +594,7 @@ class InductorLossView extends StatelessWidget {
   }
 }
 
-/// Model-validity warnings of a balance (German), shown above its numbers: the values are
+/// Model-validity warnings of a balance (localized), shown above its numbers: the values are
 /// computed anyway, but outside the model's range.
 class BalanceWarnings extends StatelessWidget {
   const BalanceWarnings({super.key, required this.warnings});
@@ -579,7 +621,7 @@ class BalanceWarnings extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Hinweise zur Gültigkeit',
+                    context.l10n.resultsWarningsTitle,
                     style: theme.textTheme.titleSmall,
                   ),
                 ),
