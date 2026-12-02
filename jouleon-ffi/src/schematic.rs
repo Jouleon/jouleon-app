@@ -300,6 +300,11 @@ fn kind_from_io(k: SymbolKind) -> SchematicSymbolKind {
         SymbolKind::Diode => SchematicSymbolKind::Diode,
         SymbolKind::Mosfet => SchematicSymbolKind::Mosfet,
         SymbolKind::Igbt => SchematicSymbolKind::Igbt,
+        // The bridge has no transformer kind yet (V23-CORE-01 adds it to `jouleon-io`; the
+        // DTO and the generated Dart code are a follow-up). It is left out of the palette,
+        // and a transformer symbol arrives as an inductor without parameters, which
+        // `to_io` rejects with a message naming the symbol instead of building a wrong part.
+        SymbolKind::Transformer => SchematicSymbolKind::Inductor,
         SymbolKind::Ground => SchematicSymbolKind::Ground,
         SymbolKind::NetLabel => SchematicSymbolKind::NetLabel,
         SymbolKind::Probe => SchematicSymbolKind::Probe,
@@ -745,7 +750,8 @@ fn symbol_from_io(s: &Symbol) -> SchematicSymbolDto {
             out.params.extend(gate_params(gate));
             out.params.extend(anti_params("diode", "diode", diode));
         }
-        SymbolData::Ground | SymbolData::Probe => {}
+        // No DTO for a transformer yet (see `kind_from_io`): no parameters.
+        SymbolData::Transformer { .. } | SymbolData::Ground | SymbolData::Probe => {}
         SymbolData::NetLabel { net } => out.net = net.clone(),
     }
     out
@@ -886,7 +892,12 @@ pub fn schematic_validate(schematic: SchematicDto) -> Vec<SchematicDiagnosticDto
 /// Every symbol kind, in palette order.
 #[flutter_rust_bridge::frb(sync)]
 pub fn schematic_symbol_kinds() -> Vec<SchematicSymbolKind> {
-    SymbolKind::ALL.iter().copied().map(kind_from_io).collect()
+    SymbolKind::ALL
+        .iter()
+        .copied()
+        .filter(|k| *k != SymbolKind::Transformer)
+        .map(kind_from_io)
+        .collect()
 }
 
 /// The pin table of `kind` (`jouleon_io::schematic::pin_offsets`): pins at rotation 0
