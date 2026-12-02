@@ -6947,6 +6947,32 @@ impl SseDecode for Vec<crate::api::SweepPoint> {
     }
 }
 
+impl SseDecode for Vec<crate::api::TemplateChoiceDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::TemplateChoiceDto>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::TemplateChoiceValueDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::TemplateChoiceValueDto>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Vec<crate::api::TemplateInfoDto> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -7078,6 +7104,7 @@ impl SseDecode for crate::api::LossBalance {
         let mut var_tSink = <Option<f64>>::sse_decode(deserializer);
         let mut var_efficiency = <Option<f64>>::sse_decode(deserializer);
         let mut var_inductor = <Option<crate::api::InductorLoss>>::sse_decode(deserializer);
+        let mut var_clampW = <Option<f64>>::sse_decode(deserializer);
         let mut var_warnings = <Vec<String>>::sse_decode(deserializer);
         return crate::api::LossBalance {
             devices: var_devices,
@@ -7085,6 +7112,7 @@ impl SseDecode for crate::api::LossBalance {
             t_sink: var_tSink,
             efficiency: var_efficiency,
             inductor: var_inductor,
+            clamp_w: var_clampW,
             warnings: var_warnings,
         };
     }
@@ -8265,9 +8293,11 @@ impl SseDecode for crate::schematic::SchematicSymbolKind {
             6 => crate::schematic::SchematicSymbolKind::Diode,
             7 => crate::schematic::SchematicSymbolKind::Mosfet,
             8 => crate::schematic::SchematicSymbolKind::Igbt,
-            9 => crate::schematic::SchematicSymbolKind::Ground,
-            10 => crate::schematic::SchematicSymbolKind::NetLabel,
-            11 => crate::schematic::SchematicSymbolKind::Probe,
+            9 => crate::schematic::SchematicSymbolKind::Transformer,
+            10 => crate::schematic::SchematicSymbolKind::Transformer3,
+            11 => crate::schematic::SchematicSymbolKind::Ground,
+            12 => crate::schematic::SchematicSymbolKind::NetLabel,
+            13 => crate::schematic::SchematicSymbolKind::Probe,
             _ => unreachable!("Invalid variant for SchematicSymbolKind: {}", inner),
         };
     }
@@ -8444,6 +8474,11 @@ impl SseDecode for crate::api::SweepParam {
             5 => crate::api::SweepParam::ModulationIndex,
             6 => crate::api::SweepParam::PowerFactor,
             7 => crate::api::SweepParam::AmbientTemperature,
+            8 => crate::api::SweepParam::PhaseShift,
+            9 => crate::api::SweepParam::TurnsRatio,
+            10 => crate::api::SweepParam::SeriesInductance,
+            11 => crate::api::SweepParam::MagnetizingInductance,
+            12 => crate::api::SweepParam::ResonantCapacitance,
             _ => unreachable!("Invalid variant for SweepParam: {}", inner),
         };
     }
@@ -8459,6 +8494,30 @@ impl SseDecode for crate::api::SweepPoint {
             value: var_value,
             balance: var_balance,
             error: var_error,
+        };
+    }
+}
+
+impl SseDecode for crate::api::TemplateChoiceDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_key = <String>::sse_decode(deserializer);
+        let mut var_labelKey = <String>::sse_decode(deserializer);
+        return crate::api::TemplateChoiceDto {
+            key: var_key,
+            label_key: var_labelKey,
+        };
+    }
+}
+
+impl SseDecode for crate::api::TemplateChoiceValueDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_key = <String>::sse_decode(deserializer);
+        let mut var_choice = <String>::sse_decode(deserializer);
+        return crate::api::TemplateChoiceValueDto {
+            key: var_key,
+            choice: var_choice,
         };
     }
 }
@@ -8522,6 +8581,8 @@ impl SseDecode for crate::api::TemplateParameterDto {
         let mut var_labelKey = <String>::sse_decode(deserializer);
         let mut var_parameter =
             <Option<crate::params::ProjectParameterDto>>::sse_decode(deserializer);
+        let mut var_choices = <Vec<crate::api::TemplateChoiceDto>>::sse_decode(deserializer);
+        let mut var_defaultChoice = <Option<String>>::sse_decode(deserializer);
         return crate::api::TemplateParameterDto {
             key: var_key,
             symbol: var_symbol,
@@ -8534,6 +8595,8 @@ impl SseDecode for crate::api::TemplateParameterDto {
             optional: var_optional,
             label_key: var_labelKey,
             parameter: var_parameter,
+            choices: var_choices,
+            default_choice: var_defaultChoice,
         };
     }
 }
@@ -8574,9 +8637,11 @@ impl SseDecode for crate::api::TemplateStudyDto {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_values = <Vec<crate::api::TemplateValueDto>>::sse_decode(deserializer);
+        let mut var_choices = <Vec<crate::api::TemplateChoiceValueDto>>::sse_decode(deserializer);
         let mut var_parts = <Vec<crate::api::TemplatePartsDto>>::sse_decode(deserializer);
         return crate::api::TemplateStudyDto {
             values: var_values,
+            choices: var_choices,
             parts: var_parts,
         };
     }
@@ -10884,6 +10949,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::LossBalance {
             self.t_sink.into_into_dart().into_dart(),
             self.efficiency.into_into_dart().into_dart(),
             self.inductor.into_into_dart().into_dart(),
+            self.clamp_w.into_into_dart().into_dart(),
             self.warnings.into_into_dart().into_dart(),
         ]
         .into_dart()
@@ -11873,9 +11939,11 @@ impl flutter_rust_bridge::IntoDart for crate::schematic::SchematicSymbolKind {
             Self::Diode => 6.into_dart(),
             Self::Mosfet => 7.into_dart(),
             Self::Igbt => 8.into_dart(),
-            Self::Ground => 9.into_dart(),
-            Self::NetLabel => 10.into_dart(),
-            Self::Probe => 11.into_dart(),
+            Self::Transformer => 9.into_dart(),
+            Self::Transformer3 => 10.into_dart(),
+            Self::Ground => 11.into_dart(),
+            Self::NetLabel => 12.into_dart(),
+            Self::Probe => 13.into_dart(),
             _ => unreachable!(),
         }
     }
@@ -12103,6 +12171,11 @@ impl flutter_rust_bridge::IntoDart for crate::api::SweepParam {
             Self::ModulationIndex => 5.into_dart(),
             Self::PowerFactor => 6.into_dart(),
             Self::AmbientTemperature => 7.into_dart(),
+            Self::PhaseShift => 8.into_dart(),
+            Self::TurnsRatio => 9.into_dart(),
+            Self::SeriesInductance => 10.into_dart(),
+            Self::MagnetizingInductance => 11.into_dart(),
+            Self::ResonantCapacitance => 12.into_dart(),
             _ => unreachable!(),
         }
     }
@@ -12127,6 +12200,45 @@ impl flutter_rust_bridge::IntoDart for crate::api::SweepPoint {
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::SweepPoint {}
 impl flutter_rust_bridge::IntoIntoDart<crate::api::SweepPoint> for crate::api::SweepPoint {
     fn into_into_dart(self) -> crate::api::SweepPoint {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::TemplateChoiceDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.key.into_into_dart().into_dart(),
+            self.label_key.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::TemplateChoiceDto {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::TemplateChoiceDto>
+    for crate::api::TemplateChoiceDto
+{
+    fn into_into_dart(self) -> crate::api::TemplateChoiceDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::TemplateChoiceValueDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.key.into_into_dart().into_dart(),
+            self.choice.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::TemplateChoiceValueDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::TemplateChoiceValueDto>
+    for crate::api::TemplateChoiceValueDto
+{
+    fn into_into_dart(self) -> crate::api::TemplateChoiceValueDto {
         self
     }
 }
@@ -12192,6 +12304,8 @@ impl flutter_rust_bridge::IntoDart for crate::api::TemplateParameterDto {
             self.optional.into_into_dart().into_dart(),
             self.label_key.into_into_dart().into_dart(),
             self.parameter.into_into_dart().into_dart(),
+            self.choices.into_into_dart().into_dart(),
+            self.default_choice.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -12252,6 +12366,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::TemplateStudyDto {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
             self.values.into_into_dart().into_dart(),
+            self.choices.into_into_dart().into_dart(),
             self.parts.into_into_dart().into_dart(),
         ]
         .into_dart()
@@ -14288,6 +14403,26 @@ impl SseEncode for Vec<crate::api::SweepPoint> {
     }
 }
 
+impl SseEncode for Vec<crate::api::TemplateChoiceDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::TemplateChoiceDto>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::TemplateChoiceValueDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::TemplateChoiceValueDto>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Vec<crate::api::TemplateInfoDto> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -14390,6 +14525,7 @@ impl SseEncode for crate::api::LossBalance {
         <Option<f64>>::sse_encode(self.t_sink, serializer);
         <Option<f64>>::sse_encode(self.efficiency, serializer);
         <Option<crate::api::InductorLoss>>::sse_encode(self.inductor, serializer);
+        <Option<f64>>::sse_encode(self.clamp_w, serializer);
         <Vec<String>>::sse_encode(self.warnings, serializer);
     }
 }
@@ -15266,9 +15402,11 @@ impl SseEncode for crate::schematic::SchematicSymbolKind {
                 crate::schematic::SchematicSymbolKind::Diode => 6,
                 crate::schematic::SchematicSymbolKind::Mosfet => 7,
                 crate::schematic::SchematicSymbolKind::Igbt => 8,
-                crate::schematic::SchematicSymbolKind::Ground => 9,
-                crate::schematic::SchematicSymbolKind::NetLabel => 10,
-                crate::schematic::SchematicSymbolKind::Probe => 11,
+                crate::schematic::SchematicSymbolKind::Transformer => 9,
+                crate::schematic::SchematicSymbolKind::Transformer3 => 10,
+                crate::schematic::SchematicSymbolKind::Ground => 11,
+                crate::schematic::SchematicSymbolKind::NetLabel => 12,
+                crate::schematic::SchematicSymbolKind::Probe => 13,
                 _ => {
                     unimplemented!("");
                 }
@@ -15427,6 +15565,11 @@ impl SseEncode for crate::api::SweepParam {
                 crate::api::SweepParam::ModulationIndex => 5,
                 crate::api::SweepParam::PowerFactor => 6,
                 crate::api::SweepParam::AmbientTemperature => 7,
+                crate::api::SweepParam::PhaseShift => 8,
+                crate::api::SweepParam::TurnsRatio => 9,
+                crate::api::SweepParam::SeriesInductance => 10,
+                crate::api::SweepParam::MagnetizingInductance => 11,
+                crate::api::SweepParam::ResonantCapacitance => 12,
                 _ => {
                     unimplemented!("");
                 }
@@ -15442,6 +15585,22 @@ impl SseEncode for crate::api::SweepPoint {
         <f64>::sse_encode(self.value, serializer);
         <Option<crate::api::LossBalance>>::sse_encode(self.balance, serializer);
         <Option<String>>::sse_encode(self.error, serializer);
+    }
+}
+
+impl SseEncode for crate::api::TemplateChoiceDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.key, serializer);
+        <String>::sse_encode(self.label_key, serializer);
+    }
+}
+
+impl SseEncode for crate::api::TemplateChoiceValueDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.key, serializer);
+        <String>::sse_encode(self.choice, serializer);
     }
 }
 
@@ -15494,6 +15653,8 @@ impl SseEncode for crate::api::TemplateParameterDto {
         <bool>::sse_encode(self.optional, serializer);
         <String>::sse_encode(self.label_key, serializer);
         <Option<crate::params::ProjectParameterDto>>::sse_encode(self.parameter, serializer);
+        <Vec<crate::api::TemplateChoiceDto>>::sse_encode(self.choices, serializer);
+        <Option<String>>::sse_encode(self.default_choice, serializer);
     }
 }
 
@@ -15521,6 +15682,7 @@ impl SseEncode for crate::api::TemplateStudyDto {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <Vec<crate::api::TemplateValueDto>>::sse_encode(self.values, serializer);
+        <Vec<crate::api::TemplateChoiceValueDto>>::sse_encode(self.choices, serializer);
         <Vec<crate::api::TemplatePartsDto>>::sse_encode(self.parts, serializer);
     }
 }

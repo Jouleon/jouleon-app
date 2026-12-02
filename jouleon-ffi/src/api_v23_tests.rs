@@ -74,7 +74,11 @@ fn template_projects_round_trip_through_the_dto() {
         } else {
             let tpl = dto.study.template.as_ref().unwrap();
             assert!(dto.study.buck.is_none() && dto.study.circuit.is_none());
-            assert_eq!(tpl.values.len(), info.parameters.len(), "{t:?}");
+            assert_eq!(
+                tpl.values.len() + tpl.choices.len(),
+                info.parameters.len(),
+                "{t:?}"
+            );
         }
         // DTO → project → DTO is lossless, and the file round trip too.
         let p = crate::convert::to_project(&dto).unwrap();
@@ -157,4 +161,78 @@ fn stored_schematic_survives_the_dto() {
     let mut c = project_new(Topology::Circuit);
     c.study.schematic = dto.study.schematic.clone();
     assert!(crate::convert::to_project(&c).is_err());
+}
+
+/// The power `direction` of the resonant templates is an enum parameter: the registry lists
+/// its choices, the study DTO carries the chosen one, and an unknown value is an error.
+#[test]
+fn enum_parameter_direction_round_trips() {
+    for t in [Topology::Cllc, Topology::BidirectionalCll] {
+        let info = converter_template_info(t).unwrap();
+        let p = info
+            .parameters
+            .iter()
+            .find(|p| p.key == "direction")
+            .unwrap();
+        assert_eq!(p.unit, "");
+        assert_eq!(p.default_value, None);
+        assert_eq!(p.default_choice.as_deref(), Some("forward"));
+        let keys: Vec<&str> = p.choices.iter().map(|c| c.key.as_str()).collect();
+        assert_eq!(keys, ["forward", "reverse"]);
+        assert_eq!(
+            p.choices[1].label_key,
+            format!("template.{}.direction.reverse", info.key)
+        );
+
+        let mut dto = project_new(t);
+        let tpl = dto.study.template.as_mut().unwrap();
+        // Numeric values do not list the enum parameter.
+        assert!(tpl.values.iter().all(|v| v.key != "direction"));
+        assert_eq!(tpl.choices.len(), 1);
+        assert_eq!(tpl.choices[0].choice, "forward");
+        tpl.choices[0].choice = "reverse".into();
+        let io = crate::convert::to_project(&dto).unwrap();
+        assert_eq!(
+            jouleon_io::template_choice(&io.study, "direction"),
+            Some("reverse")
+        );
+        assert_eq!(crate::convert::from_project(&io), dto);
+        assert_eq!(
+            project_from_json(project_to_json(dto.clone()).unwrap()).unwrap(),
+            dto
+        );
+        // The file stores it only when it is not the default.
+        assert!(project_to_json(dto.clone())
+            .unwrap()
+            .contains("\"direction\": \"reverse\""));
+        assert!(!project_to_json(project_new(t))
+            .unwrap()
+            .contains("\"direction\":"));
+
+        dto.study.template.as_mut().unwrap().choices[0].choice = "sideways".into();
+        assert!(crate::convert::to_project(&dto).is_err());
+    }
+}
+
+/// The RCD clamp of a flyback is a row of its own: devices, inductor and clamp add up to the
+/// total (and to the io result, which the ffi only maps); no other study has a clamp.
+#[test]
+fn flyback_clamp_loss_completes_the_balance() {
+    let file = project_file_new(Topology::Flyback);
+    let run = project_run(file.clone()).unwrap();
+    let doc = crate::sim::to_document(&file).unwrap();
+    let expected = jouleon_io::evaluate_document(&doc).unwrap();
+    let clamp = run.balance.clamp_w.expect("flyback clamp loss");
+    assert_eq!(Some(clamp), expected.clamp_loss);
+    assert!(clamp > 0.0);
+    let rows: f64 = run.balance.devices.iter().map(|d| d.total_w).sum::<f64>()
+        + run.balance.inductor.as_ref().map_or(0.0, |i| i.total_w)
+        + clamp;
+    assert!((rows - run.balance.total_w).abs() <= 1e-9 * run.balance.total_w);
+    for t in [Topology::Buck, Topology::Dab, Topology::Boost] {
+        assert_eq!(
+            project_run(project_file_new(t)).unwrap().balance.clamp_w,
+            None
+        );
+    }
 }

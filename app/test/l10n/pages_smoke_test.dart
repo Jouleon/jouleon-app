@@ -93,7 +93,7 @@ void main() {
             continue;
           }
           if (!isOnScreen(tester, find.byKey(key))) {
-            // The rail clips destinations that do not fit the height; see the skipped test below.
+            // The rail clips destinations that do not fit the height; see the test below.
             unreachable.add(page.key);
             continue;
           }
@@ -125,36 +125,30 @@ void main() {
     }
   }
 
-  // Known bug (V23-VER-01 finding, to be filed as a fix task): at 640x360 the navigation rail
-  // has no room for all nine destinations, so the lowest ones are clipped and cannot be tapped.
-  // The smoke test above skips them at that size; this test documents the requirement.
-  testWidgets(
-    'bug: every rail destination is on screen at 640x360',
-    skip: true, // bug: rail clips destinations below 360 px height (V23-VER-01 finding, fix in V23-APP-05 #240)
-    (tester) async {
-      setWindowSize(tester, const Size(640, 360));
-      tester.platformDispatcher.localesTestValue = const [Locale('de')];
-      final container = ProviderContainer(
-        overrides: [
-          mcpBackendProvider.overrideWithValue(FakeMcpBackend()),
-          mcpSettingsStoreProvider.overrideWithValue(FakeMcpSettingsStore()),
-          languageStoreProvider.overrideWithValue(FakeLanguageStore()),
-        ],
-      );
-      addTearDown(container.dispose);
-      await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: container,
-          child: const JouleonApp(),
-        ),
-      );
-      await tester.pumpAndSettle();
-      for (final key in railPages.values) {
-        final finder = find.byKey(Key(key));
-        if (finder.evaluate().isEmpty) continue;
-        expect(isOnScreen(tester, finder), isTrue, reason: key);
-      }
-    },
-    variant: desktop,
-  );
+  // At 640x360 a rail has no room for nine destinations one above the other (V23-VER-01
+  // finding); the shell then puts them in a bar along the bottom edge (V23-APP-05).
+  testWidgets('every rail destination is on screen at 640x360', (tester) async {
+    setWindowSize(tester, const Size(640, 360));
+    tester.platformDispatcher.localesTestValue = const [Locale('de')];
+    final container = ProviderContainer(
+      overrides: [
+        mcpBackendProvider.overrideWithValue(FakeMcpBackend()),
+        mcpSettingsStoreProvider.overrideWithValue(FakeMcpSettingsStore()),
+        languageStoreProvider.overrideWithValue(FakeLanguageStore()),
+      ],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const JouleonApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    for (final key in railPages.values) {
+      final finder = find.byKey(Key(key));
+      if (finder.evaluate().isEmpty) continue;
+      expect(isOnScreen(tester, finder), isTrue, reason: key);
+    }
+  }, variant: desktop);
 }

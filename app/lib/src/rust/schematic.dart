@@ -13,7 +13,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 import 'params.dart';
 
-// These functions are ignored because they are not marked as `pub`: `analysis_from_io`, `analysis_to_io`, `anti_params`, `anti`, `bridgeable`, `circuit_document`, `default_data`, `defs`, `device_dto`, `diagnostic`, `element_power_dto`, `flag`, `flag`, `from_io`, `gate_params`, `gate`, `get`, `grid`, `index`, `kind_from_io`, `kind_to_io`, `new`, `param`, `point`, `prefix`, `rotation`, `run_dto`, `schematic_error`, `signals`, `study_schematic`, `symbol_data`, `symbol_from_io`, `symbol_to_io`, `to_io`, `waveform_params`, `waveform`
+// These functions are ignored because they are not marked as `pub`: `analysis_from_io`, `analysis_to_io`, `anti_params`, `anti`, `circuit_document`, `default_data`, `defs`, `device_dto`, `diagnostic`, `element_power_dto`, `flag`, `flag`, `from_io`, `gate_params`, `gate`, `get`, `grid`, `index`, `kind_from_io`, `kind_of`, `kind_to_io`, `new`, `param`, `pins_of`, `point`, `prefix`, `rotation`, `run_dto`, `schematic_error`, `signals`, `study_schematic`, `symbol_data`, `symbol_from_io`, `symbol_to_io`, `to_io`, `transformer_core`, `waveform_params`, `waveform`, `winding`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Params`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `hash`, `hash`
 
@@ -868,6 +868,14 @@ enum SchematicSymbolKind {
 
   /// IGBT (plus optional antiparallel diode), pins `collector`, `emitter`.
   igbt,
+
+  /// Transformer with two windings (`jouleon_io::schematic::SymbolData::Transformer`), pins
+  /// `a1`, `b1`, `a2`, `b2`; the `a` pin of each winding is its dotted end.
+  transformer,
+
+  /// Transformer with three windings (centre-tapped secondary: wire `b2` to `a3`), pins
+  /// `a1`, `b1`, `a2`, `b2`, `a3`, `b3`; the `a` pin of each winding is its dotted end.
+  transformer3,
 
   /// Ground (node 0), one pin.
   ground,

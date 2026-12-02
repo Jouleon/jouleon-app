@@ -2,17 +2,20 @@
 // Rust values from the fixture, formatted; only the share part/total is computed in Dart.
 import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jouleon/l10n/l10n.dart';
 import 'package:jouleon/src/features/results/results_format.dart';
 import 'package:jouleon/src/features/results/results_providers.dart';
 import 'package:jouleon/src/features/results/results_view.dart';
 import 'package:jouleon/src/rust/api.dart';
+import 'package:jouleon/src/rust/frb_generated.dart';
 import 'package:jouleon/src/widgets/line_plot.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'fixtures.dart';
 import '../support/l10n.dart';
+import '../support/rust_library.dart';
 
 Future<FakeResultsApi> pumpResults(
   WidgetTester tester, {
@@ -40,6 +43,13 @@ Finder inRow(String id, String text) => find.descendant(
 );
 
 void main() {
+  // The role labels of v2.3.0 templates come from the template registry of Rust.
+  setUpAll(() async {
+    await RustLib.init(
+      externalLibrary: ExternalLibrary.open(rustLibraryPath()),
+    );
+  });
+
   testWidgets('table and totals show the Rust values', (tester) async {
     await pumpResults(tester);
     expect(

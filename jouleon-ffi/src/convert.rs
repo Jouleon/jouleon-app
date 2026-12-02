@@ -14,9 +14,9 @@ use jouleon_io::{
 use crate::api::{
     B6StudyDto, BuckStudyDto, CauerElementDto, CircuitStudyDto, DeviceKind, DeviceLoss,
     FosterElementDto, HalfBridgeStudyDto, JunctionCaseDto, LossBalance, PartDto, ProjectDto,
-    StudyDto, SweepParam, TemplateGroupDto, TemplateInfoDto, TemplateParameterDto,
-    TemplatePartsDto, TemplateRoleDto, TemplateStudyDto, TemplateValueDto, ThermalDeviceDto,
-    ThermalDto, ThermalKind, ThermalNetwork, Topology,
+    StudyDto, SweepParam, TemplateChoiceDto, TemplateChoiceValueDto, TemplateGroupDto,
+    TemplateInfoDto, TemplateParameterDto, TemplatePartsDto, TemplateRoleDto, TemplateStudyDto,
+    TemplateValueDto, ThermalDeviceDto, ThermalDto, ThermalKind, ThermalNetwork, Topology,
 };
 
 #[cfg(test)]
@@ -166,6 +166,15 @@ pub(crate) fn template_info_dto(info: &TemplateInfo) -> TemplateInfoDto {
                 optional: p.optional,
                 label_key: p.label_key.into(),
                 parameter: p.parameter.map(crate::params::param_from_io),
+                choices: p
+                    .choices
+                    .iter()
+                    .map(|c| TemplateChoiceDto {
+                        key: c.key.into(),
+                        label_key: c.label_key.into(),
+                    })
+                    .collect(),
+                default_choice: p.default_choice.map(str::to_string),
             })
             .collect(),
         roles: info
@@ -190,6 +199,10 @@ fn template_to_io(t: TemplateTopology, d: &TemplateStudyDto) -> Result<Study, St
     for v in &d.values {
         jouleon_io::set_template_value(&mut study, &v.key, v.value).map_err(|e| e.to_string())?;
     }
+    for c in &d.choices {
+        jouleon_io::set_template_choice(&mut study, &c.key, &c.choice)
+            .map_err(|e| e.to_string())?;
+    }
     for r in &d.parts {
         jouleon_io::set_template_parts(&mut study, &r.role, r.parts.clone())
             .map_err(|e| e.to_string())?;
@@ -205,6 +218,13 @@ fn template_from_io(study: &Study) -> TemplateStudyDto {
             .map(|(key, value)| TemplateValueDto {
                 key: key.into(),
                 value,
+            })
+            .collect(),
+        choices: jouleon_io::template_choices(study)
+            .into_iter()
+            .map(|(key, choice)| TemplateChoiceValueDto {
+                key: key.into(),
+                choice: choice.into(),
             })
             .collect(),
         parts: jouleon_io::template_parts(study)
@@ -435,13 +455,7 @@ pub(crate) fn from_project(p: &Project) -> ProjectDto {
         b6: None,
         circuit: None,
         template: None,
-        // A stored schematic the bridge cannot carry yet (transformer symbol) stays in the
-        // file but is not shown (`crate::schematic::bridgeable`).
-        schematic: p
-            .study
-            .template_schematic()
-            .filter(|s| crate::schematic::bridgeable(s))
-            .map(crate::schematic::from_io),
+        schematic: p.study.template_schematic().map(crate::schematic::from_io),
     };
     let study = match &p.study {
         Study::Buck {
@@ -599,6 +613,7 @@ pub(crate) fn balance(p: &Project, r: ProjectResult) -> LossBalance {
         t_sink: r.t_sink,
         efficiency: r.efficiency,
         inductor: r.inductor.as_ref().map(crate::inductor::loss),
+        clamp_w: r.clamp_loss,
         warnings: r
             .warnings
             .iter()
@@ -620,6 +635,11 @@ pub(crate) fn with_param(p: &Project, param: SweepParam, value: f64) -> Result<P
         SweepParam::ModulationIndex => P::ModulationIndex,
         SweepParam::PowerFactor => P::PowerFactor,
         SweepParam::AmbientTemperature => P::AmbientTemperature,
+        SweepParam::PhaseShift => P::PhaseShift,
+        SweepParam::TurnsRatio => P::TurnsRatio,
+        SweepParam::SeriesInductance => P::SeriesInductance,
+        SweepParam::MagnetizingInductance => P::MagnetizingInductance,
+        SweepParam::ResonantCapacitance => P::ResonantCapacitance,
     };
     jouleon_io::with_parameter(p, param, value).map_err(|e| e.to_string())
 }

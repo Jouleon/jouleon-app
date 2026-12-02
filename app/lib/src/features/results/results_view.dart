@@ -460,6 +460,26 @@ class LossBalanceView extends StatelessWidget {
                     num(formatPercent(displayShare(d.totalW, b.totalW))),
                   ],
                 ),
+              // The RCD clamp of a flyback is a loss of its own, not a device: its row makes
+              // the rows add up to the total.
+              if (b.clampW != null)
+                DataRow(
+                  key: const ValueKey('results.row.clamp'),
+                  cells: [
+                    DataCell(Text(context.l10n.resultsTableClamp)),
+                    const DataCell(SizedBox()),
+                    const DataCell(SizedBox()),
+                    const DataCell(SizedBox()),
+                    num(w(b.clampW!), 'results.clamp.total'),
+                    if (cmp != null)
+                      num(
+                        cmp.clampW == null ? '–' : w(cmp.clampW!),
+                        'results.compare.clamp',
+                      ),
+                    const DataCell(SizedBox()),
+                    num(formatPercent(displayShare(b.clampW!, b.totalW))),
+                  ],
+                ),
               DataRow(
                 cells: [
                   DataCell(Text(context.l10n.resultsTableSum, style: head)),

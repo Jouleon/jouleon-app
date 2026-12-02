@@ -1,9 +1,14 @@
 // Display text for the results screen: device role names, percentages and sweep parameters.
 //
 // Values are only scaled for display (fraction → %); SI formatting comes from units.dart.
+import 'dart:math' as math;
+
 import '../../rust/api.dart';
+import '../../rust/params.dart';
+import '../project/project_edit.dart';
 import '../../units.dart';
 import '../../../l10n/l10n.dart';
+import '../project/template_registry.dart';
 
 /// Formats a fraction (0.25) as a percentage with one decimal (`25.0 %`); `–` if not finite.
 String formatPercent(double fraction) =>
@@ -24,7 +29,7 @@ String roleLabel(String role) {
       return currentL10n.resultsRoleLowSide;
   }
   final m = _b6Role.firstMatch(role);
-  if (m == null) return role;
+  if (m == null) return templateRoleIdLabel(role) ?? role;
   final kind = m.group(1) == 'igbt' ? 'IGBT' : 'Diode';
   final phase = m.group(2)!.toUpperCase();
   return m.group(3) == 'upper'
@@ -45,12 +50,60 @@ class SweepParamInfo {
   final String unit;
 
   /// Formats a value of this parameter (°C with one decimal, others with SI prefix).
-  String format(double v) =>
-      unit == '°C' ? formatCelsius(v) : formatSi(v, unit);
+  String format(double v) => switch (unit) {
+    '°C' => formatCelsius(v),
+    // An angle in rad, without SI prefix.
+    'rad' => '${formatSiInput(v, prefix: false)} rad',
+    _ => formatSi(v, unit),
+  };
 }
 
-/// Sweep parameters that [topology] supports, in picker order.
+/// The sweep parameter of a project parameter that the registry links to an input; `null` for
+/// the project parameters the sweep does not offer (inductor design, heat-sink resistance).
+const Map<ProjectParameterDto, SweepParam> _sweepOf = {
+  ProjectParameterDto.loadCurrent: SweepParam.loadCurrent,
+  ProjectParameterDto.switchingFrequency: SweepParam.switchingFrequency,
+  ProjectParameterDto.inputVoltage: SweepParam.inputVoltage,
+  ProjectParameterDto.outputVoltage: SweepParam.outputVoltage,
+  ProjectParameterDto.rippleCurrent: SweepParam.rippleCurrent,
+  ProjectParameterDto.phaseShift: SweepParam.phaseShift,
+  ProjectParameterDto.turnsRatio: SweepParam.turnsRatio,
+  ProjectParameterDto.seriesInductance: SweepParam.seriesInductance,
+  ProjectParameterDto.magnetizingInductance: SweepParam.magnetizingInductance,
+  ProjectParameterDto.resonantCapacitance: SweepParam.resonantCapacitance,
+};
+
+/// The registry input of generic template [t] that [param] sweeps; `null` if it has none.
+TemplateParameterDto? _templateInput(Topology t, SweepParam param) {
+  final info = isGenericTemplate(t) ? templateInfoOf(t) : null;
+  if (info == null) return null;
+  for (final p in info.parameters) {
+    if (p.parameter != null && _sweepOf[p.parameter] == param) return p;
+  }
+  return null;
+}
+
+/// Sweep parameters that [topology] supports, in picker order. A v2.3.0 template offers every
+/// input that the registry links to a project parameter (label and unit from the registry),
+/// then the ambient temperature.
 List<SweepParamInfo> sweepParamsFor(Topology topology) {
+  final info = isGenericTemplate(topology) ? templateInfoOf(topology) : null;
+  if (info != null) {
+    return [
+      for (final p in info.parameters)
+        if (_sweepOf[p.parameter] != null)
+          SweepParamInfo(
+            _sweepOf[p.parameter]!,
+            templateText(p.labelKey),
+            templateUnit(p),
+          ),
+      SweepParamInfo(
+        SweepParam.ambientTemperature,
+        currentL10n.studiesParamAmbientTemperature,
+        '°C',
+      ),
+    ];
+  }
   final b6 = topology == Topology.b6;
   return [
     SweepParamInfo(
@@ -108,6 +161,8 @@ List<SweepParamInfo> sweepParamsFor(Topology topology) {
 /// not have it. Used only to suggest a sweep range.
 double? currentSweepValue(ProjectDto project, SweepParam param) {
   final s = project.study;
+  final input = _templateInput(s.topology, param);
+  if (input != null) return s.template?.valueOf(input.key);
   final bk = s.buck, hb = s.halfBridge, b6 = s.b6;
   return switch (param) {
     SweepParam.loadCurrent => bk?.iOut ?? hb?.iLAvg ?? b6?.iPeak,
@@ -118,6 +173,12 @@ double? currentSweepValue(ProjectDto project, SweepParam param) {
     SweepParam.modulationIndex => b6?.m,
     SweepParam.powerFactor => b6?.cosPhi,
     SweepParam.ambientTemperature => project.thermal.tAmbient,
+    // Only the v2.3.0 templates have these; they are read from the template study above.
+    SweepParam.phaseShift ||
+    SweepParam.turnsRatio ||
+    SweepParam.seriesInductance ||
+    SweepParam.magnetizingInductance ||
+    SweepParam.resonantCapacitance => null,
   };
 }
 
@@ -127,6 +188,8 @@ double? currentSweepValue(ProjectDto project, SweepParam param) {
   final v = currentSweepValue(project, param) ?? 1;
   return switch (param) {
     SweepParam.modulationIndex || SweepParam.powerFactor => (0.1, 1.0),
+    // The single phase shift of the DAB is valid up to π/2 rad.
+    SweepParam.phaseShift => (0.5 * v, math.min(1.5 * v, 1.5)),
     SweepParam.ambientTemperature => (v - 20, v + 40),
     _ => (0.5 * v, 1.5 * v),
   };

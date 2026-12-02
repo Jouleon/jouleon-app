@@ -14,6 +14,8 @@ String kindName(SchematicSymbolKind k) => switch (k) {
   SchematicSymbolKind.diode => currentL10n.schematicKindDiode,
   SchematicSymbolKind.mosfet => currentL10n.schematicKindMosfet,
   SchematicSymbolKind.igbt => currentL10n.schematicKindIgbt,
+  SchematicSymbolKind.transformer => currentL10n.schematicKindTransformer,
+  SchematicSymbolKind.transformer3 => currentL10n.schematicKindTransformer3,
   SchematicSymbolKind.ground => currentL10n.schematicKindGround,
   SchematicSymbolKind.netLabel => currentL10n.schematicKindNetLabel,
   SchematicSymbolKind.probe => currentL10n.schematicKindProbe,
@@ -38,8 +40,31 @@ String analysisName(SchematicAnalysis a) => switch (a) {
     currentL10n.schematicAnalysisBruteForce,
 };
 
+final RegExp _windingKey = RegExp(r'^w(\d)_(turns|r|l_leak|i0)$');
+
 /// Label of parameter [key] (keys of `schematic_param_defs`).
-String paramLabel(String key) => switch (key) {
+String paramLabel(String key) {
+  final w = _windingKey.firstMatch(key);
+  if (w != null) {
+    final k = int.parse(w.group(1)!);
+    return switch (w.group(2)) {
+      'turns' => currentL10n.schematicParamWindingTurns(k),
+      'r' => currentL10n.schematicParamWindingResistance(k),
+      'l_leak' => currentL10n.schematicParamWindingLeakage(k),
+      _ => currentL10n.schematicParamWindingCurrent(k),
+    };
+  }
+  return _paramLabel(key);
+}
+
+String _paramLabel(String key) => switch (key) {
+  'l_m' => 'L_m',
+  'core' => currentL10n.schematicParamCore,
+  'core_k' => 'k',
+  'core_alpha' => 'α',
+  'core_beta' => 'β',
+  'core_a_e' => 'A_e',
+  'core_v_e' => 'V_e',
   'r' => 'R',
   'c' => 'C',
   'l' => 'L',

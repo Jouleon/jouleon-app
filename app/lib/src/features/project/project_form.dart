@@ -13,6 +13,8 @@ import 'project_controller.dart';
 import 'inductor_form.dart';
 import 'project_edit.dart';
 import 'simulation_form.dart';
+import 'template_form.dart';
+import 'template_registry.dart';
 import '../../../l10n/l10n.dart';
 
 /// Text field for one SI number. Accepts SI prefixes (`200k`, `4.7µ`) and shows the unit.
@@ -182,26 +184,30 @@ class ProjectForm extends ConsumerWidget {
     Widget Function(String) heading,
   ) {
     final ctl = ref.read(projectProvider.notifier);
+    final generic = isGenericTemplate(p.study.topology);
     return [
       heading(context.l10n.projectSectionOperatingPoint),
-      for (final (i, f) in studyFields[p.study.topology]!.indexed)
-        if (f.key == 'buck.iRipple')
-          const _BuckRippleInput()
-        else
-          SiField(
-            fieldKey: f.key,
-            label: f.label,
-            unit: f.unit,
-            prefix: f.prefix,
-            value: f.get(p.study),
-            helper: i == 0 ? context.l10n.projectSiPrefixHint : null,
-            onChanged: (v) {
-              final cur = ref.read(projectProvider).project;
-              ctl.update(cur.copyWith(study: f.set(cur.study, v)));
-            },
-          ),
+      if (generic)
+        const TemplateOperatingPointForm()
+      else
+        for (final (i, f) in studyFields[p.study.topology]!.indexed)
+          if (f.key == 'buck.iRipple')
+            const _BuckRippleInput()
+          else
+            SiField(
+              fieldKey: f.key,
+              label: f.label,
+              unit: f.unit,
+              prefix: f.prefix,
+              value: f.get(p.study),
+              helper: i == 0 ? context.l10n.projectSiPrefixHint : null,
+              onChanged: (v) {
+                final cur = ref.read(projectProvider).project;
+                ctl.update(cur.copyWith(study: f.set(cur.study, v)));
+              },
+            ),
       heading(context.l10n.projectSectionParts),
-      const _PartPickers(),
+      if (generic) const TemplatePartPickers() else const _PartPickers(),
       heading(context.l10n.projectSectionThermal),
       const ThermalEditor(),
       if (p.study.topology == Topology.buck) ...[
@@ -315,25 +321,29 @@ class _BuckRippleInputState extends ConsumerState<_BuckRippleInput> {
   }
 }
 
-class _PartPickers extends ConsumerWidget {
-  const _PartPickers();
+/// Dropdown text of [c]: id and technology, plus a marker for an own component.
+String partDropdownText(ComponentInfo c) => switch (c.origin) {
+  ComponentOriginDto.builtin => '${c.id} · ${c.technology}',
+  ComponentOriginDto.project => currentL10n.projectPartOriginProject(
+    c.id,
+    c.technology,
+  ),
+  ComponentOriginDto.userLibrary => currentL10n.projectPartOriginUserLibrary(
+    c.id,
+    c.technology,
+  ),
+};
 
-  /// Library record kind that a placement of [kind] uses: diodes use the IGBT record.
-  static DeviceKind _libraryKind(DeviceKind kind) =>
-      kind == DeviceKind.diode ? DeviceKind.igbt : kind;
+/// The library part of one placement of the open project: a dropdown of the components of
+/// its device class (and, below it, the source of an own component). Edits go to
+/// [ProjectController.usePart].
+class PartDropdown extends ConsumerWidget {
+  const PartDropdown({required this.part, this.labelText, super.key});
 
-  /// Dropdown text of [c]: id and technology, plus a marker for an own component.
-  static String _label(ComponentInfo c) => switch (c.origin) {
-    ComponentOriginDto.builtin => '${c.id} · ${c.technology}',
-    ComponentOriginDto.project => currentL10n.projectPartOriginProject(
-      c.id,
-      c.technology,
-    ),
-    ComponentOriginDto.userLibrary => currentL10n.projectPartOriginUserLibrary(
-      c.id,
-      c.technology,
-    ),
-  };
+  final PartDto part;
+
+  /// Field label; default: placement id and device class.
+  final String? labelText;
 
   static void _use(
     BuildContext context,
@@ -356,13 +366,79 @@ class _PartPickers extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final parts = ref.watch(projectProvider.select((s) => s.project.parts));
     final library = ref.watch(partChoicesProvider);
     final ctl = ref.read(projectProvider.notifier);
+    final small = Theme.of(context).textTheme.bodySmall;
+    final options = library
+        .where((c) => c.kind == libraryKindOf(part.kind))
+        .toList();
+    final current = options.where((c) => c.id == part.libraryId).firstOrNull;
+    final source = current == null ? null : componentSourceText(current);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        DropdownButtonFormField<String>(
+          key: Key('part.${part.id}'),
+          initialValue: part.libraryId,
+          isExpanded: true,
+          decoration: InputDecoration(
+            labelText: labelText ?? '${part.id} (${part.kind.name})',
+          ),
+          items: [
+            if (current == null)
+              DropdownMenuItem(
+                value: part.libraryId,
+                child: Text(
+                  context.l10n.projectPartNotInLibrary(part.libraryId),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            for (final c in options)
+              DropdownMenuItem(
+                value: c.id,
+                child: Text(
+                  partDropdownText(c),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+          ],
+          onChanged: (v) {
+            final c = options.where((c) => c.id == v).firstOrNull;
+            if (c != null) _use(context, ctl, part.id, c);
+          },
+        ),
+        if (source != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 4, bottom: 4),
+            child: Row(
+              children: [
+                const Icon(Icons.person_outline, size: 16),
+                const SizedBox(width: 4),
+                Expanded(
+                  child: Text(
+                    source,
+                    key: Key('part.${part.id}.source'),
+                    style: small,
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _PartPickers extends ConsumerWidget {
+  const _PartPickers();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final parts = ref.watch(projectProvider.select((s) => s.project.parts));
+    final library = ref.watch(partChoicesProvider);
     final isB6 = ref.watch(
       projectProvider.select((s) => s.project.study.topology == Topology.b6),
     );
-    final small = Theme.of(context).textTheme.bodySmall;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -377,74 +453,10 @@ class _PartPickers extends ConsumerWidget {
             ),
           ),
         for (final part in parts)
-          Builder(
-            // Re-created when the library id changes from outside (the B6 action).
+          // Re-created when the library id changes from outside (the B6 action).
+          PartDropdown(
             key: ValueKey('${part.id}:${part.libraryId}'),
-            builder: (context) {
-              final options = library
-                  .where((c) => c.kind == _libraryKind(part.kind))
-                  .toList();
-              final current = options
-                  .where((c) => c.id == part.libraryId)
-                  .firstOrNull;
-              final source = current == null
-                  ? null
-                  : componentSourceText(current);
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  DropdownButtonFormField<String>(
-                    key: Key('part.${part.id}'),
-                    initialValue: part.libraryId,
-                    isExpanded: true,
-                    decoration: InputDecoration(
-                      labelText: '${part.id} (${part.kind.name})',
-                    ),
-                    items: [
-                      if (current == null)
-                        DropdownMenuItem(
-                          value: part.libraryId,
-                          child: Text(
-                            context.l10n.projectPartNotInLibrary(
-                              part.libraryId,
-                            ),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      for (final c in options)
-                        DropdownMenuItem(
-                          value: c.id,
-                          child: Text(
-                            _label(c),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                    ],
-                    onChanged: (v) {
-                      final c = options.where((c) => c.id == v).firstOrNull;
-                      if (c != null) _use(context, ctl, part.id, c);
-                    },
-                  ),
-                  if (source != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 4, bottom: 4),
-                      child: Row(
-                        children: [
-                          const Icon(Icons.person_outline, size: 16),
-                          const SizedBox(width: 4),
-                          Expanded(
-                            child: Text(
-                              source,
-                              key: Key('part.${part.id}.source'),
-                              style: small,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                ],
-              );
-            },
+            part: part,
           ),
       ],
     );
@@ -486,7 +498,7 @@ Future<void> _b6Uniform(
               DropdownMenuItem(
                 value: c.id,
                 child: Text(
-                  _PartPickers._label(c),
+                  partDropdownText(c),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),

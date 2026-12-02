@@ -107,7 +107,7 @@ Widget buildProjectResults(ProjectFileDto file) =>
 /// App shell. Desktop (window at least [expandedWidth] wide): navigation rail on the left, one
 /// screen per destination, the assistant side panel on the right (Ctrl+Shift+A or the rail
 /// button). Medium width ([compactWidth] to [expandedWidth], e.g. a phone in landscape): the
-/// rail scrolls and the assistant replaces the screen. Phone (narrower than [compactWidth]):
+/// rail scrolls and the assistant replaces the screen; below [_HomeShellState._lowHeight] the destinations sit in a bar along the bottom edge. Phone (narrower than [compactWidth]):
 /// bottom navigation bar with Project, Field 2D, Schematic, Assistant and Settings; the assistant is a
 /// full-screen destination and the schematic editor, the magnetics designer, the load profile
 /// (mode 4), the optimizer (heavy runs, desktop and tablet only) and the demos (Plot, Buck)
@@ -127,6 +127,10 @@ class _HomeShellState extends ConsumerState<HomeShell> {
 
   /// Destinations of the bottom bar on phones: the rail index of each, `null` for the
   /// assistant.
+  /// Below this window height (logical pixels) the destinations sit in a bar along the bottom
+  /// edge: a rail needs about 64 px per destination.
+  static const _lowHeight = 480.0;
+
   static const _compactDestinations = [0, 1, 2, null, settingsIndex];
 
   /// Focus of the shell, so F1 works on screens without a focused field.
@@ -201,6 +205,18 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       ],
     );
 
+    final destinations = [
+      (Icons.folder_open_outlined, 'nav.project', l10n.navProject),
+      (Icons.grid_on, 'nav.field', l10n.navField),
+      (Icons.schema_outlined, 'nav.schematic', l10n.navSchematic),
+      (Icons.radio_button_checked, 'nav.magnetics', l10n.navMagnetics),
+      (Icons.timeline, 'nav.mission', l10n.navMission),
+      (Icons.tune, 'nav.optimizer', l10n.navOptimizer),
+      (Icons.show_chart, 'nav.plot', l10n.navPlot),
+      (Icons.calculate_outlined, 'nav.buck', l10n.navBuck),
+      (Icons.settings_outlined, 'nav.settings', l10n.navSettings),
+    ].map((d) => (icon: d.$1, key: d.$2, label: d.$3));
+
     final Widget shell;
     if (compact) {
       final selected = assistantFullScreen
@@ -267,6 +283,49 @@ class _HomeShellState extends ConsumerState<HomeShell> {
           ],
         ),
       );
+    } else if (MediaQuery.sizeOf(context).height < _lowHeight) {
+      // A low window (a phone in landscape) has no room for nine rail destinations one above
+      // the other: the destinations sit in a bar along the bottom edge instead, icons with
+      // tooltips, so every one of them stays on screen.
+      shell = Scaffold(
+        body: Row(
+          children: [
+            Expanded(child: screens),
+            if (panelOpen && expanded) ...[
+              const VerticalDivider(width: 1),
+              AssistantPanel(onOpenSettings: _openSettings),
+            ],
+          ],
+        ),
+        bottomNavigationBar: Row(
+          children: [
+            HelpButton(topic: topic),
+            Expanded(
+              child: NavigationBar(
+                key: const Key('nav.bar'),
+                height: 56,
+                labelBehavior: NavigationDestinationLabelBehavior.alwaysHide,
+                selectedIndex: index,
+                onDestinationSelected: (i) {
+                  if (!expanded) {
+                    ref.read(assistantProvider.notifier).setPanelOpen(false);
+                  }
+                  _select(i);
+                },
+                destinations: [
+                  for (final d in destinations)
+                    NavigationDestination(
+                      icon: Icon(d.icon, key: Key(d.key)),
+                      label: d.label,
+                    ),
+                ],
+              ),
+            ),
+            const AssistantToggleButton(),
+            const McpStatusIndicator(),
+          ],
+        ),
+      );
     } else {
       shell = Scaffold(
         body: Row(
@@ -281,8 +340,8 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                 _select(i);
               },
               labelType: NavigationRailLabelType.all,
-              // A phone in landscape, and a low desktop window, is too low for all nine
-              // destinations.
+              // A low desktop window is too low for all nine destinations; below
+              // [_lowHeight] the bar above is used.
               scrollable: true,
               leading: HelpButton(topic: topic),
               trailing: const Padding(
@@ -296,57 +355,11 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                 ),
               ),
               destinations: [
-                NavigationRailDestination(
-                  icon: const Icon(
-                    Icons.folder_open_outlined,
-                    key: Key('nav.project'),
+                for (final d in destinations)
+                  NavigationRailDestination(
+                    icon: Icon(d.icon, key: Key(d.key)),
+                    label: Text(d.label),
                   ),
-                  label: Text(l10n.navProject),
-                ),
-                NavigationRailDestination(
-                  icon: const Icon(Icons.grid_on, key: Key('nav.field')),
-                  label: Text(l10n.navField),
-                ),
-                NavigationRailDestination(
-                  icon: const Icon(
-                    Icons.schema_outlined,
-                    key: Key('nav.schematic'),
-                  ),
-                  label: Text(l10n.navSchematic),
-                ),
-                NavigationRailDestination(
-                  icon: const Icon(
-                    Icons.radio_button_checked,
-                    key: Key('nav.magnetics'),
-                  ),
-                  label: Text(l10n.navMagnetics),
-                ),
-                NavigationRailDestination(
-                  icon: const Icon(Icons.timeline, key: Key('nav.mission')),
-                  label: Text(l10n.navMission),
-                ),
-                NavigationRailDestination(
-                  icon: const Icon(Icons.tune, key: Key('nav.optimizer')),
-                  label: Text(l10n.navOptimizer),
-                ),
-                NavigationRailDestination(
-                  icon: const Icon(Icons.show_chart, key: Key('nav.plot')),
-                  label: Text(l10n.navPlot),
-                ),
-                NavigationRailDestination(
-                  icon: const Icon(
-                    Icons.calculate_outlined,
-                    key: Key('nav.buck'),
-                  ),
-                  label: Text(l10n.navBuck),
-                ),
-                NavigationRailDestination(
-                  icon: const Icon(
-                    Icons.settings_outlined,
-                    key: Key('nav.settings'),
-                  ),
-                  label: Text(l10n.navSettings),
-                ),
               ],
             ),
             const VerticalDivider(width: 1),

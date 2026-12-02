@@ -728,6 +728,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<SweepPoint> dco_decode_list_sweep_point(dynamic raw);
 
   @protected
+  List<TemplateChoiceDto> dco_decode_list_template_choice_dto(dynamic raw);
+
+  @protected
+  List<TemplateChoiceValueDto> dco_decode_list_template_choice_value_dto(
+    dynamic raw,
+  );
+
+  @protected
   List<TemplateInfoDto> dco_decode_list_template_info_dto(dynamic raw);
 
   @protected
@@ -1047,6 +1055,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SweepPoint dco_decode_sweep_point(dynamic raw);
+
+  @protected
+  TemplateChoiceDto dco_decode_template_choice_dto(dynamic raw);
+
+  @protected
+  TemplateChoiceValueDto dco_decode_template_choice_value_dto(dynamic raw);
 
   @protected
   TemplateGroupDto dco_decode_template_group_dto(dynamic raw);
@@ -1998,6 +2012,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<SweepPoint> sse_decode_list_sweep_point(SseDeserializer deserializer);
 
   @protected
+  List<TemplateChoiceDto> sse_decode_list_template_choice_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<TemplateChoiceValueDto> sse_decode_list_template_choice_value_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<TemplateInfoDto> sse_decode_list_template_info_dto(
     SseDeserializer deserializer,
   );
@@ -2409,6 +2433,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SweepPoint sse_decode_sweep_point(SseDeserializer deserializer);
+
+  @protected
+  TemplateChoiceDto sse_decode_template_choice_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  TemplateChoiceValueDto sse_decode_template_choice_value_dto(
+    SseDeserializer deserializer,
+  );
 
   @protected
   TemplateGroupDto sse_decode_template_group_dto(SseDeserializer deserializer);
@@ -3639,6 +3673,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_template_choice_dto(
+    List<TemplateChoiceDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_template_choice_value_dto(
+    List<TemplateChoiceValueDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_template_info_dto(
     List<TemplateInfoDto> self,
     SseSerializer serializer,
@@ -4157,6 +4203,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_sweep_point(SweepPoint self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_template_choice_dto(
+    TemplateChoiceDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_template_choice_value_dto(
+    TemplateChoiceValueDto self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_template_group_dto(

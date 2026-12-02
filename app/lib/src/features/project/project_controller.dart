@@ -451,6 +451,28 @@ class ProjectController extends Notifier<ProjectState> {
     update(cur.withPartLibraryId(partId, c.id));
   }
 
+  /// Changes the device class of placement [partId] to [kind] (a role that allows several,
+  /// e.g. MOSFET or diode as the boost rectifier). The library part is kept if it has the
+  /// record kind of [kind], else the first component of that kind is used.
+  ///
+  /// [library] is the list of choices the picker shows (`partChoicesProvider`); the controller
+  /// does not read it itself, the provider depends on the project.
+  void usePartKind(
+    String partId,
+    DeviceKind kind,
+    List<ComponentInfo> library,
+  ) {
+    final cur = state.project;
+    final part = cur.parts.where((p) => p.id == partId).firstOrNull;
+    if (part == null || part.kind == kind) return;
+    final options = library
+        .where((c) => c.kind == libraryKindOf(kind))
+        .toList();
+    if (options.isEmpty) return;
+    final keep = options.where((c) => c.id == part.libraryId).firstOrNull;
+    update(cur.withPartKind(partId, kind, (keep ?? options.first).id));
+  }
+
   /// "B6 aus einem IGBT + einer Diode" with components [igbt] and [diode], embedding user
   /// library records like [usePart].
   void useB6Parts(ComponentInfo igbt, ComponentInfo diode) {

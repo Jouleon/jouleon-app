@@ -14,7 +14,7 @@ import 'params.dart';
 import 'schematic.dart';
 
 // These functions are ignored because they are not marked as `pub`: `check_map_args`, `datasheet`, `series`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// Version of the Rust core.
 String coreVersion() => RustLib.instance.api.crateApiCoreVersion();
@@ -179,8 +179,7 @@ ProjectFileDto projectFileRefreshTemplateSchematic({
 /// `jouleon_io::Project::to_circuit_project`): its study is the template's schematic with a
 /// periodic-steady-state analysis over the template period, the parts the schematic uses and
 /// their thermal setup are kept. Errors for an own-circuit project, for a template without a
-/// layout yet, for a template whose schematic has a transformer (the bridge has no transformer
-/// symbol yet: DAB, full bridge, flyback) and for an operating point the core rejects.
+/// layout yet and for an operating point the core rejects.
 ProjectFileDto projectFileTemplateToCircuit({required ProjectFileDto file}) =>
     RustLib.instance.api.crateApiProjectFileTemplateToCircuit(file: file);
 
@@ -3290,6 +3289,11 @@ class LossBalance {
   /// `total_w` and `efficiency`.
   final InductorLoss? inductor;
 
+  /// Loss of the RCD clamp of a flyback in W (`jouleon_io::ProjectResult::clamp_loss`);
+  /// `None` for every other study. Included in `total_w` and `efficiency`, so the devices,
+  /// the inductor and the clamp add up to the total.
+  final double? clampW;
+
   /// Model validity warnings, display text (format v6, `jouleon_io::loss_warning_message`):
   /// inductor core outside its Steinmetz fit range, analytic buck beyond the CCM boundary.
   /// The values are computed anyway.
@@ -3301,6 +3305,7 @@ class LossBalance {
     this.tSink,
     this.efficiency,
     this.inductor,
+    this.clampW,
     required this.warnings,
   });
 
@@ -3311,6 +3316,7 @@ class LossBalance {
       tSink.hashCode ^
       efficiency.hashCode ^
       inductor.hashCode ^
+      clampW.hashCode ^
       warnings.hashCode;
 
   @override
@@ -3323,6 +3329,7 @@ class LossBalance {
           tSink == other.tSink &&
           efficiency == other.efficiency &&
           inductor == other.inductor &&
+          clampW == other.clampW &&
           warnings == other.warnings;
 }
 
@@ -4215,6 +4222,22 @@ enum SweepParam {
 
   /// Ambient temperature `thermal.t_ambient` in °C (all topologies).
   ambientTemperature,
+
+  /// Phase shift φ in rad (DAB).
+  phaseShift,
+
+  /// Transformer turns ratio N_p/N_s, dimensionless (isolated templates).
+  turnsRatio,
+
+  /// Series / leakage inductance in H referred to the primary (DAB `l_s`, full bridge and
+  /// flyback `l_lk`, CLLC `l_r1`, bidirectional CLL `l_s`).
+  seriesInductance,
+
+  /// Magnetizing inductance in H referred to the primary (flyback, CLLC, bidirectional CLL).
+  magnetizingInductance,
+
+  /// Resonant capacitance in F on the primary side (CLLC `c_r1`, bidirectional CLL `c_s`).
+  resonantCapacitance,
 }
 
 /// One point of a sweep.
@@ -4242,6 +4265,51 @@ class SweepPoint {
           value == other.value &&
           balance == other.balance &&
           error == other.error;
+}
+
+/// One allowed value of an enum parameter of a template (mirrors
+/// `jouleon_io::TemplateChoice`).
+class TemplateChoiceDto {
+  /// The value in the project file (e.g. `reverse`).
+  final String key;
+
+  /// Translation key `template.<topology>.<parameter>.<key>` (ARB key: its lowerCamelCase).
+  final String labelKey;
+
+  const TemplateChoiceDto({required this.key, required this.labelKey});
+
+  @override
+  int get hashCode => key.hashCode ^ labelKey.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TemplateChoiceDto &&
+          runtimeType == other.runtimeType &&
+          key == other.key &&
+          labelKey == other.labelKey;
+}
+
+/// One enum operating-point value of a template study.
+class TemplateChoiceValueDto {
+  /// Registry key of the enum parameter (e.g. `direction`).
+  final String key;
+
+  /// Key of the chosen value ([`TemplateChoiceDto::key`], e.g. `reverse`).
+  final String choice;
+
+  const TemplateChoiceValueDto({required this.key, required this.choice});
+
+  @override
+  int get hashCode => key.hashCode ^ choice.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TemplateChoiceValueDto &&
+          runtimeType == other.runtimeType &&
+          key == other.key &&
+          choice == other.choice;
 }
 
 /// Group of a template in the "new project" dialog (mirrors `jouleon_io::TemplateGroup`).
@@ -4376,6 +4444,14 @@ class TemplateParameterDto {
   /// The project parameter of sweeps, optimizer and load profiles for this field.
   final ProjectParameterDto? parameter;
 
+  /// The allowed values of an enum parameter (e.g. `direction`: forward, reverse), empty for
+  /// a numeric parameter. An enum parameter has no unit and range (`unit` is empty,
+  /// `default_value` is `None`) and is stored in [`TemplateStudyDto::choices`].
+  final List<TemplateChoiceDto> choices;
+
+  /// Key of the default among `choices`; `None` for a numeric parameter.
+  final String? defaultChoice;
+
   const TemplateParameterDto({
     required this.key,
     required this.symbol,
@@ -4388,6 +4464,8 @@ class TemplateParameterDto {
     required this.optional,
     required this.labelKey,
     this.parameter,
+    required this.choices,
+    this.defaultChoice,
   });
 
   @override
@@ -4402,7 +4480,9 @@ class TemplateParameterDto {
       defaultValue.hashCode ^
       optional.hashCode ^
       labelKey.hashCode ^
-      parameter.hashCode;
+      parameter.hashCode ^
+      choices.hashCode ^
+      defaultChoice.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -4419,7 +4499,9 @@ class TemplateParameterDto {
           defaultValue == other.defaultValue &&
           optional == other.optional &&
           labelKey == other.labelKey &&
-          parameter == other.parameter;
+          parameter == other.parameter &&
+          choices == other.choices &&
+          defaultChoice == other.defaultChoice;
 }
 
 /// The placements of one part role of a template study.
@@ -4502,13 +4584,21 @@ class TemplateStudyDto {
   /// Operating-point values ([`TemplateParameterDto::key`], value in its SI unit).
   final List<TemplateValueDto> values;
 
+  /// Enum operating-point values ([`TemplateParameterDto::choices`], e.g. the power
+  /// `direction` of the resonant templates). Keys the DTO leaves out keep the default.
+  final List<TemplateChoiceValueDto> choices;
+
   /// Part placements per role ([`TemplateRoleDto::key`]).
   final List<TemplatePartsDto> parts;
 
-  const TemplateStudyDto({required this.values, required this.parts});
+  const TemplateStudyDto({
+    required this.values,
+    required this.choices,
+    required this.parts,
+  });
 
   @override
-  int get hashCode => values.hashCode ^ parts.hashCode;
+  int get hashCode => values.hashCode ^ choices.hashCode ^ parts.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -4516,6 +4606,7 @@ class TemplateStudyDto {
       other is TemplateStudyDto &&
           runtimeType == other.runtimeType &&
           values == other.values &&
+          choices == other.choices &&
           parts == other.parts;
 }
 
