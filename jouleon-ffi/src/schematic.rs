@@ -476,8 +476,8 @@ fn defs(kind: SchematicSymbolKind, waveform: Option<SourceWaveformKind>) -> Vec<
                 2
             };
             let mut v = vec![("l_m", "H", false, None)];
-            for k in 0..n {
-                v.extend(WINDING[k].iter().copied());
+            for winding in WINDING.iter().take(n) {
+                v.extend(winding.iter().copied());
             }
             v.extend(TRANSFORMER_CORE);
             v
@@ -1642,7 +1642,7 @@ mod tests {
                         i0: 0.5 * k as f64,
                     })
                     .collect(),
-                core: core.then(|| TransformerCore {
+                core: core.then_some(TransformerCore {
                     steinmetz: SteinmetzParams {
                         k: 12.0,
                         alpha: 1.4,
