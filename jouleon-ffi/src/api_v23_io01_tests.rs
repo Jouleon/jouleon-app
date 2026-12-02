@@ -101,8 +101,9 @@ fn template_project_becomes_an_own_circuit_project() {
     assert!(e.contains("own-circuit"), "{e}");
 }
 
-/// The DAB, full-bridge, flyback, CLLC and bidirectional-CLL layouts have a transformer, which the schematic
-/// DTO carries (kind `Transformer` / `Transformer3`, flat winding parameters): the template
+/// The DAB, full-bridge, flyback, push-pull, CLLC and bidirectional-CLL layouts have a
+/// transformer, which the schematic DTO carries (kind `Transformer` / `Transformer3` /
+/// `Transformer4`, flat winding parameters): the template
 /// project shows its stored schematic, it is lossless through the DTO, and "edit as my own
 /// circuit" works for it.
 #[test]
@@ -113,6 +114,7 @@ fn transformer_templates_show_their_schematic_and_become_circuits() {
         Topology::Dab,
         Topology::FullBridge,
         Topology::Flyback,
+        Topology::PushPull,
         Topology::Cllc,
         Topology::BidirectionalCll,
     ] {
@@ -125,13 +127,17 @@ fn transformer_templates_show_their_schematic_and_become_circuits() {
         let transformers: Vec<_> = shown
             .symbols
             .iter()
-            .filter(|s| matches!(s.kind, K::Transformer | K::Transformer3))
+            .filter(|s| matches!(s.kind, K::Transformer | K::Transformer3 | K::Transformer4))
             .collect();
         assert!(!transformers.is_empty(), "{t:?}");
         with_transformer += 1;
         for s in transformers {
             // The pins come from Rust, two per winding; the parameters are defined.
-            let windings = if s.kind == K::Transformer3 { 3 } else { 2 };
+            let windings = match s.kind {
+                K::Transformer3 => 3,
+                K::Transformer4 => 4,
+                _ => 2,
+            };
             assert_eq!(schematic_pin_offsets(s.kind).len(), 2 * windings);
             let defs: Vec<String> = schematic_param_defs(s.kind, None)
                 .into_iter()
@@ -145,6 +151,10 @@ fn transformer_templates_show_their_schematic_and_become_circuits() {
                 .iter()
                 .any(|p| p.key == format!("w{windings}_l_leak")));
         }
+        if t == Topology::PushPull {
+            // Centre-tapped primary and secondary: one transformer with four windings.
+            assert!(shown.symbols.iter().any(|s| s.kind == K::Transformer4));
+        }
         assert_eq!(
             project_file_refresh_template_schematic(file.clone()).unwrap(),
             file
@@ -156,5 +166,5 @@ fn transformer_templates_show_their_schematic_and_become_circuits() {
             c
         );
     }
-    assert_eq!(with_transformer, 5);
+    assert_eq!(with_transformer, 6);
 }

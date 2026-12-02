@@ -1562,6 +1562,8 @@
   "@schematicKindTransformer": {"description": "Name of the transformer symbol with two windings in the palette and the property panel."},
   "schematicKindTransformer3": "Transformer (3 windings)",
   "@schematicKindTransformer3": {"description": "Name of the transformer symbol with three windings (centre-tapped secondary) in the palette and the property panel."},
+  "schematicKindTransformer4": "Transformer (4 windings)",
+  "@schematicKindTransformer4": {"description": "Name of the transformer symbol with four windings (centre-tapped primary and secondary) in the palette and the property panel."},
   "schematicParamWindingTurns": "Turns N_{winding}",
   "@schematicParamWindingTurns": {"description": "Label of the turns of transformer winding {winding} (1-based) in the property panel.", "placeholders": {"winding": {"type": "int"}}},
   "schematicParamWindingResistance": "Winding resistance R_{winding}",
@@ -1591,5 +1593,9 @@
   "startExampleFlybackTitle": "Flyback converter 48 V → 12 V",
   "@startExampleFlybackTitle": {"description": "UI text of the start area: title of the flyback example."},
   "startExampleFlybackText": "2 A, 100 kHz, RCD clamp, its own row in the loss table.",
-  "@startExampleFlybackText": {"description": "UI text of the start area: short description of the flyback example."}
+  "@startExampleFlybackText": {"description": "UI text of the start area: short description of the flyback example."},
+  "startExamplePushPullTitle": "Push-pull converter 24 V → 12 V",
+  "@startExamplePushPullTitle": {"description": "UI text of the start area: title of the push-pull example."},
+  "startExamplePushPullText": "10 A, 100 kHz, centre-tapped primary and secondary, two switches and two rectifiers.",
+  "@startExamplePushPullText": {"description": "UI text of the start area: short description of the push-pull example."}
 }

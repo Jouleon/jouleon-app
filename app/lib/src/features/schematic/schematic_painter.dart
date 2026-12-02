@@ -450,7 +450,9 @@ class SchematicPainter extends CustomPainter {
           _diode(c, Offset.zero, 0.8, pen, fill);
           c.restore();
         }
-      case SchematicSymbolKind.transformer || SchematicSymbolKind.transformer3:
+      case SchematicSymbolKind.transformer ||
+          SchematicSymbolKind.transformer3 ||
+          SchematicSymbolKind.transformer4:
         _transformer(c, api.pinOffsets(sym.kind), pen, fill);
       case SchematicSymbolKind.ground:
         c.drawLine(Offset.zero, const Offset(0, 0.5), pen);
@@ -473,7 +475,8 @@ class SchematicPainter extends CustomPainter {
 
   static bool _isTransformer(SchematicSymbolKind k) =>
       k == SchematicSymbolKind.transformer ||
-      k == SchematicSymbolKind.transformer3;
+      k == SchematicSymbolKind.transformer3 ||
+      k == SchematicSymbolKind.transformer4;
 
   /// Transformer in the symbol frame, from the Rust pin table (two pins per winding, the first
   /// of each pair is the dotted end `a_k`): the first winding is the coil on the left, the

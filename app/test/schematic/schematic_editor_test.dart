@@ -283,15 +283,19 @@ void main() {
     SchematicState st() => c.read(schematicProvider);
     await place(tester, 'transformer', 0, 0);
     await place(tester, 'transformer3', 12, 0);
-    expect(st().doc.symbols, hasLength(2));
+    await place(tester, 'transformer4', 24, 0);
+    expect(st().doc.symbols, hasLength(3));
     final t2 = st().doc.symbols[0];
     final t3 = st().doc.symbols[1];
     expect(t2.kind, SchematicSymbolKind.transformer);
     expect(t3.kind, SchematicSymbolKind.transformer3);
+    final t4 = st().doc.symbols[2];
+    expect(t4.kind, SchematicSymbolKind.transformer4);
     expect(t2.name, startsWith('T'));
     // The pins are Rust's: two windings have four, three windings six.
     expect(c.read(schematicApiProvider).pins(t2), hasLength(4));
     expect(c.read(schematicApiProvider).pins(t3), hasLength(6));
+    expect(c.read(schematicApiProvider).pins(t4), hasLength(8));
     // Winding data and the magnetizing inductance are editable like any value.
     expect(t2.param('l_m'), greaterThan(0));
     expect(t2.param('w1_turns'), greaterThan(0));

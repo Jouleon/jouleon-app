@@ -1,0 +1,759 @@
+{
+  "format_version": 11,
+  "name": "Example: push-pull converter 24 V → 12 V, 10 A, 100 kHz",
+  "units": "si",
+  "parts": [
+    {
+      "id": "switches_a",
+      "library_id": "example-si-100v",
+      "kind": "mosfet"
+    },
+    {
+      "id": "switches_b",
+      "library_id": "example-si-100v",
+      "kind": "mosfet"
+    },
+    {
+      "id": "rectifier_a",
+      "library_id": "example-si-100v",
+      "kind": "mosfet"
+    },
+    {
+      "id": "rectifier_b",
+      "library_id": "example-si-100v",
+      "kind": "mosfet"
+    }
+  ],
+  "thermal": {
+    "type": "per_device",
+    "t_ambient": 40.0,
+    "devices": [
+      {
+        "part": "switches_a",
+        "r_case_ambient": 2.0
+      },
+      {
+        "part": "switches_b",
+        "r_case_ambient": 2.0
+      },
+      {
+        "part": "rectifier_a",
+        "r_case_ambient": 2.0
+      },
+      {
+        "part": "rectifier_b",
+        "r_case_ambient": 2.0
+      }
+    ]
+  },
+  "study": {
+    "type": "push_pull",
+    "operating_point": {
+      "v_in": 24.0,
+      "v_out": 12.0,
+      "i_out": 10.0,
+      "n": 1.5,
+      "i_ripple": 2.0,
+      "f_sw": 100000.0
+    },
+    "switches": [
+      "switches_a",
+      "switches_b"
+    ],
+    "rectifier": [
+      "rectifier_a",
+      "rectifier_b"
+    ],
+    "schematic": {
+      "title": "Push-pull converter",
+      "symbols": [
+        {
+          "name": "V_in",
+          "kind": "voltage_source",
+          "params": {
+            "waveform": {
+              "Dc": {
+                "value": 24.0
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 4
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "T",
+          "kind": "transformer",
+          "params": {
+            "l_m": 0.0016875,
+            "windings": [
+              {
+                "turns": 1.5,
+                "r": 0.0,
+                "l_leak": 8.437500000000002e-9,
+                "i0": 0.0
+              },
+              {
+                "turns": 1.5,
+                "r": 0.0,
+                "l_leak": 8.437500000000002e-9,
+                "i0": 0.0
+              },
+              {
+                "turns": 1.0,
+                "r": 0.0,
+                "l_leak": 3.7500000000000005e-9,
+                "i0": -4.5
+              },
+              {
+                "turns": 1.0,
+                "r": 0.0,
+                "l_leak": 3.7500000000000005e-9,
+                "i0": 4.5
+              }
+            ]
+          },
+          "position": {
+            "x": 8,
+            "y": 4
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "S_a",
+          "kind": "mosfet",
+          "params": {
+            "r_on": 0.0,
+            "r_off": 1000000000.0,
+            "gate": {
+              "f_sw": 100000.0,
+              "duty": 0.375,
+              "phase": 0.0,
+              "t_dead": 0.0,
+              "complementary": false
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 14
+          },
+          "rotation": 0,
+          "mirror": false,
+          "part": "switches_a"
+        },
+        {
+          "name": "S_b",
+          "kind": "mosfet",
+          "params": {
+            "r_on": 0.0,
+            "r_off": 1000000000.0,
+            "gate": {
+              "f_sw": 100000.0,
+              "duty": 0.375,
+              "phase": 0.5,
+              "t_dead": 0.0,
+              "complementary": false
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 14
+          },
+          "rotation": 0,
+          "mirror": false,
+          "part": "switches_b"
+        },
+        {
+          "name": "D_cla",
+          "kind": "diode",
+          "params": {
+            "r_on": 0.0,
+            "r_off": 1000000000.0,
+            "v_f0": 0.0
+          },
+          "position": {
+            "x": 2,
+            "y": -6
+          },
+          "rotation": 180,
+          "mirror": false
+        },
+        {
+          "name": "D_clb",
+          "kind": "diode",
+          "params": {
+            "r_on": 0.0,
+            "r_off": 1000000000.0,
+            "v_f0": 0.0
+          },
+          "position": {
+            "x": 6,
+            "y": -6
+          },
+          "rotation": 180,
+          "mirror": false
+        },
+        {
+          "name": "V_cl",
+          "kind": "voltage_source",
+          "params": {
+            "waveform": {
+              "Dc": {
+                "value": 72.0
+              }
+            }
+          },
+          "position": {
+            "x": -2,
+            "y": -6
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "D_a",
+          "kind": "diode",
+          "params": {
+            "r_on": 0.0,
+            "r_off": 1000000000.0,
+            "v_f0": 0.0
+          },
+          "position": {
+            "x": 14,
+            "y": 4
+          },
+          "rotation": 0,
+          "mirror": false,
+          "part": "rectifier_a"
+        },
+        {
+          "name": "D_b",
+          "kind": "diode",
+          "params": {
+            "r_on": 0.0,
+            "r_off": 1000000000.0,
+            "v_f0": 0.0
+          },
+          "position": {
+            "x": 18,
+            "y": 4
+          },
+          "rotation": 0,
+          "mirror": false,
+          "part": "rectifier_b"
+        },
+        {
+          "name": "R_sn",
+          "kind": "resistor",
+          "params": {
+            "r": 4.71238898038469
+          },
+          "position": {
+            "x": 22,
+            "y": 4
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "C_sn",
+          "kind": "capacitor",
+          "params": {
+            "c": 6.754745576155853e-10,
+            "v0": 0.0
+          },
+          "position": {
+            "x": 26,
+            "y": 4
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "L_out",
+          "kind": "inductor",
+          "params": {
+            "l": 7.5e-6,
+            "i0": 9.0
+          },
+          "position": {
+            "x": 30,
+            "y": 4
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "C_out",
+          "kind": "capacitor",
+          "params": {
+            "c": 0.0001,
+            "v0": 12.0
+          },
+          "position": {
+            "x": 34,
+            "y": 4
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "I_load",
+          "kind": "current_source",
+          "params": {
+            "waveform": {
+              "Dc": {
+                "value": 10.0
+              }
+            }
+          },
+          "position": {
+            "x": 38,
+            "y": 4
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "",
+          "kind": "net_label",
+          "params": {
+            "net": "in"
+          },
+          "position": {
+            "x": 0,
+            "y": 2
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "",
+          "kind": "ground",
+          "position": {
+            "x": 0,
+            "y": 6
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "",
+          "kind": "net_label",
+          "params": {
+            "net": "da"
+          },
+          "position": {
+            "x": 6,
+            "y": 0
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "",
+          "kind": "net_label",
+          "params": {
+            "net": "in"
+          },
+          "position": {
+            "x": 6,
+            "y": 2
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "",
+          "kind": "net_label",
+          "params": {
+            "net": "in"
+          },
+          "position": {
+            "x": 6,
+            "y": 6
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "",
+          "kind": "net_label",
+          "params": {
+            "net": "db"
+          },
+          "position": {
+            "x": 6,
+            "y": 8
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "",
+          "kind": "net_label",
+          "params": {
+            "net": "sb"
+          },
+          "position": {
+            "x": 10,
+            "y": 0
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "",
+          "kind": "net_label",
+          "params": {
+            "net": "m"
+          },
+          "position": {
+            "x": 10,
+            "y": 2
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "",
+          "kind": "net_label",
+          "params": {
+            "net": "m"
+          },
+          "position": {
+            "x": 10,
+            "y": 6
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "",
+          "kind": "net_label",
+          "params": {
+            "net": "sa"
+          },
+          "position": {
+            "x": 10,
+            "y": 8
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "",
+          "kind": "net_label",
+          "params": {
+            "net": "da"
+          },
+          "position": {
+            "x": 4,
+            "y": 12
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "",
+          "kind": "ground",
+          "position": {
+            "x": 4,
+            "y": 16
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "",
+          "kind": "net_label",
+          "params": {
+            "net": "db"
+          },
+          "position": {
+            "x": 8,
+            "y": 12
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "",
+          "kind": "ground",
+          "position": {
+            "x": 8,
+            "y": 16
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "",
+          "kind": "net_label",
+          "params": {
+            "net": "da"
+          },
+          "position": {
+            "x": 2,
+            "y": -4
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "",
+          "kind": "net_label",
+          "params": {
+            "net": "cl"
+          },
+          "position": {
+            "x": 2,
+            "y": -8
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "",
+          "kind": "net_label",
+          "params": {
+            "net": "db"
+          },
+          "position": {
+            "x": 6,
+            "y": -4
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "",
+          "kind": "net_label",
+          "params": {
+            "net": "cl"
+          },
+          "position": {
+            "x": 6,
+            "y": -8
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "",
+          "kind": "net_label",
+          "params": {
+            "net": "cl"
+          },
+          "position": {
+            "x": -2,
+            "y": -8
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "",
+          "kind": "ground",
+          "position": {
+            "x": -2,
+            "y": -4
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "",
+          "kind": "net_label",
+          "params": {
+            "net": "sa"
+          },
+          "position": {
+            "x": 14,
+            "y": 2
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "",
+          "kind": "net_label",
+          "params": {
+            "net": "p"
+          },
+          "position": {
+            "x": 14,
+            "y": 6
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "",
+          "kind": "net_label",
+          "params": {
+            "net": "sb"
+          },
+          "position": {
+            "x": 18,
+            "y": 2
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "",
+          "kind": "net_label",
+          "params": {
+            "net": "p"
+          },
+          "position": {
+            "x": 18,
+            "y": 6
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "",
+          "kind": "net_label",
+          "params": {
+            "net": "p"
+          },
+          "position": {
+            "x": 22,
+            "y": 2
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "",
+          "kind": "net_label",
+          "params": {
+            "net": "x"
+          },
+          "position": {
+            "x": 22,
+            "y": 6
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "",
+          "kind": "net_label",
+          "params": {
+            "net": "x"
+          },
+          "position": {
+            "x": 26,
+            "y": 2
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "",
+          "kind": "net_label",
+          "params": {
+            "net": "m"
+          },
+          "position": {
+            "x": 26,
+            "y": 6
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "",
+          "kind": "net_label",
+          "params": {
+            "net": "p"
+          },
+          "position": {
+            "x": 30,
+            "y": 2
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "",
+          "kind": "net_label",
+          "params": {
+            "net": "out"
+          },
+          "position": {
+            "x": 30,
+            "y": 6
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "",
+          "kind": "net_label",
+          "params": {
+            "net": "out"
+          },
+          "position": {
+            "x": 34,
+            "y": 2
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "",
+          "kind": "net_label",
+          "params": {
+            "net": "m"
+          },
+          "position": {
+            "x": 34,
+            "y": 6
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "",
+          "kind": "net_label",
+          "params": {
+            "net": "out"
+          },
+          "position": {
+            "x": 38,
+            "y": 2
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "",
+          "kind": "net_label",
+          "params": {
+            "net": "m"
+          },
+          "position": {
+            "x": 38,
+            "y": 6
+          },
+          "rotation": 0,
+          "mirror": false
+        }
+      ],
+      "wires": [],
+      "junctions": []
+    }
+  },
+  "simulation": {
+    "mode": "analytic"
+  }
+}

@@ -16,6 +16,7 @@ String kindName(SchematicSymbolKind k) => switch (k) {
   SchematicSymbolKind.igbt => currentL10n.schematicKindIgbt,
   SchematicSymbolKind.transformer => currentL10n.schematicKindTransformer,
   SchematicSymbolKind.transformer3 => currentL10n.schematicKindTransformer3,
+  SchematicSymbolKind.transformer4 => currentL10n.schematicKindTransformer4,
   SchematicSymbolKind.ground => currentL10n.schematicKindGround,
   SchematicSymbolKind.netLabel => currentL10n.schematicKindNetLabel,
   SchematicSymbolKind.probe => currentL10n.schematicKindProbe,
