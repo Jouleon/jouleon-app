@@ -10,6 +10,7 @@ import 'package:jouleon/src/app.dart';
 import 'package:jouleon/src/features/project/project_controller.dart';
 import 'package:jouleon/src/features/project/project_io.dart';
 import 'package:jouleon/src/features/start/start_panel.dart';
+import 'package:jouleon/src/rust/api.dart';
 import 'package:jouleon/src/rust/frb_generated.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -169,4 +170,24 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('help.field')), findsOneWidget);
   });
+
+  // V23-APP-05: one example per new template with a stored layout; each opens, has a schematic
+  // and calculates (the values themselves are Rust's, checked against oracles in the core).
+  for (final (id, topology) in [
+    ('boost-converter', Topology.boost),
+    ('dab-800v-400v', Topology.dab),
+    ('full-bridge-dc-dc', Topology.fullBridge),
+    ('flyback-converter', Topology.flyback),
+  ]) {
+    test('example $id opens and calculates', () async {
+      final json = File('../examples/projects/$id.jouleon').readAsStringSync();
+      final file = projectFileFromJson(json: json);
+      expect(file.project.study.topology, topology);
+      expect(file.project.study.schematic, isNotNull);
+      expect(file.project.name, startsWith('Example: '));
+      final b = await projectEvaluate(project: file.project);
+      expect(b.totalW, greaterThan(0));
+      expect(b.clampW != null, topology == Topology.flyback);
+    });
+  }
 }

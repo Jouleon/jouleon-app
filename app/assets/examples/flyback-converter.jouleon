@@ -1,0 +1,420 @@
+{
+  "format_version": 11,
+  "name": "Example: flyback converter 48 V → 12 V, 2 A, 100 kHz with RCD clamp",
+  "units": "si",
+  "parts": [
+    {
+      "id": "switch",
+      "library_id": "example-si-100v",
+      "kind": "mosfet"
+    },
+    {
+      "id": "rectifier",
+      "library_id": "example-si-100v",
+      "kind": "mosfet"
+    }
+  ],
+  "thermal": {
+    "type": "per_device",
+    "t_ambient": 40.0,
+    "devices": [
+      {
+        "part": "switch",
+        "r_case_ambient": 2.0
+      },
+      {
+        "part": "rectifier",
+        "r_case_ambient": 2.0
+      }
+    ]
+  },
+  "study": {
+    "type": "flyback",
+    "operating_point": {
+      "v_in": 48.0,
+      "v_out": 12.0,
+      "i_out": 2.0,
+      "n": 2.0,
+      "l_m": 0.0001,
+      "l_lk": 1e-6,
+      "v_clamp": 60.0,
+      "f_sw": 100000.0
+    },
+    "switch": "switch",
+    "rectifier": "rectifier",
+    "schematic": {
+      "title": "Flyback converter",
+      "symbols": [
+        {
+          "name": "V_in",
+          "kind": "voltage_source",
+          "params": {
+            "waveform": {
+              "Dc": {
+                "value": 48.0
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 4
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "T",
+          "kind": "transformer",
+          "params": {
+            "l_m": 0.0001,
+            "windings": [
+              {
+                "turns": 2.0,
+                "r": 0.0,
+                "l_leak": 9.989999999999999e-7,
+                "i0": 0.0
+              },
+              {
+                "turns": 1.0,
+                "r": 0.0,
+                "l_leak": 2.5e-10,
+                "i0": 1.4153156146179402
+              }
+            ]
+          },
+          "position": {
+            "x": 8,
+            "y": 4
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "S",
+          "kind": "mosfet",
+          "params": {
+            "r_on": 0.0,
+            "r_off": 1000000000.0,
+            "gate": {
+              "f_sw": 100000.0,
+              "duty": 0.33554817275747506,
+              "phase": 0.0,
+              "t_dead": 0.0,
+              "complementary": false
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 10
+          },
+          "rotation": 0,
+          "mirror": false,
+          "part": "switch"
+        },
+        {
+          "name": "D_cl",
+          "kind": "diode",
+          "params": {
+            "r_on": 0.0,
+            "r_off": 1000000000.0,
+            "v_f0": 0.0
+          },
+          "position": {
+            "x": 6,
+            "y": -4
+          },
+          "rotation": 180,
+          "mirror": false
+        },
+        {
+          "name": "V_cl",
+          "kind": "voltage_source",
+          "params": {
+            "waveform": {
+              "Dc": {
+                "value": 60.0
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": -4
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "D",
+          "kind": "diode",
+          "params": {
+            "r_on": 0.0,
+            "r_off": 1000000000.0,
+            "v_f0": 0.0
+          },
+          "position": {
+            "x": 14,
+            "y": 4
+          },
+          "rotation": 0,
+          "mirror": false,
+          "part": "rectifier"
+        },
+        {
+          "name": "C",
+          "kind": "capacitor",
+          "params": {
+            "c": 0.0001,
+            "v0": 12.0
+          },
+          "position": {
+            "x": 18,
+            "y": 4
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "I_load",
+          "kind": "current_source",
+          "params": {
+            "waveform": {
+              "Dc": {
+                "value": 2.0
+              }
+            }
+          },
+          "position": {
+            "x": 22,
+            "y": 4
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "",
+          "kind": "net_label",
+          "params": {
+            "net": "in"
+          },
+          "position": {
+            "x": 0,
+            "y": 2
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "",
+          "kind": "ground",
+          "position": {
+            "x": 0,
+            "y": 6
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "",
+          "kind": "net_label",
+          "params": {
+            "net": "in"
+          },
+          "position": {
+            "x": 6,
+            "y": 2
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "",
+          "kind": "net_label",
+          "params": {
+            "net": "d"
+          },
+          "position": {
+            "x": 6,
+            "y": 6
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "",
+          "kind": "ground",
+          "position": {
+            "x": 10,
+            "y": 2
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "",
+          "kind": "net_label",
+          "params": {
+            "net": "s"
+          },
+          "position": {
+            "x": 10,
+            "y": 6
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "",
+          "kind": "net_label",
+          "params": {
+            "net": "d"
+          },
+          "position": {
+            "x": 6,
+            "y": 8
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "",
+          "kind": "ground",
+          "position": {
+            "x": 6,
+            "y": 12
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "",
+          "kind": "net_label",
+          "params": {
+            "net": "d"
+          },
+          "position": {
+            "x": 6,
+            "y": -2
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "",
+          "kind": "net_label",
+          "params": {
+            "net": "cl"
+          },
+          "position": {
+            "x": 6,
+            "y": -6
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "",
+          "kind": "net_label",
+          "params": {
+            "net": "cl"
+          },
+          "position": {
+            "x": 2,
+            "y": -6
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "",
+          "kind": "net_label",
+          "params": {
+            "net": "in"
+          },
+          "position": {
+            "x": 2,
+            "y": -2
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "",
+          "kind": "net_label",
+          "params": {
+            "net": "s"
+          },
+          "position": {
+            "x": 14,
+            "y": 2
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "",
+          "kind": "net_label",
+          "params": {
+            "net": "out"
+          },
+          "position": {
+            "x": 14,
+            "y": 6
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "",
+          "kind": "net_label",
+          "params": {
+            "net": "out"
+          },
+          "position": {
+            "x": 18,
+            "y": 2
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "",
+          "kind": "ground",
+          "position": {
+            "x": 18,
+            "y": 6
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "",
+          "kind": "net_label",
+          "params": {
+            "net": "out"
+          },
+          "position": {
+            "x": 22,
+            "y": 2
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "",
+          "kind": "ground",
+          "position": {
+            "x": 22,
+            "y": 6
+          },
+          "rotation": 0,
+          "mirror": false
+        }
+      ],
+      "wires": [],
+      "junctions": []
+    }
+  },
+  "simulation": {
+    "mode": "analytic"
+  }
+}

@@ -25,6 +25,10 @@ class ExampleProject {
     'buck-drive-cycle' => l.startExampleBuckDriveCycleTitle,
     'buck-optimizer' => l.startExampleBuckOptimizerTitle,
     'buck-inductor-design' => l.startExampleBuckInductorDesignTitle,
+    'boost-converter' => l.startExampleBoostTitle,
+    'dab-800v-400v' => l.startExampleDabTitle,
+    'full-bridge-dc-dc' => l.startExampleFullBridgeTitle,
+    'flyback-converter' => l.startExampleFlybackTitle,
     _ => id,
   };
 
@@ -37,6 +41,10 @@ class ExampleProject {
     'buck-drive-cycle' => l.startExampleBuckDriveCycleText,
     'buck-optimizer' => l.startExampleBuckOptimizerText,
     'buck-inductor-design' => l.startExampleBuckInductorDesignText,
+    'boost-converter' => l.startExampleBoostText,
+    'dab-800v-400v' => l.startExampleDabText,
+    'full-bridge-dc-dc' => l.startExampleFullBridgeText,
+    'flyback-converter' => l.startExampleFlybackText,
     _ => '',
   };
 }
@@ -50,6 +58,10 @@ const exampleProjects = [
   ExampleProject(id: 'buck-drive-cycle'),
   ExampleProject(id: 'buck-optimizer'),
   ExampleProject(id: 'buck-inductor-design'),
+  ExampleProject(id: 'boost-converter'),
+  ExampleProject(id: 'dab-800v-400v'),
+  ExampleProject(id: 'full-bridge-dc-dc'),
+  ExampleProject(id: 'flyback-converter'),
 ];
 
 /// Reads the `.jouleon` text of an example; tests may override it.
