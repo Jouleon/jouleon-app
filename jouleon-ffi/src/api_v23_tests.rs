@@ -8,12 +8,7 @@ const V11_DAB: &str = include_str!("../../jouleon-io/tests/data/v11_dab.jouleon"
 const V11_BUCK: &str = include_str!("../../jouleon-io/tests/data/v11_buck_schematic.jouleon");
 
 // Templates whose tasks are still open.
-const NEW: [Topology; 4] = [
-    Topology::Dab,
-    Topology::FullBridge,
-    Topology::Cllc,
-    Topology::BidirectionalCll,
-];
+const NEW: [Topology; 3] = [Topology::Dab, Topology::Cllc, Topology::BidirectionalCll];
 
 #[test]
 fn registry_lists_every_template_topology() {
