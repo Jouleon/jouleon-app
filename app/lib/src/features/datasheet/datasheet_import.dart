@@ -17,6 +17,7 @@ import '../../rust/api.dart';
 import '../../units.dart';
 import '../assistant/assistant_controller.dart';
 import '../assistant/assistant_settings.dart';
+import '../../../l10n/l10n.dart';
 
 // ------------------------------------------------------------------------------------------
 // Services
@@ -219,163 +220,82 @@ class UserLibraryController extends AsyncNotifier<UserLibraryState> {
 // Strings
 // ------------------------------------------------------------------------------------------
 
+/// Texts of the datasheet import, looked up by the ids the dialog and the extractor use
+/// (`origin` and `status` of a field come from Rust as ids).
 class DatasheetStrings {
-  const DatasheetStrings._(this._t);
+  const DatasheetStrings(this._l);
 
-  final Map<String, String> _t;
+  final AppLocalizations _l;
 
-  String operator [](String key) => _t[key] ?? key;
-
-  static DatasheetStrings of(String code) => code == 'en' ? en : de;
-
-  static const de = DatasheetStrings._({
-    'library': 'Eigene Bauteilbibliothek',
-    'libraryHint':
-        'Aus Datenblättern übernommene Bauteile. Jeder Wert ist von Ihnen geprüft '
-        'und trägt Datenblatt, Revision und Seite als Quelle.',
-    'libraryNotInProjects':
-        'Hinweis: Bauteile der eigenen Bibliothek sind in Projekten noch nicht '
-        'wählbar (Folgeaufgabe).',
-    'empty': 'Noch keine eigenen Bauteile.',
-    'import': 'Datenblatt importieren …',
-    'reading': 'PDF wird gelesen …',
-    'title': 'Datenblatt prüfen',
-    'meta': 'Dokument',
-    'partNumber': 'Teilenummer',
-    'manufacturer': 'Hersteller',
-    'documentTitle': 'Titel des Datenblatts',
-    'documentNumber': 'Dokumentnummer',
-    'revision': 'Revision',
-    'values': 'Werte',
-    'valuesHint':
-        'Jeden Wert mit dem Datenblatt vergleichen und bestätigen oder '
-        'korrigieren. Fehlende Pflichtwerte eintragen.',
-    'symbol': 'Größe',
-    'value': 'Wert',
-    'unitDoc': 'Einheit im Dokument',
-    'page': 'Seite',
-    'quote': 'Zitat / Notiz',
-    'origin': 'Herkunft',
-    'status': 'Status',
-    'confirm': 'Bestätigen',
-    'edit': 'Ändern',
-    'enter': 'Eingeben',
-    'missing': 'fehlt',
-    'unconfirmed': 'ungeprüft',
-    'confirmed': 'geprüft',
-    'edited': 'geändert',
-    'heuristic': 'Extraktor',
-    'assistant': 'Assistent',
-    'user': 'Eingabe',
-    'required': 'Pflicht',
-    'optional': 'optional',
-    'info': 'nur Info',
-    'record': 'Bibliothekseintrag',
-    'id': 'ID (eindeutig, nicht example-*)',
-    'description': 'Beschreibung',
-    'technology': 'Technologie (z. B. SiC MOSFET)',
-    'package': 'Gehäuse (IGBT)',
-    'discrete': 'Einzelbauteil',
-    'module': 'Modul',
-    'reviewer': 'Geprüft von',
-    'url': 'Quelle des PDFs (URL, optional)',
-    'save': 'In Bibliothek speichern',
-    'cancel': 'Abbrechen',
-    'saved': 'Gespeichert in der eigenen Bibliothek',
-    'refine': 'Mit Assistent ergänzen',
-    'refining': 'Assistent liest das Datenblatt …',
-    'refineNone': 'Der Assistent hat keine Werte vorgeschlagen.',
-    'refineAdded': 'Vorschläge des Assistenten übernommen (ungeprüft).',
-    'editTitle': 'Wert eingeben',
-    'valueIn': 'Wert in',
-    'prefixHint': 'SI-Präfixe erlaubt, z. B. 45m oder 120µ',
-    'note': 'Notiz (woher stammt der Wert?)',
-    'ok': 'Übernehmen',
-    'invalidNumber': 'Keine Zahl',
-    'conditions': 'Bedingungen',
-    'pages': 'Seiten gelesen',
-    'notes': 'Hinweise des Extraktors',
-    'kind': 'Bauteilklasse',
-    'mosfet': 'MOSFET',
-    'igbt': 'IGBT',
-  });
-
-  static const en = DatasheetStrings._({
-    'library': 'User part library',
-    'libraryHint':
-        'Parts imported from datasheets. Every value was checked by you and '
-        'cites datasheet, revision and page.',
-    'libraryNotInProjects':
-        'Note: parts of the user library cannot be selected in projects yet '
-        '(follow-up task).',
-    'empty': 'No user parts yet.',
-    'import': 'Import datasheet …',
-    'reading': 'Reading PDF …',
-    'title': 'Review datasheet',
-    'meta': 'Document',
-    'partNumber': 'Part number',
-    'manufacturer': 'Manufacturer',
-    'documentTitle': 'Datasheet title',
-    'documentNumber': 'Document number',
-    'revision': 'Revision',
-    'values': 'Values',
-    'valuesHint':
-        'Compare every value with the datasheet and confirm or correct it. Enter '
-        'missing required values.',
-    'symbol': 'Quantity',
-    'value': 'Value',
-    'unitDoc': 'Unit in document',
-    'page': 'Page',
-    'quote': 'Quote / note',
-    'origin': 'Origin',
-    'status': 'Status',
-    'confirm': 'Confirm',
-    'edit': 'Edit',
-    'enter': 'Enter',
-    'missing': 'missing',
-    'unconfirmed': 'unchecked',
-    'confirmed': 'checked',
-    'edited': 'edited',
-    'heuristic': 'extractor',
-    'assistant': 'assistant',
-    'user': 'user input',
-    'required': 'required',
-    'optional': 'optional',
-    'info': 'info only',
-    'record': 'Library record',
-    'id': 'ID (unique, not example-*)',
-    'description': 'Description',
-    'technology': 'Technology (e.g. SiC MOSFET)',
-    'package': 'Package (IGBT)',
-    'discrete': 'Discrete',
-    'module': 'Module',
-    'reviewer': 'Checked by',
-    'url': 'Source of the PDF (URL, optional)',
-    'save': 'Save to library',
-    'cancel': 'Cancel',
-    'saved': 'Saved to the user library',
-    'refine': 'Complete with assistant',
-    'refining': 'The assistant is reading the datasheet …',
-    'refineNone': 'The assistant proposed no values.',
-    'refineAdded': 'Assistant proposals added (unchecked).',
-    'editTitle': 'Enter value',
-    'valueIn': 'Value in',
-    'prefixHint': 'SI prefixes allowed, e.g. 45m or 120µ',
-    'note': 'Note (where does the value come from?)',
-    'ok': 'Apply',
-    'invalidNumber': 'Not a number',
-    'conditions': 'Conditions',
-    'pages': 'pages read',
-    'notes': 'Extractor remarks',
-    'kind': 'Device class',
-    'mosfet': 'MOSFET',
-    'igbt': 'IGBT',
-  });
+  String operator [](String key) => switch (key) {
+    'library' => _l.datasheetLibrary,
+    'libraryHint' => _l.datasheetLibraryHint,
+    'libraryNotInProjects' => _l.datasheetLibraryNotInProjects,
+    'empty' => _l.datasheetEmpty,
+    'import' => _l.datasheetImport,
+    'reading' => _l.datasheetReading,
+    'title' => _l.datasheetTitle,
+    'meta' => _l.datasheetMeta,
+    'partNumber' => _l.datasheetPartNumber,
+    'manufacturer' => _l.datasheetManufacturer,
+    'documentTitle' => _l.datasheetDocumentTitle,
+    'documentNumber' => _l.datasheetDocumentNumber,
+    'revision' => _l.datasheetRevision,
+    'values' => _l.datasheetValues,
+    'valuesHint' => _l.datasheetValuesHint,
+    'symbol' => _l.datasheetSymbol,
+    'value' => _l.datasheetValue,
+    'unitDoc' => _l.datasheetUnitDoc,
+    'page' => _l.datasheetPage,
+    'quote' => _l.datasheetQuote,
+    'origin' => _l.datasheetOrigin,
+    'status' => _l.datasheetStatus,
+    'confirm' => _l.datasheetConfirm,
+    'edit' => _l.datasheetEdit,
+    'enter' => _l.datasheetEnter,
+    'missing' => _l.datasheetMissing,
+    'unconfirmed' => _l.datasheetUnconfirmed,
+    'confirmed' => _l.datasheetConfirmed,
+    'edited' => _l.datasheetEdited,
+    'heuristic' => _l.datasheetHeuristic,
+    'assistant' => _l.datasheetAssistant,
+    'user' => _l.datasheetUser,
+    'required' => _l.datasheetRequired,
+    'optional' => _l.datasheetOptional,
+    'info' => _l.datasheetInfo,
+    'record' => _l.datasheetRecord,
+    'id' => _l.datasheetId,
+    'description' => _l.datasheetDescription,
+    'technology' => _l.datasheetTechnology,
+    'package' => _l.datasheetPackage,
+    'discrete' => _l.datasheetDiscrete,
+    'module' => _l.datasheetModule,
+    'reviewer' => _l.datasheetReviewer,
+    'url' => _l.datasheetUrl,
+    'save' => _l.datasheetSave,
+    'cancel' => _l.datasheetCancel,
+    'saved' => _l.datasheetSaved,
+    'refine' => _l.datasheetRefine,
+    'refining' => _l.datasheetRefining,
+    'refineNone' => _l.datasheetRefineNone,
+    'refineAdded' => _l.datasheetRefineAdded,
+    'editTitle' => _l.datasheetEditTitle,
+    'valueIn' => _l.datasheetValueIn,
+    'prefixHint' => _l.datasheetPrefixHint,
+    'note' => _l.datasheetNote,
+    'ok' => _l.datasheetOk,
+    'invalidNumber' => _l.datasheetInvalidNumber,
+    'conditions' => _l.datasheetConditions,
+    'pages' => _l.datasheetPages,
+    'notes' => _l.datasheetNotes,
+    'kind' => _l.datasheetKind,
+    'mosfet' => _l.datasheetMosfet,
+    'igbt' => _l.datasheetIgbt,
+    _ => key,
+  };
 }
 
-DatasheetStrings _strings(WidgetRef ref) => DatasheetStrings.of(
-  ref.watch(assistantProvider.select((s) => s.settings.language)),
-);
+DatasheetStrings _strings() => DatasheetStrings(currentL10n);
 
 String _errText(Object e) {
   final s = e.toString();
@@ -423,7 +343,7 @@ class _UserLibraryCardState extends ConsumerState<UserLibraryCard> {
       );
       if (saved == true && mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(_strings(ref)['saved'])));
+            .showSnackBar(SnackBar(content: Text(_strings()['saved'])));
       }
     } catch (e) {
       if (mounted) {
@@ -437,7 +357,7 @@ class _UserLibraryCardState extends ConsumerState<UserLibraryCard> {
 
   @override
   Widget build(BuildContext context) {
-    final t = _strings(ref);
+    final t = _strings();
     final lib = ref.watch(userLibraryProvider);
     final theme = Theme.of(context);
     final st = lib.value;
@@ -687,7 +607,7 @@ class _DatasheetImportDialogState extends ConsumerState<DatasheetImportDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final t = _strings(ref);
+    final t = _strings();
     final theme = Theme.of(context);
     final assistantOn = ref.watch(
       assistantProvider.select((s) => s.settings.mode != AssistantMode.off),
@@ -728,8 +648,10 @@ class _DatasheetImportDialogState extends ConsumerState<DatasheetImportDialog> {
                     ),
                   ),
                   Text(
-                    '${widget.extract.pageCount} ${t['pages']} · '
-                    '${t['kind']}: ${t[_view.deviceKind]}',
+                    context.l10n.datasheetPagesAndKind(
+                      widget.extract.pageCount,
+                      t[_view.deviceKind],
+                    ),
                     style: theme.textTheme.bodySmall,
                   ),
                 ],

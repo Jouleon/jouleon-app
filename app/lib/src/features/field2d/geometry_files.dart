@@ -9,6 +9,7 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../platform_android.dart';
+import '../../../l10n/l10n.dart';
 
 /// Open/save dialogs and file contents of the geometry editor.
 abstract class GeometryFileSystem {
@@ -51,8 +52,11 @@ class LocalGeometryFileSystem implements GeometryFileSystem {
       ? AndroidPlatform.createDocument(suggestedName, 'application/json')
       : (await getSaveLocation(
           suggestedName: suggestedName,
-          acceptedTypeGroups: const [
-            XTypeGroup(label: 'Jouleon-Geometrie', extensions: ['json']),
+          acceptedTypeGroups: [
+            XTypeGroup(
+              label: currentL10n.field2dGeoFileTypeGeometry,
+              extensions: const ['json'],
+            ),
           ],
         ))?.path;
 

@@ -18,6 +18,7 @@ import '../results/results_providers.dart' show WaveformSource;
 import '../results/waveform_panel.dart';
 import 'field_controller.dart';
 import 'field_page.dart';
+import '../../../l10n/l10n.dart';
 
 /// One input of a transient template (SI unit).
 typedef TransientParam = ({String key, String label, String unit, bool prefix});
@@ -39,19 +40,17 @@ typedef TransientTemplateInfo = ({
 });
 
 /// The F5 templates of jouleon-fem2d (generic example dimensions).
-final List<TransientTemplateInfo> transientTemplates = [
+List<TransientTemplateInfo> get transientTemplates => [
   (
     kind: TransientTemplateKind.strandedCoaxLoop,
-    label: 'Koax-Schleife (Litze)',
-    description:
-        'Innenleiter und Rückleiter als Litze mit N Windungen (gleichmäßige '
-        'Stromdichte, keine Wirbelströme), Widerstand R_s.',
+    label: currentL10n.field2dTransientTemplateCoilLabel,
+    description: currentL10n.field2dTransientTemplateCoilDescription,
     params: [
-      _p('rInner', 'r_i (Innenleiter)', 'm'),
-      _p('rOuterInner', 'r_a1 (Rückleiter innen)', 'm'),
-      _p('rOuterOuter', 'r_a2 (Rückleiter außen)', 'm'),
-      _p('turns', 'N (Windungen)', '', prefix: false),
-      _p('rDc', 'R_s (Wicklungswiderstand)', 'Ω'),
+      _p('rInner', currentL10n.field2dTransientParamCoaxInner, 'm'),
+      _p('rOuterInner', currentL10n.field2dTransientParamReturnInner, 'm'),
+      _p('rOuterOuter', currentL10n.field2dTransientParamReturnOuter, 'm'),
+      _p('turns', currentL10n.field2dTransientParamTurns, '', prefix: false),
+      _p('rDc', currentL10n.field2dTransientParamRs, 'Ω'),
     ],
     defaults: {
       'rInner': 1e-3,
@@ -63,16 +62,14 @@ final List<TransientTemplateInfo> transientTemplates = [
   ),
   (
     kind: TransientTemplateKind.solidRoundWire,
-    label: 'Massiver Runddraht',
-    description:
-        'Massiver Draht mit koaxialem Rückleiter (Stromverdrängung); das Netz löst '
-        'die Eindringtiefe bei f_Netz auf.',
+    label: currentL10n.field2dTransientTemplateWireLabel,
+    description: currentL10n.field2dTransientTemplateWireDescription,
     params: [
-      _p('radius', 'r (Drahtradius)', 'm'),
-      _p('rReturn', 'r_R (Rückleiter)', 'm'),
-      _p('sigma', 'σ (Leitfähigkeit)', 'S/m'),
+      _p('radius', currentL10n.field2dParamWireRadius, 'm'),
+      _p('rReturn', currentL10n.field2dTransientParamReturn, 'm'),
+      _p('sigma', currentL10n.field2dParamSigma, 'S/m'),
       _p('muR', 'μ_r', '', prefix: false),
-      _p('fMesh', 'f_Netz (Auslegungsfrequenz)', 'Hz'),
+      _p('fMesh', currentL10n.field2dTransientParamFMesh, 'Hz'),
     ],
     defaults: {
       'radius': 1e-3,
@@ -88,9 +85,9 @@ TransientTemplateInfo transientTemplateInfo(TransientTemplateKind k) =>
     transientTemplates.firstWhere((t) => t.kind == k);
 
 String transientDriveLabel(TransientDriveKind k) => switch (k) {
-  TransientDriveKind.currentSine => 'Strom: Sinus',
-  TransientDriveKind.currentStep => 'Strom: Sprung',
-  TransientDriveKind.voltageStep => 'Spannungssprung über R',
+  TransientDriveKind.currentSine => currentL10n.field2dTransientDriveSine,
+  TransientDriveKind.currentStep => currentL10n.field2dTransientDriveStep,
+  TransientDriveKind.voltageStep => currentL10n.field2dTransientDriveVoltage,
 };
 
 /// Limits of a run on the desktop and on phones (strategy §6.7).
@@ -312,7 +309,7 @@ class TransientController extends Notifier<TransientState> {
       _setResult(r);
     } catch (e) {
       if (token != _token) return;
-      state = state.copyWith(busy: false, error: () => germanError(e));
+      state = state.copyWith(busy: false, error: () => localizedError(e));
     }
   }
 
@@ -373,13 +370,18 @@ class _TransientInputs extends ConsumerWidget {
       key: ValueKey(s.template),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Transiente Feldrechnung (F5)', style: theme.textTheme.titleLarge),
+        Text(
+          context.l10n.field2dTransientTitle,
+          style: theme.textTheme.titleLarge,
+        ),
         const SizedBox(height: 12),
         DropdownButtonFormField<TransientTemplateKind>(
           key: const Key('transient.template'),
           initialValue: s.template,
           isExpanded: true,
-          decoration: const InputDecoration(labelText: 'Vorlage'),
+          decoration: InputDecoration(
+            labelText: context.l10n.field2dTemplateLabel,
+          ),
           items: [
             for (final t in transientTemplates)
               DropdownMenuItem(
@@ -396,7 +398,7 @@ class _TransientInputs extends ConsumerWidget {
         ),
         const SizedBox(height: 4),
         Text(s.info.description, style: theme.textTheme.bodySmall),
-        heading('Geometrie und Material'),
+        heading(context.l10n.field2dGeometryAndMaterial),
         for (final p in s.info.params)
           number(
             p.key,
@@ -406,13 +408,21 @@ class _TransientInputs extends ConsumerWidget {
             (v) => ctl.setValue(p.key, v),
             prefix: p.prefix,
           ),
-        number('lengthZ', 'l_z (Modelltiefe)', 'm', s.lengthZ, ctl.setLengthZ),
-        heading('Anregung'),
+        number(
+          'lengthZ',
+          context.l10n.field2dGeoDepthLabel,
+          'm',
+          s.lengthZ,
+          ctl.setLengthZ,
+        ),
+        heading(context.l10n.field2dTransientDriveHeading),
         DropdownButtonFormField<TransientDriveKind>(
           key: const Key('transient.drive'),
           initialValue: s.drive,
           isExpanded: true,
-          decoration: const InputDecoration(labelText: 'Anregung'),
+          decoration: InputDecoration(
+            labelText: context.l10n.field2dTransientDriveHeading,
+          ),
           items: [
             for (final k in TransientDriveKind.values)
               DropdownMenuItem(
@@ -429,7 +439,9 @@ class _TransientInputs extends ConsumerWidget {
         ),
         number(
           'amplitude',
-          voltage ? 'U (Sprungspannung)' : 'Î (Amplitude des Stroms)',
+          voltage
+              ? context.l10n.field2dTransientStepVoltageLabel
+              : context.l10n.field2dTransientAmplitudeLabel,
           voltage ? 'V' : 'A',
           s.amplitude,
           ctl.setAmplitude,
@@ -438,7 +450,7 @@ class _TransientInputs extends ConsumerWidget {
         if (s.drive == TransientDriveKind.currentSine)
           number(
             'frequency',
-            'f (Frequenz)',
+            context.l10n.field2dFrequencyLabel,
             'Hz',
             s.frequency,
             ctl.setFrequency,
@@ -446,17 +458,23 @@ class _TransientInputs extends ConsumerWidget {
         if (voltage)
           number(
             'rSeries',
-            'R (Vorwiderstand)',
+            context.l10n.field2dTransientSeriesLabel,
             'Ω',
             s.rSeries,
             ctl.setRSeries,
           ),
-        heading('Zeitraster und Netz'),
-        number('tStop', 't_end (Endzeit)', 's', s.tStop, ctl.setTStop),
-        number('h', 'h (Zeitschritt)', 's', s.h, ctl.setH),
+        heading(context.l10n.field2dTransientTimeHeading),
+        number(
+          'tStop',
+          context.l10n.field2dTransientEndLabel,
+          's',
+          s.tStop,
+          ctl.setTStop,
+        ),
+        number('h', context.l10n.field2dTransientStepLabel, 's', s.h, ctl.setH),
         number(
           'fineness',
-          'Netzfeinheit',
+          context.l10n.field2dThermalFinenessLabel,
           '',
           s.fineness,
           ctl.setFineness,
@@ -465,8 +483,8 @@ class _TransientInputs extends ConsumerWidget {
         DropdownButtonFormField<int>(
           key: const Key('transient.refinement'),
           initialValue: s.refinement,
-          decoration: const InputDecoration(
-            labelText: 'Verfeinerung (jede ×4 Dreiecke)',
+          decoration: InputDecoration(
+            labelText: context.l10n.field2dRefinementLabel,
           ),
           items: [
             for (var r = 0; r <= (desktop ? 3 : 1); r++)
@@ -480,9 +498,10 @@ class _TransientInputs extends ConsumerWidget {
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: Text(
-              'Auf Mobilgeräten begrenzt: höchstens ${limits.maxSteps} Zeitschritte '
-              'und ${limits.maxTriangles} Dreiecke. Große F5-Rechnungen nur am '
-              'Desktop.',
+              context.l10n.field2dTransientMobileLimit(
+                limits.maxSteps,
+                limits.maxTriangles,
+              ),
               key: const Key('transient.mobileLimit'),
               style: theme.textTheme.bodySmall,
             ),
@@ -492,18 +511,18 @@ class _TransientInputs extends ConsumerWidget {
           key: const Key('transient.compute'),
           onPressed: s.valid && !s.busy ? ctl.compute : null,
           icon: const Icon(Icons.timeline),
-          label: const Text('Transiente berechnen'),
+          label: Text(context.l10n.field2dTransientComputeButton),
         ),
         if (s.busy) ...[
           const SizedBox(height: 12),
           FieldProgressBar(progress: () => ctl.progress),
           Row(
             children: [
-              const Expanded(child: Text('Wird in Rust berechnet …')),
+              Expanded(child: Text(context.l10n.field2dBusyInRust)),
               TextButton(
                 key: const Key('transient.cancel'),
                 onPressed: ctl.cancel,
-                child: const Text('Abbrechen'),
+                child: Text(context.l10n.field2dCancelButton),
               ),
             ],
           ),
@@ -524,20 +543,23 @@ class _TransientResults extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Kurvenformen', style: theme.textTheme.titleLarge),
+        Text(
+          context.l10n.field2dTransientWaveforms,
+          style: theme.textTheme.titleLarge,
+        ),
         const SizedBox(height: 8),
         if (s.error != null)
           Text(
-            'Rechnung fehlgeschlagen: ${s.error}',
+            context.l10n.field2dTransientFailed(s.error!),
             key: const Key('transient.error'),
             style: TextStyle(color: theme.colorScheme.error),
           ),
         if (r == null)
-          const SizedBox(
+          SizedBox(
             height: 120,
             child: Center(
               child: Text(
-                'Noch keine Transiente berechnet.',
+                context.l10n.field2dTransientNoResult,
                 key: Key('transient.empty'),
               ),
             ),
@@ -571,8 +593,11 @@ class _TransientResults extends ConsumerWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            '${r.summary.steps} Zeitschritte · ${r.summary.triangles} Dreiecke · '
-            'numerische Dämpfung ${formatSi(r.summary.wNumEndJ, 'J')}',
+            context.l10n.field2dTransientInfo(
+              r.summary.steps,
+              r.summary.triangles,
+              formatSi(r.summary.wNumEndJ, 'J'),
+            ),
             key: const Key('transient.info'),
             style: theme.textTheme.bodySmall,
           ),

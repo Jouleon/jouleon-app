@@ -1,4 +1,4 @@
-// "Optimierer" page (V20-APP-02): the optimizer settings of the open project (1 to 3
+// context.l10n.optimizerTitle page (V20-APP-02): the optimizer settings of the open project (1 to 3
 // parameters with bounds, objective, constraints), a grid sweep over them (line plot for one
 // parameter, heatmap for two, heatmap slices for three) and the optimizer run. "Besten Punkt
 // übernehmen" shows the project diff and applies it only after the user confirms.
@@ -20,6 +20,7 @@ import '../project/project_controller.dart';
 import '../project/project_edit.dart';
 import '../studies/study_run.dart';
 import '../studies/study_widgets.dart';
+import '../../../l10n/l10n.dart';
 
 /// Largest number of grid values per axis offered in the UI (the core caps the total).
 const maxGridPoints = 101;
@@ -128,15 +129,26 @@ OptimizerSettingsDto _settings(
 
 /// German label and unit of an objective.
 (String, String) objectiveLabel(OptimizerObjectiveDto o) => switch (o) {
-  OptimizerObjectiveDto.totalLoss => ('Gesamtverlust', 'W'),
-  OptimizerObjectiveDto.efficiency => ('Wirkungsgrad (maximiert)', ''),
-  OptimizerObjectiveDto.maxJunctionTemperature => ('Max. T_j', '°C'),
+  OptimizerObjectiveDto.totalLoss => (
+    currentL10n.optimizerObjectiveTotalLoss,
+    'W',
+  ),
+  OptimizerObjectiveDto.efficiency => (
+    currentL10n.optimizerObjectiveEfficiency,
+    '',
+  ),
+  OptimizerObjectiveDto.maxJunctionTemperature => (
+    currentL10n.optimizerObjectiveMaxTj,
+    '°C',
+  ),
 };
 
 /// Display text of an objective value (efficiency: the objective is −η).
 String formatObjective(OptimizerObjectiveDto o, double v) => switch (o) {
   OptimizerObjectiveDto.totalLoss => formatSi(v, 'W'),
-  OptimizerObjectiveDto.efficiency => 'η = ${(-100 * v).toStringAsFixed(3)} %',
+  OptimizerObjectiveDto.efficiency => currentL10n.optimizerEfficiencyValue(
+    formatFixedDecimals(-100 * v, 3),
+  ),
   OptimizerObjectiveDto.maxJunctionTemperature => formatCelsius(v),
 };
 
@@ -164,7 +176,7 @@ class _OptimizerPageState extends ConsumerState<OptimizerPage> {
     final changes = projectFileDiff(old: st.file, new_: r.best);
     final ok = await confirmProjectChanges(
       context,
-      title: 'Besten Punkt übernehmen?',
+      title: context.l10n.optimizerApplyConfirmTitle,
       changes: changes,
     );
     if (!ok) return;
@@ -179,7 +191,7 @@ class _OptimizerPageState extends ConsumerState<OptimizerPage> {
     final s = project.optimizer;
     final theme = Theme.of(context);
     final children = <Widget>[
-      Text('Optimierer', style: theme.textTheme.titleLarge),
+      Text(context.l10n.optimizerTitle, style: theme.textTheme.titleLarge),
       const SizedBox(height: 8),
     ];
     if (s == null) {
@@ -190,7 +202,7 @@ class _OptimizerPageState extends ConsumerState<OptimizerPage> {
             key: const Key('optimizer.create'),
             onPressed: () => _set(optimizerSettingsNew(fSw: _fSw(project))),
             icon: const Icon(Icons.add),
-            label: const Text('Optimierung anlegen'),
+            label: Text(context.l10n.optimizerCreateButton),
           ),
         ),
       );
@@ -202,7 +214,9 @@ class _OptimizerPageState extends ConsumerState<OptimizerPage> {
         _settingsEditor(s, infos, theme),
         const SizedBox(height: 16),
         if (!st.canCalculate && st.validationError != null)
-          ErrorText('Projekt unvollständig: ${st.validationError}'),
+          ErrorText(
+            context.l10n.optimizerIncompleteProject(st.validationError!),
+          ),
         _GridSection(
           infos: infos,
           points: _points,
@@ -241,7 +255,10 @@ class _OptimizerPageState extends ConsumerState<OptimizerPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Parameter', style: theme.textTheme.titleMedium),
+        Text(
+          context.l10n.optimizerParametersHeading,
+          style: theme.textTheme.titleMedium,
+        ),
         for (var k = 0; k < s.parameters.length; k++)
           Padding(
             padding: const EdgeInsets.only(top: 8),
@@ -267,7 +284,7 @@ class _OptimizerPageState extends ConsumerState<OptimizerPage> {
               );
             },
             icon: const Icon(Icons.add),
-            label: const Text('Parameter hinzufügen'),
+            label: Text(context.l10n.optimizerAddParameterButton),
           ),
         const SizedBox(height: 12),
         Wrap(
@@ -277,7 +294,7 @@ class _OptimizerPageState extends ConsumerState<OptimizerPage> {
           children: [
             DropdownMenu<OptimizerObjectiveDto>(
               key: const Key('optimizer.objective'),
-              label: const Text('Ziel'),
+              label: Text(context.l10n.optimizerObjectiveLabel),
               width: 260,
               initialSelection: s.objective,
               dropdownMenuEntries: [
@@ -290,7 +307,7 @@ class _OptimizerPageState extends ConsumerState<OptimizerPage> {
             ),
             SiField(
               key: const Key('optimizer.tjMax'),
-              label: 'T_j,max (optional)',
+              label: context.l10n.optimizerTjMaxLabel,
               value: s.tJMax,
               unit: '°C',
               prefix: false,
@@ -300,7 +317,7 @@ class _OptimizerPageState extends ConsumerState<OptimizerPage> {
             ),
             SiField(
               key: const Key('optimizer.bPeakMax'),
-              label: 'B̂_max (optional)',
+              label: context.l10n.optimizerBPeakMaxLabel,
               value: s.bPeakMax,
               unit: 'T',
               optional: true,
@@ -309,7 +326,7 @@ class _OptimizerPageState extends ConsumerState<OptimizerPage> {
             ),
             SiField(
               key: const Key('optimizer.maxEvaluations'),
-              label: 'Max. Auswertungen',
+              label: context.l10n.optimizerMaxEvaluationsLabel,
               value: s.maxEvaluations?.toDouble(),
               unit: '',
               prefix: false,
@@ -323,7 +340,7 @@ class _OptimizerPageState extends ConsumerState<OptimizerPage> {
             ),
             SiField(
               key: const Key('optimizer.penalty'),
-              label: 'Strafgewicht (leer: verwerfen)',
+              label: context.l10n.optimizerPenaltyLabel,
               value: s.penaltyWeight,
               unit: '',
               prefix: false,
@@ -333,17 +350,17 @@ class _OptimizerPageState extends ConsumerState<OptimizerPage> {
             ),
             DropdownMenu<OptimizerMethodDto>(
               key: const Key('optimizer.method'),
-              label: const Text('1D-Verfahren'),
+              label: Text(context.l10n.optimizerMethodLabel),
               width: 200,
               initialSelection: s.method ?? OptimizerMethodDto.brent,
-              dropdownMenuEntries: const [
+              dropdownMenuEntries: [
                 DropdownMenuEntry(
                   value: OptimizerMethodDto.brent,
                   label: 'Brent',
                 ),
                 DropdownMenuEntry(
                   value: OptimizerMethodDto.goldenSection,
-                  label: 'Goldener Schnitt',
+                  label: context.l10n.optimizerMethodGolden,
                 ),
               ],
               onSelected: (m) => _set(_settings(s, method: () => m)),
@@ -352,7 +369,7 @@ class _OptimizerPageState extends ConsumerState<OptimizerPage> {
               key: const Key('optimizer.remove'),
               onPressed: () => _set(null),
               icon: const Icon(Icons.delete_outline),
-              label: const Text('Optimierung entfernen'),
+              label: Text(context.l10n.optimizerRemoveButton),
             ),
           ],
         ),
@@ -408,7 +425,7 @@ class _OptimizerPageState extends ConsumerState<OptimizerPage> {
         ),
         SiField(
           key: Key('optimizer.lower.$k'),
-          label: 'Von',
+          label: context.l10n.optimizerFromLabel,
           value: p.lower,
           unit: unit,
           prefix: prefix,
@@ -417,7 +434,7 @@ class _OptimizerPageState extends ConsumerState<OptimizerPage> {
         ),
         SiField(
           key: Key('optimizer.upper.$k'),
-          label: 'Bis',
+          label: context.l10n.optimizerToLabel,
           value: p.upper,
           unit: unit,
           prefix: prefix,
@@ -426,7 +443,7 @@ class _OptimizerPageState extends ConsumerState<OptimizerPage> {
         ),
         SiField(
           key: Key('optimizer.initial.$k'),
-          label: 'Start (optional)',
+          label: context.l10n.optimizerStartLabel,
           value: p.initial,
           unit: unit,
           prefix: prefix,
@@ -437,7 +454,7 @@ class _OptimizerPageState extends ConsumerState<OptimizerPage> {
         if (s.parameters.length > 1)
           IconButton(
             key: Key('optimizer.removeParam.$k'),
-            tooltip: 'Parameter entfernen',
+            tooltip: context.l10n.optimizerRemoveParameterTooltip,
             onPressed: () =>
                 _set(_settings(s, parameters: [...s.parameters]..removeAt(k))),
             icon: const Icon(Icons.close),
@@ -473,7 +490,10 @@ class _GridSection extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Rasterauswertung', style: theme.textTheme.titleMedium),
+        Text(
+          context.l10n.optimizerGridHeading,
+          style: theme.textTheme.titleMedium,
+        ),
         const SizedBox(height: 8),
         Wrap(
           spacing: 12,
@@ -482,7 +502,7 @@ class _GridSection extends ConsumerWidget {
           children: [
             SiField(
               key: const Key('optimizer.gridPoints'),
-              label: 'Punkte je Achse',
+              label: context.l10n.optimizerGridPointsLabel,
               value: points,
               unit: '',
               prefix: false,
@@ -496,11 +516,14 @@ class _GridSection extends ConsumerWidget {
             ),
             SegmentedButton<SpacingDto>(
               key: const Key('optimizer.spacing'),
-              segments: const [
-                ButtonSegment(value: SpacingDto.linear, label: Text('Linear')),
+              segments: [
+                ButtonSegment(
+                  value: SpacingDto.linear,
+                  label: Text(context.l10n.optimizerSpacingLinear),
+                ),
                 ButtonSegment(
                   value: SpacingDto.log,
-                  label: Text('Logarithmisch'),
+                  label: Text(context.l10n.optimizerSpacingLog),
                 ),
               ],
               selected: {spacing},
@@ -515,7 +538,7 @@ class _GridSection extends ConsumerWidget {
                     }
                   : null,
               icon: const Icon(Icons.grid_view),
-              label: const Text('Raster rechnen'),
+              label: Text(context.l10n.optimizerGridButton),
             ),
           ],
         ),
@@ -528,7 +551,7 @@ class _GridSection extends ConsumerWidget {
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: ErrorText(
-              'Raster fehlgeschlagen: ${run.error}',
+              context.l10n.optimizerGridFailed(run.error!),
               key: const Key('optimizer.sweepError'),
             ),
           ),
@@ -568,8 +591,9 @@ class _SweepViewState extends State<SweepView> {
     final n = r.points.length;
     final failed = r.failed.toInt();
     final header = Text(
-      '$n Punkte${failed > 0 ? ', $failed nicht berechenbar' : ''}; '
-      'Ziel: $objLabel. Unzulässige Punkte (Grenzwert verletzt) sind schraffiert.',
+      failed > 0
+          ? context.l10n.optimizerSweepSummaryFailed(n, failed, objLabel)
+          : context.l10n.optimizerSweepSummary(n, objLabel),
       key: const Key('optimizer.sweepSummary'),
       style: theme.textTheme.bodySmall,
     );
@@ -716,10 +740,14 @@ class _HeatmapState extends State<Heatmap> {
     String? tip;
     if (h != null) {
       final v = w.values[h.$1 * w.yValues.length + h.$2];
-      tip =
-          '${w.xFormat(w.xValues[h.$1])}, ${w.yFormat(w.yValues[h.$2])}: '
-          '${v.isFinite ? w.valueFormat(v) : 'nicht berechenbar'}'
-          '${w.feasible[h.$1 * w.yValues.length + h.$2] ? '' : ' (unzulässig)'}';
+      final x = w.xFormat(w.xValues[h.$1]);
+      final y = w.yFormat(w.yValues[h.$2]);
+      final value = v.isFinite
+          ? w.valueFormat(v)
+          : context.l10n.optimizerNotComputable;
+      tip = w.feasible[h.$1 * w.yValues.length + h.$2]
+          ? context.l10n.optimizerCellTip(x, y, value)
+          : context.l10n.optimizerCellTipInfeasible(x, y, value);
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -764,7 +792,7 @@ class _HeatmapState extends State<Heatmap> {
           ),
         ),
         Text(
-          tip ?? 'Maus über eine Zelle bewegen für den Wert.',
+          tip ?? context.l10n.optimizerHeatmapHint,
           key: const Key('optimizer.heatmapTip'),
           style: theme.textTheme.bodySmall,
         ),
@@ -907,13 +935,16 @@ class _OptimizeSection extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Optimierung', style: theme.textTheme.titleMedium),
+        Text(
+          context.l10n.optimizerOptimizeHeading,
+          style: theme.textTheme.titleMedium,
+        ),
         const SizedBox(height: 8),
         FilledButton.icon(
           key: const Key('optimizer.run'),
           onPressed: canRun && !run.running ? ctl.run : null,
           icon: const Icon(Icons.auto_graph),
-          label: const Text('Optimieren'),
+          label: Text(context.l10n.optimizerOptimizeButton),
         ),
         if (run.running)
           Padding(
@@ -924,7 +955,7 @@ class _OptimizeSection extends ConsumerWidget {
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: ErrorText(
-              'Optimierung fehlgeschlagen: ${run.error}',
+              context.l10n.optimizerOptimizeFailed(run.error!),
               key: const Key('optimizer.error'),
             ),
           ),
@@ -937,7 +968,10 @@ class _OptimizeSection extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Bester Punkt', style: theme.textTheme.titleSmall),
+                  Text(
+                    context.l10n.optimizerBestHeading,
+                    style: theme.textTheme.titleSmall,
+                  ),
                   for (
                     var k = 0;
                     k < r.x.length && k < s.parameters.length;
@@ -953,9 +987,16 @@ class _OptimizeSection extends ConsumerWidget {
                     key: const Key('optimizer.bestObjective'),
                   ),
                   Text(
-                    '${r.feasible ? 'Alle Grenzwerte eingehalten' : 'Grenzwerte VERLETZT'} · '
-                    '${r.converged ? 'konvergiert' : 'nicht konvergiert (Budget erschöpft)'} · '
-                    '${r.evaluations} Auswertungen, ${r.failed} fehlgeschlagen',
+                    context.l10n.optimizerResultStatus(
+                      r.feasible
+                          ? context.l10n.optimizerFeasible
+                          : context.l10n.optimizerInfeasible,
+                      r.converged
+                          ? context.l10n.optimizerConverged
+                          : context.l10n.optimizerNotConverged,
+                      '${r.evaluations}',
+                      '${r.failed}',
+                    ),
                     style: theme.textTheme.bodySmall,
                   ),
                   const SizedBox(height: 8),
@@ -963,7 +1004,7 @@ class _OptimizeSection extends ConsumerWidget {
                     key: const Key('optimizer.apply'),
                     onPressed: () => onApply(r),
                     icon: const Icon(Icons.check),
-                    label: const Text('Besten Punkt übernehmen …'),
+                    label: Text(context.l10n.optimizerApplyButton),
                   ),
                 ],
               ),

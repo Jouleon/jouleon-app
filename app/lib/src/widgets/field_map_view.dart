@@ -15,6 +15,7 @@ import 'package:material_ui/material_ui.dart';
 import '../rust/api.dart';
 import '../units.dart';
 import 'colormap.dart';
+import '../../l10n/l10n.dart';
 
 /// GPU-ready geometry of a [FieldMapDto]: three vertices per triangle (positions in m,
 /// relative to the centre of the bounding box, as float32), their colours, and the outline
@@ -241,10 +242,16 @@ class FieldMapViewState extends State<FieldMapView> {
                 final x = (_hover!.dx - tr.origin.dx) / tr.scale;
                 final y = -(_hover!.dy - tr.origin.dy) / tr.scale;
                 final t = _g.triangleAt(x, y);
-                readout =
-                    'x = ${formatSi(x + _g.center.dx, 'm', digits: 3)}, '
-                    'y = ${formatSi(y + _g.center.dy, 'm', digits: 3)}'
-                    '${t < 0 ? '' : ': ${widget.map.symbol} = ${formatSiAny(widget.map.values[t], widget.map.unit)}'}';
+                final px = formatSi(x + _g.center.dx, 'm', digits: 3);
+                final py = formatSi(y + _g.center.dy, 'm', digits: 3);
+                readout = t < 0
+                    ? currentL10n.widgetsFieldMapReadoutPoint(px, py)
+                    : currentL10n.widgetsFieldMapReadoutValue(
+                        px,
+                        py,
+                        widget.map.symbol,
+                        formatSiAny(widget.map.values[t], widget.map.unit),
+                      );
               }
               return Focus(
                 focusNode: _focus,
@@ -438,7 +445,10 @@ class FieldLegend extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('$symbol in $unit', key: const Key('field.legend.unit')),
+          Text(
+            currentL10n.widgetsFieldMapLegendUnit(symbol, unit),
+            key: const Key('field.legend.unit'),
+          ),
           const SizedBox(height: 8),
           Expanded(
             child: Row(
@@ -480,7 +490,8 @@ class FieldLegend extends StatelessWidget {
               ],
             ),
           ),
-          if (norm.scale == ColorScale.log) Text('logarithmisch', style: style),
+          if (norm.scale == ColorScale.log)
+            Text(currentL10n.widgetsFieldMapLogarithmic, style: style),
         ],
       ),
     );

@@ -18,6 +18,7 @@ import '../../widgets/field_map_view.dart';
 import 'field_page.dart';
 import 'geometry_controller.dart';
 import 'geometry_model.dart';
+import '../../../l10n/l10n.dart';
 
 /// The "Geometrie" tab.
 class GeometryTab extends ConsumerWidget {
@@ -81,7 +82,7 @@ class _OptionalNumberState extends State<_OptionalNumber> {
     final t = text.trim();
     final v = t.isEmpty ? null : parseSi(t);
     final err = t.isNotEmpty && (v == null || !v.isFinite)
-        ? 'Keine Zahl'
+        ? context.l10n.field2dInputNotANumber
         : null;
     setState(() => _error = err);
     widget.onError(widget.fieldKey, err != null);
@@ -96,7 +97,7 @@ class _OptionalNumberState extends State<_OptionalNumber> {
     decoration: InputDecoration(
       labelText: widget.label,
       suffixText: widget.unit.isEmpty ? null : widget.unit,
-      hintText: 'Standard',
+      hintText: context.l10n.field2dGeoDefaultHint,
       errorText: _error,
       isDense: true,
     ),
@@ -189,16 +190,16 @@ class _VerticesInputState extends State<_VerticesInput> {
     onChanged: (t) {
       final v = parseVertices(t);
       final err = v == null
-          ? 'Format: x, y; x, y; …'
+          ? context.l10n.field2dGeoVerticesFormat
           : v.length < 3
-          ? 'Mindestens 3 Punkte'
+          ? context.l10n.field2dGeoVerticesMin3
           : null;
       setState(() => _error = err);
       widget.onError(widget.fieldKey, err != null);
       if (err == null) widget.onChanged(v!);
     },
     decoration: InputDecoration(
-      labelText: 'Eckpunkte (x, y; …)',
+      labelText: context.l10n.field2dGeoVerticesLabel,
       suffixText: 'm',
       errorText: _error,
       isDense: true,
@@ -224,7 +225,7 @@ class _Editor extends ConsumerWidget {
       key: ValueKey(s.generation),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Freie Geometrie', style: theme.textTheme.titleLarge),
+        Text(context.l10n.field2dGeoTitle, style: theme.textTheme.titleLarge),
         const SizedBox(height: 8),
         Wrap(
           spacing: 8,
@@ -234,13 +235,13 @@ class _Editor extends ConsumerWidget {
               key: const Key('geo.new'),
               onPressed: ctl.newModel,
               icon: const Icon(Icons.note_add_outlined),
-              label: const Text('Neu'),
+              label: Text(context.l10n.field2dGeoNewButton),
             ),
             OutlinedButton.icon(
               key: const Key('geo.open'),
               onPressed: ctl.open,
               icon: const Icon(Icons.folder_open),
-              label: const Text('Öffnen…'),
+              label: Text(context.l10n.field2dGeoOpenButton),
             ),
             OutlinedButton.icon(
               key: const Key('geo.save'),
@@ -248,12 +249,14 @@ class _Editor extends ConsumerWidget {
                 final p = await ctl.saveAs();
                 if (p != null && context.mounted) {
                   ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-                    const SnackBar(content: Text('Geometrie gespeichert.')),
+                    SnackBar(
+                      content: Text(context.l10n.field2dGeoSavedSnackbar),
+                    ),
                   );
                 }
               },
               icon: const Icon(Icons.save_outlined),
-              label: const Text('Speichern unter…'),
+              label: Text(context.l10n.field2dGeoSaveAsButton),
             ),
           ],
         ),
@@ -264,8 +267,11 @@ class _Editor extends ConsumerWidget {
             style: TextStyle(color: theme.colorScheme.error),
           ),
         for (final n in s.notes)
-          Text('Hinweis: $n', style: theme.textTheme.bodySmall),
-        heading('Materialien'),
+          Text(
+            context.l10n.field2dGeoNote(n),
+            style: theme.textTheme.bodySmall,
+          ),
+        heading(context.l10n.field2dGeoMaterialsHeading),
         for (final (i, mat) in m.materials.indexed)
           _MaterialCard(index: i, material: mat),
         Align(
@@ -274,32 +280,44 @@ class _Editor extends ConsumerWidget {
             key: const Key('geo.material.add'),
             onPressed: ctl.addMaterial,
             icon: const Icon(Icons.add),
-            label: const Text('Material hinzufügen'),
+            label: Text(context.l10n.field2dGeoAddMaterialButton),
           ),
         ),
-        heading('Formen'),
+        heading(context.l10n.field2dGeoShapesHeading),
         for (final shape in m.shapes)
           _ShapeCard(key: ValueKey(shape.id), shape: shape),
         Wrap(
           spacing: 4,
           children: [
-            for (final (k, label, icon) in const [
-              (GeoShapeKind.rectangle, 'Rechteck', Icons.crop_square),
-              (GeoShapeKind.circle, 'Kreis', Icons.circle_outlined),
-              (GeoShapeKind.polygon, 'Polygon', Icons.pentagon_outlined),
+            for (final (k, label, icon) in [
+              (
+                GeoShapeKind.rectangle,
+                context.l10n.field2dGeoShapeRectangle,
+                Icons.crop_square,
+              ),
+              (
+                GeoShapeKind.circle,
+                context.l10n.field2dGeoShapeCircle,
+                Icons.circle_outlined,
+              ),
+              (
+                GeoShapeKind.polygon,
+                context.l10n.field2dGeoShapePolygon,
+                Icons.pentagon_outlined,
+              ),
             ])
               TextButton.icon(
                 key: Key('geo.shape.add.${k.name}'),
                 onPressed: () => ctl.addShape(k),
                 icon: Icon(icon),
-                label: Text('+ $label'),
+                label: Text(context.l10n.field2dGeoAddShapeButton(label)),
               ),
           ],
         ),
-        heading('Modell und Rand'),
+        heading(context.l10n.field2dGeoModelHeading),
         FieldNumberField(
           fieldKey: 'geo.lengthZ',
-          label: 'l_z (Modelltiefe)',
+          label: context.l10n.field2dGeoDepthLabel,
           unit: 'm',
           value: m.lengthZ,
           onChanged: (v) => ctl.setModel((x) => x.copyWith(lengthZ: v)),
@@ -307,7 +325,7 @@ class _Editor extends ConsumerWidget {
         ),
         FieldNumberField(
           fieldKey: 'geo.fineness',
-          label: 'Netzfeinheit (0 … 16)',
+          label: context.l10n.field2dGeoFinenessLabel,
           unit: '',
           prefix: false,
           value: m.fineness,
@@ -317,7 +335,7 @@ class _Editor extends ConsumerWidget {
         SwitchListTile(
           key: const Key('geo.airBox'),
           contentPadding: EdgeInsets.zero,
-          title: const Text('Luftbox um alle Formen'),
+          title: Text(context.l10n.field2dGeoAirBoxTitle),
           value: m.airBox,
           onChanged: (v) => ctl.setModel(
             (x) => x.copyWith(
@@ -335,8 +353,8 @@ class _Editor extends ConsumerWidget {
                 ? m.airMaterial
                 : null,
             isExpanded: true,
-            decoration: const InputDecoration(
-              labelText: 'Material der Luftbox',
+            decoration: InputDecoration(
+              labelText: context.l10n.field2dGeoAirMaterialLabel,
             ),
             items: [
               for (final x in m.materials)
@@ -347,7 +365,7 @@ class _Editor extends ConsumerWidget {
           ),
           FieldNumberField(
             fieldKey: 'geo.airFactor',
-            label: 'Größe (× Ausdehnung der Formen, > 1)',
+            label: context.l10n.field2dGeoAirFactorLabel,
             unit: '',
             prefix: false,
             value: m.airFactor,
@@ -361,11 +379,14 @@ class _Editor extends ConsumerWidget {
                 ? m.dirichletShape
                 : null,
             isExpanded: true,
-            decoration: const InputDecoration(
-              labelText: 'Rand A = 0 (F2/F3) an Form',
+            decoration: InputDecoration(
+              labelText: context.l10n.field2dGeoDirichletLabel,
             ),
             items: [
-              const DropdownMenuItem(value: null, child: Text('— keiner —')),
+              DropdownMenuItem(
+                value: null,
+                child: Text(context.l10n.field2dGeoDirichletNone),
+              ),
               for (final n in shapeNames)
                 DropdownMenuItem(value: n, child: Text(n)),
             ],
@@ -374,7 +395,7 @@ class _Editor extends ConsumerWidget {
           ),
         if (m.airBox)
           Text(
-            'A = 0 liegt auf dem Rand der Luftbox.',
+            context.l10n.field2dGeoAirBoxNote,
             style: theme.textTheme.bodySmall,
           ),
         _ThermalBoundaries(model: m, shapeNames: shapeNames),
@@ -425,7 +446,7 @@ class _MaterialCard extends ConsumerWidget {
                 Expanded(
                   child: _TextInput(
                     key: Key('$k.name'),
-                    label: 'Name',
+                    label: context.l10n.field2dGeoNameLabel,
                     value: material.name,
                     onChanged: (v) =>
                         ctl.updateMaterial(index, (x) => x.copyWith(name: v)),
@@ -433,7 +454,7 @@ class _MaterialCard extends ConsumerWidget {
                 ),
                 IconButton(
                   key: Key('$k.delete'),
-                  tooltip: 'Material löschen',
+                  tooltip: context.l10n.field2dGeoDeleteMaterialTooltip,
                   onPressed: () => ctl.deleteMaterial(index),
                   icon: const Icon(Icons.delete_outline),
                 ),
@@ -475,7 +496,7 @@ class _MaterialCard extends ConsumerWidget {
                 ),
                 prop(
                   'q',
-                  'Wärmequelle q',
+                  context.l10n.field2dGeoHeatSourceLabel,
                   'W/m³',
                   material.q,
                   (x, v) => x.copyWith(q: () => v),
@@ -490,15 +511,15 @@ class _MaterialCard extends ConsumerWidget {
 }
 
 String _shapeKindLabel(GeoShapeKind k) => switch (k) {
-  GeoShapeKind.rectangle => 'Rechteck',
-  GeoShapeKind.circle => 'Kreis',
-  GeoShapeKind.polygon => 'Polygon',
+  GeoShapeKind.rectangle => currentL10n.field2dGeoShapeRectangle,
+  GeoShapeKind.circle => currentL10n.field2dGeoShapeCircle,
+  GeoShapeKind.polygon => currentL10n.field2dGeoShapePolygon,
 };
 
 String _electrodeLabel(GeoElectrode e) => switch (e) {
-  GeoElectrode.none => 'keine Elektrode',
-  GeoElectrode.electrode => 'Elektrode (U)',
-  GeoElectrode.ground => 'Masse (0 V)',
+  GeoElectrode.none => currentL10n.field2dGeoElectrodeNone,
+  GeoElectrode.electrode => currentL10n.field2dGeoElectrodeElectrode,
+  GeoElectrode.ground => currentL10n.field2dGeoElectrodeGround,
 };
 
 class _ShapeCard extends ConsumerWidget {
@@ -557,14 +578,16 @@ class _ShapeCard extends ConsumerWidget {
                   Expanded(
                     child: _TextInput(
                       key: Key('$k.name'),
-                      label: 'Name (${_shapeKindLabel(shape.kind)})',
+                      label: context.l10n.field2dGeoShapeNameLabel(
+                        _shapeKindLabel(shape.kind),
+                      ),
                       value: shape.name,
                       onChanged: (v) => set((x) => x.copyWith(name: v)),
                     ),
                   ),
                   IconButton(
                     key: Key('$k.delete'),
-                    tooltip: 'Form löschen',
+                    tooltip: context.l10n.field2dGeoDeleteShapeTooltip,
                     onPressed: () => ctl.deleteShape(id),
                     icon: const Icon(Icons.delete_outline),
                   ),
@@ -621,11 +644,13 @@ class _ShapeCard extends ConsumerWidget {
                     ? shape.material
                     : null,
                 isExpanded: true,
-                decoration: const InputDecoration(labelText: 'Material'),
+                decoration: InputDecoration(
+                  labelText: context.l10n.field2dGeoMaterialLabel,
+                ),
                 items: [
-                  const DropdownMenuItem(
+                  DropdownMenuItem(
                     value: null,
-                    child: Text('— Hohlraum (nicht vernetzt) —'),
+                    child: Text(context.l10n.field2dGeoVoid),
                   ),
                   for (final x in s.model.materials)
                     DropdownMenuItem(value: x.name, child: Text(x.name)),
@@ -638,7 +663,7 @@ class _ShapeCard extends ConsumerWidget {
                 children: [
                   FilterChip(
                     key: Key('$k.conductor'),
-                    label: const Text('Leiter (F2/F3)'),
+                    label: Text(context.l10n.field2dGeoConductorChip),
                     selected: shape.conductor,
                     onSelected: (v) => set((x) => x.copyWith(conductor: v)),
                   ),
@@ -647,7 +672,7 @@ class _ShapeCard extends ConsumerWidget {
                       width: 120,
                       child: _TextInput(
                         key: Key('$k.coil'),
-                        label: 'Spule',
+                        label: context.l10n.field2dGeoCoilLabel,
                         value: shape.coil,
                         onChanged: (v) => set((x) => x.copyWith(coil: v)),
                       ),
@@ -672,8 +697,8 @@ class _ShapeCard extends ConsumerWidget {
                       key: Key('$k.electrode'),
                       initialValue: shape.electrode,
                       isExpanded: true,
-                      decoration: const InputDecoration(
-                        labelText: 'Elektrode (F4)',
+                      decoration: InputDecoration(
+                        labelText: context.l10n.field2dGeoElectrodeLabel,
                       ),
                       items: [
                         for (final e in GeoElectrode.values)
@@ -875,19 +900,24 @@ class _PreviewAndCheck extends ConsumerWidget {
     final c = s.check;
     final String status;
     if (s.checkError != null) {
-      status = 'Modell ungültig: ${s.checkError}';
+      status = context.l10n.field2dGeoStatusInvalid(s.checkError!);
     } else if (c != null) {
-      status =
-          'Modell gültig: ${c.triangles} Dreiecke, ${c.vertices} Knoten · '
-          'Spulen: ${c.coils.isEmpty ? '—' : c.coils.join(', ')} · '
-          'Elektroden: ${c.electrodes.isEmpty ? '—' : c.electrodes.join(', ')}';
+      status = context.l10n.field2dGeoStatusValid(
+        c.triangles,
+        c.vertices,
+        c.coils.isEmpty ? '—' : c.coils.join(', '),
+        c.electrodes.isEmpty ? '—' : c.electrodes.join(', '),
+      );
     } else {
-      status = 'Wird geprüft …';
+      status = context.l10n.field2dGeoStatusChecking;
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Vorschau', style: theme.textTheme.titleLarge),
+        Text(
+          context.l10n.field2dGeoPreviewHeading,
+          style: theme.textTheme.titleLarge,
+        ),
         const SizedBox(height: 8),
         SizedBox(
           height: 320,
@@ -975,7 +1005,10 @@ class _SolveSection extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Rechnen', style: theme.textTheme.titleLarge),
+        Text(
+          context.l10n.field2dGeoSolveHeading,
+          style: theme.textTheme.titleLarge,
+        ),
         const SizedBox(height: 8),
         Wrap(
           spacing: 12,
@@ -988,7 +1021,9 @@ class _SolveSection extends ConsumerWidget {
                 key: const Key('geo.solveKind'),
                 initialValue: s.solveKind,
                 isExpanded: true,
-                decoration: const InputDecoration(labelText: 'Rechnung'),
+                decoration: InputDecoration(
+                  labelText: context.l10n.field2dGeoSolveKindLabel,
+                ),
                 items: [
                   for (final k in CustomSolveKind.values)
                     DropdownMenuItem(
@@ -1010,7 +1045,9 @@ class _SolveSection extends ConsumerWidget {
                 key: ValueKey(('geo.quantity', s.solveKind)),
                 initialValue: s.quantity,
                 isExpanded: true,
-                decoration: const InputDecoration(labelText: 'Größe'),
+                decoration: InputDecoration(
+                  labelText: context.l10n.field2dQuantityLabel,
+                ),
                 items: [
                   for (final q in customQuantities(s.solveKind))
                     DropdownMenuItem(
@@ -1029,7 +1066,7 @@ class _SolveSection extends ConsumerWidget {
                 width: 140,
                 child: FieldNumberField(
                   fieldKey: 'geo.current',
-                  label: 'I (Spulenstrom)',
+                  label: context.l10n.field2dGeoCurrentLabel,
                   unit: 'A',
                   value: s.current,
                   signed: true,
@@ -1056,7 +1093,9 @@ class _SolveSection extends ConsumerWidget {
                   child: DropdownButtonFormField<String>(
                     key: const Key('geo.coil'),
                     initialValue: coils.contains(s.coil) ? s.coil : coils.first,
-                    decoration: const InputDecoration(labelText: 'Spule'),
+                    decoration: InputDecoration(
+                      labelText: context.l10n.field2dGeoCoilLabel,
+                    ),
                     items: [
                       for (final c in coils)
                         DropdownMenuItem(value: c, child: Text(c)),
@@ -1071,7 +1110,7 @@ class _SolveSection extends ConsumerWidget {
                   ? ctl.solve
                   : null,
               icon: const Icon(Icons.grid_on),
-              label: const Text('Berechnen'),
+              label: Text(context.l10n.field2dGeoSolveButton),
             ),
           ],
         ),
@@ -1080,18 +1119,18 @@ class _SolveSection extends ConsumerWidget {
           FieldProgressBar(progress: () => ctl.progress),
           Row(
             children: [
-              const Expanded(child: Text('Wird in Rust berechnet …')),
+              Expanded(child: Text(context.l10n.field2dBusyInRust)),
               TextButton(
                 key: const Key('geo.cancel'),
                 onPressed: ctl.cancel,
-                child: const Text('Abbrechen'),
+                child: Text(context.l10n.field2dCancelButton),
               ),
             ],
           ),
         ],
         if (s.solveError != null)
           Text(
-            'Rechnung fehlgeschlagen: ${s.solveError}',
+            context.l10n.field2dGeoSolveFailed(s.solveError!),
             key: const Key('geo.solveError'),
             style: TextStyle(color: theme.colorScheme.error),
           ),
@@ -1131,11 +1170,17 @@ class _SolveResult extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (r.lHPerM.isNotEmpty) ...[
-          Text("L' (Induktivitätsbelag)", style: theme.textTheme.titleSmall),
+          Text(
+            context.l10n.field2dGeoInductancePerLength,
+            style: theme.textTheme.titleSmall,
+          ),
           matrixText('$prefix.l', r.coilNames, r.lHPerM, 'H/m'),
         ],
         if (r.cFPerM.isNotEmpty) ...[
-          Text("C' (Kapazitätsbelag)", style: theme.textTheme.titleSmall),
+          Text(
+            context.l10n.field2dCapacitancePerLength,
+            style: theme.textTheme.titleSmall,
+          ),
           matrixText('$prefix.c', r.electrodeNames, r.cFPerM, 'F/m'),
         ],
         if (r.rOhmPerM != null || r.lAcHPerM != null)
@@ -1153,16 +1198,18 @@ class _SolveResult extends StatelessWidget {
           children: [
             Expanded(
               child: Text(
-                '${fieldQuantityLabel(r.maps.map.quantity)} · '
-                '${r.maps.map.values.length} Dreiecke angezeigt '
-                '(${r.maps.map.trianglesSolved} gerechnet)',
+                context.l10n.field2dGeoResultInfo(
+                  fieldQuantityLabel(r.maps.map.quantity),
+                  r.maps.map.values.length,
+                  r.maps.map.trianglesSolved,
+                ),
                 style: theme.textTheme.bodySmall,
               ),
             ),
             if (r.maps.isoLines.isNotEmpty)
               FilterChip(
                 key: Key('$prefix.isoLines'),
-                label: const Text('Linien'),
+                label: Text(context.l10n.field2dGeoLinesChip),
                 selected: showIsoLines,
                 onSelected: onIsoLines,
               ),
@@ -1240,9 +1287,9 @@ class GmshPreviewPainter extends CustomPainter {
 }
 
 String _gmshRoleLabel(GmshRegionRole r) => switch (r) {
-  GmshRegionRole.dielectric => 'Dielektrikum',
-  GmshRegionRole.electrode => 'Elektrode',
-  GmshRegionRole.ground => 'Masse',
+  GmshRegionRole.dielectric => currentL10n.field2dGmshRoleDielectric,
+  GmshRegionRole.electrode => currentL10n.field2dGmshRoleElectrode,
+  GmshRegionRole.ground => currentL10n.field2dGmshRoleGround,
 };
 
 class _GmshSection extends ConsumerWidget {
@@ -1257,13 +1304,9 @@ class _GmshSection extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Gmsh-Import', style: theme.textTheme.titleLarge),
+        Text(context.l10n.field2dGmshTitle, style: theme.textTheme.titleLarge),
         const SizedBox(height: 4),
-        Text(
-          'Liest ein Netz aus Gmsh (.msh, ASCII 4.1 oder 2.2). Je 2D-Gruppe eine Rolle '
-          'wählen, dann rechnet Jouleon C\' und das elektrische Feld.',
-          style: theme.textTheme.bodySmall,
-        ),
+        Text(context.l10n.field2dGmshHint, style: theme.textTheme.bodySmall),
         const SizedBox(height: 8),
         Wrap(
           spacing: 12,
@@ -1274,7 +1317,7 @@ class _GmshSection extends ConsumerWidget {
               key: const Key('gmsh.import'),
               onPressed: ctl.import,
               icon: const Icon(Icons.upload_file),
-              label: const Text('Gmsh-Netz importieren…'),
+              label: Text(context.l10n.field2dGmshImportButton),
             ),
             SizedBox(
               width: 160,
@@ -1282,8 +1325,8 @@ class _GmshSection extends ConsumerWidget {
                 key: const Key('gmsh.scale'),
                 isExpanded: true,
                 initialValue: s.scale,
-                decoration: const InputDecoration(
-                  labelText: 'Einheit der Datei',
+                decoration: InputDecoration(
+                  labelText: context.l10n.field2dGmshUnitLabel,
                 ),
                 items: [
                   for (final (label, f) in gmshScales)
@@ -1299,16 +1342,27 @@ class _GmshSection extends ConsumerWidget {
         if (s.loading) const LinearProgressIndicator(),
         if (s.error != null)
           Text(
-            'Import fehlgeschlagen: ${s.error}',
+            context.l10n.field2dGmshFailed(s.error!),
             key: const Key('gmsh.error'),
             style: TextStyle(color: theme.colorScheme.error),
           ),
         if (p != null) ...[
           const SizedBox(height: 8),
           Text(
-            '${s.name ?? ''} · MSH ${p.version} · ${p.triangles} Dreiecke, '
-            '${p.vertices} Knoten'
-            '${p.skippedElements > 0 ? ' · ${p.skippedElements} andere Elemente übersprungen' : ''}',
+            p.skippedElements > 0
+                ? context.l10n.field2dGmshInfoSkipped(
+                    s.name ?? '',
+                    p.version,
+                    p.triangles,
+                    p.vertices,
+                    p.skippedElements,
+                  )
+                : context.l10n.field2dGmshInfo(
+                    s.name ?? '',
+                    p.version,
+                    p.triangles,
+                    p.vertices,
+                  ),
             key: const Key('gmsh.info'),
           ),
           const SizedBox(height: 8),
@@ -1321,14 +1375,24 @@ class _GmshSection extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 8),
-          Text('Bereiche (2D-Gruppen)', style: theme.textTheme.titleSmall),
+          Text(
+            context.l10n.field2dGmshRegionsHeading,
+            style: theme.textTheme.titleSmall,
+          ),
           for (final reg in p.regions) _GmshRegionRow(region: reg),
           if (p.boundaries.isNotEmpty) ...[
             const SizedBox(height: 8),
-            Text('Ränder (1D-Gruppen)', style: theme.textTheme.titleSmall),
+            Text(
+              context.l10n.field2dGmshBoundariesHeading,
+              style: theme.textTheme.titleSmall,
+            ),
             for (final b in p.boundaries)
               Text(
-                '${b.name ?? 'Gruppe ${b.tag}'} (Tag ${b.tag}): ${b.edges} Kanten',
+                context.l10n.field2dGmshBoundary(
+                  b.name ?? context.l10n.field2dGmshGroupName(b.tag),
+                  b.tag,
+                  b.edges,
+                ),
                 key: Key('gmsh.boundary.${b.tag}'),
               ),
           ],
@@ -1343,7 +1407,9 @@ class _GmshSection extends ConsumerWidget {
                   key: const Key('gmsh.quantity'),
                   isExpanded: true,
                   initialValue: s.quantity,
-                  decoration: const InputDecoration(labelText: 'Größe'),
+                  decoration: InputDecoration(
+                    labelText: context.l10n.field2dQuantityLabel,
+                  ),
                   items: [
                     for (final q in const [
                       FieldQuantityDto.electricField,
@@ -1363,7 +1429,7 @@ class _GmshSection extends ConsumerWidget {
                 key: const Key('gmsh.solve'),
                 onPressed: !s.busy && s.fieldErrors.isEmpty ? ctl.solve : null,
                 icon: const Icon(Icons.bolt),
-                label: const Text("C' berechnen (F4)"),
+                label: Text(context.l10n.field2dGmshSolveButton),
               ),
             ],
           ),
@@ -1373,12 +1439,12 @@ class _GmshSection extends ConsumerWidget {
             TextButton(
               key: const Key('gmsh.cancel'),
               onPressed: ctl.cancel,
-              child: const Text('Abbrechen'),
+              child: Text(context.l10n.field2dCancelButton),
             ),
           ],
           if (s.solveError != null)
             Text(
-              'Rechnung fehlgeschlagen: ${s.solveError}',
+              context.l10n.field2dGeoSolveFailed(s.solveError!),
               key: const Key('gmsh.solveError'),
               style: TextStyle(color: theme.colorScheme.error),
             ),
@@ -1425,7 +1491,10 @@ class _GmshRegionRow extends ConsumerWidget {
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  '${region.name ?? 'Gruppe ${region.id}'} (${region.triangles} △)',
+                  context.l10n.field2dGmshRegion(
+                    region.name ?? context.l10n.field2dGmshGroupName(region.id),
+                    region.triangles,
+                  ),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
@@ -1438,7 +1507,9 @@ class _GmshRegionRow extends ConsumerWidget {
             key: Key('$k.role'),
             initialValue: setup.role,
             isExpanded: true,
-            decoration: const InputDecoration(labelText: 'Rolle'),
+            decoration: InputDecoration(
+              labelText: context.l10n.field2dGmshRoleLabel,
+            ),
             items: [
               for (final r in GmshRegionRole.values)
                 DropdownMenuItem(value: r, child: Text(_gmshRoleLabel(r))),
@@ -1510,7 +1581,10 @@ class _ThermalBoundaries extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SizedBox(height: 8),
-        Text('Thermische Ränder (F6)', style: theme.textTheme.titleSmall),
+        Text(
+          context.l10n.field2dGeoThermalHeading,
+          style: theme.textTheme.titleSmall,
+        ),
         for (final (i, b) in list.indexed)
           Wrap(
             key: Key('geo.thermal.$i'),
@@ -1523,7 +1597,9 @@ class _ThermalBoundaries extends ConsumerWidget {
                   key: Key('geo.thermal.$i.shape'),
                   initialValue: shapeNames.contains(b.shape) ? b.shape : null,
                   isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Form'),
+                  decoration: InputDecoration(
+                    labelText: context.l10n.field2dGeoShapeLabel,
+                  ),
                   items: [
                     for (final n in shapeNames)
                       DropdownMenuItem(value: n, child: Text(n)),
@@ -1539,15 +1615,17 @@ class _ThermalBoundaries extends ConsumerWidget {
                   key: Key('geo.thermal.$i.kind'),
                   initialValue: b.kind,
                   isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Art'),
-                  items: const [
+                  decoration: InputDecoration(
+                    labelText: context.l10n.field2dGeoThermalKindLabel,
+                  ),
+                  items: [
                     DropdownMenuItem(
                       value: GeoThermalKind.convection,
-                      child: Text('Konvektion'),
+                      child: Text(context.l10n.field2dGeoThermalConvection),
                     ),
                     DropdownMenuItem(
                       value: GeoThermalKind.fixedTemperature,
-                      child: Text('Feste Temperatur'),
+                      child: Text(context.l10n.field2dGeoThermalFixed),
                     ),
                   ],
                   onChanged: (v) {
@@ -1583,7 +1661,7 @@ class _ThermalBoundaries extends ConsumerWidget {
               ),
               IconButton(
                 key: Key('geo.thermal.$i.delete'),
-                tooltip: 'Randbedingung löschen',
+                tooltip: context.l10n.field2dGeoDeleteBoundaryTooltip,
                 onPressed: () => ctl.setModel(
                   (x) => x.copyWith(
                     thermalBoundaries: [...x.thermalBoundaries]..removeAt(i),
@@ -1604,14 +1682,16 @@ class _ThermalBoundaries extends ConsumerWidget {
                       thermalBoundaries: [
                         ...x.thermalBoundaries,
                         GeoThermalBoundary(
-                          name: 'thermisch_${x.thermalBoundaries.length + 1}',
+                          name: currentL10n.field2dGeoThermalName(
+                            x.thermalBoundaries.length + 1,
+                          ),
                           shape: shapeNames.first,
                         ),
                       ],
                     ),
                   ),
             icon: const Icon(Icons.add),
-            label: const Text('Thermischen Rand hinzufügen'),
+            label: Text(context.l10n.field2dGeoAddThermalButton),
           ),
         ),
       ],

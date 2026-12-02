@@ -6,6 +6,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../units.dart';
+import '../../l10n/l10n.dart';
 
 /// One plotted point: frequency in Hz (> 0) and the value (unit of the plot).
 typedef FrequencyPoint = ({double f, double y});
@@ -40,7 +41,9 @@ class LogFrequencyPlot extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          yUnit.isEmpty ? '$yLabel über f' : '$yLabel in $yUnit über f',
+          yUnit.isEmpty
+              ? currentL10n.widgetsLogFrequencyPlotTitle(yLabel)
+              : currentL10n.widgetsLogFrequencyPlotTitleUnit(yLabel, yUnit),
           style: theme.textTheme.labelLarge,
         ),
         SizedBox(
