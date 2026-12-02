@@ -94,3 +94,24 @@ fn template_project_becomes_an_own_circuit_project() {
     let e = project_file_template_to_circuit(project_file_new(Topology::Circuit)).unwrap_err();
     assert!(e.contains("own-circuit"), "{e}");
 }
+
+/// The DAB, full-bridge and flyback layouts have a transformer, which the schematic DTO cannot
+/// carry yet: the io project stores it, the DTO leaves it out, and "edit as my own circuit"
+/// says so instead of building a circuit the app cannot show.
+#[test]
+fn transformer_templates_keep_their_schematic_out_of_the_bridge() {
+    for t in [Topology::Dab, Topology::FullBridge, Topology::Flyback] {
+        let file = project_file_new(t);
+        let doc = crate::sim::to_document(&file).unwrap();
+        let mut stored = doc.clone();
+        stored.refresh_template_schematic().unwrap();
+        assert!(stored.project.study.template_schematic().is_some(), "{t:?}");
+        assert!(file.project.study.schematic.is_none(), "{t:?}");
+        assert_eq!(
+            project_file_refresh_template_schematic(file.clone()).unwrap(),
+            file
+        );
+        let e = project_file_template_to_circuit(file).unwrap_err();
+        assert!(e.contains("transformer"), "{t:?}: {e}");
+    }
+}
