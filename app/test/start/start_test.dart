@@ -115,10 +115,11 @@ void main() {
       );
       await tester.pump();
     }
-    // Total loss 10.9017 W from the independent oracle in examples/projects/README.md.
+    // Total loss 10.9017 W from the independent oracle in examples/projects/README.md
+    // (shown with the German decimal comma: the tests run with a German system language).
     expect(
       tester.widget<Text>(find.byKey(const Key('results.totalW'))).data,
-      '10.9 W',
+      '10,9 W',
     );
   });
 
@@ -142,7 +143,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('help.project')), findsOneWidget);
     expect(find.text('Hilfe: Projekt'), findsOneWidget);
-    await tester.pageBack();
+    await tester.tap(
+      find.byTooltip('Zurück'),
+    ); // German, like the app (test/flutter_test_config.dart)
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('nav.field')));
     await tester.pumpAndSettle();

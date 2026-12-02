@@ -362,7 +362,7 @@ void main() {
         examplePartMarker,
         'Je Bauteil',
         'Bauteilverluste',
-        'T_amb 25.0 °C',
+        'T_amb 25,0 °C', // German decimal comma, see test/flutter_test_config.dart
         'HS example-si-100v',
         formatCelsius(hs.tJ),
         'Mittlere Leistung je Element',

@@ -1,0 +1,7 @@
+# gen-l10n configuration, see lib/l10n/README.md. German is the template (the app was written in
+# German first); app_en.arb must have the same keys (test/l10n/arb_test.dart checks it).
+arb-dir: lib/l10n
+template-arb-file: app_de.arb
+output-localization-file: app_localizations.dart
+output-class: AppLocalizations
+nullable-getter: false

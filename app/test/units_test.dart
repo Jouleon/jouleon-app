@@ -1,9 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jouleon/l10n/l10n.dart';
 import 'package:jouleon/src/units.dart';
 
 void main() {
   group('parseSi', () {
-    test('plain numbers and decimal comma', () {
+    test('plain numbers and decimal comma (German)', () {
+      setActiveLanguageCode('de');
       expect(parseSi('48'), 48);
       expect(parseSi(' 0,5 '), 0.5);
       expect(parseSi('-2.5'), -2.5);
