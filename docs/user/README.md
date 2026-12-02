@@ -634,14 +634,19 @@ The command-line program `jouleon` (`jouleon mcp`) offers the same tools over st
 
 **Converter tools (since 2.3).** Besides `buck_losses`, `half_bridge_losses` and `b6_losses` the
 assistant, the MCP server, the Python package and the command line have mode-1 tools for the
-new templates: `boost_losses`, `dab_losses`, `full_bridge_losses`, `flyback_losses` and
-`push_pull_losses` (command line: `jouleon boost`, `dab`, `full-bridge`, `flyback`,
-`push-pull`, with inline example devices; `--json` prints the tool result). `periodic_steady_state`
-also takes the templates `boost`, `dab`, `full_bridge`, `flyback` and `push_pull`
-(modes 2 and 3). The CLLC and the bidirectional CLL have no tool of their own yet: calculate
-them in the app, or give `evaluate_project` a project file with the study type `cllc` or
-`bidirectional_cll`. `evaluate_project` works for every template. The turns ratio in all tools is
-n = N_p/N_s.
+new templates: `boost_losses`, `dab_losses`, `full_bridge_losses`, `flyback_losses`,
+`push_pull_losses`, `cllc_losses` and `bidirectional_cll_losses` (command line: `jouleon boost`,
+`dab`, `full-bridge`, `flyback`, `push-pull`, `cllc`, `bidirectional-cll`, with inline example
+devices; `--json` prints the tool result). The two resonant tools take `direction`
+(`forward`, default, or `reverse`; command line `--direction`) and use the first-harmonic
+approximation, see "Limits of the resonant templates" above. `periodic_steady_state` also takes
+the templates `boost`, `dab`, `full_bridge`, `flyback`, `push_pull`, `cllc` and
+`bidirectional_cll` (modes 2 and 3); for the two resonant templates the optional input
+`k_snubber` (capacitance of the numerical snubber as a fraction of the primary resonant
+capacitance, default 1e-4) and, for `bidirectional_cll`, `secondary_leakage_rel` (default 1e-4)
+set how close the circuit gets to the ideal one; smaller values are more accurate and stiffer
+(`k_snubber` 1e-8 is the practical limit). `evaluate_project` works for every template. The
+turns ratio in all tools is n = N_p/N_s.
 
 ---
 
