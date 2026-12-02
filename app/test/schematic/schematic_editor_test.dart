@@ -276,6 +276,39 @@ void main() {
     expect(c.read(schematicProvider).doc.symbols[1].param('v_high'), 10);
   });
 
+  testWidgets('a transformer can be placed, edited and survives undo', (
+    tester,
+  ) async {
+    final c = await pumpEditor(tester);
+    SchematicState st() => c.read(schematicProvider);
+    await place(tester, 'transformer', 0, 0);
+    await place(tester, 'transformer3', 12, 0);
+    expect(st().doc.symbols, hasLength(2));
+    final t2 = st().doc.symbols[0];
+    final t3 = st().doc.symbols[1];
+    expect(t2.kind, SchematicSymbolKind.transformer);
+    expect(t3.kind, SchematicSymbolKind.transformer3);
+    expect(t2.name, startsWith('T'));
+    // The pins are Rust's: two windings have four, three windings six.
+    expect(c.read(schematicApiProvider).pins(t2), hasLength(4));
+    expect(c.read(schematicApiProvider).pins(t3), hasLength(6));
+    // Winding data and the magnetizing inductance are editable like any value.
+    expect(t2.param('l_m'), greaterThan(0));
+    expect(t2.param('w1_turns'), greaterThan(0));
+    await tapGrid(tester, 0, 0);
+    expect(st().selection.single, 0);
+    await tester.enterText(
+      find.byKey(const Key('schematic.prop.w2_turns')),
+      '5',
+    );
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    expect(st().doc.symbols.first.param('w2_turns'), 5);
+    c.read(schematicProvider.notifier).undo();
+    await tester.pump();
+    expect(st().doc.symbols.first.param('w2_turns'), isNot(5));
+  });
+
   testWidgets('save and load round trip, SPICE export', (tester) async {
     final c = await pumpEditor(tester);
     await drawDivider(tester);

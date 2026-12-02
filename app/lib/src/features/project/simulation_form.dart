@@ -8,6 +8,7 @@ import '../../rust/api.dart';
 import 'project_controller.dart';
 import 'project_edit.dart';
 import 'project_form.dart';
+import 'template_registry.dart';
 import '../../../l10n/l10n.dart';
 
 /// Mode selector plus the inputs of the chosen mode.
@@ -28,6 +29,11 @@ class SimulationForm extends ConsumerWidget {
     final ctl = ref.read(projectProvider.notifier);
     void edit(SimulationDto Function(SimulationDto) f) =>
         ctl.updateSimulation(f(ref.read(projectProvider).simulation));
+    final modes =
+        (isGenericTemplate(topology)
+            ? templateInfoOf(topology)?.modes
+            : null) ??
+        SimulationModeDto.values;
     final circuit = sim.mode != SimulationModeDto.analytic;
     final switching = sim.mode == SimulationModeDto.switching;
 
@@ -55,14 +61,17 @@ class SimulationForm extends ConsumerWidget {
         SegmentedButton<SimulationModeDto>(
           key: const Key('sim.mode'),
           segments: [
+            // The modes the template offers (push-pull: analytic only for now); the mode
+            // of the open project stays selectable.
             for (final m in SimulationModeDto.values)
-              ButtonSegment(
-                value: m,
-                label: Text(
-                  simulationModeLabel(m),
-                  key: Key('sim.mode.${m.name}'),
+              if (modes.contains(m) || m == sim.mode)
+                ButtonSegment(
+                  value: m,
+                  label: Text(
+                    simulationModeLabel(m),
+                    key: Key('sim.mode.${m.name}'),
+                  ),
                 ),
-              ),
           ],
           selected: {sim.mode},
           onSelectionChanged: (sel) {

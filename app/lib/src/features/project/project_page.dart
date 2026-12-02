@@ -8,8 +8,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../platform_android.dart';
 import '../../rust/api.dart';
 import 'project_controller.dart';
-import 'project_edit.dart';
 import 'project_form.dart';
+import 'new_project_templates.dart';
 import 'project_io.dart';
 import '../schematic/schematic_api.dart';
 import '../schematic/schematic_controller.dart';
@@ -168,17 +168,7 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
         key: const Key('dialog.new'),
         title: Text(context.l10n.projectNewTitle),
         children: [
-          _DialogHeading(context.l10n.projectNewTemplates),
-          for (final t in Topology.values)
-            if (t != Topology.circuit)
-              option(
-                t,
-                t.name,
-                topologyAvailable(t)
-                    ? topologyLabel(t)
-                    : context.l10n.projectNewNotAvailable(topologyLabel(t)),
-                on: topologyAvailable(t),
-              ),
+          ...newProjectTemplateOptions(context),
           _DialogHeading(context.l10n.projectNewCircuitHeading),
           option(
             _NewCircuit.empty,

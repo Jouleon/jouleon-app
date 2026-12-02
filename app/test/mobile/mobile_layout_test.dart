@@ -403,6 +403,7 @@ void main() {
       await tap(tester, 'project.tab.input');
       await menu('menu.new');
       expect(find.byKey(const Key('dialog.new')), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const Key('dialog.new.b6')));
       await tap(tester, 'dialog.new.b6');
       expect(find.byKey(const Key('part.diode_c_lower')), findsOneWidget);
 
@@ -444,12 +445,13 @@ void main() {
   }
 
   group('landscape 640x360', () {
-    testWidgets('rail scrolls, project tabs and full-screen assistant', (
+    testWidgets('bottom bar, project tabs and full-screen assistant', (
       tester,
     ) async {
       await pumpApp(tester, landscape);
-      expect(find.byType(NavigationRail), findsOneWidget);
-      expect(find.byKey(const Key('nav.bar')), findsNothing);
+      // Too low for a rail with nine destinations: they sit in a bar along the bottom edge.
+      expect(find.byType(NavigationRail), findsNothing);
+      expect(find.byKey(const Key('nav.bar')), findsOneWidget);
       await scrollThrough(tester);
       await tap(tester, 'project.tab.input');
       await scrollThrough(tester);
@@ -478,7 +480,7 @@ void main() {
         await scrollThrough(tester);
       }
 
-      // The assistant replaces the screen next to the rail (no room for a side panel).
+      // The assistant replaces the screen (no room for a side panel).
       final toggle = find.byKey(const Key('assistant.toggle'));
       await tester.ensureVisible(toggle);
       await tester.pumpAndSettle();

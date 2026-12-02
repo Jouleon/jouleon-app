@@ -16,6 +16,7 @@ import 'package:jouleon/src/features/schematic/schematic_page.dart';
 import 'package:jouleon/src/features/schematic/schematic_project.dart';
 import 'package:jouleon/src/rust/api.dart';
 import 'package:jouleon/src/rust/frb_generated.dart';
+import 'package:jouleon/src/rust/schematic.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/l10n.dart';
@@ -55,7 +56,15 @@ void main() {
   testWidgets('template projects show their stored schematic read-only', (
     tester,
   ) async {
-    for (final t in [Topology.buck, Topology.halfBridge, Topology.b6]) {
+    for (final t in [
+      Topology.buck,
+      Topology.halfBridge,
+      Topology.b6,
+      Topology.boost,
+      Topology.dab,
+      Topology.fullBridge,
+      Topology.flyback,
+    ]) {
       final c = await pumpPage(tester, topology: t);
       final s = c.read(projectProvider).project.study.schematic;
       expect(s, isNotNull, reason: '$t');
@@ -128,8 +137,30 @@ void main() {
     expect(find.byKey(const Key('schematic.template.hint')), findsOneWidget);
   });
 
+  testWidgets('transformer templates show the transformer symbol', (
+    tester,
+  ) async {
+    for (final t in [Topology.dab, Topology.fullBridge, Topology.flyback]) {
+      final c = await pumpPage(tester, topology: t);
+      final s = c.read(projectProvider).project.study.schematic!;
+      final transformers = s.symbols.where(
+        (x) => x.kind == SchematicSymbolKind.transformer,
+      );
+      expect(transformers, isNotEmpty, reason: '$t');
+      // The painter draws it without a framework error and the page stays read-only.
+      expect(tester.takeException(), isNull, reason: '$t');
+      expect(find.byKey(const Key('schematic.template.hint')), findsOneWidget);
+      // The Rust layout sets the winding data of every transformer.
+      for (final x in transformers) {
+        expect(x.params, isNotEmpty, reason: '$t ${x.name}');
+      }
+    }
+  });
+
   testWidgets('a template without a layout shows the editor', (tester) async {
-    await pumpPage(tester, topology: Topology.dab);
+    // Push-pull has no stored schematic yet (V23-IO-01 follow-up); the editor opens as usual.
+    final c = await pumpPage(tester, topology: Topology.pushPull);
+    expect(c.read(projectProvider).project.study.schematic, isNull);
     expect(find.byKey(const Key('schematic.template.hint')), findsNothing);
     expect(find.byKey(const Key('schematic.templateBanner')), findsNothing);
   });

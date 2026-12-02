@@ -15,6 +15,7 @@ import '../../rust/schematic.dart';
 import '../project/inductor_form.dart' show acFactorSummary;
 import '../schematic/schematic_texts.dart' show analysisName;
 import '../project/project_edit.dart';
+import '../project/template_registry.dart';
 import '../results/results_format.dart';
 import '../../messages.dart';
 import 'report_data.dart';
@@ -236,6 +237,7 @@ List<List<String>> _inputRows(ProjectDto p) {
   return [
     [currentL10n.reportRowProjectName, p.name],
     [currentL10n.reportRowTopology, topologyLabel(p.study.topology)],
+    ..._templateInputRows(p),
     for (final f in studyFields[p.study.topology]!)
       if (f.key == 'buck.iRipple' && p.study.buck?.l != null) ...[
         [currentL10n.reportRowInductanceGiven, formatSi(p.study.buck!.l!, 'H')],
@@ -281,6 +283,35 @@ List<List<String>> _inputRows(ProjectDto p) {
       ],
     ],
     ..._thermalRows(t),
+  ];
+}
+
+/// The operating point of a v2.3.0 template study: label and value of every registry input
+/// (and the chosen value of every enum input), in registry order.
+List<List<String>> _templateInputRows(ProjectDto p) {
+  final t = p.study.template;
+  if (t == null) return const [];
+  final info = templateInfoOf(p.study.topology);
+  if (info == null) return const [];
+  return [
+    for (final prm in info.parameters)
+      if (prm.choices.isNotEmpty)
+        [
+          templateText(prm.labelKey),
+          templateText(
+            prm.choices
+                .firstWhere(
+                  (c) => c.key == (t.choiceOf(prm.key) ?? prm.defaultChoice),
+                  orElse: () => prm.choices.first,
+                )
+                .labelKey,
+          ),
+        ]
+      else if (t.valueOf(prm.key) case final v?)
+        [
+          templateText(prm.labelKey),
+          _value(v, templateUnit(prm), prefix: templateUnitTakesPrefix(prm)),
+        ],
   ];
 }
 
@@ -405,6 +436,17 @@ pw.Widget _balanceTable(LossBalance b) => _table(
         _w(d.totalW),
         formatCelsius(d.tJ),
         formatPercent(displayShare(d.totalW, b.totalW)),
+      ],
+    // The RCD clamp of a flyback is a loss of its own: its row makes the rows add up.
+    if (b.clampW != null)
+      [
+        currentL10n.reportTableClamp,
+        '',
+        '',
+        '',
+        _w(b.clampW!),
+        '',
+        formatPercent(displayShare(b.clampW!, b.totalW)),
       ],
     [currentL10n.reportTableSum, '', '', '', _w(b.totalW), '', ''],
   ],

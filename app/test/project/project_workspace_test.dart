@@ -128,6 +128,7 @@ void main() {
     await pumpApp(tester);
 
     await shortcut(tester, LogicalKeyboardKey.keyN);
+    await tester.ensureVisible(find.byKey(const Key('dialog.new.b6')));
     await tester.tap(find.byKey(const Key('dialog.new.b6')));
     await tester.pumpAndSettle();
     expect(state(tester).project.study.topology, Topology.b6);
@@ -154,6 +155,7 @@ void main() {
     expect(find.byKey(const Key('dialog.unsaved')), findsOneWidget);
     await tester.tap(find.byKey(const Key('dialog.unsaved.discard')));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('dialog.new.buck')));
     await tester.tap(find.byKey(const Key('dialog.new.buck')));
     await tester.pumpAndSettle();
     expect(state(tester).project.study.topology, Topology.buck);
@@ -243,6 +245,7 @@ void main() {
 
     // Reopening restores the mode; Calculate hands the file with its mode to the results.
     await shortcut(tester, LogicalKeyboardKey.keyN);
+    await tester.ensureVisible(find.byKey(const Key('dialog.new.buck')));
     await tester.tap(find.byKey(const Key('dialog.new.buck')));
     await tester.pumpAndSettle();
     expect(state(tester).simulation.mode, SimulationModeDto.analytic);
@@ -370,6 +373,7 @@ void main() {
   ) async {
     await pumpApp(tester);
     await shortcut(tester, LogicalKeyboardKey.keyN);
+    await tester.ensureVisible(find.byKey(const Key('dialog.new.b6')));
     await tester.tap(find.byKey(const Key('dialog.new.b6')));
     await tester.pumpAndSettle();
     final igbts = [

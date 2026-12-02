@@ -157,6 +157,7 @@ void main() {
       await tester.tap(find.byKey(const Key('dialog.unsaved.discard')));
       await tester.pumpAndSettle();
     }
+    await tester.ensureVisible(find.byKey(Key('dialog.new.$option')));
     await tester.tap(find.byKey(Key('dialog.new.$option')));
     await tester.pumpAndSettle();
   }
@@ -390,6 +391,7 @@ void main() {
       find.byKey(const Key('dialog.new.fromEditor')),
     );
     expect(fromEditor.onPressed, isNull);
+    await tester.ensureVisible(find.byKey(const Key('dialog.new.fromSpice')));
     await tester.tap(find.byKey(const Key('dialog.new.fromSpice')));
     await tester.pumpAndSettle();
     // Cancelled file dialog: nothing changes.

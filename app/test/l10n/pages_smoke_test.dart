@@ -127,32 +127,28 @@ void main() {
 
   // At 640x360 a rail has no room for nine destinations one above the other (V23-VER-01
   // finding); the shell then puts them in a bar along the bottom edge (V23-APP-05).
-  testWidgets(
-    'every rail destination is on screen at 640x360',
-    (tester) async {
-      setWindowSize(tester, const Size(640, 360));
-      tester.platformDispatcher.localesTestValue = const [Locale('de')];
-      final container = ProviderContainer(
-        overrides: [
-          mcpBackendProvider.overrideWithValue(FakeMcpBackend()),
-          mcpSettingsStoreProvider.overrideWithValue(FakeMcpSettingsStore()),
-          languageStoreProvider.overrideWithValue(FakeLanguageStore()),
-        ],
-      );
-      addTearDown(container.dispose);
-      await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: container,
-          child: const JouleonApp(),
-        ),
-      );
-      await tester.pumpAndSettle();
-      for (final key in railPages.values) {
-        final finder = find.byKey(Key(key));
-        if (finder.evaluate().isEmpty) continue;
-        expect(isOnScreen(tester, finder), isTrue, reason: key);
-      }
-    },
-    variant: desktop,
-  );
+  testWidgets('every rail destination is on screen at 640x360', (tester) async {
+    setWindowSize(tester, const Size(640, 360));
+    tester.platformDispatcher.localesTestValue = const [Locale('de')];
+    final container = ProviderContainer(
+      overrides: [
+        mcpBackendProvider.overrideWithValue(FakeMcpBackend()),
+        mcpSettingsStoreProvider.overrideWithValue(FakeMcpSettingsStore()),
+        languageStoreProvider.overrideWithValue(FakeLanguageStore()),
+      ],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const JouleonApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    for (final key in railPages.values) {
+      final finder = find.byKey(Key(key));
+      if (finder.evaluate().isEmpty) continue;
+      expect(isOnScreen(tester, finder), isTrue, reason: key);
+    }
+  }, variant: desktop);
 }
