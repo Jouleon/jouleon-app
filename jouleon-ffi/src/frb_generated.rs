@@ -8474,6 +8474,11 @@ impl SseDecode for crate::api::SweepParam {
             5 => crate::api::SweepParam::ModulationIndex,
             6 => crate::api::SweepParam::PowerFactor,
             7 => crate::api::SweepParam::AmbientTemperature,
+            8 => crate::api::SweepParam::PhaseShift,
+            9 => crate::api::SweepParam::TurnsRatio,
+            10 => crate::api::SweepParam::SeriesInductance,
+            11 => crate::api::SweepParam::MagnetizingInductance,
+            12 => crate::api::SweepParam::ResonantCapacitance,
             _ => unreachable!("Invalid variant for SweepParam: {}", inner),
         };
     }
@@ -12166,6 +12171,11 @@ impl flutter_rust_bridge::IntoDart for crate::api::SweepParam {
             Self::ModulationIndex => 5.into_dart(),
             Self::PowerFactor => 6.into_dart(),
             Self::AmbientTemperature => 7.into_dart(),
+            Self::PhaseShift => 8.into_dart(),
+            Self::TurnsRatio => 9.into_dart(),
+            Self::SeriesInductance => 10.into_dart(),
+            Self::MagnetizingInductance => 11.into_dart(),
+            Self::ResonantCapacitance => 12.into_dart(),
             _ => unreachable!(),
         }
     }
@@ -15555,6 +15565,11 @@ impl SseEncode for crate::api::SweepParam {
                 crate::api::SweepParam::ModulationIndex => 5,
                 crate::api::SweepParam::PowerFactor => 6,
                 crate::api::SweepParam::AmbientTemperature => 7,
+                crate::api::SweepParam::PhaseShift => 8,
+                crate::api::SweepParam::TurnsRatio => 9,
+                crate::api::SweepParam::SeriesInductance => 10,
+                crate::api::SweepParam::MagnetizingInductance => 11,
+                crate::api::SweepParam::ResonantCapacitance => 12,
                 _ => {
                     unimplemented!("");
                 }

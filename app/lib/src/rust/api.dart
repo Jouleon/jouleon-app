@@ -4222,6 +4222,22 @@ enum SweepParam {
 
   /// Ambient temperature `thermal.t_ambient` in °C (all topologies).
   ambientTemperature,
+
+  /// Phase shift φ in rad (DAB).
+  phaseShift,
+
+  /// Transformer turns ratio N_p/N_s, dimensionless (isolated templates).
+  turnsRatio,
+
+  /// Series / leakage inductance in H referred to the primary (DAB `l_s`, full bridge and
+  /// flyback `l_lk`, CLLC `l_r1`, bidirectional CLL `l_s`).
+  seriesInductance,
+
+  /// Magnetizing inductance in H referred to the primary (flyback, CLLC, bidirectional CLL).
+  magnetizingInductance,
+
+  /// Resonant capacitance in F on the primary side (CLLC `c_r1`, bidirectional CLL `c_s`).
+  resonantCapacitance,
 }
 
 /// One point of a sweep.

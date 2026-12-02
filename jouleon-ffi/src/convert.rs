@@ -635,6 +635,11 @@ pub(crate) fn with_param(p: &Project, param: SweepParam, value: f64) -> Result<P
         SweepParam::ModulationIndex => P::ModulationIndex,
         SweepParam::PowerFactor => P::PowerFactor,
         SweepParam::AmbientTemperature => P::AmbientTemperature,
+        SweepParam::PhaseShift => P::PhaseShift,
+        SweepParam::TurnsRatio => P::TurnsRatio,
+        SweepParam::SeriesInductance => P::SeriesInductance,
+        SweepParam::MagnetizingInductance => P::MagnetizingInductance,
+        SweepParam::ResonantCapacitance => P::ResonantCapacitance,
     };
     jouleon_io::with_parameter(p, param, value).map_err(|e| e.to_string())
 }
