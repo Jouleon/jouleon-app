@@ -7,12 +7,11 @@ use crate::api::*;
 const V11_DAB: &str = include_str!("../../jouleon-io/tests/data/v11_dab.jouleon");
 const V11_BUCK: &str = include_str!("../../jouleon-io/tests/data/v11_buck_schematic.jouleon");
 
-const NEW: [Topology; 7] = [
+// Templates whose tasks are still open (flyback and push-pull: V23-CORE-05, implemented).
+const NEW: [Topology; 5] = [
     Topology::Boost,
     Topology::Dab,
     Topology::FullBridge,
-    Topology::Flyback,
-    Topology::PushPull,
     Topology::Cllc,
     Topology::BidirectionalCll,
 ];
