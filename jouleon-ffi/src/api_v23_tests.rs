@@ -1,0 +1,141 @@
+//! Tests of the V23-INT-01 additions to [`crate::api`]: the template registry, the generic
+//! template studies of format v11 and the stored template schematic. Expected values come
+//! from direct calls of `jouleon-io` (the ffi only maps).
+
+use crate::api::*;
+
+const V11_DAB: &str = include_str!("../../jouleon-io/tests/data/v11_dab.jouleon");
+const V11_BUCK: &str = include_str!("../../jouleon-io/tests/data/v11_buck_schematic.jouleon");
+
+const NEW: [Topology; 7] = [
+    Topology::Boost,
+    Topology::Dab,
+    Topology::FullBridge,
+    Topology::Flyback,
+    Topology::PushPull,
+    Topology::Cllc,
+    Topology::BidirectionalCll,
+];
+
+#[test]
+fn registry_lists_every_template_topology() {
+    let r = template_registry();
+    assert_eq!(r.len(), jouleon_io::templates().len());
+    for (dto, info) in r.iter().zip(jouleon_io::templates()) {
+        assert_eq!(dto.key, info.key);
+        assert_eq!(dto.parameters.len(), info.parameters.len());
+        assert_eq!(dto.roles.len(), info.roles.len());
+        assert_eq!(converter_template_info(dto.topology).as_ref(), Some(dto));
+        assert_eq!(dto.implemented, !NEW.contains(&dto.topology), "{}", dto.key);
+    }
+    assert_eq!(converter_template_info(Topology::Circuit), None);
+    let dab = converter_template_info(Topology::Dab).unwrap();
+    let phi = dab
+        .parameters
+        .iter()
+        .find(|p| p.key == "phase_shift")
+        .unwrap();
+    assert_eq!(phi.unit, "rad");
+    assert_eq!(phi.label_key, "template.dab.phase_shift");
+    assert_eq!(
+        phi.parameter,
+        Some(crate::params::ProjectParameterDto::PhaseShift)
+    );
+    assert_eq!(dab.group, TemplateGroupDto::Isolated);
+    assert_eq!(dab.roles[0].count, 4);
+}
+
+/// The registry defaults of buck, half bridge and B6 are the values of the hand-written
+/// default projects of the app (`project_new`).
+#[test]
+fn registry_defaults_match_the_default_projects() {
+    for t in [Topology::Buck, Topology::HalfBridge, Topology::B6] {
+        let p = crate::convert::to_project(&project_new(t)).unwrap();
+        let info = converter_template_info(t).unwrap();
+        for prm in &info.parameters {
+            assert_eq!(
+                jouleon_io::template_value(&p.study, &prm.key),
+                prm.default_value,
+                "{t:?}.{}",
+                prm.key
+            );
+        }
+        for (role, ids) in jouleon_io::template_parts(&p.study) {
+            let r = info.roles.iter().find(|r| r.key == role).unwrap();
+            assert_eq!(ids.len(), r.count as usize, "{t:?}.{role}");
+            for id in ids {
+                let part = p.part(&id).unwrap();
+                assert_eq!(part.library_id, r.default_library_id, "{t:?}.{role}");
+            }
+        }
+    }
+}
+
+#[test]
+fn new_templates_round_trip_through_the_dto_and_are_not_available_yet() {
+    for t in NEW {
+        let dto = project_new(t);
+        assert_eq!(dto.study.topology, t);
+        let tpl = dto.study.template.as_ref().unwrap();
+        assert!(dto.study.buck.is_none() && dto.study.circuit.is_none());
+        let info = converter_template_info(t).unwrap();
+        assert_eq!(tpl.values.len(), info.parameters.len());
+        // DTO → project → DTO is lossless, and the file round trip too.
+        let p = crate::convert::to_project(&dto).unwrap();
+        assert_eq!(crate::convert::from_project(&p), dto);
+        let json = project_to_json(dto.clone()).unwrap();
+        assert_eq!(project_from_json(json).unwrap(), dto);
+        assert!(project_validate(dto.clone()).is_ok());
+        // Evaluating names the open task; the schematic layout is not there yet either.
+        let e = project_run(project_file_new(t)).unwrap_err();
+        assert!(e.contains(info.task.as_deref().unwrap()), "{e}");
+        assert!(project_template_schematic(dto).is_err());
+    }
+    let file = project_file_from_json(V11_DAB.into()).unwrap();
+    assert_eq!(project_file_to_json(file).unwrap(), V11_DAB);
+}
+
+#[test]
+fn template_dto_edits_and_mismatches() {
+    let mut dto = project_new(Topology::Dab);
+    let tpl = dto.study.template.as_mut().unwrap();
+    tpl.values = vec![TemplateValueDto {
+        key: "phase_shift".into(),
+        value: Some(-0.2),
+    }];
+    tpl.parts.clear();
+    let p = crate::convert::to_project(&dto).unwrap();
+    assert_eq!(
+        jouleon_io::template_value(&p.study, "phase_shift"),
+        Some(-0.2)
+    );
+    // Unknown key, a buck field set on a DAB, a template field on a buck.
+    let mut bad = dto.clone();
+    bad.study.template.as_mut().unwrap().values[0].key = "duty".into();
+    assert!(crate::convert::to_project(&bad).is_err());
+    let mut bad = dto.clone();
+    bad.study.buck = project_new(Topology::Buck).study.buck;
+    assert!(crate::convert::to_project(&bad).is_err());
+    let mut bad = project_new(Topology::Buck);
+    bad.study.template = dto.study.template.clone();
+    assert!(crate::convert::to_project(&bad).is_err());
+}
+
+#[test]
+fn stored_schematic_survives_the_dto() {
+    let dto = project_from_json(V11_BUCK.into()).unwrap();
+    assert_eq!(dto.study.topology, Topology::Buck);
+    assert!(dto.study.schematic.is_some());
+    let json = project_to_json(dto.clone()).unwrap();
+    assert_eq!(
+        json,
+        jouleon_io::ProjectDocument::from_json(V11_BUCK)
+            .unwrap()
+            .to_json()
+            .unwrap()
+    );
+    // An own-circuit study keeps its schematic in `circuit`, not in `schematic`.
+    let mut c = project_new(Topology::Circuit);
+    c.study.schematic = dto.study.schematic.clone();
+    assert!(crate::convert::to_project(&c).is_err());
+}

@@ -27,6 +27,11 @@ String parameterLabel(ProjectParameterDto p) => switch (p) {
   ProjectParameterDto.sinkResistance => 'R_th Kühlkörper–Umgebung',
   ProjectParameterDto.turns => 'Windungszahl',
   ProjectParameterDto.airGap => 'Luftspalt',
+  ProjectParameterDto.phaseShift => 'Phasenverschiebung',
+  ProjectParameterDto.turnsRatio => 'Übersetzungsverhältnis',
+  ProjectParameterDto.seriesInductance => 'Serieninduktivität',
+  ProjectParameterDto.magnetizingInductance => 'Magnetisierungsinduktivität',
+  ProjectParameterDto.resonantCapacitance => 'Resonanzkapazität',
 };
 
 /// Display unit of a parameter info (`1` is shown as no unit).

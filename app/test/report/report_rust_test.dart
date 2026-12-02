@@ -6,6 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:jouleon/src/features/report/report_data.dart';
 import 'package:jouleon/src/features/report/report_pdf.dart';
 import 'package:jouleon/src/features/results/results_format.dart';
+import 'package:jouleon/src/features/project/project_edit.dart'
+    show topologyAvailable;
 import 'package:jouleon/src/rust/api.dart';
 import 'package:jouleon/src/rust/frb_generated.dart';
 import 'package:jouleon/src/units.dart';
@@ -21,7 +23,10 @@ void main() {
     );
   });
 
-  for (final topology in Topology.values.where((t) => t != Topology.circuit)) {
+  // The v2.3.0 templates cannot be calculated yet (`topologyAvailable`).
+  for (final topology in Topology.values.where(
+    (t) => t != Topology.circuit && topologyAvailable(t),
+  )) {
     test('$topology: report of the default project', () async {
       final project = projectNew(topology: topology);
       final balance = await projectEvaluate(project: project);

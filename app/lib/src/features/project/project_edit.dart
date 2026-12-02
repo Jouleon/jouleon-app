@@ -309,11 +309,13 @@ class StudyField {
   final bool prefix;
 }
 
+// The stored template schematic (format v11) is kept on every edit.
 StudyDto _buck(StudyDto s, BuckStudyDto b) =>
-    StudyDto(topology: s.topology, buck: b);
+    StudyDto(topology: s.topology, buck: b, schematic: s.schematic);
 StudyDto _hb(StudyDto s, HalfBridgeStudyDto h) =>
-    StudyDto(topology: s.topology, halfBridge: h);
-StudyDto _b6(StudyDto s, B6StudyDto b) => StudyDto(topology: s.topology, b6: b);
+    StudyDto(topology: s.topology, halfBridge: h, schematic: s.schematic);
+StudyDto _b6(StudyDto s, B6StudyDto b) =>
+    StudyDto(topology: s.topology, b6: b, schematic: s.schematic);
 
 /// Numeric inputs per topology, in display order.
 final Map<Topology, List<StudyField>> studyFields = {
@@ -432,6 +434,31 @@ final Map<Topology, List<StudyField>> studyFields = {
   ],
   // The own circuit has no operating-point fields: its values are in the schematic.
   Topology.circuit: [],
+  // The v2.3.0 templates get forms built from the Rust template registry (V23-APP-05);
+  // until their models exist they cannot be calculated ([topologyAvailable]).
+  Topology.boost: [],
+  Topology.dab: [],
+  Topology.fullBridge: [],
+  Topology.flyback: [],
+  Topology.pushPull: [],
+  Topology.cllc: [],
+  Topology.bidirectionalCll: [],
+};
+
+/// Whether projects of [t] can be calculated yet. The v2.3.0 templates follow with their
+/// topology tasks (Rust: `TemplateInfoDto.implemented` of `templateRegistry()`).
+bool topologyAvailable(Topology t) => switch (t) {
+  Topology.buck ||
+  Topology.halfBridge ||
+  Topology.b6 ||
+  Topology.circuit => true,
+  Topology.boost ||
+  Topology.dab ||
+  Topology.fullBridge ||
+  Topology.flyback ||
+  Topology.pushPull ||
+  Topology.cllc ||
+  Topology.bidirectionalCll => false,
 };
 
 /// Display name of a topology.
@@ -440,6 +467,13 @@ String topologyLabel(Topology t) => switch (t) {
   Topology.halfBridge => 'Halbbrücke (DC-DC)',
   Topology.b6 => 'B6-Wechselrichter',
   Topology.circuit => 'Eigene Schaltung (Schaltplan)',
+  Topology.boost => 'Boost (Hochsetzsteller)',
+  Topology.dab => 'Dual Active Bridge (DAB)',
+  Topology.fullBridge => 'Vollbrücke (Phase-Shift, isoliert)',
+  Topology.flyback => 'Flyback (Sperrwandler)',
+  Topology.pushPull => 'Push-Pull (Gegentaktwandler)',
+  Topology.cllc => 'CLLC (resonant, bidirektional)',
+  Topology.bidirectionalCll => 'Bidirektionaler CLL (resonant)',
 };
 
 /// Display name of a simulation mode (the selector in the editor and the results).
