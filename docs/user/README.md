@@ -228,7 +228,7 @@ it was created in until you calculate again.
 
 ---
 
-## 3. Topologies and converter templates
+## 3. Topologies
 
 Ten templates are available. The form of every template is built from the same description
 (the template registry of the calculation engine): one field per operating-point value with its
