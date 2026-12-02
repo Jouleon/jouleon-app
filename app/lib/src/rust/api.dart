@@ -155,11 +155,33 @@ TemplateInfoDto? converterTemplateInfo({required Topology topology}) =>
     RustLib.instance.api.crateApiConverterTemplateInfo(topology: topology);
 
 /// The schematic of the template study of `project`, laid out from its operating point and
-/// parts (`jouleon_io::schematic::templates::template_schematic`). It is what a template
-/// project stores in [`StudyDto::schematic`]. Errors for an own-circuit study and, while the
+/// parts, with the values of the library parts and the default simulation inputs
+/// (`jouleon_io::schematic::templates::project_template_schematic`). It is what a template
+/// project stores in [`StudyDto::schematic`] ([`project_file_refresh_template_schematic`] uses
+/// the file's simulation inputs as well). Errors for an own-circuit study and, while the
 /// layout of the template is not implemented yet, with "not supported: …".
 SchematicDto projectTemplateSchematic({required ProjectDto project}) =>
     RustLib.instance.api.crateApiProjectTemplateSchematic(project: project);
+
+/// `file` with the stored schematic of its template study laid out again from the operating
+/// point, the parts and the simulation inputs (`jouleon_io::Project::refresh_template_schematic`):
+/// the app calls it after every edit of a template project, so that `study.schematic` always
+/// matches the study. An own-circuit project is returned unchanged. Errors (the project is
+/// unchanged then): a template without a layout yet ("not supported: …"), or an operating point
+/// the core rejects, e.g. no ripple given.
+ProjectFileDto projectFileRefreshTemplateSchematic({
+  required ProjectFileDto file,
+}) => RustLib.instance.api.crateApiProjectFileRefreshTemplateSchematic(
+  file: file,
+);
+
+/// The own-circuit project made from the template project `file` ("edit as my own circuit",
+/// `jouleon_io::Project::to_circuit_project`): its study is the template's schematic with a
+/// periodic-steady-state analysis over the template period, the parts the schematic uses and
+/// their thermal setup are kept. Errors for an own-circuit project, for a template without a
+/// layout yet and for an operating point the core rejects.
+ProjectFileDto projectFileTemplateToCircuit({required ProjectFileDto file}) =>
+    RustLib.instance.api.crateApiProjectFileTemplateToCircuit(file: file);
 
 /// Reads a `.jouleon` file (any supported format version, migrated to v7) with its
 /// simulation section and embedded components (older versions: analytic mode, no

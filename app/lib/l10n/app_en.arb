@@ -31,5 +31,10 @@
   "settingsMcpConnectHint": "Connect in Claude Code (the resource jouleon://project/current is the project open here):",
   "settingsMcpCopyTooltip": "Copy command",
   "settingsMcpCopied": "Command copied",
-  "settingsMcpIndicatorTooltip": "MCP server running: {url}"
+  "settingsMcpIndicatorTooltip": "MCP server running: {url}",
+  "schematicTemplateReadOnlyHint": "Schematic of \"{name}\", generated from the template's operating point and parts (read-only).",
+  "schematicTemplateEditButton": "Continue editing as own circuit",
+  "schematicTemplateFreeEditorButton": "Open free schematic editor",
+  "schematicTemplateBackButton": "Back to the template schematic",
+  "projectTemplateEditFailed": "The circuit could not be created: {error}"
 }

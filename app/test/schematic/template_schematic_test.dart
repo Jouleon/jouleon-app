@@ -1,0 +1,161 @@
+// V23-IO-01: the Schaltplan page shows the stored schematic of a template project read-only,
+// and "Als eigene Schaltung weiterbearbeiten" makes an own-circuit project of it. Real Rust
+// library (see test/support/rust_library.dart); the layout and the circuit conversion are
+// Rust's, these tests only check what the app does with them.
+import 'dart:io';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:jouleon/src/features/project/project_controller.dart';
+import 'package:jouleon/src/features/project/project_edit.dart';
+import 'package:jouleon/src/features/schematic/schematic_canvas.dart';
+import 'package:jouleon/src/features/schematic/schematic_controller.dart';
+import 'package:jouleon/src/features/schematic/schematic_page.dart';
+import 'package:jouleon/src/features/schematic/schematic_project.dart';
+import 'package:jouleon/src/rust/api.dart';
+import 'package:jouleon/src/rust/frb_generated.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../support/rust_library.dart';
+
+void main() {
+  setUpAll(() async {
+    await RustLib.init(
+      externalLibrary: ExternalLibrary.open(rustLibraryPath()),
+    );
+  });
+
+  Future<ProviderContainer> pumpPage(
+    WidgetTester tester, {
+    Topology? topology,
+  }) async {
+    tester.view.physicalSize = const Size(1600, 1100);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    if (topology != null) {
+      container.read(projectProvider.notifier).newProject(topology);
+    }
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(home: SchematicPage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    return container;
+  }
+
+  testWidgets('template projects show their stored schematic read-only', (
+    tester,
+  ) async {
+    for (final t in [Topology.buck, Topology.halfBridge, Topology.b6]) {
+      final c = await pumpPage(tester, topology: t);
+      final s = c.read(projectProvider).project.study.schematic;
+      expect(s, isNotNull, reason: '$t');
+      expect(find.byKey(const Key('schematic.template.hint')), findsOneWidget);
+      expect(find.byKey(const Key('schematic.template.edit')), findsOneWidget);
+      final canvas = find.byType(SchematicCanvas);
+      expect(canvas, findsOneWidget);
+      expect(tester.widget<SchematicCanvas>(canvas).readOnly, isTrue);
+      // The canvas shows the stored document (in the view's own scope), the editor's own
+      // document is untouched.
+      final inner = ProviderScope.containerOf(tester.element(canvas));
+      expect(inner.read(schematicProvider).doc, s);
+      expect(c.read(schematicProvider).doc.symbols, isEmpty);
+    }
+  });
+
+  testWidgets('the schematic follows an edit of the operating point', (
+    tester,
+  ) async {
+    final c = await pumpPage(tester, topology: Topology.buck);
+    final ctl = c.read(projectProvider.notifier);
+    final p = c.read(projectProvider).project;
+    final before = p.study.schematic!;
+    ctl.update(
+      p.copyWith(
+        study: StudyDto(
+          topology: Topology.buck,
+          buck: p.study.buck!.copyWith(fSw: 100e3),
+          schematic: before,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final after = c.read(projectProvider).project.study.schematic!;
+    expect(after, isNot(before));
+    final canvas = find.byType(SchematicCanvas);
+    final inner = ProviderScope.containerOf(tester.element(canvas));
+    expect(inner.read(schematicProvider).doc, after);
+  });
+
+  testWidgets(
+    '"Als eigene Schaltung weiterbearbeiten" makes a circuit project',
+    (tester) async {
+      final c = await pumpPage(tester, topology: Topology.b6);
+      final stored = c.read(projectProvider).project.study.schematic!;
+      await tester.tap(find.byKey(const Key('schematic.template.edit')));
+      await tester.pumpAndSettle();
+      final st = c.read(projectProvider);
+      expect(st.project.study.topology, Topology.circuit);
+      expect(st.project.study.circuit!.schematic, stored);
+      expect(st.path, isNull);
+      expect(st.dirty, isTrue);
+      expect(st.validationError, isNull);
+      // The editor shows it linked to the project and is editable.
+      expect(c.read(schematicLinkedProvider), isTrue);
+      expect(find.byKey(const Key('schematic.linked')), findsOneWidget);
+      expect(find.byKey(const Key('schematic.template.hint')), findsNothing);
+    },
+  );
+
+  testWidgets('the free editor stays reachable', (tester) async {
+    final c = await pumpPage(tester, topology: Topology.buck);
+    await tester.tap(find.byKey(const Key('schematic.template.freeEditor')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('schematic.templateBanner')), findsOneWidget);
+    expect(find.byKey(const Key('schematic.template.hint')), findsNothing);
+    expect(c.read(projectProvider).project.study.topology, Topology.buck);
+    await tester.tap(find.byKey(const Key('schematic.template.back')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('schematic.template.hint')), findsOneWidget);
+  });
+
+  testWidgets('a template without a layout shows the editor', (tester) async {
+    await pumpPage(tester, topology: Topology.dab);
+    expect(find.byKey(const Key('schematic.template.hint')), findsNothing);
+    expect(find.byKey(const Key('schematic.templateBanner')), findsNothing);
+  });
+
+  test('every bundled example carries a schematic, an old file gets one', () {
+    final dir = Directory('assets/examples');
+    final files = dir
+        .listSync()
+        .whereType<File>()
+        .where((f) => f.path.endsWith('.jouleon'))
+        .toList();
+    expect(files, isNotEmpty);
+    for (final f in files) {
+      final file = projectFileFromJson(json: f.readAsStringSync());
+      expect(file.project.study.schematic, isNotNull, reason: f.path);
+    }
+    // A file without the stored schematic (format 10) is given one when it is opened.
+    final f = projectFileNew(topology: Topology.buck);
+    final json = projectFileToJson(
+      file: ProjectFileDto(
+        project: f.project.copyWith(
+          study: StudyDto(topology: Topology.buck, buck: f.project.study.buck),
+        ),
+        simulation: f.simulation,
+      ),
+    );
+    expect(json.contains('"schematic"'), isFalse);
+    final c = ProviderContainer();
+    addTearDown(c.dispose);
+    c.read(projectProvider.notifier).open(json, 'x.jouleon');
+    expect(c.read(projectProvider).project.study.schematic, isNotNull);
+  });
+}

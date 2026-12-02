@@ -626,9 +626,19 @@ fn part(id: &str, library_id: &str, kind: PartKind) -> PartRef {
     }
 }
 
+/// Default project of a topology ([`default_project_without_schematic`]) with the stored
+/// schematic of its template (format v11) where the template has a layout; the templates
+/// without one keep `schematic: None`.
+pub(crate) fn default_project(topology: Topology) -> Project {
+    let mut p = default_project_without_schematic(topology);
+    // Unsupported (no layout yet) is the only expected error for a default operating point.
+    let _ = p.refresh_template_schematic(&jouleon_library::Library::default());
+    p
+}
+
 /// Default project of a topology: the values of the v3 example files in
 /// `crates/jouleon-io/tests/data/` (the reference cases named in their titles).
-pub(crate) fn default_project(topology: Topology) -> Project {
+fn default_project_without_schematic(topology: Topology) -> Project {
     let per_device = |r_case_ambient: f64| ThermalSetup::PerDevice {
         t_ambient: 40.0,
         devices: ["high_side", "low_side"]
