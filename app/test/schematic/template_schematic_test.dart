@@ -11,12 +11,14 @@ import 'package:jouleon/src/features/project/project_controller.dart';
 import 'package:jouleon/src/features/project/project_edit.dart';
 import 'package:jouleon/src/features/schematic/schematic_canvas.dart';
 import 'package:jouleon/src/features/schematic/schematic_controller.dart';
+import 'package:jouleon/src/features/schematic/schematic_model.dart';
 import 'package:jouleon/src/features/schematic/schematic_page.dart';
 import 'package:jouleon/src/features/schematic/schematic_project.dart';
 import 'package:jouleon/src/rust/api.dart';
 import 'package:jouleon/src/rust/frb_generated.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../support/l10n.dart';
 import '../support/rust_library.dart';
 
 void main() {
@@ -33,6 +35,8 @@ void main() {
     tester.view.physicalSize = const Size(1600, 1100);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
+    // Several pages in one test: drop the previous container's widgets first.
+    await tester.pumpWidget(const SizedBox());
     final container = ProviderContainer();
     addTearDown(container.dispose);
     if (topology != null) {
@@ -41,7 +45,7 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: const MaterialApp(home: SchematicPage()),
+        child: l10nApp(home: const SchematicPage()),
       ),
     );
     await tester.pumpAndSettle();
@@ -63,7 +67,7 @@ void main() {
       // The canvas shows the stored document (in the view's own scope), the editor's own
       // document is untouched.
       final inner = ProviderScope.containerOf(tester.element(canvas));
-      expect(inner.read(schematicProvider).doc, s);
+      expect(sameDoc(inner.read(schematicProvider).doc, s!), isTrue);
       expect(c.read(schematicProvider).doc.symbols, isEmpty);
     }
   });
@@ -86,10 +90,10 @@ void main() {
     );
     await tester.pumpAndSettle();
     final after = c.read(projectProvider).project.study.schematic!;
-    expect(after, isNot(before));
+    expect(sameDoc(after, before), isFalse);
     final canvas = find.byType(SchematicCanvas);
     final inner = ProviderScope.containerOf(tester.element(canvas));
-    expect(inner.read(schematicProvider).doc, after);
+    expect(sameDoc(inner.read(schematicProvider).doc, after), isTrue);
   });
 
   testWidgets(
@@ -101,7 +105,7 @@ void main() {
       await tester.pumpAndSettle();
       final st = c.read(projectProvider);
       expect(st.project.study.topology, Topology.circuit);
-      expect(st.project.study.circuit!.schematic, stored);
+      expect(sameDoc(st.project.study.circuit!.schematic, stored), isTrue);
       expect(st.path, isNull);
       expect(st.dirty, isTrue);
       expect(st.validationError, isNull);

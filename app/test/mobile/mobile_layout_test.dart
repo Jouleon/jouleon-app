@@ -197,7 +197,14 @@ void main() {
         await tester.pumpAndSettle();
 
         // The schematic editor in its touch layout: tools, symbol strip, canvas.
+        // The default project is a template project: it shows its stored schematic
+        // read-only, and the free editor is one tap away.
         await tap(tester, 'nav.schematic');
+        expect(
+          find.byKey(const Key('schematic.template.hint')),
+          findsOneWidget,
+        );
+        await tap(tester, 'schematic.template.freeEditor');
         expect(find.byKey(const Key('schematic.toolbar')), findsOneWidget);
         expect(find.byKey(const Key('schematic.palette')), findsOneWidget);
         expect(find.byKey(const Key('schematic.touch.view')), findsOneWidget);

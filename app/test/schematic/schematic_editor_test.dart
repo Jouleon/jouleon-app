@@ -338,8 +338,15 @@ void main() {
     tester.view.physicalSize = const Size(420, 860);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
+    // Own circuit open: the free editor (a template project shows its schematic read-only).
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    container.read(projectProvider.notifier).newCircuit();
     await tester.pumpWidget(
-      const ProviderScope(child: MaterialApp(home: SchematicPage())),
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(home: SchematicPage()),
+      ),
     );
     await tester.pumpAndSettle();
     final c = ProviderScope.containerOf(

@@ -418,6 +418,9 @@ void main() {
     final c = await pumpApp(tester);
     await tester.tap(find.byKey(const Key('nav.schematic')));
     await tester.pumpAndSettle();
+    // The default (template) project shows its schematic read-only: open the free editor.
+    await tester.tap(find.byKey(const Key('schematic.template.freeEditor')));
+    await tester.pumpAndSettle();
     c.read(schematicProvider.notifier).load(schematicFromSpice(text: rcSpice));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('schematic.toProject')));

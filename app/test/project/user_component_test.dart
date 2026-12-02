@@ -170,7 +170,7 @@ void main() {
   ) async {
     await pumpApp(tester);
     fs.files['/p/new.jouleon'] = _example.replaceFirst(
-      '"format_version": 7',
+      '"format_version": 11',
       '"format_version": 12',
     );
     fs.openPaths.add('/p/new.jouleon');

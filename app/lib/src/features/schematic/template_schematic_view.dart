@@ -12,6 +12,7 @@ import '../../rust/schematic.dart';
 import '../project/project_controller.dart';
 import 'schematic_canvas.dart';
 import 'schematic_controller.dart';
+import 'schematic_model.dart';
 import 'schematic_project.dart';
 
 /// The stored schematic of the open project if it is a template project that has one.
@@ -124,11 +125,11 @@ class _CanvasState extends ConsumerState<_Canvas> {
   @override
   void didUpdateWidget(_Canvas old) {
     super.didUpdateWidget(old);
-    if (old.schematic != widget.schematic) _show();
+    if (!sameDoc(old.schematic, widget.schematic)) _show();
   }
 
   void _show() {
-    Future(() {
+    Future.microtask(() {
       if (!mounted) return;
       ref.read(schematicProvider.notifier).load(widget.schematic);
       WidgetsBinding.instance.addPostFrameCallback((_) {
