@@ -1,7 +1,8 @@
-// Help pages ("?"), one per screen of the navigation rail, in German.
+// Help pages ("?"), one per screen of the navigation rail, in German and English.
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../l10n/l10n.dart';
 import '../../about.dart';
 
 /// Screen a help page belongs to (same order as the navigation rail).
@@ -25,392 +26,242 @@ const userGuideUrl =
 /// items) and the anchor of the matching section of the user guide (`docs/user/README.md`).
 typedef HelpSection = ({String heading, List<String> lines, String? doc});
 
-/// Title and sections of each help page.
-const Map<HelpTopic, (String, List<HelpSection>)> helpPages = {
+/// Title and sections of each help page in the language the app currently shows. The texts
+/// are ARB messages (`help<Topic><Section>Heading`, `...Line<N>`); the section list lives here.
+Map<HelpTopic, (String, List<HelpSection>)> get helpPages =>
+    buildHelpPages(currentL10n);
+
+/// [helpPages] for the translations [l].
+Map<HelpTopic, (String, List<HelpSection>)> buildHelpPages(
+  AppLocalizations l,
+) => {
   HelpTopic.project: (
-    'Projekt',
+    l.helpProjectTitle,
     [
       (
-        heading: 'In fünf Schritten zum Bericht',
+        heading: l.helpProjectStepsHeading,
         doc: '#2-first-project',
         lines: [
-          '• Topologie: Datei › Neu… (Strg+N) wählt Buck, Halbbrücke oder '
-              'B6-Wechselrichter; oder ein Beispiel auf der Startseite öffnen '
-              '(Datei › Startseite).',
-          '• Arbeitspunkt: Spannungen, Ströme und Schaltfrequenz eingeben. Zahlen '
-              'nehmen SI-Präfixe an (200k, 4.7µ, 10m). Beim Buck wird entweder '
-              'ΔI_L oder L vorgegeben; mit L berechnet der Rechenkern ΔI_L.',
-          '• Bauteile: je Platz ein Bauteil. Beim B6 setzt „B6 aus einem '
-              'IGBT + einer Diode“ alle zwölf Plätze auf einmal; danach bleibt '
-              'jeder Platz einzeln änderbar. Teile „example-*“ sind Beispielteile '
-              'ohne echtes Datenblatt.',
-          '• Kühlung: je Bauteil (R_th Gehäuse → Umgebung) oder gemeinsamer '
-              'Kühlkörper (R_th Gehäuse → Kühlkörper und Kühlkörper → Umgebung).',
-          '• Berechnen (Strg+Enter): rechts erscheinen Verlustbilanz, '
-              'Sperrschichttemperaturen und Parameter-Sweep; „Bericht als PDF '
-              'exportieren…“ speichert alles als PDF.',
+          l.helpProjectStepsLine1,
+          l.helpProjectStepsLine2,
+          l.helpProjectStepsLine3,
+          l.helpProjectStepsLine4,
+          l.helpProjectStepsLine5,
         ],
       ),
       (
-        heading: 'Eingaben',
+        heading: l.helpProjectInputsHeading,
         doc: '#3-topologies',
-        lines: [
-          'Fährt die Maus über ein Eingabefeld, zeigt ein Hinweis Bedeutung, Einheit '
-              'und gültigen Bereich. Alle Werte sind SI-Einheiten, Temperaturen in °C. '
-              'Ungültige Eingaben meldet das rote Feld oben; „Berechnen“ ist dann '
-              'gesperrt.',
-        ],
+        lines: [l.helpProjectInputsLine1],
       ),
       (
-        heading: 'Eigene Bauteile',
+        heading: l.helpProjectOwnPartsHeading,
         doc: '#using-your-own-parts-in-a-project',
         lines: [
-          'Die Bauteilauswahl zeigt die eingebaute Bibliothek, Teile aus der eigenen '
-              'Bibliothek („eigene Bibliothek“, aus dem Datenblatt-Import unter '
-              'Einstellungen) und im Projekt gespeicherte Teile („eigenes Bauteil“).',
-          'Wird ein Teil der eigenen Bibliothek gewählt, kopiert Jouleon es in die '
-              'Projektdatei. Unter der Auswahl stehen Herkunft und Datenblatt-Quelle. '
-              'So rechnet das Projekt auch auf einem anderen Rechner gleich.',
-          'Das Projekt behält seine Kopie, auch wenn das Teil in der Bibliothek '
-              'später geändert wird. Nicht mehr benutzte Kopien entfallen beim '
-              'Speichern.',
+          l.helpProjectOwnPartsLine1,
+          l.helpProjectOwnPartsLine2,
+          l.helpProjectOwnPartsLine3,
         ],
       ),
       (
-        heading: 'Drossel',
+        heading: l.helpProjectInductorHeading,
         doc: '#7-inductor',
-        lines: [
-          'Beim Buck lässt sich eine Speicherdrossel mit Kern (Bibliotheksmaterial '
-              'oder eigene Steinmetz-Parameter), Wicklung und Wärmepfad angeben. '
-              'F_R(f) der Wicklung kommt aus einer Tabelle, nach Dowell oder aus der '
-              'Feldrechnung der Seite „Feld 2D“.',
-        ],
+        lines: [l.helpProjectInductorLine1],
       ),
       (
-        heading: 'Ergebnisse und Hinweise',
+        heading: l.helpProjectResultsHeading,
         doc: '#6-results-warnings-and-parameter-sweep',
         lines: [
-          'Alle Zahlen kommen aus dem Rust-Rechenkern. „Hinweise zur Gültigkeit“ '
-              'erscheinen, wenn ein Modell außerhalb seines Bereichs genutzt wird '
-              '(z. B. Kernverluste außerhalb des Steinmetz-Fitbereichs oder Buck im '
-              'Lückbetrieb); die Werte werden trotzdem berechnet.',
-          'Der Sweep rechnet einen Parameter von „Von“ bis „Bis“ (Von < Bis).',
-          'Modi: „Analytisch“ (schnell), „Schaltzyklus“ (Zeitbereich) und '
-              '„Eingeschwungen“ (Shooting); die beiden letzten lassen sich abbrechen '
-              'und zeigen die Kurvenformen einer Periode.',
+          l.helpProjectResultsLine1,
+          l.helpProjectResultsLine2,
+          l.helpProjectResultsLine3,
         ],
       ),
       (
-        heading: 'Bericht',
+        heading: l.helpProjectReportHeading,
         doc: '#9-reports',
-        lines: [
-          '„Bericht als PDF exportieren…“ speichert Eingaben, Bauteile mit Herkunft, '
-              'Verlustbilanz, Hinweise und die Sweep-Kurven als PDF.',
-        ],
+        lines: [l.helpProjectReportLine1],
       ),
       (
-        heading: 'Assistent',
+        heading: l.helpProjectAssistantHeading,
         doc: '#11-assistant-and-models',
-        lines: [
-          'Strg+Umschalt+A öffnet den Assistenten. Er kennt das geöffnete Projekt '
-              '(auch ungespeicherte Änderungen) und beantwortet Fragen dazu mit den '
-              'Rechenwerkzeugen von Jouleon; er rechnet nie selbst und ändert das '
-              'Projekt nicht. Einschalten unter Einstellungen › Assistent.',
-        ],
+        lines: [l.helpProjectAssistantLine1],
       ),
       (
-        heading: 'Dateien',
+        heading: l.helpProjectFilesHeading,
         doc: '#13-files-and-folders',
-        lines: [
-          'Strg+O öffnet, Strg+S speichert, Strg+Umschalt+S speichert unter. Projekte '
-              'sind .jouleon-Dateien (JSON, Format 7); ältere Formatversionen werden '
-              'beim Öffnen übernommen. Eine Datei einer neueren Jouleon-Version wird '
-              'nicht geöffnet: dann Jouleon aktualisieren.',
-        ],
+        lines: [l.helpProjectFilesLine1],
       ),
     ],
   ),
   HelpTopic.field: (
-    'Feld 2D',
+    l.helpFieldTitle,
     [
       (
-        heading: 'Vorlagen',
+        heading: l.helpFieldTemplatesHeading,
+        doc: '#8-field-page-2d',
+        lines: [l.helpFieldTemplatesLine1],
+      ),
+      (
+        heading: l.helpFieldRunHeading,
+        doc: '#8-field-page-2d',
+        lines: [l.helpFieldRunLine1, l.helpFieldRunLine2],
+      ),
+      (
+        heading: l.helpFieldApplyHeading,
+        doc: '#8-field-page-2d',
+        lines: [l.helpFieldApplyLine1],
+      ),
+      (
+        heading: l.helpFieldThermalHeading,
         doc: '#8-field-page-2d',
         lines: [
-          'Wirbelstrom-Vorlagen (Runddraht, Folienwicklung, …) zeigen Stromdichte, '
-              'Verlustdichte oder Flussdichte und die Feldlinien (Linien gleichen '
-              'Vektorpotentials A_z). Elektrostatik-Vorlagen (Koax, Mikrostreifen) '
-              'liefern C\', beim Mikrostreifen auch ε_eff und Z0, und zeigen die '
-              'Äquipotentiallinien.',
+          l.helpFieldThermalLine1,
+          l.helpFieldThermalLine2,
+          l.helpFieldThermalLine3,
+          l.helpFieldThermalLine4,
+          l.helpFieldThermalLine5,
         ],
       ),
       (
-        heading: 'Rechnen und Abbrechen',
+        heading: l.helpFieldTransientHeading,
+        doc: '#8-field-page-2d',
+        lines: [l.helpFieldTransientLine1, l.helpFieldTransientLine2],
+      ),
+      (
+        heading: l.helpFieldGeometryHeading,
         doc: '#8-field-page-2d',
         lines: [
-          'Die Rechnung läuft im Rust-Kern; der Fortschrittsbalken zeigt den Anteil '
-              'der erledigten Arbeit. „Abbrechen“ stoppt die Rechnung im Kern.',
-          'Bild: Mausrad zoomt, Ziehen verschiebt, Doppelklick zeigt alles. '
-              '„Feldlinien“ blendet die Linien ein oder aus.',
+          l.helpFieldGeometryLine1,
+          l.helpFieldGeometryLine2,
+          l.helpFieldGeometryLine3,
+          l.helpFieldGeometryLine4,
+          l.helpFieldGeometryLine5,
         ],
       ),
       (
-        heading: 'In das Projekt übernehmen',
+        heading: l.helpFieldGmshHeading,
         doc: '#8-field-page-2d',
-        lines: [
-          'Der R_ac(f)-Sweep liefert F_R(f); „In Projekt übernehmen“ schreibt die '
-              'Tabelle (oder bei der Folienwicklung die Feldrechnung selbst) in die '
-              'Drossel des geöffneten Buck-Projekts.',
-        ],
-      ),
-      (
-        heading: 'Thermisch (Wärmeleitung F6)',
-        doc: '#8-field-page-2d',
-        lines: [
-          'Vorlagen „Isolierter Runddraht“ und „Stromschiene auf Platte“ mit '
-              'Wärmeleitfähigkeiten λ in W/(m·K), Konvektion h in W/(m²·K) zur '
-              'Umgebungstemperatur T_amb und (Stromschiene) einem Kühlkörper T_KK.',
-          '• Wärmequelle q: gleichmäßige Quellendichte im Leiter in W/m³.',
-          '• Aus Verlusten: die Verlustdichte einer Wirbelstromrechnung (F3) für '
-              'I_eff bei f auf dem Netz des Modells, mit A = 0 am Außenrand.',
-          '• Elektrothermisch: dasselbe mit σ(T) = σ_20/(1 + α·(T − 20 °C)) bei der '
-              'mittleren Leitertemperatur, iteriert bis zum Gleichgewicht.',
-          'Ergebnis: Temperaturbild mit Isothermen, T_max, T_min, mittlere '
-              'Leitertemperatur und der Wärmestrom je Rand in W/m.',
-        ],
-      ),
-      (
-        heading: 'Transient (F5)',
-        doc: '#8-field-page-2d',
-        lines: [
-          'Koax-Schleife (Litze) oder massiver Runddraht im Zeitbereich: Strom als '
-              'Sinus oder Sprung vorgegeben, oder ein Spannungssprung über einen '
-              'Vorwiderstand R. Gezeigt werden i(t), v(t), die ohmschen Verluste P(t) '
-              'und die magnetische Energie W_mag(t); die Kurven werden im Rust-Kern auf '
-              'die Bildschirmbreite reduziert.',
-          'Zeitschritt h und Endzeit bestimmen die Zahl der Schritte. Auf '
-              'Mobilgeräten sind Schritte und Netzgröße begrenzt; große Rechnungen '
-              'laufen am Desktop.',
-        ],
-      ),
-      (
-        heading: 'Geometrie-Editor',
-        doc: '#8-field-page-2d',
-        lines: [
-          'Eigene Querschnitte aus Rechtecken, Kreisen und Polygonen (Koordinaten '
-              'in m, SI-Präfixe wie 1.5m erlaubt). Jede Form hat ein Material '
-              '(ohne Material: Hohlraum), kann Leiter einer Spule sein (Richtung +z '
-              'oder −z) und Elektrode oder Masse für die Kapazitätsrechnung.',
-          'Formen dürfen ineinander liegen, sich aber nicht teilweise überlappen. '
-              'Genau eine Form muss alle anderen umschließen, oder die Luftbox ist an.',
-          'Die Vorschau zeigt die Eingabe sofort; der Rechenkern prüft das Modell '
-              'kurz nach jeder Änderung und meldet Fehler unter der betroffenen Form.',
-          "Rechnen: L' (F2, alle Spulen), R' und L' einer Spule bei f (F3) oder "
-              "C' der Elektroden (F4), jeweils mit Feldbild. F2/F3 brauchen den Rand "
-              'A = 0 an einer Form oder die Luftbox.',
-          '„Speichern unter…“ und „Öffnen…“ lesen und schreiben das Modell als '
-              'JSON-Datei (Format von jouleon-fem2d, Version 1).',
-        ],
-      ),
-      (
-        heading: 'Gmsh-Import',
-        doc: '#8-field-page-2d',
-        lines: [
-          'Netze aus Gmsh (.msh, ASCII 4.1 oder 2.2) werden mit der gewählten '
-              'Einheit eingelesen. Die Vorschau zeigt das Netz und die 2D-Gruppen; '
-              'je Gruppe Dielektrikum (ε_r), Elektrode (U) oder Masse wählen und '
-              "„C' berechnen (F4)“ rechnet die Kapazitätsmatrix und das Feldbild.",
-        ],
+        lines: [l.helpFieldGmshLine1],
       ),
     ],
   ),
   HelpTopic.schematic: (
-    'Schaltplan',
+    l.helpSchematicTitle,
     [
       (
-        heading: 'Zeichnen',
+        heading: l.helpSchematicDrawHeading,
         doc: '#15-schematic-editor',
         lines: [
-          '• Symbol wählen (links oder Taste: 1 R, 2 C, 3 L, 4 U-Quelle, 5 I-Quelle, '
-              '6 MOSFET, 7 Diode, G Masse, L Netzname, P Messpunkt) und in die Fläche '
-              'klicken. R dreht um 90°, M spiegelt, Esc beendet das Platzieren.',
-          '• Leitung (W): Klicks setzen Ecken, die Leitung läuft immer waagrecht und '
-              'senkrecht im Raster. Sie endet auf einem Pin oder einer anderen Leitung, '
-              'mit Doppelklick, Enter oder Esc.',
-          '• Leitungen, die sich nur kreuzen, sind nicht verbunden; ein '
-              'Verbindungspunkt (J) verbindet sie. Ein Leitungsende auf einer anderen '
-              'Leitung (T-Stück) verbindet immer.',
-          '• Netznamen mit gleichem Namen sind ein Netz; „0“ oder „gnd“ ist Masse. '
-              'Ein Messpunkt zeigt die Spannung seines Netzes im Ergebnis.',
+          l.helpSchematicDrawLine1,
+          l.helpSchematicDrawLine2,
+          l.helpSchematicDrawLine3,
+          l.helpSchematicDrawLine4,
         ],
       ),
       (
-        heading: 'Bearbeiten',
+        heading: l.helpSchematicEditHeading,
         doc: '#15-schematic-editor',
         lines: [
-          'Klick wählt aus, Umschalt+Klick ergänzt, Ziehen aus der leeren Fläche wählt '
-              'per Rahmen, Ziehen eines ausgewählten Objekts verschiebt (Pfeiltasten: '
-              'um ein Raster). Entf löscht, Strg+C/X/V kopiert, schneidet aus, fügt ein, '
-              'Strg+A wählt alles, Strg+Z/Strg+Y macht rückgängig und wiederholt.',
-          'Rechte oder mittlere Maustaste verschiebt die Ansicht, das Mausrad zoomt, '
-              'F passt den ganzen Plan ein.',
-          'Touch (Android, Tablet): Tippen wirkt wie ein Klick, Doppeltippen beendet '
-              'eine Leitung. Ein Finger auf einem Bauteil verschiebt es, sonst die '
-              'Ansicht; zwei Finger zoomen. ✓ beendet die Leitung, ✕ bricht ab. '
-              'Eigenschaften und Simulation liegen unten in eigenen Ansichten.',
-          'Rechts stehen die Werte des gewählten Symbols. Zahlen nehmen SI-Präfixe an '
-              '(1k, 4.7µ, 10m); gespeichert wird in SI-Einheiten. Fehler der Prüfung '
-              'markiert der Plan rot am Symbol; ein Klick in der Liste wählt es aus.',
+          l.helpSchematicEditLine1,
+          l.helpSchematicEditLine2,
+          l.helpSchematicEditLine3,
+          l.helpSchematicEditLine4,
         ],
       ),
       (
-        heading: 'Simulieren',
+        heading: l.helpSchematicSimulateHeading,
         doc: '#15-schematic-editor',
-        lines: [
-          '„Transient“ rechnet von 0 bis zur Endzeit, „Eingeschwungen“ sucht den '
-              'periodisch eingeschwungenen Zustand (Periode: aus der ersten '
-              'Schaltfrequenz oder eingeben). F5 startet. Die Kurven der Messpunkte '
-              'erscheinen im Plot, darunter die mittlere Leistung jedes Elements.',
-          'Alle Zahlen kommen aus dem Rust-Rechenkern; der Plan wird dort in eine '
-              'Netzliste übersetzt.',
-        ],
+        lines: [l.helpSchematicSimulateLine1, l.helpSchematicSimulateLine2],
       ),
       (
-        heading: 'Dateien',
+        heading: l.helpSchematicFilesHeading,
         doc: '#15-schematic-editor',
-        lines: [
-          'Strg+O öffnet, Strg+S speichert Schaltpläne als .jsch.json. Eine '
-              'SPICE-Netzliste lässt sich importieren (die Symbole werden automatisch '
-              'platziert) und exportieren.',
-          'Auf schmalen Bildschirmen zeigt die Seite den Plan nur an.',
-        ],
+        lines: [l.helpSchematicFilesLine1, l.helpSchematicFilesLine2],
       ),
     ],
   ),
   HelpTopic.magnetics: (
-    'Magnetik',
+    l.helpMagneticsTitle,
     [
       (
-        heading: 'Drossel auslegen',
+        heading: l.helpMagneticsInductorHeading,
         doc: '#16-magnetics-designer',
         lines: [
-          'Für die Speicherdrossel eines Buck-Projekts: Kern aus der Bibliothek, '
-              'Material (Bibliothek oder eigene Steinmetz-Werte mit μ_r und B_sat), '
-              'Luftspalt und Leiter (Runddraht, Folie, Litze) eingeben.',
-          '„Bewerten“ zeigt L, B̂, Sättigungsreserve, Kern- und Wicklungsverluste, '
-              'ΔT und Füllfaktor. Alle Zahlen kommen aus dem Rechenkern.',
-          '„Vorschlag“ sucht Windungszahl und Luftspalt für ein Ziel-L; ein Kandidat '
-              'wird erst nach Bestätigung der Änderungen übernommen.',
-          '„R_ac aus 2D-Feld“ öffnet die Seite Feld 2D: dort F_R(f) rechnen und '
-              '„In Projekt übernehmen“; der Entwurf nutzt dann diese Tabelle.',
+          l.helpMagneticsInductorLine1,
+          l.helpMagneticsInductorLine2,
+          l.helpMagneticsInductorLine3,
+          l.helpMagneticsInductorLine4,
         ],
       ),
     ],
   ),
   HelpTopic.mission: (
-    'Lastprofil',
+    l.helpMissionTitle,
     [
       (
-        heading: 'Simulationsmodus 4: Lastprofil',
+        heading: l.helpMissionMode4Heading,
         doc: '#17-load-profiles-mode-4',
-        lines: [
-          'Ein Lastprofil ist eine Zeitreihe von Projektparametern (z. B. '
-              'Laststrom, Umgebungstemperatur). Tabelle bearbeiten oder CSV '
-              'importieren: Kopfzeile „time [s];load_current [A];…“, Trennzeichen „;“.',
-          '„Profil rechnen“ simuliert T_j(t) und P(t) aller Halbleiter; die Rechnung '
-              'läuft im Hintergrund und kann abgebrochen werden. Die Rainflow-Tabelle '
-              'zeigt die größten Temperaturzyklen ΔT_j.',
-        ],
+        lines: [l.helpMissionMode4Line1, l.helpMissionMode4Line2],
       ),
     ],
   ),
   HelpTopic.optimizer: (
-    'Optimierer',
+    l.helpOptimizerTitle,
     [
       (
-        heading: 'Parameter optimieren',
+        heading: l.helpOptimizerParamsHeading,
         doc: '#18-optimizer',
         lines: [
-          '1 bis 3 Projektparameter mit Grenzen wählen, Ziel (Gesamtverlust, '
-              'Wirkungsgrad, max. T_j) und optional Grenzwerte (T_j,max, B̂_max).',
-          '„Raster rechnen“ wertet ein Gitter aus (bei zwei Parametern als '
-              'Heatmap). „Optimieren“ sucht den besten Punkt.',
-          '„Besten Punkt übernehmen“ zeigt alle Änderungen am Projekt und übernimmt '
-              'sie erst nach Bestätigung. Rechnungen sind abbrechbar.',
+          l.helpOptimizerParamsLine1,
+          l.helpOptimizerParamsLine2,
+          l.helpOptimizerParamsLine3,
         ],
       ),
     ],
   ),
   HelpTopic.plot: (
-    'Plot',
+    l.helpPlotTitle,
     [
       (
-        heading: 'Plot-Prototyp',
+        heading: l.helpPlotPrototypeHeading,
         doc: null,
-        lines: [
-          'Zeigt ein Demo-Signal mit vielen Abtastwerten. Mausrad zoomt, Ziehen '
-              'verschiebt; die Daten werden im Rust-Kern auf die Bildschirmbreite '
-              'reduziert.',
-        ],
+        lines: [l.helpPlotPrototypeLine1],
       ),
     ],
   ),
   HelpTopic.buck: (
-    'Buck (Demo)',
+    l.helpBuckTitle,
     [
       (
-        heading: 'Schnellrechnung',
+        heading: l.helpBuckQuickHeading,
         doc: null,
-        lines: [
-          'Verluste eines synchronen Buck mit einem Bibliotheks-MOSFET, ohne '
-              'Projektdatei. Für vollständige Rechnungen mit Kühlung, Drossel und '
-              'Bericht die Seite „Projekt“ verwenden.',
-        ],
+        lines: [l.helpBuckQuickLine1],
       ),
     ],
   ),
   HelpTopic.settings: (
-    'Einstellungen',
+    l.helpSettingsTitle,
     [
       (
-        heading: 'MCP-Server',
+        heading: l.helpSettingsMcpHeading,
         doc: '#12-mcp-server-for-ai-agents',
-        lines: [
-          'Startet einen lokalen MCP-Server, über den ein KI-Assistent die '
-              'Jouleon-Werkzeuge aufruft. Der Assistent rechnet nie selbst; alle Zahlen '
-              'kommen aus dem Rechenkern. Der Server lauscht nur auf diesem Rechner.',
-        ],
+        lines: [l.helpSettingsMcpLine1],
       ),
       (
-        heading: 'Assistent und Modelle',
+        heading: l.helpSettingsAssistantHeading,
         doc: '#11-assistant-and-models',
-        lines: [
-          'Standardmäßig aus. „Lokales Modell“ rechnet auf diesem Rechner (keine '
-              'Daten verlassen ihn); „Empfohlene Modelle“ lädt ein Modell mit '
-              'Prüfsumme. „Cloud“ nutzt einen eigenen API-Schlüssel und erst nach '
-              'Zustimmung; gesendet werden Gespräch, Werkzeugergebnisse und das '
-              'geöffnete Projekt.',
-        ],
+        lines: [l.helpSettingsAssistantLine1],
       ),
       (
-        heading: 'Datenblatt-Import und eigene Bibliothek',
+        heading: l.helpSettingsDatasheetHeading,
         doc: '#10-datasheet-import-and-your-own-part-library',
-        lines: [
-          '„Datenblatt importieren …“ liest ein PDF und schlägt Werte mit Seite und '
-              'Zitat vor. Nichts wird ohne Bestätigung gespeichert. Gespeicherte Teile '
-              'sind danach in jedem Projekt unter „Bauteile“ wählbar.',
-        ],
+        lines: [l.helpSettingsDatasheetLine1],
       ),
       (
-        heading: 'Fehlerprotokoll, Version und Lizenzen',
+        heading: l.helpSettingsErrorsHeading,
         doc: '#14-troubleshooting',
-        lines: [
-          'Unerwartete Fehler zeigt Jouleon mit „Details“ an; „Details kopieren“ '
-              'kopiert den Text für eine Fehlermeldung. Alle Fehler stehen zusätzlich '
-              'in logs/jouleon.log im Datenordner (rotiert, höchstens vier Dateien).',
-          '„Über Jouleon“ zeigt Version und Lizenzen aller mitgelieferten '
-              'Bibliotheken.',
-        ],
+        lines: [l.helpSettingsErrorsLine1, l.helpSettingsErrorsLine2],
       ),
     ],
   ),
@@ -425,16 +276,17 @@ class HelpPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final (title, sections) = helpPages[topic]!;
+    final l10n = context.l10n;
+    final (title, sections) = buildHelpPages(l10n)[topic]!;
     return Scaffold(
       key: Key('help.${topic.name}'),
       appBar: AppBar(
-        title: Text('Hilfe: $title'),
+        title: Text(l10n.helpPageTitle(title)),
         actions: [
           TextButton.icon(
             key: const Key('help.about'),
             icon: const Icon(Icons.info_outline),
-            label: const Text('Über Jouleon'),
+            label: Text(l10n.aboutButton),
             onPressed: () => showJouleonAbout(context),
           ),
         ],
@@ -442,7 +294,7 @@ class HelpPage extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(24),
         children: [
-          const _GuideLink(anchor: '', label: 'Ausführliche Anleitung'),
+          _GuideLink(anchor: '', label: l10n.helpGuideFullLabel),
           const SizedBox(height: 16),
           for (final s in sections) ...[
             Text(s.heading, style: theme.textTheme.titleMedium),
@@ -467,10 +319,12 @@ class HelpPage extends StatelessWidget {
 /// Address of the user guide, optionally at [anchor] (e.g. `#9-reports`), with a copy
 /// button. Jouleon opens no browser itself (no network access from the app).
 class _GuideLink extends StatelessWidget {
-  const _GuideLink({required this.anchor, this.label = 'Anleitung'});
+  const _GuideLink({required this.anchor, this.label});
 
   final String anchor;
-  final String label;
+
+  /// Text before the address; the generic "user guide" label if `null`.
+  final String? label;
 
   @override
   Widget build(BuildContext context) {
@@ -487,13 +341,13 @@ class _GuideLink extends StatelessWidget {
             child: Wrap(
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Text('$label: ', style: small),
+                Text('${label ?? context.l10n.helpGuideLabel}: ', style: small),
                 SelectableText(url, key: Key('help.doc$anchor'), style: small),
               ],
             ),
           ),
           IconButton(
-            tooltip: 'Adresse kopieren',
+            tooltip: context.l10n.helpCopyAddressTooltip,
             iconSize: 16,
             visualDensity: VisualDensity.compact,
             icon: const Icon(Icons.copy),
@@ -501,7 +355,7 @@ class _GuideLink extends StatelessWidget {
               await Clipboard.setData(ClipboardData(text: url));
               if (context.mounted) {
                 ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-                  const SnackBar(content: Text('Adresse kopiert')),
+                  SnackBar(content: Text(context.l10n.helpAddressCopied)),
                 );
               }
             },
@@ -526,7 +380,7 @@ class HelpButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => IconButton(
     key: const Key('help.open'),
-    tooltip: 'Hilfe zu dieser Seite (F1)',
+    tooltip: context.l10n.helpOpenTooltip,
     icon: const Icon(Icons.help_outline),
     onPressed: () => open(context, topic),
   );

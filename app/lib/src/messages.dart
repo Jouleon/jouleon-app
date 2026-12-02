@@ -1,8 +1,13 @@
-// German display texts for the English error and warning texts that Rust returns.
+// Display texts for the English error and warning texts that Rust returns.
+//
+// Rust writes English. While the interface is English the text is shown as Rust wrote it
+// (`localizedError`, `localizedWarning`, `localizedDiagnostic`); while it is German these
+// functions use the German translation below (`germanError` and friends).
 //
 // Translation only: the meaning stays Rust's. Known message forms are translated; the
 // technical detail (field names, values) is kept as Rust wrote it, so nothing is lost. A text
 // of unknown form is shown behind a German lead-in instead of on its own.
+import '../l10n/l10n.dart';
 import 'units.dart';
 
 /// Pattern → German text of a known Rust message (whole message or its detail).
@@ -138,8 +143,9 @@ String _inner(String s) {
   return d.endsWith('.') ? d : '$d.';
 }
 
-/// German text of an error thrown by a bridge call (a Rust `String` error) or by Dart I/O.
-String germanError(Object error) {
+/// Text of an error thrown by a bridge call (a Rust `String` error) or by Dart I/O, without the
+/// wrapper of the exception class.
+String _unwrap(Object error) {
   var s = error.toString().trim();
   // Wrappers of Dart exceptions: keep the message only.
   for (final p in [
@@ -152,6 +158,17 @@ String germanError(Object error) {
       if (p.endsWith('(') && s.endsWith(')')) s = s.substring(0, s.length - 1);
     }
   }
+  return s;
+}
+
+/// Display text of an error from a bridge call in the interface language: German while the
+/// interface is German ([germanError]), otherwise the English text as Rust wrote it.
+String localizedError(Object error) =>
+    isGerman ? germanError(error) : _unwrap(error);
+
+/// German text of an error thrown by a bridge call (a Rust `String` error) or by Dart I/O.
+String germanError(Object error) {
+  final s = _unwrap(error);
   for (final (re, f) in _rules) {
     final m = re.firstMatch(s);
     if (m != null) return f(m);
@@ -160,6 +177,10 @@ String germanError(Object error) {
   if (d != s) return d.endsWith('.') ? d : '$d.';
   return 'Meldung des Rechenkerns: $s';
 }
+
+/// Display text of a model-validity warning of a loss balance in the interface language
+/// ([germanWarning] in German, Rust's English text otherwise).
+String localizedWarning(String w) => isGerman ? germanWarning(w) : w;
 
 /// German text of a model-validity warning of a loss balance (`LossBalance.warnings`,
 /// `jouleon_io::loss_warning_message`). Numbers are reformatted for display only.
@@ -223,6 +244,23 @@ String germanWarning(String w) {
         'sind nicht gültig.';
   }
   return 'Hinweis des Rechenkerns: $w';
+}
+
+/// All warnings of a balance in the interface language, without duplicates, in Rust's order:
+/// the balance's own and those of its inductor.
+List<String> localizedBalanceWarnings(
+  List<String> balance,
+  List<String>? inductor,
+) => isGerman
+    ? balanceWarnings(balance, inductor)
+    : _unique([...balance, ...?inductor]);
+
+List<String> _unique(List<String> all) {
+  final seen = <String>{};
+  return [
+    for (final w in all)
+      if (seen.add(w)) w,
+  ];
 }
 
 /// All warnings of a balance in German, without duplicates, in Rust's order: the balance's
@@ -335,6 +373,11 @@ final List<_Rule> _schematicRules = [
     (m) => '${_g(m, 1)}: ${_detail(_g(m, 2))}',
   ),
 ];
+
+/// Display text of a schematic diagnostic in the interface language ([germanDiagnostic] in
+/// German, Rust's English text otherwise).
+String localizedDiagnostic(String message) =>
+    isGerman ? germanDiagnostic(message) : message;
 
 /// German text of a schematic diagnostic (`SchematicDiagnosticDto.message`); an unknown form
 /// is shown as Rust wrote it.

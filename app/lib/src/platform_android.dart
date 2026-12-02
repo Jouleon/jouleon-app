@@ -5,6 +5,8 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 
+import '../l10n/l10n.dart';
+
 /// `true` if [path] is an Android content URI (a document picked through the Storage Access
 /// Framework) rather than a file system path.
 bool isContentUri(String path) => path.startsWith('content://');
@@ -89,12 +91,10 @@ class BackgroundRuns {
   /// Number of calculations currently guarded.
   static int get active => _active;
 
-  /// Awaits [run] with the foreground service running; [title] is the notification text.
-  static Future<T> guard<T>(
-    Future<T> run, {
-    String title = 'Jouleon rechnet',
-  }) async {
-    _begin(title);
+  /// Awaits [run] with the foreground service running; [title] is the notification text (default:
+  /// the translated "Jouleon is calculating").
+  static Future<T> guard<T>(Future<T> run, {String? title}) async {
+    _begin(title ?? currentL10n.platformRunTitle);
     try {
       return await run;
     } finally {

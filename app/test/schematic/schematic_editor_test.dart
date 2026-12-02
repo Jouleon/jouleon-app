@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jouleon/src/features/project/project_controller.dart';
 import 'package:jouleon/src/features/schematic/schematic_api.dart';
 import 'package:jouleon/src/features/schematic/schematic_canvas.dart';
 import 'package:jouleon/src/features/schematic/schematic_controller.dart';
@@ -22,6 +23,7 @@ import 'package:jouleon/src/units.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/rust_library.dart';
+import '../support/l10n.dart';
 
 /// In-memory files; [nextOpen] / [nextSave] are the paths the dialogs return.
 class FakeFiles implements SchematicFileSystem {
@@ -60,10 +62,17 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     fs = FakeFiles();
+    // The free editor: the open project is an own circuit (a template project would show its
+    // stored schematic read-only, see template_schematic_test.dart).
+    final container = ProviderContainer(
+      overrides: [schematicFileSystemProvider.overrideWithValue(fs)],
+    );
+    addTearDown(container.dispose);
+    container.read(projectProvider.notifier).newCircuit();
     await tester.pumpWidget(
-      ProviderScope(
-        overrides: [schematicFileSystemProvider.overrideWithValue(fs)],
-        child: const MaterialApp(home: SchematicPage()),
+      UncontrolledProviderScope(
+        container: container,
+        child: l10nApp(home: SchematicPage()),
       ),
     );
     await tester.pumpAndSettle();
@@ -74,6 +83,31 @@ void main() {
       tester.element(find.byType(SchematicPage)),
     );
   }
+
+  testWidgets('the editor is English in English', (tester) async {
+    tester.view.physicalSize = const Size(1600, 1100);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    // Own circuit open: the free editor (a template project shows its schematic read-only).
+    final container = ProviderContainer(
+      overrides: [schematicFileSystemProvider.overrideWithValue(FakeFiles())],
+    );
+    addTearDown(container.dispose);
+    container.read(projectProvider.notifier).newCircuit();
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: l10nApp(locale: const Locale('en'), home: SchematicPage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Resistor'), findsOneWidget);
+    expect(find.text('Net name'), findsOneWidget);
+    expect(find.text('Select a symbol to edit its values.'), findsOneWidget);
+    expect(find.text('No errors.'), findsOneWidget);
+    expect(find.byTooltip('Undo (Ctrl+Z)'), findsOneWidget);
+    expect(find.text('Simulate'), findsOneWidget);
+  });
 
   Future<void> tapGrid(WidgetTester tester, int x, int y) async {
     final canvas = find.byType(SchematicCanvas);
@@ -242,6 +276,43 @@ void main() {
     expect(c.read(schematicProvider).doc.symbols[1].param('v_high'), 10);
   });
 
+  testWidgets('a transformer can be placed, edited and survives undo', (
+    tester,
+  ) async {
+    final c = await pumpEditor(tester);
+    SchematicState st() => c.read(schematicProvider);
+    await place(tester, 'transformer', 0, 0);
+    await place(tester, 'transformer3', 12, 0);
+    await place(tester, 'transformer4', 24, 0);
+    expect(st().doc.symbols, hasLength(3));
+    final t2 = st().doc.symbols[0];
+    final t3 = st().doc.symbols[1];
+    expect(t2.kind, SchematicSymbolKind.transformer);
+    expect(t3.kind, SchematicSymbolKind.transformer3);
+    final t4 = st().doc.symbols[2];
+    expect(t4.kind, SchematicSymbolKind.transformer4);
+    expect(t2.name, startsWith('T'));
+    // The pins are Rust's: two windings have four, three windings six.
+    expect(c.read(schematicApiProvider).pins(t2), hasLength(4));
+    expect(c.read(schematicApiProvider).pins(t3), hasLength(6));
+    expect(c.read(schematicApiProvider).pins(t4), hasLength(8));
+    // Winding data and the magnetizing inductance are editable like any value.
+    expect(t2.param('l_m'), greaterThan(0));
+    expect(t2.param('w1_turns'), greaterThan(0));
+    await tapGrid(tester, 0, 0);
+    expect(st().selection.single, 0);
+    await tester.enterText(
+      find.byKey(const Key('schematic.prop.w2_turns')),
+      '5',
+    );
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    expect(st().doc.symbols.first.param('w2_turns'), 5);
+    c.read(schematicProvider.notifier).undo();
+    await tester.pump();
+    expect(st().doc.symbols.first.param('w2_turns'), isNot(5));
+  });
+
   testWidgets('save and load round trip, SPICE export', (tester) async {
     final c = await pumpEditor(tester);
     await drawDivider(tester);
@@ -330,8 +401,15 @@ void main() {
     tester.view.physicalSize = const Size(420, 860);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
+    // Own circuit open: the free editor (a template project shows its schematic read-only).
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    container.read(projectProvider.notifier).newCircuit();
     await tester.pumpWidget(
-      const ProviderScope(child: MaterialApp(home: SchematicPage())),
+      UncontrolledProviderScope(
+        container: container,
+        child: l10nApp(home: SchematicPage()),
+      ),
     );
     await tester.pumpAndSettle();
     final c = ProviderScope.containerOf(

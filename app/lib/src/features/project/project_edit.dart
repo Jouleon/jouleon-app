@@ -9,6 +9,8 @@ import '../../rust/magnetics.dart';
 import '../../rust/mission.dart';
 import '../../rust/optimizer.dart';
 import '../../rust/schematic.dart';
+import '../../../l10n/l10n.dart';
+import 'template_registry.dart';
 
 extension ProjectDtoEdit on ProjectDto {
   ProjectDto copyWith({
@@ -283,7 +285,7 @@ extension B6StudyDtoEdit on B6StudyDto {
 class StudyField {
   const StudyField(
     this.key,
-    this.label,
+    this._label,
     this.unit,
     this.get,
     this.set, {
@@ -293,8 +295,16 @@ class StudyField {
   /// Stable widget key suffix, e.g. `buck.fSw`.
   final String key;
 
-  /// Symbol shown as label, e.g. `f_sw`.
-  final String label;
+  final String _label;
+
+  /// Symbol shown as label, e.g. `f_sw`; the few labels with words follow the language.
+  String get label => switch (key) {
+    'buck.iRipple' ||
+    'halfBridge.iRipple' => currentL10n.projectFieldRippleLabel,
+    'b6.iPeak' => currentL10n.projectFieldPhaseCurrentLabel,
+    'b6.m' => currentL10n.projectFieldModulationLabel,
+    _ => _label,
+  };
 
   /// SI unit shown next to the field (empty for dimensionless).
   final String unit;
@@ -309,11 +319,13 @@ class StudyField {
   final bool prefix;
 }
 
+// The stored template schematic (format v11) is kept on every edit.
 StudyDto _buck(StudyDto s, BuckStudyDto b) =>
-    StudyDto(topology: s.topology, buck: b);
+    StudyDto(topology: s.topology, buck: b, schematic: s.schematic);
 StudyDto _hb(StudyDto s, HalfBridgeStudyDto h) =>
-    StudyDto(topology: s.topology, halfBridge: h);
-StudyDto _b6(StudyDto s, B6StudyDto b) => StudyDto(topology: s.topology, b6: b);
+    StudyDto(topology: s.topology, halfBridge: h, schematic: s.schematic);
+StudyDto _b6(StudyDto s, B6StudyDto b) =>
+    StudyDto(topology: s.topology, b6: b, schematic: s.schematic);
 
 /// Numeric inputs per topology, in display order.
 final Map<Topology, List<StudyField>> studyFields = {
@@ -341,7 +353,7 @@ final Map<Topology, List<StudyField>> studyFields = {
     ),
     StudyField(
       'buck.iRipple',
-      'ΔI_L (Spitze-Spitze)',
+      'ΔI_L',
       'A',
       (s) => s.buck!.iRipple,
       (s, v) => _buck(s, s.buck!.copyWith(iRipple: v)),
@@ -378,7 +390,7 @@ final Map<Topology, List<StudyField>> studyFields = {
     ),
     StudyField(
       'halfBridge.iRipple',
-      'ΔI_L (Spitze-Spitze)',
+      'ΔI_L',
       'A',
       (s) => s.halfBridge!.iRipple,
       (s, v) => _hb(s, s.halfBridge!.copyWith(iRipple: v)),
@@ -401,14 +413,14 @@ final Map<Topology, List<StudyField>> studyFields = {
     ),
     StudyField(
       'b6.iPeak',
-      'Î (Phasenstrom)',
+      'Î',
       'A',
       (s) => s.b6!.iPeak,
       (s, v) => _b6(s, s.b6!.copyWith(iPeak: v)),
     ),
     StudyField(
       'b6.m',
-      'm (Modulationsgrad)',
+      'm',
       '',
       (s) => s.b6!.m,
       (s, v) => _b6(s, s.b6!.copyWith(m: v)),
@@ -432,21 +444,45 @@ final Map<Topology, List<StudyField>> studyFields = {
   ],
   // The own circuit has no operating-point fields: its values are in the schematic.
   Topology.circuit: [],
+  // The v2.3.0 templates have no hand-written fields: their form is built from the template
+  // registry of Rust (`TemplateOperatingPointForm`).
+  Topology.boost: [],
+  Topology.dab: [],
+  Topology.fullBridge: [],
+  Topology.flyback: [],
+  Topology.pushPull: [],
+  Topology.cllc: [],
+  Topology.bidirectionalCll: [],
 };
 
-/// Display name of a topology.
+/// Library record kind that a placement of [kind] uses: a diode placement uses the diode of an
+/// IGBT record.
+DeviceKind libraryKindOf(DeviceKind kind) =>
+    kind == DeviceKind.diode ? DeviceKind.igbt : kind;
+
+/// Whether projects of [t] can be calculated: the registry's `implemented` flag
+/// (`TemplateInfoDto.implemented` of `templateRegistry()`); the own circuit always can.
+///
+/// Buck, half bridge and B6 are always calculated (they have their own forms and DTOs, so they
+/// do not need the registry here).
+bool topologyAvailable(Topology t) =>
+    !isGenericTemplate(t) || (templateInfoOf(t)?.implemented ?? true);
+
+/// Display name of a topology: the registry text of a template, "own circuit" otherwise.
 String topologyLabel(Topology t) => switch (t) {
-  Topology.buck => 'Buck (synchron)',
-  Topology.halfBridge => 'Halbbrücke (DC-DC)',
-  Topology.b6 => 'B6-Wechselrichter',
-  Topology.circuit => 'Eigene Schaltung (Schaltplan)',
+  Topology.circuit => currentL10n.projectTopologyCircuit,
+  // The label keys of the registry (`template.<topology>`); no registry call needed.
+  Topology.buck => templateText('template.buck.name'),
+  Topology.halfBridge => templateText('template.half_bridge.name'),
+  Topology.b6 => templateText('template.b6.name'),
+  _ => templateText(templateInfoOf(t)!.labelKey),
 };
 
 /// Display name of a simulation mode (the selector in the editor and the results).
 String simulationModeLabel(SimulationModeDto m) => switch (m) {
-  SimulationModeDto.analytic => 'Analytisch',
-  SimulationModeDto.switching => 'Schaltzyklus',
-  SimulationModeDto.shooting => 'Eingeschwungen',
+  SimulationModeDto.analytic => currentL10n.projectSimModeAnalytic,
+  SimulationModeDto.switching => currentL10n.projectSimModeSwitching,
+  SimulationModeDto.shooting => currentL10n.projectSimModeShooting,
 };
 
 extension SimulationDtoEdit on SimulationDto {
@@ -471,4 +507,66 @@ extension SimulationDtoEdit on SimulationDto {
     cOut: cOut != null ? cOut() : this.cOut,
     fOut: fOut != null ? fOut() : this.fOut,
   );
+}
+
+/// Edits of the generic template study (the v2.3.0 templates), by registry key.
+extension TemplateStudyDtoEdit on TemplateStudyDto {
+  /// The numeric value of parameter [key]; `null` if absent.
+  double? valueOf(String key) =>
+      values.where((v) => v.key == key).map((v) => v.value).firstOrNull;
+
+  /// The chosen value of enum parameter [key]; `null` if the study leaves it at its default.
+  String? choiceOf(String key) =>
+      choices.where((c) => c.key == key).map((c) => c.choice).firstOrNull;
+
+  /// The part ids of role [role], empty if the study has none.
+  List<String> partsOf(String role) =>
+      parts.where((p) => p.role == role).expand((p) => p.parts).toList();
+
+  /// Copy with numeric parameter [key] set to [value] (`null`: absent, optional ones only).
+  TemplateStudyDto withValue(String key, double? value) => TemplateStudyDto(
+    values: [
+      for (final v in values)
+        v.key == key ? TemplateValueDto(key: key, value: value) : v,
+      if (!values.any((v) => v.key == key))
+        TemplateValueDto(key: key, value: value),
+    ],
+    choices: List.of(choices),
+    parts: List.of(parts),
+  );
+
+  /// Copy with enum parameter [key] set to [choice].
+  TemplateStudyDto withChoice(String key, String choice) => TemplateStudyDto(
+    values: List.of(values),
+    choices: [
+      for (final c in choices)
+        c.key == key ? TemplateChoiceValueDto(key: key, choice: choice) : c,
+      if (!choices.any((c) => c.key == key))
+        TemplateChoiceValueDto(key: key, choice: choice),
+    ],
+    parts: List.of(parts),
+  );
+}
+
+extension TemplateProjectEdit on ProjectDto {
+  /// Copy whose generic template study is [t]; the stored schematic stays. Does nothing for
+  /// a project without a generic template study.
+  ProjectDto withTemplate(TemplateStudyDto t) => copyWith(
+    study: StudyDto(
+      topology: study.topology,
+      template: t,
+      schematic: study.schematic,
+    ),
+  );
+
+  /// Sets the device class of part placement [partId] together with its library id.
+  ProjectDto withPartKind(String partId, DeviceKind kind, String libraryId) =>
+      copyWith(
+        parts: [
+          for (final p in parts)
+            p.id == partId
+                ? PartDto(id: p.id, libraryId: libraryId, kind: kind)
+                : p,
+        ],
+      );
 }

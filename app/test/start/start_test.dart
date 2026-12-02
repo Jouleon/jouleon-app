@@ -4,11 +4,13 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
+import 'package:jouleon/l10n/l10n.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jouleon/src/app.dart';
 import 'package:jouleon/src/features/project/project_controller.dart';
 import 'package:jouleon/src/features/project/project_io.dart';
 import 'package:jouleon/src/features/start/start_panel.dart';
+import 'package:jouleon/src/rust/api.dart';
 import 'package:jouleon/src/rust/frb_generated.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -71,7 +73,7 @@ void main() {
     expect(find.byKey(const Key('start.panel')), findsOneWidget);
     for (final e in exampleProjects) {
       expect(find.byKey(Key('start.example.${e.id}')), findsOneWidget);
-      expect(find.text(e.title), findsOneWidget);
+      expect(find.text(e.title(currentL10n)), findsOneWidget);
     }
     expect(find.byKey(const Key('start.new')), findsOneWidget);
     for (var i = 0; i < startSteps.length; i++) {
@@ -115,11 +117,27 @@ void main() {
       );
       await tester.pump();
     }
-    // Total loss 10.9017 W from the independent oracle in examples/projects/README.md.
+    // Total loss 10.9017 W from the independent oracle in examples/projects/README.md
+    // (shown with the German decimal comma: the tests run with a German system language).
     expect(
       tester.widget<Text>(find.byKey(const Key('results.totalW'))).data,
-      '10.9 W',
+      '10,9 W',
     );
+  });
+
+  testWidgets('the start page and the guided steps are English in English', (
+    tester,
+  ) async {
+    tester.platformDispatcher.localesTestValue = const [Locale('en')];
+    await pumpApp(tester);
+    expect(find.text('Welcome to Jouleon'), findsOneWidget);
+    expect(find.text('Open an example'), findsOneWidget);
+    expect(find.text('1. Choose a topology'), findsOneWidget);
+    expect(find.text('5. Report'), findsOneWidget);
+    for (final e in exampleProjects) {
+      expect(find.text(e.title(currentL10n)), findsOneWidget);
+    }
+    expect(find.text('Buck 48 V → 12 V with storage inductor'), findsOneWidget);
   });
 
   testWidgets('the start page comes back through the File menu', (
@@ -142,7 +160,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('help.project')), findsOneWidget);
     expect(find.text('Hilfe: Projekt'), findsOneWidget);
-    await tester.pageBack();
+    await tester.tap(
+      find.byTooltip('Zurück'),
+    ); // German, like the app (test/flutter_test_config.dart)
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('nav.field')));
     await tester.pumpAndSettle();
@@ -150,4 +170,27 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('help.field')), findsOneWidget);
   });
+
+  // V23-APP-05: one example per new template with a stored layout; each opens, has a schematic
+  // and calculates (the values themselves are Rust's, checked against oracles in the core).
+  for (final (id, topology) in [
+    ('boost-converter', Topology.boost),
+    ('dab-800v-400v', Topology.dab),
+    ('full-bridge-dc-dc', Topology.fullBridge),
+    ('flyback-converter', Topology.flyback),
+    ('push-pull-converter', Topology.pushPull),
+    ('cllc-converter', Topology.cllc),
+    ('bidirectional-cll', Topology.bidirectionalCll),
+  ]) {
+    test('example $id opens and calculates', () async {
+      final json = File('../examples/projects/$id.jouleon').readAsStringSync();
+      final file = projectFileFromJson(json: json);
+      expect(file.project.study.topology, topology);
+      expect(file.project.study.schematic, isNotNull);
+      expect(file.project.name, startsWith('Example: '));
+      final b = await projectEvaluate(project: file.project);
+      expect(b.totalW, greaterThan(0));
+      expect(b.clampW != null, topology == Topology.flyback);
+    });
+  }
 }

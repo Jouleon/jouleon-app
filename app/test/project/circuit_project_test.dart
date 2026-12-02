@@ -12,6 +12,7 @@ import 'dart:math' as math;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
+import 'package:jouleon/l10n/l10n.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jouleon/src/app.dart';
 import 'package:jouleon/src/features/project/circuit_parts.dart';
@@ -87,6 +88,8 @@ class FakeCircuitReportApi extends ReportApi {
 }
 
 void main() {
+  // The report follows the interface language; the tests read German text.
+  setUp(() => setActiveLanguageCode('de'));
   setUpAll(() async {
     await RustLib.init(
       externalLibrary: ExternalLibrary.open(rustLibraryPath()),
@@ -154,6 +157,7 @@ void main() {
       await tester.tap(find.byKey(const Key('dialog.unsaved.discard')));
       await tester.pumpAndSettle();
     }
+    await tester.ensureVisible(find.byKey(Key('dialog.new.$option')));
     await tester.tap(find.byKey(Key('dialog.new.$option')));
     await tester.pumpAndSettle();
   }
@@ -240,7 +244,7 @@ void main() {
       await tester.tap(find.byKey(const Key('schematic.save')));
       await tester.pumpAndSettle();
       final saved = fs.files['/p/rc.jouleon']!;
-      expect(saved, contains('"format_version": 10'));
+      expect(saved, contains('"format_version": 11'));
       expect(saved, contains('"type": "circuit"'));
       expect(c.read(projectProvider).dirty, isFalse);
 
@@ -362,7 +366,7 @@ void main() {
         examplePartMarker,
         'Je Bauteil',
         'Bauteilverluste',
-        'T_amb 25.0 °C',
+        'T_amb 25,0 °C', // German decimal comma, see test/flutter_test_config.dart
         'HS example-si-100v',
         formatCelsius(hs.tJ),
         'Mittlere Leistung je Element',
@@ -387,6 +391,7 @@ void main() {
       find.byKey(const Key('dialog.new.fromEditor')),
     );
     expect(fromEditor.onPressed, isNull);
+    await tester.ensureVisible(find.byKey(const Key('dialog.new.fromSpice')));
     await tester.tap(find.byKey(const Key('dialog.new.fromSpice')));
     await tester.pumpAndSettle();
     // Cancelled file dialog: nothing changes.
@@ -417,6 +422,9 @@ void main() {
   testWidgets('"Als Projekt übernehmen" in the editor', (tester) async {
     final c = await pumpApp(tester);
     await tester.tap(find.byKey(const Key('nav.schematic')));
+    await tester.pumpAndSettle();
+    // The default (template) project shows its schematic read-only: open the free editor.
+    await tester.tap(find.byKey(const Key('schematic.template.freeEditor')));
     await tester.pumpAndSettle();
     c.read(schematicProvider.notifier).load(schematicFromSpice(text: rcSpice));
     await tester.pumpAndSettle();

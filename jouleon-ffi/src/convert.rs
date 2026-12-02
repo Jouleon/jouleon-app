@@ -7,13 +7,16 @@ use jouleon_core::thermal::{Cauer, CauerElement, Foster, FosterElement};
 use jouleon_core::topology::{B6OperatingPoint, BuckOperatingPoint, HalfBridgeOperatingPoint};
 use jouleon_io::{
     BuckPoint, DeviceToAmbient, HeatsinkMount, JunctionCase, PartKind, PartRef, Project,
-    ProjectDocument, ProjectResult, Simulation, Study, ThermalSetup, UnitSystem,
+    ProjectDocument, ProjectResult, Simulation, Study, TemplateGroup, TemplateInfo,
+    TemplateTopology, ThermalSetup, UnitSystem,
 };
 
 use crate::api::{
     B6StudyDto, BuckStudyDto, CauerElementDto, CircuitStudyDto, DeviceKind, DeviceLoss,
     FosterElementDto, HalfBridgeStudyDto, JunctionCaseDto, LossBalance, PartDto, ProjectDto,
-    StudyDto, SweepParam, ThermalDeviceDto, ThermalDto, ThermalKind, ThermalNetwork, Topology,
+    StudyDto, SweepParam, TemplateChoiceDto, TemplateChoiceValueDto, TemplateGroupDto,
+    TemplateInfoDto, TemplateParameterDto, TemplatePartsDto, TemplateRoleDto, TemplateStudyDto,
+    TemplateValueDto, ThermalDeviceDto, ThermalDto, ThermalKind, ThermalNetwork, Topology,
 };
 
 #[cfg(test)]
@@ -86,6 +89,154 @@ fn jc_from_io(jc: &JunctionCase) -> JunctionCaseDto {
     }
 }
 
+/// The registry template of a DTO topology; `None` for [`Topology::Circuit`].
+pub(crate) fn template_topology(t: Topology) -> Option<TemplateTopology> {
+    Some(match t {
+        Topology::Buck => TemplateTopology::Buck,
+        Topology::HalfBridge => TemplateTopology::HalfBridge,
+        Topology::B6 => TemplateTopology::B6,
+        Topology::Boost => TemplateTopology::Boost,
+        Topology::Dab => TemplateTopology::Dab,
+        Topology::FullBridge => TemplateTopology::FullBridge,
+        Topology::Flyback => TemplateTopology::Flyback,
+        Topology::PushPull => TemplateTopology::PushPull,
+        Topology::Cllc => TemplateTopology::Cllc,
+        Topology::BidirectionalCll => TemplateTopology::BidirectionalCll,
+        Topology::Circuit => return None,
+    })
+}
+
+/// The DTO topology of a registry template.
+pub(crate) fn topology_of(t: TemplateTopology) -> Topology {
+    match t {
+        TemplateTopology::Buck => Topology::Buck,
+        TemplateTopology::HalfBridge => Topology::HalfBridge,
+        TemplateTopology::B6 => Topology::B6,
+        TemplateTopology::Boost => Topology::Boost,
+        TemplateTopology::Dab => Topology::Dab,
+        TemplateTopology::FullBridge => Topology::FullBridge,
+        TemplateTopology::Flyback => Topology::Flyback,
+        TemplateTopology::PushPull => Topology::PushPull,
+        TemplateTopology::Cllc => Topology::Cllc,
+        TemplateTopology::BidirectionalCll => Topology::BidirectionalCll,
+    }
+}
+
+/// `true` for the v2.3.0 templates, which the DTO carries generically ([`TemplateStudyDto`]).
+fn is_generic(t: Topology) -> bool {
+    !matches!(
+        t,
+        Topology::Buck | Topology::HalfBridge | Topology::B6 | Topology::Circuit
+    )
+}
+
+/// Registry entry → DTO.
+pub(crate) fn template_info_dto(info: &TemplateInfo) -> TemplateInfoDto {
+    TemplateInfoDto {
+        topology: topology_of(info.topology),
+        key: info.key.into(),
+        group: match info.group {
+            TemplateGroup::NonIsolated => TemplateGroupDto::NonIsolated,
+            TemplateGroup::Isolated => TemplateGroupDto::Isolated,
+            TemplateGroup::Resonant => TemplateGroupDto::Resonant,
+            TemplateGroup::Inverter => TemplateGroupDto::Inverter,
+        },
+        label_key: info.label_key.into(),
+        group_label_key: info.group.label_key().into(),
+        default_name: info.default_name.into(),
+        implemented: info.implemented,
+        task: info.task.map(str::to_string),
+        modes: info
+            .modes
+            .iter()
+            .map(|m| crate::sim::mode_from_io(*m))
+            .collect(),
+        parameters: info
+            .parameters
+            .iter()
+            .map(|p| TemplateParameterDto {
+                key: p.key.into(),
+                symbol: p.symbol.into(),
+                unit: p.unit.into(),
+                min: p.min,
+                min_inclusive: p.min_inclusive,
+                max: p.max,
+                max_inclusive: p.max_inclusive,
+                default_value: p.default,
+                optional: p.optional,
+                label_key: p.label_key.into(),
+                parameter: p.parameter.map(crate::params::param_from_io),
+                choices: p
+                    .choices
+                    .iter()
+                    .map(|c| TemplateChoiceDto {
+                        key: c.key.into(),
+                        label_key: c.label_key.into(),
+                    })
+                    .collect(),
+                default_choice: p.default_choice.map(str::to_string),
+            })
+            .collect(),
+        roles: info
+            .roles
+            .iter()
+            .map(|r| TemplateRoleDto {
+                key: r.key.into(),
+                positions: r.positions.iter().map(|p| p.to_string()).collect(),
+                count: r.count() as u32,
+                kinds: r.kinds.iter().map(|k| kind_from_io(*k)).collect(),
+                default_library_id: r.default_library_id.into(),
+                label_key: r.label_key.into(),
+            })
+            .collect(),
+    }
+}
+
+/// A v2.3.0 template study from its generic DTO: the registry defaults with the DTO's
+/// values and parts applied (`jouleon_io::set_template_value` / `set_template_parts`).
+fn template_to_io(t: TemplateTopology, d: &TemplateStudyDto) -> Result<Study, String> {
+    let mut study = jouleon_io::template_default_study(t);
+    for v in &d.values {
+        jouleon_io::set_template_value(&mut study, &v.key, v.value).map_err(|e| e.to_string())?;
+    }
+    for c in &d.choices {
+        jouleon_io::set_template_choice(&mut study, &c.key, &c.choice)
+            .map_err(|e| e.to_string())?;
+    }
+    for r in &d.parts {
+        jouleon_io::set_template_parts(&mut study, &r.role, r.parts.clone())
+            .map_err(|e| e.to_string())?;
+    }
+    Ok(study)
+}
+
+/// The generic DTO of a template study (every registry value and role).
+fn template_from_io(study: &Study) -> TemplateStudyDto {
+    TemplateStudyDto {
+        values: jouleon_io::template_values(study)
+            .into_iter()
+            .map(|(key, value)| TemplateValueDto {
+                key: key.into(),
+                value,
+            })
+            .collect(),
+        choices: jouleon_io::template_choices(study)
+            .into_iter()
+            .map(|(key, choice)| TemplateChoiceValueDto {
+                key: key.into(),
+                choice: choice.into(),
+            })
+            .collect(),
+        parts: jouleon_io::template_parts(study)
+            .into_iter()
+            .map(|(role, parts)| TemplatePartsDto {
+                role: role.into(),
+                parts,
+            })
+            .collect(),
+    }
+}
+
 fn six(field: &str, ids: &[String]) -> Result<[String; 6], String> {
     <[String; 6]>::try_from(ids.to_vec())
         .map_err(|v| format!("{field} needs exactly 6 part ids, got {}", v.len()))
@@ -146,13 +297,25 @@ pub(crate) fn to_project(d: &ProjectDto) -> Result<Project, String> {
         }
     };
     let s = &d.study;
-    if (s.topology == Topology::Circuit) != s.circuit.is_some() {
+    if (s.topology == Topology::Circuit) != s.circuit.is_some()
+        || is_generic(s.topology) != s.template.is_some()
+    {
         return Err(format!(
             "study: topology is {:?}, so exactly the matching study field must be set",
             s.topology
         ));
     }
-    let study = match (s.topology, &s.buck, &s.half_bridge, &s.b6) {
+    if s.topology == Topology::Circuit && s.schematic.is_some() {
+        return Err(
+            "study.schematic: an own-circuit study keeps its schematic in study.circuit".into(),
+        );
+    }
+    let mut study = match (s.topology, &s.buck, &s.half_bridge, &s.b6) {
+        (t, None, None, None) if is_generic(t) => {
+            let tpl = s.template.as_ref().ok_or("study.template is missing")?;
+            let t = template_topology(t).ok_or("study: no template topology")?;
+            template_to_io(t, tpl)?
+        }
         (Topology::Circuit, None, None, None) => {
             let c = s.circuit.as_ref().ok_or("study.circuit is missing")?;
             Study::Circuit {
@@ -186,6 +349,7 @@ pub(crate) fn to_project(d: &ProjectDto) -> Result<Project, String> {
                 .as_ref()
                 .map(crate::inductor::to_io)
                 .transpose()?,
+            schematic: None,
         },
         (Topology::HalfBridge, None, Some(h), None) => Study::HalfBridge {
             operating_point: HalfBridgeOperatingPoint {
@@ -197,6 +361,7 @@ pub(crate) fn to_project(d: &ProjectDto) -> Result<Project, String> {
             },
             high_side: h.high_side.clone(),
             low_side: h.low_side.clone(),
+            schematic: None,
         },
         (Topology::B6, None, None, Some(b)) => Study::B6 {
             operating_point: B6OperatingPoint {
@@ -208,6 +373,7 @@ pub(crate) fn to_project(d: &ProjectDto) -> Result<Project, String> {
             },
             igbts: six("study.igbts", &b.igbts)?,
             diodes: six("study.diodes", &b.diodes)?,
+            schematic: None,
         },
         (t, ..) => {
             return Err(format!(
@@ -215,6 +381,9 @@ pub(crate) fn to_project(d: &ProjectDto) -> Result<Project, String> {
             ))
         }
     };
+    if let (Some(slot), Some(sch)) = (study.template_schematic_mut(), &s.schematic) {
+        *slot = Some(crate::schematic::to_io(sch)?);
+    }
     Ok(Project {
         name: d.name.clone(),
         units: UnitSystem::Si,
@@ -285,6 +454,8 @@ pub(crate) fn from_project(p: &Project) -> ProjectDto {
         half_bridge: None,
         b6: None,
         circuit: None,
+        template: None,
+        schematic: p.study.template_schematic().map(crate::schematic::from_io),
     };
     let study = match &p.study {
         Study::Buck {
@@ -292,6 +463,7 @@ pub(crate) fn from_project(p: &Project) -> ProjectDto {
             high_side,
             low_side,
             inductor,
+            ..
         } => StudyDto {
             buck: Some(BuckStudyDto {
                 v_in: op.v_in,
@@ -313,6 +485,7 @@ pub(crate) fn from_project(p: &Project) -> ProjectDto {
             operating_point: op,
             high_side,
             low_side,
+            ..
         } => StudyDto {
             half_bridge: Some(HalfBridgeStudyDto {
                 v_dc: op.v_dc,
@@ -329,6 +502,7 @@ pub(crate) fn from_project(p: &Project) -> ProjectDto {
             operating_point: op,
             igbts,
             diodes,
+            ..
         } => StudyDto {
             b6: Some(B6StudyDto {
                 v_dc: op.v_dc,
@@ -359,6 +533,13 @@ pub(crate) fn from_project(p: &Project) -> ProjectDto {
             }),
             ..empty(Topology::Circuit)
         },
+        study => {
+            let t = TemplateTopology::of(study).map_or(Topology::Circuit, topology_of);
+            StudyDto {
+                template: Some(template_from_io(study)),
+                ..empty(t)
+            }
+        }
     };
     ProjectDto {
         components_json: String::new(),
@@ -391,6 +572,16 @@ fn roles(study: &Study) -> Vec<String> {
             .chain(B6_POSITIONS.iter().map(|p| format!("diode_{p}")))
             .collect(),
         Study::Circuit { .. } => Vec::new(),
+        // The v2.3.0 templates: `<role>` or `<role>_<position>` in registry order.
+        study => TemplateTopology::of(study)
+            .map(|t| {
+                t.info()
+                    .roles
+                    .iter()
+                    .flat_map(|r| r.default_part_ids())
+                    .collect()
+            })
+            .unwrap_or_default(),
     }
 }
 
@@ -422,6 +613,7 @@ pub(crate) fn balance(p: &Project, r: ProjectResult) -> LossBalance {
         t_sink: r.t_sink,
         efficiency: r.efficiency,
         inductor: r.inductor.as_ref().map(crate::inductor::loss),
+        clamp_w: r.clamp_loss,
         warnings: r
             .warnings
             .iter()
@@ -443,6 +635,11 @@ pub(crate) fn with_param(p: &Project, param: SweepParam, value: f64) -> Result<P
         SweepParam::ModulationIndex => P::ModulationIndex,
         SweepParam::PowerFactor => P::PowerFactor,
         SweepParam::AmbientTemperature => P::AmbientTemperature,
+        SweepParam::PhaseShift => P::PhaseShift,
+        SweepParam::TurnsRatio => P::TurnsRatio,
+        SweepParam::SeriesInductance => P::SeriesInductance,
+        SweepParam::MagnetizingInductance => P::MagnetizingInductance,
+        SweepParam::ResonantCapacitance => P::ResonantCapacitance,
     };
     jouleon_io::with_parameter(p, param, value).map_err(|e| e.to_string())
 }
@@ -455,9 +652,19 @@ fn part(id: &str, library_id: &str, kind: PartKind) -> PartRef {
     }
 }
 
+/// Default project of a topology ([`default_project_without_schematic`]) with the stored
+/// schematic of its template (format v11) where the template has a layout; the templates
+/// without one keep `schematic: None`.
+pub(crate) fn default_project(topology: Topology) -> Project {
+    let mut p = default_project_without_schematic(topology);
+    // Unsupported (no layout yet) is the only expected error for a default operating point.
+    let _ = p.refresh_template_schematic(&jouleon_library::Library::default());
+    p
+}
+
 /// Default project of a topology: the values of the v3 example files in
 /// `crates/jouleon-io/tests/data/` (the reference cases named in their titles).
-pub(crate) fn default_project(topology: Topology) -> Project {
+fn default_project_without_schematic(topology: Topology) -> Project {
     let per_device = |r_case_ambient: f64| ThermalSetup::PerDevice {
         t_ambient: 40.0,
         devices: ["high_side", "low_side"]
@@ -493,6 +700,7 @@ pub(crate) fn default_project(topology: Topology) -> Project {
                 high_side: "high_side".into(),
                 low_side: "low_side".into(),
                 inductor: None,
+                schematic: None,
             },
             simulation: Simulation::default(),
             load_profile: None,
@@ -513,6 +721,7 @@ pub(crate) fn default_project(topology: Topology) -> Project {
                 },
                 high_side: "high_side".into(),
                 low_side: "low_side".into(),
+                schematic: None,
             },
             simulation: Simulation::default(),
             load_profile: None,
@@ -556,11 +765,22 @@ pub(crate) fn default_project(topology: Topology) -> Project {
                     },
                     igbts,
                     diodes,
+                    schematic: None,
                 },
                 simulation: Simulation::default(),
                 load_profile: None,
                 optimizer: None,
             }
+        }
+        // The v2.3.0 templates: the registry's default project.
+        Topology::Boost => jouleon_io::template_default_project(TemplateTopology::Boost),
+        Topology::Dab => jouleon_io::template_default_project(TemplateTopology::Dab),
+        Topology::FullBridge => jouleon_io::template_default_project(TemplateTopology::FullBridge),
+        Topology::Flyback => jouleon_io::template_default_project(TemplateTopology::Flyback),
+        Topology::PushPull => jouleon_io::template_default_project(TemplateTopology::PushPull),
+        Topology::Cllc => jouleon_io::template_default_project(TemplateTopology::Cllc),
+        Topology::BidirectionalCll => {
+            jouleon_io::template_default_project(TemplateTopology::BidirectionalCll)
         }
         Topology::Circuit => Project {
             name: "Eigene Schaltung".into(),

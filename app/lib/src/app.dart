@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import 'error_log.dart';
 import 'features/assistant/assistant_controller.dart';
 import 'features/assistant/assistant_panel.dart';
@@ -17,19 +18,33 @@ import 'features/project/project_page.dart';
 import 'features/results/results_view.dart';
 import 'features/schematic/schematic_page.dart';
 import 'features/schematic/schematic_project.dart';
+import 'features/settings/language_settings.dart';
 import 'features/settings/settings_page.dart';
 import 'layout.dart';
 import 'rust/api.dart';
 
 /// Root widget. Expects `RustLib.init()` to have run and a `ProviderScope` above it.
-class JouleonApp extends StatelessWidget {
-  const JouleonApp({super.key});
+///
+/// The interface language is [languageProvider]: a chosen language is forced, "System" follows
+/// the operating system (German or English, English for anything else, see
+/// [resolveAppLocale]). A change takes effect in the next frame, without a restart.
+class JouleonApp extends ConsumerWidget {
+  /// [home] replaces the app shell; for tests of the app frame without the Rust library.
+  const JouleonApp({super.key, @visibleForTesting this.home});
+
+  final Widget? home;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final errors = ErrorReporter.instance;
+    final language = ref.watch(languageProvider);
     return MaterialApp(
       title: 'Jouleon',
+      locale: language.locale,
+      localizationsDelegates: appLocalizationsDelegates,
+      supportedLocales: appSupportedLocales,
+      localeListResolutionCallback: (locales, _) => resolveAppLocale(locales),
+      builder: (context, child) => ActiveLanguage(child: child!),
       scaffoldMessengerKey: errors.messengerKey,
       navigatorKey: errors.navigatorKey,
       theme: ThemeData(colorSchemeSeed: Colors.deepOrange, useMaterial3: true),
@@ -38,8 +53,47 @@ class JouleonApp extends StatelessWidget {
         brightness: Brightness.dark,
         useMaterial3: true,
       ),
-      home: const HomeShell(),
+      home: home ?? const HomeShell(),
     );
+  }
+}
+
+/// Publishes the language of the surrounding [Localizations] as [activeLanguageCode] (read by
+/// number formatting and error texts, which have no BuildContext) and, when it changes,
+/// rebuilds the whole widget tree once: widgets that call `formatSi` or `localizedError` do not
+/// depend on [Localizations] and would otherwise keep their old text until something else
+/// rebuilds them. The state of the screens (selected tab, Riverpod, scroll) is kept.
+class ActiveLanguage extends StatefulWidget {
+  const ActiveLanguage({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  State<ActiveLanguage> createState() => _ActiveLanguageState();
+}
+
+class _ActiveLanguageState extends State<ActiveLanguage> {
+  String? _code;
+
+  void _rebuildAll() {
+    if (!mounted) return;
+    void mark(Element e) {
+      e.markNeedsBuild();
+      e.visitChildren(mark);
+    }
+
+    (context as Element).visitChildren(mark);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final code = Localizations.localeOf(context).languageCode;
+    setActiveLanguageCode(code);
+    if (_code != null && _code != code) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _rebuildAll());
+    }
+    _code = code;
+    return widget.child;
   }
 }
 
@@ -53,8 +107,8 @@ Widget buildProjectResults(ProjectFileDto file) =>
 /// App shell. Desktop (window at least [expandedWidth] wide): navigation rail on the left, one
 /// screen per destination, the assistant side panel on the right (Ctrl+Shift+A or the rail
 /// button). Medium width ([compactWidth] to [expandedWidth], e.g. a phone in landscape): the
-/// rail scrolls and the assistant replaces the screen. Phone (narrower than [compactWidth]):
-/// bottom navigation bar with Projekt, Feld 2D, Assistent and Einstellungen; the assistant is a
+/// rail scrolls and the assistant replaces the screen; below [_HomeShellState._lowHeight] the destinations sit in a bar along the bottom edge. Phone (narrower than [compactWidth]):
+/// bottom navigation bar with Project, Field 2D, Schematic, Assistant and Settings; the assistant is a
 /// full-screen destination and the schematic editor, the magnetics designer, the load profile
 /// (mode 4), the optimizer (heavy runs, desktop and tablet only) and the demos (Plot, Buck)
 /// are not offered.
@@ -73,6 +127,10 @@ class _HomeShellState extends ConsumerState<HomeShell> {
 
   /// Destinations of the bottom bar on phones: the rail index of each, `null` for the
   /// assistant.
+  /// Below this window height (logical pixels) the destinations sit in a bar along the bottom
+  /// edge: a rail needs about 64 px per destination.
+  static const _lowHeight = 480.0;
+
   static const _compactDestinations = [0, 1, 2, null, settingsIndex];
 
   /// Focus of the shell, so F1 works on screens without a focused field.
@@ -101,6 +159,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final size = windowSizeOf(context);
     final compact = size == WindowSize.compact;
     final expanded = size == WindowSize.expanded;
@@ -146,6 +205,18 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       ],
     );
 
+    final destinations = [
+      (Icons.folder_open_outlined, 'nav.project', l10n.navProject),
+      (Icons.grid_on, 'nav.field', l10n.navField),
+      (Icons.schema_outlined, 'nav.schematic', l10n.navSchematic),
+      (Icons.radio_button_checked, 'nav.magnetics', l10n.navMagnetics),
+      (Icons.timeline, 'nav.mission', l10n.navMission),
+      (Icons.tune, 'nav.optimizer', l10n.navOptimizer),
+      (Icons.show_chart, 'nav.plot', l10n.navPlot),
+      (Icons.calculate_outlined, 'nav.buck', l10n.navBuck),
+      (Icons.settings_outlined, 'nav.settings', l10n.navSettings),
+    ].map((d) => (icon: d.$1, key: d.$2, label: d.$3));
+
     final Widget shell;
     if (compact) {
       final selected = assistantFullScreen
@@ -176,27 +247,82 @@ class _HomeShellState extends ConsumerState<HomeShell> {
             assistant.setPanelOpen(false);
             _select(target);
           },
-          destinations: const [
+          destinations: [
             NavigationDestination(
-              icon: Icon(Icons.folder_open_outlined, key: Key('nav.project')),
-              label: 'Projekt',
+              icon: const Icon(
+                Icons.folder_open_outlined,
+                key: Key('nav.project'),
+              ),
+              label: l10n.navProject,
             ),
             NavigationDestination(
-              icon: Icon(Icons.grid_on, key: Key('nav.field')),
-              label: 'Feld 2D',
+              icon: const Icon(Icons.grid_on, key: Key('nav.field')),
+              label: l10n.navField,
             ),
             NavigationDestination(
-              icon: Icon(Icons.schema_outlined, key: Key('nav.schematic')),
-              label: 'Schaltplan',
+              icon: const Icon(
+                Icons.schema_outlined,
+                key: Key('nav.schematic'),
+              ),
+              label: l10n.navSchematic,
             ),
             NavigationDestination(
-              icon: Icon(Icons.chat_bubble_outline, key: Key('nav.assistant')),
-              label: 'Assistent',
+              icon: const Icon(
+                Icons.chat_bubble_outline,
+                key: Key('nav.assistant'),
+              ),
+              label: l10n.navAssistant,
             ),
             NavigationDestination(
-              icon: Icon(Icons.settings_outlined, key: Key('nav.settings')),
-              label: 'Einstellungen',
+              icon: const Icon(
+                Icons.settings_outlined,
+                key: Key('nav.settings'),
+              ),
+              label: l10n.navSettings,
             ),
+          ],
+        ),
+      );
+    } else if (MediaQuery.sizeOf(context).height < _lowHeight) {
+      // A low window (a phone in landscape) has no room for nine rail destinations one above
+      // the other: the destinations sit in a bar along the bottom edge instead, icons with
+      // tooltips, so every one of them stays on screen.
+      shell = Scaffold(
+        body: Row(
+          children: [
+            Expanded(child: screens),
+            if (panelOpen && expanded) ...[
+              const VerticalDivider(width: 1),
+              AssistantPanel(onOpenSettings: _openSettings),
+            ],
+          ],
+        ),
+        bottomNavigationBar: Row(
+          children: [
+            HelpButton(topic: topic),
+            Expanded(
+              child: NavigationBar(
+                key: const Key('nav.bar'),
+                height: 56,
+                labelBehavior: NavigationDestinationLabelBehavior.alwaysHide,
+                selectedIndex: index,
+                onDestinationSelected: (i) {
+                  if (!expanded) {
+                    ref.read(assistantProvider.notifier).setPanelOpen(false);
+                  }
+                  _select(i);
+                },
+                destinations: [
+                  for (final d in destinations)
+                    NavigationDestination(
+                      icon: Icon(d.icon, key: Key(d.key)),
+                      label: d.label,
+                    ),
+                ],
+              ),
+            ),
+            const AssistantToggleButton(),
+            const McpStatusIndicator(),
           ],
         ),
       );
@@ -214,8 +340,8 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                 _select(i);
               },
               labelType: NavigationRailLabelType.all,
-              // A phone in landscape, and a low desktop window, is too low for all nine
-              // destinations.
+              // A low desktop window is too low for all nine destinations; below
+              // [_lowHeight] the bar above is used.
               scrollable: true,
               leading: HelpButton(topic: topic),
               trailing: const Padding(
@@ -228,49 +354,12 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                   ],
                 ),
               ),
-              destinations: const [
-                NavigationRailDestination(
-                  icon: Icon(
-                    Icons.folder_open_outlined,
-                    key: Key('nav.project'),
+              destinations: [
+                for (final d in destinations)
+                  NavigationRailDestination(
+                    icon: Icon(d.icon, key: Key(d.key)),
+                    label: Text(d.label),
                   ),
-                  label: Text('Projekt'),
-                ),
-                NavigationRailDestination(
-                  icon: Icon(Icons.grid_on, key: Key('nav.field')),
-                  label: Text('Feld 2D'),
-                ),
-                NavigationRailDestination(
-                  icon: Icon(Icons.schema_outlined, key: Key('nav.schematic')),
-                  label: Text('Schaltplan'),
-                ),
-                NavigationRailDestination(
-                  icon: Icon(
-                    Icons.radio_button_checked,
-                    key: Key('nav.magnetics'),
-                  ),
-                  label: Text('Magnetik'),
-                ),
-                NavigationRailDestination(
-                  icon: Icon(Icons.timeline, key: Key('nav.mission')),
-                  label: Text('Lastprofil'),
-                ),
-                NavigationRailDestination(
-                  icon: Icon(Icons.tune, key: Key('nav.optimizer')),
-                  label: Text('Optimierer'),
-                ),
-                NavigationRailDestination(
-                  icon: Icon(Icons.show_chart, key: Key('nav.plot')),
-                  label: Text('Plot'),
-                ),
-                NavigationRailDestination(
-                  icon: Icon(Icons.calculate_outlined, key: Key('nav.buck')),
-                  label: Text('Buck (Demo)'),
-                ),
-                NavigationRailDestination(
-                  icon: Icon(Icons.settings_outlined, key: Key('nav.settings')),
-                  label: Text('Einstellungen'),
-                ),
               ],
             ),
             const VerticalDivider(width: 1),

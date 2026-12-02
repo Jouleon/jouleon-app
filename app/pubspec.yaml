@@ -1,7 +1,7 @@
 name: jouleon
 description: "Jouleon – electro-thermal loss simulation for power electronics"
 publish_to: "none"
-version: 2.2.1
+version: 2.3.0
 
 environment:
   # material_ui (the Material library split out of the Flutter SDK) needs Flutter >= 3.47.
@@ -11,6 +11,13 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  # Translated texts (gen-l10n, ARB files in lib/l10n/, see lib/l10n/README.md): the localization
+  # delegates of the framework (Material/Widgets strings in German and English) and the message
+  # formatting of the generated AppLocalizations. Both BSD-3-Clause (Flutter / dart.dev team);
+  # intl is already linked through material_ui.
+  flutter_localizations:
+    sdk: flutter
+  intl: ^0.20.2
   # Material widgets; `package:flutter/material.dart` is deprecated since Flutter 3.47. BSD-3-Clause.
   material_ui: ^1.11.1
   # State management (choice recorded in app/AGENTS.md). MIT.
@@ -45,6 +52,9 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  # Runs gen-l10n (l10n.yaml) on `flutter pub get` / build; the generated Dart files are not
+  # committed (lib/l10n/.gitignore).
+  generate: true
   assets:
     # Report fonts: Noto Sans, SIL Open Font License 1.1 (assets/fonts/OFL.txt).
     - assets/fonts/

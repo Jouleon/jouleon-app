@@ -311,6 +311,21 @@ pub enum Topology {
     B6,
     /// Own circuit drawn in the schematic editor ([`CircuitStudyDto`], format v9).
     Circuit,
+    /// Synchronous or asynchronous boost converter ([`TemplateStudyDto`], format v11).
+    Boost,
+    /// Dual active bridge, single phase shift ([`TemplateStudyDto`], format v11).
+    Dab,
+    /// Isolated phase-shifted full bridge ([`TemplateStudyDto`], format v11).
+    FullBridge,
+    /// Flyback converter ([`TemplateStudyDto`], format v11).
+    Flyback,
+    /// Push-pull converter ([`TemplateStudyDto`], format v11).
+    PushPull,
+    /// Symmetric bidirectional CLLC resonant converter ([`TemplateStudyDto`], format v11).
+    Cllc,
+    /// Bidirectional CLL resonant converter after Hillers/Christen/Biela 2012
+    /// ([`TemplateStudyDto`], format v11).
+    BidirectionalCll,
 }
 
 /// A Jouleon project as edited in the app. Mirrors `jouleon_io::ProjectDocument` (format
@@ -422,7 +437,8 @@ pub struct CauerElementDto {
     pub c: f64,
 }
 
-/// The study of a project. Exactly the field of `topology` is `Some`.
+/// The study of a project. Exactly the field of `topology` is `Some` (`template` for the
+/// v2.3.0 templates Boost … BidirectionalCll).
 #[derive(Debug, Clone, PartialEq)]
 pub struct StudyDto {
     /// Which topology.
@@ -435,6 +451,54 @@ pub struct StudyDto {
     pub b6: Option<B6StudyDto>,
     /// Own-circuit study, `Some` iff `topology` is Circuit.
     pub circuit: Option<CircuitStudyDto>,
+    /// Generic template study (values and part roles by registry key), `Some` iff
+    /// `topology` is one of the v2.3.0 templates ([`template_registry`]).
+    pub template: Option<TemplateStudyDto>,
+    /// Schematic stored with a template study (format v11, `study.schematic`); `None` for
+    /// none and always for Circuit (its schematic is [`CircuitStudyDto::schematic`]).
+    pub schematic: Option<crate::schematic::SchematicDto>,
+}
+
+/// A v2.3.0 template study in generic form (mirrors `jouleon_io::Study::Dab` etc. through
+/// the template registry): the operating-point values and part roles by their registry keys.
+/// Keys the DTO leaves out keep the registry default; unknown keys are an error.
+#[derive(Debug, Clone, PartialEq)]
+pub struct TemplateStudyDto {
+    /// Operating-point values ([`TemplateParameterDto::key`], value in its SI unit).
+    pub values: Vec<TemplateValueDto>,
+    /// Enum operating-point values ([`TemplateParameterDto::choices`], e.g. the power
+    /// `direction` of the resonant templates). Keys the DTO leaves out keep the default.
+    pub choices: Vec<TemplateChoiceValueDto>,
+    /// Part placements per role ([`TemplateRoleDto::key`]).
+    pub parts: Vec<TemplatePartsDto>,
+}
+
+/// One enum operating-point value of a template study.
+#[derive(Debug, Clone, PartialEq)]
+pub struct TemplateChoiceValueDto {
+    /// Registry key of the enum parameter (e.g. `direction`).
+    pub key: String,
+    /// Key of the chosen value ([`TemplateChoiceDto::key`], e.g. `reverse`).
+    pub choice: String,
+}
+
+/// One operating-point value of a template study.
+#[derive(Debug, Clone, PartialEq)]
+pub struct TemplateValueDto {
+    /// Registry key (field of `study.operating_point`, e.g. `phase_shift`).
+    pub key: String,
+    /// Value in the parameter's SI unit ([`TemplateParameterDto::unit`]); `None`: absent
+    /// (optional parameters only).
+    pub value: Option<f64>,
+}
+
+/// The placements of one part role of a template study.
+#[derive(Debug, Clone, PartialEq)]
+pub struct TemplatePartsDto {
+    /// Registry key of the role (e.g. `primary`).
+    pub role: String,
+    /// [`PartDto::id`]s, one per position ([`TemplateRoleDto::positions`]).
+    pub parts: Vec<String>,
 }
 
 /// Own-circuit study (`jouleon_io::Study::Circuit`, format v9/v10): the schematic, simulated
@@ -819,6 +883,10 @@ pub struct LossBalance {
     /// Losses and temperature of the buck inductor; `None` without an inductor. Included in
     /// `total_w` and `efficiency`.
     pub inductor: Option<InductorLoss>,
+    /// Loss of the RCD clamp of a flyback in W (`jouleon_io::ProjectResult::clamp_loss`);
+    /// `None` for every other study. Included in `total_w` and `efficiency`, so the devices,
+    /// the inductor and the clamp add up to the total.
+    pub clamp_w: Option<f64>,
     /// Model validity warnings, display text (format v6, `jouleon_io::loss_warning_message`):
     /// inductor core outside its Steinmetz fit range, analytic buck beyond the CCM boundary.
     /// The values are computed anyway.
@@ -845,6 +913,17 @@ pub enum SweepParam {
     PowerFactor,
     /// Ambient temperature `thermal.t_ambient` in °C (all topologies).
     AmbientTemperature,
+    /// Phase shift φ in rad (DAB).
+    PhaseShift,
+    /// Transformer turns ratio N_p/N_s, dimensionless (isolated templates).
+    TurnsRatio,
+    /// Series / leakage inductance in H referred to the primary (DAB `l_s`, full bridge and
+    /// flyback `l_lk`, CLLC `l_r1`, bidirectional CLL `l_s`).
+    SeriesInductance,
+    /// Magnetizing inductance in H referred to the primary (flyback, CLLC, bidirectional CLL).
+    MagnetizingInductance,
+    /// Resonant capacitance in F on the primary side (CLLC `c_r1`, bidirectional CLL `c_s`).
+    ResonantCapacitance,
 }
 
 /// One point of a sweep.
@@ -1228,6 +1307,172 @@ pub fn project_file_new(topology: Topology) -> ProjectFileDto {
         project: project_new(topology),
         simulation: crate::sim::from_simulation(&jouleon_io::Simulation::default()),
     }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Template registry (format v11, `jouleon_io::registry`): the app builds its project forms
+// from it. Data only; the ranges are form hints, the core checks validity when it calculates.
+// ---------------------------------------------------------------------------------------------
+
+/// Group of a template in the "new project" dialog (mirrors `jouleon_io::TemplateGroup`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TemplateGroupDto {
+    /// Non-isolated DC-DC converters (buck, boost, half bridge).
+    NonIsolated,
+    /// Isolated DC-DC converters (DAB, full bridge, flyback, push-pull).
+    Isolated,
+    /// Resonant isolated DC-DC converters (CLLC, bidirectional CLL).
+    Resonant,
+    /// DC-AC inverters (B6).
+    Inverter,
+}
+
+/// One operating-point input of a template (mirrors `jouleon_io::TemplateParameter`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct TemplateParameterDto {
+    /// Field name in `study.operating_point` (e.g. `phase_shift`).
+    pub key: String,
+    /// Formula symbol, language neutral (e.g. `φ`, `V_in`).
+    pub symbol: String,
+    /// SI unit symbol (`V`, `A`, `Hz`, `H`, `F`, `rad`, `1` for dimensionless).
+    pub unit: String,
+    /// Lower bound of the valid range in `unit` (`-inf`: none).
+    pub min: f64,
+    /// `true` if `min` itself is valid.
+    pub min_inclusive: bool,
+    /// Upper bound of the valid range in `unit` (`inf`: none).
+    pub max: f64,
+    /// `true` if `max` itself is valid.
+    pub max_inclusive: bool,
+    /// Value of a new project in `unit`; `None`: absent (optional parameters only).
+    pub default_value: Option<f64>,
+    /// `true` if the value may be absent.
+    pub optional: bool,
+    /// Translation key `template.<topology>.<key>` (ARB key: its lowerCamelCase).
+    pub label_key: String,
+    /// The project parameter of sweeps, optimizer and load profiles for this field.
+    pub parameter: Option<crate::params::ProjectParameterDto>,
+    /// The allowed values of an enum parameter (e.g. `direction`: forward, reverse), empty for
+    /// a numeric parameter. An enum parameter has no unit and range (`unit` is empty,
+    /// `default_value` is `None`) and is stored in [`TemplateStudyDto::choices`].
+    pub choices: Vec<TemplateChoiceDto>,
+    /// Key of the default among `choices`; `None` for a numeric parameter.
+    pub default_choice: Option<String>,
+}
+
+/// One allowed value of an enum parameter of a template (mirrors
+/// `jouleon_io::TemplateChoice`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct TemplateChoiceDto {
+    /// The value in the project file (e.g. `reverse`).
+    pub key: String,
+    /// Translation key `template.<topology>.<parameter>.<key>` (ARB key: its lowerCamelCase).
+    pub label_key: String,
+}
+
+/// One part role of a template (mirrors `jouleon_io::TemplateRole`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct TemplateRoleDto {
+    /// Field name in the study (e.g. `primary`).
+    pub key: String,
+    /// Position names in order (e.g. `a_upper`); empty: a single part.
+    pub positions: Vec<String>,
+    /// Number of parts (1 for a single part, else the number of positions).
+    pub count: u32,
+    /// Allowed device classes; the first one is the default.
+    pub kinds: Vec<DeviceKind>,
+    /// Library id of the parts of a new project (an `example-*` part).
+    pub default_library_id: String,
+    /// Translation key `template.<topology>.role.<key>`.
+    pub label_key: String,
+}
+
+/// Registry entry of a converter template (mirrors `jouleon_io::TemplateInfo`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct TemplateInfoDto {
+    /// The topology of the template's studies.
+    pub topology: Topology,
+    /// The study's `type` tag in the project file (e.g. `full_bridge`).
+    pub key: String,
+    /// Group in the "new project" dialog.
+    pub group: TemplateGroupDto,
+    /// Translation key `template.<topology>.name`.
+    pub label_key: String,
+    /// Translation key of the group, `template.group.<group>`.
+    pub group_label_key: String,
+    /// Name of a new project (English).
+    pub default_name: String,
+    /// `false` while the model is not implemented: the study opens and saves, but evaluating
+    /// it fails ("noch nicht verfügbar" in the app).
+    pub implemented: bool,
+    /// Id of the open task that implements the template, `None` once done.
+    pub task: Option<String>,
+    /// Simulation modes the template offers (planned ones while not implemented).
+    pub modes: Vec<SimulationModeDto>,
+    /// Operating-point inputs, in form order.
+    pub parameters: Vec<TemplateParameterDto>,
+    /// Part roles, in the device order of the results.
+    pub roles: Vec<TemplateRoleDto>,
+}
+
+/// Every converter template of the registry (`jouleon_io::templates`), in dialog order:
+/// buck, half bridge, B6, then the v2.3.0 templates.
+#[flutter_rust_bridge::frb(sync)]
+pub fn template_registry() -> Vec<TemplateInfoDto> {
+    jouleon_io::templates()
+        .iter()
+        .map(crate::convert::template_info_dto)
+        .collect()
+}
+
+/// The registry entry of `topology`; `None` for [`Topology::Circuit`].
+#[flutter_rust_bridge::frb(sync)]
+pub fn converter_template_info(topology: Topology) -> Option<TemplateInfoDto> {
+    crate::convert::template_topology(topology).map(|t| crate::convert::template_info_dto(t.info()))
+}
+
+/// The schematic of the template study of `project`, laid out from its operating point and
+/// parts, with the values of the library parts and the default simulation inputs
+/// (`jouleon_io::schematic::templates::project_template_schematic`). It is what a template
+/// project stores in [`StudyDto::schematic`] ([`project_file_refresh_template_schematic`] uses
+/// the file's simulation inputs as well). Errors for an own-circuit study and, while the
+/// layout of the template is not implemented yet, with "not supported: …".
+#[flutter_rust_bridge::frb(sync)]
+pub fn project_template_schematic(
+    project: ProjectDto,
+) -> Result<crate::schematic::SchematicDto, String> {
+    let doc = crate::convert::to_document(&project)?;
+    jouleon_io::schematic::templates::project_template_schematic(&doc.project, &doc.components)
+        .map(|s| crate::schematic::from_io(&s))
+        .map_err(|e| e.to_string())
+}
+
+/// `file` with the stored schematic of its template study laid out again from the operating
+/// point, the parts and the simulation inputs (`jouleon_io::Project::refresh_template_schematic`):
+/// the app calls it after every edit of a template project, so that `study.schematic` always
+/// matches the study. An own-circuit project is returned unchanged. Errors (the project is
+/// unchanged then): a template without a layout yet ("not supported: …"), or an operating point
+/// the core rejects, e.g. no ripple given.
+#[flutter_rust_bridge::frb(sync)]
+pub fn project_file_refresh_template_schematic(
+    file: ProjectFileDto,
+) -> Result<ProjectFileDto, String> {
+    let mut doc = crate::sim::to_document(&file)?;
+    doc.refresh_template_schematic()
+        .map_err(|e| e.to_string())?;
+    crate::sim::from_document(&doc)
+}
+
+/// The own-circuit project made from the template project `file` ("edit as my own circuit",
+/// `jouleon_io::Project::to_circuit_project`): its study is the template's schematic with a
+/// periodic-steady-state analysis over the template period, the parts the schematic uses and
+/// their thermal setup are kept. Errors for an own-circuit project, for a template without a
+/// layout yet and for an operating point the core rejects.
+#[flutter_rust_bridge::frb(sync)]
+pub fn project_file_template_to_circuit(file: ProjectFileDto) -> Result<ProjectFileDto, String> {
+    let doc = crate::sim::to_document(&file)?;
+    let circuit = doc.to_circuit_document().map_err(|e| e.to_string())?;
+    crate::sim::from_document(&circuit)
 }
 
 /// Reads a `.jouleon` file (any supported format version, migrated to v7) with its

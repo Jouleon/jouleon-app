@@ -2,6 +2,7 @@
 // mapping of the entered values onto the template DTOs of jouleon-ffi. The defaults are
 // generic example geometries, not real parts. No physics here: every result is computed by
 // jouleon-fem2d in Rust.
+import '../../../l10n/l10n.dart';
 import '../../rust/api.dart';
 
 /// A template of the page.
@@ -13,6 +14,30 @@ enum FieldTemplate {
   busbar,
   coax,
   microstrip,
+}
+
+/// Identifies the label text of a [FieldParam]; resolve with [fieldParamLabel].
+enum FieldParamLabel {
+  wireRadius,
+  rReturn,
+  sigma,
+  muR,
+  fineness,
+  tubeInner,
+  tubeOuter,
+  distance,
+  layers,
+  foilThickness,
+  foilGap,
+  foilWidth,
+  busbarWidth,
+  busbarThickness,
+  coaxInner,
+  coaxOuter,
+  epsRDielectric,
+  stripWidth,
+  substrateHeight,
+  epsRSubstrate,
 }
 
 /// One numeric input of a template.
@@ -29,8 +54,8 @@ class FieldParam {
   /// Name of the DTO field, e.g. `radius`.
   final String key;
 
-  /// German label with symbol.
-  final String label;
+  /// Label with symbol, resolved by [fieldParamLabel].
+  final FieldParamLabel label;
 
   /// SI unit shown next to the field (empty for dimensionless).
   final String unit;
@@ -47,17 +72,9 @@ class FieldParam {
 
 /// Display data and inputs of a [FieldTemplate].
 class FieldTemplateInfo {
-  const FieldTemplateInfo(
-    this.template,
-    this.label,
-    this.description,
-    this.params, {
-    required this.eddy,
-  });
+  const FieldTemplateInfo(this.template, this.params, {required this.eddy});
 
   final FieldTemplate template;
-  final String label;
-  final String description;
 
   /// Inputs in display order, including the material and the mesh fineness.
   final List<FieldParam> params;
@@ -72,11 +89,11 @@ class FieldTemplateInfo {
   };
 }
 
-const _sigma = FieldParam('sigma', 'σ (Leitfähigkeit)', 'S/m', 5.8e7);
-const _muR = FieldParam('mu_r', 'μ_r (Leiter)', '', 1, prefix: false);
+const _sigma = FieldParam('sigma', FieldParamLabel.sigma, 'S/m', 5.8e7);
+const _muR = FieldParam('mu_r', FieldParamLabel.muR, '', 1, prefix: false);
 const _fineness = FieldParam(
   'fineness',
-  'Netzfeinheit (1 = Standard)',
+  FieldParamLabel.fineness,
   '',
   1,
   prefix: false,
@@ -84,102 +101,64 @@ const _fineness = FieldParam(
 
 /// All templates of the page, in picker order.
 const List<FieldTemplateInfo> fieldTemplates = [
-  FieldTemplateInfo(
-    FieldTemplate.roundWire,
-    'Runddraht',
-    'Massiver Runddraht mit koaxialem Rückleiter (Skineffekt).',
-    [
-      FieldParam('radius', 'r (Drahtradius)', 'm', 0.5e-3),
-      FieldParam('r_return', 'r_Rück (Rückleiter)', 'm', 5e-3),
-      _sigma,
-      _muR,
-      _fineness,
-    ],
-    eddy: true,
-  ),
-  FieldTemplateInfo(
-    FieldTemplate.tube,
-    'Rohrleiter',
-    'Rohr mit koaxialem Rückleiter.',
-    [
-      FieldParam('r_inner', 'r_i (Innenradius)', 'm', 1e-3),
-      FieldParam('r_outer', 'r_a (Außenradius)', 'm', 2e-3),
-      FieldParam('r_return', 'r_Rück (Rückleiter)', 'm', 1e-2),
-      _sigma,
-      _muR,
-      _fineness,
-    ],
-    eddy: true,
-  ),
-  FieldTemplateInfo(
-    FieldTemplate.twoWire,
-    'Doppelleitung',
-    'Zwei parallele Runddrähte, Hin- und Rückleiter (Proximity-Effekt).',
-    [
-      FieldParam('radius', 'r (Drahtradius)', 'm', 0.5e-3),
-      FieldParam('distance', 'd (Mittenabstand)', 'm', 2e-3),
-      _sigma,
-      _muR,
-      _fineness,
-    ],
-    eddy: true,
-  ),
-  FieldTemplateInfo(
-    FieldTemplate.foilWinding,
-    'Folienwicklung',
-    'Foliestapel im Kernfenster mit idealem Kern (Dowells 1D-Modell). '
-        'Kann als Feldrechnung in die Drossel übernommen werden.',
-    [
-      FieldParam('layers', 'm (Lagen)', '', 4, prefix: false, integer: true),
-      FieldParam('thickness', 'd (Foliendicke)', 'm', 0.1e-3),
-      FieldParam('gap', 'g (Isolation zwischen Lagen)', 'm', 20e-6),
-      FieldParam('width', 'b (Folienbreite = Fensterhöhe)', 'm', 10e-3),
-      _sigma,
-      _muR,
-      _fineness,
-    ],
-    eddy: true,
-  ),
-  FieldTemplateInfo(
-    FieldTemplate.busbar,
-    'Stromschiene',
-    'Rechteckige Schiene mit koaxialem Rückleiter.',
-    [
-      FieldParam('width', 'b (Breite)', 'm', 10e-3),
-      FieldParam('thickness', 'd (Dicke)', 'm', 2e-3),
-      FieldParam('r_return', 'r_Rück (Rückleiter)', 'm', 30e-3),
-      _sigma,
-      _muR,
-      _fineness,
-    ],
-    eddy: true,
-  ),
-  FieldTemplateInfo(
-    FieldTemplate.coax,
-    'Koaxialleitung',
-    'Koaxialleitung, Innenleiter auf Potential, Außenleiter geerdet '
-        '(Kapazitätsbelag, elektrisches Feld).',
-    [
-      FieldParam('r_inner', 'r_i (Innenleiter)', 'm', 1e-3),
-      FieldParam('r_outer', 'r_a (Außenleiter innen)', 'm', 3.5e-3),
-      FieldParam('eps_r', 'ε_r (Dielektrikum)', '', 2.1, prefix: false),
-      _fineness,
-    ],
-    eddy: false,
-  ),
-  FieldTemplateInfo(
-    FieldTemplate.microstrip,
-    'Mikrostreifen',
-    'Streifen ohne Dicke auf einem Substrat über Masse (C\', ε_eff, Z0). '
-        'Ein Feldbild bietet jouleon-fem2d für diese Vorlage noch nicht.',
-    [
-      FieldParam('width', 'w (Streifenbreite)', 'm', 3e-3),
-      FieldParam('height', 'h (Substratdicke)', 'm', 1.6e-3),
-      FieldParam('eps_r', 'ε_r (Substrat)', '', 4.4, prefix: false),
-      _fineness,
-    ],
-    eddy: false,
-  ),
+  FieldTemplateInfo(FieldTemplate.roundWire, [
+    FieldParam('radius', FieldParamLabel.wireRadius, 'm', 0.5e-3),
+    FieldParam('r_return', FieldParamLabel.rReturn, 'm', 5e-3),
+    _sigma,
+    _muR,
+    _fineness,
+  ], eddy: true),
+  FieldTemplateInfo(FieldTemplate.tube, [
+    FieldParam('r_inner', FieldParamLabel.tubeInner, 'm', 1e-3),
+    FieldParam('r_outer', FieldParamLabel.tubeOuter, 'm', 2e-3),
+    FieldParam('r_return', FieldParamLabel.rReturn, 'm', 1e-2),
+    _sigma,
+    _muR,
+    _fineness,
+  ], eddy: true),
+  FieldTemplateInfo(FieldTemplate.twoWire, [
+    FieldParam('radius', FieldParamLabel.wireRadius, 'm', 0.5e-3),
+    FieldParam('distance', FieldParamLabel.distance, 'm', 2e-3),
+    _sigma,
+    _muR,
+    _fineness,
+  ], eddy: true),
+  FieldTemplateInfo(FieldTemplate.foilWinding, [
+    FieldParam(
+      'layers',
+      FieldParamLabel.layers,
+      '',
+      4,
+      prefix: false,
+      integer: true,
+    ),
+    FieldParam('thickness', FieldParamLabel.foilThickness, 'm', 0.1e-3),
+    FieldParam('gap', FieldParamLabel.foilGap, 'm', 20e-6),
+    FieldParam('width', FieldParamLabel.foilWidth, 'm', 10e-3),
+    _sigma,
+    _muR,
+    _fineness,
+  ], eddy: true),
+  FieldTemplateInfo(FieldTemplate.busbar, [
+    FieldParam('width', FieldParamLabel.busbarWidth, 'm', 10e-3),
+    FieldParam('thickness', FieldParamLabel.busbarThickness, 'm', 2e-3),
+    FieldParam('r_return', FieldParamLabel.rReturn, 'm', 30e-3),
+    _sigma,
+    _muR,
+    _fineness,
+  ], eddy: true),
+  FieldTemplateInfo(FieldTemplate.coax, [
+    FieldParam('r_inner', FieldParamLabel.coaxInner, 'm', 1e-3),
+    FieldParam('r_outer', FieldParamLabel.coaxOuter, 'm', 3.5e-3),
+    FieldParam('eps_r', FieldParamLabel.epsRDielectric, '', 2.1, prefix: false),
+    _fineness,
+  ], eddy: false),
+  FieldTemplateInfo(FieldTemplate.microstrip, [
+    FieldParam('width', FieldParamLabel.stripWidth, 'm', 3e-3),
+    FieldParam('height', FieldParamLabel.substrateHeight, 'm', 1.6e-3),
+    FieldParam('eps_r', FieldParamLabel.epsRSubstrate, '', 4.4, prefix: false),
+    _fineness,
+  ], eddy: false),
 ];
 
 /// Info of [t].
@@ -243,3 +222,50 @@ FoilWindingDto foilWindingDto(Map<String, double> v) => FoilWindingDto(
   muR: v['mu_r']!,
   fineness: v['fineness']!,
 );
+
+/// Name of [t] in the template picker.
+String fieldTemplateLabel(AppLocalizations l, FieldTemplate t) => switch (t) {
+  FieldTemplate.roundWire => l.field2dTemplateRoundWireLabel,
+  FieldTemplate.tube => l.field2dTemplateTubeLabel,
+  FieldTemplate.twoWire => l.field2dTemplateTwoWireLabel,
+  FieldTemplate.foilWinding => l.field2dTemplateFoilWindingLabel,
+  FieldTemplate.busbar => l.field2dTemplateBusbarLabel,
+  FieldTemplate.coax => l.field2dTemplateCoaxLabel,
+  FieldTemplate.microstrip => l.field2dTemplateMicrostripLabel,
+};
+
+/// One-sentence description of [t].
+String fieldTemplateDescription(AppLocalizations l, FieldTemplate t) =>
+    switch (t) {
+      FieldTemplate.roundWire => l.field2dTemplateRoundWireDescription,
+      FieldTemplate.tube => l.field2dTemplateTubeDescription,
+      FieldTemplate.twoWire => l.field2dTemplateTwoWireDescription,
+      FieldTemplate.foilWinding => l.field2dTemplateFoilWindingDescription,
+      FieldTemplate.busbar => l.field2dTemplateBusbarDescription,
+      FieldTemplate.coax => l.field2dTemplateCoaxDescription,
+      FieldTemplate.microstrip => l.field2dTemplateMicrostripDescription,
+    };
+
+/// Label of an input in the interface language.
+String fieldParamLabel(AppLocalizations l, FieldParamLabel id) => switch (id) {
+  FieldParamLabel.wireRadius => l.field2dParamWireRadius,
+  FieldParamLabel.rReturn => l.field2dParamRReturn,
+  FieldParamLabel.sigma => l.field2dParamSigma,
+  FieldParamLabel.muR => l.field2dParamMuR,
+  FieldParamLabel.fineness => l.field2dParamFineness,
+  FieldParamLabel.tubeInner => l.field2dParamTubeInner,
+  FieldParamLabel.tubeOuter => l.field2dParamTubeOuter,
+  FieldParamLabel.distance => l.field2dParamDistance,
+  FieldParamLabel.layers => l.field2dParamLayers,
+  FieldParamLabel.foilThickness => l.field2dParamFoilThickness,
+  FieldParamLabel.foilGap => l.field2dParamFoilGap,
+  FieldParamLabel.foilWidth => l.field2dParamFoilWidth,
+  FieldParamLabel.busbarWidth => l.field2dParamBusbarWidth,
+  FieldParamLabel.busbarThickness => l.field2dParamBusbarThickness,
+  FieldParamLabel.coaxInner => l.field2dParamCoaxInner,
+  FieldParamLabel.coaxOuter => l.field2dParamCoaxOuter,
+  FieldParamLabel.epsRDielectric => l.field2dParamEpsRDielectric,
+  FieldParamLabel.stripWidth => l.field2dParamStripWidth,
+  FieldParamLabel.substrateHeight => l.field2dParamSubstrateHeight,
+  FieldParamLabel.epsRSubstrate => l.field2dParamEpsRSubstrate,
+};

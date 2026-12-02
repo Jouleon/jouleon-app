@@ -20,6 +20,7 @@ import '../project/project_edit.dart';
 import '../studies/study_files.dart';
 import '../studies/study_run.dart';
 import '../studies/study_widgets.dart';
+import '../../../l10n/l10n.dart';
 
 /// Pixel columns the mission series are decimated to in Rust.
 const missionPlotWidth = 1200;
@@ -80,15 +81,9 @@ class MissionPage extends ConsumerWidget {
       key: const Key('mission.page'),
       padding: const EdgeInsets.all(16),
       children: [
-        Text(
-          'Lastprofil (Simulationsmodus 4)',
-          style: theme.textTheme.titleLarge,
-        ),
+        Text(context.l10n.missionTitle, style: theme.textTheme.titleLarge),
         const SizedBox(height: 4),
-        const Text(
-          'Zeitreihe von Projektparametern; die Rechnung simuliert T_j(t) und P(t) '
-          'aller Halbleiter über das Profil.',
-        ),
+        Text(context.l10n.missionIntro),
         const SizedBox(height: 12),
         if (profile == null)
           Wrap(
@@ -100,13 +95,13 @@ class MissionPage extends ConsumerWidget {
                   loadProfileNew(loadCurrent: projectLoadCurrent(project)),
                 ),
                 icon: const Icon(Icons.add),
-                label: const Text('Lastprofil anlegen'),
+                label: Text(context.l10n.missionCreateButton),
               ),
               OutlinedButton.icon(
                 key: const Key('mission.import'),
                 onPressed: () => _importCsv(context, ref, setProfile),
                 icon: const Icon(Icons.upload_file),
-                label: const Text('CSV importieren …'),
+                label: Text(context.l10n.missionImportButton),
               ),
             ],
           )
@@ -153,14 +148,14 @@ class MissionPage extends ConsumerWidget {
       messenger
         ..removeCurrentSnackBar()
         ..showSnackBar(
-          SnackBar(content: Text('${p.time.length} Zeilen importiert.')),
+          SnackBar(content: Text(currentL10n.missionImported(p.time.length))),
         );
     } catch (e) {
       messenger
         ..removeCurrentSnackBar()
         ..showSnackBar(
           SnackBar(
-            content: Text('CSV-Import fehlgeschlagen: ${germanError(e)}'),
+            content: Text(currentL10n.missionImportFailed(localizedError(e))),
           ),
         );
     }
@@ -172,7 +167,9 @@ class MissionPage extends ConsumerWidget {
     LoadProfileDto profile,
   ) async {
     final fs = ref.read(studyFilesProvider);
-    final path = await fs.pickSaveCsv(suggestedName: 'lastprofil.csv');
+    final path = await fs.pickSaveCsv(
+      suggestedName: context.l10n.missionSuggestedFile,
+    );
     if (path == null) return;
     await fs.write(path, loadProfileToCsv(profile: profile));
   }
@@ -234,17 +231,17 @@ class _ProfileEditor extends ConsumerWidget {
           children: [
             DropdownMenu<ProfileInterpolationDto>(
               key: const Key('mission.interpolation'),
-              label: const Text('Zwischen Zeilen'),
+              label: Text(context.l10n.missionInterpolationLabel),
               width: 200,
               initialSelection: p.interpolation,
-              dropdownMenuEntries: const [
+              dropdownMenuEntries: [
                 DropdownMenuEntry(
                   value: ProfileInterpolationDto.step,
-                  label: 'Stufe',
+                  label: context.l10n.missionInterpolationStep,
                 ),
                 DropdownMenuEntry(
                   value: ProfileInterpolationDto.linear,
-                  label: 'Linear',
+                  label: context.l10n.missionInterpolationLinear,
                 ),
               ],
               onSelected: (v) {
@@ -253,7 +250,7 @@ class _ProfileEditor extends ConsumerWidget {
             ),
             SiField(
               key: const Key('mission.repeat'),
-              label: 'Wiederholungen',
+              label: context.l10n.missionRepeatLabel,
               value: p.repeat.toDouble(),
               unit: '',
               prefix: false,
@@ -266,7 +263,7 @@ class _ProfileEditor extends ConsumerWidget {
             ),
             SiField(
               key: const Key('mission.hMax'),
-              label: 'Max. Zeitschritt',
+              label: context.l10n.missionMaxStepLabel,
               value: p.hMax,
               unit: 's',
               optional: true,
@@ -274,7 +271,7 @@ class _ProfileEditor extends ConsumerWidget {
             ),
             SiField(
               key: const Key('mission.cSink'),
-              label: 'C Kühlkörper',
+              label: context.l10n.missionHeatSinkCLabel,
               value: p.cSink,
               unit: 'J/K',
               optional: true,
@@ -284,19 +281,19 @@ class _ProfileEditor extends ConsumerWidget {
               key: const Key('mission.import'),
               onPressed: onImport,
               icon: const Icon(Icons.upload_file),
-              label: const Text('CSV importieren …'),
+              label: Text(context.l10n.missionImportButton),
             ),
             OutlinedButton.icon(
               key: const Key('mission.export'),
               onPressed: onExport,
               icon: const Icon(Icons.download),
-              label: const Text('CSV exportieren …'),
+              label: Text(context.l10n.missionExportButton),
             ),
             TextButton.icon(
               key: const Key('mission.remove'),
               onPressed: () => onChanged(null),
               icon: const Icon(Icons.delete_outline),
-              label: const Text('Profil entfernen'),
+              label: Text(context.l10n.missionRemoveButton),
             ),
           ],
         ),
@@ -326,12 +323,12 @@ class _ProfileEditor extends ConsumerWidget {
                 );
               },
               icon: const Icon(Icons.add),
-              label: const Text('Zeile anhängen'),
+              label: Text(context.l10n.missionAddRowButton),
             ),
             if (unused.isNotEmpty)
               PopupMenuButton<ParameterInfo>(
                 key: const Key('mission.addChannel'),
-                tooltip: 'Spalte hinzufügen',
+                tooltip: context.l10n.missionAddColumnTooltip,
                 onSelected: (i) => onChanged(
                   _copy(
                     p,
@@ -352,13 +349,13 @@ class _ProfileEditor extends ConsumerWidget {
                       ),
                     ),
                 ],
-                child: const Padding(
+                child: Padding(
                   padding: EdgeInsets.all(8),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(Icons.view_column),
-                      Text(' Spalte hinzufügen'),
+                      Text(' ${context.l10n.missionAddColumnTooltip}'),
                     ],
                   ),
                 ),
@@ -366,7 +363,10 @@ class _ProfileEditor extends ConsumerWidget {
           ],
         ),
         const SizedBox(height: 12),
-        Text('Profil', style: theme.textTheme.titleSmall),
+        Text(
+          context.l10n.missionProfileHeading,
+          style: theme.textTheme.titleSmall,
+        ),
         SizedBox(
           height: 220,
           child: _ProfilePlot(profile: p, infos: infos),
@@ -412,7 +412,7 @@ class _ProfileTable extends StatelessWidget {
           children: [
             Row(
               children: [
-                header('Zeit [s]'),
+                header(context.l10n.missionTimeHeader),
                 for (var c = 0; c < p.channels.length; c++)
                   header(
                     '${parameterLabel(p.channels[c])}'
@@ -420,7 +420,7 @@ class _ProfileTable extends StatelessWidget {
                     action: p.channels.length > 1
                         ? IconButton(
                             key: Key('mission.removeChannel.$c'),
-                            tooltip: 'Spalte entfernen',
+                            tooltip: context.l10n.missionRemoveColumnTooltip,
                             iconSize: 16,
                             visualDensity: VisualDensity.compact,
                             onPressed: () => onChanged(
@@ -465,7 +465,7 @@ class _ProfileTable extends StatelessWidget {
                     if (rows > 2)
                       IconButton(
                         key: Key('mission.removeRow.$i'),
-                        tooltip: 'Zeile löschen',
+                        tooltip: context.l10n.missionDeleteRowTooltip,
                         onPressed: () => onChanged(
                           _copy(
                             p,
@@ -526,7 +526,7 @@ class _ProfilePlot extends StatelessWidget {
     if (p.time.length < 2 ||
         p.values.length != p.time.length ||
         p.time.last <= p.time.first) {
-      return const Center(child: Text('Zu wenige Zeilen zum Zeichnen.'));
+      return Center(child: Text(context.l10n.missionTooFewRows));
     }
     final step = p.interpolation == ProfileInterpolationDto.step;
     final series = <PlotSeries>[];
@@ -585,7 +585,7 @@ class _MissionResults extends ConsumerWidget {
               key: const Key('mission.run'),
               onPressed: canRun && !run.running ? ctl.run : null,
               icon: const Icon(Icons.play_arrow),
-              label: const Text('Profil rechnen'),
+              label: Text(context.l10n.missionCalculateButton),
             ),
             const SizedBox(width: 12),
             if (run.running)
@@ -601,20 +601,23 @@ class _MissionResults extends ConsumerWidget {
         if (!canRun && error != null)
           Padding(
             padding: const EdgeInsets.only(top: 8),
-            child: ErrorText('Projekt unvollständig: $error'),
+            child: ErrorText(context.l10n.missionIncompleteProject(error)),
           ),
         if (run.error != null)
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: ErrorText(
-              'Rechnung fehlgeschlagen: ${run.error}',
+              context.l10n.missionFailed(run.error!),
               key: const Key('mission.error'),
             ),
           ),
         if (r != null) ...[
           const SizedBox(height: 16),
           Text(
-            'Dauer ${formatSi(r.duration, 's')} · ${r.steps} Zeitschritte',
+            context.l10n.missionSummary(
+              formatSi(r.duration, 's'),
+              r.steps.toInt(),
+            ),
             style: theme.textTheme.bodySmall,
           ),
           const SizedBox(height: 8),
@@ -629,11 +632,11 @@ class _MissionResults extends ConsumerWidget {
                   children: [
                     Text(d.id, style: theme.textTheme.titleSmall),
                     Text(
-                      'T_j,max ${formatCelsius(d.tJMax)}',
+                      context.l10n.missionTjMax(formatCelsius(d.tJMax)),
                       key: Key('mission.tjMax.${d.id}'),
                     ),
-                    Text('T_j,min ${formatCelsius(d.tJMin)}'),
-                    Text('Energie ${formatSi(d.energy, 'J')}'),
+                    Text(context.l10n.missionTjMin(formatCelsius(d.tJMin))),
+                    Text(context.l10n.missionEnergy(formatSi(d.energy, 'J'))),
                   ],
                 ),
             ],
@@ -656,7 +659,7 @@ class _MissionResults extends ConsumerWidget {
           ),
           const SizedBox(height: 12),
           Text(
-            'Rainflow-Zyklen von T_j (größte zuerst)',
+            context.l10n.missionRainflowHeading,
             style: theme.textTheme.titleSmall,
           ),
           _RainflowTable(devices: r.devices),
@@ -711,8 +714,16 @@ class _RainflowTable extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '${d.id}: ${d.cycleCount} Zyklen'
-                '${d.cycleCount > BigInt.from(d.cycles.length) ? ' (größte ${d.cycles.length} gezeigt)' : ''}',
+                d.cycleCount > BigInt.from(d.cycles.length)
+                    ? context.l10n.missionRainflowSummaryCapped(
+                        d.id,
+                        '${d.cycleCount}',
+                        d.cycles.length,
+                      )
+                    : context.l10n.missionRainflowSummary(
+                        d.id,
+                        '${d.cycleCount}',
+                      ),
               ),
               SizedBox(
                 height: 200,
@@ -724,17 +735,20 @@ class _RainflowTable extends StatelessWidget {
                     horizontalMargin: 8,
                     dataRowMinHeight: 24,
                     dataRowMaxHeight: 28,
-                    columns: const [
+                    columns: [
                       DataColumn(label: Text('ΔT_j [K]'), numeric: true),
                       DataColumn(label: Text('T_j,m [°C]'), numeric: true),
-                      DataColumn(label: Text('Anzahl'), numeric: true),
+                      DataColumn(
+                        label: Text(context.l10n.missionRainflowCount),
+                        numeric: true,
+                      ),
                     ],
                     rows: [
                       for (final c in d.cycles.take(100))
                         DataRow(
                           cells: [
-                            DataCell(Text(c.range.toStringAsFixed(2))),
-                            DataCell(Text(c.mean.toStringAsFixed(1))),
+                            DataCell(Text(formatFixedDecimals(c.range, 2))),
+                            DataCell(Text(formatFixedDecimals(c.mean, 1))),
                             DataCell(Text(c.count == 1 ? '1' : '½')),
                           ],
                         ),

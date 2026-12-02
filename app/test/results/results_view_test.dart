@@ -2,15 +2,20 @@
 // Rust values from the fixture, formatted; only the share part/total is computed in Dart.
 import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jouleon/l10n/l10n.dart';
 import 'package:jouleon/src/features/results/results_format.dart';
 import 'package:jouleon/src/features/results/results_providers.dart';
 import 'package:jouleon/src/features/results/results_view.dart';
 import 'package:jouleon/src/rust/api.dart';
+import 'package:jouleon/src/rust/frb_generated.dart';
 import 'package:jouleon/src/widgets/line_plot.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'fixtures.dart';
+import '../support/l10n.dart';
+import '../support/rust_library.dart';
 
 Future<FakeResultsApi> pumpResults(
   WidgetTester tester, {
@@ -23,7 +28,7 @@ Future<FakeResultsApi> pumpResults(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [resultsApiProvider.overrideWithValue(fake)],
-      child: const MaterialApp(
+      child: l10nApp(
         home: Scaffold(body: ResultsView(project: buckProject)),
       ),
     ),
@@ -38,11 +43,18 @@ Finder inRow(String id, String text) => find.descendant(
 );
 
 void main() {
+  // The role labels of v2.3.0 templates come from the template registry of Rust.
+  setUpAll(() async {
+    await RustLib.init(
+      externalLibrary: ExternalLibrary.open(rustLibraryPath()),
+    );
+  });
+
   testWidgets('table and totals show the Rust values', (tester) async {
     await pumpResults(tester);
     expect(
       tester.widget<Text>(find.byKey(const Key('results.totalW'))).data,
-      '4.72 W',
+      '4,72 W',
     );
     expect(
       tester.widget<Text>(find.byKey(const Key('results.efficiency'))).data,
@@ -51,16 +63,16 @@ void main() {
     expect(find.byKey(const Key('results.tSink')), findsNothing);
     expect(
       tester.widget<Text>(find.byKey(const Key('results.table.total'))).data,
-      '4.72 W',
+      '4,72 W',
     );
 
     // DataRow keys are not widgets; find the cells through the row text instead.
     final table = find.byKey(const Key('results.table'));
     for (final t in [
-      'High-Side', 'hs · example-a', '850 mW', '1.5 W', '2.35 W', '61.0 °C',
-      '49.8 %', // 2.35 / 4.72
-      'Low-Side', 'ls · example-b', '2.25 W', '120 mW', '2.37 W', '71.0 °C',
-      '50.2 %', // 2.37 / 4.72
+      'High-Side', 'hs · example-a', '850 mW', '1,5 W', '2,35 W', '61,0 °C',
+      '49,8 %', // 2,35 / 4,72
+      'Low-Side', 'ls · example-b', '2,25 W', '120 mW', '2,37 W', '71,0 °C',
+      '50,2 %', // 2,37 / 4,72
     ]) {
       expect(
         find.descendant(of: table, matching: find.text(t)),
@@ -92,11 +104,11 @@ void main() {
     );
     expect(
       tester.widget<Text>(find.byKey(const Key('results.tSink'))).data,
-      '55.3 °C',
+      '55,3 °C',
     );
     expect(
       tester.widget<Text>(find.byKey(const Key('results.efficiency'))).data,
-      '98.8 %',
+      '98,8 %',
     );
   });
 
@@ -251,11 +263,23 @@ void main() {
   });
 
   test('role labels and percentages', () {
+    setActiveLanguageCode('de');
     expect(roleLabel('high_side'), 'High-Side');
     expect(roleLabel('igbt_a_upper'), 'IGBT A oben');
     expect(roleLabel('diode_c_lower'), 'Diode C unten');
     expect(roleLabel('something_else'), 'something_else');
-    expect(formatPercent(0.25), '25.0 %');
+    expect(formatPercent(0.25), '25,0 %');
     expect(formatPercent(displayShare(1, 0)), '–');
+  });
+
+  test('role labels, percentages and sweep labels in English', () {
+    setActiveLanguageCode('en');
+    expect(roleLabel('high_side'), 'High side');
+    expect(roleLabel('igbt_a_upper'), 'IGBT A upper');
+    expect(roleLabel('diode_c_lower'), 'Diode C lower');
+    expect(formatPercent(0.25), '25.0 %');
+    final b6 = sweepParamsFor(Topology.b6).map((p) => p.label).toList();
+    expect(b6.first, 'Load current (peak)');
+    expect(b6, contains('Power factor cos φ'));
   });
 }

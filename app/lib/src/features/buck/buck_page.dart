@@ -6,6 +6,7 @@ import '../../rust/api.dart';
 import '../../units.dart';
 import 'buck_controller.dart';
 import '../../messages.dart';
+import '../../../l10n/l10n.dart';
 
 /// One numeric input of the buck screen: label, SI unit and default text.
 class _Field {
@@ -88,7 +89,9 @@ class _BuckPageState extends ConsumerState<BuckPage> {
             initialValue: part,
             // Library ids can be long; never overflow the 320 px input column.
             isExpanded: true,
-            decoration: const InputDecoration(labelText: 'Schalter (beide)'),
+            decoration: InputDecoration(
+              labelText: context.l10n.buckSwitchLabel,
+            ),
             items: [
               for (final p in parts)
                 DropdownMenuItem(
@@ -109,20 +112,22 @@ class _BuckPageState extends ConsumerState<BuckPage> {
                 labelText: f.label,
                 suffixText: f.unit,
                 helperText: f.key == 'fSw'
-                    ? 'SI-Präfixe: 200k, 4.7µ, 10m'
+                    ? context.l10n.buckSiPrefixHint
                     : null,
               ),
               keyboardType: const TextInputType.numberWithOptions(
                 decimal: true,
               ),
-              validator: (t) => parseSi(t ?? '') == null ? 'Keine Zahl' : null,
+              validator: (t) => parseSi(t ?? '') == null
+                  ? context.l10n.buckNotANumberError
+                  : null,
               onFieldSubmitted: (_) => _calculate(),
             ),
           const SizedBox(height: 16),
           FilledButton(
             key: const Key('buck.calculate'),
             onPressed: result.isLoading ? null : _calculate,
-            child: const Text('Berechnen (Ctrl+Enter)'),
+            child: Text(context.l10n.buckCalculateButton),
           ),
         ],
       ),
@@ -131,12 +136,12 @@ class _BuckPageState extends ConsumerState<BuckPage> {
     final results = switch (result) {
       AsyncData(value: final r?) => _ResultTable(r),
       AsyncError(:final error) => Text(
-        'Fehler: ${germanError(error)}',
+        context.l10n.buckErrorText(localizedError(error)),
         key: const Key('buck.error'),
         style: TextStyle(color: Theme.of(context).colorScheme.error),
       ),
       AsyncLoading() => const Center(child: CircularProgressIndicator()),
-      _ => const Text('Parameter eingeben und berechnen.'),
+      _ => Text(context.l10n.buckEmptyText),
     };
 
     return CallbackShortcuts(
@@ -146,7 +151,9 @@ class _BuckPageState extends ConsumerState<BuckPage> {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: Text('Jouleon · Rust-Kern ${ref.watch(coreVersionProvider)}'),
+          title: Text(
+            context.l10n.buckAppBarTitle(ref.watch(coreVersionProvider)),
+          ),
         ),
         body: LayoutBuilder(
           builder: (context, c) {
@@ -194,7 +201,7 @@ class _ResultTable extends StatelessWidget {
       rows: [
         DataRow(
           cells: [
-            const DataCell(Text('High side')),
+            DataCell(Text(context.l10n.buckHighSideRow)),
             DataCell(Text(formatSi(r.highSideConductionW, 'W'))),
             DataCell(Text(formatSi(r.highSideSwitchingW, 'W'))),
             DataCell(Text(formatCelsius(r.highSideTJ))),
@@ -202,7 +209,7 @@ class _ResultTable extends StatelessWidget {
         ),
         DataRow(
           cells: [
-            const DataCell(Text('Low side')),
+            DataCell(Text(context.l10n.buckLowSideRow)),
             DataCell(Text(formatSi(r.lowSideConductionW, 'W'))),
             const DataCell(Text('–')),
             DataCell(Text(formatCelsius(r.lowSideTJ))),
@@ -210,7 +217,7 @@ class _ResultTable extends StatelessWidget {
         ),
         DataRow(
           cells: [
-            const DataCell(Text('Summe')),
+            DataCell(Text(context.l10n.buckTotalRow)),
             const DataCell(Text('')),
             const DataCell(Text('')),
             DataCell(

@@ -12,21 +12,33 @@ import '../../rust/api.dart';
 import '../../rust/params.dart';
 import '../../units.dart';
 import '../field2d/field_page.dart' show FieldProgressBar;
+import '../../../l10n/l10n.dart';
 
-/// German label of a project parameter.
+/// Label of a project parameter.
 String parameterLabel(ProjectParameterDto p) => switch (p) {
-  ProjectParameterDto.loadCurrent => 'Laststrom',
-  ProjectParameterDto.switchingFrequency => 'Schaltfrequenz',
-  ProjectParameterDto.inputVoltage => 'Eingangsspannung',
-  ProjectParameterDto.outputVoltage => 'Ausgangsspannung',
-  ProjectParameterDto.rippleCurrent => 'Stromwelligkeit',
-  ProjectParameterDto.modulationIndex => 'Modulationsgrad',
-  ProjectParameterDto.powerFactor => 'Leistungsfaktor',
-  ProjectParameterDto.ambientTemperature => 'Umgebungstemperatur',
-  ProjectParameterDto.inductance => 'Induktivität',
-  ProjectParameterDto.sinkResistance => 'R_th Kühlkörper–Umgebung',
-  ProjectParameterDto.turns => 'Windungszahl',
-  ProjectParameterDto.airGap => 'Luftspalt',
+  ProjectParameterDto.loadCurrent => currentL10n.studiesParamLoadCurrent,
+  ProjectParameterDto.switchingFrequency =>
+    currentL10n.studiesParamSwitchingFrequency,
+  ProjectParameterDto.inputVoltage => currentL10n.studiesParamInputVoltage,
+  ProjectParameterDto.outputVoltage => currentL10n.studiesParamOutputVoltage,
+  ProjectParameterDto.rippleCurrent => currentL10n.studiesParamRippleCurrent,
+  ProjectParameterDto.modulationIndex =>
+    currentL10n.studiesParamModulationIndex,
+  ProjectParameterDto.powerFactor => currentL10n.studiesParamPowerFactor,
+  ProjectParameterDto.ambientTemperature =>
+    currentL10n.studiesParamAmbientTemperature,
+  ProjectParameterDto.inductance => currentL10n.studiesParamInductance,
+  ProjectParameterDto.sinkResistance => currentL10n.studiesParamSinkResistance,
+  ProjectParameterDto.turns => currentL10n.studiesParamTurns,
+  ProjectParameterDto.airGap => currentL10n.studiesParamAirGap,
+  ProjectParameterDto.phaseShift => currentL10n.studiesParamPhaseShift,
+  ProjectParameterDto.turnsRatio => currentL10n.studiesParamTurnsRatio,
+  ProjectParameterDto.seriesInductance =>
+    currentL10n.studiesParamSeriesInductance,
+  ProjectParameterDto.magnetizingInductance =>
+    currentL10n.studiesParamMagnetizingInductance,
+  ProjectParameterDto.resonantCapacitance =>
+    currentL10n.studiesParamResonantCapacitance,
 };
 
 /// Display unit of a parameter info (`1` is shown as no unit).
@@ -113,7 +125,7 @@ class _SiFieldState extends State<SiField> {
         suffixText: widget.unit.isEmpty ? null : widget.unit,
         isDense: true,
         border: const OutlineInputBorder(),
-        errorText: _error ? 'Zahl' : null,
+        errorText: _error ? context.l10n.studiesFieldNumberError : null,
       ),
       onChanged: (t) {
         final v = parseSi(t);
@@ -137,11 +149,11 @@ Future<bool> confirmProjectChanges(
       context: context,
       builder: (c) => AlertDialog(
         title: Text(title),
-        content: const Text('Der Vorschlag ändert nichts am Projekt.'),
+        content: Text(c.l10n.studiesProposalNoChange),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(c).pop(),
-            child: const Text('Schließen'),
+            child: Text(c.l10n.studiesProposalCloseButton),
           ),
         ],
       ),
@@ -159,7 +171,7 @@ Future<bool> confirmProjectChanges(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Folgende Werte im Projekt ändern sich:'),
+              Text(c.l10n.studiesProposalIntro),
               const SizedBox(height: 8),
               Table(
                 columnWidths: const {
@@ -168,19 +180,19 @@ Future<bool> confirmProjectChanges(
                   2: FlexColumnWidth(2),
                 },
                 children: [
-                  const TableRow(
+                  TableRow(
                     children: [
                       Text(
-                        'Feld',
-                        style: TextStyle(fontWeight: FontWeight.bold),
+                        c.l10n.studiesProposalColumnField,
+                        style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
                       Text(
-                        'Bisher',
-                        style: TextStyle(fontWeight: FontWeight.bold),
+                        c.l10n.studiesProposalColumnOld,
+                        style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
                       Text(
-                        'Neu',
-                        style: TextStyle(fontWeight: FontWeight.bold),
+                        c.l10n.studiesProposalColumnNew,
+                        style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
                     ],
                   ),
@@ -205,12 +217,12 @@ Future<bool> confirmProjectChanges(
         TextButton(
           key: const Key('proposal.cancel'),
           onPressed: () => Navigator.of(c).pop(false),
-          child: const Text('Abbrechen'),
+          child: Text(c.l10n.studiesProposalCancelButton),
         ),
         FilledButton(
           key: const Key('proposal.apply'),
           onPressed: () => Navigator.of(c).pop(true),
-          child: const Text('Übernehmen'),
+          child: Text(c.l10n.studiesProposalApplyButton),
         ),
       ],
     ),
@@ -243,7 +255,7 @@ class RunStatusBar extends StatelessWidget {
         key: const Key('run.cancel'),
         onPressed: onCancel,
         icon: const Icon(Icons.stop),
-        label: const Text('Abbrechen'),
+        label: Text(context.l10n.studiesRunCancelButton),
       ),
     ],
   );

@@ -517,7 +517,7 @@ class FieldController extends Notifier<FieldState> {
       );
     } catch (e) {
       if (token != _mapToken) return;
-      state = state.copyWith(mapBusy: false, mapError: () => germanError(e));
+      state = state.copyWith(mapBusy: false, mapError: () => localizedError(e));
     }
   }
 
@@ -555,7 +555,7 @@ class FieldController extends Notifier<FieldState> {
       if (token != _sweepToken) return;
       state = state.copyWith(
         sweepBusy: false,
-        sweepError: () => germanError(e),
+        sweepError: () => localizedError(e),
       );
     }
   }

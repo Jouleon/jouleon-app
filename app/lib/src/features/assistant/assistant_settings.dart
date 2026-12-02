@@ -10,6 +10,7 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../l10n/l10n.dart';
 import '../../platform_android.dart';
 import 'gemini_nano.dart';
 import '../project/project_io.dart' show jouleonConfigFile;
@@ -43,7 +44,6 @@ class AssistantSettings {
     this.cloudModel = defaultCloudModel,
     this.apiKey = '',
     this.cloudConsent = false,
-    this.language = 'de',
     this.localEngine = LocalEngine.geminiNano,
     this.nanoModel = NanoModel.stableFull,
   });
@@ -68,14 +68,15 @@ class AssistantSettings {
   /// `true` only after the user ticked the opt-in checkbox of the cloud dialog.
   final bool cloudConsent;
 
-  /// Language of the assistant and of its texts: `de` or `en`.
-  final String language;
-
   /// Android: engine of the local assistant (ignored on desktop, which has only GGUF).
   final LocalEngine localEngine;
 
   /// Android: the Gemini Nano model of [LocalEngine.geminiNano].
   final NanoModel nanoModel;
+
+  /// Language the assistant (and the features built on it, e.g. the datasheet import) uses:
+  /// the language of the app, `de` or `en`. It is not stored.
+  String get language => activeLanguageCode;
 
   /// The cloud backend may only be used with the user's consent.
   bool get cloudAllowed => cloudConsent && mode == AssistantMode.cloud;
@@ -88,7 +89,6 @@ class AssistantSettings {
     String? cloudModel,
     String? apiKey,
     bool? cloudConsent,
-    String? language,
     LocalEngine? localEngine,
     NanoModel? nanoModel,
   }) => AssistantSettings(
@@ -99,13 +99,13 @@ class AssistantSettings {
     cloudModel: cloudModel ?? this.cloudModel,
     apiKey: apiKey ?? this.apiKey,
     cloudConsent: cloudConsent ?? this.cloudConsent,
-    language: language ?? this.language,
     localEngine: localEngine ?? this.localEngine,
     nanoModel: nanoModel ?? this.nanoModel,
   );
 
   /// `true` if [other] can keep the backend session of these settings (nothing that the
-  /// session was created with differs, the language included).
+  /// session was created with differs). The language is not a setting: the assistant answers
+  /// in the language of the app (see `AssistantController`).
   bool sameBackend(AssistantSettings other) =>
       mode == other.mode &&
       modelPath == other.modelPath &&
@@ -114,7 +114,6 @@ class AssistantSettings {
       cloudModel == other.cloudModel &&
       apiKey == other.apiKey &&
       cloudConsent == other.cloudConsent &&
-      language == other.language &&
       localEngine == other.localEngine &&
       nanoModel == other.nanoModel;
 
@@ -126,7 +125,6 @@ class AssistantSettings {
     'cloud_model': cloudModel,
     'api_key': apiKey,
     'cloud_consent': cloudConsent,
-    'language': language,
     'local_engine': localEngine.name,
     'nano_model': nanoModel.name,
   };
@@ -142,7 +140,6 @@ class AssistantSettings {
     final consent = get<bool>('cloud_consent') ?? false;
     final nCtx = get<int>('n_ctx');
     final nThreads = get<int>('n_threads');
-    final lang = get<String>('language');
     return AssistantSettings(
       mode: mode == AssistantMode.cloud && !consent
           ? AssistantMode.off
@@ -155,7 +152,6 @@ class AssistantSettings {
           : get<String>('cloud_model')!,
       apiKey: get<String>('api_key') ?? '',
       cloudConsent: consent,
-      language: lang == 'en' ? 'en' : 'de',
       localEngine:
           LocalEngine.values
               .where((e) => e.name == get<String>('local_engine'))

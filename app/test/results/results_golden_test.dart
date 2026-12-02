@@ -9,14 +9,14 @@ import 'package:jouleon/src/widgets/stacked_bar_chart.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'fixtures.dart';
+import '../support/l10n.dart';
 
 Future<void> pumpSized(WidgetTester tester, Size size, Widget child) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
-    MaterialApp(
-      debugShowCheckedModeBanner: false,
+    l10nApp(
       home: Scaffold(
         body: Padding(padding: const EdgeInsets.all(8), child: child),
       ),

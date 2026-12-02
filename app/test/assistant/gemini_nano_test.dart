@@ -1,10 +1,16 @@
+import 'dart:ui';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jouleon/l10n/l10n.dart';
 import 'package:jouleon/src/features/assistant/assistant_settings.dart';
 import 'package:jouleon/src/features/assistant/gemini_nano.dart';
 import 'package:jouleon/src/rust/api.dart';
+
+final _de = lookupAppLocalizations(const Locale('de'));
+final _en = lookupAppLocalizations(const Locale('en'));
 
 void main() {
   group('GeminiNanoClient', () {
@@ -59,7 +65,7 @@ void main() {
         );
         final s = await ok.checkStatus(NanoModel.stableFull);
         expect(s.ready, isTrue);
-        expect(s.message('de'), 'Bereit (Kontext: 4000 Token), nano-v3.');
+        expect(s.message(_de), 'Bereit (Kontext: 4000 Token), nano-v3.');
         final none = GeminiNanoClient(
           invoke: (m, [a]) async => throw MissingPluginException(),
         );
@@ -77,11 +83,11 @@ void main() {
         final f = await failed.checkStatus(NanoModel.stableFull);
         expect(f.availability, NanoAvailability.unavailable);
         expect(
-          f.message('de'),
+          f.message(_de),
           endsWith('Grund: Gemini Nano: AICore fehlt (Fehler 601)'),
         );
         expect(
-          const NanoStatus(NanoAvailability.unavailable).message('en'),
+          const NanoStatus(NanoAvailability.unavailable).message(_en),
           endsWith('a GGUF model.'),
         );
       },

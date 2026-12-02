@@ -9,6 +9,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:jouleon/src/widgets/line_plot.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'support/l10n.dart';
+
 /// Records every request and returns a straight line through the requested range.
 class _FakeDecimator {
   final calls = <(double, double, int)>[];
@@ -38,7 +40,7 @@ void main() {
     addTearDown(tester.view.reset);
     final fake = _FakeDecimator();
     await tester.pumpWidget(
-      MaterialApp(
+      l10nApp(
         home: LinePlot(
           key: const Key('plot'),
           decimate: fake.call,
@@ -181,7 +183,7 @@ void main() {
     addTearDown(tester.view.reset);
     // y = x: the visible y extent equals the visible x range.
     await tester.pumpWidget(
-      MaterialApp(
+      l10nApp(
         home: LinePlot(
           key: const Key('plot'),
           decimate: (lo, hi, _) => (
@@ -222,7 +224,7 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       await tester.pumpWidget(
-        MaterialApp(
+        l10nApp(
           home: Scaffold(
             body: SingleChildScrollView(
               child: Column(

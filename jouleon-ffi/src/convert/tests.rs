@@ -55,7 +55,10 @@ fn shared_with_overrides() -> Project {
 #[test]
 fn project_new_matches_the_v3_example_files() {
     for (t, mut expected) in examples() {
-        let new = to_project(&project_new(t)).unwrap();
+        let mut new = to_project(&project_new(t)).unwrap();
+        // The new project stores the schematic of its template (V23-IO-01).
+        assert!(new.study.template_schematic().is_some(), "{t:?}");
+        *new.study.template_schematic_mut().unwrap() = None;
         expected.name = new.name.clone();
         assert_eq!(new, expected, "{t:?}");
     }
@@ -122,6 +125,23 @@ fn sweep_endpoints_equal_single_evaluates() {
         (Topology::HalfBridge, SweepParam::InputVoltage, 600.0, 900.0),
         (Topology::B6, SweepParam::LoadCurrent, 10.0, 100.0),
         (Topology::B6, SweepParam::PowerFactor, -0.5, 1.0),
+        // The v2.3.0 templates: parameters the registry links to a project parameter.
+        (Topology::Dab, SweepParam::PhaseShift, 0.1, 0.5),
+        (Topology::Dab, SweepParam::TurnsRatio, 1.5, 2.5),
+        (Topology::Dab, SweepParam::SeriesInductance, 40e-6, 80e-6),
+        (Topology::Boost, SweepParam::LoadCurrent, 1.0, 5.0),
+        (
+            Topology::FullBridge,
+            SweepParam::SeriesInductance,
+            2e-6,
+            8e-6,
+        ),
+        (
+            Topology::Flyback,
+            SweepParam::MagnetizingInductance,
+            80e-6,
+            150e-6,
+        ),
     ];
     for (t, param, from, to) in cases {
         let dto = project_new(t);

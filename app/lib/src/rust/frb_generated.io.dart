@@ -306,6 +306,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ProjectFileDto dco_decode_box_autoadd_project_file_dto(dynamic raw);
 
   @protected
+  ProjectParameterDto dco_decode_box_autoadd_project_parameter_dto(dynamic raw);
+
+  @protected
   SchematicDto dco_decode_box_autoadd_schematic_dto(dynamic raw);
 
   @protected
@@ -324,6 +327,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SteinmetzFitRangeDto dco_decode_box_autoadd_steinmetz_fit_range_dto(
     dynamic raw,
   );
+
+  @protected
+  TemplateInfoDto dco_decode_box_autoadd_template_info_dto(dynamic raw);
+
+  @protected
+  TemplateStudyDto dco_decode_box_autoadd_template_study_dto(dynamic raw);
 
   @protected
   ThermalSourceDto dco_decode_box_autoadd_thermal_source_dto(dynamic raw);
@@ -589,6 +598,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<DesignCandidateDto> dco_decode_list_design_candidate_dto(dynamic raw);
 
   @protected
+  List<DeviceKind> dco_decode_list_device_kind(dynamic raw);
+
+  @protected
   List<DeviceLoss> dco_decode_list_device_loss(dynamic raw);
 
   @protected
@@ -710,7 +722,35 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<SignalInfo> dco_decode_list_signal_info(dynamic raw);
 
   @protected
+  List<SimulationModeDto> dco_decode_list_simulation_mode_dto(dynamic raw);
+
+  @protected
   List<SweepPoint> dco_decode_list_sweep_point(dynamic raw);
+
+  @protected
+  List<TemplateChoiceDto> dco_decode_list_template_choice_dto(dynamic raw);
+
+  @protected
+  List<TemplateChoiceValueDto> dco_decode_list_template_choice_value_dto(
+    dynamic raw,
+  );
+
+  @protected
+  List<TemplateInfoDto> dco_decode_list_template_info_dto(dynamic raw);
+
+  @protected
+  List<TemplateParameterDto> dco_decode_list_template_parameter_dto(
+    dynamic raw,
+  );
+
+  @protected
+  List<TemplatePartsDto> dco_decode_list_template_parts_dto(dynamic raw);
+
+  @protected
+  List<TemplateRoleDto> dco_decode_list_template_role_dto(dynamic raw);
+
+  @protected
+  List<TemplateValueDto> dco_decode_list_template_value_dto(dynamic raw);
 
   @protected
   List<ThermalBoundaryHeatDto> dco_decode_list_thermal_boundary_heat_dto(
@@ -838,6 +878,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PeriodicStatsDto? dco_decode_opt_box_autoadd_periodic_stats_dto(dynamic raw);
 
   @protected
+  ProjectParameterDto? dco_decode_opt_box_autoadd_project_parameter_dto(
+    dynamic raw,
+  );
+
+  @protected
+  SchematicDto? dco_decode_opt_box_autoadd_schematic_dto(dynamic raw);
+
+  @protected
   SchematicSymbolKind? dco_decode_opt_box_autoadd_schematic_symbol_kind(
     dynamic raw,
   );
@@ -851,6 +899,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SteinmetzFitRangeDto? dco_decode_opt_box_autoadd_steinmetz_fit_range_dto(
     dynamic raw,
   );
+
+  @protected
+  TemplateInfoDto? dco_decode_opt_box_autoadd_template_info_dto(dynamic raw);
+
+  @protected
+  TemplateStudyDto? dco_decode_opt_box_autoadd_template_study_dto(dynamic raw);
 
   @protected
   int? dco_decode_opt_box_autoadd_u_32(dynamic raw);
@@ -1001,6 +1055,33 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SweepPoint dco_decode_sweep_point(dynamic raw);
+
+  @protected
+  TemplateChoiceDto dco_decode_template_choice_dto(dynamic raw);
+
+  @protected
+  TemplateChoiceValueDto dco_decode_template_choice_value_dto(dynamic raw);
+
+  @protected
+  TemplateGroupDto dco_decode_template_group_dto(dynamic raw);
+
+  @protected
+  TemplateInfoDto dco_decode_template_info_dto(dynamic raw);
+
+  @protected
+  TemplateParameterDto dco_decode_template_parameter_dto(dynamic raw);
+
+  @protected
+  TemplatePartsDto dco_decode_template_parts_dto(dynamic raw);
+
+  @protected
+  TemplateRoleDto dco_decode_template_role_dto(dynamic raw);
+
+  @protected
+  TemplateStudyDto dco_decode_template_study_dto(dynamic raw);
+
+  @protected
+  TemplateValueDto dco_decode_template_value_dto(dynamic raw);
 
   @protected
   ThermalBoundaryHeatDto dco_decode_thermal_boundary_heat_dto(dynamic raw);
@@ -1381,6 +1462,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  ProjectParameterDto sse_decode_box_autoadd_project_parameter_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   SchematicDto sse_decode_box_autoadd_schematic_dto(
     SseDeserializer deserializer,
   );
@@ -1407,6 +1493,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SteinmetzFitRangeDto sse_decode_box_autoadd_steinmetz_fit_range_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  TemplateInfoDto sse_decode_box_autoadd_template_info_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  TemplateStudyDto sse_decode_box_autoadd_template_study_dto(
     SseDeserializer deserializer,
   );
 
@@ -1740,6 +1836,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<DeviceKind> sse_decode_list_device_kind(SseDeserializer deserializer);
+
+  @protected
   List<DeviceLoss> sse_decode_list_device_loss(SseDeserializer deserializer);
 
   @protected
@@ -1905,7 +2004,47 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<SignalInfo> sse_decode_list_signal_info(SseDeserializer deserializer);
 
   @protected
+  List<SimulationModeDto> sse_decode_list_simulation_mode_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<SweepPoint> sse_decode_list_sweep_point(SseDeserializer deserializer);
+
+  @protected
+  List<TemplateChoiceDto> sse_decode_list_template_choice_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<TemplateChoiceValueDto> sse_decode_list_template_choice_value_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<TemplateInfoDto> sse_decode_list_template_info_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<TemplateParameterDto> sse_decode_list_template_parameter_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<TemplatePartsDto> sse_decode_list_template_parts_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<TemplateRoleDto> sse_decode_list_template_role_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<TemplateValueDto> sse_decode_list_template_value_dto(
+    SseDeserializer deserializer,
+  );
 
   @protected
   List<ThermalBoundaryHeatDto> sse_decode_list_thermal_boundary_heat_dto(
@@ -2069,6 +2208,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  ProjectParameterDto? sse_decode_opt_box_autoadd_project_parameter_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  SchematicDto? sse_decode_opt_box_autoadd_schematic_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   SchematicSymbolKind? sse_decode_opt_box_autoadd_schematic_symbol_kind(
     SseDeserializer deserializer,
   );
@@ -2080,6 +2229,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SteinmetzFitRangeDto? sse_decode_opt_box_autoadd_steinmetz_fit_range_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  TemplateInfoDto? sse_decode_opt_box_autoadd_template_info_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  TemplateStudyDto? sse_decode_opt_box_autoadd_template_study_dto(
     SseDeserializer deserializer,
   );
 
@@ -2274,6 +2433,39 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SweepPoint sse_decode_sweep_point(SseDeserializer deserializer);
+
+  @protected
+  TemplateChoiceDto sse_decode_template_choice_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  TemplateChoiceValueDto sse_decode_template_choice_value_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  TemplateGroupDto sse_decode_template_group_dto(SseDeserializer deserializer);
+
+  @protected
+  TemplateInfoDto sse_decode_template_info_dto(SseDeserializer deserializer);
+
+  @protected
+  TemplateParameterDto sse_decode_template_parameter_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  TemplatePartsDto sse_decode_template_parts_dto(SseDeserializer deserializer);
+
+  @protected
+  TemplateRoleDto sse_decode_template_role_dto(SseDeserializer deserializer);
+
+  @protected
+  TemplateStudyDto sse_decode_template_study_dto(SseDeserializer deserializer);
+
+  @protected
+  TemplateValueDto sse_decode_template_value_dto(SseDeserializer deserializer);
 
   @protected
   ThermalBoundaryHeatDto sse_decode_thermal_boundary_heat_dto(
@@ -2755,6 +2947,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_project_parameter_dto(
+    ProjectParameterDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_schematic_dto(
     SchematicDto self,
     SseSerializer serializer,
@@ -2787,6 +2985,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_steinmetz_fit_range_dto(
     SteinmetzFitRangeDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_template_info_dto(
+    TemplateInfoDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_template_study_dto(
+    TemplateStudyDto self,
     SseSerializer serializer,
   );
 
@@ -3229,6 +3439,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_device_kind(
+    List<DeviceKind> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_device_loss(
     List<DeviceLoss> self,
     SseSerializer serializer,
@@ -3445,8 +3661,56 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_simulation_mode_dto(
+    List<SimulationModeDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_sweep_point(
     List<SweepPoint> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_template_choice_dto(
+    List<TemplateChoiceDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_template_choice_value_dto(
+    List<TemplateChoiceValueDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_template_info_dto(
+    List<TemplateInfoDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_template_parameter_dto(
+    List<TemplateParameterDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_template_parts_dto(
+    List<TemplatePartsDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_template_role_dto(
+    List<TemplateRoleDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_template_value_dto(
+    List<TemplateValueDto> self,
     SseSerializer serializer,
   );
 
@@ -3650,6 +3914,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_project_parameter_dto(
+    ProjectParameterDto? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_schematic_dto(
+    SchematicDto? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_schematic_symbol_kind(
     SchematicSymbolKind? self,
     SseSerializer serializer,
@@ -3664,6 +3940,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_steinmetz_fit_range_dto(
     SteinmetzFitRangeDto? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_template_info_dto(
+    TemplateInfoDto? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_template_study_dto(
+    TemplateStudyDto? self,
     SseSerializer serializer,
   );
 
@@ -3915,6 +4203,60 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_sweep_point(SweepPoint self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_template_choice_dto(
+    TemplateChoiceDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_template_choice_value_dto(
+    TemplateChoiceValueDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_template_group_dto(
+    TemplateGroupDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_template_info_dto(
+    TemplateInfoDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_template_parameter_dto(
+    TemplateParameterDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_template_parts_dto(
+    TemplatePartsDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_template_role_dto(
+    TemplateRoleDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_template_study_dto(
+    TemplateStudyDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_template_value_dto(
+    TemplateValueDto self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_thermal_boundary_heat_dto(

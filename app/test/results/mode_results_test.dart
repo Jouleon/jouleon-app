@@ -15,6 +15,7 @@ import 'package:jouleon/src/widgets/line_plot.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'fixtures.dart';
+import '../support/l10n.dart';
 
 const shooting = SimulationDto(mode: SimulationModeDto.shooting, cOut: 1e-4);
 
@@ -104,7 +105,7 @@ Future<void> pump(WidgetTester tester, ResultsApi api) async {
   await tester.pumpWidget(
     ProviderScope(
       overrides: [resultsApiProvider.overrideWithValue(api)],
-      child: const MaterialApp(
+      child: l10nApp(
         home: Scaffold(
           body: ResultsView(project: buckProject, simulation: shooting),
         ),
@@ -140,7 +141,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     expect(
       text(tester, 'run.progressText'),
-      'Simuliert: 1.25 ms · Periode 250 · Newton-Iteration 2',
+      'Simuliert: 1,25 ms · Periode 250 · Newton-Iteration 2',
     );
 
     await tester.tap(find.byKey(const Key('run.cancel')));
@@ -181,14 +182,14 @@ void main() {
       expect(text(tester, 'run.mode'), 'Eingeschwungen');
       expect(text(tester, 'run.period'), '5 µs');
       expect(text(tester, 'run.iterations'), '3 / 17 / 6');
-      expect(text(tester, 'run.residual'), '3.20e-10');
-      expect(text(tester, 'run.energyResidual'), '1.5 mW');
+      expect(text(tester, 'run.residual'), '3,20e-10');
+      expect(text(tester, 'run.energyResidual'), '1,5 mW');
       // Mode-3 totals in "Gesamt", the analytic ones (buckBalance) in "Analytisch".
       expect(find.text('Analytisch'), findsWidgets);
       expect(text(tester, 'results.table.total'), '4 W');
-      expect(text(tester, 'results.compare.hs'), '2.35 W');
-      expect(text(tester, 'results.compare.ls'), '2.37 W');
-      expect(text(tester, 'results.compare.total'), '4.72 W');
+      expect(text(tester, 'results.compare.hs'), '2,35 W');
+      expect(text(tester, 'results.compare.ls'), '2,37 W');
+      expect(text(tester, 'results.compare.total'), '4,72 W');
 
       // Signal picker and plot, default signal I(L).
       await tester.pumpAndSettle();

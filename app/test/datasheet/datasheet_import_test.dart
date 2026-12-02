@@ -6,12 +6,14 @@ import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jouleon/l10n/l10n.dart';
 import 'package:jouleon/src/features/assistant/assistant_settings.dart';
 import 'package:jouleon/src/features/datasheet/datasheet_import.dart';
 import 'package:jouleon/src/rust/api.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../assistant/fakes.dart';
+import '../support/l10n.dart';
 
 /// FIXTURE: fictional values (example-mosfet-650v test datasheet), not a real part.
 class _Field {
@@ -179,6 +181,8 @@ void main() {
   testWidgets('import: review every value, then save with source', (
     tester,
   ) async {
+    // The datasheet texts follow the language of the app (here German).
+    setActiveLanguageCode('de');
     tester.view.physicalSize = const Size(1600, 1200);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -194,7 +198,7 @@ void main() {
             () async => (name: 'ds.pdf', bytes: [1, 2, 3], path: null),
           ),
         ],
-        child: const MaterialApp(
+        child: l10nApp(
           home: Scaffold(body: SingleChildScrollView(child: UserLibraryCard())),
         ),
       ),
@@ -323,6 +327,7 @@ void main() {
       tester.view.physicalSize = const Size(1600, 1200);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
+      // The dialog follows the interface language (V23-APP-03), here English.
       final svc = FakeDatasheetService();
       final store = MemoryLibraryStore();
       await tester.pumpWidget(
@@ -332,17 +337,15 @@ void main() {
             userLibraryStoreProvider.overrideWithValue(store),
             assistantSettingsStoreProvider.overrideWithValue(
               FakeSettingsStore(
-                const AssistantSettings(
-                  mode: AssistantMode.local,
-                  language: 'en',
-                ),
+                const AssistantSettings(mode: AssistantMode.local),
               ),
             ),
             pdfPickerProvider.overrideWithValue(
               () async => (name: 'ds.pdf', bytes: [1], path: null),
             ),
           ],
-          child: const MaterialApp(
+          child: l10nApp(
+            locale: const Locale('en'),
             home: Scaffold(
               body: SingleChildScrollView(child: UserLibraryCard()),
             ),

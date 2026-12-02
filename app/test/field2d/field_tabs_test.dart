@@ -23,6 +23,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../support/rust_library.dart';
 import 'fixtures.dart';
+import '../support/l10n.dart';
 
 late ProviderContainer container;
 late MemoryGeometryFiles files;
@@ -43,7 +44,7 @@ Future<FakeFieldApi> pumpTab(WidgetTester tester, String tab) async {
   await tester.pumpWidget(
     UncontrolledProviderScope(
       container: container,
-      child: const MaterialApp(home: Scaffold(body: FieldPage())),
+      child: l10nApp(home: Scaffold(body: FieldPage())),
     ),
   );
   await tester.tap(find.byKey(Key('field.tab.$tab')));
@@ -127,11 +128,11 @@ void main() {
       expect(src.qWPerM3, isNull);
       expect(refinement, 1);
 
-      expect(text(tester, 'thermal.tMax'), '81.3 °C');
-      expect(text(tester, 'thermal.tMin'), '40.5 °C');
+      expect(text(tester, 'thermal.tMax'), '81,3 °C');
+      expect(text(tester, 'thermal.tMin'), '40,5 °C');
       expect(
         text(tester, 'thermal.boundary.0'),
-        startsWith('Kühlkörper (T = 40.0 °C): 2'),
+        startsWith('Kühlkörper (T = 40,0 °C): 2'),
       );
       expect(
         text(tester, 'thermal.boundary.1'),
@@ -201,7 +202,7 @@ void main() {
       expect((d.tStop, d.h), (500e-6, 5e-6));
       expect(limits, mobileTransientLimits);
 
-      expect(text(tester, 'transient.iEnd'), '9.5 A');
+      expect(text(tester, 'transient.iEnd'), '9,5 A');
       expect(text(tester, 'transient.info'), startsWith('100 Zeitschritte'));
       expect(find.byKey(const Key('waveform.plot')), findsOneWidget);
       for (final s in ['i(t)', 'v(t)', 'P(t)', 'W_mag(t)']) {

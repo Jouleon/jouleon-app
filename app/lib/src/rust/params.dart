@@ -173,4 +173,19 @@ enum ProjectParameterDto {
 
   /// Air gap of the buck inductor's design in m.
   airGap,
+
+  /// Phase shift in rad (DAB).
+  phaseShift,
+
+  /// Transformer turns ratio N_p/N_s, dimensionless (isolated templates).
+  turnsRatio,
+
+  /// Series / leakage inductance in H referred to the primary.
+  seriesInductance,
+
+  /// Magnetizing inductance in H referred to the primary.
+  magnetizingInductance,
+
+  /// Resonant capacitance in F on the primary side.
+  resonantCapacitance,
 }

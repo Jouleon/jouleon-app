@@ -17,6 +17,7 @@ import 'report_data.dart';
 import 'report_pdf.dart';
 import '../../messages.dart';
 import '../project/project_controller.dart' show projectAsStored;
+import '../../../l10n/l10n.dart';
 
 /// Side effects of the report export (bridge, clock, save dialog, file); tests override
 /// [reportApiProvider].
@@ -98,7 +99,7 @@ CircuitReportData collectCircuitReportData(WidgetRef ref, ProjectDto project) {
   final st = ref.read(projectCircuitRunProvider);
   final run = st.result;
   if (run == null) {
-    throw StateError('Die Schaltung ist noch nicht berechnet.');
+    throw StateError(currentL10n.reportCircuitNotCalculated);
   }
   final x = st.project;
   CircuitReportSweep? sweep;
@@ -148,10 +149,10 @@ CircuitReportData collectCircuitReportData(WidgetRef ref, ProjectDto project) {
   );
 }
 
-/// File name suggested for the report of [projectName], e.g. `Mein Buck – Bericht.pdf`.
+/// File name suggested for the report of [projectName], e.g. `Mein Buck – Bericht.pdf` (German) or `Mein Buck – Report.pdf`.
 String suggestedReportName(String projectName) {
   final base = projectName.trim().replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
-  return '${base.isEmpty ? 'Jouleon' : base} – Bericht.pdf';
+  return currentL10n.reportFileName(base.isEmpty ? 'Jouleon' : base);
 }
 
 /// Button "Bericht als PDF exportieren…": builds the report of [project] and saves it through
@@ -194,11 +195,15 @@ class _ReportExportButtonState extends ConsumerState<ReportExportButton> {
       }
       await api.write(path, bytes);
       messenger?.showSnackBar(
-        SnackBar(content: Text('Bericht gespeichert: ${displayPath(path)}')),
+        SnackBar(
+          content: Text(currentL10n.reportExportSaved(displayPath(path))),
+        ),
       );
     } catch (e) {
       messenger?.showSnackBar(
-        SnackBar(content: Text('Bericht nicht exportiert: ${germanError(e)}')),
+        SnackBar(
+          content: Text(currentL10n.reportExportFailed(localizedError(e))),
+        ),
       );
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -215,6 +220,6 @@ class _ReportExportButtonState extends ConsumerState<ReportExportButton> {
             child: CircularProgressIndicator(strokeWidth: 2),
           )
         : const Icon(Icons.picture_as_pdf_outlined),
-    label: const Text('Bericht als PDF exportieren…'),
+    label: Text(context.l10n.reportExportButton),
   );
 }

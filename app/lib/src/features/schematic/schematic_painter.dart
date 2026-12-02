@@ -74,6 +74,7 @@ class SchematicPainter extends CustomPainter {
     this.dragDelta,
     this.rubberBand,
     this.readOnly = false,
+    this.labels = true,
   });
 
   final SchematicState state;
@@ -87,6 +88,9 @@ class SchematicPainter extends CustomPainter {
   /// Rubber band in screen coordinates.
   final Rect? rubberBand;
   final bool readOnly;
+
+  /// Draw the symbol names and net labels (off in small previews).
+  final bool labels;
 
   double get s => view.scale;
 
@@ -341,13 +345,16 @@ class SchematicPainter extends CustomPainter {
     canvas.scale(s);
     canvas.rotate(sym.rotation * math.pi / 180);
     if (sym.mirror) canvas.scale(-1, 1);
-    // Leads from each pin of the Rust pin table half-way to the symbol origin.
-    for (final p in api.pinOffsets(sym.kind)) {
-      canvas.drawLine(
-        Offset(p.x.toDouble(), p.y.toDouble()),
-        Offset(p.x / 2, p.y / 2),
-        pen,
-      );
+    // Leads from each pin of the Rust pin table half-way to the symbol origin (a transformer
+    // draws its own leads: its pins are on two sides, see [_transformer]).
+    if (!_isTransformer(sym.kind)) {
+      for (final p in api.pinOffsets(sym.kind)) {
+        canvas.drawLine(
+          Offset(p.x.toDouble(), p.y.toDouble()),
+          Offset(p.x / 2, p.y / 2),
+          pen,
+        );
+      }
     }
     _body(canvas, sym, pen, fill);
     canvas.restore();
@@ -363,7 +370,7 @@ class SchematicPainter extends CustomPainter {
       SchematicSymbolKind.ground => '',
       _ => sym.name,
     };
-    if (label.isNotEmpty) {
+    if (labels && label.isNotEmpty) {
       final b = _box(sym);
       final at = sym.kind == SchematicSymbolKind.netLabel
           ? view.toScreen(sym.x, sym.y) + Offset(0.5 * s, -1.1 * s)
@@ -443,6 +450,10 @@ class SchematicPainter extends CustomPainter {
           _diode(c, Offset.zero, 0.8, pen, fill);
           c.restore();
         }
+      case SchematicSymbolKind.transformer ||
+          SchematicSymbolKind.transformer3 ||
+          SchematicSymbolKind.transformer4:
+        _transformer(c, api.pinOffsets(sym.kind), pen, fill);
       case SchematicSymbolKind.ground:
         c.drawLine(Offset.zero, const Offset(0, 0.5), pen);
         c.drawLine(const Offset(-0.7, 0.5), const Offset(0.7, 0.5), pen);
@@ -460,6 +471,61 @@ class SchematicPainter extends CustomPainter {
         c.drawLine(Offset.zero, const Offset(0.6, -0.6), pen);
         c.drawCircle(const Offset(0.8, -0.8), 0.25, pen);
     }
+  }
+
+  static bool _isTransformer(SchematicSymbolKind k) =>
+      k == SchematicSymbolKind.transformer ||
+      k == SchematicSymbolKind.transformer3 ||
+      k == SchematicSymbolKind.transformer4;
+
+  /// Transformer in the symbol frame, from the Rust pin table (two pins per winding, the first
+  /// of each pair is the dotted end `a_k`): the first winding is the coil on the left, the
+  /// other windings are coils on the right, a core of two lines between them. A coil sits on
+  /// the axis x = ±1 between its two pins; its arcs bulge away from the core, a dot marks the
+  /// dotted end.
+  void _transformer(
+    Canvas c,
+    List<SchematicPinDto> pins,
+    Paint pen,
+    Paint fill,
+  ) {
+    var top = double.infinity, bottom = -double.infinity;
+    for (var k = 0; k + 1 < pins.length; k += 2) {
+      final a = pins[k], b = pins[k + 1];
+      final left = a.x < 0;
+      final cx = left ? -1.0 : 1.0;
+      final margin = (b.y - a.y).abs() / 4;
+      final y0 = a.y + margin, y1 = b.y - margin;
+      top = math.min(top, y0);
+      bottom = math.max(bottom, y1);
+      // Leads: horizontally from each pin to the coil axis, then along it into the coil.
+      c.drawPath(
+        Path()
+          ..moveTo(a.x.toDouble(), a.y.toDouble())
+          ..lineTo(cx, a.y.toDouble())
+          ..lineTo(cx, y0)
+          ..moveTo(b.x.toDouble(), b.y.toDouble())
+          ..lineTo(cx, b.y.toDouble())
+          ..lineTo(cx, y1),
+        pen,
+      );
+      // Coil: half circles of 0.5 grid units, bulging away from the core.
+      final arcs = math.max(1, ((y1 - y0) / 0.5).round());
+      final h = (y1 - y0) / arcs;
+      for (var j = 0; j < arcs; j++) {
+        c.drawArc(
+          Rect.fromLTWH(cx - h / 2, y0 + j * h, h, h),
+          left ? math.pi / 2 : -math.pi / 2,
+          math.pi,
+          false,
+          pen,
+        );
+      }
+      // Dot convention: a dot at the dotted end, on the core side of the coil.
+      c.drawCircle(Offset(cx * 0.5, y0 + 0.1), 0.1, fill);
+    }
+    c.drawLine(Offset(-0.12, top - 0.2), Offset(-0.12, bottom + 0.2), pen);
+    c.drawLine(Offset(0.12, top - 0.2), Offset(0.12, bottom + 0.2), pen);
   }
 
   void _diode(Canvas c, Offset o, double size, Paint pen, Paint fill) {

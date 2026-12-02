@@ -8,13 +8,17 @@ import '../../rust/api.dart';
 import 'project_controller.dart';
 import 'project_edit.dart';
 import 'project_form.dart';
+import 'template_registry.dart';
+import '../../../l10n/l10n.dart';
 
 /// Mode selector plus the inputs of the chosen mode.
 class SimulationForm extends ConsumerWidget {
   const SimulationForm({super.key});
 
   static String? _positiveInteger(double v) =>
-      v >= 1 && v == v.roundToDouble() && v <= 1e15 ? null : 'Ganzzahl ≥ 1';
+      v >= 1 && v == v.roundToDouble() && v <= 1e15
+      ? null
+      : currentL10n.simulationPositiveIntegerError;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -25,6 +29,11 @@ class SimulationForm extends ConsumerWidget {
     final ctl = ref.read(projectProvider.notifier);
     void edit(SimulationDto Function(SimulationDto) f) =>
         ctl.updateSimulation(f(ref.read(projectProvider).simulation));
+    final modes =
+        (isGenericTemplate(topology)
+            ? templateInfoOf(topology)?.modes
+            : null) ??
+        SimulationModeDto.values;
     final circuit = sim.mode != SimulationModeDto.analytic;
     final switching = sim.mode == SimulationModeDto.switching;
 
@@ -41,7 +50,7 @@ class SimulationForm extends ConsumerWidget {
       label: label,
       unit: unit,
       value: value,
-      helper: helper ?? 'leer = Standard',
+      helper: helper ?? context.l10n.simulationOptionHelper,
       onChanged: (v) => edit((s) => set(s, v)),
       onCleared: () => edit((s) => set(s, null)),
     );
@@ -52,14 +61,17 @@ class SimulationForm extends ConsumerWidget {
         SegmentedButton<SimulationModeDto>(
           key: const Key('sim.mode'),
           segments: [
+            // The modes the template offers (push-pull: analytic only for now); the mode
+            // of the open project stays selectable.
             for (final m in SimulationModeDto.values)
-              ButtonSegment(
-                value: m,
-                label: Text(
-                  simulationModeLabel(m),
-                  key: Key('sim.mode.${m.name}'),
+              if (modes.contains(m) || m == sim.mode)
+                ButtonSegment(
+                  value: m,
+                  label: Text(
+                    simulationModeLabel(m),
+                    key: Key('sim.mode.${m.name}'),
+                  ),
                 ),
-              ),
           ],
           selected: {sim.mode},
           onSelectionChanged: (sel) {
@@ -70,12 +82,10 @@ class SimulationForm extends ConsumerWidget {
         ),
         const SizedBox(height: 4),
         Text(switch (sim.mode) {
-          SimulationModeDto.analytic =>
-            'Geschlossene Formeln (Modus 1), schnell.',
+          SimulationModeDto.analytic => context.l10n.simulationModeAnalyticHint,
           SimulationModeDto.switching =>
-            'Schaltungssimulation Periode für Periode bis zum eingeschwungenen '
-                'Zustand (Modus 2).',
-          SimulationModeDto.shooting => 'Eingeschwungener Zustand der Schaltung per Shooting-Verfahren (Modus 3).',
+            context.l10n.simulationModeSwitchingHint,
+          SimulationModeDto.shooting => context.l10n.simulationModeShootingHint,
         }, style: Theme.of(context).textTheme.bodySmall),
         // Keyed by mode: a mode change re-creates the fields and their text.
         Column(
@@ -85,65 +95,64 @@ class SimulationForm extends ConsumerWidget {
             if (circuit && topology != Topology.b6)
               option(
                 'cOut',
-                'C_out (Ausgangskondensator)',
+                context.l10n.simulationCOutLabel,
                 'F',
                 sim.cOut,
                 (s, v) => s.copyWith(cOut: () => v),
-                helper: 'Pflicht in Modus 2 und 3',
+                helper: context.l10n.simulationCOutHelper,
               ),
             if (circuit && topology == Topology.b6)
               option(
                 'fOut',
-                'f_out (Grundfrequenz)',
+                context.l10n.simulationFOutLabel,
                 'Hz',
                 sim.fOut,
                 (s, v) => s.copyWith(fOut: () => v),
-                helper:
-                    'Pflicht in Modus 2 und 3; f_sw ganzzahliges Vielfaches',
+                helper: context.l10n.simulationFOutHelper,
               ),
             if (circuit)
               ExpansionTile(
                 key: const Key('sim.advanced'),
                 tilePadding: EdgeInsets.zero,
                 childrenPadding: EdgeInsets.zero,
-                title: const Text('Erweiterte Solver-Optionen'),
+                title: Text(context.l10n.simulationAdvancedTitle),
                 children: [
                   option(
                     'relTol',
-                    'Relative Toleranz (Integration)',
+                    context.l10n.simulationRelTolLabel,
                     '',
                     sim.relTol,
                     (s, v) => s.copyWith(relTol: () => v),
                   ),
                   option(
                     'ssTol',
-                    'Toleranz eingeschwungener Zustand',
+                    context.l10n.simulationSsTolLabel,
                     '',
                     sim.ssTol,
                     (s, v) => s.copyWith(ssTol: () => v),
                   ),
                   option(
                     'hMax',
-                    'Max. Schrittweite h_max',
+                    context.l10n.simulationHMaxLabel,
                     's',
                     sim.hMax,
                     (s, v) => s.copyWith(hMax: () => v),
-                    helper: 'leer = 1/(100·f_sw)',
+                    helper: context.l10n.simulationHMaxHelper,
                   ),
                   if (switching) ...[
                     option(
                       'tStop',
-                      'Simulierte Zeit t_stop',
+                      context.l10n.simulationTStopLabel,
                       's',
                       sim.tStop,
                       (s, v) => s.copyWith(tStop: () => v),
                     ),
                     SiField(
                       fieldKey: 'sim.maxPeriods',
-                      label: 'Max. Perioden',
+                      label: context.l10n.simulationMaxPeriodsLabel,
                       unit: '',
                       value: sim.maxPeriods?.toDouble(),
-                      helper: 'leer = Standard',
+                      helper: context.l10n.simulationOptionHelper,
                       validator: _positiveInteger,
                       onChanged: (v) => edit(
                         (s) => s.copyWith(

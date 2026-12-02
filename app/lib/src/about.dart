@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import 'rust/api.dart';
 
 /// Licence notices bundled as assets: (packages, asset path).
@@ -59,25 +60,17 @@ void showJouleonAbout(BuildContext context) {
   showAboutDialog(
     context: context,
     applicationName: 'Jouleon',
-    applicationVersion: 'Version ${appVersion()}',
+    applicationVersion: context.l10n.aboutVersion(appVersion()),
     applicationIcon: const Icon(Icons.bolt, size: 40),
-    applicationLegalese:
-        '© Jouleon-Autoren, MIT-Lizenz.\n'
-        'Elektrothermische Verlustsimulation für Leistungselektronik. Alle Zahlen '
-        'kommen aus dem Rust-Rechenkern; Bibliotheksteile „example-*“ sind '
-        'Beispielteile ohne echtes Datenblatt.',
-    children: const [
-      SizedBox(height: 12),
-      Text(
-        '„Lizenzen anzeigen“ listet die Lizenzen aller mitgelieferten '
-        'Bibliotheken (Flutter-Pakete, llama.cpp, Schriften).',
-        key: Key('about.licenseHint'),
-      ),
+    applicationLegalese: context.l10n.aboutLegalese,
+    children: [
+      const SizedBox(height: 12),
+      Text(context.l10n.aboutLicenseHint, key: const Key('about.licenseHint')),
     ],
   );
 }
 
-/// "Über Jouleon" button.
+/// "About Jouleon" button.
 class AboutButton extends StatelessWidget {
   const AboutButton({super.key});
 
@@ -85,7 +78,7 @@ class AboutButton extends StatelessWidget {
   Widget build(BuildContext context) => OutlinedButton.icon(
     key: const Key('about.open'),
     icon: const Icon(Icons.info_outline),
-    label: const Text('Über Jouleon'),
+    label: Text(context.l10n.aboutButton),
     onPressed: () => showJouleonAbout(context),
   );
 }

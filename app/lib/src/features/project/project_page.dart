@@ -8,8 +8,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../platform_android.dart';
 import '../../rust/api.dart';
 import 'project_controller.dart';
-import 'project_edit.dart';
 import 'project_form.dart';
+import 'new_project_templates.dart';
 import 'project_io.dart';
 import '../schematic/schematic_api.dart';
 import '../schematic/schematic_controller.dart';
@@ -18,11 +18,11 @@ import '../start/start_panel.dart';
 import '../../error_log.dart';
 import '../../layout.dart';
 import '../../messages.dart';
+import '../../../l10n/l10n.dart';
 
 /// Message for a project file that a newer Jouleon wrote (`project_json_is_newer_version`).
 String newerVersionMessage(String path) =>
-    '$path wurde mit einer neueren Jouleon-Version erstellt und kann hier nicht '
-    'geöffnet werden. Bitte Jouleon aktualisieren.';
+    currentL10n.projectNewerVersion(path);
 
 /// Builds the results view for a calculated project (hook for P2-APP-04, see `app.dart`).
 typedef ResultsBuilder = Widget Function(ProjectFileDto file);
@@ -118,23 +118,23 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
       context: context,
       builder: (context) => AlertDialog(
         key: const Key('dialog.unsaved'),
-        title: const Text('Ungespeicherte Änderungen'),
-        content: Text('„$name“ wurde geändert. Änderungen speichern?'),
+        title: Text(context.l10n.projectUnsavedTitle),
+        content: Text(context.l10n.projectUnsavedMessage(name)),
         actions: [
           TextButton(
             key: const Key('dialog.unsaved.cancel'),
             onPressed: () => Navigator.pop(context, _Unsaved.cancel),
-            child: const Text('Abbrechen'),
+            child: Text(context.l10n.projectUnsavedCancel),
           ),
           TextButton(
             key: const Key('dialog.unsaved.discard'),
             onPressed: () => Navigator.pop(context, _Unsaved.discard),
-            child: const Text('Verwerfen'),
+            child: Text(context.l10n.projectUnsavedDiscard),
           ),
           FilledButton(
             key: const Key('dialog.unsaved.save'),
             onPressed: () => Navigator.pop(context, _Unsaved.save),
-            child: const Text('Speichern'),
+            child: Text(context.l10n.projectUnsavedSave),
           ),
         ],
       ),
@@ -166,27 +166,33 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
       context: context,
       builder: (context) => SimpleDialog(
         key: const Key('dialog.new'),
-        title: const Text('Neues Projekt'),
+        title: Text(context.l10n.projectNewTitle),
         children: [
-          const _DialogHeading('Vorlage'),
-          for (final t in Topology.values)
-            if (t != Topology.circuit) option(t, t.name, topologyLabel(t)),
-          const _DialogHeading('Eigene Schaltung'),
-          option(_NewCircuit.empty, 'circuit', 'Leerer Schaltplan'),
+          ...newProjectTemplateOptions(context),
+          _DialogHeading(context.l10n.projectNewCircuitHeading),
+          option(
+            _NewCircuit.empty,
+            'circuit',
+            context.l10n.projectNewEmptySchematic,
+          ),
           option(
             _NewCircuit.fromEditor,
             'fromEditor',
             editorHasDrawing
-                ? 'Schaltung aus dem Schaltplan-Editor übernehmen'
-                : 'Schaltung aus dem Schaltplan-Editor übernehmen (Editor ist leer)',
+                ? context.l10n.projectNewFromEditor
+                : context.l10n.projectNewFromEditorEmpty,
             on: editorHasDrawing,
           ),
           option(
             _NewCircuit.fromSchematicFile,
             'fromSchematicFile',
-            'Aus Schaltplan-Datei (.jsch.json)…',
+            context.l10n.projectNewFromSchematicFile,
           ),
-          option(_NewCircuit.fromSpice, 'fromSpice', 'Aus SPICE-Netzliste…'),
+          option(
+            _NewCircuit.fromSpice,
+            'fromSpice',
+            context.l10n.projectNewFromSpice,
+          ),
         ],
       ),
     );
@@ -220,8 +226,13 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
       _ctl.newCircuit(schematic: doc);
       _hideStart();
     } catch (e, st) {
-      ErrorReporter.instance.reportFfi(e, st, 'Schaltung aus $path');
-      _snack('${displayPath(path)} nicht übernommen: ${germanError(e)}');
+      ErrorReporter.instance.reportFfi(e, st, 'circuit from $path');
+      _snack(
+        currentL10n.projectCircuitFileNotApplied(
+          displayPath(path),
+          localizedError(e),
+        ),
+      );
     }
   }
 
@@ -234,8 +245,13 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
       _ctl.openExample(json);
       _hideStart();
     } catch (e, st) {
-      ErrorReporter.instance.reportFfi(e, st, 'Beispiel ${example.id}');
-      _snack('Beispiel „${example.title}“ nicht geöffnet: ${germanError(e)}');
+      ErrorReporter.instance.reportFfi(e, st, 'example ${example.id}');
+      _snack(
+        currentL10n.projectExampleNotOpened(
+          example.title(currentL10n),
+          localizedError(e),
+        ),
+      );
     }
   }
 
@@ -259,7 +275,7 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
       _hideStart();
       await ref.read(recentFilesProvider.notifier).add(path);
     } catch (e, st) {
-      ErrorReporter.instance.reportFfi(e, st, 'Öffnen von $path');
+      ErrorReporter.instance.reportFfi(e, st, 'open $path');
       // A file of a newer Jouleon stays in the recent list: it opens after an update.
       if (text != null && projectJsonIsNewerVersion(json: text)) {
         _snack(newerVersionMessage(path));
@@ -267,7 +283,7 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
       }
       if (fromRecent) await ref.read(recentFilesProvider.notifier).remove(path);
       _snack(
-        'Öffnen von ${displayPath(path)} fehlgeschlagen: ${germanError(e)}',
+        currentL10n.projectOpenFailed(displayPath(path), localizedError(e)),
       );
     }
   }
@@ -283,7 +299,8 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
     final name = ref.read(projectProvider).project.name;
     final safe = name.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_').trim();
     var path = await _fs.pickSavePath(
-      suggestedName: '${safe.isEmpty ? 'projekt' : safe}.$projectExtension',
+      suggestedName:
+          '${safe.isEmpty ? currentL10n.projectDefaultFileName : safe}.$projectExtension',
     );
     if (path == null) return false;
     if (!isContentUri(path) && !path.endsWith('.$projectExtension')) {
@@ -300,8 +317,8 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
       await ref.read(recentFilesProvider.notifier).add(path);
       return true;
     } catch (e, st) {
-      ErrorReporter.instance.reportFfi(e, st, 'Speichern nach $path');
-      _snack('Speichern fehlgeschlagen: ${germanError(e)}');
+      ErrorReporter.instance.reportFfi(e, st, 'save to $path');
+      _snack(currentL10n.projectSaveFailed(localizedError(e)));
       return false;
     }
   }
@@ -312,18 +329,19 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
       key: const Key('menu.new'),
       shortcut: _newKey,
       onPressed: newProject,
-      child: const Text('Neu…'),
+      child: Text(currentL10n.projectMenuNew),
     ),
     MenuItemButton(
       key: const Key('menu.open'),
       shortcut: _openKey,
       onPressed: open,
-      child: const Text('Öffnen…'),
+      child: Text(currentL10n.projectMenuOpen),
     ),
     SubmenuButton(
       key: const Key('menu.recent'),
       menuChildren: [
-        if (recent.isEmpty) const MenuItemButton(child: Text('(keine)')),
+        if (recent.isEmpty)
+          MenuItemButton(child: Text(currentL10n.projectMenuRecentEmpty)),
         for (final (i, p) in recent.indexed)
           MenuItemButton(
             key: Key('menu.recent.$i'),
@@ -331,24 +349,24 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
             child: Text(displayPath(p)),
           ),
       ],
-      child: const Text('Zuletzt geöffnet'),
+      child: Text(currentL10n.projectMenuRecent),
     ),
     MenuItemButton(
       key: const Key('menu.start'),
       onPressed: ref.read(startVisibleProvider.notifier).show,
-      child: const Text('Startseite (Beispiele, erste Schritte)'),
+      child: Text(currentL10n.projectMenuStart),
     ),
     MenuItemButton(
       key: const Key('menu.save'),
       shortcut: _saveKey,
       onPressed: save,
-      child: const Text('Speichern'),
+      child: Text(currentL10n.projectMenuSave),
     ),
     MenuItemButton(
       key: const Key('menu.saveAs'),
       shortcut: _saveAsKey,
       onPressed: saveAs,
-      child: const Text('Speichern unter…'),
+      child: Text(currentL10n.projectMenuSaveAs),
     ),
   ];
 
@@ -357,7 +375,7 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
       SubmenuButton(
         key: const Key('menu.file'),
         menuChildren: _fileItems(recent),
-        child: const Text('Datei'),
+        child: Text(currentL10n.projectMenuFile),
       ),
     ],
   );
@@ -367,7 +385,7 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
     menuChildren: _fileItems(recent),
     builder: (context, controller, _) => IconButton(
       key: const Key('menu.file'),
-      tooltip: 'Datei',
+      tooltip: currentL10n.projectMenuFile,
       icon: const Icon(Icons.folder_outlined),
       onPressed: () =>
           controller.isOpen ? controller.close() : controller.open(),
@@ -409,7 +427,9 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
                 icon: const Icon(Icons.play_arrow),
                 // Phones have no keyboard shortcut to mention.
                 label: Text(
-                  isCompact(context) ? 'Berechnen' : 'Berechnen (Ctrl+Enter)',
+                  isCompact(context)
+                      ? context.l10n.projectCalculateButton
+                      : context.l10n.projectCalculateButtonShortcut,
                 ),
               ),
             ],
@@ -427,7 +447,7 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
     final results = ref.watch(startVisibleProvider)
         ? StartPanel(onOpenExample: openExample, onNew: newProject)
         : s.calculated == null
-        ? const Center(child: Text('Parameter eingeben und berechnen.'))
+        ? Center(child: Text(context.l10n.projectResultsEmpty))
         : KeyedSubtree(
             // A new subtree per "Calculate", so the view evaluates again.
             key: ValueKey(s.calculation),
@@ -501,8 +521,11 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
         child: Scaffold(
           appBar: AppBar(
             title: Text(
-              '${s.dirty ? '• ' : ''}${s.project.name}'
-              ' — ${s.fileName ?? 'nicht gespeichert'}',
+              context.l10n.projectTitleLine(
+                s.dirty ? '• ' : '',
+                s.project.name,
+                s.fileName ?? context.l10n.projectTitleUnsaved,
+              ),
               key: const Key('project.title'),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -517,12 +540,15 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
                     key: const Key('project.tabs'),
                     controller: _tabs,
                     tabs: [
-                      const Tab(key: Key('project.tab.input'), text: 'Eingabe'),
+                      Tab(
+                        key: const Key('project.tab.input'),
+                        text: context.l10n.projectTabInput,
+                      ),
                       Tab(
                         key: const Key('project.tab.results'),
                         text: ref.watch(startVisibleProvider)
-                            ? 'Start'
-                            : 'Ergebnisse',
+                            ? context.l10n.projectTabStart
+                            : context.l10n.projectTabResults,
                       ),
                     ],
                   ),

@@ -4,73 +4,73 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../l10n/l10n.dart';
+
 /// One bundled example project (`assets/examples/`, a copy of `examples/projects/`).
 class ExampleProject {
-  const ExampleProject({
-    required this.id,
-    required this.title,
-    required this.description,
-  });
+  const ExampleProject({required this.id});
 
   /// File name without extension, e.g. `buck-inductor`.
   final String id;
-  final String title;
-  final String description;
 
   /// Asset path of the `.jouleon` file.
   String get asset => 'assets/examples/$id.jouleon';
+
+  /// Title in the language of [l].
+  String title(AppLocalizations l) => switch (id) {
+    'buck-inductor' => l.startExampleBuckInductorTitle,
+    'half-bridge' => l.startExampleHalfBridgeTitle,
+    'b6-heatsink' => l.startExampleB6HeatsinkTitle,
+    'user-component' => l.startExampleUserComponentTitle,
+    'buck-drive-cycle' => l.startExampleBuckDriveCycleTitle,
+    'buck-optimizer' => l.startExampleBuckOptimizerTitle,
+    'buck-inductor-design' => l.startExampleBuckInductorDesignTitle,
+    'boost-converter' => l.startExampleBoostTitle,
+    'dab-800v-400v' => l.startExampleDabTitle,
+    'full-bridge-dc-dc' => l.startExampleFullBridgeTitle,
+    'flyback-converter' => l.startExampleFlybackTitle,
+    'push-pull-converter' => l.startExamplePushPullTitle,
+    'cllc-converter' => l.startExampleCllcTitle,
+    'bidirectional-cll' => l.startExampleBidirectionalCllTitle,
+    _ => id,
+  };
+
+  /// Short description in the language of [l].
+  String description(AppLocalizations l) => switch (id) {
+    'buck-inductor' => l.startExampleBuckInductorText,
+    'half-bridge' => l.startExampleHalfBridgeText,
+    'b6-heatsink' => l.startExampleB6HeatsinkText,
+    'user-component' => l.startExampleUserComponentText,
+    'buck-drive-cycle' => l.startExampleBuckDriveCycleText,
+    'buck-optimizer' => l.startExampleBuckOptimizerText,
+    'buck-inductor-design' => l.startExampleBuckInductorDesignText,
+    'boost-converter' => l.startExampleBoostText,
+    'dab-800v-400v' => l.startExampleDabText,
+    'full-bridge-dc-dc' => l.startExampleFullBridgeText,
+    'flyback-converter' => l.startExampleFlybackText,
+    'push-pull-converter' => l.startExamplePushPullText,
+    'cllc-converter' => l.startExampleCllcText,
+    'bidirectional-cll' => l.startExampleBidirectionalCllText,
+    _ => '',
+  };
 }
 
 /// The examples of the start page, in display order.
 const exampleProjects = [
-  ExampleProject(
-    id: 'buck-inductor',
-    title: 'Buck 48 V → 12 V mit Speicherdrossel',
-    description:
-        '20 A, 200 kHz, zwei Si-MOSFETs je Bauteil gekühlt; Ferritkern mit '
-        'Folienwicklung (Kern- und Wicklungsverluste).',
-  ),
-  ExampleProject(
-    id: 'half-bridge',
-    title: 'SiC-Halbbrücke 800 V → 400 V',
-    description: '20 A, 50 kHz, zwei SiC-MOSFETs.',
-  ),
-  ExampleProject(
-    id: 'b6-heatsink',
-    title: 'B6-Wechselrichter auf gemeinsamem Kühlkörper',
-    description:
-        '600 V, 100 A Scheitelwert, 16 kHz; sechs IGBTs und sechs Dioden auf '
-        'einem Kühlkörper.',
-  ),
-  ExampleProject(
-    id: 'user-component',
-    title: 'Buck mit eigenem Bauteil im Projekt',
-    description:
-        '48 V → 12 V, 20 A, 200 kHz; der High-Side-Schalter ist ein eigenes '
-        'Bauteil, das in der Projektdatei gespeichert ist (wie ein Teil aus dem '
-        'Datenblatt-Import).',
-  ),
-  ExampleProject(
-    id: 'buck-drive-cycle',
-    title: 'Buck mit 10-Minuten-Fahrzyklus (Lastprofil)',
-    description:
-        '48 V → 12 V auf gemeinsamem Kühlkörper; Laststrom und Umgebung folgen '
-        'einem Lastprofil (Seite „Lastprofil“, Simulationsmodus 4).',
-  ),
-  ExampleProject(
-    id: 'buck-optimizer',
-    title: 'Buck: Schaltfrequenz optimieren',
-    description:
-        'Gesamtverlust über f_sw minimieren mit T_j ≤ 125 °C (Seite '
-        '„Optimierer“).',
-  ),
-  ExampleProject(
-    id: 'buck-inductor-design',
-    title: 'Buck mit Drosselauslegung (EE-Kern)',
-    description:
-        'EE-Kern mit Luftspalt und Runddraht; L, B̂, Verluste und ΔT auf der '
-        'Seite „Magnetik“.',
-  ),
+  ExampleProject(id: 'buck-inductor'),
+  ExampleProject(id: 'half-bridge'),
+  ExampleProject(id: 'b6-heatsink'),
+  ExampleProject(id: 'user-component'),
+  ExampleProject(id: 'buck-drive-cycle'),
+  ExampleProject(id: 'buck-optimizer'),
+  ExampleProject(id: 'buck-inductor-design'),
+  ExampleProject(id: 'boost-converter'),
+  ExampleProject(id: 'dab-800v-400v'),
+  ExampleProject(id: 'full-bridge-dc-dc'),
+  ExampleProject(id: 'flyback-converter'),
+  ExampleProject(id: 'push-pull-converter'),
+  ExampleProject(id: 'cllc-converter'),
+  ExampleProject(id: 'bidirectional-cll'),
 ];
 
 /// Reads the `.jouleon` text of an example; tests may override it.
@@ -93,37 +93,37 @@ class StartVisible extends Notifier<bool> {
   void hide() => state = false;
 }
 
-/// The guided steps, each with its icon.
-const startSteps = [
-  (
-    Icons.account_tree_outlined,
-    'Topologie wählen',
-    'Datei › Neu… oder ein Beispiel öffnen: Buck, Halbbrücke oder B6.',
-  ),
-  (
-    Icons.memory,
-    'Bauteile wählen',
-    'Links unter „Bauteile“ je Platz ein Bibliotheksteil; beim B6 alle zwölf '
-        'Plätze auf einmal über „B6 aus einem IGBT + einer Diode“.',
-  ),
-  (
-    Icons.ac_unit,
-    'Kühlung festlegen',
-    'Unter „Thermik“: je Bauteil oder gemeinsamer Kühlkörper, mit '
-        'Wärmewiderständen in K/W.',
-  ),
-  (
-    Icons.play_arrow,
-    'Berechnen',
-    '„Berechnen“ (Strg+Enter) zeigt hier Verlustbilanz, T_j und den '
-        'Parameter-Sweep.',
-  ),
-  (
-    Icons.picture_as_pdf_outlined,
-    'Bericht',
-    '„Bericht als PDF exportieren…“ über der Verlustbilanz.',
-  ),
-];
+/// The guided steps: icon, title and text (looked up in the language of the caller).
+final startSteps =
+    <
+      (
+        IconData,
+        String Function(AppLocalizations),
+        String Function(AppLocalizations),
+      )
+    >[
+      (
+        Icons.account_tree_outlined,
+        (l) => l.startStepTopologyTitle,
+        (l) => l.startStepTopologyText,
+      ),
+      (Icons.memory, (l) => l.startStepPartsTitle, (l) => l.startStepPartsText),
+      (
+        Icons.ac_unit,
+        (l) => l.startStepCoolingTitle,
+        (l) => l.startStepCoolingText,
+      ),
+      (
+        Icons.play_arrow,
+        (l) => l.startStepCalculateTitle,
+        (l) => l.startStepCalculateText,
+      ),
+      (
+        Icons.picture_as_pdf_outlined,
+        (l) => l.startStepReportTitle,
+        (l) => l.startStepReportText,
+      ),
+    ];
 
 /// The start page. [onOpenExample] gets the example's file text, [onNew] starts the
 /// "new project" dialog.
@@ -167,7 +167,7 @@ class _StartPanelState extends ConsumerState<StartPanel> {
             children: [
               Expanded(
                 child: Text(
-                  'Willkommen bei Jouleon',
+                  context.l10n.startWelcomeTitle,
                   style: theme.textTheme.headlineSmall,
                 ),
               ),
@@ -175,17 +175,17 @@ class _StartPanelState extends ConsumerState<StartPanel> {
                 key: const Key('start.close'),
                 onPressed: ref.read(startVisibleProvider.notifier).hide,
                 icon: const Icon(Icons.close),
-                label: const Text('Schließen'),
+                label: Text(context.l10n.startCloseButton),
               ),
             ],
           ),
           const SizedBox(height: 4),
-          const Text(
-            'Elektrothermische Verlustrechnung für Leistungselektronik. '
-            'Ein Beispiel öffnen oder ein neues Projekt anlegen.',
-          ),
+          Text(context.l10n.startIntroText),
           const SizedBox(height: 20),
-          Text('Beispiel öffnen', style: theme.textTheme.titleMedium),
+          Text(
+            context.l10n.startExamplesTitle,
+            style: theme.textTheme.titleMedium,
+          ),
           const SizedBox(height: 8),
           Wrap(
             spacing: 12,
@@ -207,7 +207,7 @@ class _StartPanelState extends ConsumerState<StartPanel> {
                               children: [
                                 Expanded(
                                   child: Text(
-                                    e.title,
+                                    e.title(context.l10n),
                                     style: theme.textTheme.titleSmall,
                                   ),
                                 ),
@@ -222,7 +222,7 @@ class _StartPanelState extends ConsumerState<StartPanel> {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              e.description,
+                              e.description(context.l10n),
                               style: theme.textTheme.bodySmall,
                             ),
                           ],
@@ -238,18 +238,21 @@ class _StartPanelState extends ConsumerState<StartPanel> {
             key: const Key('start.new'),
             onPressed: widget.onNew,
             icon: const Icon(Icons.add),
-            label: const Text('Neues Projekt …'),
+            label: Text(context.l10n.startNewButton),
           ),
           const SizedBox(height: 24),
-          Text('So geht’s', style: theme.textTheme.titleMedium),
+          Text(
+            context.l10n.startStepsTitle,
+            style: theme.textTheme.titleMedium,
+          ),
           const SizedBox(height: 8),
           for (final (i, (icon, title, text)) in startSteps.indexed)
             ListTile(
               key: Key('start.step.$i'),
               contentPadding: EdgeInsets.zero,
               leading: CircleAvatar(child: Icon(icon, size: 20)),
-              title: Text('${i + 1}. $title'),
-              subtitle: Text(text),
+              title: Text('${i + 1}. ${title(context.l10n)}'),
+              subtitle: Text(text(context.l10n)),
             ),
         ],
       ),

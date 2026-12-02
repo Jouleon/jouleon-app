@@ -25,6 +25,7 @@ import '../results/mode_results_test.dart'
     show ControlledApi, FakeWaveforms, shooting, shootingRun;
 import '../settings/mcp_settings_test.dart' show FakeMcpSettingsStore;
 import '../support/rust_library.dart';
+import '../support/l10n.dart';
 
 /// Phone screens in logical pixels.
 const phones = {
@@ -191,11 +192,20 @@ void main() {
         await tap(tester, 'help.open');
         expect(find.byKey(const Key('help.field')), findsOneWidget);
         await scrollThrough(tester);
-        await tester.pageBack();
+        await tester.tap(
+          find.byTooltip('Zurück'),
+        ); // German, like the app (test/flutter_test_config.dart)
         await tester.pumpAndSettle();
 
         // The schematic editor in its touch layout: tools, symbol strip, canvas.
+        // The default project is a template project: it shows its stored schematic
+        // read-only, and the free editor is one tap away.
         await tap(tester, 'nav.schematic');
+        expect(
+          find.byKey(const Key('schematic.template.hint')),
+          findsOneWidget,
+        );
+        await tap(tester, 'schematic.template.freeEditor');
         expect(find.byKey(const Key('schematic.toolbar')), findsOneWidget);
         expect(find.byKey(const Key('schematic.palette')), findsOneWidget);
         expect(find.byKey(const Key('schematic.touch.view')), findsOneWidget);
@@ -283,7 +293,7 @@ void main() {
         await tester.pumpWidget(
           ProviderScope(
             overrides: [resultsApiProvider.overrideWithValue(FakeResultsApi())],
-            child: const MaterialApp(
+            child: l10nApp(
               home: Scaffold(body: ResultsView(project: buckProject)),
             ),
           ),
@@ -303,7 +313,7 @@ void main() {
         await tester.pumpWidget(
           ProviderScope(
             overrides: [resultsApiProvider.overrideWithValue(api)],
-            child: const MaterialApp(
+            child: l10nApp(
               home: Scaffold(
                 body: ResultsView(project: buckProject, simulation: shooting),
               ),
@@ -393,6 +403,7 @@ void main() {
       await tap(tester, 'project.tab.input');
       await menu('menu.new');
       expect(find.byKey(const Key('dialog.new')), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const Key('dialog.new.b6')));
       await tap(tester, 'dialog.new.b6');
       expect(find.byKey(const Key('part.diode_c_lower')), findsOneWidget);
 
@@ -434,12 +445,13 @@ void main() {
   }
 
   group('landscape 640x360', () {
-    testWidgets('rail scrolls, project tabs and full-screen assistant', (
+    testWidgets('bottom bar, project tabs and full-screen assistant', (
       tester,
     ) async {
       await pumpApp(tester, landscape);
-      expect(find.byType(NavigationRail), findsOneWidget);
-      expect(find.byKey(const Key('nav.bar')), findsNothing);
+      // Too low for a rail with nine destinations: they sit in a bar along the bottom edge.
+      expect(find.byType(NavigationRail), findsNothing);
+      expect(find.byKey(const Key('nav.bar')), findsOneWidget);
       await scrollThrough(tester);
       await tap(tester, 'project.tab.input');
       await scrollThrough(tester);
@@ -468,7 +480,7 @@ void main() {
         await scrollThrough(tester);
       }
 
-      // The assistant replaces the screen next to the rail (no room for a side panel).
+      // The assistant replaces the screen (no room for a side panel).
       final toggle = find.byKey(const Key('assistant.toggle'));
       await tester.ensureVisible(toggle);
       await tester.pumpAndSettle();

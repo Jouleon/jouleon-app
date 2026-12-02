@@ -7,21 +7,25 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jouleon/src/features/results/results_view.dart';
+import 'package:jouleon/src/features/project/project_edit.dart'
+    show topologyAvailable;
 import 'package:jouleon/src/rust/api.dart';
 import 'package:jouleon/src/rust/frb_generated.dart';
 import 'package:jouleon/src/units.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/rust_library.dart';
+import '../support/l10n.dart';
 
-void main() {
-  setUpAll(() async {
-    await RustLib.init(
-      externalLibrary: ExternalLibrary.open(rustLibraryPath()),
-    );
-  });
+Future<void> main() async {
+  // Initialised before the tests are declared: which templates exist and are calculated
+  // comes from the template registry of Rust (`topologyAvailable`).
+  await RustLib.init(externalLibrary: ExternalLibrary.open(rustLibraryPath()));
 
-  for (final topology in Topology.values.where((t) => t != Topology.circuit)) {
+  // Every template the registry marks as calculated (`topologyAvailable`).
+  for (final topology in Topology.values.where(
+    (t) => t != Topology.circuit && topologyAvailable(t),
+  )) {
     testWidgets('$topology: shown values equal project_evaluate', (
       tester,
     ) async {
@@ -34,7 +38,7 @@ void main() {
       ))!;
       await tester.pumpWidget(
         ProviderScope(
-          child: MaterialApp(
+          child: l10nApp(
             home: Scaffold(body: ResultsView(project: project)),
           ),
         ),
@@ -66,6 +70,69 @@ void main() {
       }
     });
   }
+  testWidgets('flyback: the RCD clamp is its own row and the rows add up', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1400, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final project = projectNew(topology: Topology.flyback);
+    final expected = (await tester.runAsync(
+      () => projectEvaluate(project: project),
+    ))!;
+    expect(expected.clampW, isNotNull);
+    expect(expected.clampW, greaterThan(0));
+    await tester.pumpWidget(
+      ProviderScope(
+        child: l10nApp(
+          home: Scaffold(body: ResultsView(project: project)),
+        ),
+      ),
+    );
+    final totalKey = find.byKey(const Key('results.totalW'));
+    for (var i = 0; i < 100 && totalKey.evaluate().isEmpty; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump();
+    }
+    expect(find.byKey(const Key('results.clamp.total')), findsOneWidget);
+    expect(find.text('RCD-Klemmschaltung'), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.byKey(const Key('results.clamp.total'))).data,
+      formatSi(expected.clampW!, 'W'),
+    );
+    // The rows add up to the total (checked on the values, not the formatted texts).
+    final rows =
+        expected.devices.fold<double>(0, (s, d) => s + d.totalW) +
+        (expected.inductor?.totalW ?? 0) +
+        expected.clampW!;
+    expect(rows, closeTo(expected.totalW, expected.totalW * 1e-9));
+  });
+
+  testWidgets('a template without a clamp has no clamp row', (tester) async {
+    tester.view.physicalSize = const Size(1400, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final project = projectNew(topology: Topology.dab);
+    await tester.pumpWidget(
+      ProviderScope(
+        child: l10nApp(
+          home: Scaffold(body: ResultsView(project: project)),
+        ),
+      ),
+    );
+    final totalKey = find.byKey(const Key('results.totalW'));
+    for (var i = 0; i < 100 && totalKey.evaluate().isEmpty; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump();
+    }
+    expect(totalKey, findsOneWidget);
+    expect(find.byKey(const Key('results.clamp.total')), findsNothing);
+  });
+
   testWidgets('buck in mode shooting: shown values equal project_run', (
     tester,
   ) async {
@@ -86,7 +153,7 @@ void main() {
     final expected = (await tester.runAsync(() => projectRun(file: file)))!;
     await tester.pumpWidget(
       ProviderScope(
-        child: MaterialApp(
+        child: l10nApp(
           home: Scaffold(
             body: ResultsView(
               project: file.project,

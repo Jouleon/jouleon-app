@@ -15,9 +15,11 @@ import '../../rust/schematic.dart';
 import '../project/inductor_form.dart' show acFactorSummary;
 import '../schematic/schematic_texts.dart' show analysisName;
 import '../project/project_edit.dart';
+import '../project/template_registry.dart';
 import '../results/results_format.dart';
 import '../../messages.dart';
 import 'report_data.dart';
+import '../../../l10n/l10n.dart';
 
 /// Colours of the loss components (same as the results screen): conduction, switching,
 /// reverse recovery.
@@ -89,10 +91,10 @@ Future<Uint8List> buildReportPdf(
   final p = data.project;
   final doc = pw.Document(
     compress: compress,
-    title: 'Jouleon-Bericht: ${p.name}',
+    title: currentL10n.reportPdfTitle(p.name),
     creator: 'Jouleon ${data.version}',
   );
-  final warnings = balanceWarnings(
+  final warnings = localizedBalanceWarnings(
     data.balance.warnings,
     data.balance.inductor?.warnings,
   );
@@ -103,20 +105,32 @@ Future<Uint8List> buildReportPdf(
         _text(p.name, size: 20, bold: true),
         pw.SizedBox(height: 4),
         _text(
-          'Verlustbericht · ${formatReportDate(data.date)} · '
-          'Jouleon ${data.version}',
+          currentL10n.reportLossHeader(
+            formatReportDate(data.date),
+            data.version,
+          ),
           size: 9,
           color: PdfColors.grey700,
         ),
-        _heading('Eingaben'),
-        _table(['Größe', 'Wert'], _inputRows(p), numericFrom: 1),
-        _heading('Bauteile'),
+        _heading(currentL10n.reportSectionInputs),
         _table(
-          ['Platz', 'Rolle', 'Typ', 'Bibliotheksteil', 'Herkunft'],
+          [currentL10n.reportColumnQuantity, currentL10n.reportColumnValue],
+          _inputRows(p),
+          numericFrom: 1,
+        ),
+        _heading(currentL10n.reportSectionParts),
+        _table(
+          [
+            currentL10n.reportColumnPosition,
+            currentL10n.reportColumnRole,
+            currentL10n.reportColumnType,
+            currentL10n.reportColumnLibraryPart,
+            currentL10n.reportColumnOrigin,
+          ],
           _partRows(data),
           numericFrom: 99,
         ),
-        _heading('Verlustbilanz'),
+        _heading(currentL10n.reportSectionLossBalance),
         _totals(data.balance),
         if (warnings.isNotEmpty) _warnings(warnings),
         pw.SizedBox(height: 10),
@@ -146,7 +160,7 @@ pw.MultiPage _page(ReportFonts f, pw.BuildListCallback build) => pw.MultiPage(
   footer: (ctx) => pw.Align(
     alignment: pw.Alignment.centerRight,
     child: _text(
-      'Seite ${ctx.pageNumber} von ${ctx.pagesCount}',
+      currentL10n.reportPageFooter(ctx.pageNumber, ctx.pagesCount),
       size: 8,
       color: PdfColors.grey700,
     ),
@@ -166,7 +180,7 @@ pw.Widget _warnings(List<String> warnings) => pw.Container(
   child: pw.Column(
     crossAxisAlignment: pw.CrossAxisAlignment.start,
     children: [
-      _text('Hinweise zur Gültigkeit', size: 9, bold: true),
+      _text(currentL10n.reportWarningsTitle, size: 9, bold: true),
       for (final w in warnings) _text('• $w', size: 8),
     ],
   ),
@@ -221,61 +235,109 @@ String _value(double v, String unit, {bool prefix = true}) => switch (unit) {
 List<List<String>> _inputRows(ProjectDto p) {
   final t = p.thermal;
   return [
-    ['Projektname', p.name],
-    ['Topologie', topologyLabel(p.study.topology)],
+    [currentL10n.reportRowProjectName, p.name],
+    [currentL10n.reportRowTopology, topologyLabel(p.study.topology)],
+    ..._templateInputRows(p),
     for (final f in studyFields[p.study.topology]!)
       if (f.key == 'buck.iRipple' && p.study.buck?.l != null) ...[
-        ['L (Vorgabe)', formatSi(p.study.buck!.l!, 'H')],
+        [currentL10n.reportRowInductanceGiven, formatSi(p.study.buck!.l!, 'H')],
         [
-          '${f.label}, aus L',
+          currentL10n.reportRowRippleFromL(f.label),
           f.get(p.study).isNaN ? '–' : _value(f.get(p.study), f.unit),
         ],
       ] else
         [f.label, _value(f.get(p.study), f.unit, prefix: f.prefix)],
     if (p.study.buck?.inductor case final i?) ...[
-      ['Drossel: L', i.l == null ? 'nicht angegeben' : formatSi(i.l!, 'H')],
       [
-        'Drossel: V_e, A_e, N',
+        currentL10n.reportRowInductorL,
+        i.l == null ? currentL10n.reportInductorLNotGiven : formatSi(i.l!, 'H'),
+      ],
+      [
+        currentL10n.reportRowInductorCoreSize,
         '${formatSi(i.vE, 'm³')}, ${formatSi(i.aE, 'm²')}, ${i.turns}',
       ],
       [
-        'Drossel: Kernmaterial',
+        currentL10n.reportRowInductorCoreMaterial,
         switch (i.core.kind) {
-          CoreMaterialKind.library_ => '${i.core.material} (Bibliothek)',
-          CoreMaterialKind.steinmetz =>
-            'Steinmetz k = ${formatSi(i.core.k ?? 0, 'W/m³')}, α = ${i.core.alpha}, β = ${i.core.beta}',
+          CoreMaterialKind.library_ => currentL10n.reportCoreLibrary(
+            i.core.material ?? '',
+          ),
+          CoreMaterialKind.steinmetz => currentL10n.reportCoreSteinmetz(
+            formatSi(i.core.k ?? 0, 'W/m³'),
+            formatSiInput(i.core.alpha ?? 0, prefix: false),
+            formatSiInput(i.core.beta ?? 0, prefix: false),
+          ),
         },
       ],
-      ['Drossel: R_dc,20', formatSi(i.winding.rDc20, 'Ω')],
-      ['Drossel: F_R(f)', acFactorSummary(i.winding.acFactor)],
+      [currentL10n.reportRowInductorRdc, formatSi(i.winding.rDc20, 'Ω')],
+      [currentL10n.reportRowInductorFr, acFactorSummary(i.winding.acFactor)],
       [
-        'Drossel: R_th',
-        '${formatSi(i.thermal.rTh, 'K/W')} zur '
-            '${i.thermal.reference == ThermalReferenceDto.ambient ? 'Umgebung' : 'Kühlkörper'}',
+        currentL10n.reportRowInductorRth,
+        i.thermal.reference == ThermalReferenceDto.ambient
+            ? currentL10n.reportInductorRthToAmbient(
+                formatSi(i.thermal.rTh, 'K/W'),
+              )
+            : currentL10n.reportInductorRthToHeatsink(
+                formatSi(i.thermal.rTh, 'K/W'),
+              ),
       ],
     ],
     ..._thermalRows(t),
   ];
 }
 
+/// The operating point of a v2.3.0 template study: label and value of every registry input
+/// (and the chosen value of every enum input), in registry order.
+List<List<String>> _templateInputRows(ProjectDto p) {
+  final t = p.study.template;
+  if (t == null) return const [];
+  final info = templateInfoOf(p.study.topology);
+  if (info == null) return const [];
+  return [
+    for (final prm in info.parameters)
+      if (prm.choices.isNotEmpty)
+        [
+          templateText(prm.labelKey),
+          templateText(
+            prm.choices
+                .firstWhere(
+                  (c) => c.key == (t.choiceOf(prm.key) ?? prm.defaultChoice),
+                  orElse: () => prm.choices.first,
+                )
+                .labelKey,
+          ),
+        ]
+      else if (t.valueOf(prm.key) case final v?)
+        [
+          templateText(prm.labelKey),
+          _value(v, templateUnit(prm), prefix: templateUnitTakesPrefix(prm)),
+        ],
+  ];
+}
+
 List<List<String>> _thermalRows(ThermalDto t) {
   final shared = t.kind == ThermalKind.sharedHeatsink;
   return [
-    ['Kühlung', shared ? 'Gemeinsamer Kühlkörper' : 'Je Bauteil'],
+    [
+      currentL10n.reportRowCooling,
+      shared
+          ? currentL10n.reportCoolingShared
+          : currentL10n.reportCoolingPerPart,
+    ],
     ['T_amb', formatCelsius(t.tAmbient)],
     if (t.rSinkAmbient case final r?)
-      ['R_th,sa (Kühlkörper → Umgebung)', formatSi(r, 'K/W')],
+      [currentL10n.reportRowSinkResistance, formatSi(r, 'K/W')],
     for (final d in t.devices) ...[
       ['${d.part_}: ${shared ? 'R_th,cs' : 'R_th,ca'}', formatSi(d.rTh, 'K/W')],
       [
         '${d.part_}: Z_th,jc',
         switch (d.junctionCase) {
-          null => 'aus der Bibliothek',
+          null => currentL10n.reportZthFromLibrary,
           final jc => switch (jc.network) {
-            ThermalNetwork.foster =>
-              'eigenes Foster-Modell (${jc.foster.length} Glieder)',
-            ThermalNetwork.cauer =>
-              'eigenes Cauer-Modell (${jc.cauer.length} Glieder)',
+            ThermalNetwork.foster => currentL10n.reportZthFoster(
+              jc.foster.length,
+            ),
+            ThermalNetwork.cauer => currentL10n.reportZthCauer(jc.cauer.length),
           },
         },
       ],
@@ -299,12 +361,12 @@ String _kindLabel(DeviceKind k) => switch (k) {
   final origin = info == null
       ? (isExamplePart(part.libraryId)
             ? examplePartMarker
-            : 'nicht in der Bibliothek')
+            : currentL10n.reportOriginNotInLibrary)
       : info.isExample || isExamplePart(part.libraryId)
       ? examplePartMarker
       : switch (info.datasheet) {
           final d? => datasheetCitation(d),
-          null => 'Bibliothek (ohne Datenblattangabe)',
+          null => currentL10n.reportOriginNoDatasheet,
         };
   final lib = info == null
       ? part.libraryId
@@ -343,10 +405,11 @@ pw.Widget _totals(LossBalance b) {
     spacing: 32,
     runSpacing: 8,
     children: [
-      item('Gesamtverluste', _w(b.totalW)),
-      if (b.tSink case final t?) item('Kühlkörper T_sink', formatCelsius(t)),
+      item(currentL10n.reportTotalLoss, _w(b.totalW)),
+      if (b.tSink case final t?)
+        item(currentL10n.reportHeatSinkTemperature, formatCelsius(t)),
       item(
-        'Wirkungsgrad',
+        currentL10n.reportEfficiency,
         b.efficiency == null ? '–' : formatPercent(b.efficiency!),
       ),
     ],
@@ -354,7 +417,15 @@ pw.Widget _totals(LossBalance b) {
 }
 
 pw.Widget _balanceTable(LossBalance b) => _table(
-  ['Bauteil', 'Leitend', 'Schalten', 'Recovery', 'Gesamt', 'T_j', 'Anteil'],
+  [
+    currentL10n.reportTablePart,
+    currentL10n.reportTableConduction,
+    currentL10n.reportTableSwitching,
+    currentL10n.reportTableRecovery,
+    currentL10n.reportTableTotal,
+    'T_j',
+    currentL10n.reportTableShare,
+  ],
   [
     for (final d in b.devices)
       [
@@ -366,7 +437,18 @@ pw.Widget _balanceTable(LossBalance b) => _table(
         formatCelsius(d.tJ),
         formatPercent(displayShare(d.totalW, b.totalW)),
       ],
-    ['Summe', '', '', '', _w(b.totalW), '', ''],
+    // The RCD clamp of a flyback is a loss of its own: its row makes the rows add up.
+    if (b.clampW != null)
+      [
+        currentL10n.reportTableClamp,
+        '',
+        '',
+        '',
+        _w(b.clampW!),
+        '',
+        formatPercent(displayShare(b.clampW!, b.totalW)),
+      ],
+    [currentL10n.reportTableSum, '', '', '', _w(b.totalW), '', ''],
   ],
   numericFrom: 1,
 );
@@ -375,10 +457,17 @@ pw.Widget _inductorTable(InductorLoss i, double total) => pw.Column(
   crossAxisAlignment: pw.CrossAxisAlignment.start,
   children: [
     _table(
-      ['Speicherdrossel', 'Kern', 'Wicklung', 'Gesamt', 'T_Wicklung', 'Anteil'],
+      [
+        currentL10n.reportInductorTitle,
+        currentL10n.reportInductorCore,
+        currentL10n.reportInductorWinding,
+        currentL10n.reportTableTotal,
+        currentL10n.reportInductorWindingTemperature,
+        currentL10n.reportTableShare,
+      ],
       [
         [
-          'Drossel',
+          currentL10n.reportInductorRow,
           _w(i.coreW),
           _w(i.windingW),
           _w(i.totalW),
@@ -390,8 +479,7 @@ pw.Widget _inductorTable(InductorLoss i, double total) => pw.Column(
     ),
     if (i.windingExtrapolated)
       _text(
-        'Warnung: F_R-Tabelle außerhalb ihres Frequenzbereichs genutzt; '
-        '${_w(i.windingExtrapolatedW)} der Wicklungsverluste sind eine Untergrenze.',
+        currentL10n.reportInductorExtrapolated(_w(i.windingExtrapolatedW)),
         size: 8,
         color: PdfColors.red800,
       ),
@@ -442,9 +530,9 @@ pw.Widget _bars(LossBalance b) {
         spacing: 12,
         children: [
           for (final (i, l) in [
-            'Leitend',
-            'Schalten',
-            'Reverse Recovery',
+            currentL10n.reportTableConduction,
+            currentL10n.reportTableSwitching,
+            currentL10n.reportBarsReverseRecovery,
           ].indexed)
             _legendItem(l, _componentColors[i]),
         ],
@@ -485,8 +573,8 @@ List<pw.Widget> _sweep(ReportSweep s) {
       : '${s.param.label} [${s.param.unit}]';
   if (points.length < 2 || ok.isEmpty) {
     return [
-      _heading('Parameter-Sweep'),
-      _text('Sweep über $xLabel: kein darstellbares Ergebnis.'),
+      _heading(currentL10n.reportSectionSweep),
+      _text(currentL10n.reportSweepNoResult(xLabel)),
     ];
   }
   List<double> ys(double? Function(LossBalance) f) => [
@@ -503,26 +591,49 @@ List<pw.Widget> _sweep(ReportSweep s) {
   final devices = ok.first.balance!.devices;
   final x = [for (final p in points) p.value];
   return [
-    _heading('Parameter-Sweep'),
+    _heading(currentL10n.reportSectionSweep),
     _text(
-      'Sweep über $xLabel von ${s.param.format(x.first)} bis '
-      '${s.param.format(x.last)}, ${points.length} Punkte'
-      '${failed > 0 ? ', davon $failed nicht berechenbar (Lücken)' : ''}.',
+      failed > 0
+          ? currentL10n.reportSweepSummaryFailed(
+              xLabel,
+              s.param.format(x.first),
+              s.param.format(x.last),
+              points.length,
+              failed,
+            )
+          : currentL10n.reportSweepSummary(
+              xLabel,
+              s.param.format(x.first),
+              s.param.format(x.last),
+              points.length,
+            ),
       size: 9,
     ),
     pw.SizedBox(height: 8),
-    _plot('Verluste [W]', xLabel, s.param.format, (v) => _w(v), x, [
-      (label: 'Gesamt', color: PdfColors.black, y: ys((b) => b.totalW)),
-      for (final (i, d) in devices.indexed)
+    _plot(
+      currentL10n.reportPlotLosses,
+      xLabel,
+      s.param.format,
+      (v) => _w(v),
+      x,
+      [
         (
-          label: roleLabel(d.role),
-          color: _palette[i % _palette.length],
-          y: ys((b) => byId(b, d.id, (e) => e.totalW)),
+          label: currentL10n.reportSeriesTotal,
+          color: PdfColors.black,
+          y: ys((b) => b.totalW),
         ),
-    ], includeZero: true),
+        for (final (i, d) in devices.indexed)
+          (
+            label: roleLabel(d.role),
+            color: _palette[i % _palette.length],
+            y: ys((b) => byId(b, d.id, (e) => e.totalW)),
+          ),
+      ],
+      includeZero: true,
+    ),
     pw.SizedBox(height: 12),
     _plot(
-      'Sperrschichttemperatur T_j [°C]',
+      currentL10n.reportPlotJunctionTemperature,
       xLabel,
       s.param.format,
       formatCelsius,
@@ -650,7 +761,7 @@ Future<Uint8List> buildCircuitReportPdf(
   final c = p.study.circuit;
   final doc = pw.Document(
     compress: compress,
-    title: 'Jouleon-Bericht: ${p.name}',
+    title: currentL10n.reportPdfTitle(p.name),
     creator: 'Jouleon ${data.version}',
   );
   doc.addPage(
@@ -660,32 +771,44 @@ Future<Uint8List> buildCircuitReportPdf(
         _text(p.name, size: 20, bold: true),
         pw.SizedBox(height: 4),
         _text(
-          'Schaltungsbericht · ${formatReportDate(data.date)} · '
-          'Jouleon ${data.version}',
+          currentL10n.reportCircuitHeader(
+            formatReportDate(data.date),
+            data.version,
+          ),
           size: 9,
           color: PdfColors.grey700,
         ),
         if (c != null) ...[
-          _heading('Schaltung'),
-          _table(['Größe', 'Wert'], _circuitRows(data, c), numericFrom: 1),
+          _heading(currentL10n.reportSectionCircuit),
+          _table(
+            [currentL10n.reportColumnQuantity, currentL10n.reportColumnValue],
+            _circuitRows(data, c),
+            numericFrom: 1,
+          ),
           if (_circuitPartRows(data, c) case final rows
               when rows.isNotEmpty) ...[
-            _heading('Bauteile'),
+            _heading(currentL10n.reportSectionParts),
             _table(
-              ['Symbol', 'Typ', 'Bibliotheksteil', 'Herkunft'],
+              [
+                currentL10n.reportColumnSymbol,
+                currentL10n.reportColumnType,
+                currentL10n.reportColumnLibraryPart,
+                currentL10n.reportColumnOrigin,
+              ],
               rows,
               numericFrom: 99,
             ),
-            _heading('Thermik'),
+            _heading(currentL10n.reportSectionThermal),
             _table(
-              ['Größe', 'Wert'],
+              [currentL10n.reportColumnQuantity, currentL10n.reportColumnValue],
               c.junctionTemperature == null
                   ? _thermalRows(p.thermal)
                   : [
                       [
-                        'Sperrschichttemperatur',
-                        'fest ${formatCelsius(c.junctionTemperature!)} '
-                            '(ohne thermische Kopplung)',
+                        currentL10n.reportJunctionTemperatureFixed,
+                        currentL10n.reportJunctionTemperatureFixedValue(
+                          formatCelsius(c.junctionTemperature!),
+                        ),
                       ],
                     ],
               numericFrom: 1,
@@ -693,21 +816,23 @@ Future<Uint8List> buildCircuitReportPdf(
           ],
         ],
         if (data.devices.isNotEmpty) ...[
-          _heading('Bauteilverluste'),
+          _heading(currentL10n.reportSectionDeviceLosses),
           _circuitDeviceSummary(data),
           pw.SizedBox(height: 6),
           _circuitDeviceTable(data.devices),
         ],
-        _heading('Mittlere Leistung je Element'),
+        _heading(currentL10n.reportSectionElementPower),
         _text(
-          'Mittelung über ${formatSi(data.windowStart, 's')} bis '
-          '${formatSi(data.windowEnd, 's')}; Quellen liefern '
-          '${_w(data.pSourcesW)} (negative Werte: abgegebene Leistung).',
+          currentL10n.reportElementPowerNote(
+            formatSi(data.windowStart, 's'),
+            formatSi(data.windowEnd, 's'),
+            _w(data.pSourcesW),
+          ),
           size: 9,
         ),
         pw.SizedBox(height: 6),
         _table(
-          ['Element', 'P'],
+          [currentL10n.reportColumnElement, 'P'],
           [
             for (final e in data.elementPower) [e.element, _w(e.pW)],
           ],
@@ -733,18 +858,27 @@ List<List<String>> _circuitRows(CircuitReportData data, CircuitStudyDto c) {
       )
       .length;
   return [
-    ['Projektname', data.project.name],
-    ['Topologie', 'Eigene Schaltung'],
-    if (c.schematic.title.trim().isNotEmpty) ['Schaltplan', c.schematic.title],
-    ['Bauelemente', '$elements'],
-    ['Analyse', analysisName(a.analysis)],
-    if (transient) ['Endzeit', formatSi(a.tStop, 's')],
-    ['Max. Schritt', formatSi(a.hMax, 's')],
+    [currentL10n.reportRowProjectName, data.project.name],
+    [currentL10n.reportRowTopology, currentL10n.reportRowCustomCircuit],
+    if (c.schematic.title.trim().isNotEmpty)
+      [currentL10n.reportRowSchematic, c.schematic.title],
+    [currentL10n.reportRowElements, '$elements'],
+    [currentL10n.reportRowAnalysis, analysisName(a.analysis)],
+    if (transient) [currentL10n.reportRowStopTime, formatSi(a.tStop, 's')],
+    [currentL10n.reportRowMaxStep, formatSi(a.hMax, 's')],
     [
-      transient ? 'Mittelungsperiode' : 'Periode',
-      a.period == null ? 'automatisch' : formatSi(a.period!, 's'),
+      transient
+          ? currentL10n.reportRowAveragingPeriod
+          : currentL10n.reportRowPeriod,
+      a.period == null
+          ? currentL10n.reportPeriodAutomatic
+          : formatSi(a.period!, 's'),
     ],
-    if (transient) ['Start im DC-Arbeitspunkt', a.dcStart ? 'ja' : 'nein'],
+    if (transient)
+      [
+        currentL10n.reportRowDcStart,
+        a.dcStart ? currentL10n.reportYes : currentL10n.reportNo,
+      ],
   ];
 }
 
@@ -778,11 +912,12 @@ pw.Widget _circuitDeviceSummary(CircuitReportData data) {
   final sum = data.devices.fold<double>(0, (a, d) => a + _deviceTotal(d));
   return _text(
     [
-      'Summe ${_w(sum)}',
+      currentL10n.reportDeviceSummarySum(_w(sum)),
       if (data.tAmbient case final t?) 'T_amb ${formatCelsius(t)}',
-      if (data.tSink case final t?) 'Kühlkörper ${formatCelsius(t)}',
+      if (data.tSink case final t?)
+        currentL10n.reportDeviceSummarySink(formatCelsius(t)),
       if (data.thermalIterations > 0)
-        '${data.thermalIterations} thermische Iterationen',
+        currentL10n.reportDeviceSummaryIterations(data.thermalIterations),
     ].join(' · '),
     size: 9,
   );
@@ -792,12 +927,12 @@ pw.Widget _circuitDeviceTable(List<CircuitDeviceDto> devices) {
   final sum = devices.fold<double>(0, (a, d) => a + _deviceTotal(d));
   return _table(
     [
-      'Bauteil',
-      'Bibliothek',
-      'Durchlass',
-      'Schalten',
-      'Recovery',
-      'Summe',
+      currentL10n.reportTablePart,
+      currentL10n.reportColumnLibrary,
+      currentL10n.reportColumnOnState,
+      currentL10n.reportTableSwitching,
+      currentL10n.reportTableRecovery,
+      currentL10n.reportTableSum,
       'T_j',
     ],
     [
@@ -811,7 +946,7 @@ pw.Widget _circuitDeviceTable(List<CircuitDeviceDto> devices) {
           _w(_deviceTotal(d)),
           formatCelsius(d.tJ),
         ],
-      ['Summe', '', '', '', '', _w(sum), ''],
+      [currentL10n.reportTableSum, '', '', '', '', _w(sum), ''],
     ],
     numericFrom: 2,
   );
@@ -851,19 +986,34 @@ List<pw.Widget> _circuitSweep(CircuitReportSweep s) {
       failed < points.length &&
       names.isNotEmpty;
   return [
-    _heading('Parameter-Sweep'),
+    _heading(currentL10n.reportSectionSweep),
     _text(
       points.isEmpty
-          ? 'Sweep über $xLabel: keine Punkte.'
-          : 'Sweep über $xLabel von ${fx(x.first)} bis ${fx(x.last)}, '
-                '${points.length} Punkte'
-                '${failed > 0 ? ', davon $failed nicht berechenbar (Lücken)' : ''}.',
+          ? currentL10n.reportSweepNoPoints(xLabel)
+          : failed > 0
+          ? currentL10n.reportSweepSummaryFailed(
+              xLabel,
+              fx(x.first),
+              fx(x.last),
+              points.length,
+              failed,
+            )
+          : currentL10n.reportSweepSummary(
+              xLabel,
+              fx(x.first),
+              fx(x.last),
+              points.length,
+            ),
       size: 9,
     ),
     if (canPlot) ...[
       pw.SizedBox(height: 8),
-      _plot('Bauteilverluste [W]', xLabel, fx, _w, x, [
-        (label: 'Summe', color: PdfColors.black, y: ys(lossSum)),
+      _plot(currentL10n.reportPlotDeviceLosses, xLabel, fx, _w, x, [
+        (
+          label: currentL10n.reportSeriesSum,
+          color: PdfColors.black,
+          y: ys(lossSum),
+        ),
         for (final (i, n) in names.indexed)
           (
             label: n,
@@ -872,24 +1022,36 @@ List<pw.Widget> _circuitSweep(CircuitReportSweep s) {
           ),
       ], includeZero: true),
       pw.SizedBox(height: 12),
-      _plot('Sperrschichttemperatur T_j [°C]', xLabel, fx, formatCelsius, x, [
-        for (final (i, n) in names.indexed)
-          (
-            label: n,
-            color: _palette[i % _palette.length],
-            y: ys((p) => dev(p, n, (d) => d.tJ)),
-          ),
-      ]),
+      _plot(
+        currentL10n.reportPlotJunctionTemperature,
+        xLabel,
+        fx,
+        formatCelsius,
+        x,
+        [
+          for (final (i, n) in names.indexed)
+            (
+              label: n,
+              color: _palette[i % _palette.length],
+              y: ys((p) => dev(p, n, (d) => d.tJ)),
+            ),
+        ],
+      ),
     ],
     pw.SizedBox(height: 8),
     _table(
-      [s.label, 'P_Quellen', 'P_Bauteile', for (final n in names) 'T_j $n'],
+      [
+        s.label,
+        currentL10n.reportSweepColumnSources,
+        currentL10n.reportSweepColumnParts,
+        for (final n in names) 'T_j $n',
+      ],
       [
         for (final p in points)
           [
             fx(p.value),
             if (p.error != null) ...[
-              'nicht berechenbar',
+              currentL10n.reportSweepPointFailed,
               '',
               for (final _ in names) '',
             ] else ...[

@@ -12,6 +12,7 @@ import '../datasheet/datasheet_import.dart';
 import '../schematic/schematic_model.dart';
 import 'project_edit.dart';
 import '../../messages.dart';
+import '../../../l10n/l10n.dart';
 
 /// Library parts from Rust (all kinds); pickers filter by kind.
 final libraryComponentsProvider = Provider<List<ComponentInfo>>(
@@ -44,20 +45,23 @@ final partChoicesProvider = Provider<List<ComponentInfo>>((ref) {
   }
 });
 
-/// Display text of where a non-built-in component comes from: „Eigenes Bauteil“ plus its
+/// Display text of where a non-built-in component comes from: “custom part” plus its
 /// datasheet source, or `null` for a built-in part.
 String? componentSourceText(ComponentInfo c) {
+  final l = currentL10n;
   final lead = switch (c.origin) {
     ComponentOriginDto.builtin => null,
-    ComponentOriginDto.project => 'Eigenes Bauteil (im Projekt gespeichert)',
-    ComponentOriginDto.userLibrary => 'Eigenes Bauteil (eigene Bibliothek)',
+    ComponentOriginDto.project => l.projectComponentOriginProject,
+    ComponentOriginDto.userLibrary => l.projectComponentOriginUserLibrary,
   };
   if (lead == null) return null;
   final d = c.datasheet;
-  if (d == null) return '$lead · Quelle: Beispielwerte';
+  if (d == null) return l.projectComponentSourceExample(lead);
   final doc = d.documentNumber == null ? '' : ', ${d.documentNumber}';
-  return '$lead · Quelle: ${d.manufacturer}, ${d.title}$doc, '
-      '${d.revision}, ${d.page}';
+  return l.projectComponentSource(
+    lead,
+    '${d.manufacturer}, ${d.title}$doc, ${d.revision}, ${d.page}',
+  );
 }
 
 /// Magnetic core materials of the built-in library, for the inductor editor.
@@ -152,7 +156,34 @@ class ProjectController extends Notifier<ProjectState> {
   ProjectState build() =>
       _loaded(projectFileNew(topology: Topology.buck), null, 0);
 
-  ProjectState _loaded(ProjectFileDto f, String? path, int generation) {
+  /// [f] with the stored schematic of its template study laid out again from the study
+  /// (`project_file_refresh_template_schematic`, Rust); a template project without a layout
+  /// (yet) or with an operating point the core rejects keeps no schematic. An own-circuit
+  /// project is returned unchanged.
+  static ProjectFileDto withTemplateSchematic(ProjectFileDto f) {
+    final s = f.project.study;
+    if (s.topology == Topology.circuit) return f;
+    try {
+      return projectFileRefreshTemplateSchematic(file: f);
+    } catch (_) {
+      if (s.schematic == null) return f;
+      return ProjectFileDto(
+        project: f.project.copyWith(
+          study: StudyDto(
+            topology: s.topology,
+            buck: s.buck,
+            halfBridge: s.halfBridge,
+            b6: s.b6,
+            template: s.template,
+          ),
+        ),
+        simulation: f.simulation,
+      );
+    }
+  }
+
+  ProjectState _loaded(ProjectFileDto file, String? path, int generation) {
+    final f = withTemplateSchematic(file);
     _lastRSinkAmbient = f.project.thermal.rSinkAmbient ?? _lastRSinkAmbient;
     return ProjectState(
       project: f.project,
@@ -173,7 +204,7 @@ class ProjectController extends Notifier<ProjectState> {
       projectFileValidate(file: f);
       return null;
     } catch (e) {
-      return germanError(e);
+      return localizedError(e);
     }
   }
 
@@ -233,6 +264,34 @@ class ProjectController extends Notifier<ProjectState> {
       savedJson: json,
       generation: state.generation,
       dirty: projectFileToJson(file: state.file) != json,
+      validationError: state.validationError,
+      fieldErrors: const {},
+      calculated: null,
+      calculation: state.calculation,
+    );
+    return state.generation;
+  }
+
+  /// Replaces the open template project by the own-circuit project made from it
+  /// (`project_file_template_to_circuit`, Rust): its stored schematic with a periodic
+  /// steady-state analysis, the parts it uses and their thermal setup. The new project is
+  /// unsaved. Returns the new generation, or `null` if the open project is not a template
+  /// project; throws the Rust error text if the circuit cannot be made.
+  int? newCircuitFromTemplate() {
+    if (state.project.study.topology == Topology.circuit) return null;
+    final c = projectFileTemplateToCircuit(file: state.file);
+    state = _loaded(c, null, state.generation + 1);
+    // A new project is unsaved: the baseline is the empty template.
+    final json = projectFileToJson(
+      file: projectFileNew(topology: Topology.circuit),
+    );
+    state = ProjectState(
+      project: state.project,
+      simulation: state.simulation,
+      path: null,
+      savedJson: json,
+      generation: state.generation,
+      dirty: true,
       validationError: state.validationError,
       fieldErrors: const {},
       calculated: null,
@@ -392,6 +451,28 @@ class ProjectController extends Notifier<ProjectState> {
     update(cur.withPartLibraryId(partId, c.id));
   }
 
+  /// Changes the device class of placement [partId] to [kind] (a role that allows several,
+  /// e.g. MOSFET or diode as the boost rectifier). The library part is kept if it has the
+  /// record kind of [kind], else the first component of that kind is used.
+  ///
+  /// [library] is the list of choices the picker shows (`partChoicesProvider`); the controller
+  /// does not read it itself, the provider depends on the project.
+  void usePartKind(
+    String partId,
+    DeviceKind kind,
+    List<ComponentInfo> library,
+  ) {
+    final cur = state.project;
+    final part = cur.parts.where((p) => p.id == partId).firstOrNull;
+    if (part == null || part.kind == kind) return;
+    final options = library
+        .where((c) => c.kind == libraryKindOf(kind))
+        .toList();
+    if (options.isEmpty) return;
+    final keep = options.where((c) => c.id == part.libraryId).firstOrNull;
+    update(cur.withPartKind(partId, kind, (keep ?? options.first).id));
+  }
+
   /// "B6 aus einem IGBT + einer Diode" with components [igbt] and [diode], embedding user
   /// library records like [usePart].
   void useB6Parts(ComponentInfo igbt, ComponentInfo diode) {
@@ -404,7 +485,7 @@ class ProjectController extends Notifier<ProjectState> {
       if (c.origin != ComponentOriginDto.userLibrary) continue;
       final json = ref.read(userLibraryJsonProvider);
       if (json == null) {
-        throw 'Die eigene Bibliothek ist nicht geladen';
+        throw currentL10n.projectUserLibraryNotLoaded;
       }
       p = projectEmbedComponent(
         project: p,
@@ -449,9 +530,14 @@ class ProjectController extends Notifier<ProjectState> {
   /// Applies an edit of the simulation section.
   void updateSimulation(SimulationDto sim) => _edit(state.project, sim);
 
-  void _edit(ProjectDto p, SimulationDto sim) {
+  void _edit(ProjectDto edited, SimulationDto editedSim) {
+    // The stored template schematic follows the operating point, the parts and the
+    // simulation inputs (c_out, f_out).
+    final f = withTemplateSchematic(
+      ProjectFileDto(project: edited, simulation: editedSim),
+    );
+    final (p, sim) = (f.project, f.simulation);
     _lastRSinkAmbient = p.thermal.rSinkAmbient ?? _lastRSinkAmbient;
-    final f = ProjectFileDto(project: p, simulation: sim);
     state = ProjectState(
       project: p,
       simulation: sim,
@@ -476,6 +562,7 @@ class ProjectController extends Notifier<ProjectState> {
         study: StudyDto(
           topology: Topology.buck,
           buck: b.withInductor(inductor),
+          schematic: state.project.study.schematic,
         ),
       ),
     );

@@ -19,6 +19,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../support/rust_library.dart';
 import 'fixtures.dart';
+import '../support/l10n.dart';
 
 late ProviderContainer container;
 
@@ -34,7 +35,7 @@ Future<FakeFieldApi> pumpPage(WidgetTester tester) async {
   await tester.pumpWidget(
     UncontrolledProviderScope(
       container: container,
-      child: const MaterialApp(home: Scaffold(body: FieldPage())),
+      child: l10nApp(home: Scaffold(body: FieldPage())),
     ),
   );
   return api;

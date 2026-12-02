@@ -7,10 +7,13 @@ import 'package:flutter/services.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart'
     show PanicException;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jouleon/l10n/l10n.dart';
 import 'package:jouleon/src/about.dart';
 import 'package:jouleon/src/error_log.dart';
 import 'package:jouleon/src/features/help/help_page.dart';
 import 'package:material_ui/material_ui.dart';
+
+import '../support/l10n.dart';
 
 void main() {
   late Directory dir;
@@ -68,6 +71,8 @@ void main() {
   ) async {
     // No log folder: file I/O does not complete inside the widget test's fake async zone
     // (the file is checked by the tests above).
+    // The snack bar has no BuildContext: it reads the active language.
+    setActiveLanguageCode('de');
     final r = ErrorReporter(log: ErrorLog(), version: '1.0.0');
     final saved = FlutterError.onError;
     final savedPlatform = PlatformDispatcher.instance.onError;
@@ -89,6 +94,9 @@ void main() {
     );
     await tester.pumpWidget(
       MaterialApp(
+        locale: const Locale('de'),
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: appSupportedLocales,
         scaffoldMessengerKey: r.messengerKey,
         navigatorKey: r.navigatorKey,
         home: const Scaffold(body: Text('app')),
@@ -109,6 +117,8 @@ void main() {
     await tester.tap(find.byKey(const Key('error.details')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('error.dialog')), findsOneWidget);
+    expect(find.text('Details kopieren'), findsOneWidget);
+    expect(find.text('Schließen'), findsOneWidget);
     expect(find.byKey(const Key('error.logPath')), findsNothing);
     await tester.tap(find.byKey(const Key('error.copy')));
     await tester.pumpAndSettle();
@@ -117,16 +127,42 @@ void main() {
     expect(copied, contains('Jouleon 1.0.0'));
   });
 
+  testWidgets('the error message and its dialog are English in English', (
+    tester,
+  ) async {
+    setActiveLanguageCode('en');
+    final r = ErrorReporter(log: ErrorLog(), version: '1.0.0');
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('en'),
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: appSupportedLocales,
+        scaffoldMessengerKey: r.messengerKey,
+        navigatorKey: r.navigatorKey,
+        home: const Scaffold(body: Text('app')),
+      ),
+    );
+    await r.report(StateError('broken'), null, where: 'test');
+    await tester.pumpAndSettle();
+    expect(find.text('Unexpected error: Bad state: broken'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('error.details')));
+    await tester.pumpAndSettle();
+    expect(find.text('Unexpected error'), findsOneWidget);
+    expect(find.text('Copy details'), findsOneWidget);
+    expect(find.text('Close'), findsOneWidget);
+    expect(find.textContaining('did not expect'), findsOneWidget);
+  });
+
   testWidgets('About shows the version and lists the bundled licences', (
     tester,
   ) async {
-    await tester.pumpWidget(
-      const MaterialApp(home: Scaffold(body: AboutButton())),
-    );
+    await tester.pumpWidget(l10nApp(home: const Scaffold(body: AboutButton())));
+    expect(find.text('Über Jouleon'), findsOneWidget);
     await tester.tap(find.byKey(const Key('about.open')));
     await tester.pumpAndSettle();
     expect(find.text('Jouleon'), findsWidgets);
     expect(find.textContaining('Version'), findsOneWidget);
+    expect(find.textContaining('MIT-Lizenz'), findsOneWidget);
     expect(find.byKey(const Key('about.licenseHint')), findsOneWidget);
     final packages = <String>{};
     await tester.runAsync(() async {
@@ -144,8 +180,9 @@ void main() {
     tester.view.physicalSize = const Size(1400, 2400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
+    setActiveLanguageCode('de');
     for (final topic in HelpTopic.values) {
-      await tester.pumpWidget(MaterialApp(home: HelpPage(topic: topic)));
+      await tester.pumpWidget(l10nApp(home: HelpPage(topic: topic)));
       expect(find.byKey(const Key('help.doc')), findsOneWidget);
       for (final s in helpPages[topic]!.$2.where((s) => s.doc != null)) {
         expect(find.byKey(Key('help.doc${s.doc}')), findsWidgets);
@@ -169,11 +206,53 @@ void main() {
       }
     }
     await tester.pumpWidget(
-      const MaterialApp(home: HelpPage(topic: HelpTopic.settings)),
+      l10nApp(home: const HelpPage(topic: HelpTopic.settings)),
     );
     expect(find.text('Fehlerprotokoll, Version und Lizenzen'), findsOneWidget);
+    expect(find.text('Hilfe: Einstellungen'), findsOneWidget);
     await tester.tap(find.byKey(const Key('help.about')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('about.licenseHint')), findsOneWidget);
+  });
+
+  testWidgets('the help pages are English in English', (tester) async {
+    tester.view.physicalSize = const Size(1400, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    setActiveLanguageCode('en');
+    await tester.pumpWidget(
+      l10nApp(
+        locale: const Locale('en'),
+        home: const HelpPage(topic: HelpTopic.settings),
+      ),
+    );
+    expect(find.text('Help: Settings'), findsOneWidget);
+    expect(find.text('Error log, version and licenses'), findsOneWidget);
+    expect(find.text('About Jouleon'), findsOneWidget);
+    expect(find.textContaining('Full user guide'), findsOneWidget);
+    // No German text is left on any page: every heading and line differs from German.
+    final en = lookupAppLocalizations(const Locale('en'));
+    final de = lookupAppLocalizations(const Locale('de'));
+    final enPages = buildHelpPages(en);
+    final dePages = buildHelpPages(de);
+    for (final topic in HelpTopic.values) {
+      final enSections = enPages[topic]!.$2;
+      final deSections = dePages[topic]!.$2;
+      expect(enSections.length, deSections.length);
+      for (var i = 0; i < enSections.length; i++) {
+        if (enSections[i].heading != 'Transient (F5)') {
+          // Same in both languages: a proper name with a version tag.
+          expect(enSections[i].heading, isNot(deSections[i].heading));
+        }
+        expect(enSections[i].lines.length, deSections[i].lines.length);
+        for (var j = 0; j < enSections[i].lines.length; j++) {
+          expect(
+            enSections[i].lines[j],
+            isNot(deSections[i].lines[j]),
+            reason: '${topic.name} section $i line $j',
+          );
+        }
+      }
+    }
   });
 }
