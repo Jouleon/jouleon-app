@@ -19,10 +19,23 @@ const bundledLicenses = [
 ];
 
 /// Jouleon's own licence, shown on the licence page.
-const jouleonLicense = '''MIT License
+const jouleonLicense =
+    '''GNU Affero General Public License v3.0 or later (AGPL-3.0-or-later)
 
 Jouleon – electro-thermal loss simulation for power electronics.
-The full licence text is the file LICENSE in the Jouleon source repository.''';
+Copyright (C) 2026 Lukas Riegler and the Jouleon contributors.
+
+This program is free software: you can redistribute it and/or modify it under the terms of the
+GNU Affero General Public License as published by the Free Software Foundation, either version 3
+of the License, or (at your option) any later version, with an additional permission under
+section 7 for Google ML Kit, Google Play services and Android AICore.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
+without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+
+The source code, the full licence text (LICENSE) and the terms of the additional permission and
+of the commercial licence (LICENSING.md) are at https://github.com/lki1354/Jouleon.
+The name "Jouleon" and its logos are not covered by this licence (TRADEMARKS.md).''';
 
 bool _registered = false;
 

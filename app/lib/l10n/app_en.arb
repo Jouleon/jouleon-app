@@ -267,7 +267,7 @@
   "helpFieldTooltip": "{meaning}\nUnit: {unit}\nValid range: {range}",
   "aboutButton": "About Jouleon",
   "aboutVersion": "Version {version}",
-  "aboutLegalese": "© Jouleon authors, MIT license.\nElectro-thermal loss simulation for power electronics. All numbers come from the Rust calculation core; library parts named \"example-*\" are example parts without a real datasheet.",
+  "aboutLegalese": "© Lukas Riegler and Jouleon contributors, license AGPL-3.0-or-later (commercial license on request).\nElectro-thermal loss simulation for power electronics. All numbers come from the Rust calculation core; library parts named \"example-*\" are example parts without a real datasheet.",
   "aboutLicenseHint": "\"View licenses\" lists the licenses of all bundled libraries (Flutter packages, llama.cpp, fonts).",
   "errorSnackbarText": "Unexpected error: {summary}",
   "errorDetailsAction": "Details",

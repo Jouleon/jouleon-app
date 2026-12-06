@@ -162,7 +162,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Jouleon'), findsWidgets);
     expect(find.textContaining('Version'), findsOneWidget);
-    expect(find.textContaining('MIT-Lizenz'), findsOneWidget);
+    expect(find.textContaining('AGPL-3.0-or-later'), findsOneWidget);
     expect(find.byKey(const Key('about.licenseHint')), findsOneWidget);
     final packages = <String>{};
     await tester.runAsync(() async {
