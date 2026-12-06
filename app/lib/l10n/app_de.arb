@@ -534,7 +534,7 @@
   "@aboutButton": {"description": "Button that opens the About dialog (Settings page, help page)."},
   "aboutVersion": "Version {version}",
   "@aboutVersion": {"description": "Version line of the About dialog.", "placeholders": {"version": {"type": "String"}}},
-  "aboutLegalese": "© Jouleon-Autoren, MIT-Lizenz.\nElektrothermische Verlustsimulation für Leistungselektronik. Alle Zahlen kommen aus dem Rust-Rechenkern; Bibliotheksteile „example-*“ sind Beispielteile ohne echtes Datenblatt.",
+  "aboutLegalese": "© Lukas Riegler und Jouleon-Mitwirkende, Lizenz AGPL-3.0-or-later (kommerzielle Lizenz auf Anfrage).\nElektrothermische Verlustsimulation für Leistungselektronik. Alle Zahlen kommen aus dem Rust-Rechenkern; Bibliotheksteile „example-*“ sind Beispielteile ohne echtes Datenblatt.",
   "@aboutLegalese": {"description": "Legal text of the About dialog."},
   "aboutLicenseHint": "„Lizenzen anzeigen“ listet die Lizenzen aller mitgelieferten Bibliotheken (Flutter-Pakete, llama.cpp, Schriften).",
   "@aboutLicenseHint": {"description": "Hint in the About dialog; the quoted button name is the one of the framework's About dialog in the same language."},

@@ -75,7 +75,7 @@ If a checksum differs, delete the file and download it again; do not run it.
    and that the publisher reads "Unknown publisher", then click **Run anyway** ("Trotzdem
    ausführen"). Windows asks this once per downloaded file. If your organisation's policy blocks
    unsigned programs, the button is missing; ask your IT department or use the zip.
-2. The setup shows a welcome page, the licence (MIT) and the **install
+2. The setup shows a welcome page, the licence (GNU AGPL v3) and the **install
    folder**. The default is `%LOCALAPPDATA%\Programs\Jouleon` (inside your user profile).
 3. Keep the default or choose another folder you can write to. The installer installs **for your
    user only and never asks for administrator rights**; a folder such as `C:\Program Files`
