@@ -11,6 +11,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import '../../l10n/l10n.dart';
 import '../features/datasheet/datasheet_import.dart';
 import '../features/project/project_io.dart';
+import '../features/plot/plot_export.dart';
 import '../features/report/report_export.dart';
 import '../features/settings/language_settings.dart';
 import 'browser_file.dart';
@@ -117,6 +118,29 @@ class BrowserReportApi extends ReportApi {
       download(path, bytes, 'application/pdf');
 }
 
+/// The plot export as a browser download instead of a save dialog.
+class BrowserPlotExportApi extends PlotExportApi {
+  const BrowserPlotExportApi({this.download = downloadBytes});
+
+  /// The download function; tests replace it.
+  final void Function(String name, Uint8List bytes, String mimeType) download;
+
+  @override
+  Future<String?> pickSavePath(
+    String suggestedName, {
+    required String label,
+    required String extension,
+    required String mimeType,
+  }) async => suggestedName;
+
+  @override
+  Future<void> write(
+    String path,
+    Uint8List bytes, {
+    required String mimeType,
+  }) async => download(path, bytes, mimeType);
+}
+
 /// Provider overrides of the web demo; [download] replaces the browser download in tests.
 List<Override> webDemoOverrides({
   void Function(String name, Uint8List bytes, String mimeType) download =
@@ -130,4 +154,7 @@ List<Override> webDemoOverrides({
   languageStoreProvider.overrideWithValue(MemoryLanguageStore()),
   userLibraryStoreProvider.overrideWithValue(const EmptyUserLibraryStore()),
   reportApiProvider.overrideWithValue(BrowserReportApi(download: download)),
+  plotExportApiProvider.overrideWithValue(
+    BrowserPlotExportApi(download: download),
+  ),
 ];

@@ -358,6 +358,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BigInt dco_decode_box_autoadd_u_64(dynamic raw);
 
   @protected
+  WindowStatsDto dco_decode_box_autoadd_window_stats_dto(dynamic raw);
+
+  @protected
   BsatPointDto dco_decode_bsat_point_dto(dynamic raw);
 
   @protected
@@ -397,6 +400,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ComponentOriginDto dco_decode_component_origin_dto(dynamic raw);
 
   @protected
+  ComputedSignal dco_decode_computed_signal(dynamic raw);
+
+  @protected
   ConductorDto dco_decode_conductor_dto(dynamic raw);
 
   @protected
@@ -407,6 +413,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   CoreMaterialKind dco_decode_core_material_kind(dynamic raw);
+
+  @protected
+  CursorSpan dco_decode_cursor_span(dynamic raw);
 
   @protected
   CustomCheckDto dco_decode_custom_check_dto(dynamic raw);
@@ -913,6 +922,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BigInt? dco_decode_opt_box_autoadd_u_64(dynamic raw);
 
   @protected
+  WindowStatsDto? dco_decode_opt_box_autoadd_window_stats_dto(dynamic raw);
+
+  @protected
   List<BsatPointDto>? dco_decode_opt_list_bsat_point_dto(dynamic raw);
 
   @protected
@@ -1028,6 +1040,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SignalKind dco_decode_signal_kind(dynamic raw);
+
+  @protected
+  SignalReadout dco_decode_signal_readout(dynamic raw);
 
   @protected
   SimulationDto dco_decode_simulation_dto(dynamic raw);
@@ -1160,6 +1175,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   WindingDto dco_decode_winding_dto(dynamic raw);
+
+  @protected
+  WindowStatsDto dco_decode_window_stats_dto(dynamic raw);
 
   @protected
   AnyhowException sse_decode_AnyhowException(SseDeserializer deserializer);
@@ -1538,6 +1556,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BigInt sse_decode_box_autoadd_u_64(SseDeserializer deserializer);
 
   @protected
+  WindowStatsDto sse_decode_box_autoadd_window_stats_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   BsatPointDto sse_decode_bsat_point_dto(SseDeserializer deserializer);
 
   @protected
@@ -1585,6 +1608,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  ComputedSignal sse_decode_computed_signal(SseDeserializer deserializer);
+
+  @protected
   ConductorDto sse_decode_conductor_dto(SseDeserializer deserializer);
 
   @protected
@@ -1595,6 +1621,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   CoreMaterialKind sse_decode_core_material_kind(SseDeserializer deserializer);
+
+  @protected
+  CursorSpan sse_decode_cursor_span(SseDeserializer deserializer);
 
   @protected
   CustomCheckDto sse_decode_custom_check_dto(SseDeserializer deserializer);
@@ -2249,6 +2278,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BigInt? sse_decode_opt_box_autoadd_u_64(SseDeserializer deserializer);
 
   @protected
+  WindowStatsDto? sse_decode_opt_box_autoadd_window_stats_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<BsatPointDto>? sse_decode_opt_list_bsat_point_dto(
     SseDeserializer deserializer,
   );
@@ -2400,6 +2434,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SignalKind sse_decode_signal_kind(SseDeserializer deserializer);
+
+  @protected
+  SignalReadout sse_decode_signal_readout(SseDeserializer deserializer);
 
   @protected
   SimulationDto sse_decode_simulation_dto(SseDeserializer deserializer);
@@ -2568,6 +2605,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   WindingDto sse_decode_winding_dto(SseDeserializer deserializer);
+
+  @protected
+  WindowStatsDto sse_decode_window_stats_dto(SseDeserializer deserializer);
 
   @protected
   void sse_encode_AnyhowException(
@@ -3037,6 +3077,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_u_64(BigInt self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_window_stats_dto(
+    WindowStatsDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_bsat_point_dto(BsatPointDto self, SseSerializer serializer);
 
   @protected
@@ -3100,6 +3146,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_computed_signal(
+    ComputedSignal self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_conductor_dto(ConductorDto self, SseSerializer serializer);
 
   @protected
@@ -3116,6 +3168,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     CoreMaterialKind self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_cursor_span(CursorSpan self, SseSerializer serializer);
 
   @protected
   void sse_encode_custom_check_dto(
@@ -3962,6 +4017,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_opt_box_autoadd_u_64(BigInt? self, SseSerializer serializer);
 
   @protected
+  void sse_encode_opt_box_autoadd_window_stats_dto(
+    WindowStatsDto? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_list_bsat_point_dto(
     List<BsatPointDto>? self,
     SseSerializer serializer,
@@ -4167,6 +4228,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_signal_kind(SignalKind self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_signal_readout(SignalReadout self, SseSerializer serializer);
 
   @protected
   void sse_encode_simulation_dto(SimulationDto self, SseSerializer serializer);
@@ -4383,6 +4447,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_winding_dto(WindingDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_window_stats_dto(
+    WindowStatsDto self,
+    SseSerializer serializer,
+  );
 }
 
 // Section: wire_class

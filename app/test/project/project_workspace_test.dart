@@ -116,10 +116,11 @@ void main() {
     expect(title(tester), isNot(startsWith('•')));
     expect(title(tester), endsWith('nicht gespeichert'));
     expect(calculateEnabled(tester), isTrue);
-    // Plot demo stays reachable.
+    // The plot screen is reachable; nothing is calculated yet, so it shows a hint.
     await tester.tap(find.byKey(const Key('nav.plot')));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Abtastwerte'), findsOneWidget);
+    expect(find.byKey(const Key('plot.source')), findsOneWidget);
+    expect(find.byKey(const Key('plot.noData')), findsOneWidget);
   });
 
   testWidgets('new → edit → save → reopen gives the same project', (

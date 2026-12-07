@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../error_log.dart';
 import '../../rust/api.dart';
+import '../plot/plot_data_source.dart';
 
 /// Calls into `jouleon-ffi` used by the results screen; tests override [resultsApiProvider].
 ///
@@ -103,8 +104,9 @@ abstract interface class WaveformSource {
   void dispose();
 }
 
-/// [WaveformSource] backed by the opaque `PeriodicWaveforms` of jouleon-ffi.
-class RustWaveformSource implements WaveformSource {
+/// [WaveformSource] backed by the opaque `PeriodicWaveforms` of jouleon-ffi; also the data of
+/// the plot screen ([PlotDataSource]).
+class RustWaveformSource implements WaveformSource, PlotDataSource {
   RustWaveformSource(this._w) : signals = _w.signals;
 
   final PeriodicWaveforms _w;
@@ -121,6 +123,28 @@ class RustWaveformSource implements WaveformSource {
   @override
   DecimatedSeries decimate(int index, double xMin, double xMax, int width) =>
       _w.decimate(index: index, xMin: xMin, xMax: xMax, width: width);
+
+  @override
+  double get xStart => 0;
+
+  @override
+  double get xEnd => _w.period;
+
+  @override
+  SignalReadout readout(
+    int index,
+    double? xA,
+    double? xB,
+    double xMin,
+    double xMax,
+  ) => _w.readout(index: index, xA: xA, xB: xB, xMin: xMin, xMax: xMax);
+
+  @override
+  DecimatedSeries samplesIn(int index, double xMin, double xMax) =>
+      _w.samplesIn(index: index, xMin: xMin, xMax: xMax);
+
+  @override
+  ComputedSignal computeSignal(String expr) => _w.computeSignal(expr: expr);
 
   @override
   void dispose() => _w.dispose();

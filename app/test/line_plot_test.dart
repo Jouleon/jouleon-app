@@ -137,6 +137,105 @@ void main() {
     expect(fake.calls.length, n);
   });
 
+  group('cursors, taps and a shared view', () {
+    // Data area: x from 72 to 800 px (0 … 10 s), y from 0 to 372 px (fitted -1.1 … 1.1 V).
+    Future<LinePlotState> pumpCursorPlot(
+      WidgetTester tester, {
+      required List<(double, double, bool)> taps,
+      required List<(PlotCursor, double)> moves,
+      required List<(double, double)> views,
+      (double, double)? view,
+      double? cursorA,
+    }) async {
+      tester.view.physicalSize = const Size(plotWidth, 400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        l10nApp(
+          home: LinePlot(
+            key: const Key('plot'),
+            decimate: _FakeDecimator().call,
+            xStart: 0,
+            xEnd: 10,
+            showStatus: false,
+            view: view,
+            onViewChanged: views.add,
+            cursorA: cursorA,
+            onCursorMoved: (c, x) => moves.add((c, x)),
+            onTap: (x, y, {required secondary}) => taps.add((x, y, secondary)),
+            marks: const [PlotMark(x: 5, y: 0, text: 'note')],
+          ),
+        ),
+      );
+      return tester.state<LinePlotState>(find.byKey(const Key('plot')));
+    }
+
+    testWidgets('a click reports x and y; a right click is secondary', (
+      tester,
+    ) async {
+      final taps = <(double, double, bool)>[];
+      await pumpCursorPlot(tester, taps: taps, moves: [], views: []);
+      final origin = tester.getTopLeft(find.byKey(const Key('plot')));
+      // x = 72 + 728/4 px is 2.5 s; y = 186 px is the middle of the data area: 0 V.
+      await tester.tapAt(origin + const Offset(72 + dataWidth / 4, 186));
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.tapAt(
+        origin + const Offset(72 + dataWidth * 0.75, 186),
+        buttons: kSecondaryButton,
+      );
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(taps.length, 2);
+      expect(taps[0].$1, closeTo(2.5, 1e-9));
+      expect(taps[0].$2, closeTo(0, 1e-9));
+      expect(taps[0].$3, isFalse);
+      expect(taps[1].$1, closeTo(7.5, 1e-9));
+      expect(taps[1].$3, isTrue);
+    });
+
+    testWidgets('dragging a cursor line moves the cursor, not the view', (
+      tester,
+    ) async {
+      final moves = <(PlotCursor, double)>[];
+      final views = <(double, double)>[];
+      final state = await pumpCursorPlot(
+        tester,
+        taps: [],
+        moves: moves,
+        views: views,
+        cursorA: 5,
+      );
+      final origin = tester.getTopLeft(find.byKey(const Key('plot')));
+      await tester.dragFrom(
+        origin + const Offset(72 + dataWidth / 2 + 2, 100),
+        const Offset(dataWidth / 10, 0),
+      );
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(state.view, (0.0, 10.0));
+      expect(views, isEmpty);
+      expect(moves.last.$1, PlotCursor.a);
+      // The pointer ends 0.1 of the width (1 s) right of where it started.
+      expect(moves.last.$2, closeTo(6 + 2 / dataWidth * 10, 1e-6));
+    });
+
+    testWidgets(
+      'a view from outside moves the plot; its own moves are reported',
+      (tester) async {
+        final views = <(double, double)>[];
+        final state = await pumpCursorPlot(
+          tester,
+          taps: [],
+          moves: [],
+          views: views,
+          view: (2, 4),
+        );
+        expect(state.view, (2.0, 4.0));
+        state.reset();
+        await tester.pump();
+        expect(views.last, (0.0, 10.0));
+      },
+    );
+  });
+
   test('niceTicks uses 1-2-5 steps inside the range', () {
     expect(niceTicks(0, 10, 5), [0, 2, 4, 6, 8, 10]);
     expect(niceTicks(-1.1, 1.1, 5), [-1, -0.5, 0, 0.5, 1]);
