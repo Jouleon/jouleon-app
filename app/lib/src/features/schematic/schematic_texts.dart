@@ -98,6 +98,7 @@ String _paramLabel(String key) => switch (key) {
   'body_diode' => currentL10n.schematicParamBodyDiode,
   'body_r_on' => currentL10n.schematicParamBodyRon,
   'body_v_f0' => currentL10n.schematicParamBodyVf0,
+  'synchronous_rectifier' => currentL10n.schematicParamSynchronousRectifier,
   'diode' => currentL10n.schematicParamFreewheelDiode,
   'diode_r_on' => currentL10n.schematicParamDiodeRon,
   'diode_v_f0' => currentL10n.schematicParamDiodeVf0,

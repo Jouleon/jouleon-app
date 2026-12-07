@@ -272,63 +272,95 @@
         },
         {
           "name": "S_c+",
-          "kind": "diode",
+          "kind": "mosfet",
           "params": {
             "r_on": 0.0,
             "r_off": 1000000000000.0,
-            "v_f0": 0.0
+            "gate": {
+              "f_sw": 140000.0,
+              "duty": 0.5,
+              "phase": 0.0,
+              "t_dead": 0.0,
+              "complementary": false
+            },
+            "synchronous_rectifier": true
           },
           "position": {
             "x": 30,
             "y": 2
           },
-          "rotation": 180,
-          "mirror": false
+          "rotation": 0,
+          "mirror": false,
+          "part": "secondary_a_upper"
         },
         {
           "name": "S_c-",
-          "kind": "diode",
+          "kind": "mosfet",
           "params": {
             "r_on": 0.0,
             "r_off": 1000000000000.0,
-            "v_f0": 0.0
+            "gate": {
+              "f_sw": 140000.0,
+              "duty": 0.5,
+              "phase": 0.0,
+              "t_dead": 0.0,
+              "complementary": true
+            },
+            "synchronous_rectifier": true
           },
           "position": {
             "x": 30,
             "y": 12
           },
-          "rotation": 180,
-          "mirror": false
+          "rotation": 0,
+          "mirror": false,
+          "part": "secondary_a_lower"
         },
         {
           "name": "S_d+",
-          "kind": "diode",
+          "kind": "mosfet",
           "params": {
             "r_on": 0.0,
             "r_off": 1000000000000.0,
-            "v_f0": 0.0
+            "gate": {
+              "f_sw": 140000.0,
+              "duty": 0.5,
+              "phase": 0.0,
+              "t_dead": 0.0,
+              "complementary": true
+            },
+            "synchronous_rectifier": true
           },
           "position": {
             "x": 34,
             "y": 2
           },
-          "rotation": 180,
-          "mirror": false
+          "rotation": 0,
+          "mirror": false,
+          "part": "secondary_b_upper"
         },
         {
           "name": "S_d-",
-          "kind": "diode",
+          "kind": "mosfet",
           "params": {
             "r_on": 0.0,
             "r_off": 1000000000000.0,
-            "v_f0": 0.0
+            "gate": {
+              "f_sw": 140000.0,
+              "duty": 0.5,
+              "phase": 0.0,
+              "t_dead": 0.0,
+              "complementary": false
+            },
+            "synchronous_rectifier": true
           },
           "position": {
             "x": 34,
             "y": 12
           },
-          "rotation": 180,
-          "mirror": false
+          "rotation": 0,
+          "mirror": false,
+          "part": "secondary_b_lower"
         },
         {
           "name": "C_sn",

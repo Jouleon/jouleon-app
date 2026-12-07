@@ -356,7 +356,10 @@ Two full bridges and a resonant tank, both DC sides fixed, power set by the swit
 - **Power direction** ("Leistungsrichtung"): forward (V_1 → V_2) or reverse (the secondary bridge
   drives). For the example "CLLC-Wandler 400 V ↔ 380 V" the tank is symmetric.
 - Positions: four primary and four secondary switches; the receiving bridge rectifies
-  synchronously through its MOSFET channels.
+  synchronously through its MOSFET channels. The schematic draws both bridges as MOSFETs; the
+  receiving bridge is marked "(SR)" (synchronous rectifier: the channel conducts as an ideal
+  diode with R_DS(on), without a gate signal). The same switch ("Synchrongleichrichter") is
+  available for every MOSFET in your own circuits.
 
 **Limits of the resonant templates.** In the analytical mode these two templates use the
 **first-harmonic approximation (FHA)**: the bridge voltages are replaced by their fundamentals.

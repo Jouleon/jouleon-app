@@ -468,6 +468,7 @@ fn defs(kind: SchematicSymbolKind, waveform: Option<SourceWaveformKind>) -> Vec<
                 ("body_diode", "", true, None),
                 ("body_r_on", "Ω", false, Some("body_diode")),
                 ("body_v_f0", "V", false, Some("body_diode")),
+                ("synchronous_rectifier", "", true, None),
             ])
             .collect(),
         SchematicSymbolKind::Igbt => [
@@ -669,6 +670,7 @@ fn symbol_data(s: &SchematicSymbolDto) -> Result<SymbolData, String> {
             r_off: p.get("r_off")?,
             gate: p.gate()?,
             body_diode: p.anti("body_diode", "body")?,
+            synchronous_rectifier: p.flag("synchronous_rectifier"),
         },
         SchematicSymbolKind::Igbt => SymbolData::Igbt {
             r_on: p.get("r_on")?,
@@ -860,11 +862,14 @@ fn symbol_from_io(s: &Symbol) -> SchematicSymbolDto {
             r_off,
             gate,
             body_diode,
+            synchronous_rectifier,
         } => {
             out.params = vec![param("r_on", *r_on), param("r_off", *r_off)];
             out.params.extend(gate_params(gate));
             out.params
                 .extend(anti_params("body_diode", "body", body_diode));
+            out.params
+                .push(flag("synchronous_rectifier", *synchronous_rectifier));
         }
         SymbolData::Igbt {
             r_on,
@@ -1174,6 +1179,7 @@ fn default_data(kind: SchematicSymbolKind) -> SymbolData {
             r_off: 1e6,
             gate,
             body_diode: None,
+            synchronous_rectifier: false,
         },
         SchematicSymbolKind::Igbt => SymbolData::Igbt {
             r_on: 0.01,
@@ -1854,6 +1860,24 @@ mod tests {
             ),
             d => panic!("{d:?}"),
         }
+        // The synchronous-rectifier flag is off for a new MOSFET and round-trips when on.
+        let mut m = schematic_new_symbol(SchematicSymbolKind::Mosfet, 0, 0, vec![]);
+        let sr = |m: &SchematicSymbolDto| match symbol_data(m).unwrap() {
+            SymbolData::Mosfet {
+                synchronous_rectifier,
+                ..
+            } => synchronous_rectifier,
+            d => panic!("{d:?}"),
+        };
+        assert!(!sr(&m));
+        m.params
+            .iter_mut()
+            .find(|p| p.key == "synchronous_rectifier")
+            .unwrap()
+            .value = 1.0;
+        assert!(sr(&m));
+        let io = symbol_to_io(&m).unwrap();
+        assert!(sr(&symbol_from_io(&io)));
     }
 
     #[test]

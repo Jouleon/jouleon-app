@@ -1900,6 +1900,8 @@
   "@schematicParamBodyRon": {"description": "UI text of the schematic area: Body diode R_on"},
   "schematicParamBodyVf0": "Bodydiode V_F0",
   "@schematicParamBodyVf0": {"description": "UI text of the schematic area: Body diode V_F0"},
+  "schematicParamSynchronousRectifier": "Synchrongleichrichter (ohne Gate)",
+  "@schematicParamSynchronousRectifier": {"description": "UI text of the schematic area: switch of a MOSFET that conducts as an ideal synchronous rectifier (ideal diode, gate signal not used)"},
   "schematicParamFreewheelDiode": "Freilaufdiode",
   "@schematicParamFreewheelDiode": {"description": "UI text of the schematic area: Freewheeling diode"},
   "schematicParamDiodeRon": "Diode R_on",
