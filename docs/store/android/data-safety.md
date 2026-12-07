@@ -50,10 +50,20 @@ download from Hugging Face sends no user data.
 
 ## Foreground service
 
-`RunService` uses the type **shortService** (Android 14+), which needs no foreground service
-permission declaration in the Play Console. If the console still asks: *Short service – keeps a
-user-started calculation running for a short time after the user leaves the app; a notification
-is shown while it runs.*
+`RunService` uses the type **specialUse** (Android 14+, since v2.8.0, issue #223) with the
+permission `FOREGROUND_SERVICE_SPECIAL_USE`, plus `WAKE_LOCK` for a partial wake lock while a run
+is active. The earlier type shortService ended long transient and field runs after about three
+minutes. The Play Console asks for a foreground service declaration; suggested answer:
+
+- Type: *Special use*.
+- Description: *Keeps a simulation run that the user started (electro-thermal loss or 2D field
+  calculation) going while the user leaves the app. The calculation runs on the device only. A
+  notification is shown while it runs; the service ends when the calculation finishes or the user
+  cancels it.*
+- Why no other type fits: the work is a local CPU calculation, not a data transfer (dataSync),
+  media processing or a short task (shortService, limited to about three minutes).
+- Video: a screen recording that starts a long field transient, leaves the app and shows the
+  notification.
 
 ## Government app / financial features / health
 

@@ -579,25 +579,22 @@ class _MissionResults extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            FilledButton.icon(
-              key: const Key('mission.run'),
-              onPressed: canRun && !run.running ? ctl.run : null,
-              icon: const Icon(Icons.play_arrow),
-              label: Text(context.l10n.missionCalculateButton),
-            ),
-            const SizedBox(width: 12),
-            if (run.running)
-              Expanded(
-                child: RunStatusBar(
-                  key: const Key('mission.progress'),
-                  progress: run.progress,
-                  onCancel: ctl.cancel,
-                ),
-              ),
-          ],
+        FilledButton.icon(
+          key: const Key('mission.run'),
+          onPressed: canRun && !run.running ? ctl.run : null,
+          icon: const Icon(Icons.play_arrow),
+          label: Text(context.l10n.missionCalculateButton),
         ),
+        // Below the button, so the progress bar has the full width on a phone too.
+        if (run.running)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: RunStatusBar(
+              key: const Key('mission.progress'),
+              progress: run.progress,
+              onCancel: ctl.cancel,
+            ),
+          ),
         if (!canRun && error != null)
           Padding(
             padding: const EdgeInsets.only(top: 8),
@@ -727,32 +724,36 @@ class _RainflowTable extends StatelessWidget {
               ),
               SizedBox(
                 height: 200,
+                // Scrolls both ways: on a phone the table is wider than the screen.
                 child: SingleChildScrollView(
-                  child: DataTable(
-                    key: Key('mission.rainflow.${d.id}'),
-                    headingRowHeight: 32,
-                    columnSpacing: 16,
-                    horizontalMargin: 8,
-                    dataRowMinHeight: 24,
-                    dataRowMaxHeight: 28,
-                    columns: [
-                      DataColumn(label: Text('ΔT_j [K]'), numeric: true),
-                      DataColumn(label: Text('T_j,m [°C]'), numeric: true),
-                      DataColumn(
-                        label: Text(context.l10n.missionRainflowCount),
-                        numeric: true,
-                      ),
-                    ],
-                    rows: [
-                      for (final c in d.cycles.take(100))
-                        DataRow(
-                          cells: [
-                            DataCell(Text(formatFixedDecimals(c.range, 2))),
-                            DataCell(Text(formatFixedDecimals(c.mean, 1))),
-                            DataCell(Text(c.count == 1 ? '1' : '½')),
-                          ],
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: DataTable(
+                      key: Key('mission.rainflow.${d.id}'),
+                      headingRowHeight: 32,
+                      columnSpacing: 16,
+                      horizontalMargin: 8,
+                      dataRowMinHeight: 24,
+                      dataRowMaxHeight: 28,
+                      columns: [
+                        DataColumn(label: Text('ΔT_j [K]'), numeric: true),
+                        DataColumn(label: Text('T_j,m [°C]'), numeric: true),
+                        DataColumn(
+                          label: Text(context.l10n.missionRainflowCount),
+                          numeric: true,
                         ),
-                    ],
+                      ],
+                      rows: [
+                        for (final c in d.cycles.take(100))
+                          DataRow(
+                            cells: [
+                              DataCell(Text(formatFixedDecimals(c.range, 2))),
+                              DataCell(Text(formatFixedDecimals(c.mean, 1))),
+                              DataCell(Text(c.count == 1 ? '1' : '½')),
+                            ],
+                          ),
+                      ],
+                    ),
                   ),
                 ),
               ),

@@ -3,6 +3,10 @@
     <uses-permission android:name="android.permission.INTERNET"/>
     <!-- RunService keeps long calculations alive in the background (V11-AND-01). -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <!-- Type specialUse: no time limit for long runs (#223); declared in the Play Console. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
+    <!-- Partial wake lock of RunService: the CPU keeps calculating with the screen off. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK"/>
     <application
         android:label="Jouleon"
         android:name="${applicationName}"
@@ -48,7 +52,11 @@
         <service
             android:name=".RunService"
             android:exported="false"
-            android:foregroundServiceType="shortService"/>
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Local simulation run started by the user (electro-thermal and 2D field calculation); runs on the device only and ends when the calculation finishes or is cancelled."/>
+        </service>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

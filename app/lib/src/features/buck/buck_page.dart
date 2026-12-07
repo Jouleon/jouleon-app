@@ -150,6 +150,7 @@ class _BuckPageState extends ConsumerState<BuckPage> {
             _calculate,
       },
       child: Scaffold(
+        key: const Key('buck.page'),
         appBar: AppBar(
           title: Text(
             context.l10n.buckAppBarTitle(ref.watch(coreVersionProvider)),

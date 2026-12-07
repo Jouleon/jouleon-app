@@ -1,7 +1,9 @@
 // State of one heavy, cancellable run of a study page (mission, optimizer, grid sweep): the
 // Rust `FieldControl` (cancel flag and progress), the result or the error. The run itself is
-// an async Rust call on the bridge's worker pool, so the UI never blocks.
+// an async Rust call on the bridge's worker pool, so the UI never blocks; on Android it runs
+// under the foreground service ([BackgroundRuns]).
 import '../../messages.dart';
+import '../../platform_android.dart';
 import '../../rust/api.dart';
 import '../../../l10n/l10n.dart';
 
@@ -37,7 +39,9 @@ Future<void> runStudy<T>({
   final control = FieldControl();
   emit(StudyRun<T>(control: control, running: true, result: previous));
   try {
-    final r = await call(control);
+    // On Android the foreground service keeps the process alive while the app is in the
+    // background (RunService.kt).
+    final r = await BackgroundRuns.guard(call(control));
     if (isCurrent(control)) emit(StudyRun<T>(result: r));
   } catch (e) {
     if (!isCurrent(control)) return;

@@ -118,10 +118,9 @@ Widget buildProjectResults(ProjectFileDto file) =>
 /// screen per destination, the assistant side panel on the right (Ctrl+Shift+A or the rail
 /// button). Medium width ([compactWidth] to [expandedWidth], e.g. a phone in landscape): the
 /// rail scrolls and the assistant replaces the screen; below [_HomeShellState._lowHeight] the destinations sit in a bar along the bottom edge. Phone (narrower than [compactWidth]):
-/// bottom navigation bar with Project, Field 2D, Schematic, Plot, Assistant and Settings; the
-/// assistant is a full-screen destination and the magnetics designer, the load profile
-/// (mode 4), the optimizer (heavy runs, desktop and tablet only) and the Buck demo are not
-/// offered.
+/// bottom navigation bar with Project, Field 2D, Schematic, Plot, Assistant and More; the
+/// assistant is a full-screen destination, and More opens a sheet with the magnetics designer,
+/// the load profile (mode 4), the optimizer, the Buck calculator and the settings.
 class HomeShell extends ConsumerStatefulWidget {
   const HomeShell({super.key});
 
@@ -135,13 +134,16 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   /// Index of the settings destination.
   static const settingsIndex = 8;
 
-  /// Destinations of the bottom bar on phones: the rail index of each, `null` for the
-  /// assistant.
   /// Below this window height (logical pixels) the destinations sit in a bar along the bottom
   /// edge: a rail needs about 64 px per destination.
   static const _lowHeight = 480.0;
 
-  static const _compactDestinations = [0, 1, 2, 6, null, settingsIndex];
+  /// Destinations of the bottom bar on phones: the rail index of each, `null` for the
+  /// assistant; the last one is "More" ([_compactMore]).
+  static const _compactDestinations = [0, 1, 2, 6, null];
+
+  /// Rail indices of the pages in the "More" sheet on phones, in sheet order.
+  static const _compactMore = [3, 4, 5, 7, settingsIndex];
 
   /// Focus of the shell, so F1 works on screens without a focused field.
   final _focus = FocusNode(debugLabel: 'HomeShell');
@@ -167,18 +169,48 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     _focus.requestFocus();
   }
 
+  /// Phone layout: the sheet with the pages that do not fit into the bottom bar.
+  Future<void> _openMore(
+    List<({IconData icon, String key, String label})> destinations,
+  ) async {
+    final target = await showModalBottomSheet<int>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: SingleChildScrollView(
+          key: const Key('nav.moreSheet'),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final i in _compactMore)
+                ListTile(
+                  leading: Icon(
+                    destinations[i].icon,
+                    key: Key(destinations[i].key),
+                  ),
+                  title: Text(destinations[i].label),
+                  selected: i == _index,
+                  onTap: () => Navigator.of(context).pop(i),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (target == null || !mounted) return;
+    ref.read(assistantProvider.notifier).setPanelOpen(false);
+    _select(target);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final size = windowSizeOf(context);
     final compact = size == WindowSize.compact;
     final expanded = size == WindowSize.expanded;
-    // The study pages and the Buck demo are not offered on phones; one of them selected in a
-    // wider window shows the project there. The schematic editor and the plot have a touch
-    // layout.
-    final index = compact && (_index >= 3 && _index <= 7 && _index != 6)
-        ? 0
-        : _index;
+    // Every page is offered on phones: the ones that do not fit into the bottom bar sit in
+    // the "More" sheet.
+    final index = _index;
     final topic = HelpTopic.values[index];
     // Other pages ask for a screen (e.g. the editor's "Zum Projekt").
     ref.listen(navigationRequestProvider, (_, r) {
@@ -234,6 +266,8 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     if (compact) {
       final selected = assistantFullScreen
           ? _compactDestinations.indexOf(null)
+          : _compactMore.contains(index)
+          ? _compactDestinations.length
           : _compactDestinations.indexOf(index);
       shell = Scaffold(
         // The project workspace and the assistant have their own header.
@@ -251,8 +285,12 @@ class _HomeShellState extends ConsumerState<HomeShell> {
           key: const Key('nav.bar'),
           selectedIndex: selected,
           onDestinationSelected: (i) {
-            final target = _compactDestinations[i];
             final assistant = ref.read(assistantProvider.notifier);
+            if (i == _compactDestinations.length) {
+              _openMore(destinations.toList());
+              return;
+            }
+            final target = _compactDestinations[i];
             if (target == null) {
               assistant.setPanelOpen(true);
               return;
@@ -291,11 +329,8 @@ class _HomeShellState extends ConsumerState<HomeShell> {
               label: l10n.navAssistant,
             ),
             NavigationDestination(
-              icon: const Icon(
-                Icons.settings_outlined,
-                key: Key('nav.settings'),
-              ),
-              label: l10n.navSettings,
+              icon: const Icon(Icons.more_horiz, key: Key('nav.more')),
+              label: l10n.navMore,
             ),
           ],
         ),

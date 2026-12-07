@@ -142,7 +142,23 @@ void main() {
     return service;
   }
 
+  /// Pages of the "More" sheet on phones.
+  const morePages = {
+    'nav.magnetics',
+    'nav.mission',
+    'nav.optimizer',
+    'nav.buck',
+    'nav.settings',
+  };
+
   Future<void> tap(WidgetTester tester, String key) async {
+    // On phones the pages that do not fit into the bottom bar sit in the "More" sheet.
+    if (morePages.contains(key) &&
+        find.byKey(const Key('nav.more')).evaluate().isNotEmpty) {
+      await tester.tap(find.byKey(const Key('nav.more')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('nav.moreSheet')), findsOneWidget);
+    }
     await tester.tap(find.byKey(Key(key)));
     await tester.pumpAndSettle();
   }
@@ -155,7 +171,8 @@ void main() {
         await pumpApp(tester, size);
         expect(find.byType(NavigationRail), findsNothing);
         expect(find.byKey(const Key('nav.bar')), findsOneWidget);
-        // The Buck demo is not offered on phones; the plot is.
+        // The magnetics designer, load profile, optimizer, Buck calculator and settings sit
+        // in the "More" sheet.
         expect(find.byKey(const Key('nav.buck')), findsNothing);
         for (final k in [
           'nav.project',
@@ -163,7 +180,7 @@ void main() {
           'nav.schematic',
           'nav.plot',
           'nav.assistant',
-          'nav.settings',
+          'nav.more',
         ]) {
           expectTouchTarget(
             tester,
@@ -239,6 +256,32 @@ void main() {
         await tap(tester, 'nav.project');
         await tap(tester, 'help.open');
         expect(find.byKey(const Key('help.project')), findsOneWidget);
+        await scrollThrough(tester);
+      });
+
+      testWidgets('the More sheet opens magnetics, load profile, optimizer and '
+          'Buck calculator without overflow', (tester) async {
+        await pumpApp(tester, size);
+        // Example project with a load profile and an optimizer study.
+        for (final (key, page) in [
+          ('nav.magnetics', 'magnetics.page'),
+          ('nav.mission', 'mission.page'),
+          ('nav.optimizer', 'optimizer.page'),
+          ('nav.buck', 'buck.page'),
+        ]) {
+          await tap(tester, key);
+          expect(find.byKey(Key(page)), findsOneWidget, reason: key);
+          // The bar marks "More" while one of its pages is shown.
+          expect(
+            tester
+                .widget<NavigationBar>(find.byKey(const Key('nav.bar')))
+                .selectedIndex,
+            5,
+          );
+          await scrollThrough(tester);
+        }
+        // Help of a "More" page is in the app bar.
+        await tap(tester, 'help.open');
         await scrollThrough(tester);
       });
 
@@ -436,7 +479,10 @@ void main() {
       expect(find.byKey(const Key('dialog.unsaved')), findsOneWidget);
       await tap(tester, 'dialog.unsaved.cancel');
 
-      // Cloud opt-in of the assistant settings.
+      // Cloud opt-in of the assistant settings (phones: in the "More" sheet).
+      if (find.byKey(const Key('nav.more')).evaluate().isNotEmpty) {
+        await tap(tester, 'nav.more');
+      }
       final nav = find.byKey(const Key('nav.settings'));
       await tester.ensureVisible(nav);
       await tester.pumpAndSettle();
