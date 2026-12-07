@@ -319,6 +319,7 @@ class _CircuitProjectResultsState extends ConsumerState<CircuitProjectResults> {
                       tAmbient: x.tAmbient,
                       tSink: x.tSink,
                       iterations: x.thermalIterations,
+                      warnings: x.warnings,
                     ),
                   SchematicRunResults(
                     result: st.result!,

@@ -213,6 +213,9 @@ pub struct MagneticCoreInfo {
     pub a_surface: f64,
     /// `true` for a generic example core (no real part).
     pub is_example: bool,
+    /// Default of the fringing switch for this shape (`MagneticCore::fringing_by_default`):
+    /// `false` for a toroid, `true` otherwise. The editor sets it when the core changes.
+    pub fringing_by_default: bool,
 }
 
 /// Core shapes of the built-in library.
@@ -222,6 +225,7 @@ pub fn list_magnetic_cores() -> Vec<MagneticCoreInfo> {
         .into_iter()
         .map(|c| MagneticCoreInfo {
             is_example: c.is_example(),
+            fringing_by_default: c.fringing_by_default(),
             id: c.id,
             description: c.description,
             shape: c.shape,
@@ -236,19 +240,23 @@ pub fn list_magnetic_cores() -> Vec<MagneticCoreInfo> {
         .collect()
 }
 
-/// Default design inputs for the editor: the first library core, no gap, fringing on and a
+/// Default design inputs for the editor: the first library core, no gap, fringing as the
+/// core's default (off for a toroid, `MagneticCore::fringing_by_default`) and a
 /// round 1 mm wire with 1.1 mm outer diameter (generic example values).
 #[flutter_rust_bridge::frb(sync)]
 pub fn inductor_design_new() -> InductorDesignDto {
-    let core = jouleon_library::builtin_magnetic_cores()
+    let (core, fringing) = jouleon_library::builtin_magnetic_cores()
         .into_iter()
-        .map(|c| c.id)
+        .map(|c| {
+            let f = c.fringing_by_default();
+            (c.id, f)
+        })
         .next()
         .unwrap_or_default();
     InductorDesignDto {
         core,
         gap: 0.0,
-        fringing: true,
+        fringing,
         conductor: conductor_from_io(&Conductor::Round {
             d: 1e-3,
             d_outer: 1.1e-3,
@@ -310,6 +318,10 @@ pub struct MagneticsResultDto {
     pub fill_cu: f64,
     /// Gross fill factor with insulation, dimensionless.
     pub fill_outer: f64,
+    /// Validity warnings, display text (`jouleon_io::design_warning_message`): B̂ above
+    /// B_sat, DC bias, Steinmetz fit range, B_sat table, McLyman ΔT range. The values are
+    /// computed anyway.
+    pub warnings: Vec<String>,
 }
 
 fn result_dto(r: &MagneticDesignResult) -> MagneticsResultDto {
@@ -337,6 +349,11 @@ fn result_dto(r: &MagneticDesignResult) -> MagneticsResultDto {
         turns_per_layer: r.layout.turns_per_layer,
         fill_cu: r.layout.fill_cu,
         fill_outer: r.layout.fill_outer,
+        warnings: r
+            .warnings
+            .iter()
+            .map(jouleon_io::design_warning_message)
+            .collect(),
     }
 }
 
@@ -368,6 +385,9 @@ pub struct DesignTargetDto {
     pub gapped: bool,
     /// Ambient temperature in °C.
     pub t_ambient: f64,
+    /// Highest allowed component temperature in °C (`DesignLimits::t_max`); hotter
+    /// candidates are rejected. `None`: no limit.
+    pub t_max: Option<f64>,
 }
 
 /// One feasible design of a proposal.
@@ -424,7 +444,7 @@ pub fn magnetics_propose(
         gapped: target.gapped,
         t_ambient: target.t_ambient,
     };
-    jouleon_io::propose_magnetics_design(&doc, &t)
+    jouleon_io::propose_magnetics_design_with_t_max(&doc, &t, target.t_max)
         .map(|p| proposal_dto(&p))
         .map_err(|e| e.to_string())
 }

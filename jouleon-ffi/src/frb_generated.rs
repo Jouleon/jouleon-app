@@ -3443,10 +3443,11 @@ fn wire__crate__api__mcp_start_impl(
             let mut deserializer =
                 flutter_rust_bridge::for_generated::SseDeserializer::new(message);
             let api_port = <u16>::sse_decode(&mut deserializer);
+            let api_token = <Option<String>>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, String>((move || {
-                    let output_ok = crate::api::mcp_start(api_port)?;
+                    let output_ok = crate::api::mcp_start(api_port, api_token)?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
@@ -5741,6 +5742,7 @@ impl SseDecode for crate::schematic::CircuitDeviceDto {
         let mut var_switchingW = <f64>::sse_decode(deserializer);
         let mut var_reverseRecoveryW = <f64>::sse_decode(deserializer);
         let mut var_tJ = <f64>::sse_decode(deserializer);
+        let mut var_tJMax = <Option<f64>>::sse_decode(deserializer);
         return crate::schematic::CircuitDeviceDto {
             name: var_name,
             symbol: var_symbol,
@@ -5750,6 +5752,7 @@ impl SseDecode for crate::schematic::CircuitDeviceDto {
             switching_w: var_switchingW,
             reverse_recovery_w: var_reverseRecoveryW,
             t_j: var_tJ,
+            t_j_max: var_tJMax,
         };
     }
 }
@@ -5763,6 +5766,7 @@ impl SseDecode for crate::schematic::CircuitProjectRunDto {
         let mut var_tAmbient = <Option<f64>>::sse_decode(deserializer);
         let mut var_tSink = <Option<f64>>::sse_decode(deserializer);
         let mut var_thermalIterations = <u32>::sse_decode(deserializer);
+        let mut var_warnings = <Vec<String>>::sse_decode(deserializer);
         return crate::schematic::CircuitProjectRunDto {
             run: var_run,
             devices: var_devices,
@@ -5770,6 +5774,7 @@ impl SseDecode for crate::schematic::CircuitProjectRunDto {
             t_ambient: var_tAmbient,
             t_sink: var_tSink,
             thermal_iterations: var_thermalIterations,
+            warnings: var_warnings,
         };
     }
 }
@@ -6260,6 +6265,7 @@ impl SseDecode for crate::magnetics::DesignTargetDto {
         let mut var_nMax = <u32>::sse_decode(deserializer);
         let mut var_gapped = <bool>::sse_decode(deserializer);
         let mut var_tAmbient = <f64>::sse_decode(deserializer);
+        let mut var_tMax = <Option<f64>>::sse_decode(deserializer);
         return crate::magnetics::DesignTargetDto {
             l_target: var_lTarget,
             k_sat: var_kSat,
@@ -6267,6 +6273,7 @@ impl SseDecode for crate::magnetics::DesignTargetDto {
             n_max: var_nMax,
             gapped: var_gapped,
             t_ambient: var_tAmbient,
+            t_max: var_tMax,
         };
     }
 }
@@ -6296,6 +6303,7 @@ impl SseDecode for crate::api::DeviceLoss {
         let mut var_reverseRecoveryW = <f64>::sse_decode(deserializer);
         let mut var_totalW = <f64>::sse_decode(deserializer);
         let mut var_tJ = <f64>::sse_decode(deserializer);
+        let mut var_tJMax = <Option<f64>>::sse_decode(deserializer);
         return crate::api::DeviceLoss {
             id: var_id,
             role: var_role,
@@ -6306,6 +6314,7 @@ impl SseDecode for crate::api::DeviceLoss {
             reverse_recovery_w: var_reverseRecoveryW,
             total_w: var_totalW,
             t_j: var_tJ,
+            t_j_max: var_tJMax,
         };
     }
 }
@@ -7669,6 +7678,7 @@ impl SseDecode for crate::magnetics::MagneticCoreInfo {
         let mut var_mlt = <f64>::sse_decode(deserializer);
         let mut var_aSurface = <f64>::sse_decode(deserializer);
         let mut var_isExample = <bool>::sse_decode(deserializer);
+        let mut var_fringingByDefault = <bool>::sse_decode(deserializer);
         return crate::magnetics::MagneticCoreInfo {
             id: var_id,
             description: var_description,
@@ -7681,6 +7691,7 @@ impl SseDecode for crate::magnetics::MagneticCoreInfo {
             mlt: var_mlt,
             a_surface: var_aSurface,
             is_example: var_isExample,
+            fringing_by_default: var_fringingByDefault,
         };
     }
 }
@@ -7735,6 +7746,7 @@ impl SseDecode for crate::magnetics::MagneticsResultDto {
         let mut var_turnsPerLayer = <u32>::sse_decode(deserializer);
         let mut var_fillCu = <f64>::sse_decode(deserializer);
         let mut var_fillOuter = <f64>::sse_decode(deserializer);
+        let mut var_warnings = <Vec<String>>::sse_decode(deserializer);
         return crate::magnetics::MagneticsResultDto {
             l: var_l,
             a_l: var_aL,
@@ -7759,6 +7771,7 @@ impl SseDecode for crate::magnetics::MagneticsResultDto {
             turns_per_layer: var_turnsPerLayer,
             fill_cu: var_fillCu,
             fill_outer: var_fillOuter,
+            warnings: var_warnings,
         };
     }
 }
@@ -7768,9 +7781,11 @@ impl SseDecode for crate::api::McpServerInfo {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_port = <u16>::sse_decode(deserializer);
         let mut var_url = <String>::sse_decode(deserializer);
+        let mut var_token = <String>::sse_decode(deserializer);
         return crate::api::McpServerInfo {
             port: var_port,
             url: var_url,
+            token: var_token,
         };
     }
 }
@@ -10197,6 +10212,7 @@ impl flutter_rust_bridge::IntoDart for crate::schematic::CircuitDeviceDto {
             self.switching_w.into_into_dart().into_dart(),
             self.reverse_recovery_w.into_into_dart().into_dart(),
             self.t_j.into_into_dart().into_dart(),
+            self.t_j_max.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -10222,6 +10238,7 @@ impl flutter_rust_bridge::IntoDart for crate::schematic::CircuitProjectRunDto {
             self.t_ambient.into_into_dart().into_dart(),
             self.t_sink.into_into_dart().into_dart(),
             self.thermal_iterations.into_into_dart().into_dart(),
+            self.warnings.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -10839,6 +10856,7 @@ impl flutter_rust_bridge::IntoDart for crate::magnetics::DesignTargetDto {
             self.n_max.into_into_dart().into_dart(),
             self.gapped.into_into_dart().into_dart(),
             self.t_ambient.into_into_dart().into_dart(),
+            self.t_max.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -10884,6 +10902,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::DeviceLoss {
             self.reverse_recovery_w.into_into_dart().into_dart(),
             self.total_w.into_into_dart().into_dart(),
             self.t_j.into_into_dart().into_dart(),
+            self.t_j_max.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -11605,6 +11624,7 @@ impl flutter_rust_bridge::IntoDart for crate::magnetics::MagneticCoreInfo {
             self.mlt.into_into_dart().into_dart(),
             self.a_surface.into_into_dart().into_dart(),
             self.is_example.into_into_dart().into_dart(),
+            self.fringing_by_default.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -11674,6 +11694,7 @@ impl flutter_rust_bridge::IntoDart for crate::magnetics::MagneticsResultDto {
             self.turns_per_layer.into_into_dart().into_dart(),
             self.fill_cu.into_into_dart().into_dart(),
             self.fill_outer.into_into_dart().into_dart(),
+            self.warnings.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -11695,6 +11716,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::McpServerInfo {
         [
             self.port.into_into_dart().into_dart(),
             self.url.into_into_dart().into_dart(),
+            self.token.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -13831,6 +13853,7 @@ impl SseEncode for crate::schematic::CircuitDeviceDto {
         <f64>::sse_encode(self.switching_w, serializer);
         <f64>::sse_encode(self.reverse_recovery_w, serializer);
         <f64>::sse_encode(self.t_j, serializer);
+        <Option<f64>>::sse_encode(self.t_j_max, serializer);
     }
 }
 
@@ -13843,6 +13866,7 @@ impl SseEncode for crate::schematic::CircuitProjectRunDto {
         <Option<f64>>::sse_encode(self.t_ambient, serializer);
         <Option<f64>>::sse_encode(self.t_sink, serializer);
         <u32>::sse_encode(self.thermal_iterations, serializer);
+        <Vec<String>>::sse_encode(self.warnings, serializer);
     }
 }
 
@@ -14180,6 +14204,7 @@ impl SseEncode for crate::magnetics::DesignTargetDto {
         <u32>::sse_encode(self.n_max, serializer);
         <bool>::sse_encode(self.gapped, serializer);
         <f64>::sse_encode(self.t_ambient, serializer);
+        <Option<f64>>::sse_encode(self.t_max, serializer);
     }
 }
 
@@ -14212,6 +14237,7 @@ impl SseEncode for crate::api::DeviceLoss {
         <f64>::sse_encode(self.reverse_recovery_w, serializer);
         <f64>::sse_encode(self.total_w, serializer);
         <f64>::sse_encode(self.t_j, serializer);
+        <Option<f64>>::sse_encode(self.t_j_max, serializer);
     }
 }
 
@@ -15229,6 +15255,7 @@ impl SseEncode for crate::magnetics::MagneticCoreInfo {
         <f64>::sse_encode(self.mlt, serializer);
         <f64>::sse_encode(self.a_surface, serializer);
         <bool>::sse_encode(self.is_example, serializer);
+        <bool>::sse_encode(self.fringing_by_default, serializer);
     }
 }
 
@@ -15272,6 +15299,7 @@ impl SseEncode for crate::magnetics::MagneticsResultDto {
         <u32>::sse_encode(self.turns_per_layer, serializer);
         <f64>::sse_encode(self.fill_cu, serializer);
         <f64>::sse_encode(self.fill_outer, serializer);
+        <Vec<String>>::sse_encode(self.warnings, serializer);
     }
 }
 
@@ -15280,6 +15308,7 @@ impl SseEncode for crate::api::McpServerInfo {
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <u16>::sse_encode(self.port, serializer);
         <String>::sse_encode(self.url, serializer);
+        <String>::sse_encode(self.token, serializer);
     }
 }
 

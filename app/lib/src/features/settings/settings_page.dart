@@ -228,7 +228,32 @@ class _McpSettingsCardState extends ConsumerState<McpSettingsCard> {
                 style: theme.textTheme.labelLarge,
               ),
               const SizedBox(height: 4),
-              _CommandBox(command: claudeAddCommand(info.url)),
+              _CommandBox(command: claudeAddCommand(info.url, info.token)),
+              const SizedBox(height: 12),
+              Text(
+                l10n.settingsMcpTokenLabel,
+                style: theme.textTheme.labelLarge,
+              ),
+              const SizedBox(height: 4),
+              Text(l10n.settingsMcpTokenHint),
+              const SizedBox(height: 4),
+              Row(
+                children: [
+                  Expanded(
+                    child: SelectableText(
+                      info.token,
+                      key: const Key('mcp.token'),
+                      style: const TextStyle(fontFamily: 'monospace'),
+                    ),
+                  ),
+                  TextButton.icon(
+                    key: const Key('mcp.renewToken'),
+                    onPressed: s.busy ? null : ctl.renewToken,
+                    icon: const Icon(Icons.autorenew),
+                    label: Text(l10n.settingsMcpRenewToken),
+                  ),
+                ],
+              ),
             ],
           ],
         ),

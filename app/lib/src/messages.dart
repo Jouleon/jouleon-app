@@ -89,6 +89,14 @@ final List<_Rule> _rules = [
   (RegExp(r'^cancelled by the caller$'), (m) => 'Abgebrochen.'),
   (
     RegExp(
+      r'^file too large: (\d+) bytes, at most \d+ bytes \((\d+) MiB\) are read',
+    ),
+    (m) =>
+        'Die Datei ist zu groß (${_g(m, 1)} Byte); Jouleon liest höchstens '
+        '${_g(m, 2)} MiB.',
+  ),
+  (
+    RegExp(
       r'^project format version (\d+) is newer than this Jouleon supports '
       r'\(up to (\d+)\)',
     ),
@@ -242,6 +250,40 @@ String germanWarning(String w) {
     return 'Kern geht in Sättigung: Spitzenflussdichte ${tesla(_g(sat, 1))} liegt über '
         'der Sättigungsflussdichte ${tesla(_g(sat, 2))}; Induktivität und Verluste '
         'sind nicht gültig.';
+  }
+  String celsius(String s) => switch (double.tryParse(s)) {
+    final x? => formatCelsius(x),
+    null => '$s °C',
+  };
+  final tj = RegExp(
+    r'^junction temperature (\S+) °C exceeds the maximum junction temperature '
+    r'T_j,max = (\S+) °C',
+  ).firstMatch(w);
+  if (tj != null) {
+    return 'Sperrschichttemperatur ${celsius(_g(tj, 1))} liegt über der maximalen '
+        'Sperrschichttemperatur T_j,max = ${celsius(_g(tj, 2))} des Bauteils; das Bauteil '
+        'arbeitet außerhalb seiner Grenzwerte, die Verlustmodelle sind extrapoliert.';
+  }
+  final table = RegExp(
+    r'^core temperature (\S+) °C is outside the B_sat\(T\) table of the material '
+    r'\((\S+) … (\S+) °C\)',
+  ).firstMatch(w);
+  if (table != null) {
+    return 'Kerntemperatur ${celsius(_g(table, 1))} liegt außerhalb der B_sat(T)-Tabelle '
+        'des Materials (${celsius(_g(table, 2))} … ${celsius(_g(table, 3))}); B_sat wird '
+        'auf dem Randwert gehalten.';
+  }
+  final rise = RegExp(
+    r'^temperature rise (\S+) K exceeds (\S+) K, the range of McLyman',
+  ).firstMatch(w);
+  if (rise != null) {
+    String k(String s) => switch (double.tryParse(s)) {
+      final x? => formatSi(x, 'K'),
+      null => '$s K',
+    };
+    return 'Temperaturerhöhung ${k(_g(rise, 1))} liegt über ${k(_g(rise, 2))}, dem '
+        'Gültigkeitsbereich des Oberflächenmodells nach McLyman; die Temperatur ist '
+        'extrapoliert.';
   }
   return 'Hinweis des Rechenkerns: $w';
 }

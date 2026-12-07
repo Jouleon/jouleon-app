@@ -17,6 +17,7 @@ import '../../units.dart';
 import '../project/inductor_form.dart' show acFactorSummary;
 import '../project/project_controller.dart';
 import '../project/project_edit.dart';
+import '../results/results_view.dart' show BalanceWarnings;
 import '../studies/study_widgets.dart';
 import '../../../l10n/l10n.dart';
 
@@ -122,6 +123,9 @@ class _MagneticsPageState extends ConsumerState<MagneticsPage> {
   double _nMax = 60;
   bool _gapped = true;
 
+  /// Highest allowed component temperature of a proposal in °C; `null`: no limit.
+  double? _tMax;
+
   void _setInductor(InductorDto i) =>
       ref.read(projectProvider.notifier).setInductor(i);
 
@@ -169,6 +173,7 @@ class _MagneticsPageState extends ConsumerState<MagneticsPage> {
               nMax: n,
               gapped: _gapped,
               tAmbient: tAmbient,
+              tMax: _tMax,
             ),
           );
       if (mounted) setState(() => _proposal = p);
@@ -284,6 +289,15 @@ class _MagneticsPageState extends ConsumerState<MagneticsPage> {
           ),
         if (_result != null) ...[
           const SizedBox(height: 12),
+          if (_result!.warnings.isNotEmpty) ...[
+            BalanceWarnings(
+              key: const Key('magnetics.warnings'),
+              warnings: [
+                for (final w in _result!.warnings) localizedWarning(w),
+              ],
+            ),
+            const SizedBox(height: 8),
+          ],
           _ResultView(result: _result!),
         ],
         const Divider(height: 32),
@@ -347,7 +361,14 @@ class _MagneticsPageState extends ConsumerState<MagneticsPage> {
                   DropdownMenuEntry(value: k.id, label: '${k.id} (${k.shape})'),
               ],
               onSelected: (id) {
-                if (id != null) _editDesign((x) => _design(x, core: id));
+                if (id == null) return;
+                // A toroid has no discrete gap between window legs: fringing defaults to
+                // off there (library `fringing_by_default`), on for the other shapes.
+                final fringing = cores
+                    .where((k) => k.id == id)
+                    .map((k) => k.fringingByDefault)
+                    .firstOrNull;
+                _editDesign((x) => _design(x, core: id, fringing: fringing));
               },
             ),
             DropdownMenu<String>(
@@ -766,6 +787,15 @@ class _MagneticsPageState extends ConsumerState<MagneticsPage> {
               width: 100,
               onChanged: (v) => _nMax = v ?? _nMax,
             ),
+            SiField(
+              key: const Key('magnetics.tMax'),
+              label: context.l10n.magneticsTMaxLabel,
+              value: _tMax,
+              unit: '°C',
+              prefix: false,
+              optional: true,
+              onChanged: (v) => _tMax = v,
+            ),
             SizedBox(
               width: 200,
               child: SwitchListTile(
@@ -819,6 +849,7 @@ class _MagneticsPageState extends ConsumerState<MagneticsPage> {
                   DataColumn(label: Text(context.l10n.magneticsColumnPTotal)),
                   DataColumn(label: Text('ΔT')),
                   DataColumn(label: Text(context.l10n.magneticsColumnFill)),
+                  DataColumn(label: Text(context.l10n.magneticsColumnWarnings)),
                   DataColumn(label: Text('')),
                 ],
                 rows: [
@@ -835,6 +866,28 @@ class _MagneticsPageState extends ConsumerState<MagneticsPage> {
                           Text('${formatFixedDecimals(c.result.deltaT, 1)} K'),
                         ),
                         DataCell(Text(_percent(c.result.fillOuter))),
+                        DataCell(
+                          c.result.warnings.isEmpty
+                              ? const Text('–')
+                              : Tooltip(
+                                  key: Key('magnetics.candidateWarnings.$i'),
+                                  message: [
+                                    for (final w in c.result.warnings)
+                                      localizedWarning(w),
+                                  ].join('\n'),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        Icons.warning_amber,
+                                        size: 16,
+                                        color: theme.colorScheme.tertiary,
+                                      ),
+                                      Text(' ${c.result.warnings.length}'),
+                                    ],
+                                  ),
+                                ),
+                        ),
                         DataCell(
                           TextButton(
                             key: Key('magnetics.apply.$i'),

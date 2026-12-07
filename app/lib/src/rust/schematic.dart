@@ -204,6 +204,9 @@ class CircuitDeviceDto {
   /// Junction temperature in °C.
   final double tJ;
 
+  /// Maximum junction temperature T_j,max of the part in °C; `None` when unknown.
+  final double? tJMax;
+
   const CircuitDeviceDto({
     required this.name,
     required this.symbol,
@@ -213,6 +216,7 @@ class CircuitDeviceDto {
     required this.switchingW,
     required this.reverseRecoveryW,
     required this.tJ,
+    this.tJMax,
   });
 
   @override
@@ -224,7 +228,8 @@ class CircuitDeviceDto {
       conductionW.hashCode ^
       switchingW.hashCode ^
       reverseRecoveryW.hashCode ^
-      tJ.hashCode;
+      tJ.hashCode ^
+      tJMax.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -238,7 +243,8 @@ class CircuitDeviceDto {
           conductionW == other.conductionW &&
           switchingW == other.switchingW &&
           reverseRecoveryW == other.reverseRecoveryW &&
-          tJ == other.tJ;
+          tJ == other.tJ &&
+          tJMax == other.tJMax;
 }
 
 /// Result of [`project_circuit_simulate`].
@@ -261,6 +267,10 @@ class CircuitProjectRunDto {
   /// Fixed-point iterations of the electro-thermal coupling, count.
   final int thermalIterations;
 
+  /// Model validity warnings, display text (`jouleon_io::loss_warning_message`), e.g. a
+  /// junction temperature above T_j,max. The values are computed anyway.
+  final List<String> warnings;
+
   const CircuitProjectRunDto({
     required this.run,
     required this.devices,
@@ -268,6 +278,7 @@ class CircuitProjectRunDto {
     this.tAmbient,
     this.tSink,
     required this.thermalIterations,
+    required this.warnings,
   });
 
   @override
@@ -277,7 +288,8 @@ class CircuitProjectRunDto {
       pSourcesW.hashCode ^
       tAmbient.hashCode ^
       tSink.hashCode ^
-      thermalIterations.hashCode;
+      thermalIterations.hashCode ^
+      warnings.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -289,7 +301,8 @@ class CircuitProjectRunDto {
           pSourcesW == other.pSourcesW &&
           tAmbient == other.tAmbient &&
           tSink == other.tSink &&
-          thermalIterations == other.thermalIterations;
+          thermalIterations == other.thermalIterations &&
+          warnings == other.warnings;
 }
 
 /// One point of [`project_circuit_sweep`].

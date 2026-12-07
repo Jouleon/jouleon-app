@@ -236,6 +236,13 @@ fn magnetics_designer_equals_io() {
     assert_eq!(r.p_total, e.p_total);
     assert_eq!(r.delta_t, e.delta_t);
     assert_eq!(r.fill_outer, e.layout.fill_outer);
+    let texts: Vec<String> = e
+        .warnings
+        .iter()
+        .map(jouleon_io::design_warning_message)
+        .collect();
+    assert_eq!(r.warnings, texts);
+    assert!(!r.warnings.is_empty(), "the example flags its DC bias");
 
     let target = DesignTargetDto {
         l_target: 1.0e-5,
@@ -244,7 +251,18 @@ fn magnetics_designer_equals_io() {
         n_max: 30,
         gapped: true,
         t_ambient: 40.0,
+        t_max: None,
     };
+    // A temperature limit below every candidate's temperature leaves none.
+    let cold = magnetics_propose(
+        dto.clone(),
+        DesignTargetDto {
+            t_max: Some(40.0),
+            ..target
+        },
+    )
+    .unwrap();
+    assert!(cold.candidates.is_empty() && cold.smallest_turns.is_none());
     let p = magnetics_propose(dto.clone(), target).unwrap();
     let q = jouleon_io::propose_magnetics_design(
         &doc,

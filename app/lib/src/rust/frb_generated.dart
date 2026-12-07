@@ -429,7 +429,7 @@ abstract class RustLibApi extends BaseApi {
 
   void crateApiMcpSetCurrentProject({String? json});
 
-  Future<McpServerInfo> crateApiMcpStart({required int port});
+  Future<McpServerInfo> crateApiMcpStart({required int port, String? token});
 
   McpServerInfo? crateApiMcpStatus();
 
@@ -3251,12 +3251,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  Future<McpServerInfo> crateApiMcpStart({required int port}) {
+  Future<McpServerInfo> crateApiMcpStart({required int port, String? token}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_u_16(port, serializer);
+          sse_encode_opt_String(token, serializer);
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
@@ -3269,14 +3270,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: sse_decode_String,
         ),
         constMeta: kCrateApiMcpStartConstMeta,
-        argValues: [port],
+        argValues: [port, token],
         apiImpl: this,
       ),
     );
   }
 
   TaskConstMeta get kCrateApiMcpStartConstMeta =>
-      const TaskConstMeta(debugName: "mcp_start", argNames: ["port"]);
+      const TaskConstMeta(debugName: "mcp_start", argNames: ["port", "token"]);
 
   @override
   McpServerInfo? crateApiMcpStatus() {
@@ -5672,8 +5673,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   CircuitDeviceDto dco_decode_circuit_device_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 8)
-      throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
+    if (arr.length != 9)
+      throw Exception('unexpected arr length: expect 9 but see ${arr.length}');
     return CircuitDeviceDto(
       name: dco_decode_String(arr[0]),
       symbol: dco_decode_u_32(arr[1]),
@@ -5683,6 +5684,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       switchingW: dco_decode_f_64(arr[5]),
       reverseRecoveryW: dco_decode_f_64(arr[6]),
       tJ: dco_decode_f_64(arr[7]),
+      tJMax: dco_decode_opt_box_autoadd_f_64(arr[8]),
     );
   }
 
@@ -5690,8 +5692,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   CircuitProjectRunDto dco_decode_circuit_project_run_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 6)
-      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    if (arr.length != 7)
+      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
     return CircuitProjectRunDto(
       run: dco_decode_schematic_run_dto(arr[0]),
       devices: dco_decode_list_circuit_device_dto(arr[1]),
@@ -5699,6 +5701,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       tAmbient: dco_decode_opt_box_autoadd_f_64(arr[3]),
       tSink: dco_decode_opt_box_autoadd_f_64(arr[4]),
       thermalIterations: dco_decode_u_32(arr[5]),
+      warnings: dco_decode_list_String(arr[6]),
     );
   }
 
@@ -6082,8 +6085,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   DesignTargetDto dco_decode_design_target_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 6)
-      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    if (arr.length != 7)
+      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
     return DesignTargetDto(
       lTarget: dco_decode_f_64(arr[0]),
       kSat: dco_decode_f_64(arr[1]),
@@ -6091,6 +6094,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       nMax: dco_decode_u_32(arr[3]),
       gapped: dco_decode_bool(arr[4]),
       tAmbient: dco_decode_f_64(arr[5]),
+      tMax: dco_decode_opt_box_autoadd_f_64(arr[6]),
     );
   }
 
@@ -6104,8 +6108,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   DeviceLoss dco_decode_device_loss(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 9)
-      throw Exception('unexpected arr length: expect 9 but see ${arr.length}');
+    if (arr.length != 10)
+      throw Exception('unexpected arr length: expect 10 but see ${arr.length}');
     return DeviceLoss(
       id: dco_decode_String(arr[0]),
       role: dco_decode_String(arr[1]),
@@ -6116,6 +6120,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       reverseRecoveryW: dco_decode_f_64(arr[6]),
       totalW: dco_decode_f_64(arr[7]),
       tJ: dco_decode_f_64(arr[8]),
+      tJMax: dco_decode_opt_box_autoadd_f_64(arr[9]),
     );
   }
 
@@ -7015,8 +7020,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   MagneticCoreInfo dco_decode_magnetic_core_info(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 11)
-      throw Exception('unexpected arr length: expect 11 but see ${arr.length}');
+    if (arr.length != 12)
+      throw Exception('unexpected arr length: expect 12 but see ${arr.length}');
     return MagneticCoreInfo(
       id: dco_decode_String(arr[0]),
       description: dco_decode_String(arr[1]),
@@ -7029,6 +7034,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       mlt: dco_decode_f_64(arr[8]),
       aSurface: dco_decode_f_64(arr[9]),
       isExample: dco_decode_bool(arr[10]),
+      fringingByDefault: dco_decode_bool(arr[11]),
     );
   }
 
@@ -7054,8 +7060,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   MagneticsResultDto dco_decode_magnetics_result_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 23)
-      throw Exception('unexpected arr length: expect 23 but see ${arr.length}');
+    if (arr.length != 24)
+      throw Exception('unexpected arr length: expect 24 but see ${arr.length}');
     return MagneticsResultDto(
       l: dco_decode_f_64(arr[0]),
       aL: dco_decode_f_64(arr[1]),
@@ -7080,6 +7086,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       turnsPerLayer: dco_decode_u_32(arr[20]),
       fillCu: dco_decode_f_64(arr[21]),
       fillOuter: dco_decode_f_64(arr[22]),
+      warnings: dco_decode_list_String(arr[23]),
     );
   }
 
@@ -7087,11 +7094,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   McpServerInfo dco_decode_mcp_server_info(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 2)
-      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
     return McpServerInfo(
       port: dco_decode_u_16(arr[0]),
       url: dco_decode_String(arr[1]),
+      token: dco_decode_String(arr[2]),
     );
   }
 
@@ -9269,6 +9277,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_switchingW = sse_decode_f_64(deserializer);
     var var_reverseRecoveryW = sse_decode_f_64(deserializer);
     var var_tJ = sse_decode_f_64(deserializer);
+    var var_tJMax = sse_decode_opt_box_autoadd_f_64(deserializer);
     return CircuitDeviceDto(
       name: var_name,
       symbol: var_symbol,
@@ -9278,6 +9287,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       switchingW: var_switchingW,
       reverseRecoveryW: var_reverseRecoveryW,
       tJ: var_tJ,
+      tJMax: var_tJMax,
     );
   }
 
@@ -9292,6 +9302,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_tAmbient = sse_decode_opt_box_autoadd_f_64(deserializer);
     var var_tSink = sse_decode_opt_box_autoadd_f_64(deserializer);
     var var_thermalIterations = sse_decode_u_32(deserializer);
+    var var_warnings = sse_decode_list_String(deserializer);
     return CircuitProjectRunDto(
       run: var_run,
       devices: var_devices,
@@ -9299,6 +9310,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       tAmbient: var_tAmbient,
       tSink: var_tSink,
       thermalIterations: var_thermalIterations,
+      warnings: var_warnings,
     );
   }
 
@@ -9757,6 +9769,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_nMax = sse_decode_u_32(deserializer);
     var var_gapped = sse_decode_bool(deserializer);
     var var_tAmbient = sse_decode_f_64(deserializer);
+    var var_tMax = sse_decode_opt_box_autoadd_f_64(deserializer);
     return DesignTargetDto(
       lTarget: var_lTarget,
       kSat: var_kSat,
@@ -9764,6 +9777,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       nMax: var_nMax,
       gapped: var_gapped,
       tAmbient: var_tAmbient,
+      tMax: var_tMax,
     );
   }
 
@@ -9786,6 +9800,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_reverseRecoveryW = sse_decode_f_64(deserializer);
     var var_totalW = sse_decode_f_64(deserializer);
     var var_tJ = sse_decode_f_64(deserializer);
+    var var_tJMax = sse_decode_opt_box_autoadd_f_64(deserializer);
     return DeviceLoss(
       id: var_id,
       role: var_role,
@@ -9796,6 +9811,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       reverseRecoveryW: var_reverseRecoveryW,
       totalW: var_totalW,
       tJ: var_tJ,
+      tJMax: var_tJMax,
     );
   }
 
@@ -11154,6 +11170,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_mlt = sse_decode_f_64(deserializer);
     var var_aSurface = sse_decode_f_64(deserializer);
     var var_isExample = sse_decode_bool(deserializer);
+    var var_fringingByDefault = sse_decode_bool(deserializer);
     return MagneticCoreInfo(
       id: var_id,
       description: var_description,
@@ -11166,6 +11183,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       mlt: var_mlt,
       aSurface: var_aSurface,
       isExample: var_isExample,
+      fringingByDefault: var_fringingByDefault,
     );
   }
 
@@ -11222,6 +11240,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_turnsPerLayer = sse_decode_u_32(deserializer);
     var var_fillCu = sse_decode_f_64(deserializer);
     var var_fillOuter = sse_decode_f_64(deserializer);
+    var var_warnings = sse_decode_list_String(deserializer);
     return MagneticsResultDto(
       l: var_l,
       aL: var_aL,
@@ -11246,6 +11265,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       turnsPerLayer: var_turnsPerLayer,
       fillCu: var_fillCu,
       fillOuter: var_fillOuter,
+      warnings: var_warnings,
     );
   }
 
@@ -11254,7 +11274,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_port = sse_decode_u_16(deserializer);
     var var_url = sse_decode_String(deserializer);
-    return McpServerInfo(port: var_port, url: var_url);
+    var var_token = sse_decode_String(deserializer);
+    return McpServerInfo(port: var_port, url: var_url, token: var_token);
   }
 
   @protected
@@ -13862,6 +13883,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_f_64(self.switchingW, serializer);
     sse_encode_f_64(self.reverseRecoveryW, serializer);
     sse_encode_f_64(self.tJ, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.tJMax, serializer);
   }
 
   @protected
@@ -13876,6 +13898,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_box_autoadd_f_64(self.tAmbient, serializer);
     sse_encode_opt_box_autoadd_f_64(self.tSink, serializer);
     sse_encode_u_32(self.thermalIterations, serializer);
+    sse_encode_list_String(self.warnings, serializer);
   }
 
   @protected
@@ -14223,6 +14246,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_u_32(self.nMax, serializer);
     sse_encode_bool(self.gapped, serializer);
     sse_encode_f_64(self.tAmbient, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.tMax, serializer);
   }
 
   @protected
@@ -14243,6 +14267,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_f_64(self.reverseRecoveryW, serializer);
     sse_encode_f_64(self.totalW, serializer);
     sse_encode_f_64(self.tJ, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.tJMax, serializer);
   }
 
   @protected
@@ -15376,6 +15401,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_f_64(self.mlt, serializer);
     sse_encode_f_64(self.aSurface, serializer);
     sse_encode_bool(self.isExample, serializer);
+    sse_encode_bool(self.fringingByDefault, serializer);
   }
 
   @protected
@@ -15423,6 +15449,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_u_32(self.turnsPerLayer, serializer);
     sse_encode_f_64(self.fillCu, serializer);
     sse_encode_f_64(self.fillOuter, serializer);
+    sse_encode_list_String(self.warnings, serializer);
   }
 
   @protected
@@ -15433,6 +15460,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_u_16(self.port, serializer);
     sse_encode_String(self.url, serializer);
+    sse_encode_String(self.token, serializer);
   }
 
   @protected

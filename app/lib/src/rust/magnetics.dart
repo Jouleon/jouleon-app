@@ -20,7 +20,8 @@ import 'schematic.dart';
 List<MagneticCoreInfo> listMagneticCores() =>
     RustLib.instance.api.crateMagneticsListMagneticCores();
 
-/// Default design inputs for the editor: the first library core, no gap, fringing on and a
+/// Default design inputs for the editor: the first library core, no gap, fringing as the
+/// core's default (off for a toroid, `MagneticCore::fringing_by_default`) and a
 /// round 1 mm wire with 1.1 mm outer diameter (generic example values).
 InductorDesignDto inductorDesignNew() =>
     RustLib.instance.api.crateMagneticsInductorDesignNew();
@@ -234,6 +235,10 @@ class DesignTargetDto {
   /// Ambient temperature in °C.
   final double tAmbient;
 
+  /// Highest allowed component temperature in °C (`DesignLimits::t_max`); hotter
+  /// candidates are rejected. `None`: no limit.
+  final double? tMax;
+
   const DesignTargetDto({
     required this.lTarget,
     required this.kSat,
@@ -241,6 +246,7 @@ class DesignTargetDto {
     required this.nMax,
     required this.gapped,
     required this.tAmbient,
+    this.tMax,
   });
 
   @override
@@ -250,7 +256,8 @@ class DesignTargetDto {
       fillLimit.hashCode ^
       nMax.hashCode ^
       gapped.hashCode ^
-      tAmbient.hashCode;
+      tAmbient.hashCode ^
+      tMax.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -262,7 +269,8 @@ class DesignTargetDto {
           fillLimit == other.fillLimit &&
           nMax == other.nMax &&
           gapped == other.gapped &&
-          tAmbient == other.tAmbient;
+          tAmbient == other.tAmbient &&
+          tMax == other.tMax;
 }
 
 /// Magnetics design inputs of the buck inductor (mirrors `jouleon_io::InductorDesign`, file
@@ -372,6 +380,10 @@ class MagneticCoreInfo {
   /// `true` for a generic example core (no real part).
   final bool isExample;
 
+  /// Default of the fringing switch for this shape (`MagneticCore::fringing_by_default`):
+  /// `false` for a toroid, `true` otherwise. The editor sets it when the core changes.
+  final bool fringingByDefault;
+
   const MagneticCoreInfo({
     required this.id,
     required this.description,
@@ -384,6 +396,7 @@ class MagneticCoreInfo {
     required this.mlt,
     required this.aSurface,
     required this.isExample,
+    required this.fringingByDefault,
   });
 
   @override
@@ -398,7 +411,8 @@ class MagneticCoreInfo {
       hW.hashCode ^
       mlt.hashCode ^
       aSurface.hashCode ^
-      isExample.hashCode;
+      isExample.hashCode ^
+      fringingByDefault.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -415,7 +429,8 @@ class MagneticCoreInfo {
           hW == other.hW &&
           mlt == other.mlt &&
           aSurface == other.aSurface &&
-          isExample == other.isExample;
+          isExample == other.isExample &&
+          fringingByDefault == other.fringingByDefault;
 }
 
 /// Result of the designer (from `jouleon_core::losses::MagneticDesignResult`; SI, °C).
@@ -489,6 +504,11 @@ class MagneticsResultDto {
   /// Gross fill factor with insulation, dimensionless.
   final double fillOuter;
 
+  /// Validity warnings, display text (`jouleon_io::design_warning_message`): B̂ above
+  /// B_sat, DC bias, Steinmetz fit range, B_sat table, McLyman ΔT range. The values are
+  /// computed anyway.
+  final List<String> warnings;
+
   const MagneticsResultDto({
     required this.l,
     required this.aL,
@@ -513,6 +533,7 @@ class MagneticsResultDto {
     required this.turnsPerLayer,
     required this.fillCu,
     required this.fillOuter,
+    required this.warnings,
   });
 
   @override
@@ -539,7 +560,8 @@ class MagneticsResultDto {
       layers.hashCode ^
       turnsPerLayer.hashCode ^
       fillCu.hashCode ^
-      fillOuter.hashCode;
+      fillOuter.hashCode ^
+      warnings.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -568,5 +590,6 @@ class MagneticsResultDto {
           layers == other.layers &&
           turnsPerLayer == other.turnsPerLayer &&
           fillCu == other.fillCu &&
-          fillOuter == other.fillOuter;
+          fillOuter == other.fillOuter &&
+          warnings == other.warnings;
 }

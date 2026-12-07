@@ -7,6 +7,7 @@ import '../../rust/api.dart';
 import '../../units.dart';
 import '../../widgets/stacked_bar_chart.dart';
 import '../report/report_export.dart';
+import 'junction_temperature.dart';
 import 'results_format.dart';
 import '../project/project_edit.dart' show simulationModeLabel;
 import 'results_providers.dart';
@@ -456,7 +457,16 @@ class LossBalanceView extends StatelessWidget {
                         null => '–',
                         final v => w(v),
                       }, 'results.compare.${d.id}'),
-                    num(formatCelsius(d.tJ)),
+                    DataCell(
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: JunctionTemperatureText(
+                          key: Key('results.tj.${d.id}'),
+                          tJ: d.tJ,
+                          tJMax: d.tJMax,
+                        ),
+                      ),
+                    ),
                     num(formatPercent(displayShare(d.totalW, b.totalW))),
                   ],
                 ),

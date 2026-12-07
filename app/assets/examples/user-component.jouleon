@@ -374,6 +374,7 @@
             }
           ]
         },
+        "t_j_max": 175.0,
         "source": {
           "kind": "example",
           "note": "Illustrative values; not taken from any datasheet. A real imported part carries a datasheet source (title, manufacturer, revision, page) instead."

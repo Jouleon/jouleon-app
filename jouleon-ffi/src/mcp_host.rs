@@ -24,8 +24,8 @@ mod native {
     /// Default port of the app's MCP server (same as `jouleon mcp --http`).
     pub(crate) const DEFAULT_PORT: u16 = jouleon_mcp::http::DEFAULT_PORT;
 
-    /// The running server, if any.
-    static SERVER: Mutex<Option<HttpServer>> = Mutex::new(None);
+    /// The running server and its token, if any.
+    static SERVER: Mutex<Option<(HttpServer, String)>> = Mutex::new(None);
 
     /// The project open in the app, shared with every server started by [`start`].
     fn current() -> &'static CurrentProject {
@@ -33,32 +33,43 @@ mod native {
         CURRENT.get_or_init(CurrentProject::new)
     }
 
-    fn info(server: &HttpServer) -> McpServerInfo {
+    fn info((server, token): &(HttpServer, String)) -> McpServerInfo {
         McpServerInfo {
             port: server.local_addr().port(),
             url: server.url(),
+            token: token.clone(),
         }
     }
 
-    /// Starts the server on `127.0.0.1:port` (0: a free port); a running server is stopped first.
-    pub(crate) fn start(port: u16) -> Result<McpServerInfo, String> {
+    /// Starts the server on `127.0.0.1:port` (0: a free port) with `token` (`None`: a new
+    /// random one); a running server is stopped first.
+    pub(crate) fn start(port: u16, token: Option<String>) -> Result<McpServerInfo, String> {
+        let token = match token.filter(|t| !t.is_empty()) {
+            Some(t) => {
+                jouleon_mcp::validate_token(&t)?;
+                t
+            }
+            None => jouleon_mcp::generate_token()
+                .map_err(|e| format!("cannot create the MCP token: {e}"))?,
+        };
         let mut slot = SERVER.lock().unwrap_or_else(PoisonError::into_inner);
-        if let Some(old) = slot.take() {
+        if let Some((old, _)) = slot.take() {
             old.stop();
         }
         let server = JouleonServer::new().with_current_project(current().clone());
         let addr = SocketAddr::from((Ipv4Addr::LOCALHOST, port));
-        let handle = jouleon_mcp::spawn_http(server, addr)
+        let handle = jouleon_mcp::spawn_http_auth(server, addr, Some(token.clone()))
             .map_err(|e| format!("cannot start the MCP server on {addr}: {e}"))?;
-        let started = info(&handle);
-        *slot = Some(handle);
+        let running = (handle, token);
+        let started = info(&running);
+        *slot = Some(running);
         Ok(started)
     }
 
     /// Stops the running server; does nothing if none runs.
     pub(crate) fn stop() {
         let old = SERVER.lock().unwrap_or_else(PoisonError::into_inner).take();
-        if let Some(old) = old {
+        if let Some((old, _)) = old {
             old.stop();
         }
     }
@@ -88,7 +99,7 @@ mod web {
 
     const UNAVAILABLE: &str = "the MCP server is only available in the desktop app";
 
-    pub(crate) fn start(_port: u16) -> Result<McpServerInfo, String> {
+    pub(crate) fn start(_port: u16, _token: Option<String>) -> Result<McpServerInfo, String> {
         Err(UNAVAILABLE.into())
     }
 

@@ -15,6 +15,7 @@ import '../support/rust_library.dart';
 /// Records the bridge calls instead of opening a socket.
 class FakeMcpBackend implements McpBackend {
   final started = <int>[];
+  final tokens = <String?>[];
   int stops = 0;
   final projects = <String?>[];
   Object? failWith;
@@ -23,10 +24,15 @@ class FakeMcpBackend implements McpBackend {
   int get defaultPort => 8765;
 
   @override
-  Future<McpServerInfo> start(int port) async {
+  Future<McpServerInfo> start(int port, String? token) async {
     if (failWith != null) throw failWith!;
     started.add(port);
-    return McpServerInfo(port: port, url: 'http://127.0.0.1:$port/mcp');
+    tokens.add(token);
+    return McpServerInfo(
+      port: port,
+      url: 'http://127.0.0.1:$port/mcp',
+      token: token ?? 'token-${started.length}-0123456789',
+    );
   }
 
   @override
@@ -130,10 +136,13 @@ void main() {
     expect(find.text('http://127.0.0.1:9000/mcp'), findsOneWidget);
     expect(
       find.text(
-        'claude mcp add --transport http jouleon http://127.0.0.1:9000/mcp',
+        'claude mcp add --transport http jouleon http://127.0.0.1:9000/mcp '
+        '--header "Authorization: Bearer token-1-0123456789"',
       ),
       findsOneWidget,
     );
+    expect(fake.tokens, [null], reason: 'the first start creates a token');
+    expect(find.text('token-1-0123456789'), findsOneWidget);
     expect(find.byKey(const Key('mcp.indicator')), findsOneWidget);
     expect(
       tester.widget<TextField>(find.byKey(const Key('mcp.port'))).enabled,
@@ -225,13 +234,26 @@ void main() {
       await tester.pump();
       await tester.tap(find.byKey(const Key('mcp.enabled')));
       await tester.pumpAndSettle();
-      expect(store.stored, (enabled: true, port: 9100));
+      expect(store.stored, (
+        enabled: true,
+        port: 9100,
+        token: 'token-1-0123456789',
+      ));
 
-      // Next app start with the stored choice: the server comes up on its own.
+      // Next app start with the stored choice: the server comes up on its own, with the
+      // same token, so registered clients keep working.
       final fake2 = FakeMcpBackend();
       await tester.pumpWidget(const SizedBox());
       await pumpSettings(tester, backend: fake2, store: store);
       expect(fake2.started, [9100]);
+      expect(fake2.tokens, ['token-1-0123456789']);
+
+      // A new token restarts the server and is stored.
+      await tester.tap(find.byKey(const Key('mcp.renewToken')));
+      await tester.pumpAndSettle();
+      expect(fake2.tokens, ['token-1-0123456789', null]);
+      expect(store.stored?.token, 'token-2-0123456789');
+      expect(find.text('token-2-0123456789'), findsOneWidget);
       expect(switchValue(tester), isTrue);
       expect(
         tester
@@ -244,7 +266,11 @@ void main() {
       // Switched off: stored as off, the next start leaves it off.
       await tester.tap(find.byKey(const Key('mcp.enabled')));
       await tester.pumpAndSettle();
-      expect(store.stored, (enabled: false, port: 9100));
+      expect(store.stored, (
+        enabled: false,
+        port: 9100,
+        token: 'token-2-0123456789',
+      ));
       final fake3 = FakeMcpBackend();
       await tester.pumpWidget(const SizedBox());
       await pumpSettings(tester, backend: fake3, store: store);
@@ -261,7 +287,7 @@ void main() {
       await pumpSettings(
         tester,
         backend: fake,
-        store: FakeMcpSettingsStore((enabled: true, port: 8765)),
+        store: FakeMcpSettingsStore((enabled: true, port: 8765, token: null)),
       );
       expect(find.byKey(const Key('mcp.enabled')), findsNothing);
       expect(find.byKey(const Key('settings.desktopOnly')), findsOneWidget);

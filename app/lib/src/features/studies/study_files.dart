@@ -5,6 +5,8 @@ import 'dart:io';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../file_limits.dart';
+
 /// Open/save dialogs and contents of CSV files.
 abstract class StudyFileSystem {
   /// Asks for a CSV file to open; `null` if cancelled.
@@ -38,7 +40,7 @@ class LocalStudyFileSystem implements StudyFileSystem {
       ))?.path;
 
   @override
-  Future<String> read(String path) => File(path).readAsString();
+  Future<String> read(String path) => readTextFileLimited(path);
 
   @override
   Future<void> write(String path, String contents) =>

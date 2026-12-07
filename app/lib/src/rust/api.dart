@@ -444,10 +444,13 @@ int mcpDefaultPort() => RustLib.instance.api.crateApiMcpDefaultPort();
 
 /// Starts the MCP server (Streamable HTTP, `jouleon-mcp`) on `127.0.0.1:port` on its own
 /// thread; `port` 0 picks a free port. A running server is stopped first, so this also changes
-/// the port. Only loopback is bound: the server has no authentication. Errors if the port
-/// cannot be bound (e.g. in use).
-Future<McpServerInfo> mcpStart({required int port}) =>
-    RustLib.instance.api.crateApiMcpStart(port: port);
+/// the port. Only loopback is bound, and every request must carry `Authorization: Bearer
+/// <token>` (#214): `token` is the one the app stored from an earlier start (kept so that
+/// registered clients keep working), `None` creates a new random one
+/// (`jouleon_mcp::generate_token`); the result names the token in use. Errors if the port
+/// cannot be bound (e.g. in use) or `token` is invalid (`jouleon_mcp::validate_token`).
+Future<McpServerInfo> mcpStart({required int port, String? token}) =>
+    RustLib.instance.api.crateApiMcpStart(port: port, token: token);
 
 /// Stops the app's MCP server; does nothing if it is not running.
 Future<void> mcpStop() => RustLib.instance.api.crateApiMcpStop();
@@ -2224,6 +2227,10 @@ class DeviceLoss {
   /// Junction temperature in °C at the electro-thermal steady state.
   final double tJ;
 
+  /// Maximum junction temperature T_j,max of the part in °C (library rating); `None` when
+  /// the part does not state it. `t_j` above it gives an entry in the result's warnings.
+  final double? tJMax;
+
   const DeviceLoss({
     required this.id,
     required this.role,
@@ -2234,6 +2241,7 @@ class DeviceLoss {
     required this.reverseRecoveryW,
     required this.totalW,
     required this.tJ,
+    this.tJMax,
   });
 
   @override
@@ -2246,7 +2254,8 @@ class DeviceLoss {
       switchingW.hashCode ^
       reverseRecoveryW.hashCode ^
       totalW.hashCode ^
-      tJ.hashCode;
+      tJ.hashCode ^
+      tJMax.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -2261,7 +2270,8 @@ class DeviceLoss {
           switchingW == other.switchingW &&
           reverseRecoveryW == other.reverseRecoveryW &&
           totalW == other.totalW &&
-          tJ == other.tJ;
+          tJ == other.tJ &&
+          tJMax == other.tJMax;
 }
 
 /// Dowell winding (mirrors `jouleon_core::losses::DowellWinding`).
@@ -3410,7 +3420,8 @@ class LossBalance {
   final double? clampW;
 
   /// Model validity warnings, display text (format v6, `jouleon_io::loss_warning_message`):
-  /// inductor core outside its Steinmetz fit range, analytic buck beyond the CCM boundary.
+  /// inductor core outside its Steinmetz fit range or saturated, analytic buck beyond the
+  /// CCM boundary, junction temperature above T_j,max.
   /// The values are computed anyway.
   final List<String> warnings;
 
@@ -3519,10 +3530,17 @@ class McpServerInfo {
   /// MCP endpoint URL, e.g. `http://127.0.0.1:8765/mcp`.
   final String url;
 
-  const McpServerInfo({required this.port, required this.url});
+  /// Bearer token the server requires (`Authorization: Bearer <token>`, since v2.7.0, #214).
+  final String token;
+
+  const McpServerInfo({
+    required this.port,
+    required this.url,
+    required this.token,
+  });
 
   @override
-  int get hashCode => port.hashCode ^ url.hashCode;
+  int get hashCode => port.hashCode ^ url.hashCode ^ token.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -3530,7 +3548,8 @@ class McpServerInfo {
       other is McpServerInfo &&
           runtimeType == other.runtimeType &&
           port == other.port &&
-          url == other.url;
+          url == other.url &&
+          token == other.token;
 }
 
 /// One further file of a split GGUF model (`jouleon_llm::models::ModelFilePart`).
