@@ -454,8 +454,34 @@ parameter. Points that cannot be calculated are left as gaps and listed below th
 always uses the analytical mode.
 
 The **Buck (Demo)** page is a quick calculation of a synchronous buck with one library MOSFET,
-without a project file. The **Plot** page is a demonstration of the plot widget with a long
-signal; it is not needed for normal work.
+without a project file.
+
+### Plot page
+
+The **Plot** page shows the waveforms of a run in larger plots with measurement tools (desktop
+and tablet).
+
+- **Data ("Daten").** The last project calculation (switching or steady-state mode, or an own
+  circuit), the last run of the schematic editor, the last 2D field transient run, or a demo
+  signal. Tick the signals to show; signals of one unit share a plot, and all plots zoom
+  together (mouse wheel, dragging, double click shows everything).
+- **Computed signals ("Berechnete Signale").** Type an expression and an optional name, then
+  "Signal hinzufügen". Examples: `V(out) - V(out_n)`, `V(out) / I(V_1)`, `I(V_1) * 10`,
+  `V(sw) * I(L)`. Operators `+ - * / ^` and brackets, numbers with a decimal point and SI prefix
+  (`10k`, `2m`, `4.7u`), `t` for the time, functions `abs sqrt exp ln log10 sin cos tan atan
+  sign min(a, b) max(a, b) pow(a, b) deriv(x) integ(x) avg(x) rms(x)`. The unit is derived (V/A
+  gives Ω); a sum of different units shows `?`.
+- **Cursors.** With the tool "Cursor" a click places cursor A, a right click (or Shift+click)
+  cursor B; drag a cursor line to move it. The table below the plots shows for every signal the
+  values at A and B, Δ (B − A), Δ/Δt, and mean, RMS, min, max and peak-to-peak between A and B
+  (without both cursors: over the visible range). Above the table: Δt and 1/Δt. The frame
+  button zooms to A…B.
+- **Notes ("Notizen").** With the tool "Notiz" a click pins a text to that point of the plot;
+  the list on the left edits or deletes it. The text field holds general notes. Notes and
+  computed signals stay while the app runs; they are not saved in the project file.
+- **Export.** The download button saves the shown signals as CSV (every sample of the visible
+  range, decimal point, comma separated; expressions, cursors and notes as `#` lines at the top)
+  or the plots as a PNG image.
 
 ---
 
