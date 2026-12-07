@@ -54,6 +54,19 @@ const List<(double, String)> _prefixes = [
   (1e-12, 'p'),
 ];
 
+/// Formats a rough run-time estimate: `< 1 s`, `45 s`, `3 min`, `1 h 20 min` (rounded to
+/// whole seconds below a minute, to whole minutes above).
+String formatDurationApprox(Duration d) {
+  final s = d.inMilliseconds / 1000;
+  if (s < 1) return '< 1 s';
+  if (s < 60) return '${s.round()} s';
+  final min = (s / 60).round();
+  if (min < 60) return '$min min';
+  final h = min ~/ 60;
+  final rest = min % 60;
+  return rest == 0 ? '$h h' : '$h h $rest min';
+}
+
 /// Formats an SI [value] in [unit] with an engineering prefix and [digits] significant digits,
 /// e.g. `formatSi(0.85, 'W')` gives `850 mW`, `formatSi(2e5, 'Hz')` gives `200 kHz`.
 String formatSi(double value, String unit, {int digits = 4}) {

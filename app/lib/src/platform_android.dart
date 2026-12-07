@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 
 import '../l10n/l10n.dart';
+import 'device_limits.dart';
 
 /// `true` if [path] is an Android content URI (a document picked through the Storage Access
 /// Framework) rather than a file system path.
@@ -56,6 +57,15 @@ class AndroidPlatform {
     if (files != null) _files = Directory(files);
     final cache = dirs?['cache'];
     if (cache != null) _cache = Directory(cache);
+    // Memory and cores for the run limits (device_limits.dart); without them the smallest
+    // mobile limits apply.
+    try {
+      DeviceResources.current = DeviceResources.fromMap(
+        await _channel.invokeMethod<Map<Object?, Object?>>('deviceInfo'),
+      );
+    } catch (_) {
+      DeviceResources.current = null;
+    }
   }
 
   /// Opens the share sheet for [bytes] as a file [name] ([mimeType]); [title] heads the sheet.

@@ -9,13 +9,13 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jouleon/src/device_limits.dart';
 import 'package:jouleon/src/features/field2d/field_controller.dart';
 import 'package:jouleon/src/features/field2d/field_page.dart';
 import 'package:jouleon/src/features/field2d/geometry_controller.dart';
 import 'package:jouleon/src/features/field2d/geometry_files.dart';
 import 'package:jouleon/src/features/field2d/geometry_model.dart';
 import 'package:jouleon/src/features/field2d/geometry_tab.dart';
-import 'package:jouleon/src/features/field2d/transient_tab.dart';
 import 'package:jouleon/src/rust/api.dart';
 import 'package:jouleon/src/rust/frb_generated.dart';
 import 'package:jouleon/src/widgets/field_map_view.dart';
@@ -227,6 +227,42 @@ void main() {
       expect(d2.kind, TransientDriveKind.currentSine);
       expect(d2.fHz, 20e3);
       expect(d2.rSeriesOhm, isNull);
+    });
+
+    testWidgets('a phone limits by device and blocks a run over the limit', (
+      tester,
+    ) async {
+      // 8 GiB, 4 GiB free, 8 cores: 20 000 steps, 65 000 triangles (device_limits_test).
+      DeviceResources.current = const DeviceResources(
+        totalMemory: 8 << 30,
+        availableMemory: 4 << 30,
+        cores: 8,
+      );
+      addTearDown(() => DeviceResources.current = null);
+      final api = await pumpTab(tester, 'transient');
+      expect(
+        text(tester, 'transient.mobileLimit'),
+        contains('20000 Zeitschritte und 65000 Dreiecke'),
+      );
+      // 500 µs / 5 µs = 100 steps: estimate shown, run allowed.
+      expect(
+        text(tester, 'transient.estimate'),
+        startsWith('100 Zeitschritte'),
+      );
+      expect(find.byKey(const Key('transient.overLimit')), findsNothing);
+      // 1 s / 5 µs = 200 000 steps: over the limit, the run button is disabled.
+      await enter(tester, 'field.transient.tStop', '1');
+      expect(
+        text(tester, 'transient.overLimit'),
+        startsWith('Diese Rechnung braucht 200000 Zeitschritte'),
+      );
+      expect(
+        tester
+            .widget<FilledButton>(find.byKey(const Key('transient.compute')))
+            .onPressed,
+        isNull,
+      );
+      expect(api.transientRequests, isEmpty);
     });
 
     testWidgets('the desktop runs with the desktop limits', (tester) async {

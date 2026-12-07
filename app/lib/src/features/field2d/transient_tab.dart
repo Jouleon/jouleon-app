@@ -9,6 +9,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../device_limits.dart';
 import '../../messages.dart';
 import '../../platform.dart';
 import '../../platform_android.dart';
@@ -19,6 +20,9 @@ import '../results/waveform_panel.dart';
 import 'field_controller.dart';
 import 'field_page.dart';
 import '../../../l10n/l10n.dart';
+
+export '../../device_limits.dart'
+    show desktopTransientLimits, mobileTransientLimits, transientLimits;
 
 /// One input of a transient template (SI unit).
 typedef TransientParam = ({String key, String label, String unit, bool prefix});
@@ -89,20 +93,6 @@ String transientDriveLabel(TransientDriveKind k) => switch (k) {
   TransientDriveKind.currentStep => currentL10n.field2dTransientDriveStep,
   TransientDriveKind.voltageStep => currentL10n.field2dTransientDriveVoltage,
 };
-
-/// Limits of a run on the desktop and on phones (strategy §6.7).
-const desktopTransientLimits = TransientLimitsDto(
-  maxSteps: 100000,
-  maxTriangles: 200000,
-);
-const mobileTransientLimits = TransientLimitsDto(
-  maxSteps: 2000,
-  maxTriangles: 20000,
-);
-
-/// Limits for the current platform ([isDesktopPlatform]).
-TransientLimitsDto transientLimits() =>
-    isDesktopPlatform ? desktopTransientLimits : mobileTransientLimits;
 
 /// Immutable snapshot of the transient tab.
 class TransientState {
@@ -291,6 +281,7 @@ class TransientController extends Notifier<TransientState> {
     final control = _control = _api.newControl();
     final s = state;
     state = s.copyWith(busy: true, error: () => null);
+    final clock = Stopwatch()..start();
     try {
       final r = await BackgroundRuns.guard(
         _api.transient(
@@ -305,6 +296,8 @@ class TransientController extends Notifier<TransientState> {
         r.source.dispose();
         return;
       }
+      // The speed of this run feeds the duration estimate of the next one.
+      recordTransientRun(r.summary.steps, r.summary.triangles, clock.elapsed);
       state = state.copyWith(busy: false);
       _setResult(r);
     } catch (e) {
@@ -343,6 +336,14 @@ class _TransientInputs extends ConsumerWidget {
     final theme = Theme.of(context);
     final limits = transientLimits();
     final desktop = isDesktopPlatform;
+    final steps = transientStepCount(s.tStop, s.h);
+    final overLimit = steps != null && steps > limits.maxSteps;
+    final estimate = steps == null
+        ? null
+        : estimateTransientDuration(
+            steps,
+            s.result?.summary.triangles ?? limits.maxTriangles,
+          );
     Widget heading(String t) => Padding(
       padding: const EdgeInsets.only(top: 20, bottom: 4),
       child: Text(t, style: theme.textTheme.titleMedium),
@@ -506,10 +507,39 @@ class _TransientInputs extends ConsumerWidget {
               style: theme.textTheme.bodySmall,
             ),
           ),
+        // Duration estimate from the step count and the speed of the last run on this
+        // device; the mesh size is that of the last run, else the triangle limit.
+        if (steps != null && overLimit)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              context.l10n.field2dTransientOverLimit(
+                steps,
+                limits.maxSteps,
+                formatDurationApprox(estimate!),
+              ),
+              key: const Key('transient.overLimit'),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.error,
+              ),
+            ),
+          )
+        else if (steps != null && !desktop)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              context.l10n.field2dTransientEstimate(
+                steps,
+                formatDurationApprox(estimate!),
+              ),
+              key: const Key('transient.estimate'),
+              style: theme.textTheme.bodySmall,
+            ),
+          ),
         const SizedBox(height: 12),
         FilledButton.icon(
           key: const Key('transient.compute'),
-          onPressed: s.valid && !s.busy ? ctl.compute : null,
+          onPressed: s.valid && !s.busy && !overLimit ? ctl.compute : null,
           icon: const Icon(Icons.timeline),
           label: Text(context.l10n.field2dTransientComputeButton),
         ),
