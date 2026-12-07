@@ -7,6 +7,7 @@ import 'dart:io';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../file_limits.dart';
 import '../../platform_android.dart';
 import '../../../l10n/l10n.dart';
 
@@ -57,9 +58,7 @@ class LocalProjectFileSystem implements ProjectFileSystem {
         ))?.path;
 
   @override
-  Future<String> read(String path) async => isContentUri(path)
-      ? utf8.decode(await AndroidPlatform.read(path))
-      : File(path).readAsString();
+  Future<String> read(String path) => readTextFileLimited(path);
 
   @override
   Future<void> write(String path, String contents) => isContentUri(path)

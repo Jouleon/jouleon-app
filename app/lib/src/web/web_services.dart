@@ -45,6 +45,15 @@ class BrowserProjectFileSystem implements ProjectFileSystem {
       ],
     );
     if (file == null) return null;
+    // Same limit as `jouleon_io::MAX_FILE_BYTES` (file_limits.dart is not used here because
+    // it imports dart:io); Rust refuses a larger text with the same message anyway.
+    const maxFileBytes = 50 * 1024 * 1024;
+    final bytes = await file.length();
+    if (bytes > maxFileBytes) {
+      throw Exception(
+        'file too large: $bytes bytes, at most $maxFileBytes bytes (50 MiB) are read',
+      );
+    }
     _files[file.name] = await file.readAsString();
     return file.name;
   }

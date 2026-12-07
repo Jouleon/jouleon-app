@@ -89,6 +89,14 @@ final List<_Rule> _rules = [
   (RegExp(r'^cancelled by the caller$'), (m) => 'Abgebrochen.'),
   (
     RegExp(
+      r'^file too large: (\d+) bytes, at most \d+ bytes \((\d+) MiB\) are read',
+    ),
+    (m) =>
+        'Die Datei ist zu groß (${_g(m, 1)} Byte); Jouleon liest höchstens '
+        '${_g(m, 2)} MiB.',
+  ),
+  (
+    RegExp(
       r'^project format version (\d+) is newer than this Jouleon supports '
       r'\(up to (\d+)\)',
     ),
