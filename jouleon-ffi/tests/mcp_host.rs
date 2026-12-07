@@ -16,6 +16,9 @@ use serde_json::{json, Value};
 
 const PROTOCOL: &str = "2025-06-18";
 
+/// Bearer token sent by [`post`] (the one of the running server; empty: no header).
+static TOKEN: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
+
 struct Reply {
     status: u16,
     session: Option<String>,
@@ -44,6 +47,10 @@ fn post(port: u16, session: Option<&str>, msg: &Value) -> Reply {
          Connection: close\r\n",
         body.len()
     );
+    let token = TOKEN.lock().unwrap().clone();
+    if !token.is_empty() {
+        req.push_str(&format!("Authorization: Bearer {token}\r\n"));
+    }
     if let Some(id) = session {
         req.push_str(&format!(
             "Mcp-Session-Id: {id}\r\nMcp-Protocol-Version: {PROTOCOL}\r\n"
@@ -145,10 +152,18 @@ fn app_project_is_served_over_http_until_stopped() {
     assert_eq!(mcp_default_port(), 8765);
     assert_eq!(mcp_status(), None, "the server must be off until started");
 
-    let info = mcp_start(0).unwrap();
+    // The app passes its stored token; requests without it are refused (#214).
+    assert!(mcp_start(0, Some("short".into())).is_err());
+    let info = mcp_start(0, Some("stored-token-0123456789".into())).unwrap();
     assert_ne!(info.port, 0);
     assert_eq!(info.url, format!("http://127.0.0.1:{}/mcp", info.port));
+    assert_eq!(info.token, "stored-token-0123456789");
     assert_eq!(mcp_status(), Some(info.clone()));
+    let init = json!({ "jsonrpc": "2.0", "id": 1, "method": "initialize",
+        "params": { "protocolVersion": PROTOCOL, "capabilities": {},
+                    "clientInfo": { "name": "t", "version": "0" } } });
+    assert_eq!(post(info.port, None, &init).status, 401);
+    *TOKEN.lock().unwrap() = info.token.clone();
     let session = open_session(info.port);
 
     // No project handed over yet.
@@ -183,7 +198,11 @@ fn app_project_is_served_over_http_until_stopped() {
 
     // Restart on another port keeps the slot; stop closes the port.
     mcp_set_current_project(Some(project.clone())).unwrap();
-    let again = mcp_start(0).unwrap();
+    // Without a stored token the server creates a new one.
+    let again = mcp_start(0, None).unwrap();
+    assert_eq!(again.token.len(), 64);
+    assert_ne!(again.token, info.token);
+    *TOKEN.lock().unwrap() = again.token.clone();
     let session = open_session(again.port);
     let m = read(again.port, &session, 7, "jouleon://project/current");
     assert_eq!(text(&m), project);
