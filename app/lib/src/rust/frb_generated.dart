@@ -429,7 +429,7 @@ abstract class RustLibApi extends BaseApi {
 
   void crateApiMcpSetCurrentProject({String? json});
 
-  Future<McpServerInfo> crateApiMcpStart({required int port});
+  Future<McpServerInfo> crateApiMcpStart({required int port, String? token});
 
   McpServerInfo? crateApiMcpStatus();
 
@@ -3251,12 +3251,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  Future<McpServerInfo> crateApiMcpStart({required int port}) {
+  Future<McpServerInfo> crateApiMcpStart({required int port, String? token}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_u_16(port, serializer);
+          sse_encode_opt_String(token, serializer);
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
@@ -3269,14 +3270,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: sse_decode_String,
         ),
         constMeta: kCrateApiMcpStartConstMeta,
-        argValues: [port],
+        argValues: [port, token],
         apiImpl: this,
       ),
     );
   }
 
   TaskConstMeta get kCrateApiMcpStartConstMeta =>
-      const TaskConstMeta(debugName: "mcp_start", argNames: ["port"]);
+      const TaskConstMeta(debugName: "mcp_start", argNames: ["port", "token"]);
 
   @override
   McpServerInfo? crateApiMcpStatus() {
@@ -7087,11 +7088,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   McpServerInfo dco_decode_mcp_server_info(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 2)
-      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
     return McpServerInfo(
       port: dco_decode_u_16(arr[0]),
       url: dco_decode_String(arr[1]),
+      token: dco_decode_String(arr[2]),
     );
   }
 
@@ -11254,7 +11256,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_port = sse_decode_u_16(deserializer);
     var var_url = sse_decode_String(deserializer);
-    return McpServerInfo(port: var_port, url: var_url);
+    var var_token = sse_decode_String(deserializer);
+    return McpServerInfo(port: var_port, url: var_url, token: var_token);
   }
 
   @protected
@@ -15433,6 +15436,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_u_16(self.port, serializer);
     sse_encode_String(self.url, serializer);
+    sse_encode_String(self.token, serializer);
   }
 
   @protected

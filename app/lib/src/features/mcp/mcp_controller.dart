@@ -20,8 +20,9 @@ abstract interface class McpBackend {
   /// Port suggested in the settings.
   int get defaultPort;
 
-  /// Starts (or restarts) the server on 127.0.0.1:[port]; throws the Rust error text.
-  Future<McpServerInfo> start(int port);
+  /// Starts (or restarts) the server on 127.0.0.1:[port] with bearer [token] (`null`: a new
+  /// random one); throws the Rust error text.
+  Future<McpServerInfo> start(int port, String? token);
 
   /// Stops the server.
   Future<void> stop();
@@ -38,7 +39,8 @@ class RustMcpBackend implements McpBackend {
   int get defaultPort => mcpDefaultPort();
 
   @override
-  Future<McpServerInfo> start(int port) => mcpStart(port: port);
+  Future<McpServerInfo> start(int port, String? token) =>
+      mcpStart(port: port, token: token);
 
   @override
   Future<void> stop() => mcpStop();
@@ -51,8 +53,9 @@ final mcpBackendProvider = Provider<McpBackend>(
   (ref) => const RustMcpBackend(),
 );
 
-/// The user's MCP choice kept across app starts: switch position and port.
-typedef McpSettings = ({bool enabled, int port});
+/// The user's MCP choice kept across app starts: switch position, port and the bearer token
+/// (#214; `null` until the first start), so registered clients keep working after a restart.
+typedef McpSettings = ({bool enabled, int port, String? token});
 
 /// Persistent [McpSettings]; replaced by a fake in widget tests.
 abstract interface class McpSettingsStore {
@@ -78,11 +81,17 @@ class JsonMcpSettingsStore implements McpSettingsStore {
       if (f == null || !await f.exists()) return null;
       final data = jsonDecode(await f.readAsString());
       if (data is! Map) return null;
-      final enabled = data['enabled'], port = data['port'];
+      final enabled = data['enabled'],
+          port = data['port'],
+          token = data['token'];
       if (enabled is! bool || port is! int || port < 0 || port > maxPort) {
         return null;
       }
-      return (enabled: enabled, port: port);
+      return (
+        enabled: enabled,
+        port: port,
+        token: token is String && token.isNotEmpty ? token : null,
+      );
     } catch (_) {
       return null; // A broken file only loses the convenience.
     }
@@ -95,7 +104,11 @@ class JsonMcpSettingsStore implements McpSettingsStore {
       if (f == null) return;
       await f.parent.create(recursive: true);
       await f.writeAsString(
-        jsonEncode({'enabled': settings.enabled, 'port': settings.port}),
+        jsonEncode({
+          'enabled': settings.enabled,
+          'port': settings.port,
+          if (settings.token != null) 'token': settings.token,
+        }),
         flush: true,
       );
     } catch (_) {
@@ -111,14 +124,16 @@ final mcpSettingsStoreProvider = Provider<McpSettingsStore>(
 /// Largest TCP port number.
 const maxPort = 65535;
 
-/// The command that registers the running server in Claude Code.
-String claudeAddCommand(String url) =>
-    'claude mcp add --transport http jouleon $url';
+/// The command that registers the running server in Claude Code, with its bearer token.
+String claudeAddCommand(String url, String token) =>
+    'claude mcp add --transport http jouleon $url '
+    '--header "Authorization: Bearer $token"';
 
 /// Immutable snapshot of the MCP server settings.
 class McpState {
   const McpState({
     required this.port,
+    this.token,
     this.info,
     this.busy = false,
     this.error,
@@ -126,6 +141,9 @@ class McpState {
 
   /// Port to start on (0: a free port chosen by the system).
   final int port;
+
+  /// Bearer token for the next start (`null`: a new one is created), kept across app starts.
+  final String? token;
 
   /// The running server, `null` while it is off.
   final McpServerInfo? info;
@@ -140,11 +158,13 @@ class McpState {
 
   McpState copyWith({
     int? port,
+    String? Function()? token,
     McpServerInfo? Function()? info,
     bool? busy,
     String? Function()? error,
   }) => McpState(
     port: port ?? this.port,
+    token: token != null ? token() : this.token,
     info: info != null ? info() : this.info,
     busy: busy ?? this.busy,
     error: error != null ? error() : this.error,
@@ -178,12 +198,16 @@ class McpController extends Notifier<McpState> {
   Future<void> _restore() async {
     final s = await _store.load();
     if (s == null || state.running || state.busy) return;
-    state = state.copyWith(port: s.port);
+    state = state.copyWith(port: s.port, token: () => s.token);
     // A failed restart (e.g. port taken) keeps the stored choice for the next start.
     if (s.enabled) await _setEnabled(true, persist: false);
   }
 
-  void _save() => _store.save((enabled: state.running, port: state.port));
+  void _save() => _store.save((
+    enabled: state.running,
+    port: state.port,
+    token: state.token,
+  ));
 
   /// Forwards the open project file (with its simulation section); one that cannot be
   /// serialised (inconsistent while being edited) is skipped, so the agent keeps the last
@@ -204,14 +228,45 @@ class McpController extends Notifier<McpState> {
   /// Starts or stops the server.
   Future<void> setEnabled(bool enabled) => _setEnabled(enabled, persist: true);
 
+  /// Replaces the bearer token by a new random one (clients registered with the old token
+  /// stop working). A running server is restarted with the new token.
+  Future<void> renewToken() async {
+    if (state.busy) return;
+    state = state.copyWith(token: () => null);
+    if (state.running && isDesktopPlatform) {
+      state = state.copyWith(busy: true, error: () => null);
+      try {
+        final info = await _backend.start(state.port, null);
+        state = state.copyWith(
+          info: () => info,
+          token: () => info.token,
+          busy: false,
+        );
+      } catch (e) {
+        state = state.copyWith(
+          info: () => null,
+          busy: false,
+          error: () => localizedError(e),
+        );
+      }
+    }
+    _save();
+  }
+
   Future<void> _setEnabled(bool enabled, {required bool persist}) async {
     if (state.busy || enabled == state.running || !isDesktopPlatform) return;
     state = state.copyWith(busy: true, error: () => null);
     if (enabled) {
       _push(ref.read(projectProvider));
       try {
-        final info = await _backend.start(state.port);
-        state = state.copyWith(info: () => info, busy: false);
+        final info = await _backend.start(state.port, state.token);
+        state = state.copyWith(
+          info: () => info,
+          token: () => info.token,
+          busy: false,
+        );
+        // A new token must be stored even when the switch itself is not persisted.
+        if (!persist) _save();
       } catch (e) {
         state = state.copyWith(busy: false, error: () => localizedError(e));
       }

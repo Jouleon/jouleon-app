@@ -2881,6 +2881,8 @@ pub struct McpServerInfo {
     pub port: u16,
     /// MCP endpoint URL, e.g. `http://127.0.0.1:8765/mcp`.
     pub url: String,
+    /// Bearer token the server requires (`Authorization: Bearer <token>`, since v2.7.0, #214).
+    pub token: String,
 }
 
 /// Default port of the app's MCP server (same as `jouleon mcp --http`).
@@ -2891,10 +2893,13 @@ pub fn mcp_default_port() -> u16 {
 
 /// Starts the MCP server (Streamable HTTP, `jouleon-mcp`) on `127.0.0.1:port` on its own
 /// thread; `port` 0 picks a free port. A running server is stopped first, so this also changes
-/// the port. Only loopback is bound: the server has no authentication. Errors if the port
-/// cannot be bound (e.g. in use).
-pub fn mcp_start(port: u16) -> Result<McpServerInfo, String> {
-    crate::mcp_host::start(port)
+/// the port. Only loopback is bound, and every request must carry `Authorization: Bearer
+/// <token>` (#214): `token` is the one the app stored from an earlier start (kept so that
+/// registered clients keep working), `None` creates a new random one
+/// (`jouleon_mcp::generate_token`); the result names the token in use. Errors if the port
+/// cannot be bound (e.g. in use) or `token` is invalid (`jouleon_mcp::validate_token`).
+pub fn mcp_start(port: u16, token: Option<String>) -> Result<McpServerInfo, String> {
+    crate::mcp_host::start(port, token)
 }
 
 /// Stops the app's MCP server; does nothing if it is not running.

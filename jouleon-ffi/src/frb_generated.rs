@@ -3443,10 +3443,11 @@ fn wire__crate__api__mcp_start_impl(
             let mut deserializer =
                 flutter_rust_bridge::for_generated::SseDeserializer::new(message);
             let api_port = <u16>::sse_decode(&mut deserializer);
+            let api_token = <Option<String>>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, String>((move || {
-                    let output_ok = crate::api::mcp_start(api_port)?;
+                    let output_ok = crate::api::mcp_start(api_port, api_token)?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
@@ -7768,9 +7769,11 @@ impl SseDecode for crate::api::McpServerInfo {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_port = <u16>::sse_decode(deserializer);
         let mut var_url = <String>::sse_decode(deserializer);
+        let mut var_token = <String>::sse_decode(deserializer);
         return crate::api::McpServerInfo {
             port: var_port,
             url: var_url,
+            token: var_token,
         };
     }
 }
@@ -11695,6 +11698,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::McpServerInfo {
         [
             self.port.into_into_dart().into_dart(),
             self.url.into_into_dart().into_dart(),
+            self.token.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -15280,6 +15284,7 @@ impl SseEncode for crate::api::McpServerInfo {
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <u16>::sse_encode(self.port, serializer);
         <String>::sse_encode(self.url, serializer);
+        <String>::sse_encode(self.token, serializer);
     }
 }
 
