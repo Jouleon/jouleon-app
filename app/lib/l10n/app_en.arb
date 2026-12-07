@@ -594,6 +594,8 @@
   "magneticsTargetLLabel": "Target L",
   "magneticsKSatLabel": "k_sat (B̂ < k·B_sat)",
   "magneticsFillLimitLabel": "Fill limit",
+  "magneticsTMaxLabel": "T_max (optional)",
+  "magneticsColumnWarnings": "Warnings",
   "magneticsNMaxLabel": "N max",
   "magneticsGappedTitle": "With air gap",
   "magneticsProposeButton": "Calculate proposal",

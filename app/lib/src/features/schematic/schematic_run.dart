@@ -133,6 +133,7 @@ class CircuitProjectExtras {
     required this.tAmbient,
     required this.tSink,
     required this.thermalIterations,
+    this.warnings = const [],
   });
 
   final List<CircuitDeviceDto> devices;
@@ -146,6 +147,9 @@ class CircuitProjectExtras {
   /// Heat-sink temperature in °C; `null` without a shared heat sink.
   final double? tSink;
   final int thermalIterations;
+
+  /// Model validity warnings of the run, Rust's English text (e.g. T_j above T_j,max).
+  final List<String> warnings;
 }
 
 final schematicRunProvider =
@@ -313,6 +317,7 @@ class SchematicRunController extends Notifier<SchematicRunState> {
           tAmbient: r.tAmbient,
           tSink: r.tSink,
           thermalIterations: r.thermalIterations,
+          warnings: r.warnings,
         ),
       );
     } catch (e, st) {

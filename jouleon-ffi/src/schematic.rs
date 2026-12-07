@@ -1456,6 +1456,8 @@ pub struct CircuitDeviceDto {
     pub reverse_recovery_w: f64,
     /// Junction temperature in °C.
     pub t_j: f64,
+    /// Maximum junction temperature T_j,max of the part in °C; `None` when unknown.
+    pub t_j_max: Option<f64>,
 }
 
 /// Result of [`project_circuit_simulate`].
@@ -1473,6 +1475,9 @@ pub struct CircuitProjectRunDto {
     pub t_sink: Option<f64>,
     /// Fixed-point iterations of the electro-thermal coupling, count.
     pub thermal_iterations: u32,
+    /// Model validity warnings, display text (`jouleon_io::loss_warning_message`), e.g. a
+    /// junction temperature above T_j,max. The values are computed anyway.
+    pub warnings: Vec<String>,
 }
 
 /// One point of [`project_circuit_sweep`].
@@ -1511,6 +1516,7 @@ fn device_dto(d: &jouleon_io::CircuitDeviceResult) -> CircuitDeviceDto {
         switching_w: d.switching,
         reverse_recovery_w: d.reverse_recovery,
         t_j: d.t_j,
+        t_j_max: d.t_j_max,
     }
 }
 
@@ -1551,6 +1557,11 @@ pub fn project_circuit_simulate(
         t_ambient: r.t_ambient,
         t_sink: r.t_sink,
         thermal_iterations: u32::try_from(r.thermal_iterations).unwrap_or(u32::MAX),
+        warnings: r
+            .warnings
+            .iter()
+            .map(jouleon_io::loss_warning_message)
+            .collect(),
         run: run_dto(s, r.run),
     })
 }

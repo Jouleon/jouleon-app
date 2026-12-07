@@ -70,6 +70,32 @@ void main() {
         'der Sättigungsflussdichte 400 mT;',
       ),
     );
+    expect(
+      germanWarning(
+        'junction temperature 177.9 °C exceeds the maximum junction temperature '
+        'T_j,max = 175 °C of the part; the device is outside its ratings and the '
+        'loss models are extrapolated',
+      ),
+      allOf(
+        startsWith('Sperrschichttemperatur '),
+        contains('T_j,max = '),
+        isNot(contains('Hinweis des Rechenkerns')),
+      ),
+    );
+    expect(
+      germanWarning(
+        'core temperature 130.0 °C is outside the B_sat(T) table of the material '
+        '(25 … 100 °C); B_sat is held at the end value',
+      ),
+      startsWith('Kerntemperatur '),
+    );
+    expect(
+      germanWarning(
+        'temperature rise 72.5 K exceeds 50 K, the range of McLyman\'s surface '
+        'model; the temperature is extrapolated',
+      ),
+      startsWith('Temperaturerhöhung '),
+    );
     expect(balanceWarnings(['a', 'b'], ['b']), hasLength(2));
   });
 }

@@ -19,6 +19,8 @@ import '../../widgets/line_plot.dart';
 import '../schematic/schematic_api.dart';
 import '../schematic/schematic_fields.dart';
 import '../schematic/schematic_texts.dart';
+import '../results/junction_temperature.dart';
+import '../results/results_view.dart' show BalanceWarnings;
 import 'project_controller.dart';
 import '../../../l10n/l10n.dart';
 
@@ -395,9 +397,14 @@ class CircuitDevicesTable extends StatelessWidget {
     this.tAmbient,
     this.tSink,
     this.iterations = 0,
+    this.warnings = const [],
   });
 
   final List<CircuitDeviceDto> devices;
+
+  /// Model validity warnings of the run (Rust's English text, localized here), e.g. a
+  /// junction temperature above T_j,max.
+  final List<String> warnings;
   final double? tAmbient;
   final double? tSink;
   final int iterations;
@@ -412,6 +419,12 @@ class CircuitDevicesTable extends StatelessWidget {
       key: const Key('circuit.devices'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (warnings.isNotEmpty) ...[
+          BalanceWarnings(
+            warnings: [for (final w in warnings) localizedWarning(w)],
+          ),
+          const SizedBox(height: 8),
+        ],
         Text(
           context.l10n.projectDevicesTitle,
           style: theme.textTheme.titleSmall,
@@ -468,9 +481,10 @@ class CircuitDevicesTable extends StatelessWidget {
                       ),
                     ),
                     DataCell(
-                      Text(
-                        formatCelsius(d.tJ),
-                        key: Key('circuit.devices.${d.name}.tj'),
+                      JunctionTemperatureText(
+                        tJ: d.tJ,
+                        tJMax: d.tJMax,
+                        textKey: Key('circuit.devices.${d.name}.tj'),
                       ),
                     ),
                   ],

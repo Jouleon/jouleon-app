@@ -604,6 +604,7 @@ pub(crate) fn balance(p: &Project, r: ProjectResult) -> LossBalance {
                 switching_w: d.switching,
                 reverse_recovery_w: d.reverse_recovery,
                 t_j: d.t_j,
+                t_j_max: d.t_j_max,
             }
         })
         .collect();

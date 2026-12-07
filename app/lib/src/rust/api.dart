@@ -2227,6 +2227,10 @@ class DeviceLoss {
   /// Junction temperature in °C at the electro-thermal steady state.
   final double tJ;
 
+  /// Maximum junction temperature T_j,max of the part in °C (library rating); `None` when
+  /// the part does not state it. `t_j` above it gives an entry in the result's warnings.
+  final double? tJMax;
+
   const DeviceLoss({
     required this.id,
     required this.role,
@@ -2237,6 +2241,7 @@ class DeviceLoss {
     required this.reverseRecoveryW,
     required this.totalW,
     required this.tJ,
+    this.tJMax,
   });
 
   @override
@@ -2249,7 +2254,8 @@ class DeviceLoss {
       switchingW.hashCode ^
       reverseRecoveryW.hashCode ^
       totalW.hashCode ^
-      tJ.hashCode;
+      tJ.hashCode ^
+      tJMax.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -2264,7 +2270,8 @@ class DeviceLoss {
           switchingW == other.switchingW &&
           reverseRecoveryW == other.reverseRecoveryW &&
           totalW == other.totalW &&
-          tJ == other.tJ;
+          tJ == other.tJ &&
+          tJMax == other.tJMax;
 }
 
 /// Dowell winding (mirrors `jouleon_core::losses::DowellWinding`).
@@ -3413,7 +3420,8 @@ class LossBalance {
   final double? clampW;
 
   /// Model validity warnings, display text (format v6, `jouleon_io::loss_warning_message`):
-  /// inductor core outside its Steinmetz fit range, analytic buck beyond the CCM boundary.
+  /// inductor core outside its Steinmetz fit range or saturated, analytic buck beyond the
+  /// CCM boundary, junction temperature above T_j,max.
   /// The values are computed anyway.
   final List<String> warnings;
 
