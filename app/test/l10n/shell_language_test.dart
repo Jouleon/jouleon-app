@@ -173,8 +173,11 @@ void main() {
         );
     expect(dest('nav.project').label, 'Projekt');
     expect(dest('nav.assistant').label, 'Assistent');
-    expect(dest('nav.settings').label, 'Einstellungen');
+    expect(dest('nav.more').label, 'Mehr');
 
+    // Settings sit in the "More" sheet on phones.
+    await tester.tap(find.byKey(const Key('nav.more')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('nav.settings')));
     await tester.pumpAndSettle();
     await tester.tap(segment('English'));
@@ -183,7 +186,11 @@ void main() {
     expect(dest('nav.field').label, 'Field 2D');
     expect(dest('nav.schematic').label, 'Schematic');
     expect(dest('nav.assistant').label, 'Assistant');
-    expect(dest('nav.settings').label, 'Settings');
+    expect(dest('nav.more').label, 'More');
+    await tester.tap(find.byKey(const Key('nav.more')));
+    await tester.pumpAndSettle();
+    expect(find.text('Settings'), findsWidgets);
+    expect(find.text('Magnetics'), findsOneWidget);
   });
 
   testWidgets('a French system language shows English', (tester) async {

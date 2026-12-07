@@ -10,6 +10,8 @@ import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../device_limits.dart';
+import '../../platform.dart';
 import '../../rust/api.dart';
 import '../../rust/optimizer.dart';
 import '../../rust/params.dart';
@@ -22,8 +24,7 @@ import '../studies/study_run.dart';
 import '../studies/study_widgets.dart';
 import '../../../l10n/l10n.dart';
 
-/// Largest number of grid values per axis offered in the UI (the core caps the total).
-const maxGridPoints = 101;
+export '../../device_limits.dart' show maxGridPoints;
 
 /// Bridge calls of the page; tests may override them.
 class OptimizerApi {
@@ -222,6 +223,7 @@ class _OptimizerPageState extends ConsumerState<OptimizerPage> {
           points: _points,
           spacing: _spacing,
           canRun: st.canCalculate && s.parameters.length <= 3,
+          parameters: s.parameters.length,
           onPoints: (v) => _points = v,
           onSpacing: (v) => setState(() => _spacing = v),
         ),
@@ -470,6 +472,7 @@ class _GridSection extends ConsumerWidget {
     required this.points,
     required this.spacing,
     required this.canRun,
+    required this.parameters,
     required this.onPoints,
     required this.onSpacing,
   });
@@ -478,6 +481,9 @@ class _GridSection extends ConsumerWidget {
   final double points;
   final SpacingDto spacing;
   final bool canRun;
+
+  /// Number of swept parameters (1 to 3); sets the per-axis limit on phones.
+  final int parameters;
   final ValueChanged<double> onPoints;
   final ValueChanged<SpacingDto> onSpacing;
 
@@ -487,6 +493,9 @@ class _GridSection extends ConsumerWidget {
     final ctl = ref.read(gridSweepRunProvider.notifier);
     final theme = Theme.of(context);
     var pts = points;
+    // On phones and tablets the total grid is limited by the device (device_limits.dart).
+    final perAxis = maxGridPointsFor(parameters);
+    final budget = gridPointBudget();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -533,7 +542,7 @@ class _GridSection extends ConsumerWidget {
               key: const Key('optimizer.sweep'),
               onPressed: canRun && !run.running
                   ? () {
-                      final n = pts.round().clamp(2, maxGridPoints);
+                      final n = pts.round().clamp(2, perAxis);
                       ctl.run(n, spacing);
                     }
                   : null,
@@ -542,6 +551,15 @@ class _GridSection extends ConsumerWidget {
             ),
           ],
         ),
+        if (budget != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              context.l10n.optimizerGridMobileLimit(perAxis, budget),
+              key: const Key('optimizer.gridLimit'),
+              style: theme.textTheme.bodySmall,
+            ),
+          ),
         if (run.running)
           Padding(
             padding: const EdgeInsets.only(top: 8),
@@ -754,41 +772,56 @@ class _HeatmapState extends State<Heatmap> {
       children: [
         Expanded(
           child: LayoutBuilder(
-            builder: (context, c) => MouseRegion(
-              onHover: (e) {
+            builder: (context, c) {
+              // Cell under [p] (local position), or `null` outside the plot area.
+              (int, int)? cellAt(Offset p) {
                 final inner = _pad.deflateRect(Offset.zero & c.biggest);
-                if (!inner.contains(e.localPosition)) {
-                  if (_hover != null) setState(() => _hover = null);
-                  return;
-                }
-                final i =
-                    ((e.localPosition.dx - inner.left) /
-                            inner.width *
-                            w.xValues.length)
-                        .floor()
-                        .clamp(0, w.xValues.length - 1);
+                if (!inner.contains(p)) return null;
+                final i = ((p.dx - inner.left) / inner.width * w.xValues.length)
+                    .floor()
+                    .clamp(0, w.xValues.length - 1);
                 final j =
-                    ((inner.bottom - e.localPosition.dy) /
-                            inner.height *
-                            w.yValues.length)
+                    ((inner.bottom - p.dy) / inner.height * w.yValues.length)
                         .floor()
                         .clamp(0, w.yValues.length - 1);
-                if (_hover != (i, j)) setState(() => _hover = (i, j));
-              },
-              onExit: (_) => setState(() => _hover = null),
-              child: CustomPaint(
-                size: c.biggest,
-                painter: _HeatmapPainter(
-                  widget: w,
-                  norm: norm,
-                  padding: _pad,
-                  labelStyle: theme.textTheme.labelSmall ?? const TextStyle(),
-                  lineColor: theme.colorScheme.onSurface,
-                  lo: lo,
-                  hi: hi,
+                return (i, j);
+              }
+
+              final map = MouseRegion(
+                onHover: (e) {
+                  final cell = cellAt(e.localPosition);
+                  if (_hover != cell) setState(() => _hover = cell);
+                },
+                onExit: (_) => setState(() => _hover = null),
+                // Touch: a tap shows the cell's value (there is no hover).
+                child: GestureDetector(
+                  key: const Key('optimizer.heatmap.touch'),
+                  behavior: HitTestBehavior.opaque,
+                  onTapUp: (e) =>
+                      setState(() => _hover = cellAt(e.localPosition)),
+                  child: CustomPaint(
+                    size: c.biggest,
+                    painter: _HeatmapPainter(
+                      widget: w,
+                      norm: norm,
+                      padding: _pad,
+                      labelStyle:
+                          theme.textTheme.labelSmall ?? const TextStyle(),
+                      lineColor: theme.colorScheme.onSurface,
+                      lo: lo,
+                      hi: hi,
+                    ),
+                  ),
                 ),
-              ),
-            ),
+              );
+              // Phones and tablets: pinch to zoom, drag to pan, like the plot.
+              if (isDesktopPlatform) return map;
+              return InteractiveViewer(
+                key: const Key('optimizer.heatmap.zoom'),
+                maxScale: 8,
+                child: map,
+              );
+            },
           ),
         ),
         Text(

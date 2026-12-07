@@ -690,9 +690,12 @@ class LinePlotState extends State<LinePlot> {
                           children: [
                             Container(width: 16, height: 3, color: colors[i]),
                             const SizedBox(width: 6),
-                            Text(
-                              widget.series[i].label,
-                              style: theme.textTheme.labelMedium,
+                            // A long label wraps instead of overflowing on a phone.
+                            Flexible(
+                              child: Text(
+                                widget.series[i].label,
+                                style: theme.textTheme.labelMedium,
+                              ),
                             ),
                           ],
                         ),
