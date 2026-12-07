@@ -10,32 +10,51 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
+import android.os.PowerManager
 
 /**
  * Foreground service while a calculation runs (V11-AND-01, docs/strategy.md §10). It does no
  * work itself: the calculation runs in the Rust thread of the app process; the service only
- * keeps the process from being frozen or killed while the app is in the background.
+ * keeps the process from being frozen or killed while the app is in the background, and a
+ * partial wake lock keeps the CPU running with the screen off.
  *
- * Type `shortService` (Android 14+): no extra permission or Play declaration, but the system
- * ends it after about three minutes ([onTimeout]); a longer run then continues as long as the
- * process lives. Mobile runs are meant to be short (strategy §10).
+ * Type `specialUse` (Android 14+, issue #223): unlike `shortService` (ended after about three
+ * minutes) it has no time limit, so long transient and field runs finish in the background.
+ * It needs the FOREGROUND_SERVICE_SPECIAL_USE permission and the subtype property in the
+ * manifest; Google Play asks for the same justification in the Play Console declaration.
+ * The wake lock is released with the service, at the latest after [MAX_RUN_MS].
  */
 class RunService : Service() {
+    private var wakeLock: PowerManager.WakeLock? = null
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val title = intent?.getStringExtra(EXTRA_TITLE) ?: "Jouleon rechnet"
         val notification = notification(title)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            startForeground(ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SHORT_SERVICE)
+            startForeground(ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
         } else {
             startForeground(ID, notification)
+        }
+        if (wakeLock == null) {
+            val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+            wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Jouleon:run").apply {
+                setReferenceCounted(false)
+                acquire(MAX_RUN_MS)
+            }
         }
         return START_NOT_STICKY
     }
 
+    override fun onDestroy() {
+        wakeLock?.let { if (it.isHeld) it.release() }
+        wakeLock = null
+        super.onDestroy()
+    }
+
     override fun onTimeout(startId: Int, fgsType: Int) {
-        // Required for shortService: stop in time, otherwise the system reports an ANR.
+        // Only called for time-limited types; stop in time, otherwise the system reports an ANR.
         stopSelf()
     }
 
@@ -71,6 +90,9 @@ class RunService : Service() {
         private const val ID = 1
         private const val CHANNEL_ID = "runs"
         private const val EXTRA_TITLE = "title"
+
+        /** Upper bound of the wake lock (ms): 4 h, longer than any run the app allows. */
+        private const val MAX_RUN_MS = 4L * 60 * 60 * 1000
 
         fun start(context: Context, title: String) {
             val intent = Intent(context, RunService::class.java).putExtra(EXTRA_TITLE, title)

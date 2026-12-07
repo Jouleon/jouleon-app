@@ -1,6 +1,8 @@
 package dev.jouleon.jouleon
 
 import android.app.Activity
+import android.app.ActivityManager
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -75,6 +77,19 @@ class MainActivity : FlutterActivity() {
                 result.success(null)
             }
             "sdkInt" -> result.success(Build.VERSION.SDK_INT)
+            "deviceInfo" -> {
+                // Memory and cores for the run limits of the app (lib/src/device_limits.dart).
+                val am = getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+                val mem = ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }
+                result.success(
+                    mapOf(
+                        "totalMemory" to mem.totalMem,
+                        "availableMemory" to mem.availMem,
+                        "cores" to Runtime.getRuntime().availableProcessors(),
+                        "lowRam" to am.isLowRamDevice,
+                    )
+                )
+            }
             "shareFile" -> {
                 // [path] is a file in cacheDir/share (written by Dart); [ShareProvider] serves it.
                 val file = java.io.File(call.argument<String>("path") ?: "")

@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../messages.dart';
+import '../../platform_android.dart';
 import '../../rust/api.dart';
 import '../../rust/magnetics.dart';
 import '../../rust/params.dart';
@@ -162,20 +163,22 @@ class _MagneticsPageState extends ConsumerState<MagneticsPage> {
       _proposalError = null;
     });
     try {
-      final p = await ref
-          .read(magneticsApiProvider)
-          .propose(
-            ref.read(projectProvider).file,
-            DesignTargetDto(
-              lTarget: lTarget,
-              kSat: _kSat,
-              fillLimit: _fill,
-              nMax: n,
-              gapped: _gapped,
-              tAmbient: tAmbient,
-              tMax: _tMax,
+      final p = await BackgroundRuns.guard(
+        ref
+            .read(magneticsApiProvider)
+            .propose(
+              ref.read(projectProvider).file,
+              DesignTargetDto(
+                lTarget: lTarget,
+                kSat: _kSat,
+                fillLimit: _fill,
+                nMax: n,
+                gapped: _gapped,
+                tAmbient: tAmbient,
+                tMax: _tMax,
+              ),
             ),
-          );
+      );
       if (mounted) setState(() => _proposal = p);
     } catch (e) {
       if (mounted) setState(() => _proposalError = localizedError(e));
