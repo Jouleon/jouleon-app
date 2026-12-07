@@ -672,13 +672,19 @@ project; with the cloud backend, the project is part of what is sent.
 
 "Einstellungen" → "MCP-Server aktivieren" starts a local Model Context Protocol server. AI agents
 such as Claude Code can then call the same Jouleon tools and read the open project (resource
-`jouleon://project/current`). The server listens only on this computer (127.0.0.1), needs no
-login, and agents cannot change the project. Port 0 picks a free port; the page shows the address
-and a command to copy ("Befehl kopieren"), for example:
+`jouleon://project/current`). The server listens only on this computer (127.0.0.1) and agents
+cannot change the project. Since 2.7 every request needs the access token shown on the page
+(`Authorization: Bearer <token>`); "Neues Token" replaces it, and agents with the old token are
+refused (HTTP 401). Port 0 picks a free port; the page shows the address and a command to copy
+("Befehl kopieren") that already contains the token, for example:
 
 ```bash
-claude mcp add --transport http jouleon http://127.0.0.1:<port>/mcp
+claude mcp add --transport http jouleon http://127.0.0.1:<port>/mcp \
+  --header "Authorization: Bearer <token>"
 ```
+
+`jouleon mcp --http --port <port>` prints a new token at start; `--token <token>` or the environment
+variable `JOULEON_MCP_TOKEN` sets one, `--no-token` turns the check off (loopback addresses only).
 
 The command-line program `jouleon` (`jouleon mcp`) offers the same tools over stdio; see
 [examples/README.md](../../examples/README.md).
