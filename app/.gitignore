@@ -50,3 +50,6 @@ app.*.map.json
 # Jouleon: this is an application, so the resolved dependency versions are committed
 # (overrides the repository-wide ignore of app/pubspec.lock).
 !/pubspec.lock
+
+# WebAssembly build of the Rust core for the web demo (scripts/web/build.sh)
+/web/pkg/

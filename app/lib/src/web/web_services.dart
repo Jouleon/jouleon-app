@@ -1,0 +1,133 @@
+// Services of the web demo (v2.5.0): the browser replaces the file system. Projects are opened
+// by upload and saved by download, the PDF report is a download, and nothing is stored between
+// visits. `main_web.dart` installs these through [webDemoOverrides].
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:file_selector/file_selector.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+
+import '../../l10n/l10n.dart';
+import '../features/datasheet/datasheet_import.dart';
+import '../features/project/project_io.dart';
+import '../features/report/report_export.dart';
+import '../features/settings/language_settings.dart';
+import 'browser_file.dart';
+
+/// `true` in the web demo: the pages hide what needs the desktop app (own circuits from files,
+/// schematic editor, 2D field, assistant). Overridden by [webDemoOverrides].
+final webDemoProvider = Provider<bool>((ref) => false);
+
+/// Download URL of the desktop app, linked from the demo's banner.
+const desktopAppDownloadUrl = 'https://github.com/lki1354/Jouleon/releases';
+
+/// Project files in the browser: "open" uploads a `.jouleon` file and keeps its text in memory
+/// under its file name (the "path" of the workspace); "save" downloads the text under that name.
+class BrowserProjectFileSystem implements ProjectFileSystem {
+  BrowserProjectFileSystem({this.download = downloadBytes});
+
+  /// The download function; tests replace it.
+  final void Function(String name, Uint8List bytes, String mimeType) download;
+
+  /// Text of every file opened or saved in this visit, by name.
+  final Map<String, String> _files = {};
+
+  @override
+  Future<String?> pickOpenPath() async {
+    final file = await openFile(
+      acceptedTypeGroups: [
+        XTypeGroup(
+          label: currentL10n.projectFileTypeLabel,
+          extensions: const [projectExtension],
+        ),
+      ],
+    );
+    if (file == null) return null;
+    _files[file.name] = await file.readAsString();
+    return file.name;
+  }
+
+  @override
+  Future<String?> pickSavePath({required String suggestedName}) async =>
+      suggestedName.toLowerCase().endsWith('.$projectExtension')
+      ? suggestedName
+      : '$suggestedName.$projectExtension';
+
+  @override
+  Future<String> read(String path) async {
+    final text = _files[path];
+    if (text == null) throw StateError('$path is not open in this browser tab');
+    return text;
+  }
+
+  @override
+  Future<void> write(String path, String contents) async {
+    _files[path] = contents;
+    download(path, utf8.encode(contents), 'application/json');
+  }
+}
+
+/// Recently used files of this visit only (nothing is stored in the browser).
+class MemoryRecentFilesStore implements RecentFilesStore {
+  List<String> _paths = const [];
+
+  @override
+  Future<List<String>> load() async => _paths;
+
+  @override
+  Future<void> save(List<String> paths) async => _paths = List.of(paths);
+}
+
+/// The interface language of this visit only.
+class MemoryLanguageStore implements LanguageStore {
+  @override
+  Future<AppLanguage?> load() async => null;
+
+  @override
+  Future<void> save(AppLanguage language) async {}
+}
+
+/// No user library in the demo (the datasheet import is a desktop feature).
+class EmptyUserLibraryStore implements UserLibraryStore {
+  const EmptyUserLibraryStore();
+
+  @override
+  String? get location => null;
+
+  @override
+  Future<String?> load() async => null;
+
+  @override
+  Future<void> save(String json) async {}
+}
+
+/// The PDF report as a browser download instead of a save dialog.
+class BrowserReportApi extends ReportApi {
+  const BrowserReportApi({this.download = downloadBytes});
+
+  /// The download function; tests replace it.
+  final void Function(String name, Uint8List bytes, String mimeType) download;
+
+  @override
+  Future<String?> pickSavePath(String suggestedName) async => suggestedName;
+
+  @override
+  Future<void> write(String path, Uint8List bytes) async =>
+      download(path, bytes, 'application/pdf');
+}
+
+/// Provider overrides of the web demo; [download] replaces the browser download in tests.
+List<Override> webDemoOverrides({
+  void Function(String name, Uint8List bytes, String mimeType) download =
+      downloadBytes,
+}) => [
+  webDemoProvider.overrideWithValue(true),
+  projectFileSystemProvider.overrideWithValue(
+    BrowserProjectFileSystem(download: download),
+  ),
+  recentFilesStoreProvider.overrideWithValue(MemoryRecentFilesStore()),
+  languageStoreProvider.overrideWithValue(MemoryLanguageStore()),
+  userLibraryStoreProvider.overrideWithValue(const EmptyUserLibraryStore()),
+  reportApiProvider.overrideWithValue(BrowserReportApi(download: download)),
+];

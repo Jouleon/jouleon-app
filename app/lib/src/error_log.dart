@@ -104,8 +104,10 @@ class ErrorReport {
     final b = StringBuffer()
       ..writeln('[${time.toIso8601String()}] $where')
       ..writeln(
-        'Jouleon ${version ?? '?'} · ${Platform.operatingSystem} '
-        '${Platform.operatingSystemVersion}',
+        kIsWeb
+            ? 'Jouleon ${version ?? '?'} · web'
+            : 'Jouleon ${version ?? '?'} · ${Platform.operatingSystem} '
+                  '${Platform.operatingSystemVersion}',
       )
       ..writeln('Error: $error');
     final s = stack?.toString().trim() ?? '';

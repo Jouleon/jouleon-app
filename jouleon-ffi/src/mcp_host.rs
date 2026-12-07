@@ -2,64 +2,103 @@
 //! same project as the user). The server itself, its thread and its runtime live in
 //! `jouleon-mcp` ([`jouleon_mcp::spawn_http`]); this module only keeps the one running
 //! instance and the app's open project between bridge calls.
+//!
+//! The web demo (`wasm32`, v2.5.0) has no sockets: there every call reports that the server is
+//! only available in the desktop app.
 
-use std::net::{Ipv4Addr, SocketAddr};
-use std::sync::{Mutex, OnceLock, PoisonError};
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) use native::*;
+#[cfg(target_arch = "wasm32")]
+pub(crate) use web::*;
 
-use jouleon_mcp::http::HttpServer;
-use jouleon_mcp::{CurrentProject, JouleonServer};
+#[cfg(not(target_arch = "wasm32"))]
+mod native {
+    use std::net::{Ipv4Addr, SocketAddr};
+    use std::sync::{Mutex, OnceLock, PoisonError};
 
-use crate::api::McpServerInfo;
+    use jouleon_mcp::http::HttpServer;
+    use jouleon_mcp::{CurrentProject, JouleonServer};
 
-/// The running server, if any.
-static SERVER: Mutex<Option<HttpServer>> = Mutex::new(None);
+    use crate::api::McpServerInfo;
 
-/// The project open in the app, shared with every server started by [`start`].
-fn current() -> &'static CurrentProject {
-    static CURRENT: OnceLock<CurrentProject> = OnceLock::new();
-    CURRENT.get_or_init(CurrentProject::new)
-}
+    /// Default port of the app's MCP server (same as `jouleon mcp --http`).
+    pub(crate) const DEFAULT_PORT: u16 = jouleon_mcp::http::DEFAULT_PORT;
 
-fn info(server: &HttpServer) -> McpServerInfo {
-    McpServerInfo {
-        port: server.local_addr().port(),
-        url: server.url(),
+    /// The running server, if any.
+    static SERVER: Mutex<Option<HttpServer>> = Mutex::new(None);
+
+    /// The project open in the app, shared with every server started by [`start`].
+    fn current() -> &'static CurrentProject {
+        static CURRENT: OnceLock<CurrentProject> = OnceLock::new();
+        CURRENT.get_or_init(CurrentProject::new)
+    }
+
+    fn info(server: &HttpServer) -> McpServerInfo {
+        McpServerInfo {
+            port: server.local_addr().port(),
+            url: server.url(),
+        }
+    }
+
+    /// Starts the server on `127.0.0.1:port` (0: a free port); a running server is stopped first.
+    pub(crate) fn start(port: u16) -> Result<McpServerInfo, String> {
+        let mut slot = SERVER.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some(old) = slot.take() {
+            old.stop();
+        }
+        let server = JouleonServer::new().with_current_project(current().clone());
+        let addr = SocketAddr::from((Ipv4Addr::LOCALHOST, port));
+        let handle = jouleon_mcp::spawn_http(server, addr)
+            .map_err(|e| format!("cannot start the MCP server on {addr}: {e}"))?;
+        let started = info(&handle);
+        *slot = Some(handle);
+        Ok(started)
+    }
+
+    /// Stops the running server; does nothing if none runs.
+    pub(crate) fn stop() {
+        let old = SERVER.lock().unwrap_or_else(PoisonError::into_inner).take();
+        if let Some(old) = old {
+            old.stop();
+        }
+    }
+
+    /// The running server, if any.
+    pub(crate) fn running() -> Option<McpServerInfo> {
+        SERVER
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .as_ref()
+            .map(info)
+    }
+
+    /// Replaces the app's open project (`None`: none open).
+    pub(crate) fn set_current_project(json: Option<String>) -> Result<(), String> {
+        current().set(json)
     }
 }
 
-/// Starts the server on `127.0.0.1:port` (0: a free port); a running server is stopped first.
-pub(crate) fn start(port: u16) -> Result<McpServerInfo, String> {
-    let mut slot = SERVER.lock().unwrap_or_else(PoisonError::into_inner);
-    if let Some(old) = slot.take() {
-        old.stop();
+#[cfg(target_arch = "wasm32")]
+mod web {
+    use crate::api::McpServerInfo;
+
+    /// Same value as `jouleon_mcp::http::DEFAULT_PORT` (the crate is not linked into the web
+    /// build); only shown, never bound.
+    pub(crate) const DEFAULT_PORT: u16 = 8765;
+
+    const UNAVAILABLE: &str = "the MCP server is only available in the desktop app";
+
+    pub(crate) fn start(_port: u16) -> Result<McpServerInfo, String> {
+        Err(UNAVAILABLE.into())
     }
-    let server = JouleonServer::new().with_current_project(current().clone());
-    let addr = SocketAddr::from((Ipv4Addr::LOCALHOST, port));
-    let handle = jouleon_mcp::spawn_http(server, addr)
-        .map_err(|e| format!("cannot start the MCP server on {addr}: {e}"))?;
-    let started = info(&handle);
-    *slot = Some(handle);
-    Ok(started)
-}
 
-/// Stops the running server; does nothing if none runs.
-pub(crate) fn stop() {
-    let old = SERVER.lock().unwrap_or_else(PoisonError::into_inner).take();
-    if let Some(old) = old {
-        old.stop();
+    pub(crate) fn stop() {}
+
+    pub(crate) fn running() -> Option<McpServerInfo> {
+        None
     }
-}
 
-/// The running server, if any.
-pub(crate) fn running() -> Option<McpServerInfo> {
-    SERVER
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner)
-        .as_ref()
-        .map(info)
-}
-
-/// Replaces the app's open project (`None`: none open).
-pub(crate) fn set_current_project(json: Option<String>) -> Result<(), String> {
-    current().set(json)
+    pub(crate) fn set_current_project(_json: Option<String>) -> Result<(), String> {
+        Ok(())
+    }
 }

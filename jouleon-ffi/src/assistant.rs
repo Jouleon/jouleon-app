@@ -87,7 +87,7 @@ pub(crate) fn create(config: &AssistantConfigDto) -> Result<Session, String> {
     Ok(Session::new(backend, assistant_config))
 }
 
-#[cfg(not(target_os = "ios"))]
+#[cfg(not(any(target_os = "ios", target_arch = "wasm32")))]
 fn local_backend(config: &AssistantConfigDto) -> Result<Box<dyn LlmBackend>, String> {
     use jouleon_llm::local::{LocalBackend, LocalOptions};
     let path = config
@@ -109,7 +109,7 @@ fn local_backend(config: &AssistantConfigDto) -> Result<Box<dyn LlmBackend>, Str
     Ok(Box::new(backend))
 }
 
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_arch = "wasm32"))]
 fn local_backend(_config: &AssistantConfigDto) -> Result<Box<dyn LlmBackend>, String> {
     Err("local models are not available on this platform yet".into())
 }
@@ -157,6 +157,7 @@ pub(crate) fn block_on<F: std::future::Future>(future: F) -> F::Output {
     }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 fn cloud_backend(config: &AssistantConfigDto) -> Result<Box<dyn LlmBackend>, String> {
     use jouleon_llm::cloud::{CloudBackend, CloudConsent, CloudOptions};
     let consent = if config.cloud_consent {
@@ -178,6 +179,12 @@ fn cloud_backend(config: &AssistantConfigDto) -> Result<Box<dyn LlmBackend>, Str
     };
     let backend = CloudBackend::new(consent, options).map_err(|e| e.to_string())?;
     Ok(Box::new(backend))
+}
+
+/// The web demo (v2.5.0) has no assistant: no HTTPS client in the browser build.
+#[cfg(target_arch = "wasm32")]
+fn cloud_backend(_config: &AssistantConfigDto) -> Result<Box<dyn LlmBackend>, String> {
+    Err("the assistant is only available in the desktop and Android app".into())
 }
 
 /// UTF-16 index of the UTF-8 byte offset `byte` in `s` (clamped to the string; an offset inside
