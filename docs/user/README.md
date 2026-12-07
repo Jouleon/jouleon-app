@@ -149,6 +149,24 @@ desktop features.
   memory). Gemini Nano only answers while Jouleon is in the foreground. The cloud assistant
   works as on desktop.
 
+### Web demo (no installation)
+
+The **web demo** runs Jouleon in the browser: the project page with the loss balance (mode 1
+and the other simulation modes of the templates), results, parameter sweep, opening and saving
+`.jouleon` files and the PDF report. It uses the **same calculation core** as the desktop app,
+compiled to WebAssembly, and everything is calculated in your browser: after the page has loaded
+it sends no data anywhere and loads nothing from other sites. Open a project with "Datei" ›
+"Öffnen…" ("File" › "Open…", a file upload); "Speichern" ("Save") and the PDF report become
+downloads. Nothing is kept between visits.
+
+The demo lives on the project's GitHub Pages site (address in the release notes) and works in
+current desktop versions of Chrome, Edge and Firefox. On the first visit the page reloads once or
+twice (it installs a small service worker that enables the multi-threaded WebAssembly core). The
+schematic editor, the 2D field page, the magnetics designer, load profiles, the optimizer, the
+assistant and the MCP server are only in the desktop (and Android) app. Each release also has
+`jouleon-<version>-web.zip`, the same site for your own web server (see
+[docs/web-demo.md](../web-demo.md)).
+
 ### Hardware
 
 Any 64-bit x86 computer that runs the desktop works for the calculations. The optional local

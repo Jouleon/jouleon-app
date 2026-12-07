@@ -1,7 +1,7 @@
 name: jouleon
 description: "Jouleon – electro-thermal loss simulation for power electronics"
 publish_to: "none"
-version: 2.4.0
+version: 2.5.0
 
 environment:
   # material_ui (the Material library split out of the Flutter SDK) needs Flutter >= 3.47.
@@ -38,6 +38,9 @@ dependencies:
   # SHA-256 check of the downloaded model files (P6-APP-01). Pure Dart, BSD-3-Clause (dart.dev
   # team); already in the lock file through pdf / archive.
   crypto: ^3.0.7
+  # Browser download of projects and the PDF report in the web demo (v2.5.0). Pure Dart,
+  # BSD-3-Clause (dart.dev team); already in the lock file through flutter_rust_bridge.
+  web: ^1.1.0
 
 dev_dependencies:
   flutter_test:

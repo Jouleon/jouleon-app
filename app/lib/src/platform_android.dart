@@ -3,6 +3,7 @@
 // over the `dev.jouleon/platform` channel; every call is a no-op or `null` on other platforms.
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 
 import '../l10n/l10n.dart';
@@ -42,7 +43,9 @@ class AndroidPlatform {
 
   /// Whether the channel is there (Android app, not under `flutter test`).
   static bool get available =>
-      Platform.isAndroid && !Platform.environment.containsKey('FLUTTER_TEST');
+      !kIsWeb &&
+      Platform.isAndroid &&
+      !Platform.environment.containsKey('FLUTTER_TEST');
 
   /// Reads the app directories; call once before the first use of the data directory.
   static Future<void> init() async {

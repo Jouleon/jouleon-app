@@ -29,10 +29,15 @@ import 'rust/api.dart';
 /// the operating system (German or English, English for anything else, see
 /// [resolveAppLocale]). A change takes effect in the next frame, without a restart.
 class JouleonApp extends ConsumerWidget {
-  /// [home] replaces the app shell; for tests of the app frame without the Rust library.
-  const JouleonApp({super.key, @visibleForTesting this.home});
+  /// [home] replaces the app shell: the web demo's shell (`main_web.dart`) and tests of the app
+  /// frame without the Rust library.
+  const JouleonApp({super.key, this.home, this.fontFamilyFallback});
 
   final Widget? home;
+
+  /// Font families tried for glyphs the default font lacks (e.g. arrows); the web demo passes
+  /// its bundled Noto fonts so the browser never downloads a fallback font.
+  final List<String>? fontFamilyFallback;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -47,11 +52,16 @@ class JouleonApp extends ConsumerWidget {
       builder: (context, child) => ActiveLanguage(child: child!),
       scaffoldMessengerKey: errors.messengerKey,
       navigatorKey: errors.navigatorKey,
-      theme: ThemeData(colorSchemeSeed: Colors.deepOrange, useMaterial3: true),
+      theme: ThemeData(
+        colorSchemeSeed: Colors.deepOrange,
+        useMaterial3: true,
+        fontFamilyFallback: fontFamilyFallback,
+      ),
       darkTheme: ThemeData(
         colorSchemeSeed: Colors.deepOrange,
         brightness: Brightness.dark,
         useMaterial3: true,
+        fontFamilyFallback: fontFamilyFallback,
       ),
       home: home ?? const HomeShell(),
     );

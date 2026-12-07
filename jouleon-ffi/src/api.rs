@@ -2665,7 +2665,7 @@ pub struct McpServerInfo {
 /// Default port of the app's MCP server (same as `jouleon mcp --http`).
 #[flutter_rust_bridge::frb(sync)]
 pub fn mcp_default_port() -> u16 {
-    jouleon_mcp::http::DEFAULT_PORT
+    crate::mcp_host::DEFAULT_PORT
 }
 
 /// Starts the MCP server (Streamable HTTP, `jouleon-mcp`) on `127.0.0.1:port` on its own

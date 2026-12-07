@@ -17,6 +17,7 @@ import '../schematic/schematic_project.dart';
 import '../start/start_panel.dart';
 import '../../error_log.dart';
 import '../../layout.dart';
+import '../../web/web_services.dart' show webDemoProvider;
 import '../../messages.dart';
 import '../../../l10n/l10n.dart';
 
@@ -151,6 +152,7 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
   Future<void> newProject() async {
     if (!await confirmDiscard() || !mounted) return;
     final editorHasDrawing = ref.read(schematicProvider).doc.symbols.isNotEmpty;
+    final webDemo = ref.read(webDemoProvider);
     Widget option(Object value, String key, String text, {bool on = true}) =>
         SimpleDialogOption(
           key: Key('dialog.new.$key'),
@@ -170,29 +172,39 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
         children: [
           ...newProjectTemplateOptions(context),
           _DialogHeading(context.l10n.projectNewCircuitHeading),
-          option(
-            _NewCircuit.empty,
-            'circuit',
-            context.l10n.projectNewEmptySchematic,
-          ),
-          option(
-            _NewCircuit.fromEditor,
-            'fromEditor',
-            editorHasDrawing
-                ? context.l10n.projectNewFromEditor
-                : context.l10n.projectNewFromEditorEmpty,
-            on: editorHasDrawing,
-          ),
-          option(
-            _NewCircuit.fromSchematicFile,
-            'fromSchematicFile',
-            context.l10n.projectNewFromSchematicFile,
-          ),
-          option(
-            _NewCircuit.fromSpice,
-            'fromSpice',
-            context.l10n.projectNewFromSpice,
-          ),
+          // Web demo: own circuits need the schematic editor of the desktop app.
+          if (webDemo)
+            option(
+              _NewCircuit.empty,
+              'circuit',
+              context.l10n.webDemoDesktopOnly,
+              on: false,
+            )
+          else ...[
+            option(
+              _NewCircuit.empty,
+              'circuit',
+              context.l10n.projectNewEmptySchematic,
+            ),
+            option(
+              _NewCircuit.fromEditor,
+              'fromEditor',
+              editorHasDrawing
+                  ? context.l10n.projectNewFromEditor
+                  : context.l10n.projectNewFromEditorEmpty,
+              on: editorHasDrawing,
+            ),
+            option(
+              _NewCircuit.fromSchematicFile,
+              'fromSchematicFile',
+              context.l10n.projectNewFromSchematicFile,
+            ),
+            option(
+              _NewCircuit.fromSpice,
+              'fromSpice',
+              context.l10n.projectNewFromSpice,
+            ),
+          ],
         ],
       ),
     );

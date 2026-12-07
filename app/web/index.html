@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <!-- Replaced by `flutter build web --base-href` (scripts/web/build.sh). -->
+  <base href="$FLUTTER_BASE_HREF">
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Jouleon web demo: electro-thermal loss simulation for power electronics, calculated locally in the browser.">
+
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="Jouleon">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+  <link rel="icon" type="image/png" href="favicon.png"/>
+
+  <title>Jouleon – Web-Demo</title>
+  <link rel="manifest" href="manifest.json">
+
+  <!--
+    The Rust core runs as threaded WebAssembly (flutter_rust_bridge worker pool), which needs a
+    cross-origin isolated page (SharedArrayBuffer). Static hosts such as GitHub Pages cannot set
+    the COOP/COEP headers, so this service worker (coi-serviceworker, MIT, see
+    coi-serviceworker.js) adds them; the page reloads once on the first visit. It forwards
+    requests unchanged otherwise and caches nothing.
+  -->
+  <script src="coi-serviceworker.js"></script>
+</head>
+<body>
+  <noscript>Die Jouleon-Web-Demo braucht JavaScript. / The Jouleon web demo needs JavaScript.</noscript>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>

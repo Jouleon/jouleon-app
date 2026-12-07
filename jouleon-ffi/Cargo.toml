@@ -16,8 +16,6 @@ jouleon-library = { workspace = true }
 jouleon-io = { workspace = true }
 # 2D field templates of the "Feld 2D" page (P5-APP-02): field maps, R_ac(f), capacitance.
 jouleon-fem2d = { path = "../jouleon-fem2d" }
-# MCP HTTP server hosted by the desktop app (P3-APP-06); its runtime and thread stay there.
-jouleon-mcp = { workspace = true }
 # Runtime of the Dart bridge; must match the version in app/pubspec.yaml and the codegen. MIT OR Apache-2.0.
 flutter_rust_bridge = "=2.13.0"
 # Built-in assistant (P6-APP-01): conversation loop, tool calls and number guard.
@@ -31,8 +29,18 @@ serde = { workspace = true }
 # app/README.md) and the opt-in cloud backend (`cloud`). On Android llama.cpp links the C++
 # runtime statically (`android-static-stdcxx`, V11-AND-01), so the APK needs no
 # libc++_shared.so. iOS gets the cloud backend only until the Apple milestone (v3.0.0).
-[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+# The web demo (v2.5.0, `wasm32-unknown-unknown`) has no assistant backend and no MCP server:
+# no llama.cpp, no sockets, no threads of its own.
+[target.'cfg(not(any(target_os = "android", target_os = "ios", target_arch = "wasm32")))'.dependencies]
 jouleon-llm = { workspace = true, features = ["local", "cloud"] }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+jouleon-llm = { workspace = true }
+
+# MCP HTTP server hosted by the desktop app (P3-APP-06); its runtime and thread stay there.
+# Not in the web demo (no sockets in the browser).
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+jouleon-mcp = { workspace = true }
 
 [target.'cfg(target_os = "android")'.dependencies]
 jouleon-llm = { workspace = true, features = ["local", "cloud", "android-static-stdcxx"] }
@@ -43,3 +51,8 @@ jouleon-llm = { workspace = true, features = ["cloud"] }
 [lints.rust]
 # `#[frb]` expands to `#[cfg(frb_expand)]`, a cfg set only by flutter_rust_bridge_codegen.
 unexpected_cfgs = { level = "warn", check-cfg = ["cfg(frb_expand)"] }
+
+# Web demo (v2.5.0, `scripts/web/build.sh`): no wasm-opt pass, so wasm-pack does not download
+# binaryen during the build (and the system's binaryen 108 breaks the module's function table).
+[package.metadata.wasm-pack.profile.release]
+wasm-opt = false
