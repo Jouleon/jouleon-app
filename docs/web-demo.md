@@ -96,6 +96,9 @@ Build and deployment › Source: Deploy from a branch*, branch `gh-pages`, folde
 demo is then at `https://lki1354.github.io/Jouleon/`. GitHub Pages for a **private** repository
 needs a paid GitHub plan; for a public repository it is free.
 
+To publish the web zip of an existing release again without a rebuild, run the workflow
+*Pages* (`pages.yml`) by hand with the tag, e.g. `v2.5.0`.
+
 To host the zip elsewhere: unpack it below `/Jouleon/` on any static web server, or change
 `<base href="/Jouleon/">` in `index.html` to the path you use. HTTPS (or localhost) is required
 for the service worker.
