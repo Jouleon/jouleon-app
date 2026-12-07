@@ -126,6 +126,9 @@ class BrowserPlotExportApi extends PlotExportApi {
   final void Function(String name, Uint8List bytes, String mimeType) download;
 
   @override
+  bool get canShare => false;
+
+  @override
   Future<String?> pickSavePath(
     String suggestedName, {
     required String label,

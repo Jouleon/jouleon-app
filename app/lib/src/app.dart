@@ -118,10 +118,10 @@ Widget buildProjectResults(ProjectFileDto file) =>
 /// screen per destination, the assistant side panel on the right (Ctrl+Shift+A or the rail
 /// button). Medium width ([compactWidth] to [expandedWidth], e.g. a phone in landscape): the
 /// rail scrolls and the assistant replaces the screen; below [_HomeShellState._lowHeight] the destinations sit in a bar along the bottom edge. Phone (narrower than [compactWidth]):
-/// bottom navigation bar with Project, Field 2D, Schematic, Assistant and Settings; the assistant is a
-/// full-screen destination and the schematic editor, the magnetics designer, the load profile
-/// (mode 4), the optimizer (heavy runs, desktop and tablet only) and the demos (Plot, Buck)
-/// are not offered.
+/// bottom navigation bar with Project, Field 2D, Schematic, Plot, Assistant and Settings; the
+/// assistant is a full-screen destination and the magnetics designer, the load profile
+/// (mode 4), the optimizer (heavy runs, desktop and tablet only) and the Buck demo are not
+/// offered.
 class HomeShell extends ConsumerStatefulWidget {
   const HomeShell({super.key});
 
@@ -141,7 +141,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   /// edge: a rail needs about 64 px per destination.
   static const _lowHeight = 480.0;
 
-  static const _compactDestinations = [0, 1, 2, null, settingsIndex];
+  static const _compactDestinations = [0, 1, 2, 6, null, settingsIndex];
 
   /// Focus of the shell, so F1 works on screens without a focused field.
   final _focus = FocusNode(debugLabel: 'HomeShell');
@@ -173,9 +173,12 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     final size = windowSizeOf(context);
     final compact = size == WindowSize.compact;
     final expanded = size == WindowSize.expanded;
-    // The study pages and the demos are not offered on phones; one of them selected in a
-    // wider window shows the project there. The schematic editor has a touch layout.
-    final index = compact && (_index >= 3 && _index <= 7) ? 0 : _index;
+    // The study pages and the Buck demo are not offered on phones; one of them selected in a
+    // wider window shows the project there. The schematic editor and the plot have a touch
+    // layout.
+    final index = compact && (_index >= 3 && _index <= 7 && _index != 6)
+        ? 0
+        : _index;
     final topic = HelpTopic.values[index];
     // Other pages ask for a screen (e.g. the editor's "Zum Projekt").
     ref.listen(navigationRequestProvider, (_, r) {
@@ -275,6 +278,10 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                 key: Key('nav.schematic'),
               ),
               label: l10n.navSchematic,
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.show_chart, key: Key('nav.plot')),
+              label: l10n.navPlot,
             ),
             NavigationDestination(
               icon: const Icon(

@@ -221,4 +221,62 @@ void main() {
     addTearDown(sig.waveform.dispose);
     expect(sig.unit, 'A');
   });
+
+  testWidgets('phone layout: menu sheet, cursor B by tool and long press', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(412, 915);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final c = ProviderContainer();
+    addTearDown(c.dispose);
+    c.read(plotControllerProvider.notifier).setSource(PlotSourceKind.demo);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: c,
+        child: l10nApp(home: const PlotPage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('plot.side')), findsNothing);
+    expect(find.byKey(const Key('plot.pane.V')), findsOneWidget);
+    expect(find.byKey(const Key('plot.readout')), findsOneWidget);
+
+    // The menu sheet holds the signals and the expression input.
+    await tester.tap(find.byKey(const Key('plot.menu')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('plot.sheet')), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('plot.expr')), 'V(demo) * 2');
+    await tester.ensureVisible(find.byKey(const Key('plot.exprAdd')));
+    await tester.tap(find.byKey(const Key('plot.exprAdd')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('plot.signal.expr:1')), findsOneWidget);
+    expect(
+      c.read(plotControllerProvider).expressions.single.expr,
+      'V(demo) * 2',
+    );
+    Navigator.of(tester.element(find.byKey(const Key('plot.sheet')))).pop();
+    await tester.pumpAndSettle();
+
+    final pane = find.byKey(const Key('plot.pane.V'));
+    // Tool B: a tap places cursor B.
+    await tester.tap(find.text('B').first);
+    await tester.pumpAndSettle();
+    await tester.tapAt(tester.getCenter(pane));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(c.read(plotControllerProvider).cursorB, isNotNull);
+    expect(c.read(plotControllerProvider).cursorA, isNull);
+    // Tool A: a tap places A, a long press moves B.
+    await tester.tap(find.text('A').first);
+    await tester.pumpAndSettle();
+    final center = tester.getCenter(pane);
+    await tester.tapAt(center - const Offset(80, 0));
+    await tester.pump(const Duration(milliseconds: 500));
+    final b0 = c.read(plotControllerProvider).cursorB!;
+    await tester.longPressAt(center + const Offset(60, 0));
+    await tester.pumpAndSettle();
+    final st = c.read(plotControllerProvider);
+    expect(st.cursorA, isNotNull);
+    expect(st.cursorB, greaterThan(b0));
+  });
 }

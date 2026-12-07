@@ -30,6 +30,18 @@ class PlotExportApi {
           ],
         ))?.path;
 
+  /// Whether [share] is offered (the Android app: share sheet).
+  bool get canShare => AndroidPlatform.available;
+
+  /// Opens the system share sheet for [bytes] as file [name] ([title] heads the sheet).
+  Future<void> share(
+    String name,
+    Uint8List bytes, {
+    required String mimeType,
+    required String title,
+  }) =>
+      AndroidPlatform.shareBytes(name, bytes, mimeType: mimeType, title: title);
+
   /// Writes [bytes] to [path] ([mimeType] for the browser download of the web demo).
   Future<void> write(
     String path,

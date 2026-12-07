@@ -36,6 +36,7 @@ class AndroidPlatform {
   static const _channel = MethodChannel('dev.jouleon/platform');
 
   static Directory? _files;
+  static Directory? _cache;
 
   /// App-private files directory (`Context.getFilesDir()`), set by [init]; `null` before that
   /// and on other platforms.
@@ -53,6 +54,30 @@ class AndroidPlatform {
     final dirs = await _channel.invokeMapMethod<String, String>('dirs');
     final files = dirs?['files'];
     if (files != null) _files = Directory(files);
+    final cache = dirs?['cache'];
+    if (cache != null) _cache = Directory(cache);
+  }
+
+  /// Opens the share sheet for [bytes] as a file [name] ([mimeType]); [title] heads the sheet.
+  /// The file is written to `cacheDir/share` (replacing an older one of that name) and served
+  /// read-only by ShareProvider.kt.
+  static Future<void> shareBytes(
+    String name,
+    Uint8List bytes, {
+    required String mimeType,
+    required String title,
+  }) async {
+    final cache = _cache;
+    if (cache == null) throw StateError('cache directory unknown');
+    final dir = Directory('${cache.path}/share');
+    await dir.create(recursive: true);
+    final file = File('${dir.path}/$name');
+    await file.writeAsBytes(bytes, flush: true);
+    await _channel.invokeMethod<void>('shareFile', {
+      'path': file.path,
+      'mimeType': mimeType,
+      'title': title,
+    });
   }
 
   /// Document picker (ACTION_OPEN_DOCUMENT); content URI or `null` if cancelled.

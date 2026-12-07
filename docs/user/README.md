@@ -458,8 +458,8 @@ without a project file.
 
 ### Plot page
 
-The **Plot** page shows the waveforms of a run in larger plots with measurement tools (desktop
-and tablet).
+The **Plot** page shows the waveforms of a run in larger plots with measurement tools, on desktop,
+tablet and phone.
 
 - **Data ("Daten").** The last project calculation (switching or steady-state mode, or an own
   circuit), the last run of the schematic editor, the last 2D field transient run, or a demo
@@ -471,7 +471,8 @@ and tablet).
   (`10k`, `2m`, `4.7u`), `t` for the time, functions `abs sqrt exp ln log10 sin cos tan atan
   sign min(a, b) max(a, b) pow(a, b) deriv(x) integ(x) avg(x) rms(x)`. The unit is derived (V/A
   gives Ω); a sum of different units shows `?`.
-- **Cursors.** With the tool "Cursor" a click places cursor A, a right click (or Shift+click)
+- **Cursors.** With the tool "A" a click places cursor A, a right click (or Shift+click)
+  cursor B; with the tool "B" a click places cursor B. On touch screens a long press places
   cursor B; drag a cursor line to move it. The table below the plots shows for every signal the
   values at A and B, Δ (B − A), Δ/Δt, and mean, RMS, min, max and peak-to-peak between A and B
   (without both cursors: over the visible range). Above the table: Δt and 1/Δt. The frame
@@ -481,7 +482,10 @@ and tablet).
   computed signals stay while the app runs; they are not saved in the project file.
 - **Export.** The download button saves the shown signals as CSV (every sample of the visible
   range, decimal point, comma separated; expressions, cursors and notes as `#` lines at the top)
-  or the plots as a PNG image.
+  or the plots as a PNG image. On Android, "Teilen" sends the CSV or PNG to another app
+  (mail, messenger, cloud storage).
+- **Phone and narrow windows.** The plots use the full width; the button "Signale" opens a sheet
+  with data source, signal list, computed signals and notes.
 
 ---
 

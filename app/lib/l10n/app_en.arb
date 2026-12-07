@@ -1632,7 +1632,6 @@
   "plotNoteSave": "Save",
   "plotCancel": "Cancel",
   "plotDelete": "Delete",
-  "plotToolCursor": "Cursor",
   "plotToolNote": "Note",
   "plotHintCursor": "Click: cursor A · right click or Shift+click: cursor B · drag a line: move the cursor · mouse wheel: zoom · double click: all",
   "plotHintNote": "A click into the plot pins a note to that point",
@@ -1657,5 +1656,14 @@
   "helpPlotExprHeading": "Computed signals",
   "helpPlotExprLine1": "Expressions such as V(out) - V(out_n), V(out) / I(V_1) or I(V_1) * 10 give new signals; the Rust core computes them on every sample and derives the unit (V/A = Ω).",
   "helpPlotCursorHeading": "Cursors, notes, export",
-  "helpPlotCursorLine1": "A click places cursor A, a right click cursor B. The table shows the values at A and B, their difference, the slope and mean, RMS, min and max between A and B (without cursors: over the visible range). With the \"note\" tool a click pins a text to the point. Export as CSV (all samples of the visible range, with notes) or as a PNG image."
+  "helpPlotCursorLine1": "A click places cursor A, a right click cursor B. The table shows the values at A and B, their difference, the slope and mean, RMS, min and max between A and B (without cursors: over the visible range). With the \"note\" tool a click pins a text to the point. Export as CSV (all samples of the visible range, with notes) or as a PNG image.",
+  "plotMenu": "Signals",
+  "plotToolCursorA": "A",
+  "plotToolCursorB": "B",
+  "plotToolCursorATooltip": "Place cursor A (right click or long press: cursor B)",
+  "plotToolCursorBTooltip": "Place cursor B",
+  "plotHintTouch": "Tap: place cursor · long press: cursor B · drag a line: move it · two fingers: zoom · double tap: all",
+  "plotShare": "Share plot",
+  "plotShareCsv": "Share data as CSV",
+  "plotSharePng": "Share image as PNG"
 }
