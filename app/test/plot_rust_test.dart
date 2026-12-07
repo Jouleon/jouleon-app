@@ -1,4 +1,4 @@
-// Plot prototype against the real Rust library (crates/jouleon-ffi): decimation of the
+// Plot screen against the real Rust library (crates/jouleon-ffi): decimation of the
 // 100 000-sample demo waveform through the bridge, the plot screen, and timing figures.
 //
 // Needs the native library built first, see test/support/rust_library.dart. Timing numbers are
@@ -87,9 +87,13 @@ void main() {
     await tester.pumpWidget(const ProviderScope(child: JouleonApp()));
     await tester.tap(find.byKey(const Key('nav.plot')));
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('plot.source')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Demo-Signal (100 000 Abtastwerte)').last);
+    await tester.pumpAndSettle();
     expect(find.textContaining('100000 Abtastwerte'), findsOneWidget);
 
-    final plot = find.byKey(const Key('plot.demo'));
+    final plot = find.byKey(const Key('plot.pane.V'));
     final state = tester.state<LinePlotState>(plot);
     expect(state.samples!.x.length, lessThanOrEqualTo(2 * 1920));
     expect(state.samples!.yMax, 1.8);

@@ -14,6 +14,7 @@ import '../../rust/api.dart';
 import '../../widgets/colormap.dart';
 import '../project/project_controller.dart';
 import '../project/project_edit.dart';
+import '../plot/plot_data_source.dart';
 import '../results/results_providers.dart';
 import 'field_templates.dart';
 import '../../messages.dart';
@@ -191,8 +192,8 @@ class TransientRunResult {
 }
 
 /// [WaveformSource] backed by the opaque `FieldTransientRun` of jouleon-ffi (x range 0 …
-/// t_end).
-class RustTransientSource implements WaveformSource {
+/// t_end); also the data of the plot screen ([PlotDataSource]).
+class RustTransientSource implements WaveformSource, PlotDataSource {
   RustTransientSource(this._r) : signals = _r.signals;
 
   final FieldTransientRun _r;
@@ -209,6 +210,28 @@ class RustTransientSource implements WaveformSource {
   @override
   DecimatedSeries decimate(int index, double xMin, double xMax, int width) =>
       _r.decimate(index: index, xMin: xMin, xMax: xMax, width: width);
+
+  @override
+  double get xStart => 0;
+
+  @override
+  double get xEnd => _r.tEnd;
+
+  @override
+  SignalReadout readout(
+    int index,
+    double? xA,
+    double? xB,
+    double xMin,
+    double xMax,
+  ) => _r.readout(index: index, xA: xA, xB: xB, xMin: xMin, xMax: xMax);
+
+  @override
+  DecimatedSeries samplesIn(int index, double xMin, double xMax) =>
+      _r.samplesIn(index: index, xMin: xMin, xMax: xMax);
+
+  @override
+  ComputedSignal computeSignal(String expr) => _r.computeSignal(expr: expr);
 
   @override
   void dispose() => _r.dispose();

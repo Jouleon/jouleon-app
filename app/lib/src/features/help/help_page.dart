@@ -223,10 +223,12 @@ Map<HelpTopic, (String, List<HelpSection>)> buildHelpPages(
   HelpTopic.plot: (
     l.helpPlotTitle,
     [
+      (heading: l.helpPlotDataHeading, doc: null, lines: [l.helpPlotDataLine1]),
+      (heading: l.helpPlotExprHeading, doc: null, lines: [l.helpPlotExprLine1]),
       (
-        heading: l.helpPlotPrototypeHeading,
+        heading: l.helpPlotCursorHeading,
         doc: null,
-        lines: [l.helpPlotPrototypeLine1],
+        lines: [l.helpPlotCursorLine1],
       ),
     ],
   ),

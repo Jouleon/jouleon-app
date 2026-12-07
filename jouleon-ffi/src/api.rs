@@ -277,6 +277,118 @@ impl Waveform {
             width as usize,
         ))
     }
+
+    /// Value by linear interpolation at the cursors `x_a` / `x_b` (unit of x), their
+    /// difference and slope, and mean / RMS / min / max over `[x_a, x_b]` (both set) or else
+    /// over the view `[x_min, x_max]`. See [`SignalReadout`].
+    #[flutter_rust_bridge::frb(sync)]
+    pub fn readout(
+        &self,
+        x_a: Option<f64>,
+        x_b: Option<f64>,
+        x_min: f64,
+        x_max: f64,
+    ) -> SignalReadout {
+        crate::plot::readout(&self.x, &self.y, x_a, x_b, x_min, x_max)
+    }
+
+    /// Every sample with `x_min ≤ x ≤ x_max` (unit of x), undecimated, for export.
+    #[flutter_rust_bridge::frb(sync)]
+    pub fn samples_in(&self, x_min: f64, x_max: f64) -> DecimatedSeries {
+        crate::plot::samples_in(&self.x, &self.y, x_min, x_max)
+    }
+
+    /// Computed signal from `expr` over this waveform, which the expression names `name`
+    /// (unit `unit`); see `jouleon_core::circuit::signal_expr` for the expression language.
+    /// Errors with the parser's message (it starts with `invalid parameter: expression:`).
+    #[flutter_rust_bridge::frb(sync)]
+    pub fn compute_signal(
+        &self,
+        expr: String,
+        name: String,
+        unit: String,
+    ) -> Result<ComputedSignal, String> {
+        let infos = [SignalInfo {
+            name,
+            unit,
+            kind: SignalKind::NodeVoltage,
+        }];
+        crate::plot::compute(&self.x, &infos, |_| &self.y, &expr)
+    }
+
+    /// Waveform of samples that are known to be in x order (computed signals; y may hold NaN
+    /// gaps). Not exposed to Dart.
+    #[flutter_rust_bridge::frb(ignore)]
+    pub(crate) fn from_samples(x: Vec<f64>, y: Vec<f64>) -> Waveform {
+        Waveform { x, y }
+    }
+
+    /// The y samples (tests).
+    #[flutter_rust_bridge::frb(ignore)]
+    #[cfg(test)]
+    pub(crate) fn y_values(&self) -> Vec<f64> {
+        self.y.clone()
+    }
+}
+
+/// A computed signal (see [`PeriodicWaveforms::compute_signal`]): its samples on the source's
+/// time base and the unit derived from the expression.
+#[flutter_rust_bridge::frb(non_opaque)]
+pub struct ComputedSignal {
+    /// Unit symbol of the result (`V`, `Ω`, `W`, `V²/A`, …), `""` for dimensionless, `?` if
+    /// the expression adds different units.
+    pub unit: String,
+    /// The samples (x in s, y in [`Self::unit`]; NaN where undefined, e.g. a division by 0).
+    pub waveform: Waveform,
+}
+
+/// Mean, RMS and extremes of a signal over a window, unit of the signal (duration in s).
+#[derive(Debug, Clone, PartialEq)]
+pub struct WindowStatsDto {
+    /// Time-weighted mean of the linear interpolation.
+    pub mean: f64,
+    /// RMS of the linear interpolation.
+    pub rms: f64,
+    /// Lowest value in the window.
+    pub min: f64,
+    /// Highest value in the window.
+    pub max: f64,
+    /// `max − min`.
+    pub peak_to_peak: f64,
+    /// Length of the window in s that the mean and RMS cover (NaN gaps left out).
+    pub duration: f64,
+}
+
+/// Cursor read-out of one signal (values in the signal's unit).
+#[derive(Debug, Clone, PartialEq)]
+pub struct SignalReadout {
+    /// Value at cursor A (linear interpolation); `None` if A is unset, outside the data or in
+    /// a gap.
+    pub y_a: Option<f64>,
+    /// Value at cursor B.
+    pub y_b: Option<f64>,
+    /// `y_b − y_a`.
+    pub dy: Option<f64>,
+    /// `(y_b − y_a) / (x_b − x_a)`, unit of y per unit of x (e.g. A/s).
+    pub slope: Option<f64>,
+    /// Statistics over [A, B], or over the view if a cursor is unset; `None` if the window
+    /// holds no data.
+    pub stats: Option<WindowStatsDto>,
+}
+
+/// Distance between cursor A and B.
+#[derive(Debug, Clone, PartialEq)]
+pub struct CursorSpan {
+    /// `x_b − x_a`, unit of x (s).
+    pub dx: f64,
+    /// `1 / dx` (Hz for x in s); `None` for dx = 0.
+    pub inv_dx: Option<f64>,
+}
+
+/// Δx and 1/Δx of the cursors `x_a`, `x_b` (unit of x, e.g. s → Hz).
+#[flutter_rust_bridge::frb(sync)]
+pub fn plot_cursor_span(x_a: f64, x_b: f64) -> CursorSpan {
+    crate::plot::cursor_span(x_a, x_b)
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1280,6 +1392,70 @@ impl PeriodicWaveforms {
         let d =
             crate::decimate::decimate_min_max(&self.result.times, y, x_min, x_max, width as usize);
         Ok(series(d))
+    }
+
+    /// Samples of signal `k` (see [`Self::signals`]).
+    fn signal(&self, k: usize) -> Option<&[f64]> {
+        let nodes = self.result.node_voltages.len();
+        if k < nodes {
+            Some(&self.result.node_voltages[k])
+        } else {
+            self.result
+                .element_currents
+                .get(k - nodes)
+                .map(Vec::as_slice)
+        }
+    }
+
+    /// Cursor read-out of signal `index`, like [`Waveform::readout`] (x in s). Errors for an
+    /// index out of range.
+    #[flutter_rust_bridge::frb(sync)]
+    pub fn readout(
+        &self,
+        index: u32,
+        x_a: Option<f64>,
+        x_b: Option<f64>,
+        x_min: f64,
+        x_max: f64,
+    ) -> Result<SignalReadout, String> {
+        let y = self
+            .signal(index as usize)
+            .ok_or_else(|| format!("signal index {index} out of range"))?;
+        Ok(crate::plot::readout(
+            &self.result.times,
+            y,
+            x_a,
+            x_b,
+            x_min,
+            x_max,
+        ))
+    }
+
+    /// Every sample of signal `index` with `x_min ≤ t ≤ x_max` (s), undecimated, for export.
+    #[flutter_rust_bridge::frb(sync)]
+    pub fn samples_in(
+        &self,
+        index: u32,
+        x_min: f64,
+        x_max: f64,
+    ) -> Result<DecimatedSeries, String> {
+        let y = self
+            .signal(index as usize)
+            .ok_or_else(|| format!("signal index {index} out of range"))?;
+        Ok(crate::plot::samples_in(&self.result.times, y, x_min, x_max))
+    }
+
+    /// Computed signal from `expr` over [`Self::signals`] (by name, e.g.
+    /// `V(out) - V(out_n)`), on the same time base; see `jouleon_core::circuit::signal_expr`.
+    /// Errors with the parser's message.
+    #[flutter_rust_bridge::frb(sync)]
+    pub fn compute_signal(&self, expr: String) -> Result<ComputedSignal, String> {
+        crate::plot::compute(
+            &self.result.times,
+            &self.signals,
+            |k| self.signal(k).unwrap_or(&[]),
+            &expr,
+        )
     }
 }
 
@@ -2420,6 +2596,51 @@ impl FieldTransientRun {
             x_max,
             width as usize,
         )))
+    }
+
+    /// Cursor read-out of signal `index`, like [`Waveform::readout`] (x in s). Errors for an
+    /// index out of range.
+    #[flutter_rust_bridge::frb(sync)]
+    pub fn readout(
+        &self,
+        index: u32,
+        x_a: Option<f64>,
+        x_b: Option<f64>,
+        x_min: f64,
+        x_max: f64,
+    ) -> Result<SignalReadout, String> {
+        let y = self
+            .data
+            .get(index as usize)
+            .ok_or_else(|| format!("signal index {index} out of range"))?;
+        Ok(crate::plot::readout(&self.times, y, x_a, x_b, x_min, x_max))
+    }
+
+    /// Every sample of signal `index` with `x_min ≤ t ≤ x_max` (s), undecimated, for export.
+    #[flutter_rust_bridge::frb(sync)]
+    pub fn samples_in(
+        &self,
+        index: u32,
+        x_min: f64,
+        x_max: f64,
+    ) -> Result<DecimatedSeries, String> {
+        let y = self
+            .data
+            .get(index as usize)
+            .ok_or_else(|| format!("signal index {index} out of range"))?;
+        Ok(crate::plot::samples_in(&self.times, y, x_min, x_max))
+    }
+
+    /// Computed signal from `expr` over [`Self::signals`] (e.g. `v(t) / i(t)`), see
+    /// [`PeriodicWaveforms::compute_signal`].
+    #[flutter_rust_bridge::frb(sync)]
+    pub fn compute_signal(&self, expr: String) -> Result<ComputedSignal, String> {
+        crate::plot::compute(
+            &self.times,
+            &self.signals,
+            |k| self.data.get(k).map_or(&[][..], Vec::as_slice),
+            &expr,
+        )
     }
 }
 

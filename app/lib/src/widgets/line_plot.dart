@@ -50,6 +50,32 @@ class PlotSeries {
   final Color? color;
 }
 
+/// Which of the two measurement cursors of a [LinePlot].
+enum PlotCursor { a, b }
+
+/// A text note pinned to a point of a [LinePlot] (x and y in the series' units).
+class PlotMark {
+  const PlotMark({required this.x, required this.y, required this.text});
+
+  final double x, y;
+  final String text;
+
+  @override
+  bool operator ==(Object other) =>
+      other is PlotMark && other.x == x && other.y == y && other.text == text;
+
+  @override
+  int get hashCode => Object.hash(x, y, text);
+}
+
+/// Called for a click on the plot area at ([x], [y]) in the series' units; [secondary] is
+/// true for a right click or a click with Shift held.
+typedef PlotTapCallback = void Function(
+  double x,
+  double y, {
+  required bool secondary,
+});
+
 /// Default series colours (colour-blind friendly, Okabe-Ito first, then extras).
 const List<Color> plotPalette = [
   Color(0xFF0072B2),
@@ -147,6 +173,13 @@ class LinePlot extends StatefulWidget {
     this.sampleCount,
     this.showStatus = true,
     this.autofocus = true,
+    this.view,
+    this.onViewChanged,
+    this.cursorA,
+    this.cursorB,
+    this.onCursorMoved,
+    this.onTap,
+    this.marks = const [],
   }) : assert(
          (decimate == null) != (series == null),
          'pass either decimate or series',
@@ -177,6 +210,27 @@ class LinePlot extends StatefulWidget {
   /// Whether the plot takes keyboard focus when first shown.
   final bool autofocus;
 
+  /// Visible x range to show (e.g. shared by several plots); `null` keeps the plot's own.
+  /// A change of this value moves the view; the plot reports its own moves through
+  /// [onViewChanged].
+  final (double, double)? view;
+
+  /// Called after every pan or zoom with the new visible x range.
+  final ValueChanged<(double, double)>? onViewChanged;
+
+  /// Measurement cursors A and B (x in the series' unit), drawn as vertical lines; `null`
+  /// for none. A drag that starts on a cursor line moves it through [onCursorMoved].
+  final double? cursorA, cursorB;
+
+  /// Called while a cursor line is dragged, with its new x.
+  final void Function(PlotCursor cursor, double x)? onCursorMoved;
+
+  /// Called for a click on the plot area, see [PlotTapCallback].
+  final PlotTapCallback? onTap;
+
+  /// Notes pinned to points of the plot.
+  final List<PlotMark> marks;
+
   @override
   State<LinePlot> createState() => LinePlotState();
 }
@@ -187,8 +241,8 @@ class LinePlotState extends State<LinePlot> {
   static const double _axisBottom = 28; // logical px reserved for x labels
   static const double _wheelZoomPerPixel = 0.002;
 
-  late double _xMin = widget.xStart;
-  late double _xMax = widget.xEnd;
+  late double _xMin = widget.view?.$1 ?? widget.xStart;
+  late double _xMax = widget.view?.$2 ?? widget.xEnd;
   final _focus = FocusNode(debugLabel: 'LinePlot');
 
   // Cache of the last decimation, keyed by view and width.
@@ -206,6 +260,8 @@ class LinePlotState extends State<LinePlot> {
   // Gesture state.
   double _scaleStartMin = 0, _scaleStartMax = 0, _scaleStartFocusX = 0;
   double _plotWidth = 1;
+  double _plotHeight = 1;
+  PlotCursor? _dragCursor; // cursor line being dragged
   double? _downX; // pointer-down x, so a drag includes the movement before the touch slop
 
   /// Visible x range, in the series' x unit.
@@ -243,6 +299,7 @@ class LinePlotState extends State<LinePlot> {
       _xMin = lo;
       _xMax = lo + span;
     });
+    widget.onViewChanged?.call((_xMin, _xMax));
   }
 
   /// Zooms by [factor] (> 1 zooms in) around the x position [anchor].
@@ -264,6 +321,30 @@ class LinePlotState extends State<LinePlot> {
   double _xAt(double localDx) =>
       _xMin + (localDx - _axisLeft) / _plotWidth * (_xMax - _xMin);
 
+  double _yAt(double localDy) =>
+      _yRange.yMax - localDy / _plotHeight * (_yRange.yMax - _yRange.yMin);
+
+  double _pxOf(double x) =>
+      _axisLeft + (x - _xMin) / (_xMax - _xMin) * _plotWidth;
+
+  /// The cursor whose line is within a few pixels of [localDx], if any.
+  PlotCursor? _cursorNear(double localDx) {
+    if (widget.onCursorMoved == null) return null;
+    for (final (c, x) in [
+      (PlotCursor.a, widget.cursorA),
+      (PlotCursor.b, widget.cursorB),
+    ]) {
+      if (x != null && (_pxOf(x) - localDx).abs() <= 6) return c;
+    }
+    return null;
+  }
+
+  void _tap(Offset p, {required bool secondary}) {
+    final cb = widget.onTap;
+    if (cb == null || p.dx < _axisLeft || p.dy > _plotHeight) return;
+    cb(_xAt(p.dx), _yAt(p.dy), secondary: secondary);
+  }
+
   @override
   void didUpdateWidget(LinePlot oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -280,6 +361,17 @@ class LinePlotState extends State<LinePlot> {
       _yLocked = false;
       _xMin = widget.xStart;
       _xMax = widget.xEnd;
+    }
+    // A view set from outside (another plot of the same page moved): follow it, clamped.
+    final v = widget.view;
+    if (v != null && v != (_xMin, _xMax)) {
+      var span = (v.$2 - v.$1).clamp(_minSpan, _fullSpan);
+      if (!span.isFinite || span <= 0) span = _fullSpan;
+      final lo = v.$1.isFinite
+          ? v.$1.clamp(widget.xStart, widget.xEnd - span)
+          : widget.xStart;
+      _xMin = lo;
+      _xMax = lo + span;
     }
   }
 
@@ -338,6 +430,9 @@ class LinePlotState extends State<LinePlot> {
 
   void _onScaleStart(ScaleStartDetails d) {
     _focus.requestFocus();
+    _dragCursor = d.pointerCount <= 1
+        ? _cursorNear(_downX ?? d.localFocalPoint.dx)
+        : null;
     _scaleStartMin = _xMin;
     _scaleStartMax = _xMax;
     // The recognizer starts after the pointer moved beyond the slop; anchor the gesture at the
@@ -349,6 +444,11 @@ class LinePlotState extends State<LinePlot> {
   }
 
   void _onScaleUpdate(ScaleUpdateDetails d) {
+    if (_dragCursor case final c?) {
+      final x = _xAt(d.localFocalPoint.dx).clamp(_xMin, _xMax);
+      widget.onCursorMoved?.call(c, x);
+      return;
+    }
     // Pan and pinch relative to the view at gesture start, so rounding does not accumulate.
     final span0 = _scaleStartMax - _scaleStartMin;
     final scale = d.horizontalScale > 0 ? d.horizontalScale : 1.0;
@@ -406,6 +506,7 @@ class LinePlotState extends State<LinePlot> {
     final plot = LayoutBuilder(
       builder: (context, c) {
         _plotWidth = math.max(1, c.maxWidth - _axisLeft);
+        _plotHeight = math.max(1, c.maxHeight - _axisBottom);
         // One decimation column per physical pixel.
         final columns = math.max(1, (_plotWidth * dpr).round());
         final samples = _samplesFor(columns);
@@ -453,7 +554,18 @@ class LinePlotState extends State<LinePlot> {
                     child: GestureDetector(
                       onScaleStart: _onScaleStart,
                       onScaleUpdate: _onScaleUpdate,
+                      onScaleEnd: (_) => _dragCursor = null,
                       onDoubleTap: reset,
+                      onTapUp: widget.onTap == null
+                          ? null
+                          : (d) => _tap(
+                              d.localPosition,
+                              secondary:
+                                  HardwareKeyboard.instance.isShiftPressed,
+                            ),
+                      onSecondaryTapUp: widget.onTap == null
+                          ? null
+                          : (d) => _tap(d.localPosition, secondary: true),
                       child: RepaintBoundary(
                         child: CustomPaint(
                           key: const Key('linePlot.paint'),
@@ -477,6 +589,13 @@ class LinePlotState extends State<LinePlot> {
                             ),
                             cursorX: cursorX,
                             markers: markers,
+                            cursorA: widget.cursorA,
+                            cursorB: widget.cursorB,
+                            cursorAColor: theme.colorScheme.error,
+                            cursorBColor: theme.colorScheme.tertiary,
+                            marks: widget.marks,
+                            markColor: theme.colorScheme.onSurface,
+                            markFill: theme.colorScheme.surfaceContainerHigh,
                           ),
                         ),
                       ),
@@ -689,6 +808,13 @@ class LinePlotPainter extends CustomPainter {
     this.cursorColor = const Color(0xFF808080),
     this.cursorX,
     this.markers = const [],
+    this.cursorA,
+    this.cursorB,
+    this.cursorAColor = const Color(0xFFD62728),
+    this.cursorBColor = const Color(0xFF2CA02C),
+    this.marks = const [],
+    this.markColor = const Color(0xFF202020),
+    this.markFill = const Color(0xFFF0F0F0),
   });
 
   final List<PlotSamples> series;
@@ -704,6 +830,14 @@ class LinePlotPainter extends CustomPainter {
 
   /// Per series the sample marked at the cursor, null for none.
   final List<(double, double)?> markers;
+
+  /// Measurement cursors A and B (x in the series' unit), null for none.
+  final double? cursorA, cursorB;
+  final Color cursorAColor, cursorBColor;
+
+  /// Notes pinned to points, drawn as a dot with a label.
+  final List<PlotMark> marks;
+  final Color markColor, markFill;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -766,6 +900,67 @@ class LinePlotPainter extends CustomPainter {
       }
       canvas.drawPath(path, line);
     }
+    for (final (x, label, color) in [
+      (cursorA, 'A', cursorAColor),
+      (cursorB, 'B', cursorBColor),
+    ]) {
+      if (x == null || x < xMin || x > xMax) continue;
+      final px = plot.left + (x - xMin) * sx;
+      final pen = Paint()
+        ..color = color
+        ..strokeWidth = 1.5;
+      for (var y = plot.top; y < plot.bottom; y += 8) {
+        canvas.drawLine(
+          Offset(px, y),
+          Offset(px, math.min(y + 5, plot.bottom)),
+          pen,
+        );
+      }
+      _label(
+        canvas,
+        label,
+        Offset(px + 3, plot.top + 2),
+        0,
+        0,
+        style: labelStyle.copyWith(color: color, fontWeight: FontWeight.bold),
+      );
+    }
+    for (final m in marks) {
+      if (!m.x.isFinite || !m.y.isFinite) continue;
+      final p = at(m.x, m.y);
+      canvas.drawCircle(p, 3.5, Paint()..color = markColor);
+      final tp = TextPainter(
+        text: TextSpan(
+          text: m.text,
+          style: labelStyle.copyWith(color: markColor),
+        ),
+        textDirection: TextDirection.ltr,
+        maxLines: 3,
+        ellipsis: '…',
+      )..layout(maxWidth: 220);
+      // Label right of the dot, or left of it near the right edge.
+      final left = p.dx + 8 + tp.width + 4 > plot.right
+          ? p.dx - 8 - tp.width - 4
+          : p.dx + 8;
+      final box = Rect.fromLTWH(
+        left,
+        p.dy - tp.height - 6,
+        tp.width + 8,
+        tp.height + 4,
+      );
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(box, const Radius.circular(3)),
+        Paint()..color = markFill.withValues(alpha: 0.9),
+      );
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(box, const Radius.circular(3)),
+        Paint()
+          ..color = markColor.withValues(alpha: 0.5)
+          ..style = PaintingStyle.stroke,
+      );
+      tp.paint(canvas, box.topLeft + const Offset(4, 2));
+      tp.dispose();
+    }
     if (cursorX != null) {
       final px = plot.left + (cursorX! - xMin) * sx;
       canvas.drawLine(
@@ -788,9 +983,16 @@ class LinePlotPainter extends CustomPainter {
     canvas.restore();
   }
 
-  void _label(Canvas canvas, String text, Offset at, double ax, double ay) {
+  void _label(
+    Canvas canvas,
+    String text,
+    Offset at,
+    double ax,
+    double ay, {
+    TextStyle? style,
+  }) {
     final tp = TextPainter(
-      text: TextSpan(text: text, style: labelStyle),
+      text: TextSpan(text: text, style: style ?? labelStyle),
       textDirection: TextDirection.ltr,
     )..layout();
     tp.paint(canvas, at - Offset(tp.width * ax, tp.height * ay));
@@ -803,6 +1005,9 @@ class LinePlotPainter extends CustomPainter {
       !listEquals(old.colors, colors) ||
       !listEquals(old.markers, markers) ||
       old.cursorX != cursorX ||
+      old.cursorA != cursorA ||
+      old.cursorB != cursorB ||
+      !listEquals(old.marks, marks) ||
       old.xMin != xMin ||
       old.xMax != xMax ||
       old.yMin != yMin ||

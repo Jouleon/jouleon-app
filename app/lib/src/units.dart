@@ -152,3 +152,7 @@ String formatSiAny(double value, String unit, {int digits = 4}) {
   text = _decimal(text);
   return unit.isEmpty ? text : '$text ${displayUnit(unit)}';
 }
+
+/// Machine-readable number for data export (CSV): shortest round-trip text with a decimal
+/// point in every language, e.g. `1.5e-7`; empty for NaN (a gap).
+String formatCsvNumber(double v) => v.isFinite ? v.toString() : '';

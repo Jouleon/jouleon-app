@@ -18,6 +18,7 @@ mod mcp_host;
 pub mod mission;
 pub mod optimizer;
 pub mod params;
+mod plot;
 mod run;
 pub mod schematic;
 mod sim;

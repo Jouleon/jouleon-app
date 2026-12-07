@@ -13,8 +13,8 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'params.dart';
 import 'schematic.dart';
 
-// These functions are ignored because they are not marked as `pub`: `check_map_args`, `datasheet`, `series`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These functions are ignored because they are not marked as `pub`: `check_map_args`, `datasheet`, `from_samples`, `series`, `signal`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// Version of the Rust core.
 String coreVersion() => RustLib.instance.api.crateApiCoreVersion();
@@ -35,6 +35,10 @@ List<ComponentInfo> listComponents() =>
 /// Async on the Dart side (runs on the bridge's worker pool), so the UI never blocks.
 Future<BuckResult> buckLosses({required BuckInput input}) =>
     RustLib.instance.api.crateApiBuckLosses(input: input);
+
+/// Δx and 1/Δx of the cursors `x_a`, `x_b` (unit of x, e.g. s → Hz).
+CursorSpan plotCursorSpan({required double xA, required double xB}) =>
+    RustLib.instance.api.crateApiPlotCursorSpan(xA: xA, xB: xB);
 
 /// Magnetic core materials of the built-in library (`jouleon_library::builtin_magnetic_materials`).
 List<MagneticMaterialInfo> listMagneticMaterials() =>
@@ -633,6 +637,10 @@ abstract class FieldControl implements RustOpaqueInterface {
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<FieldTransientRun>>
 abstract class FieldTransientRun implements RustOpaqueInterface {
+  /// Computed signal from `expr` over [`Self::signals`] (e.g. `v(t) / i(t)`), see
+  /// [`PeriodicWaveforms::compute_signal`].
+  ComputedSignal computeSignal({required String expr});
+
   /// Samples of signal `index` for the time range `[x_min, x_max]` in s on a plot `width`
   /// pixel columns wide, like [`Waveform::decimate`]. Errors for an index out of range.
   DecimatedSeries decimate({
@@ -642,8 +650,25 @@ abstract class FieldTransientRun implements RustOpaqueInterface {
     required int width,
   });
 
+  /// Cursor read-out of signal `index`, like [`Waveform::readout`] (x in s). Errors for an
+  /// index out of range.
+  SignalReadout readout({
+    required int index,
+    double? xA,
+    double? xB,
+    required double xMin,
+    required double xMax,
+  });
+
   /// Number of time points per signal (saturates at `u32::MAX`).
   int get sampleCount;
+
+  /// Every sample of signal `index` with `x_min ≤ t ≤ x_max` (s), undecimated, for export.
+  DecimatedSeries samplesIn({
+    required int index,
+    required double xMin,
+    required double xMax,
+  });
 
   /// The signals in index order of [`Self::decimate`]: i(t) in A, v(t) in V, P(t) in W,
   /// W_mag(t) in J.
@@ -658,6 +683,11 @@ abstract class FieldTransientRun implements RustOpaqueInterface {
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PeriodicWaveforms>>
 abstract class PeriodicWaveforms implements RustOpaqueInterface {
+  /// Computed signal from `expr` over [`Self::signals`] (by name, e.g.
+  /// `V(out) - V(out_n)`), on the same time base; see `jouleon_core::circuit::signal_expr`.
+  /// Errors with the parser's message.
+  ComputedSignal computeSignal({required String expr});
+
   /// Samples of signal `index` (see [`Self::signals`]) for the time range `[x_min, x_max]`
   /// in s on a plot `width` pixel columns wide, like [`Waveform::decimate`]. Errors for an
   /// index out of range.
@@ -671,8 +701,25 @@ abstract class PeriodicWaveforms implements RustOpaqueInterface {
   /// Period T in s (the x range is 0 … T).
   double get period;
 
+  /// Cursor read-out of signal `index`, like [`Waveform::readout`] (x in s). Errors for an
+  /// index out of range.
+  SignalReadout readout({
+    required int index,
+    double? xA,
+    double? xB,
+    required double xMin,
+    required double xMax,
+  });
+
   /// Number of time points per signal (saturates at `u32::MAX`).
   int get sampleCount;
+
+  /// Every sample of signal `index` with `x_min ≤ t ≤ x_max` (s), undecimated, for export.
+  DecimatedSeries samplesIn({
+    required int index,
+    required double xMin,
+    required double xMax,
+  });
 
   /// The signals, in index order of [`Self::decimate`]: node voltages, then element
   /// currents.
@@ -697,6 +744,15 @@ abstract class RunControl implements RustOpaqueInterface {
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Waveform>>
 abstract class Waveform implements RustOpaqueInterface {
+  /// Computed signal from `expr` over this waveform, which the expression names `name`
+  /// (unit `unit`); see `jouleon_core::circuit::signal_expr` for the expression language.
+  /// Errors with the parser's message (it starts with `invalid parameter: expression:`).
+  ComputedSignal computeSignal({
+    required String expr,
+    required String name,
+    required String unit,
+  });
+
   /// Samples to draw for the visible range `[x_min, x_max]` (unit of x) on a plot `width`
   /// pixel columns wide: at most `2 · width` samples, min and max per column, in x order.
   /// See [`crate::decimate::decimate_min_max`].
@@ -724,6 +780,19 @@ abstract class Waveform implements RustOpaqueInterface {
   /// Errors if the lengths differ, if a value is not finite, or if `x` is not non-decreasing.
   factory Waveform({required List<double> x, required List<double> y}) =>
       RustLib.instance.api.crateApiWaveformNew(x: x, y: y);
+
+  /// Value by linear interpolation at the cursors `x_a` / `x_b` (unit of x), their
+  /// difference and slope, and mean / RMS / min / max over `[x_a, x_b]` (both set) or else
+  /// over the view `[x_min, x_max]`. See [`SignalReadout`].
+  SignalReadout readout({
+    double? xA,
+    double? xB,
+    required double xMin,
+    required double xMax,
+  });
+
+  /// Every sample with `x_min ≤ x ≤ x_max` (unit of x), undecimated, for export.
+  DecimatedSeries samplesIn({required double xMin, required double xMax});
 
   /// Last x (unit of x); `0` if empty.
   double get xEnd;
@@ -1373,6 +1442,30 @@ enum ComponentOriginDto {
   project,
 }
 
+/// A computed signal (see [`PeriodicWaveforms::compute_signal`]): its samples on the source's
+/// time base and the unit derived from the expression.
+class ComputedSignal {
+  /// Unit symbol of the result (`V`, `Ω`, `W`, `V²/A`, …), `""` for dimensionless, `?` if
+  /// the expression adds different units.
+  final String unit;
+
+  /// The samples (x in s, y in [`Self::unit`]; NaN where undefined, e.g. a division by 0).
+  final Waveform waveform;
+
+  const ComputedSignal({required this.unit, required this.waveform});
+
+  @override
+  int get hashCode => unit.hashCode ^ waveform.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ComputedSignal &&
+          runtimeType == other.runtimeType &&
+          unit == other.unit &&
+          waveform == other.waveform;
+}
+
 /// Core material (mirrors `jouleon_io::CoreMaterial`).
 class CoreMaterialDto {
   /// Which variant.
@@ -1432,6 +1525,28 @@ enum CoreMaterialKind {
 
   /// A material of the built-in library (`material`, see [`list_magnetic_materials`]).
   library_,
+}
+
+/// Distance between cursor A and B.
+class CursorSpan {
+  /// `x_b − x_a`, unit of x (s).
+  final double dx;
+
+  /// `1 / dx` (Hz for x in s); `None` for dx = 0.
+  final double? invDx;
+
+  const CursorSpan({required this.dx, this.invDx});
+
+  @override
+  int get hashCode => dx.hashCode ^ invDx.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is CursorSpan &&
+          runtimeType == other.runtimeType &&
+          dx == other.dx &&
+          invDx == other.invDx;
 }
 
 /// Result of [`field2d_custom_check`]: the built model's mesh size and parts.
@@ -3976,6 +4091,43 @@ enum SignalKind {
   energy,
 }
 
+/// Cursor read-out of one signal (values in the signal's unit).
+class SignalReadout {
+  /// Value at cursor A (linear interpolation); `None` if A is unset, outside the data or in
+  /// a gap.
+  final double? yA;
+
+  /// Value at cursor B.
+  final double? yB;
+
+  /// `y_b − y_a`.
+  final double? dy;
+
+  /// `(y_b − y_a) / (x_b − x_a)`, unit of y per unit of x (e.g. A/s).
+  final double? slope;
+
+  /// Statistics over [A, B], or over the view if a cursor is unset; `None` if the window
+  /// holds no data.
+  final WindowStatsDto? stats;
+
+  const SignalReadout({this.yA, this.yB, this.dy, this.slope, this.stats});
+
+  @override
+  int get hashCode =>
+      yA.hashCode ^ yB.hashCode ^ dy.hashCode ^ slope.hashCode ^ stats.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SignalReadout &&
+          runtimeType == other.runtimeType &&
+          yA == other.yA &&
+          yB == other.yB &&
+          dy == other.dy &&
+          slope == other.slope &&
+          stats == other.stats;
+}
+
 /// The `simulation` section of a project file (mirrors `jouleon_io::Simulation`). `None`
 /// means the default stated in `jouleon_io::Simulation`; options the mode does not use are
 /// kept and ignored.
@@ -5335,4 +5487,55 @@ class WindingDto {
           rDc20 == other.rDc20 &&
           alphaT == other.alphaT &&
           acFactor == other.acFactor;
+}
+
+/// Mean, RMS and extremes of a signal over a window, unit of the signal (duration in s).
+class WindowStatsDto {
+  /// Time-weighted mean of the linear interpolation.
+  final double mean;
+
+  /// RMS of the linear interpolation.
+  final double rms;
+
+  /// Lowest value in the window.
+  final double min;
+
+  /// Highest value in the window.
+  final double max;
+
+  /// `max − min`.
+  final double peakToPeak;
+
+  /// Length of the window in s that the mean and RMS cover (NaN gaps left out).
+  final double duration;
+
+  const WindowStatsDto({
+    required this.mean,
+    required this.rms,
+    required this.min,
+    required this.max,
+    required this.peakToPeak,
+    required this.duration,
+  });
+
+  @override
+  int get hashCode =>
+      mean.hashCode ^
+      rms.hashCode ^
+      min.hashCode ^
+      max.hashCode ^
+      peakToPeak.hashCode ^
+      duration.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is WindowStatsDto &&
+          runtimeType == other.runtimeType &&
+          mean == other.mean &&
+          rms == other.rms &&
+          min == other.min &&
+          max == other.max &&
+          peakToPeak == other.peakToPeak &&
+          duration == other.duration;
 }

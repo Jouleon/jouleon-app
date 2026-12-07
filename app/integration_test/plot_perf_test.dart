@@ -23,7 +23,11 @@ void main() {
     await tester.pumpWidget(const ProviderScope(child: JouleonApp()));
     await tester.tap(find.byKey(const Key('nav.plot')));
     await tester.pumpAndSettle();
-    final plot = find.byKey(const Key('plot.demo'));
+    await tester.tap(find.byKey(const Key('plot.source')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Demo-Signal (100 000 Abtastwerte)').last);
+    await tester.pumpAndSettle();
+    final plot = find.byKey(const Key('plot.pane.V'));
     final center = tester.getCenter(plot);
 
     await binding.traceAction(() async {
