@@ -129,17 +129,24 @@ between them may need an uninstall first (the app data is removed with it, so sa
 projects outside the app before).
 
 On a phone the app shows a navigation bar at the bottom: **Projekt** (input and results in
-tabs), **Feld 2D**, **Assistent** and **Einstellungen**. Tablets and phones in landscape with
-enough width get the desktop layout. The MCP server and choosing your own model file are
+tabs), **Feld 2D**, **Schaltplan**, **Plot**, **Assistent** and **Mehr**. *Mehr* opens the
+**Magnetik** designer, the **Lastprofil** (mode 4), the **Optimierer**, the **Buck** calculator
+and the **Einstellungen**. Tablets and phones in landscape with enough width get the desktop
+layout. The MCP server and choosing your own model file are
 desktop features.
 
 - **Files:** "Öffnen" and "Speichern unter" use the Android file dialog, so projects can be in
   *Downloads*, on an SD card or in a cloud drive app. Jouleon keeps access to files you opened
   or saved, so they stay in the recent list.
 - **Long calculations:** when you switch to another app during a transient run or a field
-  sweep, Jouleon shows a notification "Jouleon rechnet" and keeps calculating. Android limits
-  this to about three minutes; a longer run continues only while Android keeps the app in
-  memory, so stay in the app for very long runs.
+  sweep, Jouleon shows a notification "Jouleon rechnet" and keeps calculating, also with the
+  screen off, until the run ends or you cancel it (since 2.8.0; before, Android stopped it
+  after about three minutes).
+- **Limits on phones:** the 2D field transient follows the memory and processor cores of the
+  device (at least 2 000 time steps and 20 000 triangles, at most the desktop values). Below
+  the inputs the app shows the step count and an estimated duration, measured from the last
+  run on the device; a run over the limit is blocked with a hint. The optimizer's grid is
+  limited to 125 points per core (500 to 2 000 points); runs can be cancelled.
 - **Assistant:** on Android, *Lokal* uses **Gemini Nano** of the operating system (Android
   AICore, for example on Pixel 9/10 and Galaxy S25/S26) by default: choose the model (stable,
   or Gemini Nano 4 Fast/Full with the AICore Developer Preview), tap *Verfügbarkeit prüfen*
