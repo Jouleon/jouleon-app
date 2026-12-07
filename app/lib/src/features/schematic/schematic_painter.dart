@@ -368,6 +368,10 @@ class SchematicPainter extends CustomPainter {
     final label = switch (sym.kind) {
       SchematicSymbolKind.netLabel => sym.net,
       SchematicSymbolKind.ground => '',
+      // A MOSFET driven as synchronous rectifier (no gate signal) is marked "SR".
+      SchematicSymbolKind.mosfet
+          when (sym.param('synchronous_rectifier') ?? 0) != 0 =>
+        '${sym.name} (SR)',
       _ => sym.name,
     };
     if (labels && label.isNotEmpty) {

@@ -950,6 +950,7 @@
   "schematicParamBodyDiode": "Body diode",
   "schematicParamBodyRon": "Body diode R_on",
   "schematicParamBodyVf0": "Body diode V_F0",
+  "schematicParamSynchronousRectifier": "Synchronous rectifier (no gate)",
   "schematicParamFreewheelDiode": "Freewheeling diode",
   "schematicParamDiodeRon": "Diode R_on",
   "schematicParamDiodeVf0": "Diode V_F0",
