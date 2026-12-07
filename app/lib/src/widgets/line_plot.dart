@@ -225,7 +225,8 @@ class LinePlot extends StatefulWidget {
   /// Called while a cursor line is dragged, with its new x.
   final void Function(PlotCursor cursor, double x)? onCursorMoved;
 
-  /// Called for a click on the plot area, see [PlotTapCallback].
+  /// Called for a click on the plot area (a long press counts as a secondary click), see
+  /// [PlotTapCallback].
   final PlotTapCallback? onTap;
 
   /// Notes pinned to points of the plot.
@@ -564,6 +565,10 @@ class LinePlotState extends State<LinePlot> {
                                   HardwareKeyboard.instance.isShiftPressed,
                             ),
                       onSecondaryTapUp: widget.onTap == null
+                          ? null
+                          : (d) => _tap(d.localPosition, secondary: true),
+                      // Touch screens: a long press is the right click.
+                      onLongPressStart: widget.onTap == null
                           ? null
                           : (d) => _tap(d.localPosition, secondary: true),
                       child: RepaintBoundary(

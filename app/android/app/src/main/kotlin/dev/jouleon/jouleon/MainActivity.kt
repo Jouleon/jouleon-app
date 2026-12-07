@@ -13,7 +13,8 @@ import java.util.concurrent.Executors
 /**
  * Hosts the Flutter UI and the `dev.jouleon/platform` channel (V11-AND-01):
  * app directories, documents through the Storage Access Framework (open, create, read, write
- * content URIs with persisted permissions) and the foreground service that keeps long
+ * content URIs with persisted permissions), sharing a file through the share sheet
+ * ([ShareProvider]) and the foreground service that keeps long
  * calculations alive in the background ([RunService]).
  */
 class MainActivity : FlutterActivity() {
@@ -74,6 +75,26 @@ class MainActivity : FlutterActivity() {
                 result.success(null)
             }
             "sdkInt" -> result.success(Build.VERSION.SDK_INT)
+            "shareFile" -> {
+                // [path] is a file in cacheDir/share (written by Dart); [ShareProvider] serves it.
+                val file = java.io.File(call.argument<String>("path") ?: "")
+                val uri = Uri.parse("content://$packageName.share/${Uri.encode(file.name)}")
+                val send = Intent(Intent.ACTION_SEND).apply {
+                    type = call.argument<String>("mimeType") ?: "application/octet-stream"
+                    putExtra(Intent.EXTRA_STREAM, uri)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                try {
+                    startActivity(
+                        Intent.createChooser(send, call.argument<String>("title")).apply {
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                    )
+                    result.success(null)
+                } catch (e: Exception) {
+                    result.error("no_share", e.message, null)
+                }
+            }
             else -> result.notImplemented()
         }
     }

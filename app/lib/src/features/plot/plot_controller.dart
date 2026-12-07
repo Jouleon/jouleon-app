@@ -173,10 +173,13 @@ class PlotNote {
       PlotNote(id: id, x: x, y: y, unit: unit, text: text ?? this.text);
 }
 
-/// What a click on the plot does.
+/// What a click (tap) on the plot does.
 enum PlotTool {
-  /// Left click places cursor A, right click (or Shift + click) cursor B.
-  cursor,
+  /// Click places cursor A; right click, Shift + click or a long press places cursor B.
+  cursorA,
+
+  /// Click or tap places cursor B (touch screens have no right click).
+  cursorB,
 
   /// A click pins a note at that point.
   note,
@@ -190,7 +193,7 @@ class PlotSettings {
     this.expressions = const [],
     this.cursorA,
     this.cursorB,
-    this.tool = PlotTool.cursor,
+    this.tool = PlotTool.cursorA,
     this.notes = const [],
     this.notesText = '',
     this.nextId = 1,

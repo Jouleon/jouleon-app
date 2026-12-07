@@ -39,6 +39,12 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- Files shared from the app (plot export), read-only, see ShareProvider.kt. -->
+        <provider
+            android:name=".ShareProvider"
+            android:authorities="${applicationId}.share"
+            android:exported="false"
+            android:grantUriPermissions="true"/>
         <service
             android:name=".RunService"
             android:exported="false"

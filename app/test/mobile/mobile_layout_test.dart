@@ -155,13 +155,13 @@ void main() {
         await pumpApp(tester, size);
         expect(find.byType(NavigationRail), findsNothing);
         expect(find.byKey(const Key('nav.bar')), findsOneWidget);
-        // The demos are not offered on phones.
-        expect(find.byKey(const Key('nav.plot')), findsNothing);
+        // The Buck demo is not offered on phones; the plot is.
         expect(find.byKey(const Key('nav.buck')), findsNothing);
         for (final k in [
           'nav.project',
           'nav.field',
           'nav.schematic',
+          'nav.plot',
           'nav.assistant',
           'nav.settings',
         ]) {
@@ -180,6 +180,15 @@ void main() {
         await tap(tester, 'project.tab.input');
         expect(find.byKey(const Key('project.calculate')), findsOneWidget);
         await scrollThrough(tester);
+
+        // Plot: nothing calculated yet; the menu sheet opens and fits.
+        await tap(tester, 'nav.plot');
+        expect(find.byKey(const Key('plot.noData')), findsOneWidget);
+        await tap(tester, 'plot.menu');
+        expect(find.byKey(const Key('plot.sheet')), findsOneWidget);
+        await scrollThrough(tester);
+        await tester.tapAt(const Offset(10, 10)); // closes the sheet
+        await tester.pumpAndSettle();
 
         await tap(tester, 'nav.field');
         expect(find.byKey(const Key('field.compute')), findsOneWidget);

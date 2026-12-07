@@ -5,12 +5,14 @@
 // Every number comes from Rust: decimation, cursor values, Δ, mean, RMS and the computed
 // signals (`jouleon_core::circuit::signal_expr`). Dart only arranges and formats them.
 import 'dart:convert';
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../layout.dart';
 import '../../messages.dart';
 import '../../rust/api.dart';
 import '../../units.dart';
@@ -75,6 +77,9 @@ class _PlotPageState extends ConsumerState<PlotPage> {
   );
   String? _exprError;
 
+  /// Bumped on local state changes, so the plot menu sheet (phones) rebuilds too.
+  final _sheetTick = ValueNotifier<int>(0);
+
   /// Shared visible x range of all panes; `null` shows everything.
   (double, double)? _view;
 
@@ -88,6 +93,7 @@ class _PlotPageState extends ConsumerState<PlotPage> {
     _exprCtl.dispose();
     _exprNameCtl.dispose();
     _notesCtl.dispose();
+    _sheetTick.dispose();
     super.dispose();
   }
 
@@ -172,6 +178,7 @@ class _PlotPageState extends ConsumerState<PlotPage> {
     if (c.error != null) {
       _computed.remove(expr);
       setState(() => _exprError = c.error);
+      _sheetTick.value++;
       return;
     }
     ref
@@ -180,6 +187,7 @@ class _PlotPageState extends ConsumerState<PlotPage> {
     _exprCtl.clear();
     _exprNameCtl.clear();
     setState(() => _exprError = null);
+    _sheetTick.value++;
   }
 
   Future<void> _noteDialog({
@@ -204,13 +212,39 @@ class _PlotPageState extends ConsumerState<PlotPage> {
       ScaffoldMessenger.maybeOf(context)
           ?.showSnackBar(SnackBar(content: Text(text)));
 
+  /// Saves [bytes] through the save dialog, or with [share] through the share sheet.
+  Future<void> _deliver(
+    String name,
+    Uint8List bytes, {
+    required String label,
+    required String extension,
+    required String mimeType,
+    required bool share,
+  }) async {
+    final l = context.l10n;
+    final api = ref.read(plotExportApiProvider);
+    if (share) {
+      await api.share(name, bytes, mimeType: mimeType, title: l.plotShare);
+      return;
+    }
+    final path = await api.pickSavePath(
+      name,
+      label: label,
+      extension: extension,
+      mimeType: mimeType,
+    );
+    if (path == null) return;
+    await api.write(path, bytes, mimeType: mimeType);
+    _snack(l.plotExportSaved(path));
+  }
+
   Future<void> _exportCsv(
     PlotDataSource data,
     List<_Line> shown,
-    PlotSettings s,
-  ) async {
+    PlotSettings s, {
+    bool share = false,
+  }) async {
     final l = context.l10n;
-    final api = ref.read(plotExportApiProvider);
     final (x0, x1) = _view ?? (data.xStart, data.xEnd);
     try {
       final csv = buildPlotCsv(
@@ -236,23 +270,21 @@ class _PlotPageState extends ConsumerState<PlotPage> {
           if (s.notesText.trim().isNotEmpty) s.notesText.trim(),
         ],
       );
-      final path = await api.pickSavePath(
+      await _deliver(
         '$_baseName.csv',
+        utf8.encode(csv),
         label: 'CSV',
         extension: 'csv',
         mimeType: 'text/csv',
+        share: share,
       );
-      if (path == null) return;
-      await api.write(path, utf8.encode(csv), mimeType: 'text/csv');
-      _snack(l.plotExportSaved(path));
     } catch (e) {
       _snack(l.plotExportFailed(localizedError(e)));
     }
   }
 
-  Future<void> _exportPng() async {
+  Future<void> _exportPng({bool share = false}) async {
     final l = context.l10n;
-    final api = ref.read(plotExportApiProvider);
     try {
       final boundary =
           _exportKey.currentContext!.findRenderObject()!
@@ -261,15 +293,14 @@ class _PlotPageState extends ConsumerState<PlotPage> {
       final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
       image.dispose();
       if (bytes == null) return;
-      final path = await api.pickSavePath(
+      await _deliver(
         '$_baseName.png',
+        bytes.buffer.asUint8List(),
         label: 'PNG',
         extension: 'png',
         mimeType: 'image/png',
+        share: share,
       );
-      if (path == null) return;
-      await api.write(path, bytes.buffer.asUint8List(), mimeType: 'image/png');
-      _snack(l.plotExportSaved(path));
     } catch (e) {
       _snack(l.plotExportFailed(localizedError(e)));
     }
@@ -303,7 +334,6 @@ class _PlotPageState extends ConsumerState<PlotPage> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final theme = Theme.of(context);
     final s = ref.watch(plotControllerProvider);
     final ctl = ref.read(plotControllerProvider.notifier);
     final status = ref.watch(plotSourceStatusProvider(s.source));
@@ -316,111 +346,13 @@ class _PlotPageState extends ConsumerState<PlotPage> {
       for (final key in selection) ...lines.where((line) => line.key == key),
     ];
 
+    final narrow = windowSizeOf(context) != WindowSize.expanded;
     final side = SizedBox(
       width: 300,
       child: ListView(
         key: const Key('plot.side'),
         padding: const EdgeInsets.fromLTRB(16, 8, 8, 16),
-        children: [
-          DropdownButtonFormField<PlotSourceKind>(
-            key: const Key('plot.source'),
-            isExpanded: true,
-            initialValue: s.source,
-            decoration: InputDecoration(labelText: l.plotSourceLabel),
-            items: [
-              for (final k in PlotSourceKind.values)
-                DropdownMenuItem(value: k, child: Text(_sourceLabel(k))),
-            ],
-            onChanged: (k) {
-              if (k != null) ctl.setSource(k);
-            },
-          ),
-          const SizedBox(height: 6),
-          Text(
-            _statusText(status),
-            key: const Key('plot.status'),
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: status.phase == PlotSourcePhase.failed
-                  ? theme.colorScheme.error
-                  : null,
-            ),
-          ),
-          if (data != null) ...[
-            const SizedBox(height: 12),
-            Text(l.plotSignalsHeading, style: theme.textTheme.titleSmall),
-            for (final line in lines.where((x) => !x.key.startsWith('expr:')))
-              _signalTile(line, selection, ctl),
-            const SizedBox(height: 12),
-            Text(l.plotComputedHeading, style: theme.textTheme.titleSmall),
-            for (final e in s.expressions)
-              _expressionTile(
-                e,
-                lines.where((x) => x.key == e.key).firstOrNull,
-                selection,
-                ctl,
-                data,
-              ),
-            TextField(
-              key: const Key('plot.expr'),
-              controller: _exprCtl,
-              decoration: InputDecoration(
-                labelText: l.plotExprLabel,
-                hintText: 'V(out) - V(out_n)',
-                errorText: _exprError,
-                errorMaxLines: 4,
-              ),
-              onSubmitted: (_) => _addExpression(data, selection),
-            ),
-            TextField(
-              key: const Key('plot.exprName'),
-              controller: _exprNameCtl,
-              decoration: InputDecoration(labelText: l.plotExprNameLabel),
-              onSubmitted: (_) => _addExpression(data, selection),
-            ),
-            const SizedBox(height: 6),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: FilledButton.tonalIcon(
-                key: const Key('plot.exprAdd'),
-                onPressed: () => _addExpression(data, selection),
-                icon: const Icon(Icons.add),
-                label: Text(l.plotExprAdd),
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(l.plotExprHelp, style: theme.textTheme.bodySmall),
-          ],
-          const SizedBox(height: 16),
-          Text(l.plotNotesHeading, style: theme.textTheme.titleSmall),
-          TextField(
-            key: const Key('plot.notesText'),
-            controller: _notesCtl,
-            minLines: 2,
-            maxLines: 8,
-            decoration: InputDecoration(hintText: l.plotNotesHint),
-            onChanged: ctl.setNotesText,
-          ),
-          for (final n in s.notes)
-            ListTile(
-              key: Key('plot.note.${n.id}'),
-              dense: true,
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.push_pin_outlined, size: 18),
-              title: Text(n.text),
-              subtitle: Text('${formatSi(n.x, 's')} · ${_fmt(n.y, n.unit)}'),
-              onTap: () => _noteDialog(
-                title: l.plotNoteEditTitle,
-                initial: n.text,
-                onSave: (t) => ctl.editNote(n.id, t),
-              ),
-              trailing: IconButton(
-                key: Key('plot.noteDelete.${n.id}'),
-                tooltip: l.plotDelete,
-                icon: const Icon(Icons.delete_outline, size: 18),
-                onPressed: () => ctl.removeNote(n.id),
-              ),
-            ),
-        ],
+        children: _sideChildren(s, ctl, status, data, lines, selection),
       ),
     );
 
@@ -429,25 +361,198 @@ class _PlotPageState extends ConsumerState<PlotPage> {
             child: Padding(
               padding: const EdgeInsets.all(24),
               child: Text(
-                l.plotNoDataHint,
+                // Narrow layout: the source status sits in the menu sheet, so say it here.
+                narrow ? _statusText(status) : l.plotNoDataHint,
                 key: const Key('plot.noData'),
                 textAlign: TextAlign.center,
               ),
             ),
           )
-        : _main(data, s, ctl, shown);
+        : _main(data, s, ctl, shown, narrow: narrow);
 
     return Scaffold(
-      appBar: AppBar(title: Text(l.plotTitle)),
-      body: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          side,
-          const VerticalDivider(width: 1),
-          Expanded(child: main),
-        ],
+      // On phones the app shell's bar carries the title.
+      appBar: isCompact(context) ? null : AppBar(title: Text(l.plotTitle)),
+      body: narrow
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (data == null)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: _menuButton(),
+                    ),
+                  ),
+                Expanded(child: main),
+              ],
+            )
+          : Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                side,
+                const VerticalDivider(width: 1),
+                Expanded(child: main),
+              ],
+            ),
+    );
+  }
+
+  /// Opens the plot menu (source, signals, expressions, notes) on narrow screens.
+  Widget _menuButton() => FilledButton.tonalIcon(
+    key: const Key('plot.menu'),
+    onPressed: _openMenu,
+    icon: const Icon(Icons.tune),
+    label: Text(context.l10n.plotMenu),
+  );
+
+  void _openMenu() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      useSafeArea: true,
+      builder: (_) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.7,
+        minChildSize: 0.3,
+        maxChildSize: 0.95,
+        builder: (_, scroll) => Consumer(
+          builder: (context, ref, _) => ListenableBuilder(
+            listenable: _sheetTick,
+            builder: (context, _) {
+              final s = ref.watch(plotControllerProvider);
+              final ctl = ref.read(plotControllerProvider.notifier);
+              final status = ref.watch(plotSourceStatusProvider(s.source));
+              final data = status.data;
+              _useSource(data);
+              final lines = data == null ? <_Line>[] : _lines(data, s);
+              final selection = data == null ? <String>[] : _selection(s, data);
+              return ListView(
+                key: const Key('plot.sheet'),
+                controller: scroll,
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                children: _sideChildren(s, ctl, status, data, lines, selection),
+              );
+            },
+          ),
+        ),
       ),
     );
+  }
+
+  /// Source picker, signal list, computed signals and notes (side panel or menu sheet).
+  List<Widget> _sideChildren(
+    PlotSettings s,
+    PlotController ctl,
+    PlotSourceStatus status,
+    PlotDataSource? data,
+    List<_Line> lines,
+    List<String> selection,
+  ) {
+    final l = context.l10n;
+    final theme = Theme.of(context);
+    return [
+      DropdownButtonFormField<PlotSourceKind>(
+        key: const Key('plot.source'),
+        isExpanded: true,
+        initialValue: s.source,
+        decoration: InputDecoration(labelText: l.plotSourceLabel),
+        items: [
+          for (final k in PlotSourceKind.values)
+            DropdownMenuItem(value: k, child: Text(_sourceLabel(k))),
+        ],
+        onChanged: (k) {
+          if (k != null) ctl.setSource(k);
+        },
+      ),
+      const SizedBox(height: 6),
+      Text(
+        _statusText(status),
+        key: const Key('plot.status'),
+        style: theme.textTheme.bodySmall?.copyWith(
+          color: status.phase == PlotSourcePhase.failed
+              ? theme.colorScheme.error
+              : null,
+        ),
+      ),
+      if (data != null) ...[
+        const SizedBox(height: 12),
+        Text(l.plotSignalsHeading, style: theme.textTheme.titleSmall),
+        for (final line in lines.where((x) => !x.key.startsWith('expr:')))
+          _signalTile(line, selection, ctl),
+        const SizedBox(height: 12),
+        Text(l.plotComputedHeading, style: theme.textTheme.titleSmall),
+        for (final e in s.expressions)
+          _expressionTile(
+            e,
+            lines.where((x) => x.key == e.key).firstOrNull,
+            selection,
+            ctl,
+            data,
+          ),
+        TextField(
+          key: const Key('plot.expr'),
+          controller: _exprCtl,
+          decoration: InputDecoration(
+            labelText: l.plotExprLabel,
+            hintText: 'V(out) - V(out_n)',
+            errorText: _exprError,
+            errorMaxLines: 4,
+          ),
+          onSubmitted: (_) => _addExpression(data, selection),
+        ),
+        TextField(
+          key: const Key('plot.exprName'),
+          controller: _exprNameCtl,
+          decoration: InputDecoration(labelText: l.plotExprNameLabel),
+          onSubmitted: (_) => _addExpression(data, selection),
+        ),
+        const SizedBox(height: 6),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: FilledButton.tonalIcon(
+            key: const Key('plot.exprAdd'),
+            onPressed: () => _addExpression(data, selection),
+            icon: const Icon(Icons.add),
+            label: Text(l.plotExprAdd),
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(l.plotExprHelp, style: theme.textTheme.bodySmall),
+      ],
+      const SizedBox(height: 16),
+      Text(l.plotNotesHeading, style: theme.textTheme.titleSmall),
+      TextField(
+        key: const Key('plot.notesText'),
+        controller: _notesCtl,
+        minLines: 2,
+        maxLines: 8,
+        decoration: InputDecoration(hintText: l.plotNotesHint),
+        onChanged: ctl.setNotesText,
+      ),
+      for (final n in s.notes)
+        ListTile(
+          key: Key('plot.note.${n.id}'),
+          dense: true,
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.push_pin_outlined, size: 18),
+          title: Text(n.text),
+          subtitle: Text('${formatSi(n.x, 's')} · ${_fmt(n.y, n.unit)}'),
+          onTap: () => _noteDialog(
+            title: l.plotNoteEditTitle,
+            initial: n.text,
+            onSave: (t) => ctl.editNote(n.id, t),
+          ),
+          trailing: IconButton(
+            key: Key('plot.noteDelete.${n.id}'),
+            tooltip: l.plotDelete,
+            icon: const Icon(Icons.delete_outline, size: 18),
+            onPressed: () => ctl.removeNote(n.id),
+          ),
+        ),
+    ];
   }
 
   Widget _signalTile(_Line line, List<String> selection, PlotController ctl) =>
@@ -513,11 +618,13 @@ class _PlotPageState extends ConsumerState<PlotPage> {
     PlotDataSource data,
     PlotSettings s,
     PlotController ctl,
-    List<_Line> shown,
-  ) {
+    List<_Line> shown, {
+    required bool narrow,
+  }) {
     final l = context.l10n;
     final theme = Theme.of(context);
     final view = _view ?? (data.xStart, data.xEnd);
+    final api = ref.read(plotExportApiProvider);
     // One pane per unit, in order of first appearance.
     final units = <String>[];
     for (final line in shown) {
@@ -529,13 +636,22 @@ class _PlotPageState extends ConsumerState<PlotPage> {
       runSpacing: 4,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
+        if (narrow) _menuButton(),
         SegmentedButton<PlotTool>(
           key: const Key('plot.tool'),
+          showSelectedIcon: false,
           segments: [
             ButtonSegment(
-              value: PlotTool.cursor,
+              value: PlotTool.cursorA,
               icon: const Icon(Icons.straighten),
-              label: Text(l.plotToolCursor),
+              label: Text(l.plotToolCursorA),
+              tooltip: l.plotToolCursorATooltip,
+            ),
+            ButtonSegment(
+              value: PlotTool.cursorB,
+              icon: const Icon(Icons.straighten),
+              label: Text(l.plotToolCursorB),
+              tooltip: l.plotToolCursorBTooltip,
             ),
             ButtonSegment(
               value: PlotTool.note,
@@ -577,8 +693,12 @@ class _PlotPageState extends ConsumerState<PlotPage> {
           tooltip: l.plotExport,
           icon: const Icon(Icons.download_outlined),
           enabled: shown.isNotEmpty,
-          onSelected: (v) =>
-              v == 'csv' ? _exportCsv(data, shown, s) : _exportPng(),
+          onSelected: (v) => switch (v) {
+            'csv' => _exportCsv(data, shown, s),
+            'csv-share' => _exportCsv(data, shown, s, share: true),
+            'png-share' => _exportPng(share: true),
+            _ => _exportPng(),
+          },
           itemBuilder: (_) => [
             PopupMenuItem(
               key: const Key('plot.export.csv'),
@@ -590,12 +710,25 @@ class _PlotPageState extends ConsumerState<PlotPage> {
               value: 'png',
               child: Text(l.plotExportPng),
             ),
+            if (api.canShare) ...[
+              PopupMenuItem(
+                key: const Key('plot.share.csv'),
+                value: 'csv-share',
+                child: Text(l.plotShareCsv),
+              ),
+              PopupMenuItem(
+                key: const Key('plot.share.png'),
+                value: 'png-share',
+                child: Text(l.plotSharePng),
+              ),
+            ],
           ],
         ),
-        Text(
-          s.tool == PlotTool.cursor ? l.plotHintCursor : l.plotHintNote,
-          style: theme.textTheme.bodySmall,
-        ),
+        Text(switch (s.tool) {
+          PlotTool.note => l.plotHintNote,
+          _ when narrow => l.plotHintTouch,
+          _ => l.plotHintCursor,
+        }, style: theme.textTheme.bodySmall),
       ],
     );
 
@@ -617,6 +750,7 @@ class _PlotPageState extends ConsumerState<PlotPage> {
         yUnit: _axisUnit(unit),
         yFormat: (v) => _fmt(v, unit),
         sampleCount: data.sampleCount,
+        showStatus: !narrow,
         autofocus: unit == units.first,
         view: _view,
         onViewChanged: (v) => setState(() => _view = v),
@@ -624,13 +758,16 @@ class _PlotPageState extends ConsumerState<PlotPage> {
         cursorB: s.cursorB,
         onCursorMoved: (c, x) => ctl.setCursor(c == PlotCursor.a, x),
         onTap: (x, y, {required secondary}) {
-          if (s.tool == PlotTool.note) {
-            _noteDialog(
-              title: l.plotNoteAddTitle,
-              onSave: (t) => ctl.addNote(x, y, unit, t),
-            );
-          } else {
-            ctl.setCursor(!secondary, x);
+          switch (s.tool) {
+            case PlotTool.note:
+              _noteDialog(
+                title: l.plotNoteAddTitle,
+                onSave: (t) => ctl.addNote(x, y, unit, t),
+              );
+            case PlotTool.cursorB:
+              ctl.setCursor(false, x);
+            case PlotTool.cursorA:
+              ctl.setCursor(!secondary, x);
           }
         },
         marks: [
@@ -667,13 +804,18 @@ class _PlotPageState extends ConsumerState<PlotPage> {
               child: ColoredBox(color: theme.colorScheme.surface, child: plots),
             ),
           ),
-          if (shown.isNotEmpty) _readout(shown, s, view),
+          if (shown.isNotEmpty) _readout(shown, s, view, narrow: narrow),
         ],
       ),
     );
   }
 
-  Widget _readout(List<_Line> shown, PlotSettings s, (double, double) view) {
+  Widget _readout(
+    List<_Line> shown,
+    PlotSettings s,
+    (double, double) view, {
+    required bool narrow,
+  }) {
     final l = context.l10n;
     final theme = Theme.of(context);
     final a = s.cursorA, b = s.cursorB;
@@ -701,7 +843,7 @@ class _PlotPageState extends ConsumerState<PlotPage> {
           Text(cursors, key: const Key('plot.cursorSpan'), style: head),
           const SizedBox(height: 2),
           ConstrainedBox(
-            constraints: const BoxConstraints(maxHeight: 180),
+            constraints: BoxConstraints(maxHeight: narrow ? 140 : 180),
             child: SingleChildScrollView(
               child: SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
