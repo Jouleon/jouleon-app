@@ -580,7 +580,9 @@ Since 2.9.0:
   plane of a body of revolution, x = r ≥ 0, y = z; coils, pot cores, cylindrical parts). For
   axisymmetric models the inductance is in H of the whole body, the field map shows |B| or the
   magnetic flux Φ (its contour lines are flux lines); eddy currents (F3) and electrostatics (F4)
-  stay planar.
+  stay planar. The axis always has A = 0. Without a Dirichlet A boundary the other outer faces
+  are a "magnetic wall" (no flux lines cross them, B is parallel to the face); for an open coil
+  draw a large air region (four or more times the coil size) or set A = 0 on its outline.
 - **Conductors** are a list of their own: one conductor (one coil part) can consist of several
   shapes, e.g. the turns of a winding drawn as separate rectangles.
 - **Boundary conditions** per shape or per straight segment (from point to point): Dirichlet
