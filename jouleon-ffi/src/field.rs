@@ -162,6 +162,8 @@ pub(crate) fn quantity_to_fem(q: FieldQuantityDto) -> FieldQuantity {
         FieldQuantityDto::ElectricField => FieldQuantity::ElectricField,
         FieldQuantityDto::Potential => FieldQuantity::Potential,
         FieldQuantityDto::Temperature => FieldQuantity::Temperature,
+        FieldQuantityDto::HeatFluxDensity => FieldQuantity::HeatFluxDensity,
+        FieldQuantityDto::MagneticFlux => FieldQuantity::MagneticFlux,
     }
 }
 
@@ -174,6 +176,8 @@ pub(crate) fn quantity_from_fem(q: FieldQuantity) -> FieldQuantityDto {
         FieldQuantity::ElectricField => FieldQuantityDto::ElectricField,
         FieldQuantity::Potential => FieldQuantityDto::Potential,
         FieldQuantity::Temperature => FieldQuantityDto::Temperature,
+        FieldQuantity::HeatFluxDensity => FieldQuantityDto::HeatFluxDensity,
+        FieldQuantity::MagneticFlux => FieldQuantityDto::MagneticFlux,
     }
 }
 

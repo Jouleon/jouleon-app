@@ -20,16 +20,31 @@ use jouleon_fem2d::templates::{self, BusbarOnPlate, ThermalModel, TransientModel
 use jouleon_fem2d::thermal::{
     thermal_field_maps, ElectroThermalOptions, ThermalCondition, ThermalSolution,
 };
-use jouleon_fem2d::transient::{run_current_driven_observed, FieldCircuitDevice};
+use jouleon_fem2d::transient::FieldCircuitDevice;
 use jouleon_fem2d::{FieldMap, FieldMaps, FieldQuantity, MaterialId, NodalField};
+
+use jouleon_fem2d::axisymmetric::{
+    axisymmetric_field_maps, axisymmetric_flux_function, axisymmetric_inductance_matrix,
+    AxisymmetricProblem,
+};
+use jouleon_fem2d::magnetostatics::{Coil, CoilPart, MagnetostaticProblem};
+use jouleon_fem2d::nonlinear::{inductance_curve, inductance_curve_axisymmetric, NewtonOptions};
+use jouleon_fem2d::thermal::{
+    heat_flux_field_map, solve_thermal_axisymmetric_observed, solve_thermal_observed,
+    ThermalBoundary, ThermalProblem,
+};
+use jouleon_fem2d::transient::drive as drive_device;
+use jouleon_fem2d::{Mesh, ModelKind, RegionId};
 
 use crate::api::{
     CustomCheckDto, CustomShapeRegionDto, CustomSolveDto, CustomSolveKind, CustomSolveResultDto,
-    FieldQuantityDto, FieldTransientRun, FieldTransientSummaryDto, GmshBoundaryDto, GmshPreviewDto,
-    GmshRegionDto, GmshRegionRole, GmshRegionSetupDto, SignalInfo, SignalKind,
-    ThermalBoundaryHeatDto, ThermalBoundaryKindDto, ThermalResultDto, ThermalSourceDto,
-    ThermalSourceKind, ThermalTemplateDto, ThermalTemplateKind, TransientDriveDto,
-    TransientDriveKind, TransientLimitsDto, TransientTemplateDto, TransientTemplateKind,
+    DxfImportDto, DxfShapeDto, FieldQuantityDto, FieldTransientRun, FieldTransientSummaryDto,
+    GmshBoundaryDto, GmshBoundaryRole, GmshBoundarySetupDto, GmshMaterialDto, GmshPreviewDto,
+    GmshRegionDto, GmshRegionRole, GmshRegionSetupDto, GmshSolveKind, InductanceCurveDto,
+    NamedHeatFlowDto, SignalInfo, SignalKind, ThermalBoundaryHeatDto, ThermalBoundaryKindDto,
+    ThermalResultDto, ThermalSourceDto, ThermalSourceKind, ThermalTemplateDto, ThermalTemplateKind,
+    TransientDriveDto, TransientDriveKind, TransientLimitsDto, TransientTemplateDto,
+    TransientTemplateKind,
 };
 use crate::field::{fem_error, field_maps, quantity_from_fem, quantity_to_fem};
 use crate::run::FieldRunState;
@@ -312,6 +327,30 @@ fn step_count(t_stop: f64, h: f64) -> Result<usize, String> {
     Ok(n as usize)
 }
 
+/// Number of time steps of `drive`, checked against `limits`.
+fn check_steps(drive: &TransientDriveDto, limits: TransientLimitsDto) -> Result<usize, String> {
+    let steps = step_count(drive.t_stop, drive.h)?;
+    if steps > limits.max_steps as usize {
+        return Err(format!(
+            "the run needs {steps} time steps, more than the limit of {} on this device; \
+             raise h or lower t_stop (large F5 runs are desktop only)",
+            limits.max_steps
+        ));
+    }
+    Ok(steps)
+}
+
+fn check_triangles(triangles: usize, limits: TransientLimitsDto) -> Result<(), String> {
+    if triangles > limits.max_triangles as usize {
+        return Err(format!(
+            "the model has {triangles} mesh triangles, more than the limit of {} on this \
+             device; lower the fineness or the refinement (large F5 runs are desktop only)",
+            limits.max_triangles
+        ));
+    }
+    Ok(())
+}
+
 /// [`crate::api::field2d_transient_controlled`].
 pub(crate) fn transient(
     t: &TransientTemplateDto,
@@ -325,25 +364,25 @@ pub(crate) fn transient(
             "refinement must be 0 ... {MAX_TRANSIENT_REFINEMENT}, got {refinement}"
         ));
     }
-    let steps = step_count(drive.t_stop, drive.h)?;
-    if steps > limits.max_steps as usize {
-        return Err(format!(
-            "the run needs {steps} time steps, more than the limit of {} on this device; \
-             raise h or lower t_stop (large F5 runs are desktop only)",
-            limits.max_steps
-        ));
-    }
+    let steps = check_steps(drive, limits)?;
     let model = transient_model(t)?;
     let mesh = model.mesh(refinement).map_err(fem_error)?;
-    if mesh.triangles.len() > limits.max_triangles as usize {
-        return Err(format!(
-            "the model has {} mesh triangles, more than the limit of {} on this device; \
-             lower the fineness or the refinement (large F5 runs are desktop only)",
-            mesh.triangles.len(),
-            limits.max_triangles
-        ));
-    }
+    check_triangles(mesh.triangles.len(), limits)?;
     let problem = model.problem(&mesh);
+    let mut observer = |p| state.observe(p);
+    let dev = FieldCircuitDevice::with_observer(&problem, 0.0, &mut observer, steps)
+        .map_err(fem_error)?;
+    run_device(dev, drive, steps)
+}
+
+/// Runs the field device `dev` (with its observer for `steps` steps) under the excitation
+/// `drive`: prescribed currents ([`jouleon_fem2d::transient::drive`]) or the voltage step
+/// through a series resistor (`Circuit::transient_coupled`), and copies the waveforms.
+fn run_device(
+    mut dev: FieldCircuitDevice<'_>,
+    drive: &TransientDriveDto,
+    steps: usize,
+) -> Result<FieldTransientRun, String> {
     let h = drive.h;
     let set = |o: Option<f64>| o.is_some();
     let rec = match drive.kind {
@@ -374,8 +413,9 @@ pub(crate) fn transient(
             wf.validate("drive").map_err(fem_error)?;
             let currents: Vec<Vec<f64>> =
                 (1..=steps).map(|k| vec![wf.value(k as f64 * h)]).collect();
-            run_current_driven_observed(&problem, h, &currents, 0.0, &mut |p| state.observe(p))
-                .map_err(fem_error)?
+            let r = drive_device(&mut dev, h, &currents).map_err(fem_error)?;
+            dev.finish().map_err(fem_error)?;
+            r
         }
         TransientDriveKind::VoltageStep => {
             let n = "a voltage step";
@@ -402,9 +442,6 @@ pub(crate) fn transient(
                 method: IntegrationMethod::Trapezoidal,
                 initial: InitialCondition::Elements,
             };
-            let mut observer = |p| state.observe(p);
-            let mut dev = FieldCircuitDevice::with_observer(&problem, 0.0, &mut observer, steps)
-                .map_err(fem_error)?;
             {
                 let mut devs = [CoupledDevice {
                     name: "field".into(),
@@ -540,8 +577,125 @@ fn empty_result(maps: crate::api::FieldMapsDto) -> CustomSolveResultDto {
         l_ac_h_per_m: None,
         electrode_names: Vec::new(),
         c_f_per_m: Vec::new(),
+        axisymmetric: false,
+        inductance_curves: Vec::new(),
+        t_max_c: None,
+        t_min_c: None,
+        source_w: None,
+        boundary_heat: Vec::new(),
         maps,
     }
+}
+
+/// Largest number of currents of an L(I) table (as the AI tool `field2d_extract_rl`).
+const MAX_BH_CURRENTS: usize = 64;
+
+/// F2 inductance matrix and maps of a planar or axisymmetric magnetostatic problem.
+fn magnetostatic_maps(
+    planar: Option<&MagnetostaticProblem<'_>>,
+    axi: Option<&AxisymmetricProblem<'_>>,
+    current: f64,
+    quantity: FieldQuantityDto,
+    levels: u32,
+    state: &FieldRunState,
+) -> Result<(Vec<f64>, FieldMaps), String> {
+    state.report_step(0, 2)?;
+    let out = match (planar, axi) {
+        (Some(p), _) => {
+            let q = quantity_for(
+                quantity,
+                [
+                    FieldQuantityDto::FluxDensity,
+                    FieldQuantityDto::VectorPotential,
+                ],
+                "planar magnetostatics",
+            )?;
+            let l = inductance_matrix(p).map_err(fem_error)?;
+            state.report_step(1, 2)?;
+            let a = vector_potential(p, &vec![current; p.coils.len()]).map_err(fem_error)?;
+            let map = magnetostatic_field_map(p.mesh, &a, q, levels).map_err(fem_error)?;
+            let nodal = NodalField::new(p.mesh, FieldQuantity::VectorPotential, a, levels)
+                .map_err(fem_error)?;
+            (
+                l.l.into_iter().flatten().collect(),
+                FieldMaps { map, nodal },
+            )
+        }
+        (None, Some(p)) => {
+            let q = quantity_for(
+                quantity,
+                [
+                    FieldQuantityDto::FluxDensity,
+                    FieldQuantityDto::MagneticFlux,
+                ],
+                "axisymmetric magnetostatics",
+            )?;
+            let l = axisymmetric_inductance_matrix(p).map_err(fem_error)?;
+            state.report_step(1, 2)?;
+            let psi =
+                axisymmetric_flux_function(p, &vec![current; p.coils.len()]).map_err(fem_error)?;
+            let maps = axisymmetric_field_maps(p.mesh, &psi, q, levels).map_err(fem_error)?;
+            (l.l_h.into_iter().flatten().collect(), maps)
+        }
+        (None, None) => return Err("no magnetostatic problem".into()),
+    };
+    state.report_step(2, 2)?;
+    Ok(out)
+}
+
+/// F6 on `mesh` (planar or axisymmetric) with the map `quantity` and the heat flow per named
+/// boundary.
+#[allow(clippy::too_many_arguments)]
+fn thermal_result(
+    problem: &ThermalProblem<'_>,
+    names: &[String],
+    axisymmetric: bool,
+    quantity: FieldQuantityDto,
+    levels: u32,
+    max_triangles: usize,
+    iso_lines: usize,
+    state: &FieldRunState,
+) -> Result<CustomSolveResultDto, String> {
+    let q = quantity_for(
+        quantity,
+        [
+            FieldQuantityDto::Temperature,
+            FieldQuantityDto::HeatFluxDensity,
+        ],
+        "heat conduction",
+    )?;
+    let mut observer = |pr| state.observe(pr);
+    let s = if axisymmetric {
+        solve_thermal_axisymmetric_observed(problem, &mut observer)
+    } else {
+        solve_thermal_observed(problem, &mut observer)
+    }
+    .map_err(fem_error)?;
+    let mesh = problem.mesh;
+    let mut maps = thermal_field_maps(mesh, &s, levels).map_err(fem_error)?;
+    if q == FieldQuantity::HeatFluxDensity {
+        maps.map = heat_flux_field_map(mesh, problem.lambda, &s, levels).map_err(fem_error)?;
+    }
+    Ok(CustomSolveResultDto {
+        axisymmetric,
+        t_max_c: Some(s.t_max_c),
+        t_min_c: Some(s.t_min_c),
+        source_w: Some(s.source_w_per_m),
+        boundary_heat: names
+            .iter()
+            .zip(&s.boundary_heat_w_per_m)
+            .map(|(n, &h)| NamedHeatFlowDto {
+                name: n.clone(),
+                heat_w: h,
+            })
+            .collect(),
+        ..empty_result(field_maps(
+            maps,
+            mesh.triangles.len(),
+            max_triangles,
+            iso_lines,
+        )?)
+    })
 }
 
 /// [`crate::api::field2d_custom_solve_controlled`].
@@ -556,31 +710,127 @@ pub(crate) fn custom_solve(
     let mesh = b.mesh();
     let levels = b.model().mesh.refinements;
     let solved = mesh.triangles.len();
+    let axisymmetric = matches!(b.kind(), ModelKind::Axisymmetric);
+    if solve.kind != CustomSolveKind::InductanceCurve && !solve.bh_currents.is_empty() {
+        return Err("only the L(I) solve uses bh_currents; leave it empty".into());
+    }
     match solve.kind {
         CustomSolveKind::Magnetostatic => {
-            let q = quantity_for(
-                solve.quantity,
-                [
-                    FieldQuantityDto::FluxDensity,
-                    FieldQuantityDto::VectorPotential,
-                ],
-                "magnetostatics",
-            )?;
-            let p = b.magnetostatic_problem().map_err(fem_error)?;
-            state.report_step(0, 2)?;
-            let l = inductance_matrix(&p).map_err(fem_error)?;
-            state.report_step(1, 2)?;
-            let a = vector_potential(&p, &vec![solve.current_peak; b.coils().len()])
-                .map_err(fem_error)?;
-            let map = magnetostatic_field_map(mesh, &a, q, levels).map_err(fem_error)?;
-            let nodal = NodalField::new(mesh, FieldQuantity::VectorPotential, a, levels)
-                .map_err(fem_error)?;
-            state.report_step(2, 2)?;
-            let maps = field_maps(FieldMaps { map, nodal }, solved, max_triangles, iso_lines)?;
+            let (l, maps) = if axisymmetric {
+                let p = b.axisymmetric_problem().map_err(fem_error)?;
+                magnetostatic_maps(
+                    None,
+                    Some(&p),
+                    solve.current_peak,
+                    solve.quantity,
+                    levels,
+                    state,
+                )?
+            } else {
+                let p = b.magnetostatic_problem().map_err(fem_error)?;
+                magnetostatic_maps(
+                    Some(&p),
+                    None,
+                    solve.current_peak,
+                    solve.quantity,
+                    levels,
+                    state,
+                )?
+            };
+            let maps = field_maps(maps, solved, max_triangles, iso_lines)?;
             Ok(CustomSolveResultDto {
                 coil_names: b.coil_names().to_vec(),
-                l_h_per_m: l.l.into_iter().flatten().collect(),
+                l_h_per_m: l,
+                axisymmetric,
                 ..empty_result(maps)
+            })
+        }
+        CustomSolveKind::InductanceCurve => {
+            let currents = &solve.bh_currents;
+            if currents.is_empty() || currents.len() > MAX_BH_CURRENTS {
+                return Err(format!(
+                    "the L(I) table needs 1 to {MAX_BH_CURRENTS} currents, got {}",
+                    currents.len()
+                ));
+            }
+            if let Some(i) = currents.iter().find(|i| !i.is_finite()) {
+                return Err(format!("the L(I) currents must be finite, got {i} A"));
+            }
+            if solve.quantity != FieldQuantityDto::FluxDensity {
+                return Err("the L(I) solve has only the FluxDensity map".into());
+            }
+            let opts = NewtonOptions::default();
+            let names = b.coil_names().to_vec();
+            let n = names.len();
+            let last = *currents.last().unwrap_or(&0.0);
+            let mut curves = Vec::with_capacity(n);
+            let (map_solution, maps);
+            if axisymmetric {
+                let p = b.axisymmetric_nonlinear_problem().map_err(fem_error)?;
+                for k in 0..n {
+                    state.report_step(k, n + 1)?;
+                    curves.push(
+                        inductance_curve_axisymmetric(&p, k, currents, &opts).map_err(fem_error)?,
+                    );
+                }
+                map_solution = jouleon_fem2d::nonlinear::solve_nonlinear_axisymmetric(
+                    &p,
+                    &vec![last; n],
+                    &opts,
+                )
+                .map_err(fem_error)?;
+                maps = axisymmetric_field_maps(
+                    mesh,
+                    &map_solution.a_wb_per_m,
+                    FieldQuantity::FluxDensity,
+                    levels,
+                )
+                .map_err(fem_error)?;
+            } else {
+                let p = b.nonlinear_magnetostatic_problem().map_err(fem_error)?;
+                for k in 0..n {
+                    state.report_step(k, n + 1)?;
+                    curves.push(inductance_curve(&p, k, currents, &opts).map_err(fem_error)?);
+                }
+                map_solution = jouleon_fem2d::nonlinear::solve_nonlinear(&p, &vec![last; n], &opts)
+                    .map_err(fem_error)?;
+                let map = magnetostatic_field_map(
+                    mesh,
+                    &map_solution.a_wb_per_m,
+                    FieldQuantity::FluxDensity,
+                    levels,
+                )
+                .map_err(fem_error)?;
+                let nodal = NodalField::new(
+                    mesh,
+                    FieldQuantity::VectorPotential,
+                    map_solution.a_wb_per_m.clone(),
+                    levels,
+                )
+                .map_err(fem_error)?;
+                maps = FieldMaps { map, nodal };
+            }
+            state.report_step(n + 1, n + 1)?;
+            Ok(CustomSolveResultDto {
+                coil_names: names.clone(),
+                axisymmetric,
+                inductance_curves: names
+                    .into_iter()
+                    .zip(curves)
+                    .map(|(coil, c)| InductanceCurveDto {
+                        coil,
+                        current_a: c.points.iter().map(|p| p.current_a).collect(),
+                        flux_linkage_wb: c.points.iter().map(|p| p.flux_linkage_wb_per_m).collect(),
+                        l_apparent_h: c.points.iter().map(|p| p.l_apparent_h_per_m).collect(),
+                        l_differential_h: c
+                            .points
+                            .iter()
+                            .map(|p| p.l_differential_h_per_m)
+                            .collect(),
+                        newton_iterations: count(c.newton_iterations),
+                    })
+                    .collect(),
+                ..empty_result(field_maps(maps, solved, max_triangles, iso_lines)?)
             })
         }
         CustomSolveKind::EddyCurrent => {
@@ -616,20 +866,22 @@ pub(crate) fn custom_solve(
             })
         }
         CustomSolveKind::Thermal => {
-            if solve.quantity != FieldQuantityDto::Temperature {
-                return Err("a thermal solve has only the Temperature map".into());
+            let th = if axisymmetric {
+                b.thermal_axisymmetric()
+            } else {
+                b.thermal()
             }
-            let th = b.thermal().map_err(fem_error)?;
-            let p = th.problem(mesh, None);
-            let s = jouleon_fem2d::thermal::solve_thermal_observed(&p, &mut |pr| state.observe(pr))
-                .map_err(fem_error)?;
-            let maps = thermal_field_maps(mesh, &s, levels).map_err(fem_error)?;
-            Ok(empty_result(field_maps(
-                maps,
-                solved,
+            .map_err(fem_error)?;
+            thermal_result(
+                &th.problem(mesh, None),
+                &th.boundary_names,
+                axisymmetric,
+                solve.quantity,
+                levels,
                 max_triangles,
                 iso_lines,
-            )?))
+                state,
+            )
         }
         CustomSolveKind::Electrostatic => {
             let p = b.electrostatic_problem().map_err(fem_error)?;
@@ -642,6 +894,71 @@ pub(crate) fn custom_solve(
             })
         }
     }
+}
+
+/// [`crate::api::field2d_custom_transient_controlled`].
+pub(crate) fn custom_transient(
+    json: &str,
+    coil: Option<String>,
+    r_dc: f64,
+    drive: &TransientDriveDto,
+    limits: TransientLimitsDto,
+    state: &FieldRunState,
+) -> Result<FieldTransientRun, String> {
+    let steps = check_steps(drive, limits)?;
+    let b = custom_built(json)?;
+    check_triangles(b.mesh().triangles.len(), limits)?;
+    let coil = match coil {
+        Some(c) => c,
+        None => b
+            .coil_names()
+            .first()
+            .cloned()
+            .ok_or("the model has no conductors (F5 needs a coil)")?,
+    };
+    let windings = [(coil, r_dc)];
+    let mut observer = |p| state.observe(p);
+    let dev = if matches!(b.kind(), ModelKind::Axisymmetric) {
+        let tr = b.transient_axisymmetric(&windings).map_err(fem_error)?;
+        // The device borrows the problem only while it is built (it copies the matrices).
+        FieldCircuitDevice::new_axisymmetric(&tr.problem(b.mesh()), &tr.bh, 0.0)
+    } else {
+        let tr = b.transient(&windings).map_err(fem_error)?;
+        FieldCircuitDevice::new_nonlinear(&tr.problem(b.mesh()), &tr.bh, 0.0)
+    }
+    .map_err(fem_error)?
+    .observe(&mut observer, steps);
+    run_device(dev, drive, steps)
+}
+
+/// DXF import: [`crate::api::field2d_dxf_import`].
+pub(crate) fn dxf_import(text: &str, scale: f64) -> Result<DxfImportDto, String> {
+    let opts = jouleon_fem2d::dxf::DxfOptions {
+        scale,
+        ..Default::default()
+    };
+    let imp = jouleon_fem2d::dxf::parse_dxf(text, &opts).map_err(fem_error)?;
+    Ok(DxfImportDto {
+        shapes: imp
+            .shapes
+            .into_iter()
+            .map(|s| {
+                Ok(DxfShapeDto {
+                    layer: s.layer,
+                    geometry_json: serde_json::to_string(&s.geometry)
+                        .map_err(|e| format!("shape JSON: {e}"))?,
+                })
+            })
+            .collect::<Result<Vec<_>, String>>()?,
+        insunits: imp.insunits,
+        suggested_scale: imp.suggested_scale,
+        open_chains: count(imp.open_chains),
+        skipped: imp
+            .skipped_entities
+            .into_iter()
+            .map(|(t, n)| format!("{t}: {n}"))
+            .collect(),
+    })
 }
 
 fn gmsh_import(text: &str, scale: f64) -> Result<jouleon_fem2d::gmsh::GmshImport, String> {
@@ -756,4 +1073,173 @@ pub(crate) fn gmsh_electrostatic(
         c_f_per_m: c,
         ..empty_result(field_maps(maps, solved, max_triangles, iso_lines)?)
     })
+}
+
+/// Inputs of [`gmsh_solve`] (the arguments of [`crate::api::field2d_gmsh_solve_controlled`]).
+pub(crate) struct GmshSolve<'a> {
+    pub text: &'a str,
+    pub scale: f64,
+    pub axisymmetric: bool,
+    pub kind: GmshSolveKind,
+    pub regions: &'a [GmshMaterialDto],
+    pub boundaries: &'a [GmshBoundarySetupDto],
+    pub current_peak: f64,
+    pub quantity: FieldQuantityDto,
+}
+
+/// The material entry of every region of `imp` (each needs exactly one).
+fn gmsh_materials<'a>(
+    imp: &jouleon_fem2d::gmsh::GmshImport,
+    setup: &'a [GmshMaterialDto],
+) -> Result<Vec<(RegionId, &'a GmshMaterialDto)>, String> {
+    if let Some(s) = setup
+        .iter()
+        .find(|s| !imp.regions.iter().any(|r| r.id.0 == s.id))
+    {
+        return Err(format!("the mesh has no region {}", s.id));
+    }
+    imp.regions
+        .iter()
+        .map(|r| {
+            setup
+                .iter()
+                .find(|s| s.id == r.id.0)
+                .map(|s| (r.id, s))
+                .ok_or_else(|| format!("region '{}' has no material", region_name(r)))
+        })
+        .collect()
+}
+
+/// [`crate::api::field2d_gmsh_solve_controlled`]. The importer uses the region id as the
+/// material tag of its triangles, so every per-material table is keyed by the region id.
+pub(crate) fn gmsh_solve(
+    g: &GmshSolve<'_>,
+    max_triangles: usize,
+    iso_lines: usize,
+    state: &FieldRunState,
+) -> Result<CustomSolveResultDto, String> {
+    let mut imp = gmsh_import(g.text, g.scale)?;
+    if g.axisymmetric {
+        imp.snap_to_axis().map_err(fem_error)?;
+    }
+    let materials = gmsh_materials(&imp, g.regions)?;
+    let mesh: &Mesh = &imp.mesh;
+    let solved = mesh.triangles.len();
+    match g.kind {
+        GmshSolveKind::Magnetostatic => {
+            if !g.boundaries.is_empty() {
+                return Err(
+                    "a magnetostatic solve has A = 0 on the outer boundary; leave the boundary \
+                     conditions empty"
+                        .into(),
+                );
+            }
+            let mu_r: Vec<(MaterialId, f64)> = materials
+                .iter()
+                .map(|(r, m)| (MaterialId(r.0), m.mu_r))
+                .collect();
+            let mut names: Vec<String> = Vec::new();
+            let mut coils: Vec<Coil> = Vec::new();
+            for (r, m) in &materials {
+                let Some(name) = &m.coil else { continue };
+                let part = CoilPart {
+                    regions: vec![*r],
+                    turns: m.turns,
+                    positive: m.positive,
+                };
+                match names.iter().position(|n| n == name) {
+                    Some(k) => coils[k].parts.push(part),
+                    None => {
+                        names.push(name.clone());
+                        coils.push(Coil { parts: vec![part] });
+                    }
+                }
+            }
+            if coils.is_empty() {
+                return Err("F2 needs at least one region with a coil".into());
+            }
+            // A = 0 on the whole outer boundary of the mesh (axisymmetric: the axis is A = 0
+            // in addition).
+            let dirichlet: Vec<RegionId> = materials.iter().map(|(r, _)| *r).collect();
+            let (l, maps) = if g.axisymmetric {
+                let p = AxisymmetricProblem {
+                    mesh,
+                    mu_r: &mu_r,
+                    coils: &coils,
+                    dirichlet: &dirichlet,
+                };
+                magnetostatic_maps(None, Some(&p), g.current_peak, g.quantity, 0, state)?
+            } else {
+                let p = MagnetostaticProblem {
+                    mesh,
+                    mu_r: &mu_r,
+                    coils: &coils,
+                    dirichlet: &dirichlet,
+                };
+                magnetostatic_maps(Some(&p), None, g.current_peak, g.quantity, 0, state)?
+            };
+            Ok(CustomSolveResultDto {
+                coil_names: names,
+                l_h_per_m: l,
+                axisymmetric: g.axisymmetric,
+                ..empty_result(field_maps(maps, solved, max_triangles, iso_lines)?)
+            })
+        }
+        GmshSolveKind::Thermal => {
+            let lambda: Vec<(MaterialId, f64)> = materials
+                .iter()
+                .map(|(r, m)| (MaterialId(r.0), m.lambda))
+                .collect();
+            let q: Vec<(MaterialId, f64)> = materials
+                .iter()
+                .filter(|(_, m)| m.q_w_per_m3 != 0.0)
+                .map(|(r, m)| (MaterialId(r.0), m.q_w_per_m3))
+                .collect();
+            let mut boundaries = Vec::new();
+            let mut names = Vec::new();
+            for s in g.boundaries {
+                let b = imp
+                    .boundaries
+                    .iter()
+                    .find(|b| b.tag == s.tag)
+                    .ok_or_else(|| format!("the mesh has no boundary group {}", s.tag))?;
+                let condition = match s.role {
+                    GmshBoundaryRole::Adiabatic => continue,
+                    GmshBoundaryRole::FixedTemperature => {
+                        ThermalCondition::FixedTemperature { t_c: s.t_c }
+                    }
+                    GmshBoundaryRole::Convection => ThermalCondition::Convection {
+                        h: s.h,
+                        t_amb_c: s.t_c,
+                    },
+                };
+                boundaries.push(ThermalBoundary {
+                    selection: b.thermal_selection(),
+                    condition,
+                });
+                names.push(
+                    b.name
+                        .clone()
+                        .unwrap_or_else(|| format!("boundary {}", b.tag)),
+                );
+            }
+            let problem = ThermalProblem {
+                mesh,
+                lambda: &lambda,
+                q: &q,
+                q_triangle: None,
+                boundaries: &boundaries,
+            };
+            thermal_result(
+                &problem,
+                &names,
+                g.axisymmetric,
+                g.quantity,
+                0,
+                max_triangles,
+                iso_lines,
+                state,
+            )
+        }
+    }
 }

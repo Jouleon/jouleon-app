@@ -353,6 +353,7 @@ fn solve(kind: CustomSolveKind, quantity: FieldQuantityDto) -> CustomSolveDto {
         f_hz: Some(0.0),
         current_peak: 1.0,
         quantity,
+        bh_currents: Vec::new(),
     }
 }
 
