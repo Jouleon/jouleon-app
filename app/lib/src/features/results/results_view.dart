@@ -7,12 +7,13 @@ import '../../rust/api.dart';
 import '../../units.dart';
 import '../../widgets/stacked_bar_chart.dart';
 import '../report/report_export.dart';
+import '../sweep/sweep_model.dart';
+import '../sweep/sweep_panel.dart';
 import 'junction_temperature.dart';
 import 'results_format.dart';
 import '../project/project_edit.dart' show simulationModeLabel;
 import 'results_providers.dart';
 import 'simulation_run.dart';
-import 'sweep_panel.dart';
 import 'waveform_panel.dart';
 import '../../messages.dart';
 import '../../../l10n/l10n.dart';
@@ -81,7 +82,7 @@ class ResultsView extends ConsumerWidget {
             style: theme.textTheme.titleLarge,
           ),
           const SizedBox(height: 12),
-          SweepPanel(project: project),
+          const SweepPanel(kind: SweepPanelKind.project),
         ],
       ),
     );

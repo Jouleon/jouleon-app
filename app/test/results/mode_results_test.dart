@@ -3,19 +3,21 @@
 // mapping of decimated waveform samples onto the plot. Expected display text is written out
 // by hand.
 import 'dart:async';
-import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jouleon/src/features/results/results_providers.dart';
 import 'package:jouleon/src/features/results/results_view.dart';
 import 'package:jouleon/src/features/results/waveform_panel.dart';
 import 'package:jouleon/src/rust/api.dart';
 import 'package:jouleon/src/widgets/line_plot.dart';
+import 'package:jouleon/src/rust/frb_generated.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'fixtures.dart';
 import '../support/l10n.dart';
+import '../support/rust_library.dart';
 
 const shooting = SimulationDto(mode: SimulationModeDto.shooting, cOut: 1e-4);
 
@@ -119,6 +121,12 @@ String text(WidgetTester tester, String key) =>
     tester.widget<Text>(find.byKey(Key(key))).data!;
 
 void main() {
+  // The results screen holds the shared sweep panel, which reads the open project (Rust).
+  setUpAll(() async {
+    await RustLib.init(
+      externalLibrary: ExternalLibrary.open(rustLibraryPath()),
+    );
+  });
   testWidgets('cancel stops the Rust run and drops it; restart runs again', (
     tester,
   ) async {

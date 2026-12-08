@@ -66,6 +66,8 @@ function fail(msg) {
   await page.getByText('Total losses').first().waitFor({ timeout: 60000 });
   // The UI shows the high-side loss of the native reference (8.026 W, web_reference.rs).
   await page.getByText('8.026 W').first().waitFor({ timeout: 10000 });
+  // v2.11.0: the shared sweep panel starts empty; add a sweep first.
+  await page.getByRole('button', { name: /^Add sweep/ }).first().click({ timeout: 30000 });
   await page.getByRole('button', { name: /^Calculate sweep/ }).first().click({ timeout: 30000 });
   await page.waitForTimeout(2000);
   await page.screenshot({ path: path.join(out, `results-${browserName}.png`) });

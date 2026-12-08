@@ -91,7 +91,7 @@ fn template_projects_round_trip_through_the_dto() {
     // Saving writes the current format; migration v11 → v12 changes nothing but the version.
     assert_eq!(
         project_file_to_json(file).unwrap(),
-        V11_DAB.replacen("\"format_version\": 11,", "\"format_version\": 12,", 1)
+        V11_DAB.replacen("\"format_version\": 11,", "\"format_version\": 13,", 1)
     );
 }
 

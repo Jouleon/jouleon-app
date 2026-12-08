@@ -464,6 +464,9 @@ pub struct ProjectDto {
     pub optimizer: Option<crate::optimizer::OptimizerSettingsDto>,
     /// Multi-winding transformer design (file key `transformer`, format 12); `None`: none.
     pub transformer: Option<crate::transformer::TransformerDto>,
+    /// Multi-parameter sweep (file key `sweep`, format 13; the own-circuit sweep of format 10
+    /// to 12 is one explicit-values axis); `None`: none.
+    pub sweep: Option<crate::optimizer::ProjectSweepDto>,
 }
 
 /// One placement of a library part.
@@ -627,19 +630,6 @@ pub struct CircuitStudyDto {
     /// Fixed junction temperature in °C of every device with a library part (format v10);
     /// `None`: electro-thermal coupling through the project's thermal setup.
     pub junction_temperature: Option<f64>,
-    /// Parameter sweep (format v10); `None`: none.
-    pub sweep: Option<CircuitSweepDto>,
-}
-
-/// Parameter sweep of an own-circuit study (mirrors `jouleon_io::CircuitSweep`).
-#[derive(Debug, Clone, PartialEq)]
-pub struct CircuitSweepDto {
-    /// Symbol name; empty for a project-level parameter (`t_ambient` in °C, `t_j` in °C).
-    pub symbol: String,
-    /// Parameter key (see `schematic_sweep_parameters`) or `t_ambient` / `t_j`.
-    pub parameter: String,
-    /// Values in the parameter's SI unit (°C for temperatures), 1 to 200, run in order.
-    pub values: Vec<f64>,
 }
 
 /// Synchronous buck converter study (`jouleon_core::topology::BuckOperatingPoint`).
@@ -1187,7 +1177,9 @@ pub fn project_drop_unused_components(project: ProjectDto) -> Result<ProjectDto,
 
 /// Evaluates the project at `n` linearly spaced values of `param` from `from` to `to`
 /// (both included; `n` = 1 gives `from` only), each by `jouleon_io::evaluate_document` with
-/// the project's embedded components. Async on the Dart side.
+/// the project's embedded components. A wrapper of the project sweep
+/// (`jouleon_io::sweep_project_with`, one explicit-values axis), kept for one release; new code
+/// uses `project_sweep_grid_controlled`. Async on the Dart side.
 ///
 /// Errors (whole sweep): inconsistent or structurally invalid project, `param` not part of the
 /// topology, non-finite `from`/`to`, `n` = 0 or `n` > 10 000. A calculation that fails at one
@@ -1212,30 +1204,48 @@ pub fn project_sweep(
     let base = &doc.project;
     // Fails early if the topology has no such parameter.
     crate::convert::with_param(base, param, from)?;
-    (0..n)
+    // Linear spacing; the last point is `to` exactly.
+    let values: Vec<f64> = (0..n)
         .map(|k| {
-            // Linear spacing; the last point is `to` exactly.
-            let value = if n > 1 && k + 1 == n {
+            if n > 1 && k + 1 == n {
                 to
             } else {
                 from + (to - from) * f64::from(k) / f64::from((n - 1).max(1))
-            };
-            let p = crate::convert::with_param(base, param, value)?;
-            let point = jouleon_io::ProjectDocument {
-                project: p,
-                components: doc.components.clone(),
-            };
-            let p = &point.project;
-            Ok(match jouleon_io::evaluate_document(&point) {
-                Ok(r) => SweepPoint {
-                    value,
-                    balance: Some(crate::convert::balance(p, r)),
-                    error: None,
-                },
-                Err(e) => SweepPoint {
+            }
+        })
+        .collect();
+    let sweep = jouleon_io::ProjectSweep {
+        axes: vec![jouleon_io::ProjectSweepAxis {
+            target: jouleon_io::SweepTarget::Project(crate::convert::sweep_param_to_io(param)),
+            range: jouleon_io::SweepRange::Values(values),
+        }],
+        outputs: Vec::new(),
+    };
+    let r = jouleon_io::sweep_project_with(
+        &doc,
+        &sweep,
+        None,
+        &mut |_| jouleon_core::circuit::Control::Continue,
+        &mut |_| jouleon_core::circuit::Control::Continue,
+    )
+    .map_err(|e| e.to_string())?;
+    r.points
+        .into_iter()
+        .map(|pt| {
+            let value = pt.x[0];
+            Ok(match (pt.result, pt.error) {
+                (Some(jouleon_io::SweepPointResult::Template(res)), None) => {
+                    let p = crate::convert::with_param(base, param, value)?;
+                    SweepPoint {
+                        value,
+                        balance: Some(crate::convert::balance(&p, res)),
+                        error: None,
+                    }
+                }
+                (_, error) => SweepPoint {
                     value,
                     balance: None,
-                    error: Some(e.to_string()),
+                    error: Some(error.unwrap_or_else(|| "not a template study".into())),
                 },
             })
         })

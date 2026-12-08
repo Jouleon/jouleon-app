@@ -322,11 +322,6 @@ pub(crate) fn to_project(d: &ProjectDto) -> Result<Project, String> {
                 schematic: crate::schematic::to_io(&c.schematic)?,
                 analysis: crate::schematic::analysis_to_io(&c.analysis),
                 junction_temperature: c.junction_temperature,
-                sweep: c.sweep.as_ref().map(|w| jouleon_io::CircuitSweep {
-                    symbol: w.symbol.clone(),
-                    parameter: w.parameter.clone(),
-                    values: w.values.clone(),
-                }),
             }
         }
         (Topology::Buck, Some(b), None, None) => Study::Buck {
@@ -403,6 +398,7 @@ pub(crate) fn to_project(d: &ProjectDto) -> Result<Project, String> {
             .as_ref()
             .map(crate::transformer::to_io)
             .transpose()?,
+        sweep: d.sweep.as_ref().map(crate::optimizer::sweep_to_io),
     })
 }
 
@@ -528,17 +524,11 @@ pub(crate) fn from_project(p: &Project) -> ProjectDto {
             schematic,
             analysis,
             junction_temperature,
-            sweep,
         } => StudyDto {
             circuit: Some(CircuitStudyDto {
                 schematic: crate::schematic::from_io(schematic),
                 analysis: crate::schematic::analysis_from_io(analysis),
                 junction_temperature: *junction_temperature,
-                sweep: sweep.as_ref().map(|w| crate::api::CircuitSweepDto {
-                    symbol: w.symbol.clone(),
-                    parameter: w.parameter.clone(),
-                    values: w.values.clone(),
-                }),
             }),
             ..empty(Topology::Circuit)
         },
@@ -567,6 +557,7 @@ pub(crate) fn from_project(p: &Project) -> ProjectDto {
         load_profile: p.load_profile.as_ref().map(crate::mission::profile_from_io),
         optimizer: p.optimizer.as_ref().map(crate::optimizer::settings_from_io),
         transformer: p.transformer.as_ref().map(crate::transformer::from_io),
+        sweep: p.sweep.as_ref().map(crate::optimizer::sweep_from_io),
     }
 }
 
@@ -636,8 +627,13 @@ pub(crate) fn balance(p: &Project, r: ProjectResult) -> LossBalance {
 /// Copy of `p` with the field selected by `param` set to `value`
 /// (`jouleon_io::with_parameter`, the one mapping shared with the optimizer and the AI tools).
 pub(crate) fn with_param(p: &Project, param: SweepParam, value: f64) -> Result<Project, String> {
+    jouleon_io::with_parameter(p, sweep_param_to_io(param), value).map_err(|e| e.to_string())
+}
+
+/// [`SweepParam`] → `jouleon_io::ProjectParameter`.
+pub(crate) fn sweep_param_to_io(param: SweepParam) -> jouleon_io::ProjectParameter {
     use jouleon_io::ProjectParameter as P;
-    let param = match param {
+    match param {
         SweepParam::LoadCurrent => P::LoadCurrent,
         SweepParam::SwitchingFrequency => P::SwitchingFrequency,
         SweepParam::InputVoltage => P::InputVoltage,
@@ -651,8 +647,7 @@ pub(crate) fn with_param(p: &Project, param: SweepParam, value: f64) -> Result<P
         SweepParam::SeriesInductance => P::SeriesInductance,
         SweepParam::MagnetizingInductance => P::MagnetizingInductance,
         SweepParam::ResonantCapacitance => P::ResonantCapacitance,
-    };
-    jouleon_io::with_parameter(p, param, value).map_err(|e| e.to_string())
+    }
 }
 
 fn part(id: &str, library_id: &str, kind: PartKind) -> PartRef {
@@ -717,6 +712,7 @@ fn default_project_without_schematic(topology: Topology) -> Project {
             load_profile: None,
             optimizer: None,
             transformer: None,
+            sweep: None,
         },
         Topology::HalfBridge => Project {
             name: "Half bridge 800 V, D = 0.5".into(),
@@ -739,6 +735,7 @@ fn default_project_without_schematic(topology: Topology) -> Project {
             load_profile: None,
             optimizer: None,
             transformer: None,
+            sweep: None,
         },
         Topology::B6 => {
             let igbts = B6_POSITIONS.map(|p| format!("igbt_{p}"));
@@ -784,6 +781,7 @@ fn default_project_without_schematic(topology: Topology) -> Project {
                 load_profile: None,
                 optimizer: None,
                 transformer: None,
+                sweep: None,
             }
         }
         // The v2.3.0 templates: the registry's default project.
@@ -808,12 +806,12 @@ fn default_project_without_schematic(topology: Topology) -> Project {
                 schematic: jouleon_io::schematic::Schematic::default(),
                 analysis: jouleon_io::CircuitAnalysis::default(),
                 junction_temperature: None,
-                sweep: None,
             },
             simulation: Simulation::default(),
             load_profile: None,
             optimizer: None,
             transformer: None,
+            sweep: None,
         },
     }
 }

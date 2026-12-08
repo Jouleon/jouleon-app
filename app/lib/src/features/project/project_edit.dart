@@ -23,6 +23,7 @@ extension ProjectDtoEdit on ProjectDto {
     LoadProfileDto? Function()? loadProfile,
     OptimizerSettingsDto? Function()? optimizer,
     TransformerDto? Function()? transformer,
+    ProjectSweepDto? Function()? sweep,
   }) => ProjectDto(
     name: name ?? this.name,
     parts: List.of(parts ?? this.parts),
@@ -32,6 +33,7 @@ extension ProjectDtoEdit on ProjectDto {
     loadProfile: loadProfile != null ? loadProfile() : this.loadProfile,
     optimizer: optimizer != null ? optimizer() : this.optimizer,
     transformer: transformer != null ? transformer() : this.transformer,
+    sweep: sweep != null ? sweep() : this.sweep,
   );
 
   /// Sets the library id of the part placement [partId].
@@ -71,14 +73,12 @@ extension CircuitStudyDtoEdit on CircuitStudyDto {
     SchematicDto? schematic,
     SchematicSimDto? analysis,
     double? Function()? junctionTemperature,
-    CircuitSweepDto? Function()? sweep,
   }) => CircuitStudyDto(
     schematic: schematic ?? this.schematic,
     analysis: analysis ?? this.analysis,
     junctionTemperature: junctionTemperature != null
         ? junctionTemperature()
         : this.junctionTemperature,
-    sweep: sweep != null ? sweep() : this.sweep,
   );
 }
 

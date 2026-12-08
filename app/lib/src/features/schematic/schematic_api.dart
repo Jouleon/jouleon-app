@@ -69,6 +69,9 @@ class SchematicApi {
   List<SchematicDiagnosticDto> validate(SchematicDto d) =>
       schematicValidate(schematic: d);
 
+  /// Net index of every wire, pin and junction (`schematic_nets`).
+  SchematicNetsDto nets(SchematicDto d) => schematicNets(schematic: d);
+
   SchematicDto fromJson(String json) => schematicFromJson(json: json);
   String toJson(SchematicDto d) => schematicToJson(schematic: d);
   SchematicDto fromSpice(String text) => schematicFromSpice(text: text);

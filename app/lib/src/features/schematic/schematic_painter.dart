@@ -27,6 +27,7 @@ class SchematicColors {
     required this.error,
     required this.warning,
     required this.text,
+    required this.net,
   });
 
   factory SchematicColors.of(ColorScheme c) => SchematicColors(
@@ -38,9 +39,13 @@ class SchematicColors {
     error: c.error,
     warning: Colors.orange.shade700,
     text: c.onSurfaceVariant,
+    net: c.secondary,
   );
 
   final Color background, grid, wire, symbol, selected, error, warning, text;
+
+  /// Halo of the highlighted net.
+  final Color net;
 }
 
 /// View of the canvas: [origin] is the screen position (logical px) of grid point (0, 0),
@@ -101,6 +106,36 @@ class SchematicPainter extends CustomPainter {
     final d = state.doc;
     final sel = state.selection;
     final delta = dragDelta ?? gp(0, 0);
+
+    // Highlighted net (click on a wire): a halo under its wires, pins and junctions.
+    if (state.highlightNet != null) {
+      final halo = colors.net.withValues(alpha: 0.35);
+      for (var i = 0; i < d.wires.length; i++) {
+        if (!state.wireHighlighted(i)) continue;
+        final w = sel.wires.contains(i) ? d.wires[i].moved(delta) : d.wires[i];
+        _polyline(canvas, w.points, halo, 8);
+      }
+      for (var i = 0; i < d.symbols.length; i++) {
+        final sym = sel.symbols.contains(i)
+            ? d.symbols[i].moved(delta)
+            : d.symbols[i];
+        final pins = api.pins(sym);
+        for (var k = 0; k < pins.length; k++) {
+          if (!state.pinHighlighted(i, k)) continue;
+          canvas.drawCircle(
+            view.toScreen(pins[k].x, pins[k].y),
+            6,
+            Paint()..color = halo,
+          );
+        }
+      }
+      for (var i = 0; i < d.junctions.length; i++) {
+        if (!state.junctionHighlighted(i)) continue;
+        var p = d.junctions[i];
+        if (sel.junctions.contains(i)) p = p + delta;
+        canvas.drawCircle(view.toScreen(p.x, p.y), 8, Paint()..color = halo);
+      }
+    }
 
     final wireErr = {
       for (final x in state.diagnostics)

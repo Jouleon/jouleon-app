@@ -633,6 +633,18 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
     );
   }
 
+  /// Status text while a net is highlighted: its number of wires and pins.
+  String? _netStatus(BuildContext context, SchematicState st) {
+    final nets = st.nets, h = st.highlightNet;
+    if (nets == null || h == null) return null;
+    final wires = nets.wires.where((n) => n == h).length;
+    final pins = nets.symbolPins.fold<int>(
+      0,
+      (a, s) => a + s.pins.where((n) => n == h).length,
+    );
+    return context.l10n.schematicStatusNet(wires, pins);
+  }
+
   Widget _status(BuildContext context, SchematicState st) {
     final errors = st.diagnostics
         .where((d) => d.severity == SchematicSeverity.error)
@@ -653,7 +665,7 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
         children: [
           Expanded(
             child: Text(
-              st.message ?? tool,
+              st.message ?? _netStatus(context, st) ?? tool,
               key: const Key('schematic.status'),
               overflow: TextOverflow.ellipsis,
             ),

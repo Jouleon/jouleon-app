@@ -14,8 +14,8 @@ import 'params.dart';
 import 'schematic.dart';
 import 'transformer.dart';
 
-// These functions are ignored because they are not marked as `pub`: `point`, `settings_from_io`, `settings_to_io`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These functions are ignored because they are not marked as `pub`: `io_message`, `point`, `settings_from_io`, `settings_to_io`, `spacing_to_core`, `sweep_from_io`, `sweep_to_io`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// Default settings for a new optimizer setup: the switching frequency between 50 % and 200 %
 /// of `f_sw` (Hz), total loss, no constraints.
@@ -40,9 +40,10 @@ Future<OptimizationOutput> optimizerRunControlled({
 );
 
 /// Grid sweep of the 1 to 3 parameters of `settings` over their bounds with `points` values per
-/// axis, every point evaluated like the optimizer's objective (`jouleon_io::evaluate_point`
-/// on `jouleon_core::optimize::grid_sweep`, integer parameters rounded), with cancel and
-/// progress through `control`. Async on the Dart side.
+/// axis, every point evaluated like the optimizer's objective (`jouleon_io::sweep_observed`,
+/// a wrapper of the project sweep; integer parameters rounded), with cancel and progress
+/// through `control`. Kept as a wrapper of [`project_sweep_grid_controlled`]'s path for one
+/// release. Async on the Dart side.
 ///
 /// # Errors
 ///
@@ -60,6 +61,38 @@ Future<GridSweepOutput> optimizerSweepControlled({
   points: points,
   spacing: spacing,
   control: control,
+);
+
+/// Runs the sweep `sweep` of the project `file` (`jouleon_io::sweep_project_with`): 1 to 3
+/// axes over project parameters (template studies) or symbol parameters (own circuit), every
+/// grid point evaluated in the project's simulation mode with several outputs; with
+/// `optimizer` also its objective and constraints. Cancel and progress (`step` = points done)
+/// through `control`. Async on the Dart side.
+///
+/// # Errors
+///
+/// Invalid project or sweep, a target the project does not have, or "cancelled by the
+/// caller". A point that fails is reported in its [`ProjectSweepPointDto::error`].
+Future<ProjectSweepOutput> projectSweepGridControlled({
+  required ProjectFileDto file,
+  required ProjectSweepDto sweep,
+  OptimizerSettingsDto? optimizer,
+  required FieldControl control,
+}) => RustLib.instance.api.crateOptimizerProjectSweepGridControlled(
+  file: file,
+  sweep: sweep,
+  optimizer: optimizer,
+  control: control,
+);
+
+/// Checks `sweep` against the project `file` (axes, values, targets exist); `None` when it is
+/// fine, else the message.
+String? projectSweepCheck({
+  required ProjectFileDto file,
+  required ProjectSweepDto sweep,
+}) => RustLib.instance.api.crateOptimizerProjectSweepCheck(
+  file: file,
+  sweep: sweep,
 );
 
 /// Result of [`optimizer_sweep_controlled`].
@@ -327,6 +360,109 @@ class OptimizerSettingsDto {
           penaltyWeight == other.penaltyWeight;
 }
 
+/// A project sweep (mirrors `jouleon_io::ProjectSweep`, the file's `sweep` section).
+class ProjectSweepDto {
+  /// 1 to 3 axes.
+  final List<SweepAxisDto> axes;
+
+  /// Output keys selected for display (see [`SweepOutputDto::key`]); empty: default.
+  final List<String> outputs;
+
+  const ProjectSweepDto({required this.axes, required this.outputs});
+
+  @override
+  int get hashCode => axes.hashCode ^ outputs.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ProjectSweepDto &&
+          runtimeType == other.runtimeType &&
+          axes == other.axes &&
+          outputs == other.outputs;
+}
+
+/// Result of [`project_sweep_grid_controlled`].
+class ProjectSweepOutput {
+  /// Display name of each axis (parameter file name, `symbol.key` or the project-level key).
+  final List<String> axisNames;
+
+  /// SI unit of each axis (empty when unknown for a circuit key).
+  final List<String> axisUnits;
+
+  /// Values of each axis in its unit, in axis order.
+  final List<Float64List> axisValues;
+
+  /// The outputs.
+  final List<SweepOutputDto> outputs;
+
+  /// Every grid point, row-major (last axis fastest).
+  final List<ProjectSweepPointDto> points;
+
+  /// Number of failed points.
+  final BigInt failed;
+
+  const ProjectSweepOutput({
+    required this.axisNames,
+    required this.axisUnits,
+    required this.axisValues,
+    required this.outputs,
+    required this.points,
+    required this.failed,
+  });
+
+  @override
+  int get hashCode =>
+      axisNames.hashCode ^
+      axisUnits.hashCode ^
+      axisValues.hashCode ^
+      outputs.hashCode ^
+      points.hashCode ^
+      failed.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ProjectSweepOutput &&
+          runtimeType == other.runtimeType &&
+          axisNames == other.axisNames &&
+          axisUnits == other.axisUnits &&
+          axisValues == other.axisValues &&
+          outputs == other.outputs &&
+          points == other.points &&
+          failed == other.failed;
+}
+
+/// One point of a project sweep.
+class ProjectSweepPointDto {
+  /// Axis values in the axes' units and order.
+  final Float64List x;
+
+  /// One value per output of [`ProjectSweepOutput::outputs`]; `None` where undefined.
+  final List<double?> values;
+
+  /// Why the point failed; `None` on success.
+  final String? error;
+
+  const ProjectSweepPointDto({
+    required this.x,
+    required this.values,
+    this.error,
+  });
+
+  @override
+  int get hashCode => x.hashCode ^ values.hashCode ^ error.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ProjectSweepPointDto &&
+          runtimeType == other.runtimeType &&
+          x == other.x &&
+          values == other.values &&
+          error == other.error;
+}
+
 /// Axis spacing of a grid sweep.
 enum SpacingDto {
   /// Equal steps.
@@ -334,4 +470,94 @@ enum SpacingDto {
 
   /// Equal ratios (bounds > 0).
   log,
+}
+
+/// One axis of a project sweep (mirrors `jouleon_io::ProjectSweepAxis`). The target is the
+/// project parameter `parameter` (template studies) or, when it is `None`, the own-circuit key
+/// `symbol`.`key` (empty `symbol`: `t_ambient` or `t_j` in °C). The values are the explicit
+/// list `values` or, when it is `None`, the grid `lower` … `upper` with `points` values.
+class SweepAxisDto {
+  /// Project parameter; `None` for an own-circuit target.
+  final ProjectParameterDto? parameter;
+
+  /// Own circuit: symbol name (empty for a project-level key).
+  final String symbol;
+
+  /// Own circuit: parameter key (`schematic_sweep_parameters`, `t_ambient`, `t_j`).
+  final String key;
+
+  /// Explicit values in the target's SI unit, run in this order; `None`: the grid.
+  final Float64List? values;
+
+  /// Grid: first value in the target's unit.
+  final double lower;
+
+  /// Grid: last value in the target's unit (≥ `lower`).
+  final double upper;
+
+  /// Grid: number of values (≥ 1).
+  final int points;
+
+  /// Grid: spacing (log needs `lower` > 0).
+  final SpacingDto spacing;
+
+  const SweepAxisDto({
+    this.parameter,
+    required this.symbol,
+    required this.key,
+    this.values,
+    required this.lower,
+    required this.upper,
+    required this.points,
+    required this.spacing,
+  });
+
+  @override
+  int get hashCode =>
+      parameter.hashCode ^
+      symbol.hashCode ^
+      key.hashCode ^
+      values.hashCode ^
+      lower.hashCode ^
+      upper.hashCode ^
+      points.hashCode ^
+      spacing.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SweepAxisDto &&
+          runtimeType == other.runtimeType &&
+          parameter == other.parameter &&
+          symbol == other.symbol &&
+          key == other.key &&
+          values == other.values &&
+          lower == other.lower &&
+          upper == other.upper &&
+          points == other.points &&
+          spacing == other.spacing;
+}
+
+/// One output of a project sweep (mirrors `jouleon_io::SweepOutput`).
+class SweepOutputDto {
+  /// Key: `total_loss` (W), `efficiency` (1), `p_out` (W), `p_sources` (W, own circuit),
+  /// `t_j_max` (°C), `t_sink` (°C), `loss:<device>` (W), `t_j:<device>` (°C), `objective`,
+  /// `constraint:t_j_max` (K), `constraint:b_peak_max` (T).
+  final String key;
+
+  /// SI unit symbol (`1` for dimensionless).
+  final String unit;
+
+  const SweepOutputDto({required this.key, required this.unit});
+
+  @override
+  int get hashCode => key.hashCode ^ unit.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SweepOutputDto &&
+          runtimeType == other.runtimeType &&
+          key == other.key &&
+          unit == other.unit;
 }

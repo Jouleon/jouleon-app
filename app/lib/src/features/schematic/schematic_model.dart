@@ -150,6 +150,34 @@ List<GridPointDto> orthogonalRoute(GridPointDto a, GridPointDto b) {
   return [a, gp(b.x, a.y), b];
 }
 
+/// [w] with its first and/or last point moved by [delta] and the neighbouring segment
+/// re-routed orthogonally (a corner is inserted where needed); the other points stay.
+SchematicWireDto stretchWire(
+  SchematicWireDto w,
+  GridPointDto delta, {
+  required bool first,
+  required bool last,
+}) {
+  if (w.points.length < 2 || !(first || last)) return w;
+  var pts = [...w.points];
+  if (last) {
+    final end = pts.last + delta;
+    pts.removeLast();
+    pts.addAll(orthogonalRoute(pts.last, end).skip(1));
+  }
+  if (first) {
+    final start = pts.first + delta;
+    final rest = pts.sublist(1);
+    // Route vertically first from the new start, so that the corner lies beside the old
+    // second point and the rest of the wire keeps its shape.
+    final head = start.x == rest.first.x || start.y == rest.first.y
+        ? [start]
+        : [start, gp(start.x, rest.first.y)];
+    pts = [...head, ...rest];
+  }
+  return SchematicWireDto(points: simplifyPolyline(pts));
+}
+
 /// Removes repeated points and merges collinear neighbours of a polyline.
 List<GridPointDto> simplifyPolyline(List<GridPointDto> pts) {
   final out = <GridPointDto>[];

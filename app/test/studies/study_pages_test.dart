@@ -15,6 +15,7 @@ import 'package:jouleon/src/features/optimizer/optimizer_page.dart';
 import 'package:jouleon/src/features/project/project_controller.dart';
 import 'package:jouleon/src/features/settings/settings_page.dart';
 import 'package:jouleon/src/features/studies/study_files.dart';
+import 'package:jouleon/src/features/sweep/sweep_model.dart';
 import 'package:jouleon/src/rust/api.dart';
 import 'package:jouleon/src/rust/frb_generated.dart';
 import 'package:jouleon/src/rust/magnetics.dart';
@@ -356,22 +357,33 @@ void main() {
         ),
         '20',
       );
-      await tester.enterText(
-        find.descendant(
-          of: find.byKey(const Key('optimizer.gridPoints')),
-          matching: find.byType(TextField),
-        ),
-        '4',
-      );
-      await tester.pump();
-      await tester.tap(find.byKey(const Key('optimizer.sweep')));
-      await tester.pump();
-      await waitFor(tester, () => !c.read(gridSweepRunProvider).running);
+      // The sweep starts with the optimizer's parameters as its axes; 4 values each.
+      await tester.ensureVisible(find.byKey(const Key('sweep.add')));
+      await tester.tap(find.byKey(const Key('sweep.add')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('optimizer.sweepError')), findsNothing);
-      final r = c.read(gridSweepRunProvider).result!;
+      for (final k in [0, 1]) {
+        await tester.enterText(
+          find.descendant(
+            of: find.byKey(Key('sweep.points.$k')),
+            matching: find.byType(TextField),
+          ),
+          '4',
+        );
+        await tester.pump();
+      }
+      expect(c.read(projectProvider).project.sweep!.axes, hasLength(2));
+      await tester.ensureVisible(find.byKey(const Key('sweep.run')));
+      await tester.tap(find.byKey(const Key('sweep.run')));
+      await tester.pump();
+      await waitFor(tester, () => !c.read(projectSweepRunProvider).running);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('sweep.error')), findsNothing);
+      final r = c.read(projectSweepRunProvider).result!;
       expect(r.out.points, hasLength(16));
-      expect(find.byKey(const Key('optimizer.heatmap')), findsOneWidget);
+      // The optimizer page adds its objective and constraints to the outputs.
+      expect(r.out.outputs.map((o) => o.key), contains('objective'));
+      expect(find.byKey(const Key('sweep.heatmap')), findsOneWidget);
+      expect(find.byKey(const Key('sweep.family')), findsOneWidget);
     });
 
     testWidgets('a running grid can be cancelled', (tester) async {
@@ -380,22 +392,26 @@ void main() {
         const OptimizerPage(),
         project: example('buck-optimizer'),
       );
+      await tester.ensureVisible(find.byKey(const Key('sweep.add')));
+      await tester.tap(find.byKey(const Key('sweep.add')));
+      await tester.pumpAndSettle();
       await tester.enterText(
         find.descendant(
-          of: find.byKey(const Key('optimizer.gridPoints')),
+          of: find.byKey(const Key('sweep.points.0')),
           matching: find.byType(TextField),
         ),
         '101',
       );
       await tester.pump();
-      await tester.tap(find.byKey(const Key('optimizer.sweep')));
+      await tester.ensureVisible(find.byKey(const Key('sweep.run')));
+      await tester.tap(find.byKey(const Key('sweep.run')));
       await tester.pump();
       expect(find.byKey(const Key('run.cancel')), findsOneWidget);
       await tester.tap(find.byKey(const Key('run.cancel')));
-      await waitFor(tester, () => !c.read(gridSweepRunProvider).running);
+      await waitFor(tester, () => !c.read(projectSweepRunProvider).running);
       await tester.pumpAndSettle();
       // Either cancelled or (on a very fast machine) already finished.
-      final st = c.read(gridSweepRunProvider);
+      final st = c.read(projectSweepRunProvider);
       expect(st.error == 'Abgebrochen.' || st.result != null, isTrue);
     });
   });

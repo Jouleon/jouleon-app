@@ -15,6 +15,8 @@ import 'project_edit.dart';
 import 'simulation_form.dart';
 import 'template_form.dart';
 import 'template_registry.dart';
+import '../sweep/sweep_model.dart';
+import '../sweep/sweep_panel.dart';
 import '../../../l10n/l10n.dart';
 
 /// Text field for one SI number. Accepts SI prefixes (`200k`, `4.7µ`) and shows the unit.
@@ -169,7 +171,7 @@ class ProjectForm extends ConsumerWidget {
             ],
           ],
           heading(context.l10n.projectSectionSweep),
-          const CircuitSweepForm(),
+          const SweepPanel(kind: SweepPanelKind.circuit),
         ] else
           ..._templateSections(context, ref, p, heading),
       ],

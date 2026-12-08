@@ -204,6 +204,29 @@ pub struct SchematicDiagnosticDto {
     pub message: String,
 }
 
+/// Net of every wire, pin and junction of a schematic ([`schematic_nets`]); mirrors
+/// `jouleon_io::schematic::SchematicNets`. Two items are on one net exactly when their
+/// indices are equal (net labels of one name and ground symbols join nets). Indices are
+/// 0 … `count` − 1; they are not circuit node numbers.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SchematicNetsDto {
+    /// Number of nets.
+    pub count: u32,
+    /// Per wire of [`SchematicDto::wires`]: its net.
+    pub wires: Vec<u32>,
+    /// Per symbol of [`SchematicDto::symbols`]: the net of each pin (pin table order).
+    pub symbol_pins: Vec<SchematicPinNetsDto>,
+    /// Per junction of [`SchematicDto::junctions`]: its net, −1 for a dot on no wire or pin.
+    pub junctions: Vec<i32>,
+}
+
+/// Nets of the pins of one symbol (part of [`SchematicNetsDto`]).
+#[derive(Debug, Clone, PartialEq)]
+pub struct SchematicPinNetsDto {
+    /// Net per pin, in the order of [`schematic_symbol_pins`].
+    pub pins: Vec<u32>,
+}
+
 /// Analysis of [`schematic_simulate`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SchematicAnalysis {
@@ -1057,6 +1080,31 @@ pub fn schematic_validate(schematic: SchematicDto) -> Vec<SchematicDiagnosticDto
     }
 }
 
+/// The net of every wire, pin and junction of `schematic` (`Schematic::nets`, the net
+/// extraction of `jouleon-io`), for highlighting a net in the editor. Works on a schematic
+/// with errors too. Errors only for a symbol that cannot be converted (bad rotation, missing
+/// parameter).
+#[flutter_rust_bridge::frb(sync)]
+pub fn schematic_nets(schematic: SchematicDto) -> Result<SchematicNetsDto, String> {
+    let n = to_io(&schematic)?.nets();
+    Ok(SchematicNetsDto {
+        count: index(n.count),
+        wires: n.wires.into_iter().map(index).collect(),
+        symbol_pins: n
+            .pins
+            .into_iter()
+            .map(|p| SchematicPinNetsDto {
+                pins: p.into_iter().map(index).collect(),
+            })
+            .collect(),
+        junctions: n
+            .junctions
+            .into_iter()
+            .map(|j| j.map_or(-1, |k| i32::try_from(k).unwrap_or(i32::MAX)))
+            .collect(),
+    })
+}
+
 /// Every symbol kind, in palette order.
 #[flutter_rust_bridge::frb(sync)]
 pub fn schematic_symbol_kinds() -> Vec<SchematicSymbolKind> {
@@ -1566,9 +1614,12 @@ pub fn project_circuit_simulate(
     })
 }
 
-/// Runs the study's parameter sweep (`jouleon_io::sweep_circuit_document`): one project run
-/// per value; a failing point records its error. Cancel through `control`. Async on the Dart
-/// side. Errors: no or an invalid sweep, the project's errors, "cancelled by the caller".
+/// Runs the project's one-axis own-circuit sweep (`jouleon_io::sweep_circuit_document`, a
+/// wrapper of the project sweep): one project run per value; a failing point records its
+/// error. Cancel through `control`. Kept for one release (the report uses its per-device
+/// results); new code runs any sweep with `project_sweep_grid_controlled`. Async on the Dart
+/// side. Errors: no, an invalid or a multi-axis sweep, the project's errors, "cancelled by the
+/// caller".
 pub fn project_circuit_sweep(
     file: crate::api::ProjectFileDto,
     control: &RunControl,
@@ -1616,20 +1667,44 @@ pub fn schematic_sweep_parameters(symbol: SchematicSymbolDto) -> Result<Vec<Stri
         .collect())
 }
 
-/// Checks the study's sweep against the project (symbol and parameter exist, 1 to 200 finite
-/// values); `None` when it is fine or there is no sweep, else the message.
+/// Checks the project's one-axis own-circuit sweep (`jouleon_io::circuit_sweep_of`) against
+/// the project (symbol and parameter exist, 1 to 200 finite values); `None` when it is fine or
+/// there is no sweep, else the message. Kept for one release; new code checks any sweep with
+/// `project_sweep_check`.
 #[flutter_rust_bridge::frb(sync)]
 pub fn project_circuit_sweep_check(file: crate::api::ProjectFileDto) -> Option<String> {
     let doc = match circuit_document(&file) {
         Ok(d) => d,
         Err(e) => return Some(e),
     };
-    match &doc.project.study {
-        jouleon_io::Study::Circuit { sweep: Some(w), .. } => {
-            jouleon_io::check_circuit_sweep(&doc.project, w).err()
-        }
-        _ => None,
+    match jouleon_io::circuit_sweep_of(&doc.project) {
+        Ok(Some(w)) => jouleon_io::check_circuit_sweep(&doc.project, &w).err(),
+        Ok(None) => None,
+        Err(e) => Some(e),
     }
+}
+
+/// SI unit of the own-circuit sweep key `symbol`.`key` of `project` (°C for the project-level
+/// `t_ambient` / `t_j`); empty when the symbol or key is unknown or dimensionless.
+pub(crate) fn circuit_key_unit(project: &jouleon_io::Project, symbol: &str, key: &str) -> String {
+    if symbol.trim().is_empty() {
+        return "°C".into();
+    }
+    let jouleon_io::Study::Circuit { schematic, .. } = &project.study else {
+        return String::new();
+    };
+    schematic
+        .symbols
+        .iter()
+        .find(|s| s.name == symbol)
+        .map(|s| {
+            let d = symbol_from_io(s);
+            defs(d.kind, d.waveform)
+                .into_iter()
+                .find(|(k, ..)| *k == key)
+                .map_or_else(String::new, |(_, unit, ..)| unit.to_string())
+        })
+        .unwrap_or_default()
 }
 
 /// [`SchematicSimDto`] → the project's `jouleon_io::CircuitAnalysis` (same fields).
@@ -1673,6 +1748,25 @@ mod tests {
     use jouleon_core::losses::MosfetParams;
 
     const BUCK: &str = include_str!("../../jouleon-io/tests/data/schematic_buck.jsch.json");
+
+    #[test]
+    fn nets_map_the_io_extraction() {
+        let d = schematic_from_json(BUCK.to_string()).unwrap();
+        let io = to_io(&d).unwrap().nets();
+        let n = schematic_nets(d.clone()).unwrap();
+        assert_eq!(n.count as usize, io.count);
+        assert_eq!(n.wires.len(), d.wires.len());
+        assert_eq!(n.symbol_pins.len(), d.symbols.len());
+        for (dto, io) in n.symbol_pins.iter().zip(&io.pins) {
+            let io: Vec<u32> = io.iter().map(|&k| k as u32).collect();
+            assert_eq!(dto.pins, io);
+        }
+        // A dot on nothing has no net.
+        let mut d = d;
+        d.junctions.push(GridPointDto { x: 999, y: 999 });
+        let n = schematic_nets(d).unwrap();
+        assert_eq!(n.junctions.last(), Some(&-1));
+    }
 
     /// A transformer symbol with `n` windings and optional core data, in the io model.
     fn transformer(n: usize, core: bool) -> Symbol {
@@ -2106,7 +2200,6 @@ mod tests {
             schematic: schematic.clone(),
             analysis: analysis.clone(),
             junction_temperature: None,
-            sweep: None,
         });
         let json = project_file_to_json(f.clone()).unwrap();
         assert!(json.contains("\"type\": \"circuit\""));

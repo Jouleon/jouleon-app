@@ -231,9 +231,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CircuitStudyDto dco_decode_box_autoadd_circuit_study_dto(dynamic raw);
 
   @protected
-  CircuitSweepDto dco_decode_box_autoadd_circuit_sweep_dto(dynamic raw);
-
-  @protected
   CustomSolveDto dco_decode_box_autoadd_custom_solve_dto(dynamic raw);
 
   @protected
@@ -328,6 +325,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ProjectParameterDto dco_decode_box_autoadd_project_parameter_dto(dynamic raw);
 
   @protected
+  ProjectSweepDto dco_decode_box_autoadd_project_sweep_dto(dynamic raw);
+
+  @protected
   SchematicDto dco_decode_box_autoadd_schematic_dto(dynamic raw);
 
   @protected
@@ -410,9 +410,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   CircuitStudyDto dco_decode_circuit_study_dto(dynamic raw);
-
-  @protected
-  CircuitSweepDto dco_decode_circuit_sweep_dto(dynamic raw);
 
   @protected
   CircuitSweepPointDto dco_decode_circuit_sweep_point_dto(dynamic raw);
@@ -736,6 +733,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<double?> dco_decode_list_opt_box_autoadd_f_64(dynamic raw);
+
+  @protected
   List<OptimizerParameterDto> dco_decode_list_optimizer_parameter_dto(
     dynamic raw,
   );
@@ -756,6 +756,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Float64List dco_decode_list_prim_f_64_strict(dynamic raw);
 
   @protected
+  Int32List dco_decode_list_prim_i_32_strict(dynamic raw);
+
+  @protected
   Uint32List dco_decode_list_prim_u_32_strict(dynamic raw);
 
   @protected
@@ -769,6 +772,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<ProjectParameterDto> dco_decode_list_project_parameter_dto(dynamic raw);
+
+  @protected
+  List<ProjectSweepPointDto> dco_decode_list_project_sweep_point_dto(
+    dynamic raw,
+  );
 
   @protected
   List<RacPointDto> dco_decode_list_rac_point_dto(dynamic raw);
@@ -799,6 +807,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<SchematicPinDto> dco_decode_list_schematic_pin_dto(dynamic raw);
 
   @protected
+  List<SchematicPinNetsDto> dco_decode_list_schematic_pin_nets_dto(dynamic raw);
+
+  @protected
   List<SchematicProbeSignal> dco_decode_list_schematic_probe_signal(
     dynamic raw,
   );
@@ -817,6 +828,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<SimulationModeDto> dco_decode_list_simulation_mode_dto(dynamic raw);
+
+  @protected
+  List<SweepAxisDto> dco_decode_list_sweep_axis_dto(dynamic raw);
+
+  @protected
+  List<SweepOutputDto> dco_decode_list_sweep_output_dto(dynamic raw);
 
   @protected
   List<SweepPoint> dco_decode_list_sweep_point(dynamic raw);
@@ -924,9 +941,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CircuitStudyDto? dco_decode_opt_box_autoadd_circuit_study_dto(dynamic raw);
 
   @protected
-  CircuitSweepDto? dco_decode_opt_box_autoadd_circuit_sweep_dto(dynamic raw);
-
-  @protected
   DatasheetSourceDto? dco_decode_opt_box_autoadd_datasheet_source_dto(
     dynamic raw,
   );
@@ -1011,6 +1025,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  ProjectSweepDto? dco_decode_opt_box_autoadd_project_sweep_dto(dynamic raw);
+
+  @protected
   SchematicDto? dco_decode_opt_box_autoadd_schematic_dto(dynamic raw);
 
   @protected
@@ -1053,6 +1070,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<BsatPointDto>? dco_decode_opt_list_bsat_point_dto(dynamic raw);
+
+  @protected
+  Float64List? dco_decode_opt_list_prim_f_64_strict(dynamic raw);
 
   @protected
   OptimizationOutput dco_decode_optimization_output(dynamic raw);
@@ -1112,6 +1132,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ProjectRunOutput dco_decode_project_run_output(dynamic raw);
 
   @protected
+  ProjectSweepDto dco_decode_project_sweep_dto(dynamic raw);
+
+  @protected
+  ProjectSweepOutput dco_decode_project_sweep_output(dynamic raw);
+
+  @protected
+  ProjectSweepPointDto dco_decode_project_sweep_point_dto(dynamic raw);
+
+  @protected
   RacPointDto dco_decode_rac_point_dto(dynamic raw);
 
   @protected
@@ -1139,6 +1168,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SchematicElementPower dco_decode_schematic_element_power(dynamic raw);
 
   @protected
+  SchematicNetsDto dco_decode_schematic_nets_dto(dynamic raw);
+
+  @protected
   SchematicParamDef dco_decode_schematic_param_def(dynamic raw);
 
   @protected
@@ -1146,6 +1178,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SchematicPinDto dco_decode_schematic_pin_dto(dynamic raw);
+
+  @protected
+  SchematicPinNetsDto dco_decode_schematic_pin_nets_dto(dynamic raw);
 
   @protected
   SchematicProbeSignal dco_decode_schematic_probe_signal(dynamic raw);
@@ -1200,6 +1235,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   StudyDto dco_decode_study_dto(dynamic raw);
+
+  @protected
+  SweepAxisDto dco_decode_sweep_axis_dto(dynamic raw);
+
+  @protected
+  SweepOutputDto dco_decode_sweep_output_dto(dynamic raw);
 
   @protected
   SweepParam dco_decode_sweep_param(dynamic raw);
@@ -1527,11 +1568,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  CircuitSweepDto sse_decode_box_autoadd_circuit_sweep_dto(
-    SseDeserializer deserializer,
-  );
-
-  @protected
   CustomSolveDto sse_decode_box_autoadd_custom_solve_dto(
     SseDeserializer deserializer,
   );
@@ -1670,6 +1706,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  ProjectSweepDto sse_decode_box_autoadd_project_sweep_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   SchematicDto sse_decode_box_autoadd_schematic_dto(
     SseDeserializer deserializer,
   );
@@ -1780,9 +1821,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   CircuitStudyDto sse_decode_circuit_study_dto(SseDeserializer deserializer);
-
-  @protected
-  CircuitSweepDto sse_decode_circuit_sweep_dto(SseDeserializer deserializer);
 
   @protected
   CircuitSweepPointDto sse_decode_circuit_sweep_point_dto(
@@ -2196,6 +2234,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<double?> sse_decode_list_opt_box_autoadd_f_64(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<OptimizerParameterDto> sse_decode_list_optimizer_parameter_dto(
     SseDeserializer deserializer,
   );
@@ -2220,6 +2263,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Float64List sse_decode_list_prim_f_64_strict(SseDeserializer deserializer);
 
   @protected
+  Int32List sse_decode_list_prim_i_32_strict(SseDeserializer deserializer);
+
+  @protected
   Uint32List sse_decode_list_prim_u_32_strict(SseDeserializer deserializer);
 
   @protected
@@ -2235,6 +2281,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<ProjectParameterDto> sse_decode_list_project_parameter_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<ProjectSweepPointDto> sse_decode_list_project_sweep_point_dto(
     SseDeserializer deserializer,
   );
 
@@ -2277,6 +2328,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<SchematicPinNetsDto> sse_decode_list_schematic_pin_nets_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<SchematicProbeSignal> sse_decode_list_schematic_probe_signal(
     SseDeserializer deserializer,
   );
@@ -2301,6 +2357,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<SimulationModeDto> sse_decode_list_simulation_mode_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<SweepAxisDto> sse_decode_list_sweep_axis_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<SweepOutputDto> sse_decode_list_sweep_output_dto(
     SseDeserializer deserializer,
   );
 
@@ -2438,11 +2504,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  CircuitSweepDto? sse_decode_opt_box_autoadd_circuit_sweep_dto(
-    SseDeserializer deserializer,
-  );
-
-  @protected
   DatasheetSourceDto? sse_decode_opt_box_autoadd_datasheet_source_dto(
     SseDeserializer deserializer,
   );
@@ -2549,6 +2610,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  ProjectSweepDto? sse_decode_opt_box_autoadd_project_sweep_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   SchematicDto? sse_decode_opt_box_autoadd_schematic_dto(
     SseDeserializer deserializer,
   );
@@ -2601,6 +2667,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<BsatPointDto>? sse_decode_opt_list_bsat_point_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  Float64List? sse_decode_opt_list_prim_f_64_strict(
     SseDeserializer deserializer,
   );
 
@@ -2684,6 +2755,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ProjectRunOutput sse_decode_project_run_output(SseDeserializer deserializer);
 
   @protected
+  ProjectSweepDto sse_decode_project_sweep_dto(SseDeserializer deserializer);
+
+  @protected
+  ProjectSweepOutput sse_decode_project_sweep_output(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  ProjectSweepPointDto sse_decode_project_sweep_point_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   RacPointDto sse_decode_rac_point_dto(SseDeserializer deserializer);
 
   @protected
@@ -2717,6 +2801,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  SchematicNetsDto sse_decode_schematic_nets_dto(SseDeserializer deserializer);
+
+  @protected
   SchematicParamDef sse_decode_schematic_param_def(
     SseDeserializer deserializer,
   );
@@ -2728,6 +2815,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SchematicPinDto sse_decode_schematic_pin_dto(SseDeserializer deserializer);
+
+  @protected
+  SchematicPinNetsDto sse_decode_schematic_pin_nets_dto(
+    SseDeserializer deserializer,
+  );
 
   @protected
   SchematicProbeSignal sse_decode_schematic_probe_signal(
@@ -2796,6 +2888,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   StudyDto sse_decode_study_dto(SseDeserializer deserializer);
+
+  @protected
+  SweepAxisDto sse_decode_sweep_axis_dto(SseDeserializer deserializer);
+
+  @protected
+  SweepOutputDto sse_decode_sweep_output_dto(SseDeserializer deserializer);
 
   @protected
   SweepParam sse_decode_sweep_param(SseDeserializer deserializer);
@@ -3211,12 +3309,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  void sse_encode_box_autoadd_circuit_sweep_dto(
-    CircuitSweepDto self,
-    SseSerializer serializer,
-  );
-
-  @protected
   void sse_encode_box_autoadd_custom_solve_dto(
     CustomSolveDto self,
     SseSerializer serializer,
@@ -3391,6 +3483,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_project_sweep_dto(
+    ProjectSweepDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_schematic_dto(
     SchematicDto self,
     SseSerializer serializer,
@@ -3525,12 +3623,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_circuit_study_dto(
     CircuitStudyDto self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_circuit_sweep_dto(
-    CircuitSweepDto self,
     SseSerializer serializer,
   );
 
@@ -4084,6 +4176,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_opt_box_autoadd_f_64(
+    List<double?> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_optimizer_parameter_dto(
     List<OptimizerParameterDto> self,
     SseSerializer serializer,
@@ -4117,6 +4215,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_prim_i_32_strict(
+    Int32List self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_prim_u_32_strict(
     Uint32List self,
     SseSerializer serializer,
@@ -4140,6 +4244,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_project_parameter_dto(
     List<ProjectParameterDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_project_sweep_point_dto(
+    List<ProjectSweepPointDto> self,
     SseSerializer serializer,
   );
 
@@ -4192,6 +4302,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_schematic_pin_nets_dto(
+    List<SchematicPinNetsDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_schematic_probe_signal(
     List<SchematicProbeSignal> self,
     SseSerializer serializer,
@@ -4224,6 +4340,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_simulation_mode_dto(
     List<SimulationModeDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_sweep_axis_dto(
+    List<SweepAxisDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_sweep_output_dto(
+    List<SweepOutputDto> self,
     SseSerializer serializer,
   );
 
@@ -4400,12 +4528,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  void sse_encode_opt_box_autoadd_circuit_sweep_dto(
-    CircuitSweepDto? self,
-    SseSerializer serializer,
-  );
-
-  @protected
   void sse_encode_opt_box_autoadd_datasheet_source_dto(
     DatasheetSourceDto? self,
     SseSerializer serializer,
@@ -4532,6 +4654,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_project_sweep_dto(
+    ProjectSweepDto? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_schematic_dto(
     SchematicDto? self,
     SseSerializer serializer,
@@ -4594,6 +4722,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_list_bsat_point_dto(
     List<BsatPointDto>? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_list_prim_f_64_strict(
+    Float64List? self,
     SseSerializer serializer,
   );
 
@@ -4703,6 +4837,24 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_project_sweep_dto(
+    ProjectSweepDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_project_sweep_output(
+    ProjectSweepOutput self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_project_sweep_point_dto(
+    ProjectSweepPointDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_rac_point_dto(RacPointDto self, SseSerializer serializer);
 
   @protected
@@ -4745,6 +4897,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_schematic_nets_dto(
+    SchematicNetsDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_schematic_param_def(
     SchematicParamDef self,
     SseSerializer serializer,
@@ -4759,6 +4917,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_schematic_pin_dto(
     SchematicPinDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_schematic_pin_nets_dto(
+    SchematicPinNetsDto self,
     SseSerializer serializer,
   );
 
@@ -4848,6 +5012,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_study_dto(StudyDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_sweep_axis_dto(SweepAxisDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_sweep_output_dto(
+    SweepOutputDto self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_sweep_param(SweepParam self, SseSerializer serializer);

@@ -1,8 +1,8 @@
-// Export button in the results screen with fake bridge and fake file dialog (no Rust): the
-// report gets the Rust balance, the last sweep of the same inputs, and lands at a .pdf path.
-import 'dart:typed_data';
+// Export button in the results screen with fake bridge and fake file dialog (Rust only for the
+// open project of the shared sweep panel): the report gets the Rust balance, the last sweep of the same inputs, and lands at a .pdf path.
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:jouleon/l10n/l10n.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jouleon/src/features/report/report_data.dart';
@@ -10,12 +10,18 @@ import 'package:jouleon/src/features/report/report_export.dart';
 import 'package:jouleon/src/features/report/report_pdf.dart';
 import 'package:jouleon/src/features/results/results_providers.dart';
 import 'package:jouleon/src/features/results/results_view.dart';
+import 'package:jouleon/src/features/project/project_controller.dart';
+import 'package:jouleon/src/features/sweep/sweep_model.dart';
 import 'package:jouleon/src/rust/api.dart';
+import 'package:jouleon/src/rust/optimizer.dart';
+import 'package:jouleon/src/rust/params.dart';
+import 'package:jouleon/src/rust/frb_generated.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../results/fixtures.dart';
 import 'pdf_text.dart';
 import '../support/l10n.dart';
+import '../support/rust_library.dart';
 
 class FakeReportApi extends ReportApi {
   FakeReportApi({this.path = '/reports/out'});
@@ -51,22 +57,70 @@ class FakeReportApi extends ReportApi {
       written[path] = bytes;
 }
 
-Future<void> pump(WidgetTester tester, FakeReportApi report) async {
+/// Pumps the results of [buckProject]; with [open], of the open project made from it (as the
+/// app shows the calculated open project).
+Future<ProviderContainer> pump(
+  WidgetTester tester,
+  FakeReportApi report, {
+  bool open = false,
+}) async {
   tester.view.physicalSize = const Size(1400, 2400);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
+  final container = ProviderContainer(
+    overrides: [
+      resultsApiProvider.overrideWithValue(FakeResultsApi()),
+      reportApiProvider.overrideWithValue(report),
+      // The panel's run: an empty result is enough, the report takes its balance sweep.
+      sweepApiProvider.overrideWithValue(const _NoSweepApi()),
+    ],
+  );
+  addTearDown(container.dispose);
+  var shown = buckProject;
+  if (open) {
+    container.read(projectProvider.notifier).update(buckProject);
+    shown = container.read(projectProvider).project;
+  }
   await tester.pumpWidget(
-    ProviderScope(
-      overrides: [
-        resultsApiProvider.overrideWithValue(FakeResultsApi()),
-        reportApiProvider.overrideWithValue(report),
-      ],
+    UncontrolledProviderScope(
+      container: container,
       child: l10nApp(
-        home: Scaffold(body: ResultsView(project: buckProject)),
+        home: Scaffold(body: ResultsView(project: shown)),
       ),
     ),
   );
   await tester.pumpAndSettle();
+  return container;
+}
+
+class _NoSweepApi extends SweepApi {
+  const _NoSweepApi();
+
+  @override
+  Future<ProjectSweepOutput> run(
+    ProjectFileDto file,
+    ProjectSweepDto sweep,
+    OptimizerSettingsDto? optimizer,
+    FieldControl control,
+  ) async {
+    final x = [
+      for (var k = 0; k < sweep.axes.single.points; k++) 10.0 * (k + 1),
+    ];
+    return ProjectSweepOutput(
+      axisNames: const ['I_out'],
+      axisUnits: const ['A'],
+      axisValues: [Float64List.fromList(x)],
+      outputs: const [],
+      points: [
+        for (final v in x)
+          ProjectSweepPointDto(x: Float64List.fromList([v]), values: const []),
+      ],
+      failed: BigInt.zero,
+    );
+  }
+
+  @override
+  String? check(ProjectFileDto file, ProjectSweepDto sweep) => null;
 }
 
 Future<void> export(WidgetTester tester) async {
@@ -75,6 +129,12 @@ Future<void> export(WidgetTester tester) async {
 }
 
 void main() {
+  // The results screen holds the shared sweep panel, which reads the open project (Rust).
+  setUpAll(() async {
+    await RustLib.init(
+      externalLibrary: ExternalLibrary.open(rustLibraryPath()),
+    );
+  });
   // The report follows the interface language; the tests read German text.
   setUp(() => setActiveLanguageCode('de'));
   testWidgets('exports the balance as PDF and adds .pdf to the path', (
@@ -97,10 +157,28 @@ void main() {
 
   testWidgets('includes the last sweep of the same inputs', (tester) async {
     final report = FakeReportApi();
-    await pump(tester, report);
-    await tester.enterText(find.byKey(const Key('sweep.from')), '10');
-    await tester.enterText(find.byKey(const Key('sweep.to')), '50');
-    await tester.enterText(find.byKey(const Key('sweep.n')), '5');
+    final container = await pump(tester, report, open: true);
+    // A 1-D linear load-current sweep set up in the panel after the calculation.
+    container
+        .read(projectProvider.notifier)
+        .setSweep(
+          ProjectSweepDto(
+            axes: [
+              SweepAxisDto(
+                parameter: ProjectParameterDto.loadCurrent,
+                symbol: '',
+                key: '',
+                lower: 10,
+                upper: 50,
+                points: 5,
+                spacing: SpacingDto.linear,
+              ),
+            ],
+            outputs: const [],
+          ),
+        );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('sweep.run')));
     await tester.tap(find.byKey(const Key('sweep.run')));
     await tester.pumpAndSettle();
     await export(tester);

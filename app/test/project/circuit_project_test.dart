@@ -15,7 +15,6 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:jouleon/l10n/l10n.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jouleon/src/app.dart';
-import 'package:jouleon/src/features/project/circuit_parts.dart';
 import 'package:jouleon/src/features/project/project_controller.dart';
 import 'package:jouleon/src/features/project/project_io.dart';
 import 'package:jouleon/src/features/report/report_data.dart';
@@ -25,9 +24,11 @@ import 'package:jouleon/src/features/schematic/schematic_api.dart';
 import 'package:jouleon/src/features/schematic/schematic_controller.dart';
 import 'package:jouleon/src/features/schematic/schematic_project.dart';
 import 'package:jouleon/src/features/schematic/schematic_run.dart';
+import 'package:jouleon/src/features/sweep/sweep_model.dart';
 import 'package:jouleon/src/rust/api.dart';
 import 'package:jouleon/src/units.dart';
 import 'package:jouleon/src/rust/frb_generated.dart';
+import 'package:jouleon/src/rust/optimizer.dart';
 import 'package:jouleon/src/rust/schematic.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -244,7 +245,7 @@ void main() {
       await tester.tap(find.byKey(const Key('schematic.save')));
       await tester.pumpAndSettle();
       final saved = fs.files['/p/rc.jouleon']!;
-      expect(saved, contains('"format_version": 12'));
+      expect(saved, contains('"format_version": 13'));
       expect(saved, contains('"type": "circuit"'));
       expect(c.read(projectProvider).dirty, isFalse);
 
@@ -324,27 +325,40 @@ void main() {
       expect(q.thermal.devices.map((d) => d.part_), ['HS']);
 
       // Sweep of the ambient temperature: one junction temperature per point.
-      ctl.setCircuitSweep(
-        CircuitSweepDto(
-          symbol: '',
-          parameter: 't_ambient',
-          values: Float64List.fromList([25, 45]),
+      ctl.setSweep(
+        ProjectSweepDto(
+          axes: [
+            SweepAxisDto(
+              symbol: '',
+              key: 't_ambient',
+              values: Float64List.fromList([25, 45]),
+              lower: 25,
+              upper: 45,
+              points: 2,
+              spacing: SpacingDto.linear,
+            ),
+          ],
+          outputs: const [],
         ),
       );
+      await tester.pump();
       await tester.tap(find.byKey(const Key('project.calculate')));
-      await waitFor(tester, find.byKey(const Key('circuit.sweep.start')));
-      await tester.ensureVisible(find.byKey(const Key('circuit.sweep.start')));
-      await tester.tap(find.byKey(const Key('circuit.sweep.start')));
-      await waitFor(tester, find.byKey(const Key('circuit.sweep.table')));
-      final r = c.read(circuitSweepProvider).result!;
+      await tester.pump();
+      await tester.ensureVisible(find.byKey(const Key('sweep.run')));
+      await tester.tap(find.byKey(const Key('sweep.run')));
+      await tester.pump();
+      await waitFor(tester, find.byKey(const Key('sweep.result')));
+      final r = c.read(projectSweepRunProvider).result!.out;
       expect(r.points, hasLength(2));
+      final tj = r.outputs.indexWhere((o) => o.key == 't_j:HS');
       expect(
-        r.points[1].devices.single.tJ - r.points[0].devices.single.tJ,
+        r.points[1].values[tj]! - r.points[0].values[tj]!,
         greaterThan(20),
       );
 
       // PDF report of the run and the sweep: parts with the example marker, losses, T_j.
       final export = find.byKey(const Key('report.export'));
+      await waitFor(tester, export);
       await tester.ensureVisible(export);
       await tester.tap(export);
       await tester.runAsync(() async {

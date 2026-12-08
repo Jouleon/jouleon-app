@@ -18,6 +18,11 @@ import '../../rust/api.dart';
 import '../../units.dart';
 import '../../widgets/line_plot.dart';
 import '../../../l10n/l10n.dart';
+import '../../rust/optimizer.dart' show ProjectSweepDto;
+import '../project/project_controller.dart' show projectProvider;
+import '../schematic/schematic_api.dart' show schematicApiProvider;
+import '../sweep/sweep_model.dart';
+import '../sweep/sweep_view.dart';
 import 'plot_controller.dart';
 import 'plot_data_source.dart';
 import 'plot_export.dart';
@@ -317,6 +322,7 @@ class _PlotPageState extends ConsumerState<PlotPage> {
       PlotSourceKind.schematic => l.plotSourceSchematic,
       PlotSourceKind.field => l.plotSourceField,
       PlotSourceKind.demo => l.plotSourceDemo,
+      PlotSourceKind.sweep => l.plotSourceSweep,
     };
   }
 
@@ -328,6 +334,7 @@ class _PlotPageState extends ConsumerState<PlotPage> {
       PlotSourcePhase.analytic => l.plotStatusAnalytic,
       PlotSourcePhase.failed => l.plotStatusFailed(st.error ?? ''),
       PlotSourcePhase.none => l.plotStatusNone,
+      PlotSourcePhase.sweep => l.plotStatusSweep(st.sweep!.out.points.length),
     };
   }
 
@@ -356,7 +363,9 @@ class _PlotPageState extends ConsumerState<PlotPage> {
       ),
     );
 
-    final main = data == null
+    final main = status.sweep != null
+        ? _sweepView(status.sweep!)
+        : data == null
         ? Center(
             child: Padding(
               padding: const EdgeInsets.all(24),
@@ -396,6 +405,47 @@ class _PlotPageState extends ConsumerState<PlotPage> {
                 Expanded(child: main),
               ],
             ),
+    );
+  }
+
+  /// The last sweep (line plot, heatmap and curve family; [SweepResultView]). The output
+  /// choice is the project's when the sweep is the project's current one.
+  Widget _sweepView(ProjectSweepResult r) {
+    final st = ref.watch(projectProvider);
+    final current = st.project.sweep;
+    final own = current != null && sameAxes(r.sweep, current);
+    List<SweepTargetOption> targets;
+    try {
+      targets = sweepTargetsFor(st.file, ref.read(schematicApiProvider));
+    } catch (_) {
+      targets = const [];
+    }
+    final out = r.out;
+    return ListView(
+      key: const Key('plot.sweep'),
+      padding: const EdgeInsets.all(16),
+      children: [
+        SweepResultView(
+          out: out,
+          targets: [
+            for (final (k, a) in r.sweep.axes.indexed)
+              targets.where((t) => t.matches(a)).firstOrNull ??
+                  SweepTargetOption(
+                    label: k < out.axisNames.length ? out.axisNames[k] : '',
+                    unit: k < out.axisUnits.length ? out.axisUnits[k] : '',
+                  ),
+          ],
+          selected: own ? current.outputs : r.sweep.outputs,
+          onSelect: own
+              ? (keys) => ref
+                    .read(projectProvider.notifier)
+                    .setSweep(
+                      ProjectSweepDto(axes: current.axes, outputs: keys),
+                    )
+              : null,
+          plotHeight: 360,
+        ),
+      ],
     );
   }
 

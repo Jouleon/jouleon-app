@@ -169,7 +169,8 @@ void main() {
     expect(find.text('Optimizer'), findsWidgets);
     expect(find.text('Parameters'), findsOneWidget);
     expect(find.text('Add parameter'), findsOneWidget);
-    expect(find.text('Calculate grid'), findsOneWidget);
+    expect(find.text('Grid evaluation'), findsOneWidget);
+    expect(find.text('Add sweep'), findsOneWidget);
     expect(formatObjectiveForTest(), matches(RegExp(r'^η = \d+\.\d{3} %$')));
   });
 }

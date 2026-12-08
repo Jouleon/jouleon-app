@@ -7,6 +7,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../rust/api.dart';
+import '../../rust/optimizer.dart';
 import '../../rust/schematic.dart';
 import '../datasheet/datasheet_import.dart';
 import '../schematic/schematic_model.dart';
@@ -245,7 +246,6 @@ class ProjectController extends Notifier<ProjectState> {
           schematic: schematic ?? c.schematic,
           analysis: analysis ?? c.analysis,
           junctionTemperature: c.junctionTemperature,
-          sweep: c.sweep,
         ),
       ),
     );
@@ -353,9 +353,10 @@ class ProjectController extends Notifier<ProjectState> {
   void setCircuitJunctionTemperature(double? tJ) =>
       _editCircuit((c) => c.copyWith(junctionTemperature: () => tJ));
 
-  /// Parameter sweep of the own-circuit study, `null` for none (format v10).
-  void setCircuitSweep(CircuitSweepDto? sweep) =>
-      _editCircuit((c) => c.copyWith(sweep: () => sweep));
+  /// The project's sweep section (format 13; 1 to 3 axes over project parameters or
+  /// own-circuit symbol parameters), `null` for none.
+  void setSweep(ProjectSweepDto? sweep) =>
+      update(state.project.copyWith(sweep: () => sweep));
 
   /// Default case-to-ambient (or case-to-sink) thermal resistance in K/W of a new library
   /// part in an own circuit.

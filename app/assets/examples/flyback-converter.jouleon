@@ -1,5 +1,5 @@
 {
-  "format_version": 12,
+  "format_version": 13,
   "name": "Example: flyback converter 48 V → 12 V, 2 A, 100 kHz with RCD clamp",
   "units": "si",
   "parts": [
@@ -78,7 +78,7 @@
                 "turns": 1.0,
                 "r": 0.0,
                 "l_leak": 2.5e-10,
-                "i0": 1.4153156146179402
+                "i0": 1.4435799966549003
               }
             ]
           },
@@ -97,7 +97,7 @@
             "r_off": 1000000000.0,
             "gate": {
               "f_sw": 100000.0,
-              "duty": 0.33554817275747506,
+              "duty": 0.33654732834762935,
               "phase": 0.0,
               "t_dead": 0.0,
               "complementary": false

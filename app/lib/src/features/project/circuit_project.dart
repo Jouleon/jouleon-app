@@ -331,7 +331,6 @@ class _CircuitProjectResultsState extends ConsumerState<CircuitProjectResults> {
               ),
             _ => const SizedBox.shrink(),
           },
-          CircuitSweepPanel(file: widget.file),
         ],
       ),
     );

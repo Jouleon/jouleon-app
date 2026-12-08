@@ -3,7 +3,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jouleon/src/features/results/results_format.dart';
 import 'package:jouleon/src/features/results/results_view.dart';
-import 'package:jouleon/src/features/results/sweep_panel.dart';
+import 'package:jouleon/src/features/results/sweep_plots.dart';
 import 'package:jouleon/src/rust/api.dart';
 import 'package:jouleon/src/widgets/stacked_bar_chart.dart';
 import 'package:material_ui/material_ui.dart';

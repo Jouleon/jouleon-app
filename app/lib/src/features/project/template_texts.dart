@@ -96,6 +96,8 @@ String? templateTextIn(AppLocalizations l, String key) => switch (key) {
   'template.cllc.c_r2' => l.templateCllcCR2,
   'template.cllc.l_m' => l.templateCllcLM,
   'template.cllc.f_sw' => l.templateCllcFSw,
+  'template.cllc.c_oss' => l.templateCllcCOss,
+  'template.cllc.t_dead' => l.templateCllcTDead,
   'template.cllc.role.primary' => l.templateCllcRolePrimary,
   'template.cllc.role.secondary' => l.templateCllcRoleSecondary,
   'template.bidirectional_cll.name' => l.templateBidirectionalCllName,
@@ -111,6 +113,8 @@ String? templateTextIn(AppLocalizations l, String key) => switch (key) {
   'template.bidirectional_cll.l_s' => l.templateBidirectionalCllLS,
   'template.bidirectional_cll.l_p' => l.templateBidirectionalCllLP,
   'template.bidirectional_cll.f_sw' => l.templateBidirectionalCllFSw,
+  'template.bidirectional_cll.c_oss' => l.templateBidirectionalCllCOss,
+  'template.bidirectional_cll.t_dead' => l.templateBidirectionalCllTDead,
   'template.bidirectional_cll.role.primary' =>
     l.templateBidirectionalCllRolePrimary,
   'template.bidirectional_cll.role.secondary' =>

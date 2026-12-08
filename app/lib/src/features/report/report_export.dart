@@ -8,15 +8,17 @@ import 'package:material_ui/material_ui.dart';
 import '../../platform_android.dart';
 import '../../rust/api.dart';
 import '../project/circuit_parts.dart'
-    show circuitSweepProvider, circuitSweepTargets, sweepTargetLabel;
+    show circuitSweepTargets, sweepTargetLabel;
 import '../schematic/schematic_api.dart';
+import '../sweep/sweep_model.dart';
 import '../schematic/schematic_run.dart' show projectCircuitRunProvider;
 import '../results/results_format.dart';
 import '../results/results_providers.dart';
 import 'report_data.dart';
 import 'report_pdf.dart';
 import '../../messages.dart';
-import '../project/project_controller.dart' show projectAsStored;
+import '../project/project_controller.dart'
+    show projectAsStored, projectProvider;
 import '../../../l10n/l10n.dart';
 
 /// Side effects of the report export (bridge, clock, save dialog, file); tests override
@@ -63,6 +65,33 @@ class ReportApi {
 /// The side effects of the report export.
 final reportApiProvider = Provider<ReportApi>((ref) => const ReportApi());
 
+/// Whether [a] and [b] are the same inputs apart from the sweep section (the sweep panel edits
+/// that section after the calculation; it does not change the balance). Compared as the
+/// project file Rust writes (the DTOs compare nested lists by identity).
+bool sameInputsButSweep(ProjectDto a, ProjectDto b, SimulationDto simulation) {
+  String json(ProjectDto p) => projectFileToJson(
+    file: ProjectFileDto(
+      project: ProjectDto(
+        name: p.name,
+        parts: p.parts,
+        thermal: p.thermal,
+        study: p.study,
+        componentsJson: p.componentsJson,
+        loadProfile: p.loadProfile,
+        optimizer: p.optimizer,
+        transformer: p.transformer,
+      ),
+      simulation: simulation,
+    ),
+  );
+  if (identical(a, b)) return true;
+  try {
+    return json(a) == json(b);
+  } catch (_) {
+    return false;
+  }
+}
+
 /// Collects the report of [project]: its loss balance and, if the last sweep belongs to these
 /// inputs, that sweep. All numbers come from the results providers (Rust).
 Future<ReportData> collectReportData(WidgetRef ref, ProjectDto project) async {
@@ -70,7 +99,14 @@ Future<ReportData> collectReportData(WidgetRef ref, ProjectDto project) async {
   final balance = await ref.read(lossBalanceProvider(project).future);
   ReportSweep? sweep;
   final req = ref.read(lastSweepRequestProvider);
-  if (req != null && req.project == project) {
+  // The sweep section is not an input of the balance: a sweep set up after the calculation
+  // still belongs to these inputs.
+  if (req != null &&
+      sameInputsButSweep(
+        req.project,
+        project,
+        ref.read(projectProvider).simulation,
+      )) {
     try {
       final points = await ref.read(sweepProvider(req).future);
       final param = sweepParamsFor(project.study.topology)
@@ -104,27 +140,28 @@ CircuitReportData collectCircuitReportData(WidgetRef ref, ProjectDto project) {
   final x = st.project;
   CircuitReportSweep? sweep;
   final c = project.study.circuit;
-  final s = ref.read(circuitSweepProvider).result;
-  if (c?.sweep case final settings?
-      when s != null &&
-          s.symbol == settings.symbol &&
-          s.parameter == settings.parameter &&
-          s.points.length == settings.values.length) {
-    final target = (symbol: s.symbol, parameter: s.parameter);
-    var unit = '';
-    try {
-      unit = circuitSweepTargets(
-        ref.read(schematicApiProvider),
-        c!,
-      ).firstWhere((t) => t.$1 == target).$2;
-    } catch (_) {
-      // Unknown target: the report shows the value without a unit.
+  final r = ref.read(projectSweepRunProvider).result;
+  if (c != null &&
+      r != null &&
+      project.sweep != null &&
+      sameAxes(r.sweep, project.sweep!)) {
+    if (circuitSweepRunOf(r.out, r.sweep) case final s?) {
+      final target = (symbol: s.symbol, parameter: s.parameter);
+      var unit = '';
+      try {
+        unit = circuitSweepTargets(
+          ref.read(schematicApiProvider),
+          c,
+        ).firstWhere((t) => t.$1 == target).$2;
+      } catch (_) {
+        // Unknown target: the report shows the value without a unit.
+      }
+      sweep = CircuitReportSweep(
+        label: sweepTargetLabel(target),
+        unit: unit,
+        result: s,
+      );
     }
-    sweep = CircuitReportSweep(
-      label: sweepTargetLabel(target),
-      unit: unit,
-      result: s,
-    );
   }
   List<ComponentInfo> embedded;
   try {

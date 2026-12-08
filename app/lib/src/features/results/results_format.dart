@@ -73,6 +73,14 @@ const Map<ProjectParameterDto, SweepParam> _sweepOf = {
   ProjectParameterDto.resonantCapacitance: SweepParam.resonantCapacitance,
 };
 
+/// The `project_sweep` parameter of [p] (for the report's 1-D sweep), `null` if it has none.
+SweepParam? sweepParamOf(ProjectParameterDto p) => switch (p) {
+  ProjectParameterDto.modulationIndex => SweepParam.modulationIndex,
+  ProjectParameterDto.powerFactor => SweepParam.powerFactor,
+  ProjectParameterDto.ambientTemperature => SweepParam.ambientTemperature,
+  _ => _sweepOf[p],
+};
+
 /// The registry input of generic template [t] that [param] sweeps; `null` if it has none.
 TemplateParameterDto? _templateInput(Topology t, SweepParam param) {
   final info = isGenericTemplate(t) ? templateInfoOf(t) : null;

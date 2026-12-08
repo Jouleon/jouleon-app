@@ -46,6 +46,8 @@ class SchematicState {
     this.canRedo = false,
     this.message,
     this.linkedGeneration,
+    this.nets,
+    this.highlightNet,
   });
 
   /// The schematic.
@@ -84,6 +86,35 @@ class SchematicState {
   /// into that project), `null` for a free document. See `schematicLinkedProvider`.
   final int? linkedGeneration;
 
+  /// Nets of [doc] (Rust `schematic_nets`) while a net is highlighted, else `null`.
+  final SchematicNetsDto? nets;
+
+  /// Index into [nets] of the highlighted net (a click on a wire), `null` for none.
+  final int? highlightNet;
+
+  /// `true` if wire [i] is on the highlighted net.
+  bool wireHighlighted(int i) {
+    final n = nets, h = highlightNet;
+    return n != null && h != null && i < n.wires.length && n.wires[i] == h;
+  }
+
+  /// `true` if pin [pin] of symbol [symbol] is on the highlighted net.
+  bool pinHighlighted(int symbol, int pin) {
+    final n = nets, h = highlightNet;
+    if (n == null || h == null || symbol >= n.symbolPins.length) return false;
+    final pins = n.symbolPins[symbol].pins;
+    return pin < pins.length && pins[pin] == h;
+  }
+
+  /// `true` if junction [i] is on the highlighted net.
+  bool junctionHighlighted(int i) {
+    final n = nets, h = highlightNet;
+    return n != null &&
+        h != null &&
+        i < n.junctions.length &&
+        n.junctions[i] == h;
+  }
+
   /// Diagnostics at symbol [i].
   Iterable<SchematicDiagnosticDto> diagnosticsAt(int i) =>
       diagnostics.where((d) => d.symbol == i);
@@ -110,6 +141,9 @@ class SchematicState {
     bool clearMessage = false,
     int? linkedGeneration,
     bool unlink = false,
+    SchematicNetsDto? nets,
+    int? highlightNet,
+    bool clearHighlight = false,
   }) => SchematicState(
     doc: doc ?? this.doc,
     selection: selection ?? this.selection,
@@ -128,6 +162,8 @@ class SchematicState {
     linkedGeneration: unlink
         ? null
         : (linkedGeneration ?? this.linkedGeneration),
+    nets: clearHighlight ? null : (nets ?? this.nets),
+    highlightNet: clearHighlight ? null : (highlightNet ?? this.highlightNet),
   );
 }
 
@@ -187,6 +223,7 @@ class SchematicController extends Notifier<SchematicState> {
       canUndo: true,
       canRedo: false,
       clearMessage: true,
+      clearHighlight: true,
     );
   }
 
@@ -245,6 +282,7 @@ class SchematicController extends Notifier<SchematicState> {
       canUndo: _undo.isNotEmpty,
       canRedo: true,
       wireDraft: const [],
+      clearHighlight: true,
     );
   }
 
@@ -260,6 +298,7 @@ class SchematicController extends Notifier<SchematicState> {
       canUndo: true,
       canRedo: _redo.isNotEmpty,
       wireDraft: const [],
+      clearHighlight: true,
     );
   }
 
@@ -268,8 +307,11 @@ class SchematicController extends Notifier<SchematicState> {
   // -------------------------------------------------------------------------------------------
   // Tools
 
-  void setTool(SchematicTool tool) =>
-      state = state.copyWith(tool: tool, wireDraft: const []);
+  void setTool(SchematicTool tool) => state = state.copyWith(
+    tool: tool,
+    wireDraft: const [],
+    clearHighlight: true,
+  );
 
   /// Places symbols of [kind] on the next clicks.
   void startPlace(SchematicSymbolKind kind) => state = SchematicState(
@@ -295,7 +337,7 @@ class SchematicController extends Notifier<SchematicState> {
   }
 
   /// Esc: ends the wire in progress (kept if it has a segment), else leaves the tool, else
-  /// clears the selection.
+  /// clears the selection and the net highlight.
   void escape() {
     if (state.wireDraft.isNotEmpty) {
       finishWire();
@@ -305,7 +347,7 @@ class SchematicController extends Notifier<SchematicState> {
       setTool(SchematicTool.select);
       return;
     }
-    state = state.copyWith(selection: const Selection());
+    state = state.copyWith(selection: const Selection(), clearHighlight: true);
   }
 
   /// Click at grid point [p] ([fx], [fy]: exact position in grid units, for hit tests).
@@ -322,11 +364,32 @@ class SchematicController extends Notifier<SchematicState> {
       case SchematicTool.select:
         final hit = hitTest(fx, fy);
         if (add) {
-          state = state.copyWith(selection: state.selection.toggled(hit));
+          state = state.copyWith(
+            selection: state.selection.toggled(hit),
+            clearHighlight: true,
+          );
         } else {
-          state = state.copyWith(selection: hit);
+          state = state.copyWith(selection: hit, clearHighlight: true);
+          if (hit.symbols.isEmpty &&
+              hit.junctions.isEmpty &&
+              hit.wires.length == 1) {
+            highlightNetOfWire(hit.wires.single);
+          }
         }
     }
+  }
+
+  /// Highlights the net of wire [i] (nets from Rust `schematic_nets`); Esc clears it.
+  void highlightNetOfWire(int i) {
+    final SchematicNetsDto nets;
+    try {
+      nets = api.nets(state.doc);
+    } catch (e, st) {
+      ErrorReporter.instance.reportFfi(e, st, 'schematic nets');
+      return;
+    }
+    if (i < 0 || i >= nets.wires.length) return;
+    state = state.copyWith(nets: nets, highlightNet: nets.wires[i]);
   }
 
   /// Double click: ends the wire in progress.
@@ -460,24 +523,39 @@ class SchematicController extends Notifier<SchematicState> {
   // -------------------------------------------------------------------------------------------
   // Edits of the selection
 
-  /// Moves the selection by [delta] grid units. Wire ends on a pin of a moved symbol follow
-  /// it (with a corner inserted to keep the wire orthogonal).
+  /// Moves the selection by [delta] grid units as one undo step, with rubber-banding:
+  /// selected wires move rigidly; an unselected wire follows at every end that touches a
+  /// moved pin, a selected junction or a selected wire (its ends or a segment, a T-joint).
+  /// A wire with both ends moved moves rigidly; a wire with one end moved stretches, with a
+  /// corner inserted to stay orthogonal.
   void moveSelection(GridPointDto delta) {
     final sel = state.selection;
     if (sel.isEmpty || (delta.x == 0 && delta.y == 0)) return;
     final d = state.doc;
-    final moved = <GridPointDto>{};
-    for (final i in sel.symbols) {
-      moved.addAll(api.pins(d.symbols[i]));
-    }
+    final moved = <GridPointDto>{
+      for (final i in sel.symbols) ...api.pins(d.symbols[i]),
+      for (final i in sel.junctions) d.junctions[i],
+    };
+    final movedWires = [for (final i in sel.wires) d.wires[i]];
+    bool follows(GridPointDto p) =>
+        moved.contains(p) || movedWires.any((w) => w.contains(p));
     final wires = <SchematicWireDto>[];
     for (var i = 0; i < d.wires.length; i++) {
       final w = d.wires[i];
       if (sel.wires.contains(i)) {
         wires.add(w.moved(delta));
-      } else {
-        wires.add(_stretch(w, moved, delta));
+        continue;
       }
+      if (w.points.length < 2) {
+        wires.add(w);
+        continue;
+      }
+      final first = follows(w.points.first), last = follows(w.points.last);
+      wires.add(
+        first && last
+            ? w.moved(delta)
+            : stretchWire(w, delta, first: first, last: last),
+      );
     }
     commit(
       d.copyWith(
@@ -493,33 +571,6 @@ class SchematicController extends Notifier<SchematicState> {
       ),
       selection: sel,
     );
-  }
-
-  SchematicWireDto _stretch(
-    SchematicWireDto w,
-    Set<GridPointDto> moved,
-    GridPointDto delta,
-  ) {
-    final pts = [...w.points];
-    if (pts.length < 2) return w;
-    var changed = false;
-    if (moved.contains(pts.last)) {
-      final end = pts.last + delta;
-      pts.removeLast();
-      pts.addAll(orthogonalRoute(pts.last, end).skip(1));
-      changed = true;
-    }
-    if (moved.contains(w.points.first)) {
-      final start = w.points.first + delta;
-      final rest = pts.sublist(1);
-      final head = orthogonalRoute(start, rest.first);
-      pts
-        ..clear()
-        ..addAll(head)
-        ..addAll(rest.skip(1));
-      changed = true;
-    }
-    return changed ? SchematicWireDto(points: simplifyPolyline(pts)) : w;
   }
 
   /// R: rotates the selected symbols (or the symbol about to be placed) 90° clockwise.

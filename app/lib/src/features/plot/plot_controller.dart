@@ -9,6 +9,8 @@ import '../project/project_controller.dart' show projectProvider;
 import '../results/simulation_run.dart';
 import '../schematic/schematic_run.dart'
     show SchematicRunPhase, projectCircuitRunProvider, schematicRunProvider;
+import '../sweep/sweep_model.dart'
+    show ProjectSweepResult, projectSweepRunProvider;
 import 'plot_data_source.dart';
 
 /// Number of samples of the demo waveform (acceptance criterion of P0-APP-02).
@@ -34,6 +36,10 @@ enum PlotSourceKind {
 
   /// The synthetic demo signal (100 000 samples).
   demo,
+
+  /// The last parameter sweep (project, optimizer or own-circuit page; #286): no waveforms,
+  /// the page shows the sweep's line plot or heatmap instead.
+  sweep,
 }
 
 /// Availability of a [PlotSourceKind].
@@ -52,11 +58,14 @@ enum PlotSourcePhase {
 
   /// The run failed ([PlotSourceStatus.error]).
   failed,
+
+  /// A finished sweep is there ([PlotSourceStatus.sweep]); it has no waveforms.
+  sweep,
 }
 
 /// What a [PlotSourceKind] offers right now.
 class PlotSourceStatus {
-  const PlotSourceStatus(this.phase, {this.data, this.error});
+  const PlotSourceStatus(this.phase, {this.data, this.error, this.sweep});
 
   final PlotSourcePhase phase;
 
@@ -65,6 +74,9 @@ class PlotSourceStatus {
 
   /// Error text of a failed run.
   final String? error;
+
+  /// The finished sweep, when [phase] is [PlotSourcePhase.sweep].
+  final ProjectSweepResult? sweep;
 }
 
 PlotSourceStatus _fromWaveforms(Object? w) => w is PlotDataSource
@@ -126,6 +138,18 @@ final plotSourceStatusProvider = Provider.autoDispose
             return PlotSourceStatus(PlotSourcePhase.failed, error: st.error);
           }
           return _fromWaveforms(st.result?.source);
+        case PlotSourceKind.sweep:
+          final st = ref.watch(projectSweepRunProvider);
+          if (st.running) {
+            return const PlotSourceStatus(PlotSourcePhase.running);
+          }
+          if (st.result case final r?) {
+            return PlotSourceStatus(PlotSourcePhase.sweep, sweep: r);
+          }
+          if (st.error != null) {
+            return PlotSourceStatus(PlotSourcePhase.failed, error: st.error);
+          }
+          return const PlotSourceStatus(PlotSourcePhase.none);
         case PlotSourceKind.demo:
           return PlotSourceStatus(
             PlotSourcePhase.ready,

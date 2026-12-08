@@ -137,11 +137,11 @@ fn part_choices_are_builtin_then_project_then_user_library() {
 
 #[test]
 fn newer_version_is_recognised() {
-    let newer = USER_COMPONENT.replacen("\"format_version\": 12", "\"format_version\": 99", 1);
+    let newer = USER_COMPONENT.replacen("\"format_version\": 13", "\"format_version\": 99", 1);
     assert!(project_json_is_newer_version(newer.clone()));
     assert!(project_file_from_json(newer).is_err());
     assert!(!project_json_is_newer_version(USER_COMPONENT.into()));
     assert!(!project_json_is_newer_version("nope".into()));
-    let old = USER_COMPONENT.replacen("\"format_version\": 12", "\"format_version\": 0", 1);
+    let old = USER_COMPONENT.replacen("\"format_version\": 13", "\"format_version\": 0", 1);
     assert!(!project_json_is_newer_version(old));
 }

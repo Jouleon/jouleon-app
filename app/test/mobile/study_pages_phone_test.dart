@@ -15,6 +15,7 @@ import 'package:jouleon/src/features/magnetics/magnetics_page.dart';
 import 'package:jouleon/src/features/mission/mission_page.dart';
 import 'package:jouleon/src/features/optimizer/optimizer_page.dart';
 import 'package:jouleon/src/features/project/project_controller.dart';
+import 'package:jouleon/src/features/sweep/sweep_model.dart';
 import 'package:jouleon/src/rust/frb_generated.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -142,88 +143,103 @@ void main() {
     await scrollThrough(tester);
   });
 
-  testWidgets('optimizer: device grid limit, heat map tap and pinch zoom', (
-    tester,
-  ) async {
-    // A phone with 8 cores: 8 · 125 = 1000 grid points, so 31 values for two parameters.
-    DeviceResources.current = const DeviceResources(
-      totalMemory: 8 << 30,
-      availableMemory: 4 << 30,
-      cores: 8,
-    );
-    final c = await pump(
-      tester,
-      const OptimizerPage(),
-      project: example('buck-optimizer'),
-    );
-    await tester.tap(find.byKey(const Key('optimizer.addParam')));
-    await tester.pumpAndSettle();
-    expect(
-      tester.widget<Text>(await reveal(tester, 'optimizer.gridLimit')).data,
-      startsWith('Auf diesem Gerät höchstens 31 Werte je Parameter (bis 1000'),
-    );
-    await reveal(tester, 'optimizer.lower.1');
-    await tester.enterText(
-      find.descendant(
-        of: find.byKey(const Key('optimizer.lower.1')),
-        matching: find.byType(TextField),
-      ),
-      '10',
-    );
-    await tester.enterText(
-      find.descendant(
-        of: find.byKey(const Key('optimizer.upper.1')),
-        matching: find.byType(TextField),
-      ),
-      '20',
-    );
-    // 101 values asked: the phone runs 31 per axis.
-    await reveal(tester, 'optimizer.gridPoints');
-    await tester.enterText(
-      find.descendant(
-        of: find.byKey(const Key('optimizer.gridPoints')),
-        matching: find.byType(TextField),
-      ),
-      '101',
-    );
-    await tester.pump();
-    await tapVisible(tester, 'optimizer.sweep');
-    await waitFor(tester, () => !c.read(gridSweepRunProvider).running);
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('optimizer.sweepError')), findsNothing);
-    expect(c.read(gridSweepRunProvider).result!.out.points, hasLength(31 * 31));
+  testWidgets(
+    'optimizer sweep: device grid limit, heat map tap and pinch zoom',
+    (tester) async {
+      // A phone with 8 cores: 8 · 125 = 1000 grid points, so 31 values for two parameters.
+      DeviceResources.current = const DeviceResources(
+        totalMemory: 8 << 30,
+        availableMemory: 4 << 30,
+        cores: 8,
+      );
+      final c = await pump(
+        tester,
+        const OptimizerPage(),
+        project: example('buck-optimizer'),
+      );
+      await tester.tap(find.byKey(const Key('optimizer.addParam')));
+      await tester.pumpAndSettle();
+      await reveal(tester, 'optimizer.lower.1');
+      await tester.enterText(
+        find.descendant(
+          of: find.byKey(const Key('optimizer.lower.1')),
+          matching: find.byType(TextField),
+        ),
+        '10',
+      );
+      await tester.enterText(
+        find.descendant(
+          of: find.byKey(const Key('optimizer.upper.1')),
+          matching: find.byType(TextField),
+        ),
+        '20',
+      );
+      // The page's list builds lazily and grows on the way: reveal the panel first.
+      await reveal(tester, 'sweep.panel');
+      await tapVisible(tester, 'sweep.add');
+      await tester.pumpAndSettle();
+      Future<void> points(String n) async {
+        for (final k in [0, 1]) {
+          await reveal(tester, 'sweep.points.$k');
+          await tester.enterText(
+            find.descendant(
+              of: find.byKey(Key('sweep.points.$k')),
+              matching: find.byType(TextField),
+            ),
+            n,
+          );
+          await tester.pump();
+        }
+      }
 
-    final map = await reveal(tester, 'optimizer.heatmap.touch');
-    final hint = tester
-        .widget<Text>(find.byKey(const Key('optimizer.heatmapTip')))
-        .data;
-    await tester.tap(map);
-    await tester.pumpAndSettle();
-    expect(
-      tester.widget<Text>(find.byKey(const Key('optimizer.heatmapTip'))).data,
-      isNot(hint),
-    );
-    expect(find.byKey(const Key('optimizer.heatmap.zoom')), findsOneWidget);
-    // Pinch: two fingers move apart, the view zooms in.
-    final center = tester.getCenter(map);
-    final a = await tester.startGesture(center - const Offset(20, 0));
-    final b = await tester.startGesture(center + const Offset(20, 0));
-    await a.moveBy(const Offset(-40, 0));
-    await b.moveBy(const Offset(40, 0));
-    await a.up();
-    await b.up();
-    await tester.pumpAndSettle();
-    final transform = tester.widget<Transform>(
-      find
-          .descendant(
-            of: find.byKey(const Key('optimizer.heatmap.zoom')),
-            matching: find.byType(Transform),
-          )
-          .first,
-    );
-    expect(transform.transform.getMaxScaleOnAxis(), greaterThan(1.2));
-    await scrollThrough(tester);
-  });
+      // 101 × 101 values exceed the device budget: the panel says so and does not run.
+      await points('101');
+      expect(find.textContaining('höchstens 1000'), findsOneWidget);
+      final run = await reveal(tester, 'sweep.run');
+      expect(tester.widget<FilledButton>(run).onPressed, isNull);
+      // 31 × 31 = 961 fit.
+      await points('31');
+      await tapVisible(tester, 'sweep.run');
+      await waitFor(tester, () => !c.read(projectSweepRunProvider).running);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('sweep.error')), findsNothing);
+      expect(
+        c.read(projectSweepRunProvider).result!.out.points,
+        hasLength(31 * 31),
+      );
+
+      final map = await reveal(tester, 'optimizer.heatmap.touch');
+      final hint = tester
+          .widget<Text>(find.byKey(const Key('optimizer.heatmapTip')))
+          .data;
+      await tester.tap(map);
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<Text>(find.byKey(const Key('optimizer.heatmapTip'))).data,
+        isNot(hint),
+      );
+      expect(find.byKey(const Key('optimizer.heatmap.zoom')), findsOneWidget);
+      // Pinch: two fingers move apart, the view zooms in.
+      final center = tester.getCenter(map);
+      final a = await tester.startGesture(center - const Offset(20, 0));
+      final b = await tester.startGesture(center + const Offset(20, 0));
+      await a.moveBy(const Offset(-40, 0));
+      await b.moveBy(const Offset(40, 0));
+      await a.up();
+      await b.up();
+      await tester.pumpAndSettle();
+      final transform = tester.widget<Transform>(
+        find
+            .descendant(
+              of: find.byKey(const Key('optimizer.heatmap.zoom')),
+              matching: find.byType(Transform),
+            )
+            .first,
+      );
+      expect(transform.transform.getMaxScaleOnAxis(), greaterThan(1.2));
+      await scrollThrough(tester);
+    },
+  );
 
   testWidgets('optimizer: a running sweep shows the cancel button', (
     tester,
@@ -233,20 +249,22 @@ void main() {
       const OptimizerPage(),
       project: example('buck-optimizer'),
     );
-    await reveal(tester, 'optimizer.gridPoints');
+    await tapVisible(tester, 'sweep.add');
+    await tester.pumpAndSettle();
+    await reveal(tester, 'sweep.points.0');
     await tester.enterText(
       find.descendant(
-        of: find.byKey(const Key('optimizer.gridPoints')),
+        of: find.byKey(const Key('sweep.points.0')),
         matching: find.byType(TextField),
       ),
       '101',
     );
     await tester.pump();
-    await tapVisible(tester, 'optimizer.sweep');
+    await tapVisible(tester, 'sweep.run');
     await tester.tap(await reveal(tester, 'run.cancel'));
-    await waitFor(tester, () => !c.read(gridSweepRunProvider).running);
+    await waitFor(tester, () => !c.read(projectSweepRunProvider).running);
     await tester.pumpAndSettle();
-    final st = c.read(gridSweepRunProvider);
+    final st = c.read(projectSweepRunProvider);
     expect(st.error == 'Abgebrochen.' || st.result != null, isTrue);
   });
 
