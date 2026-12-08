@@ -142,7 +142,8 @@ class FieldApi {
   Future<CustomCheckDto> customCheck(String modelJson) =>
       field2DCustomCheck(modelJson: modelJson);
 
-  /// Solves a free-geometry model with F2, F3 or F4 (`field2d_custom_solve_controlled`).
+  /// Solves a free-geometry model with F2, F3, F4, F6 or the non-linear L(I)
+  /// (`field2d_custom_solve_controlled`).
   Future<CustomSolveResultDto> customSolve(
     String modelJson,
     CustomSolveDto solve, {
@@ -154,6 +155,60 @@ class FieldApi {
     solve: solve,
     maxTriangles: maxTriangles,
     isoLines: isoLines,
+    control: _inner(control),
+  );
+
+  /// F5 transient run of a free-geometry model (`field2d_custom_transient_controlled`);
+  /// the waveforms stay in Rust.
+  Future<TransientRunResult> customTransient(
+    String modelJson, {
+    String? coil,
+    required double rDc,
+    required TransientDriveDto drive,
+    required TransientLimitsDto limits,
+    required FieldRunControl control,
+  }) async {
+    final run = await field2DCustomTransientControlled(
+      modelJson: modelJson,
+      coil: coil,
+      rDc: rDc,
+      drive: drive,
+      limits: limits,
+      control: _inner(control),
+    );
+    return TransientRunResult(
+      source: RustTransientSource(run),
+      summary: run.summary,
+    );
+  }
+
+  /// Closed outlines of a DXF text, drawing units × [scale] = m (`field2d_dxf_import`).
+  Future<DxfImportDto> dxfImport(String text, double scale) =>
+      field2DDxfImport(text: text, scale: scale);
+
+  /// F2 or F6 on an imported Gmsh mesh with a material per region
+  /// (`field2d_gmsh_solve_controlled`).
+  Future<CustomSolveResultDto> gmshSolve(
+    String text,
+    double scale, {
+    required bool axisymmetric,
+    required GmshSolveKind kind,
+    required List<GmshMaterialDto> regions,
+    required List<GmshBoundarySetupDto> boundaries,
+    required double currentPeak,
+    required FieldQuantityDto quantity,
+    required FieldRunControl control,
+  }) => field2DGmshSolveControlled(
+    text: text,
+    scale: scale,
+    axisymmetric: axisymmetric,
+    kind: kind,
+    regions: regions,
+    boundaries: boundaries,
+    currentPeak: currentPeak,
+    quantity: quantity,
+    maxTriangles: fieldMaxTriangles,
+    isoLines: fieldIsoLines,
     control: _inner(control),
   );
 

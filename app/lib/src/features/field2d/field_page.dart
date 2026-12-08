@@ -121,6 +121,9 @@ String fieldQuantityLabel(FieldQuantityDto q) => switch (q) {
   FieldQuantityDto.electricField => currentL10n.field2dQuantityElectricField,
   FieldQuantityDto.potential => currentL10n.field2dQuantityPotential,
   FieldQuantityDto.temperature => currentL10n.field2dQuantityTemperature,
+  FieldQuantityDto.heatFluxDensity =>
+    currentL10n.field2dQuantityHeatFluxDensity,
+  FieldQuantityDto.magneticFlux => currentL10n.field2dQuantityMagneticFlux,
 };
 
 /// The context.l10n.field2dTitle screen: tabs for the templates (F2–F4), heat conduction (F6), transients

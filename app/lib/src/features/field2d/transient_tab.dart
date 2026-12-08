@@ -594,46 +594,70 @@ class _TransientResults extends ConsumerWidget {
               ),
             ),
           )
-        else ...[
-          Wrap(
-            spacing: 32,
-            runSpacing: 8,
-            children: [
-              fieldValue(
-                'transient.iEnd',
-                'i(t_end)',
-                formatSi(r.summary.iEndA, 'A'),
-              ),
-              fieldValue(
-                'transient.vEnd',
-                'v(t_end)',
-                formatSi(r.summary.vEndV, 'V'),
-              ),
-              fieldValue(
-                'transient.pEnd',
-                'P(t_end)',
-                formatSi(r.summary.pEndW, 'W'),
-              ),
-              fieldValue(
-                'transient.wMag',
-                'W_mag(t_end)',
-                formatSi(r.summary.wMagEndJ, 'J'),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Text(
-            context.l10n.field2dTransientInfo(
-              r.summary.steps,
-              r.summary.triangles,
-              formatSi(r.summary.wNumEndJ, 'J'),
+        else
+          TransientRunView(prefix: 'transient', result: r),
+      ],
+    );
+  }
+}
+
+/// End values, run size and waveform plot of a finished F5 run (template or free geometry);
+/// value keys are `<prefix>.iEnd`, `.vEnd`, `.pEnd`, `.wMag` and `.info`.
+class TransientRunView extends StatelessWidget {
+  const TransientRunView({
+    super.key,
+    required this.prefix,
+    required this.result,
+  });
+
+  final String prefix;
+  final TransientRunResult result;
+
+  @override
+  Widget build(BuildContext context) {
+    final r = result;
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Wrap(
+          spacing: 32,
+          runSpacing: 8,
+          children: [
+            fieldValue(
+              '$prefix.iEnd',
+              'i(t_end)',
+              formatSi(r.summary.iEndA, 'A'),
             ),
-            key: const Key('transient.info'),
-            style: theme.textTheme.bodySmall,
+            fieldValue(
+              '$prefix.vEnd',
+              'v(t_end)',
+              formatSi(r.summary.vEndV, 'V'),
+            ),
+            fieldValue(
+              '$prefix.pEnd',
+              'P(t_end)',
+              formatSi(r.summary.pEndW, 'W'),
+            ),
+            fieldValue(
+              '$prefix.wMag',
+              'W_mag(t_end)',
+              formatSi(r.summary.wMagEndJ, 'J'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        Text(
+          context.l10n.field2dTransientInfo(
+            r.summary.steps,
+            r.summary.triangles,
+            formatSi(r.summary.wNumEndJ, 'J'),
           ),
-          const SizedBox(height: 8),
-          WaveformPanel(key: ObjectKey(r), source: r.source),
-        ],
+          key: Key('$prefix.info'),
+          style: theme.textTheme.bodySmall,
+        ),
+        const SizedBox(height: 8),
+        WaveformPanel(key: ObjectKey(r), source: r.source),
       ],
     );
   }
