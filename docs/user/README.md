@@ -574,12 +574,42 @@ circles and polygons (lengths in m, entered with SI prefixes like the other form
 are an error that names both shapes. The preview updates while you type, errors show next to the
 table. "Berechnen" gives the inductance and resistance (or, for electrodes, the capacitance
 matrix) with a field map. Models are saved as JSON files (`.json`), not inside the project.
+Since 2.9.0:
+
+- **Model kind:** planar (cross-section with a depth l_z) or **axisymmetric** (the r–z half
+  plane of a body of revolution, x = r ≥ 0, y = z; coils, pot cores, cylindrical parts). For
+  axisymmetric models the inductance is in H of the whole body, the field map shows |B| or the
+  magnetic flux Φ (its contour lines are flux lines); eddy currents (F3) and electrostatics (F4)
+  stay planar.
+- **Conductors** are a list of their own: one conductor (one coil part) can consist of several
+  shapes, e.g. the turns of a winding drawn as separate rectangles.
+- **Boundary conditions** per shape or per straight segment (from point to point): Dirichlet
+  A (magnetics), fixed temperature, convection (h, T_amb) or adiabatic (heat flows only through
+  the other boundaries).
+- **B-H curve per material:** a table of H (A/m) and B (T), filled by hand or from a CSV file
+  (two columns, `;`, tab or `,` as separator, optional header line). A material with a curve
+  is non-linear; "Nichtlineare L(I)" gives the flux linkage, the apparent inductance Ψ/I and
+  the differential inductance dΨ/dI from I = 0 to I_max as a table and a plot.
+- **Heat conduction (F6)** on the own model, planar or axisymmetric, with the map T or the heat
+  flux density |q| = λ·|∇T| (W/m²); the results list T_max, T_min, the heat source and the heat
+  flow per boundary (W/m, or W for axisymmetric models).
+- **Transient (F5)** on the own model: choose the coil, its resistance R_dc and a sine or step
+  current or a voltage step through a series resistor, as on the Transient tab. Conducting
+  regions outside the winding carry eddy currents (in an axisymmetric model they are closed
+  rings), materials with a B-H curve saturate.
+- **DXF import** ("DXF importieren…"): reads the closed outlines (lines, arcs, circles,
+  polylines) of a DXF drawing as polygons and circles. The unit comes from the file
+  (`$INSUNITS`) or the unit menu; open chains and other entities are skipped and listed.
 
 **Gmsh import.** "Gmsh-Netz importieren…" reads a mesh file written by the free mesher Gmsh
 (`.msh`, ASCII format 4.1 or 2.2, triangles only). Choose the file's length unit (m, mm, µm);
-the physical surfaces of the file become the regions, to which you assign a material and a role
-for an electrostatic calculation. Gmsh itself is not part of Jouleon; draw and mesh the model in
-Gmsh and export it as ASCII.
+the physical surfaces of the file become the regions. Assign each region a material and a role:
+for electrostatics (F4) a permittivity or an electrode, for magnetostatics (F2) μ_r and
+optionally a coil with turns and direction (A = 0 on the outer boundary), for heat conduction
+(F6) λ and a heat source q; the 1D physical groups (lines) of the file become boundaries with a
+fixed temperature, convection or no condition. F2 and F6 also run axisymmetric (the mesh is the
+r–z half plane). Gmsh itself is not part of Jouleon; draw and mesh the model in Gmsh and export
+it as ASCII.
 
 The same calculations are available to the assistant and through MCP as the tools
 `field2d_thermal` and `field2d_transient` (and `template: "custom"` with a JSON model for
