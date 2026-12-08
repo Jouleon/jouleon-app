@@ -22,6 +22,7 @@ mod plot;
 mod run;
 pub mod schematic;
 mod sim;
+pub mod transformer;
 
 #[cfg(test)]
 mod api_beta_tests;
@@ -29,6 +30,8 @@ mod api_beta_tests;
 mod api_v12_tests;
 #[cfg(test)]
 mod api_v20_tests;
+#[cfg(test)]
+mod api_v210_tests;
 #[cfg(test)]
 mod api_v23_io01_tests;
 #[cfg(test)]

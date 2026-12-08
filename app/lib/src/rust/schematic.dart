@@ -12,6 +12,7 @@ import 'optimizer.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 import 'params.dart';
+import 'transformer.dart';
 
 // These functions are ignored because they are not marked as `pub`: `analysis_from_io`, `analysis_to_io`, `anti_params`, `anti`, `circuit_document`, `default_data`, `defs`, `device_dto`, `diagnostic`, `element_power_dto`, `flag`, `flag`, `from_io`, `gate_params`, `gate`, `get`, `grid`, `index`, `kind_from_io`, `kind_of`, `kind_to_io`, `new`, `param`, `pins_of`, `point`, `prefix`, `rotation`, `run_dto`, `schematic_error`, `signals`, `study_schematic`, `symbol_data`, `symbol_from_io`, `symbol_to_io`, `to_io`, `transformer_core`, `waveform_params`, `waveform`, `winding`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Params`

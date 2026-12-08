@@ -244,7 +244,7 @@ void main() {
       await tester.tap(find.byKey(const Key('schematic.save')));
       await tester.pumpAndSettle();
       final saved = fs.files['/p/rc.jouleon']!;
-      expect(saved, contains('"format_version": 11'));
+      expect(saved, contains('"format_version": 12'));
       expect(saved, contains('"type": "circuit"'));
       expect(c.read(projectProvider).dirty, isFalse);
 

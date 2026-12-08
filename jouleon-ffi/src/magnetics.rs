@@ -8,6 +8,7 @@
 
 use jouleon_core::losses::{
     BsatPoint, Conductor, DesignCandidate, DesignProposal, DesignTarget, MagneticDesignResult,
+    PermeabilityBias, SteinmetzTemperature,
 };
 use jouleon_io::{InductorDesign, ProjectParameter};
 
@@ -78,12 +79,109 @@ pub struct InductorDesignDto {
     /// Saturation flux density table; overrides the library material, required for an own
     /// (Steinmetz) material.
     pub b_sat: Option<Vec<BsatPointDto>>,
+    /// Permeability roll-off with the DC field strength (format version 12); overrides the
+    /// library material's. `None`: the material's (a linear core for an own material).
+    pub mu_bias: Option<PermeabilityBiasDto>,
+    /// Core-loss temperature factor c_T(T) (format version 12); overrides the material's.
+    pub steinmetz_t: Option<SteinmetzTemperatureDto>,
+}
+
+/// Core-loss temperature factor `c_T(T) = ct0 − ct1·T + ct2·T²` with T in °C (mirrors
+/// `jouleon_core::losses::SteinmetzTemperature`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct SteinmetzTemperatureDto {
+    /// Constant term ct0, dimensionless (finite).
+    pub ct0: f64,
+    /// Linear coefficient ct1 in 1/°C (subtracted; finite).
+    pub ct1: f64,
+    /// Quadratic coefficient ct2 in 1/°C² (finite).
+    pub ct2: f64,
+}
+
+pub(crate) fn steinmetz_t_to_io(d: &SteinmetzTemperatureDto) -> SteinmetzTemperature {
+    SteinmetzTemperature {
+        ct0: d.ct0,
+        ct1: d.ct1,
+        ct2: d.ct2,
+    }
+}
+
+pub(crate) fn steinmetz_t_from_io(s: &SteinmetzTemperature) -> SteinmetzTemperatureDto {
+    SteinmetzTemperatureDto {
+        ct0: s.ct0,
+        ct1: s.ct1,
+        ct2: s.ct2,
+    }
+}
+
+/// Variant of a [`PermeabilityBiasDto`] (mirrors `jouleon_core::losses::PermeabilityBias`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PermeabilityBiasKind {
+    /// `μ_Δ/μ_r = 1 / (1 + (|H|/h_half)^exponent)`: `h_half`, `exponent`.
+    Rolloff,
+    /// Tabulated μ_Δ/μ_r over H: `h`, `ratio`.
+    Table,
+}
+
+/// Drop of the incremental permeability with the DC field strength. Exactly the fields of
+/// `kind` are set (the vectors are empty for [`PermeabilityBiasKind::Rolloff`]).
+#[derive(Debug, Clone, PartialEq)]
+pub struct PermeabilityBiasDto {
+    /// Which variant.
+    pub kind: PermeabilityBiasKind,
+    /// Roll-off: field strength where μ has dropped to half, in A/m (> 0).
+    pub h_half: Option<f64>,
+    /// Roll-off: exponent, dimensionless (> 0).
+    pub exponent: Option<f64>,
+    /// Table: field strengths in A/m (starting at 0, increasing).
+    pub h: Vec<f64>,
+    /// Table: μ_Δ/μ_r at `h`, dimensionless (first 1, non-increasing).
+    pub ratio: Vec<f64>,
+}
+
+fn mu_bias_to_io(d: &PermeabilityBiasDto) -> Result<PermeabilityBias, String> {
+    let tables_empty = d.h.is_empty() && d.ratio.is_empty();
+    match (d.kind, d.h_half, d.exponent) {
+        (PermeabilityBiasKind::Rolloff, Some(h_half), Some(exponent)) if tables_empty => {
+            Ok(PermeabilityBias::Rolloff { h_half, exponent })
+        }
+        (PermeabilityBiasKind::Table, None, None) => Ok(PermeabilityBias::Table {
+            h: d.h.clone(),
+            ratio: d.ratio.clone(),
+        }),
+        (k, ..) => Err(format!(
+            "study.inductor.design.mu_bias: kind is {k:?}, so exactly the matching fields must \
+             be set"
+        )),
+    }
+}
+
+fn mu_bias_from_io(b: &PermeabilityBias) -> PermeabilityBiasDto {
+    match b {
+        PermeabilityBias::Rolloff { h_half, exponent } => PermeabilityBiasDto {
+            kind: PermeabilityBiasKind::Rolloff,
+            h_half: Some(*h_half),
+            exponent: Some(*exponent),
+            h: vec![],
+            ratio: vec![],
+        },
+        PermeabilityBias::Table { h, ratio } => PermeabilityBiasDto {
+            kind: PermeabilityBiasKind::Table,
+            h_half: None,
+            exponent: None,
+            h: h.clone(),
+            ratio: ratio.clone(),
+        },
+    }
 }
 
 fn conductor_to_io(c: &ConductorDto) -> Result<Conductor, String> {
-    let need = |v: Option<f64>, name: &str| {
-        v.ok_or_else(|| format!("study.inductor.design.conductor: {name} is missing"))
-    };
+    conductor_to_io_at(c, "study.inductor.design.conductor")
+}
+
+/// DTO → `jouleon_core::losses::Conductor`; `path` names the field in error messages.
+pub(crate) fn conductor_to_io_at(c: &ConductorDto, path: &str) -> Result<Conductor, String> {
+    let need = |v: Option<f64>, name: &str| v.ok_or_else(|| format!("{path}: {name} is missing"));
     Ok(match c.kind {
         ConductorKind::Round => Conductor::Round {
             d: need(c.d, "d")?,
@@ -97,14 +195,14 @@ fn conductor_to_io(c: &ConductorDto) -> Result<Conductor, String> {
         ConductorKind::Litz => Conductor::Litz {
             strands: c
                 .strands
-                .ok_or_else(|| "study.inductor.design.conductor: strands is missing".to_string())?,
+                .ok_or_else(|| format!("{path}: strands is missing"))?,
             d_strand: need(c.d_strand, "d_strand")?,
             d_outer: need(c.d_outer, "d_outer")?,
         },
     })
 }
 
-fn conductor_from_io(c: &Conductor) -> ConductorDto {
+pub(crate) fn conductor_from_io(c: &Conductor) -> ConductorDto {
     let empty = |kind| ConductorDto {
         kind,
         d: None,
@@ -163,6 +261,8 @@ pub(crate) fn design_to_io(d: &InductorDesignDto) -> Result<InductorDesign, Stri
                 })
                 .collect()
         }),
+        mu_bias: d.mu_bias.as_ref().map(mu_bias_to_io).transpose()?,
+        steinmetz_t: d.steinmetz_t.as_ref().map(steinmetz_t_to_io),
     })
 }
 
@@ -185,6 +285,8 @@ pub(crate) fn design_from_io(d: &InductorDesign) -> InductorDesignDto {
                 })
                 .collect()
         }),
+        mu_bias: d.mu_bias.as_ref().map(mu_bias_from_io),
+        steinmetz_t: d.steinmetz_t.as_ref().map(steinmetz_t_from_io),
     }
 }
 
@@ -266,14 +368,28 @@ pub fn inductor_design_new() -> InductorDesignDto {
         rho_20: None,
         mu_r: None,
         b_sat: None,
+        mu_bias: None,
+        steinmetz_t: None,
     }
 }
 
 /// Result of the designer (from `jouleon_core::losses::MagneticDesignResult`; SI, °C).
 #[derive(Debug, Clone, PartialEq)]
 pub struct MagneticsResultDto {
-    /// Inductance in H.
+    /// Inductance at zero current in H (reluctance model with the initial μ_r).
     pub l: f64,
+    /// Incremental inductance at the mean current in H (equals `l` for a linear core).
+    pub l_dc: f64,
+    /// Secant inductance over the current swing in H (the inductance that sets the ripple).
+    pub l_secant: f64,
+    /// Core field strength at the mean current in A/m.
+    pub h_dc: f64,
+    /// μ_Δ/μ_r at the peak current, dimensionless (1 for a linear core).
+    pub mu_ratio_peak: f64,
+    /// Core-loss factor of the DC bias k_bias(H_dc), dimensionless (1 without a table).
+    pub k_bias: f64,
+    /// Core-loss temperature factor c_T at the component temperature, dimensionless.
+    pub c_t: f64,
     /// Inductance factor A_L in H.
     pub a_l: f64,
     /// Fringing factor, dimensionless.
@@ -319,14 +435,20 @@ pub struct MagneticsResultDto {
     /// Gross fill factor with insulation, dimensionless.
     pub fill_outer: f64,
     /// Validity warnings, display text (`jouleon_io::design_warning_message`): B̂ above
-    /// B_sat, DC bias, Steinmetz fit range, B_sat table, McLyman ΔT range. The values are
-    /// computed anyway.
+    /// B_sat, DC bias, Steinmetz fit range, B_sat table, permeability drop, McLyman ΔT range.
+    /// The values are computed anyway.
     pub warnings: Vec<String>,
 }
 
 fn result_dto(r: &MagneticDesignResult) -> MagneticsResultDto {
     MagneticsResultDto {
         l: r.reluctance.l,
+        l_dc: r.l_dc,
+        l_secant: r.l_secant,
+        h_dc: r.h_dc,
+        mu_ratio_peak: r.mu_ratio_peak,
+        k_bias: r.k_bias,
+        c_t: r.c_t,
         a_l: r.reluctance.a_l,
         fringing_factor: r.reluctance.fringing_factor,
         i_peak: r.i_peak,

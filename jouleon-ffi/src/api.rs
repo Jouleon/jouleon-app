@@ -462,6 +462,8 @@ pub struct ProjectDto {
     pub load_profile: Option<crate::mission::LoadProfileDto>,
     /// Optimizer settings (file key `optimizer`, format 8); `None`: none.
     pub optimizer: Option<crate::optimizer::OptimizerSettingsDto>,
+    /// Multi-winding transformer design (file key `transformer`, format 12); `None`: none.
+    pub transformer: Option<crate::transformer::TransformerDto>,
 }
 
 /// One placement of a library part.
@@ -721,6 +723,9 @@ pub struct CoreMaterialDto {
     /// Steinmetz: optional fit range of the parameters (format v6); must be `None` for a
     /// library material, which brings its own range.
     pub fit_range: Option<SteinmetzFitRangeDto>,
+    /// Steinmetz: optional core-loss temperature factor c_T(T) (format v12); must be `None`
+    /// for a library material (override it in the design inputs instead).
+    pub steinmetz_t: Option<crate::magnetics::SteinmetzTemperatureDto>,
 }
 
 /// Range a set of Steinmetz parameters was fitted in (mirrors
@@ -843,6 +848,9 @@ pub struct InductorThermalDto {
     pub r_th: f64,
     /// The reference node.
     pub reference: ThermalReferenceDto,
+    /// Heat capacity of the inductor in J/K (≥ 0, format v12), used by the mission (mode 4);
+    /// `None`: 0 (the inductor follows its loss instantly).
+    pub c_th: Option<f64>,
 }
 
 /// Losses and temperature of the buck inductor (mirrors `jouleon_io::InductorResult`).

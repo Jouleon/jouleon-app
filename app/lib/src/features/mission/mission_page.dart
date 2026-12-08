@@ -142,6 +142,8 @@ class MissionPage extends ConsumerWidget {
           hMax: old.hMax,
           cSink: old.cSink,
           recordEvery: old.recordEvery,
+          rainflowHysteresis: old.rainflowHysteresis,
+          lifetime: old.lifetime,
         );
       }
       setProfile(p);
@@ -185,6 +187,8 @@ LoadProfileDto _copy(
   double? Function()? hMax,
   double? Function()? cSink,
   int? Function()? recordEvery,
+  double? Function()? rainflowHysteresis,
+  LifetimeModelDto? Function()? lifetime,
 }) => LoadProfileDto(
   channels: channels ?? p.channels,
   time: time ?? p.time,
@@ -194,7 +198,157 @@ LoadProfileDto _copy(
   hMax: hMax != null ? hMax() : p.hMax,
   cSink: cSink != null ? cSink() : p.cSink,
   recordEvery: recordEvery != null ? recordEvery() : p.recordEvery,
+  rainflowHysteresis: rainflowHysteresis != null
+      ? rainflowHysteresis()
+      : p.rainflowHysteresis,
+  lifetime: lifetime != null ? lifetime() : p.lifetime,
 );
+
+LifetimeModelDto _lifetime(
+  LifetimeModelDto m, {
+  double? a,
+  double? alpha,
+  double? eA,
+  double? tOn,
+  double? iBond,
+  double? vBlock,
+  double? dBond,
+}) => LifetimeModelDto(
+  kind: m.kind,
+  a: a ?? m.a,
+  alpha: alpha ?? m.alpha,
+  eA: eA ?? m.eA,
+  tOn: tOn ?? m.tOn,
+  iBond: iBond ?? m.iBond,
+  vBlock: vBlock ?? m.vBlock,
+  dBond: dBond ?? m.dBond,
+);
+
+/// Lifetime-model options of the profile: hysteresis of the rainflow count and the model
+/// (none, LESIT with its published coefficients, Bayerer / CIPS 2008 with test conditions).
+class _LifetimeOptions extends StatelessWidget {
+  const _LifetimeOptions({required this.profile, required this.onChanged});
+
+  final LoadProfileDto profile;
+  final ValueChanged<LoadProfileDto?> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = profile;
+    final m = p.lifetime;
+    void setModel(LifetimeModelDto n) => onChanged(_copy(p, lifetime: () => n));
+    Widget field(
+      String key,
+      String label,
+      double? value,
+      String unit,
+      LifetimeModelDto Function(double) f, {
+      bool prefix = true,
+    }) => SiField(
+      key: Key('mission.lifetime.$key'),
+      label: label,
+      value: value,
+      unit: unit,
+      prefix: prefix,
+      width: 170,
+      onChanged: (v) {
+        if (v != null && m != null) setModel(f(v));
+      },
+    );
+    return Wrap(
+      spacing: 12,
+      runSpacing: 12,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        SiField(
+          key: const Key('mission.hysteresis'),
+          label: context.l10n.missionHysteresisLabel,
+          value: p.rainflowHysteresis,
+          unit: 'K',
+          prefix: false,
+          optional: true,
+          onChanged: (v) => onChanged(_copy(p, rainflowHysteresis: () => v)),
+        ),
+        DropdownMenu<LifetimeModelKind?>(
+          key: const Key('mission.lifetime'),
+          label: Text(context.l10n.missionLifetimeLabel),
+          width: 230,
+          initialSelection: m?.kind,
+          dropdownMenuEntries: [
+            DropdownMenuEntry(
+              value: null,
+              label: context.l10n.missionLifetimeNone,
+            ),
+            const DropdownMenuEntry(
+              value: LifetimeModelKind.lesit,
+              label: 'LESIT',
+            ),
+            const DropdownMenuEntry(
+              value: LifetimeModelKind.bayerer,
+              label: 'Bayerer (CIPS 2008)',
+            ),
+          ],
+          onSelected: (k) => onChanged(
+            _copy(
+              p,
+              lifetime: () => k == null ? null : lifetimeModelNew(kind: k),
+            ),
+          ),
+        ),
+        if (m != null && m.kind == LifetimeModelKind.lesit) ...[
+          field('a', 'A', m.a, '', (v) => _lifetime(m, a: v), prefix: false),
+          field(
+            'alpha',
+            'α',
+            m.alpha,
+            '',
+            (v) => _lifetime(m, alpha: v),
+            prefix: false,
+          ),
+          field(
+            'eA',
+            'E_a',
+            m.eA,
+            'J',
+            (v) => _lifetime(m, eA: v),
+            prefix: false,
+          ),
+        ],
+        if (m != null && m.kind == LifetimeModelKind.bayerer) ...[
+          field(
+            'tOn',
+            context.l10n.missionLifetimeTOnLabel,
+            m.tOn,
+            's',
+            (v) => _lifetime(m, tOn: v),
+          ),
+          field(
+            'iBond',
+            context.l10n.missionLifetimeIBondLabel,
+            m.iBond,
+            'A',
+            (v) => _lifetime(m, iBond: v),
+          ),
+          field(
+            'vBlock',
+            context.l10n.missionLifetimeVBlockLabel,
+            m.vBlock,
+            'V',
+            (v) => _lifetime(m, vBlock: v),
+          ),
+          // Shown with an SI prefix (300µ m), stored in m.
+          field(
+            'dBond',
+            context.l10n.missionLifetimeDBondLabel,
+            m.dBond,
+            'm',
+            (v) => _lifetime(m, dBond: v),
+          ),
+        ],
+      ],
+    );
+  }
+}
 
 class _ProfileEditor extends ConsumerWidget {
   const _ProfileEditor({
@@ -297,6 +451,8 @@ class _ProfileEditor extends ConsumerWidget {
             ),
           ],
         ),
+        const SizedBox(height: 12),
+        _LifetimeOptions(profile: p, onChanged: onChanged),
         const SizedBox(height: 12),
         _ProfileTable(profile: p, infos: infos, onChanged: onChanged),
         Wrap(
@@ -576,6 +732,7 @@ class _MissionResults extends ConsumerWidget {
     final error = ref.watch(projectProvider.select((s) => s.validationError));
     final theme = Theme.of(context);
     final r = run.result;
+    final hasLifetime = r?.devices.any((d) => d.lifetime != null) ?? false;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -627,13 +784,19 @@ class _MissionResults extends ConsumerWidget {
                   key: Key('mission.device.${d.id}'),
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(d.id, style: theme.textTheme.titleSmall),
+                    Text(
+                      d.id == missionInductorId
+                          ? '${context.l10n.missionInductorDevice} (${d.id})'
+                          : d.id,
+                      style: theme.textTheme.titleSmall,
+                    ),
                     Text(
                       context.l10n.missionTjMax(formatCelsius(d.tJMax)),
                       key: Key('mission.tjMax.${d.id}'),
                     ),
                     Text(context.l10n.missionTjMin(formatCelsius(d.tJMin))),
                     Text(context.l10n.missionEnergy(formatSi(d.energy, 'J'))),
+                    if (hasLifetime) _LifetimeLine(device: d),
                   ],
                 ),
             ],
@@ -690,6 +853,53 @@ class _MissionResults extends ConsumerWidget {
       yFormat: fy,
       showStatus: false,
       autofocus: false,
+    );
+  }
+}
+
+/// Device id of the buck inductor in the mission results (`jouleon_io::INDUCTOR_DEVICE`).
+const missionInductorId = 'inductor';
+
+/// Lifetime of one device: damage per pass, life and passes, cycles outside the fit range.
+class _LifetimeLine extends StatelessWidget {
+  const _LifetimeLine({required this.device});
+
+  final MissionDeviceDto device;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = device.lifetime;
+    final id = device.id;
+    if (l == null) {
+      return Text(
+        context.l10n.missionLifetimeNoModel,
+        key: Key('mission.lifetime.none.$id'),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          context.l10n.missionLifetimeDamage(formatSiAny(l.damage, '')),
+          key: Key('mission.damage.$id'),
+        ),
+        Text(switch ((l.life, l.repetitions)) {
+          (final life?, final n?) => context.l10n.missionLifetimeLife(
+            formatLifetime(life),
+            formatSiAny(n, ''),
+          ),
+          _ => context.l10n.missionLifetimeNoDamage,
+        }, key: Key('mission.life.$id')),
+        if (l.cyclesOutsideRange > 0)
+          Text(
+            context.l10n.missionLifetimeOutside(
+              formatSiAny(l.cyclesOutsideRange, ''),
+              formatSiAny(l.cycles, ''),
+            ),
+            key: Key('mission.outside.$id'),
+            style: TextStyle(color: Theme.of(context).colorScheme.tertiary),
+          ),
+      ],
     );
   }
 }

@@ -90,6 +90,7 @@ fn every_ac_factor_variant_round_trips() {
                 t_min: None,
                 t_max: None,
             }),
+            steinmetz_t: None,
         };
         ind.thermal.reference = ThermalReferenceDto::Heatsink;
         let json = project_file_to_json(f.clone()).unwrap();

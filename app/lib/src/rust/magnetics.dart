@@ -12,9 +12,10 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 import 'params.dart';
 import 'schematic.dart';
+import 'transformer.dart';
 
-// These functions are ignored because they are not marked as `pub`: `candidate_dto`, `conductor_from_io`, `conductor_to_io`, `design_from_io`, `design_to_io`, `proposal_dto`, `result_dto`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These functions are ignored because they are not marked as `pub`: `candidate_dto`, `conductor_from_io`, `conductor_to_io_at`, `conductor_to_io`, `design_from_io`, `design_to_io`, `mu_bias_from_io`, `mu_bias_to_io`, `proposal_dto`, `result_dto`, `steinmetz_t_from_io`, `steinmetz_t_to_io`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// Core shapes of the built-in library.
 List<MagneticCoreInfo> listMagneticCores() =>
@@ -305,6 +306,13 @@ class InductorDesignDto {
   /// (Steinmetz) material.
   final List<BsatPointDto>? bSat;
 
+  /// Permeability roll-off with the DC field strength (format version 12); overrides the
+  /// library material's. `None`: the material's (a linear core for an own material).
+  final PermeabilityBiasDto? muBias;
+
+  /// Core-loss temperature factor c_T(T) (format version 12); overrides the material's.
+  final SteinmetzTemperatureDto? steinmetzT;
+
   const InductorDesignDto({
     required this.core,
     required this.gap,
@@ -315,6 +323,8 @@ class InductorDesignDto {
     this.rho20,
     this.muR,
     this.bSat,
+    this.muBias,
+    this.steinmetzT,
   });
 
   @override
@@ -327,7 +337,9 @@ class InductorDesignDto {
       porosity.hashCode ^
       rho20.hashCode ^
       muR.hashCode ^
-      bSat.hashCode;
+      bSat.hashCode ^
+      muBias.hashCode ^
+      steinmetzT.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -342,7 +354,9 @@ class InductorDesignDto {
           porosity == other.porosity &&
           rho20 == other.rho20 &&
           muR == other.muR &&
-          bSat == other.bSat;
+          bSat == other.bSat &&
+          muBias == other.muBias &&
+          steinmetzT == other.steinmetzT;
 }
 
 /// A core shape of the built-in library (`jouleon_library::builtin_magnetic_cores`).
@@ -435,8 +449,26 @@ class MagneticCoreInfo {
 
 /// Result of the designer (from `jouleon_core::losses::MagneticDesignResult`; SI, °C).
 class MagneticsResultDto {
-  /// Inductance in H.
+  /// Inductance at zero current in H (reluctance model with the initial μ_r).
   final double l;
+
+  /// Incremental inductance at the mean current in H (equals `l` for a linear core).
+  final double lDc;
+
+  /// Secant inductance over the current swing in H (the inductance that sets the ripple).
+  final double lSecant;
+
+  /// Core field strength at the mean current in A/m.
+  final double hDc;
+
+  /// μ_Δ/μ_r at the peak current, dimensionless (1 for a linear core).
+  final double muRatioPeak;
+
+  /// Core-loss factor of the DC bias k_bias(H_dc), dimensionless (1 without a table).
+  final double kBias;
+
+  /// Core-loss temperature factor c_T at the component temperature, dimensionless.
+  final double cT;
 
   /// Inductance factor A_L in H.
   final double aL;
@@ -505,12 +537,18 @@ class MagneticsResultDto {
   final double fillOuter;
 
   /// Validity warnings, display text (`jouleon_io::design_warning_message`): B̂ above
-  /// B_sat, DC bias, Steinmetz fit range, B_sat table, McLyman ΔT range. The values are
-  /// computed anyway.
+  /// B_sat, DC bias, Steinmetz fit range, B_sat table, permeability drop, McLyman ΔT range.
+  /// The values are computed anyway.
   final List<String> warnings;
 
   const MagneticsResultDto({
     required this.l,
+    required this.lDc,
+    required this.lSecant,
+    required this.hDc,
+    required this.muRatioPeak,
+    required this.kBias,
+    required this.cT,
     required this.aL,
     required this.fringingFactor,
     required this.iPeak,
@@ -539,6 +577,12 @@ class MagneticsResultDto {
   @override
   int get hashCode =>
       l.hashCode ^
+      lDc.hashCode ^
+      lSecant.hashCode ^
+      hDc.hashCode ^
+      muRatioPeak.hashCode ^
+      kBias.hashCode ^
+      cT.hashCode ^
       aL.hashCode ^
       fringingFactor.hashCode ^
       iPeak.hashCode ^
@@ -569,6 +613,12 @@ class MagneticsResultDto {
       other is MagneticsResultDto &&
           runtimeType == other.runtimeType &&
           l == other.l &&
+          lDc == other.lDc &&
+          lSecant == other.lSecant &&
+          hDc == other.hDc &&
+          muRatioPeak == other.muRatioPeak &&
+          kBias == other.kBias &&
+          cT == other.cT &&
           aL == other.aL &&
           fringingFactor == other.fringingFactor &&
           iPeak == other.iPeak &&
@@ -592,4 +642,90 @@ class MagneticsResultDto {
           fillCu == other.fillCu &&
           fillOuter == other.fillOuter &&
           warnings == other.warnings;
+}
+
+/// Drop of the incremental permeability with the DC field strength. Exactly the fields of
+/// `kind` are set (the vectors are empty for [`PermeabilityBiasKind::Rolloff`]).
+class PermeabilityBiasDto {
+  /// Which variant.
+  final PermeabilityBiasKind kind;
+
+  /// Roll-off: field strength where μ has dropped to half, in A/m (> 0).
+  final double? hHalf;
+
+  /// Roll-off: exponent, dimensionless (> 0).
+  final double? exponent;
+
+  /// Table: field strengths in A/m (starting at 0, increasing).
+  final Float64List h;
+
+  /// Table: μ_Δ/μ_r at `h`, dimensionless (first 1, non-increasing).
+  final Float64List ratio;
+
+  const PermeabilityBiasDto({
+    required this.kind,
+    this.hHalf,
+    this.exponent,
+    required this.h,
+    required this.ratio,
+  });
+
+  @override
+  int get hashCode =>
+      kind.hashCode ^
+      hHalf.hashCode ^
+      exponent.hashCode ^
+      h.hashCode ^
+      ratio.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PermeabilityBiasDto &&
+          runtimeType == other.runtimeType &&
+          kind == other.kind &&
+          hHalf == other.hHalf &&
+          exponent == other.exponent &&
+          h == other.h &&
+          ratio == other.ratio;
+}
+
+/// Variant of a [`PermeabilityBiasDto`] (mirrors `jouleon_core::losses::PermeabilityBias`).
+enum PermeabilityBiasKind {
+  /// `μ_Δ/μ_r = 1 / (1 + (|H|/h_half)^exponent)`: `h_half`, `exponent`.
+  rolloff,
+
+  /// Tabulated μ_Δ/μ_r over H: `h`, `ratio`.
+  table,
+}
+
+/// Core-loss temperature factor `c_T(T) = ct0 − ct1·T + ct2·T²` with T in °C (mirrors
+/// `jouleon_core::losses::SteinmetzTemperature`).
+class SteinmetzTemperatureDto {
+  /// Constant term ct0, dimensionless (finite).
+  final double ct0;
+
+  /// Linear coefficient ct1 in 1/°C (subtracted; finite).
+  final double ct1;
+
+  /// Quadratic coefficient ct2 in 1/°C² (finite).
+  final double ct2;
+
+  const SteinmetzTemperatureDto({
+    required this.ct0,
+    required this.ct1,
+    required this.ct2,
+  });
+
+  @override
+  int get hashCode => ct0.hashCode ^ ct1.hashCode ^ ct2.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SteinmetzTemperatureDto &&
+          runtimeType == other.runtimeType &&
+          ct0 == other.ct0 &&
+          ct1 == other.ct1 &&
+          ct2 == other.ct2;
 }

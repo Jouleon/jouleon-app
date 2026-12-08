@@ -20,6 +20,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated_web.dart';
 
 import 'params.dart';
 import 'schematic.dart';
+import 'transformer.dart';
 
 abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RustLibApiImplPlatform({
@@ -187,6 +188,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AcFactorKind dco_decode_ac_factor_kind(dynamic raw);
 
   @protected
+  AcFactorTableDto dco_decode_ac_factor_table_dto(dynamic raw);
+
+  @protected
   AssistantBackendKind dco_decode_assistant_backend_kind(dynamic raw);
 
   @protected
@@ -209,6 +213,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   dco_decode_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPeriodicWaveforms(
     dynamic raw,
   );
+
+  @protected
+  AcFactorTableDto dco_decode_box_autoadd_ac_factor_table_dto(dynamic raw);
 
   @protected
   AssistantConfigDto dco_decode_box_autoadd_assistant_config_dto(dynamic raw);
@@ -285,6 +292,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   JunctionCaseDto dco_decode_box_autoadd_junction_case_dto(dynamic raw);
 
   @protected
+  LifetimeModelDto dco_decode_box_autoadd_lifetime_model_dto(dynamic raw);
+
+  @protected
+  LifetimeResultDto dco_decode_box_autoadd_lifetime_result_dto(dynamic raw);
+
+  @protected
   LoadProfileDto dco_decode_box_autoadd_load_profile_dto(dynamic raw);
 
   @protected
@@ -303,6 +316,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PeriodicStatsDto dco_decode_box_autoadd_periodic_stats_dto(dynamic raw);
+
+  @protected
+  PermeabilityBiasDto dco_decode_box_autoadd_permeability_bias_dto(dynamic raw);
 
   @protected
   ProjectDto dco_decode_box_autoadd_project_dto(dynamic raw);
@@ -334,6 +350,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  SteinmetzTemperatureDto dco_decode_box_autoadd_steinmetz_temperature_dto(
+    dynamic raw,
+  );
+
+  @protected
   TemplateInfoDto dco_decode_box_autoadd_template_info_dto(dynamic raw);
 
   @protected
@@ -344,6 +365,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ThermalTemplateDto dco_decode_box_autoadd_thermal_template_dto(dynamic raw);
+
+  @protected
+  TransformerDto dco_decode_box_autoadd_transformer_dto(dynamic raw);
 
   @protected
   TransientDriveDto dco_decode_box_autoadd_transient_drive_dto(dynamic raw);
@@ -597,6 +621,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   JunctionCaseDto dco_decode_junction_case_dto(dynamic raw);
 
   @protected
+  LayerMmfDto dco_decode_layer_mmf_dto(dynamic raw);
+
+  @protected
+  LifetimeModelDto dco_decode_lifetime_model_dto(dynamic raw);
+
+  @protected
+  LifetimeModelKind dco_decode_lifetime_model_kind(dynamic raw);
+
+  @protected
+  LifetimeResultDto dco_decode_lifetime_result_dto(dynamic raw);
+
+  @protected
   List<String> dco_decode_list_String(dynamic raw);
 
   @protected
@@ -674,6 +710,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<IsoLineDto> dco_decode_list_iso_line_dto(dynamic raw);
 
   @protected
+  List<LayerMmfDto> dco_decode_list_layer_mmf_dto(dynamic raw);
+
+  @protected
   List<Float64List> dco_decode_list_list_prim_f_64_strict(dynamic raw);
 
   @protected
@@ -692,6 +731,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<NamedHeatFlowDto> dco_decode_list_named_heat_flow_dto(dynamic raw);
+
+  @protected
+  List<AcFactorTableDto?> dco_decode_list_opt_box_autoadd_ac_factor_table_dto(
+    dynamic raw,
+  );
 
   @protected
   List<OptimizerParameterDto> dco_decode_list_optimizer_parameter_dto(
@@ -813,7 +857,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<ThermalDeviceDto> dco_decode_list_thermal_device_dto(dynamic raw);
 
   @protected
+  List<TransformerWindingDto> dco_decode_list_transformer_winding_dto(
+    dynamic raw,
+  );
+
+  @protected
+  List<TransformerWindingResultDto>
+  dco_decode_list_transformer_winding_result_dto(dynamic raw);
+
+  @protected
   List<UnverifiedNumberDto> dco_decode_list_unverified_number_dto(dynamic raw);
+
+  @protected
+  List<WindingSectionDto> dco_decode_list_winding_section_dto(dynamic raw);
 
   @protected
   LoadProfileDto dco_decode_load_profile_dto(dynamic raw);
@@ -856,6 +912,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   dco_decode_opt_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPeriodicWaveforms(
     dynamic raw,
   );
+
+  @protected
+  AcFactorTableDto? dco_decode_opt_box_autoadd_ac_factor_table_dto(dynamic raw);
 
   @protected
   B6StudyDto? dco_decode_opt_box_autoadd_b_6_study_dto(dynamic raw);
@@ -914,6 +973,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   JunctionCaseDto? dco_decode_opt_box_autoadd_junction_case_dto(dynamic raw);
 
   @protected
+  LifetimeModelDto? dco_decode_opt_box_autoadd_lifetime_model_dto(dynamic raw);
+
+  @protected
+  LifetimeResultDto? dco_decode_opt_box_autoadd_lifetime_result_dto(
+    dynamic raw,
+  );
+
+  @protected
   LoadProfileDto? dco_decode_opt_box_autoadd_load_profile_dto(dynamic raw);
 
   @protected
@@ -934,6 +1001,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PeriodicStatsDto? dco_decode_opt_box_autoadd_periodic_stats_dto(dynamic raw);
+
+  @protected
+  PermeabilityBiasDto? dco_decode_opt_box_autoadd_permeability_bias_dto(
+    dynamic raw,
+  );
 
   @protected
   ProjectParameterDto? dco_decode_opt_box_autoadd_project_parameter_dto(
@@ -959,10 +1031,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  SteinmetzTemperatureDto? dco_decode_opt_box_autoadd_steinmetz_temperature_dto(
+    dynamic raw,
+  );
+
+  @protected
   TemplateInfoDto? dco_decode_opt_box_autoadd_template_info_dto(dynamic raw);
 
   @protected
   TemplateStudyDto? dco_decode_opt_box_autoadd_template_study_dto(dynamic raw);
+
+  @protected
+  TransformerDto? dco_decode_opt_box_autoadd_transformer_dto(dynamic raw);
 
   @protected
   int? dco_decode_opt_box_autoadd_u_32(dynamic raw);
@@ -1002,6 +1082,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PeriodicStatsDto dco_decode_periodic_stats_dto(dynamic raw);
+
+  @protected
+  PermeabilityBiasDto dco_decode_permeability_bias_dto(dynamic raw);
+
+  @protected
+  PermeabilityBiasKind dco_decode_permeability_bias_kind(dynamic raw);
 
   @protected
   PlatformPromptDto dco_decode_platform_prompt_dto(dynamic raw);
@@ -1112,6 +1198,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SteinmetzFitRangeDto dco_decode_steinmetz_fit_range_dto(dynamic raw);
 
   @protected
+  SteinmetzTemperatureDto dco_decode_steinmetz_temperature_dto(dynamic raw);
+
+  @protected
   StudyDto dco_decode_study_dto(dynamic raw);
 
   @protected
@@ -1187,6 +1276,26 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Topology dco_decode_topology(dynamic raw);
 
   @protected
+  TransformerDto dco_decode_transformer_dto(dynamic raw);
+
+  @protected
+  TransformerExcitationDto dco_decode_transformer_excitation_dto(dynamic raw);
+
+  @protected
+  TransformerExcitationKind dco_decode_transformer_excitation_kind(dynamic raw);
+
+  @protected
+  TransformerResultDto dco_decode_transformer_result_dto(dynamic raw);
+
+  @protected
+  TransformerWindingDto dco_decode_transformer_winding_dto(dynamic raw);
+
+  @protected
+  TransformerWindingResultDto dco_decode_transformer_winding_result_dto(
+    dynamic raw,
+  );
+
+  @protected
   TransientDriveDto dco_decode_transient_drive_dto(dynamic raw);
 
   @protected
@@ -1224,6 +1333,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   WindingDto dco_decode_winding_dto(dynamic raw);
+
+  @protected
+  WindingSectionDto dco_decode_winding_section_dto(dynamic raw);
 
   @protected
   WindowStatsDto dco_decode_window_stats_dto(dynamic raw);
@@ -1356,6 +1468,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AcFactorKind sse_decode_ac_factor_kind(SseDeserializer deserializer);
 
   @protected
+  AcFactorTableDto sse_decode_ac_factor_table_dto(SseDeserializer deserializer);
+
+  @protected
   AssistantBackendKind sse_decode_assistant_backend_kind(
     SseDeserializer deserializer,
   );
@@ -1384,6 +1499,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   PeriodicWaveforms
   sse_decode_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPeriodicWaveforms(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  AcFactorTableDto sse_decode_box_autoadd_ac_factor_table_dto(
     SseDeserializer deserializer,
   );
 
@@ -1496,6 +1616,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  LifetimeModelDto sse_decode_box_autoadd_lifetime_model_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  LifetimeResultDto sse_decode_box_autoadd_lifetime_result_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   LoadProfileDto sse_decode_box_autoadd_load_profile_dto(
     SseDeserializer deserializer,
   );
@@ -1520,6 +1650,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PeriodicStatsDto sse_decode_box_autoadd_periodic_stats_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  PermeabilityBiasDto sse_decode_box_autoadd_permeability_bias_dto(
     SseDeserializer deserializer,
   );
 
@@ -1567,6 +1702,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  SteinmetzTemperatureDto sse_decode_box_autoadd_steinmetz_temperature_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   TemplateInfoDto sse_decode_box_autoadd_template_info_dto(
     SseDeserializer deserializer,
   );
@@ -1583,6 +1723,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ThermalTemplateDto sse_decode_box_autoadd_thermal_template_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  TransformerDto sse_decode_box_autoadd_transformer_dto(
     SseDeserializer deserializer,
   );
 
@@ -1894,6 +2039,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   JunctionCaseDto sse_decode_junction_case_dto(SseDeserializer deserializer);
 
   @protected
+  LayerMmfDto sse_decode_layer_mmf_dto(SseDeserializer deserializer);
+
+  @protected
+  LifetimeModelDto sse_decode_lifetime_model_dto(SseDeserializer deserializer);
+
+  @protected
+  LifetimeModelKind sse_decode_lifetime_model_kind(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  LifetimeResultDto sse_decode_lifetime_result_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<String> sse_decode_list_String(SseDeserializer deserializer);
 
   @protected
@@ -1999,6 +2160,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<IsoLineDto> sse_decode_list_iso_line_dto(SseDeserializer deserializer);
 
   @protected
+  List<LayerMmfDto> sse_decode_list_layer_mmf_dto(SseDeserializer deserializer);
+
+  @protected
   List<Float64List> sse_decode_list_list_prim_f_64_strict(
     SseDeserializer deserializer,
   );
@@ -2025,6 +2189,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<NamedHeatFlowDto> sse_decode_list_named_heat_flow_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<AcFactorTableDto?> sse_decode_list_opt_box_autoadd_ac_factor_table_dto(
     SseDeserializer deserializer,
   );
 
@@ -2186,7 +2355,21 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<TransformerWindingDto> sse_decode_list_transformer_winding_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<TransformerWindingResultDto>
+  sse_decode_list_transformer_winding_result_dto(SseDeserializer deserializer);
+
+  @protected
   List<UnverifiedNumberDto> sse_decode_list_unverified_number_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<WindingSectionDto> sse_decode_list_winding_section_dto(
     SseDeserializer deserializer,
   );
 
@@ -2233,6 +2416,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   PeriodicWaveforms?
   sse_decode_opt_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPeriodicWaveforms(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  AcFactorTableDto? sse_decode_opt_box_autoadd_ac_factor_table_dto(
     SseDeserializer deserializer,
   );
 
@@ -2313,6 +2501,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  LifetimeModelDto? sse_decode_opt_box_autoadd_lifetime_model_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  LifetimeResultDto? sse_decode_opt_box_autoadd_lifetime_result_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   LoadProfileDto? sse_decode_opt_box_autoadd_load_profile_dto(
     SseDeserializer deserializer,
   );
@@ -2343,6 +2541,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  PermeabilityBiasDto? sse_decode_opt_box_autoadd_permeability_bias_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   ProjectParameterDto? sse_decode_opt_box_autoadd_project_parameter_dto(
     SseDeserializer deserializer,
   );
@@ -2368,12 +2571,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  SteinmetzTemperatureDto? sse_decode_opt_box_autoadd_steinmetz_temperature_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   TemplateInfoDto? sse_decode_opt_box_autoadd_template_info_dto(
     SseDeserializer deserializer,
   );
 
   @protected
   TemplateStudyDto? sse_decode_opt_box_autoadd_template_study_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  TransformerDto? sse_decode_opt_box_autoadd_transformer_dto(
     SseDeserializer deserializer,
   );
 
@@ -2431,6 +2644,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PeriodicStatsDto sse_decode_periodic_stats_dto(SseDeserializer deserializer);
+
+  @protected
+  PermeabilityBiasDto sse_decode_permeability_bias_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  PermeabilityBiasKind sse_decode_permeability_bias_kind(
+    SseDeserializer deserializer,
+  );
 
   @protected
   PlatformPromptDto sse_decode_platform_prompt_dto(
@@ -2569,6 +2792,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  SteinmetzTemperatureDto sse_decode_steinmetz_temperature_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   StudyDto sse_decode_study_dto(SseDeserializer deserializer);
 
   @protected
@@ -2662,6 +2890,34 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Topology sse_decode_topology(SseDeserializer deserializer);
 
   @protected
+  TransformerDto sse_decode_transformer_dto(SseDeserializer deserializer);
+
+  @protected
+  TransformerExcitationDto sse_decode_transformer_excitation_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  TransformerExcitationKind sse_decode_transformer_excitation_kind(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  TransformerResultDto sse_decode_transformer_result_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  TransformerWindingDto sse_decode_transformer_winding_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  TransformerWindingResultDto sse_decode_transformer_winding_result_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   TransientDriveDto sse_decode_transient_drive_dto(
     SseDeserializer deserializer,
   );
@@ -2711,6 +2967,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   WindingDto sse_decode_winding_dto(SseDeserializer deserializer);
+
+  @protected
+  WindingSectionDto sse_decode_winding_section_dto(
+    SseDeserializer deserializer,
+  );
 
   @protected
   WindowStatsDto sse_decode_window_stats_dto(SseDeserializer deserializer);
@@ -2873,6 +3134,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_ac_factor_kind(AcFactorKind self, SseSerializer serializer);
 
   @protected
+  void sse_encode_ac_factor_table_dto(
+    AcFactorTableDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_assistant_backend_kind(
     AssistantBackendKind self,
     SseSerializer serializer,
@@ -2906,6 +3173,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void
   sse_encode_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPeriodicWaveforms(
     PeriodicWaveforms self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_ac_factor_table_dto(
+    AcFactorTableDto self,
     SseSerializer serializer,
   );
 
@@ -3048,6 +3321,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_lifetime_model_dto(
+    LifetimeModelDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_lifetime_result_dto(
+    LifetimeResultDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_load_profile_dto(
     LoadProfileDto self,
     SseSerializer serializer,
@@ -3080,6 +3365,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_periodic_stats_dto(
     PeriodicStatsDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_permeability_bias_dto(
+    PermeabilityBiasDto self,
     SseSerializer serializer,
   );
 
@@ -3138,6 +3429,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_steinmetz_temperature_dto(
+    SteinmetzTemperatureDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_template_info_dto(
     TemplateInfoDto self,
     SseSerializer serializer,
@@ -3158,6 +3455,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_thermal_template_dto(
     ThermalTemplateDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_transformer_dto(
+    TransformerDto self,
     SseSerializer serializer,
   );
 
@@ -3579,6 +3882,27 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_layer_mmf_dto(LayerMmfDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_lifetime_model_dto(
+    LifetimeModelDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_lifetime_model_kind(
+    LifetimeModelKind self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_lifetime_result_dto(
+    LifetimeResultDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_String(List<String> self, SseSerializer serializer);
 
   @protected
@@ -3714,6 +4038,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_layer_mmf_dto(
+    List<LayerMmfDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_list_prim_f_64_strict(
     List<Float64List> self,
     SseSerializer serializer,
@@ -3746,6 +4076,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_named_heat_flow_dto(
     List<NamedHeatFlowDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_opt_box_autoadd_ac_factor_table_dto(
+    List<AcFactorTableDto?> self,
     SseSerializer serializer,
   );
 
@@ -3954,8 +4290,26 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_transformer_winding_dto(
+    List<TransformerWindingDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_transformer_winding_result_dto(
+    List<TransformerWindingResultDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_unverified_number_dto(
     List<UnverifiedNumberDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_winding_section_dto(
+    List<WindingSectionDto> self,
     SseSerializer serializer,
   );
 
@@ -4020,6 +4374,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void
   sse_encode_opt_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPeriodicWaveforms(
     PeriodicWaveforms? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_ac_factor_table_dto(
+    AcFactorTableDto? self,
     SseSerializer serializer,
   );
 
@@ -4114,6 +4474,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_lifetime_model_dto(
+    LifetimeModelDto? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_lifetime_result_dto(
+    LifetimeResultDto? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_load_profile_dto(
     LoadProfileDto? self,
     SseSerializer serializer,
@@ -4150,6 +4522,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_permeability_bias_dto(
+    PermeabilityBiasDto? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_project_parameter_dto(
     ProjectParameterDto? self,
     SseSerializer serializer,
@@ -4180,6 +4558,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_steinmetz_temperature_dto(
+    SteinmetzTemperatureDto? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_template_info_dto(
     TemplateInfoDto? self,
     SseSerializer serializer,
@@ -4188,6 +4572,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_template_study_dto(
     TemplateStudyDto? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_transformer_dto(
+    TransformerDto? self,
     SseSerializer serializer,
   );
 
@@ -4254,6 +4644,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_periodic_stats_dto(
     PeriodicStatsDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_permeability_bias_dto(
+    PermeabilityBiasDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_permeability_bias_kind(
+    PermeabilityBiasKind self,
     SseSerializer serializer,
   );
 
@@ -4441,6 +4843,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_steinmetz_temperature_dto(
+    SteinmetzTemperatureDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_study_dto(StudyDto self, SseSerializer serializer);
 
   @protected
@@ -4573,6 +4981,42 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_topology(Topology self, SseSerializer serializer);
 
   @protected
+  void sse_encode_transformer_dto(
+    TransformerDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_transformer_excitation_dto(
+    TransformerExcitationDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_transformer_excitation_kind(
+    TransformerExcitationKind self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_transformer_result_dto(
+    TransformerResultDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_transformer_winding_dto(
+    TransformerWindingDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_transformer_winding_result_dto(
+    TransformerWindingResultDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_transient_drive_dto(
     TransientDriveDto self,
     SseSerializer serializer,
@@ -4628,6 +5072,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_winding_dto(WindingDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_winding_section_dto(
+    WindingSectionDto self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_window_stats_dto(

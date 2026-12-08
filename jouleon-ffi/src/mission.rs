@@ -6,6 +6,7 @@
 //! the generated Dart code lives in `app/lib/src/rust/mission.dart`. Pure data mapping: the
 //! thermal transient, the losses and the rainflow count are `jouleon-core`.
 
+use jouleon_core::mission::{LifetimeModel, LifetimeResult};
 use jouleon_io::{ProfileInterpolation, ProjectLoadProfile};
 
 use crate::api::{DecimatedSeries, FieldControl, ProjectFileDto};
@@ -39,11 +40,122 @@ pub struct LoadProfileDto {
     pub c_sink: Option<f64>,
     /// Record every n-th step (≥ 1); `None`: every step.
     pub record_every: Option<u32>,
+    /// Range threshold of the rainflow hysteresis filter in K (≥ 0, format v12); `None`: no
+    /// filter.
+    pub rainflow_hysteresis: Option<f64>,
+    /// Power-cycling lifetime model of the semiconductors (format v12); `None`: no lifetime.
+    pub lifetime: Option<LifetimeModelDto>,
+}
+
+/// Variant of a [`LifetimeModelDto`] (mirrors `jouleon_core::mission::LifetimeModel`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LifetimeModelKind {
+    /// LESIT (Held et al. 1997): `a`, `alpha`, `e_a`.
+    Lesit,
+    /// Bayerer / CIPS 2008: `t_on`, `i_bond`, `v_block`, `d_bond`.
+    Bayerer,
+}
+
+/// Power-cycling lifetime model. Exactly the fields of `kind` are set (SI units).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct LifetimeModelDto {
+    /// Which model.
+    pub kind: LifetimeModelKind,
+    /// LESIT: scale factor A in cycles · K^−α.
+    pub a: Option<f64>,
+    /// LESIT: exponent α of ΔT_j, dimensionless (< 0).
+    pub alpha: Option<f64>,
+    /// LESIT: activation energy E_a in J.
+    pub e_a: Option<f64>,
+    /// Bayerer: heating time per cycle t_on in s (> 0; fit range 1…15 s).
+    pub t_on: Option<f64>,
+    /// Bayerer: current per bond foot in A (> 0; fit range 3…23 A).
+    pub i_bond: Option<f64>,
+    /// Bayerer: blocking voltage class in V (> 0; fit range 600…3300 V).
+    pub v_block: Option<f64>,
+    /// Bayerer: bond wire diameter in m (> 0; fit range 75…500 µm).
+    pub d_bond: Option<f64>,
+}
+
+fn lifetime_to_io(d: &LifetimeModelDto) -> Result<LifetimeModel, String> {
+    match (
+        d.kind, d.a, d.alpha, d.e_a, d.t_on, d.i_bond, d.v_block, d.d_bond,
+    ) {
+        (LifetimeModelKind::Lesit, Some(a), Some(alpha), Some(e_a), None, None, None, None) => {
+            Ok(LifetimeModel::Lesit { a, alpha, e_a })
+        }
+        (
+            LifetimeModelKind::Bayerer,
+            None,
+            None,
+            None,
+            Some(t_on),
+            Some(i_bond),
+            Some(v_block),
+            Some(d_bond),
+        ) => Ok(LifetimeModel::Bayerer {
+            t_on,
+            i_bond,
+            v_block,
+            d_bond,
+        }),
+        (k, ..) => Err(format!(
+            "load_profile.lifetime: model is {k:?}, so exactly the matching fields must be set"
+        )),
+    }
+}
+
+fn lifetime_from_io(m: &LifetimeModel) -> LifetimeModelDto {
+    let empty = |kind| LifetimeModelDto {
+        kind,
+        a: None,
+        alpha: None,
+        e_a: None,
+        t_on: None,
+        i_bond: None,
+        v_block: None,
+        d_bond: None,
+    };
+    match *m {
+        LifetimeModel::Lesit { a, alpha, e_a } => LifetimeModelDto {
+            a: Some(a),
+            alpha: Some(alpha),
+            e_a: Some(e_a),
+            ..empty(LifetimeModelKind::Lesit)
+        },
+        LifetimeModel::Bayerer {
+            t_on,
+            i_bond,
+            v_block,
+            d_bond,
+        } => LifetimeModelDto {
+            t_on: Some(t_on),
+            i_bond: Some(i_bond),
+            v_block: Some(v_block),
+            d_bond: Some(d_bond),
+            ..empty(LifetimeModelKind::Bayerer)
+        },
+    }
+}
+
+/// Default lifetime model of `kind` for the editor: LESIT with the published coefficients
+/// (`LifetimeModel::lesit`), Bayerer with placeholder test conditions inside the fit range
+/// (t_on 2 s, 10 A per bond foot, 1200 V class, 300 µm bond wire) that the user edits.
+#[flutter_rust_bridge::frb(sync)]
+pub fn lifetime_model_new(kind: LifetimeModelKind) -> LifetimeModelDto {
+    lifetime_from_io(&match kind {
+        LifetimeModelKind::Lesit => LifetimeModel::lesit(),
+        LifetimeModelKind::Bayerer => LifetimeModel::bayerer(2.0, 10.0, 1200.0, 300e-6),
+    })
 }
 
 /// DTO → `jouleon_io::ProjectLoadProfile`.
-pub(crate) fn profile_to_io(d: &LoadProfileDto) -> ProjectLoadProfile {
-    ProjectLoadProfile {
+///
+/// # Errors
+///
+/// A lifetime model with the fields of another variant set.
+pub(crate) fn profile_to_io(d: &LoadProfileDto) -> Result<ProjectLoadProfile, String> {
+    Ok(ProjectLoadProfile {
         channels: d.channels.iter().map(|&c| param_to_io(c)).collect(),
         time: d.time.clone(),
         values: d.values.clone(),
@@ -55,7 +167,9 @@ pub(crate) fn profile_to_io(d: &LoadProfileDto) -> ProjectLoadProfile {
         h_max: d.h_max,
         c_sink: d.c_sink,
         record_every: d.record_every,
-    }
+        rainflow_hysteresis: d.rainflow_hysteresis,
+        lifetime: d.lifetime.as_ref().map(lifetime_to_io).transpose()?,
+    })
 }
 
 /// `jouleon_io::ProjectLoadProfile` → DTO (lossless).
@@ -72,6 +186,8 @@ pub(crate) fn profile_from_io(p: &ProjectLoadProfile) -> LoadProfileDto {
         h_max: p.h_max,
         c_sink: p.c_sink,
         record_every: p.record_every,
+        rainflow_hysteresis: p.rainflow_hysteresis,
+        lifetime: p.lifetime.as_ref().map(lifetime_from_io),
     }
 }
 
@@ -88,10 +204,19 @@ pub fn load_profile_from_csv(text: String) -> Result<LoadProfileDto, String> {
         .map_err(|e| e.to_string())
 }
 
-/// Writes the time series of `profile` as CSV (`jouleon_io::load_profile_csv`).
+/// Writes the time series of `profile` as CSV (`jouleon_io::load_profile_csv`). The CSV holds
+/// the time series only; the options (lifetime model included) are not written.
 #[flutter_rust_bridge::frb(sync)]
 pub fn load_profile_to_csv(profile: LoadProfileDto) -> String {
-    jouleon_io::load_profile_csv(&profile_to_io(&profile))
+    let series = LoadProfileDto {
+        lifetime: None,
+        ..profile
+    };
+    match profile_to_io(&series) {
+        Ok(p) => jouleon_io::load_profile_csv(&p),
+        // Unreachable: without a lifetime model the mapping cannot fail.
+        Err(_) => String::new(),
+    }
 }
 
 /// Default profile for a new mode-4 setup: the load current at 50 % and 100 % of the project
@@ -111,6 +236,8 @@ pub fn load_profile_new(load_current: f64) -> LoadProfileDto {
         h_max: None,
         c_sink: None,
         record_every: None,
+        rainflow_hysteresis: None,
+        lifetime: None,
     }
 }
 
@@ -144,6 +271,36 @@ pub struct MissionDeviceDto {
     pub cycle_count: u64,
     /// The largest rainflow cycles by range (at most [`MAX_CYCLES`]), range descending.
     pub cycles: Vec<RainflowCycleDto>,
+    /// Lifetime of the device from all its rainflow cycles (Miner damage,
+    /// `jouleon_core::mission::mission_lifetime`); `None` without a lifetime model in the
+    /// profile and for the inductor.
+    pub lifetime: Option<LifetimeResultDto>,
+}
+
+/// Miner damage and life of one device over one pass of the mission (mirrors
+/// `jouleon_core::mission::LifetimeResult`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct LifetimeResultDto {
+    /// Damage sum D of one pass, dimensionless (≥ 0; 1 = end of life).
+    pub damage: f64,
+    /// Passes of the mission to failure 1/D; `None` when D = 0.
+    pub repetitions: Option<f64>,
+    /// Time to failure (mission duration / D) in s; `None` when D = 0.
+    pub life: Option<f64>,
+    /// Counted cycles with a non-zero range (half cycles count 0.5).
+    pub cycles: f64,
+    /// Cycles outside the test range of the model fit (extrapolated; half cycles 0.5).
+    pub cycles_outside_range: f64,
+}
+
+fn lifetime_result_dto(r: &LifetimeResult) -> LifetimeResultDto {
+    LifetimeResultDto {
+        damage: r.damage,
+        repetitions: r.repetitions,
+        life: r.life,
+        cycles: r.cycles,
+        cycles_outside_range: r.cycles_outside_range,
+    }
 }
 
 /// Largest number of rainflow cycles per device that cross the bridge.
@@ -152,7 +309,7 @@ pub(crate) const MAX_CYCLES: usize = 500;
 /// Result of [`mission_run_controlled`].
 #[derive(Debug, Clone, PartialEq)]
 pub struct MissionOutput {
-    /// One entry per heat source, in study order.
+    /// One entry per heat source, in study order (the buck inductor last, id `inductor`).
     pub devices: Vec<MissionDeviceDto>,
     /// Ambient temperature in °C over s, decimated.
     pub t_ambient: DecimatedSeries,
@@ -229,6 +386,13 @@ pub fn mission_run_controlled(
                 losses: series(&r.time, r.losses.get(k).map_or(&[][..], |v| v), w),
                 cycle_count: all.len() as u64,
                 cycles,
+                lifetime: e
+                    .lifetime
+                    .get(k)
+                    .copied()
+                    .flatten()
+                    .as_ref()
+                    .map(lifetime_result_dto),
             }
         })
         .collect();

@@ -88,6 +88,11 @@ final Map<String, FieldHelp Function(AppLocalizations)> _help = {
       (meaning: l.helpFieldInductorRDc20Meaning, unit: 'Ω', range: '≥ 0'),
   'inductor.rTh': (l) =>
       (meaning: l.helpFieldInductorRThMeaning, unit: 'K/W', range: '≥ 0'),
+  'inductor.cTh': (l) => (
+    meaning: l.helpFieldInductorCThMeaning,
+    unit: 'J/K',
+    range: l.helpFieldRangeFiniteOrEmpty,
+  ),
   'inductor.alphaT': (l) => (
     meaning: l.helpFieldInductorAlphaTMeaning,
     unit: '1/K',

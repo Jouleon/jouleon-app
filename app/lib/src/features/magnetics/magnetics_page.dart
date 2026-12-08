@@ -6,6 +6,8 @@
 // No physics here: every result comes from Rust (`magnetics_evaluate`, `magnetics_propose`);
 // a candidate is applied as a diff the user confirms (`magnetics_apply_candidate`,
 // `project_file_diff`).
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -14,12 +16,14 @@ import '../../platform_android.dart';
 import '../../rust/api.dart';
 import '../../rust/magnetics.dart';
 import '../../rust/params.dart';
+import '../../rust/transformer.dart';
 import '../../units.dart';
 import '../project/inductor_form.dart' show acFactorSummary;
 import '../project/project_controller.dart';
 import '../project/project_edit.dart';
 import '../results/results_view.dart' show BalanceWarnings;
 import '../studies/study_widgets.dart';
+import 'transformer_designer.dart';
 import '../../../l10n/l10n.dart';
 
 /// Core shapes of the built-in library.
@@ -36,6 +40,9 @@ class MagneticsApi {
 
   Future<DesignProposalDto> propose(ProjectFileDto f, DesignTargetDto t) =>
       magneticsPropose(file: f, target: t);
+
+  Future<TransformerResultDto> evaluateTransformer(ProjectFileDto f) =>
+      transformerEvaluate(file: f);
 }
 
 final magneticsApiProvider = Provider<MagneticsApi>(
@@ -90,6 +97,8 @@ InductorDesignDto _design(
   double? Function()? rho20,
   double? Function()? muR,
   List<BsatPointDto>? Function()? bSat,
+  PermeabilityBiasDto? Function()? muBias,
+  SteinmetzTemperatureDto? Function()? steinmetzT,
 }) => InductorDesignDto(
   core: core ?? d.core,
   gap: gap ?? d.gap,
@@ -100,6 +109,28 @@ InductorDesignDto _design(
   rho20: rho20 != null ? rho20() : d.rho20,
   muR: muR != null ? muR() : d.muR,
   bSat: bSat != null ? bSat() : d.bSat,
+  muBias: muBias != null ? muBias() : d.muBias,
+  steinmetzT: steinmetzT != null ? steinmetzT() : d.steinmetzT,
+);
+
+/// Roll-off μ(H) = μ_r / (1 + (H/h_half)^exponent) with h_half in A/m.
+PermeabilityBiasDto rolloffBias(double hHalf, double exponent) =>
+    PermeabilityBiasDto(
+      kind: PermeabilityBiasKind.rolloff,
+      hHalf: hHalf,
+      exponent: exponent,
+      h: Float64List(0),
+      ratio: Float64List(0),
+    );
+
+/// Generic placeholder for a newly enabled roll-off (the user enters the material's values).
+final PermeabilityBiasDto defaultRolloff = rolloffBias(4000, 2);
+
+/// Placeholder of a newly enabled c_T(T) (ct0 1, no temperature dependence).
+const SteinmetzTemperatureDto defaultSteinmetzT = SteinmetzTemperatureDto(
+  ct0: 1,
+  ct1: 0,
+  ct2: 0,
 );
 
 class MagneticsPage extends ConsumerStatefulWidget {
@@ -113,6 +144,8 @@ class MagneticsPage extends ConsumerStatefulWidget {
 }
 
 class _MagneticsPageState extends ConsumerState<MagneticsPage> {
+  /// `true`: the transformer designer is shown instead of the inductor designer.
+  bool _transformer = false;
   MagneticsResultDto? _result;
   String? _error;
   bool _busy = false;
@@ -221,8 +254,26 @@ class _MagneticsPageState extends ConsumerState<MagneticsPage> {
     final children = <Widget>[
       Text(context.l10n.magneticsTitle, style: theme.textTheme.titleLarge),
       const SizedBox(height: 8),
+      SegmentedButton<bool>(
+        key: const Key('magnetics.mode'),
+        segments: [
+          ButtonSegment(
+            value: false,
+            label: Text(context.l10n.magneticsModeInductor),
+          ),
+          ButtonSegment(
+            value: true,
+            label: Text(context.l10n.magneticsModeTransformer),
+          ),
+        ],
+        selected: {_transformer},
+        onSelectionChanged: (s) => setState(() => _transformer = s.single),
+      ),
+      const SizedBox(height: 12),
     ];
-    if (buck == null) {
+    if (_transformer) {
+      children.add(const TransformerDesigner());
+    } else if (buck == null) {
       children.add(
         Text(context.l10n.magneticsNoBuck, key: const Key('magnetics.noBuck')),
       );
@@ -439,7 +490,13 @@ class _MagneticsPageState extends ConsumerState<MagneticsPage> {
                   if (v != null) {
                     _setInductor(
                       _ind!.copyWith(
-                        core: steinmetzCore(v, ind.core.alpha!, ind.core.beta!),
+                        core: steinmetzCore(
+                          v,
+                          ind.core.alpha!,
+                          ind.core.beta!,
+                          fitRange: ind.core.fitRange,
+                          steinmetzT: ind.core.steinmetzT,
+                        ),
                       ),
                     );
                   }
@@ -456,7 +513,13 @@ class _MagneticsPageState extends ConsumerState<MagneticsPage> {
                   if (v != null) {
                     _setInductor(
                       _ind!.copyWith(
-                        core: steinmetzCore(ind.core.k!, v, ind.core.beta!),
+                        core: steinmetzCore(
+                          ind.core.k!,
+                          v,
+                          ind.core.beta!,
+                          fitRange: ind.core.fitRange,
+                          steinmetzT: ind.core.steinmetzT,
+                        ),
                       ),
                     );
                   }
@@ -473,7 +536,13 @@ class _MagneticsPageState extends ConsumerState<MagneticsPage> {
                   if (v != null) {
                     _setInductor(
                       _ind!.copyWith(
-                        core: steinmetzCore(ind.core.k!, ind.core.alpha!, v),
+                        core: steinmetzCore(
+                          ind.core.k!,
+                          ind.core.alpha!,
+                          v,
+                          fitRange: ind.core.fitRange,
+                          steinmetzT: ind.core.steinmetzT,
+                        ),
                       ),
                     );
                   }
@@ -551,6 +620,10 @@ class _MagneticsPageState extends ConsumerState<MagneticsPage> {
               ),
           ],
         ),
+        const SizedBox(height: 8),
+        _biasInputs(d),
+        const SizedBox(height: 8),
+        _steinmetzTInputs(d),
         const SizedBox(height: 16),
         Text(
           context.l10n.magneticsWindingSectionTitle,
@@ -732,6 +805,127 @@ class _MagneticsPageState extends ConsumerState<MagneticsPage> {
             ),
           ],
         ),
+      ],
+    );
+  }
+
+  /// Optional μ(H) roll-off of the design (format v12): h_half in A/m and the exponent; a
+  /// table from the file is shown and can only be removed here.
+  Widget _biasInputs(InductorDesignDto d) {
+    final b = d.muBias;
+    return Wrap(
+      spacing: 12,
+      runSpacing: 12,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        SizedBox(
+          width: 360,
+          child: SwitchListTile(
+            key: const Key('magnetics.muBias'),
+            contentPadding: EdgeInsets.zero,
+            title: Text(context.l10n.magneticsMuBiasTitle),
+            value: b != null,
+            onChanged: (on) => _editDesign(
+              (x) => _design(x, muBias: () => on ? defaultRolloff : null),
+            ),
+          ),
+        ),
+        if (b != null && b.kind == PermeabilityBiasKind.rolloff) ...[
+          SiField(
+            key: const Key('magnetics.muBias.hHalf'),
+            label: context.l10n.magneticsMuBiasHHalfLabel,
+            value: b.hHalf,
+            unit: 'A/m',
+            onChanged: (v) {
+              if (v != null) {
+                _editDesign(
+                  (x) => _design(
+                    x,
+                    muBias: () => rolloffBias(v, x.muBias?.exponent ?? 2),
+                  ),
+                );
+              }
+            },
+          ),
+          SiField(
+            key: const Key('magnetics.muBias.exponent'),
+            label: context.l10n.magneticsMuBiasExponentLabel,
+            value: b.exponent,
+            unit: '',
+            prefix: false,
+            width: 120,
+            onChanged: (v) {
+              if (v != null) {
+                _editDesign(
+                  (x) => _design(
+                    x,
+                    muBias: () => rolloffBias(x.muBias?.hHalf ?? 4000, v),
+                  ),
+                );
+              }
+            },
+          ),
+        ],
+        if (b != null && b.kind == PermeabilityBiasKind.table)
+          Text(
+            context.l10n.magneticsMuBiasTable(b.h.length),
+            key: const Key('magnetics.muBias.table'),
+          ),
+      ],
+    );
+  }
+
+  /// Optional core-loss temperature factor c_T(T) of the design (format v12).
+  Widget _steinmetzTInputs(InductorDesignDto d) {
+    final st = d.steinmetzT;
+    SteinmetzTemperatureDto with_({double? ct0, double? ct1, double? ct2}) {
+      final c = _ind?.design?.steinmetzT ?? defaultSteinmetzT;
+      return SteinmetzTemperatureDto(
+        ct0: ct0 ?? c.ct0,
+        ct1: ct1 ?? c.ct1,
+        ct2: ct2 ?? c.ct2,
+      );
+    }
+
+    Widget field(
+      String name,
+      double value,
+      String unit,
+      SteinmetzTemperatureDto Function(double) set,
+    ) => SiField(
+      key: Key('magnetics.steinmetzT.$name'),
+      label: name,
+      value: value,
+      unit: unit,
+      prefix: false,
+      width: 140,
+      onChanged: (v) {
+        if (v != null) _editDesign((x) => _design(x, steinmetzT: () => set(v)));
+      },
+    );
+    return Wrap(
+      spacing: 12,
+      runSpacing: 12,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        SizedBox(
+          width: 360,
+          child: SwitchListTile(
+            key: const Key('magnetics.steinmetzT'),
+            contentPadding: EdgeInsets.zero,
+            title: Text(context.l10n.magneticsSteinmetzTTitle),
+            value: st != null,
+            onChanged: (on) => _editDesign(
+              (x) =>
+                  _design(x, steinmetzT: () => on ? defaultSteinmetzT : null),
+            ),
+          ),
+        ),
+        if (st != null) ...[
+          field('ct0', st.ct0, '', (v) => with_(ct0: v)),
+          field('ct1', st.ct1, '1/°C', (v) => with_(ct1: v)),
+          field('ct2', st.ct2, '1/°C²', (v) => with_(ct2: v)),
+        ],
       ],
     );
   }
@@ -928,7 +1122,25 @@ class _ResultView extends StatelessWidget {
         formatSi(r.l, 'H'),
         const Key('magnetics.result.l'),
       ),
+      (
+        context.l10n.magneticsResultLdc,
+        formatSi(r.lDc, 'H'),
+        const Key('magnetics.result.lDc'),
+      ),
+      (
+        context.l10n.magneticsResultLsecant,
+        formatSi(r.lSecant, 'H'),
+        const Key('magnetics.result.lSecant'),
+      ),
       ('A_L', formatSi(r.aL, 'H'), null),
+      ('H_dc', formatSi(r.hDc, 'A/m'), null),
+      (
+        'μ_Δ/μ_r (Î)',
+        _percent(r.muRatioPeak),
+        const Key('magnetics.result.muRatio'),
+      ),
+      ('k_bias', formatFixedDecimals(r.kBias, 3), null),
+      ('c_T', formatFixedDecimals(r.cT, 3), const Key('magnetics.result.cT')),
       (
         context.l10n.magneticsResultFringingFactor,
         formatFixedDecimals(r.fringingFactor, 3),

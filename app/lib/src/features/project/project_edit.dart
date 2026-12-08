@@ -9,6 +9,7 @@ import '../../rust/magnetics.dart';
 import '../../rust/mission.dart';
 import '../../rust/optimizer.dart';
 import '../../rust/schematic.dart';
+import '../../rust/transformer.dart';
 import '../../../l10n/l10n.dart';
 import 'template_registry.dart';
 
@@ -21,6 +22,7 @@ extension ProjectDtoEdit on ProjectDto {
     String? componentsJson,
     LoadProfileDto? Function()? loadProfile,
     OptimizerSettingsDto? Function()? optimizer,
+    TransformerDto? Function()? transformer,
   }) => ProjectDto(
     name: name ?? this.name,
     parts: List.of(parts ?? this.parts),
@@ -29,6 +31,7 @@ extension ProjectDtoEdit on ProjectDto {
     componentsJson: componentsJson ?? this.componentsJson,
     loadProfile: loadProfile != null ? loadProfile() : this.loadProfile,
     optimizer: optimizer != null ? optimizer() : this.optimizer,
+    transformer: transformer != null ? transformer() : this.transformer,
   );
 
   /// Sets the library id of the part placement [partId].
@@ -199,15 +202,17 @@ extension InductorDtoEdit on InductorDto {
 CoreMaterialDto libraryCore(String id) =>
     CoreMaterialDto(kind: CoreMaterialKind.library_, material: id);
 
-/// Core material with own Steinmetz parameters (k in W/m³, α and β dimensionless) and their
-/// optional fit range (format v6).
+/// Core material with own Steinmetz parameters (k in W/m³, α and β dimensionless), their
+/// optional fit range (format v6) and core-loss temperature factor c_T(T) (format v12).
 CoreMaterialDto steinmetzCore(
   double k,
   double alpha,
   double beta, {
   SteinmetzFitRangeDto? fitRange,
+  SteinmetzTemperatureDto? steinmetzT,
 }) => CoreMaterialDto(
   fitRange: fitRange,
+  steinmetzT: steinmetzT,
   kind: CoreMaterialKind.steinmetz,
   k: k,
   alpha: alpha,

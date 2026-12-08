@@ -12,6 +12,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 import 'params.dart';
 import 'schematic.dart';
+import 'transformer.dart';
 
 // These functions are ignored because they are not marked as `pub`: `check_map_args`, `datasheet`, `from_samples`, `series`, `signal`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
@@ -1553,6 +1554,10 @@ class CoreMaterialDto {
   /// library material, which brings its own range.
   final SteinmetzFitRangeDto? fitRange;
 
+  /// Steinmetz: optional core-loss temperature factor c_T(T) (format v12); must be `None`
+  /// for a library material (override it in the design inputs instead).
+  final SteinmetzTemperatureDto? steinmetzT;
+
   const CoreMaterialDto({
     required this.kind,
     this.k,
@@ -1560,6 +1565,7 @@ class CoreMaterialDto {
     this.beta,
     this.material,
     this.fitRange,
+    this.steinmetzT,
   });
 
   @override
@@ -1569,7 +1575,8 @@ class CoreMaterialDto {
       alpha.hashCode ^
       beta.hashCode ^
       material.hashCode ^
-      fitRange.hashCode;
+      fitRange.hashCode ^
+      steinmetzT.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1581,7 +1588,8 @@ class CoreMaterialDto {
           alpha == other.alpha &&
           beta == other.beta &&
           material == other.material &&
-          fitRange == other.fitRange;
+          fitRange == other.fitRange &&
+          steinmetzT == other.steinmetzT;
 }
 
 /// Variant of a [`CoreMaterialDto`].
@@ -3688,10 +3696,18 @@ class InductorThermalDto {
   /// The reference node.
   final ThermalReferenceDto reference;
 
-  const InductorThermalDto({required this.rTh, required this.reference});
+  /// Heat capacity of the inductor in J/K (≥ 0, format v12), used by the mission (mode 4);
+  /// `None`: 0 (the inductor follows its loss instantly).
+  final double? cTh;
+
+  const InductorThermalDto({
+    required this.rTh,
+    required this.reference,
+    this.cTh,
+  });
 
   @override
-  int get hashCode => rTh.hashCode ^ reference.hashCode;
+  int get hashCode => rTh.hashCode ^ reference.hashCode ^ cTh.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -3699,7 +3715,8 @@ class InductorThermalDto {
       other is InductorThermalDto &&
           runtimeType == other.runtimeType &&
           rTh == other.rTh &&
-          reference == other.reference;
+          reference == other.reference &&
+          cTh == other.cTh;
 }
 
 /// One contour level of a [`NodalFieldDto`] (`jouleon_fem2d::IsoLine`).
@@ -4179,6 +4196,9 @@ class ProjectDto {
   /// Optimizer settings (file key `optimizer`, format 8); `None`: none.
   final OptimizerSettingsDto? optimizer;
 
+  /// Multi-winding transformer design (file key `transformer`, format 12); `None`: none.
+  final TransformerDto? transformer;
+
   const ProjectDto({
     required this.name,
     required this.parts,
@@ -4187,6 +4207,7 @@ class ProjectDto {
     required this.componentsJson,
     this.loadProfile,
     this.optimizer,
+    this.transformer,
   });
 
   @override
@@ -4197,7 +4218,8 @@ class ProjectDto {
       study.hashCode ^
       componentsJson.hashCode ^
       loadProfile.hashCode ^
-      optimizer.hashCode;
+      optimizer.hashCode ^
+      transformer.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -4210,7 +4232,8 @@ class ProjectDto {
           study == other.study &&
           componentsJson == other.componentsJson &&
           loadProfile == other.loadProfile &&
-          optimizer == other.optimizer;
+          optimizer == other.optimizer &&
+          transformer == other.transformer;
 }
 
 /// A whole project file: project inputs with embedded components plus simulation section

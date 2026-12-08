@@ -211,6 +211,7 @@ class InductorForm extends ConsumerWidget {
                       i.core.alpha!,
                       i.core.beta!,
                       fitRange: i.core.fitRange,
+                      steinmetzT: i.core.steinmetzT,
                     ),
                   ),
                 ),
@@ -228,6 +229,7 @@ class InductorForm extends ConsumerWidget {
                       v,
                       i.core.beta!,
                       fitRange: i.core.fitRange,
+                      steinmetzT: i.core.steinmetzT,
                     ),
                   ),
                 ),
@@ -245,6 +247,7 @@ class InductorForm extends ConsumerWidget {
                       i.core.alpha!,
                       v,
                       fitRange: i.core.fitRange,
+                      steinmetzT: i.core.steinmetzT,
                     ),
                   ),
                 ),
@@ -335,6 +338,7 @@ class InductorForm extends ConsumerWidget {
               thermal: InductorThermalDto(
                 rTh: v,
                 reference: i.thermal.reference,
+                cTh: i.thermal.cTh,
               ),
             ),
           ),
@@ -358,6 +362,32 @@ class InductorForm extends ConsumerWidget {
               thermal: InductorThermalDto(
                 rTh: i.thermal.rTh,
                 reference: sel.single,
+                cTh: i.thermal.cTh,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        SiField(
+          fieldKey: 'inductor.cTh',
+          label: context.l10n.projectInductorCthLabel,
+          unit: 'J/K',
+          value: ind.thermal.cTh,
+          helper: context.l10n.projectInductorCthHelper,
+          onChanged: (v) => edit(
+            (i) => i.copyWith(
+              thermal: InductorThermalDto(
+                rTh: i.thermal.rTh,
+                reference: i.thermal.reference,
+                cTh: v,
+              ),
+            ),
+          ),
+          onCleared: () => edit(
+            (i) => i.copyWith(
+              thermal: InductorThermalDto(
+                rTh: i.thermal.rTh,
+                reference: i.thermal.reference,
               ),
             ),
           ),

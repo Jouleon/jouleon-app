@@ -392,8 +392,17 @@ pub(crate) fn to_project(d: &ProjectDto) -> Result<Project, String> {
         study,
         // The DTO has no simulation section; `ProjectFileDto` carries it (format-4 split view).
         simulation: Simulation::default(),
-        load_profile: d.load_profile.as_ref().map(crate::mission::profile_to_io),
+        load_profile: d
+            .load_profile
+            .as_ref()
+            .map(crate::mission::profile_to_io)
+            .transpose()?,
         optimizer: d.optimizer.as_ref().map(crate::optimizer::settings_to_io),
+        transformer: d
+            .transformer
+            .as_ref()
+            .map(crate::transformer::to_io)
+            .transpose()?,
     })
 }
 
@@ -557,6 +566,7 @@ pub(crate) fn from_project(p: &Project) -> ProjectDto {
         study,
         load_profile: p.load_profile.as_ref().map(crate::mission::profile_from_io),
         optimizer: p.optimizer.as_ref().map(crate::optimizer::settings_from_io),
+        transformer: p.transformer.as_ref().map(crate::transformer::from_io),
     }
 }
 
@@ -706,6 +716,7 @@ fn default_project_without_schematic(topology: Topology) -> Project {
             simulation: Simulation::default(),
             load_profile: None,
             optimizer: None,
+            transformer: None,
         },
         Topology::HalfBridge => Project {
             name: "Half bridge 800 V, D = 0.5".into(),
@@ -727,6 +738,7 @@ fn default_project_without_schematic(topology: Topology) -> Project {
             simulation: Simulation::default(),
             load_profile: None,
             optimizer: None,
+            transformer: None,
         },
         Topology::B6 => {
             let igbts = B6_POSITIONS.map(|p| format!("igbt_{p}"));
@@ -771,6 +783,7 @@ fn default_project_without_schematic(topology: Topology) -> Project {
                 simulation: Simulation::default(),
                 load_profile: None,
                 optimizer: None,
+                transformer: None,
             }
         }
         // The v2.3.0 templates: the registry's default project.
@@ -800,6 +813,7 @@ fn default_project_without_schematic(topology: Topology) -> Project {
             simulation: Simulation::default(),
             load_profile: None,
             optimizer: None,
+            transformer: None,
         },
     }
 }

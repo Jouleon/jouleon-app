@@ -12,9 +12,16 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 import 'params.dart';
 import 'schematic.dart';
+import 'transformer.dart';
 
-// These functions are ignored because they are not marked as `pub`: `profile_from_io`, `profile_to_io`, `series`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These functions are ignored because they are not marked as `pub`: `lifetime_from_io`, `lifetime_result_dto`, `lifetime_to_io`, `profile_from_io`, `profile_to_io`, `series`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+
+/// Default lifetime model of `kind` for the editor: LESIT with the published coefficients
+/// (`LifetimeModel::lesit`), Bayerer with placeholder test conditions inside the fit range
+/// (t_on 2 s, 10 A per bond foot, 1200 V class, 300 µm bond wire) that the user edits.
+LifetimeModelDto lifetimeModelNew({required LifetimeModelKind kind}) =>
+    RustLib.instance.api.crateMissionLifetimeModelNew(kind: kind);
 
 /// Reads a load profile from CSV text (`jouleon_io::parse_load_profile_csv`: `;`-separated,
 /// header `time [s];load_current [A];…`). Step interpolation, `repeat` 1, no options.
@@ -25,7 +32,8 @@ import 'schematic.dart';
 LoadProfileDto loadProfileFromCsv({required String text}) =>
     RustLib.instance.api.crateMissionLoadProfileFromCsv(text: text);
 
-/// Writes the time series of `profile` as CSV (`jouleon_io::load_profile_csv`).
+/// Writes the time series of `profile` as CSV (`jouleon_io::load_profile_csv`). The CSV holds
+/// the time series only; the options (lifetime model included) are not written.
 String loadProfileToCsv({required LoadProfileDto profile}) =>
     RustLib.instance.api.crateMissionLoadProfileToCsv(profile: profile);
 
@@ -51,6 +59,124 @@ Future<MissionOutput> missionRunControlled({
   control: control,
   width: width,
 );
+
+/// Power-cycling lifetime model. Exactly the fields of `kind` are set (SI units).
+class LifetimeModelDto {
+  /// Which model.
+  final LifetimeModelKind kind;
+
+  /// LESIT: scale factor A in cycles · K^−α.
+  final double? a;
+
+  /// LESIT: exponent α of ΔT_j, dimensionless (< 0).
+  final double? alpha;
+
+  /// LESIT: activation energy E_a in J.
+  final double? eA;
+
+  /// Bayerer: heating time per cycle t_on in s (> 0; fit range 1…15 s).
+  final double? tOn;
+
+  /// Bayerer: current per bond foot in A (> 0; fit range 3…23 A).
+  final double? iBond;
+
+  /// Bayerer: blocking voltage class in V (> 0; fit range 600…3300 V).
+  final double? vBlock;
+
+  /// Bayerer: bond wire diameter in m (> 0; fit range 75…500 µm).
+  final double? dBond;
+
+  const LifetimeModelDto({
+    required this.kind,
+    this.a,
+    this.alpha,
+    this.eA,
+    this.tOn,
+    this.iBond,
+    this.vBlock,
+    this.dBond,
+  });
+
+  @override
+  int get hashCode =>
+      kind.hashCode ^
+      a.hashCode ^
+      alpha.hashCode ^
+      eA.hashCode ^
+      tOn.hashCode ^
+      iBond.hashCode ^
+      vBlock.hashCode ^
+      dBond.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is LifetimeModelDto &&
+          runtimeType == other.runtimeType &&
+          kind == other.kind &&
+          a == other.a &&
+          alpha == other.alpha &&
+          eA == other.eA &&
+          tOn == other.tOn &&
+          iBond == other.iBond &&
+          vBlock == other.vBlock &&
+          dBond == other.dBond;
+}
+
+/// Variant of a [`LifetimeModelDto`] (mirrors `jouleon_core::mission::LifetimeModel`).
+enum LifetimeModelKind {
+  /// LESIT (Held et al. 1997): `a`, `alpha`, `e_a`.
+  lesit,
+
+  /// Bayerer / CIPS 2008: `t_on`, `i_bond`, `v_block`, `d_bond`.
+  bayerer,
+}
+
+/// Miner damage and life of one device over one pass of the mission (mirrors
+/// `jouleon_core::mission::LifetimeResult`).
+class LifetimeResultDto {
+  /// Damage sum D of one pass, dimensionless (≥ 0; 1 = end of life).
+  final double damage;
+
+  /// Passes of the mission to failure 1/D; `None` when D = 0.
+  final double? repetitions;
+
+  /// Time to failure (mission duration / D) in s; `None` when D = 0.
+  final double? life;
+
+  /// Counted cycles with a non-zero range (half cycles count 0.5).
+  final double cycles;
+
+  /// Cycles outside the test range of the model fit (extrapolated; half cycles 0.5).
+  final double cyclesOutsideRange;
+
+  const LifetimeResultDto({
+    required this.damage,
+    this.repetitions,
+    this.life,
+    required this.cycles,
+    required this.cyclesOutsideRange,
+  });
+
+  @override
+  int get hashCode =>
+      damage.hashCode ^
+      repetitions.hashCode ^
+      life.hashCode ^
+      cycles.hashCode ^
+      cyclesOutsideRange.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is LifetimeResultDto &&
+          runtimeType == other.runtimeType &&
+          damage == other.damage &&
+          repetitions == other.repetitions &&
+          life == other.life &&
+          cycles == other.cycles &&
+          cyclesOutsideRange == other.cyclesOutsideRange;
+}
 
 /// The `load_profile` section (mirrors `jouleon_io::ProjectLoadProfile`).
 class LoadProfileDto {
@@ -78,6 +204,13 @@ class LoadProfileDto {
   /// Record every n-th step (≥ 1); `None`: every step.
   final int? recordEvery;
 
+  /// Range threshold of the rainflow hysteresis filter in K (≥ 0, format v12); `None`: no
+  /// filter.
+  final double? rainflowHysteresis;
+
+  /// Power-cycling lifetime model of the semiconductors (format v12); `None`: no lifetime.
+  final LifetimeModelDto? lifetime;
+
   const LoadProfileDto({
     required this.channels,
     required this.time,
@@ -87,6 +220,8 @@ class LoadProfileDto {
     this.hMax,
     this.cSink,
     this.recordEvery,
+    this.rainflowHysteresis,
+    this.lifetime,
   });
 
   @override
@@ -98,7 +233,9 @@ class LoadProfileDto {
       repeat.hashCode ^
       hMax.hashCode ^
       cSink.hashCode ^
-      recordEvery.hashCode;
+      recordEvery.hashCode ^
+      rainflowHysteresis.hashCode ^
+      lifetime.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -112,7 +249,9 @@ class LoadProfileDto {
           repeat == other.repeat &&
           hMax == other.hMax &&
           cSink == other.cSink &&
-          recordEvery == other.recordEvery;
+          recordEvery == other.recordEvery &&
+          rainflowHysteresis == other.rainflowHysteresis &&
+          lifetime == other.lifetime;
 }
 
 /// Mission result of one heat source.
@@ -141,6 +280,11 @@ class MissionDeviceDto {
   /// The largest rainflow cycles by range (at most [`MAX_CYCLES`]), range descending.
   final List<RainflowCycleDto> cycles;
 
+  /// Lifetime of the device from all its rainflow cycles (Miner damage,
+  /// `jouleon_core::mission::mission_lifetime`); `None` without a lifetime model in the
+  /// profile and for the inductor.
+  final LifetimeResultDto? lifetime;
+
   const MissionDeviceDto({
     required this.id,
     required this.tJMax,
@@ -150,6 +294,7 @@ class MissionDeviceDto {
     required this.losses,
     required this.cycleCount,
     required this.cycles,
+    this.lifetime,
   });
 
   @override
@@ -161,7 +306,8 @@ class MissionDeviceDto {
       tJ.hashCode ^
       losses.hashCode ^
       cycleCount.hashCode ^
-      cycles.hashCode;
+      cycles.hashCode ^
+      lifetime.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -175,12 +321,13 @@ class MissionDeviceDto {
           tJ == other.tJ &&
           losses == other.losses &&
           cycleCount == other.cycleCount &&
-          cycles == other.cycles;
+          cycles == other.cycles &&
+          lifetime == other.lifetime;
 }
 
 /// Result of [`mission_run_controlled`].
 class MissionOutput {
-  /// One entry per heat source, in study order.
+  /// One entry per heat source, in study order (the buck inductor last, id `inductor`).
   final List<MissionDeviceDto> devices;
 
   /// Ambient temperature in °C over s, decimated.

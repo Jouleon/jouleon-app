@@ -17,8 +17,16 @@ use crate::api::{
 };
 
 fn core_to_io(c: &CoreMaterialDto) -> Result<CoreMaterial, String> {
-    match (c.kind, c.k, c.alpha, c.beta, &c.material, &c.fit_range) {
-        (CoreMaterialKind::Steinmetz, Some(k), Some(alpha), Some(beta), None, fit) => {
+    match (
+        c.kind,
+        c.k,
+        c.alpha,
+        c.beta,
+        &c.material,
+        &c.fit_range,
+        &c.steinmetz_t,
+    ) {
+        (CoreMaterialKind::Steinmetz, Some(k), Some(alpha), Some(beta), None, fit, st) => {
             Ok(CoreMaterial::Steinmetz {
                 steinmetz: SteinmetzParams { k, alpha, beta },
                 fit_range: fit.as_ref().map(|r| SteinmetzFitRange {
@@ -29,17 +37,20 @@ fn core_to_io(c: &CoreMaterialDto) -> Result<CoreMaterial, String> {
                     t_min: r.t_min,
                     t_max: r.t_max,
                 }),
+                steinmetz_t: st.as_ref().map(crate::magnetics::steinmetz_t_to_io),
             })
         }
-        (CoreMaterialKind::Library, None, None, None, Some(m), None) => Ok(CoreMaterial::Library {
-            material: m.clone(),
-        }),
+        (CoreMaterialKind::Library, None, None, None, Some(m), None, None) => {
+            Ok(CoreMaterial::Library {
+                material: m.clone(),
+            })
+        }
         (CoreMaterialKind::Steinmetz, ..) => Err(
             "study.inductor.core: Steinmetz needs k, alpha and beta and no library material".into(),
         ),
         (CoreMaterialKind::Library, ..) => Err(
-            "study.inductor.core: a library material needs material and no Steinmetz values or \
-             fit range"
+            "study.inductor.core: a library material needs material and no Steinmetz values, fit \
+             range or c_T"
                 .into(),
         ),
     }
@@ -50,6 +61,7 @@ fn core_from_io(c: &CoreMaterial) -> CoreMaterialDto {
         CoreMaterial::Steinmetz {
             steinmetz: s,
             fit_range,
+            steinmetz_t,
         } => CoreMaterialDto {
             kind: CoreMaterialKind::Steinmetz,
             k: Some(s.k),
@@ -64,6 +76,9 @@ fn core_from_io(c: &CoreMaterial) -> CoreMaterialDto {
                 t_min: r.t_min,
                 t_max: r.t_max,
             }),
+            steinmetz_t: steinmetz_t
+                .as_ref()
+                .map(crate::magnetics::steinmetz_t_from_io),
         },
         CoreMaterial::Library { material } => CoreMaterialDto {
             kind: CoreMaterialKind::Library,
@@ -72,6 +87,7 @@ fn core_from_io(c: &CoreMaterial) -> CoreMaterialDto {
             beta: None,
             material: Some(material.clone()),
             fit_range: None,
+            steinmetz_t: None,
         },
     }
 }
@@ -189,6 +205,7 @@ pub(crate) fn to_io(d: &InductorDto) -> Result<Inductor, String> {
                 ThermalReferenceDto::Ambient => ThermalReference::Ambient,
                 ThermalReferenceDto::Heatsink => ThermalReference::Heatsink,
             },
+            c_th: d.thermal.c_th,
         },
         design: d
             .design
@@ -217,6 +234,7 @@ pub(crate) fn from_io(i: &Inductor) -> InductorDto {
                 ThermalReference::Ambient => ThermalReferenceDto::Ambient,
                 ThermalReference::Heatsink => ThermalReferenceDto::Heatsink,
             },
+            c_th: i.thermal.c_th,
         },
         design: i.design.as_ref().map(crate::magnetics::design_from_io),
     }
@@ -260,6 +278,7 @@ pub(crate) fn default_inductor() -> Inductor {
         thermal: InductorThermal {
             r_th: 15.0,
             reference: ThermalReference::Ambient,
+            c_th: None,
         },
         design: None,
     }

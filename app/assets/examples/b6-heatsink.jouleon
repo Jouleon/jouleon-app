@@ -1,5 +1,5 @@
 {
-  "format_version": 11,
+  "format_version": 12,
   "name": "Example: B6 inverter 600 V, 100 A peak, 16 kHz on one heat sink",
   "units": "si",
   "parts": [

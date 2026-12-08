@@ -73,6 +73,24 @@ String formatDurationApprox(Duration d) {
   return rest == 0 ? '$h h' : '$h h $rest min';
 }
 
+/// Formats a lifetime given in s for reading: seconds, minutes, hours, days or years with
+/// three significant digits (`45 s`, `12 min`, `3,5 h`, `210 Tage` / `210 days`,
+/// `12,3 Jahre` / `12.3 years`). A year is 365.25 days.
+String formatLifetime(double seconds) {
+  if (!seconds.isFinite) return '∞';
+  const minute = 60.0, hour = 3600.0, day = 86400.0, year = 365.25 * 86400.0;
+  final (value, unit) = seconds < minute
+      ? (seconds, 's')
+      : seconds < hour
+      ? (seconds / minute, 'min')
+      : seconds < day
+      ? (seconds / hour, 'h')
+      : seconds < year
+      ? (seconds / day, isGerman ? 'Tage' : 'days')
+      : (seconds / year, isGerman ? 'Jahre' : 'years');
+  return '${_decimal(_significant(value, 3))} $unit';
+}
+
 /// Formats an SI [value] in [unit] with an engineering prefix and [digits] significant digits,
 /// e.g. `formatSi(0.85, 'W')` gives `850 mW`, `formatSi(2e5, 'Hz')` gives `200 kHz`.
 String formatSi(double value, String unit, {int digits = 4}) {

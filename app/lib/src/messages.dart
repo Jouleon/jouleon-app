@@ -188,11 +188,26 @@ String germanError(Object error) {
 
 /// Display text of a model-validity warning of a loss balance in the interface language
 /// ([germanWarning] in German, Rust's English text otherwise).
-String localizedWarning(String w) => isGerman ? germanWarning(w) : w;
+String localizedWarning(String w) =>
+    permeabilityDropWarning(w) ?? (isGerman ? germanWarning(w) : w);
+
+/// Text of the designer's permeability-drop warning (`DesignWarning::PermeabilityDrop` via
+/// `jouleon_io::design_warning_message`) in the interface language; `null` for another text.
+String? permeabilityDropWarning(String w) {
+  final m = RegExp(
+    r'^the permeability at the peak current has dropped to (\S+) % of its initial value',
+  ).firstMatch(w);
+  if (m == null) return null;
+  final x = double.tryParse(_g(m, 1));
+  return currentL10n.magneticsPermeabilityDropWarning(
+    x == null ? '${_g(m, 1)} %' : '${formatFixedDecimals(x, 0)} %',
+  );
+}
 
 /// German text of a model-validity warning of a loss balance (`LossBalance.warnings`,
 /// `jouleon_io::loss_warning_message`). Numbers are reformatted for display only.
 String germanWarning(String w) {
+  if (permeabilityDropWarning(w) case final p?) return p;
   final fit = RegExp(
     r'^core loss outside the Steinmetz fit range: (frequency|peak flux density|core '
     r'temperature) (\S+) (Hz|T|°C) is outside \[(\S+), (\S+)\] (?:Hz|T|°C)',
