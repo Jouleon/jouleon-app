@@ -14,7 +14,7 @@ import 'params.dart';
 import 'schematic.dart';
 
 // These functions are ignored because they are not marked as `pub`: `check_map_args`, `datasheet`, `from_samples`, `series`, `signal`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// Version of the Rust core.
 String coreVersion() => RustLib.instance.api.crateApiCoreVersion();
@@ -386,8 +386,9 @@ Future<FieldTransientRun> field2DTransientControlled({
 Future<CustomCheckDto> field2DCustomCheck({required String modelJson}) =>
     RustLib.instance.api.crateApiField2DCustomCheck(modelJson: modelJson);
 
-/// Solves a free-geometry model (JSON as [`field2d_custom_check`]) with F2, F3 or F4,
-/// cancellable through `control`, with a map decimated to at most `max_triangles`
+/// Solves a free-geometry model (JSON as [`field2d_custom_check`]) with F2, F3, F4, F6 or the
+/// non-linear L(I) (planar or axisymmetric as the model's `model_kind`; F3 and F4 planar
+/// only), cancellable through `control`, with a map decimated to at most `max_triangles`
 /// (1 … 200 000) and `iso_lines` contour lines (0 … 100). Async on the Dart side.
 Future<CustomSolveResultDto> field2DCustomSolveControlled({
   required String modelJson,
@@ -402,6 +403,37 @@ Future<CustomSolveResultDto> field2DCustomSolveControlled({
   isoLines: isoLines,
   control: control,
 );
+
+/// Transient (F5) run of a free-geometry model (JSON as [`field2d_custom_check`]) with the
+/// excitation `drive`: the coil `coil` (default: the first) is the winding, its stranded parts
+/// in series with `r_dc` (Ω, ≥ 0); materials with a B-H curve are non-linear (Newton per step).
+/// Planar models give values for the model depth l_z; axisymmetric models (ψ = r·A_φ, solid
+/// regions outside the winding are closed rings) whole-body values. Cancellable through
+/// `control`; errors if the run exceeds `limits`. Async on the Dart side.
+Future<FieldTransientRun> field2DCustomTransientControlled({
+  required String modelJson,
+  String? coil,
+  required double rDc,
+  required TransientDriveDto drive,
+  required TransientLimitsDto limits,
+  required FieldControl control,
+}) => RustLib.instance.api.crateApiField2DCustomTransientControlled(
+  modelJson: modelJson,
+  coil: coil,
+  rDc: rDc,
+  drive: drive,
+  limits: limits,
+  control: control,
+);
+
+/// Reads the closed outlines of a DXF text (`jouleon_fem2d::dxf::parse_dxf`: LINE, ARC,
+/// CIRCLE, LWPOLYLINE, POLYLINE; chains joined within the default tolerance) with drawing
+/// units multiplied by `scale` (finite, > 0; e.g. 1e-3 for mm) for the geometry editor. Async
+/// on the Dart side.
+Future<DxfImportDto> field2DDxfImport({
+  required String text,
+  required double scale,
+}) => RustLib.instance.api.crateApiField2DDxfImport(text: text, scale: scale);
 
 /// Parses a Gmsh `.msh` file text (ASCII 4.1 or 2.2, `jouleon_fem2d::gmsh::parse_msh`, x and y
 /// multiplied by `scale`, finite and > 0, e.g. 1e-3 for mm) and returns the mesh decimated to
@@ -433,6 +465,37 @@ Future<CustomSolveResultDto> field2DGmshElectrostaticControlled({
   text: text,
   scale: scale,
   regions: regions,
+  quantity: quantity,
+  maxTriangles: maxTriangles,
+  isoLines: isoLines,
+  control: control,
+);
+
+/// F2 or F6 on an imported Gmsh mesh (as [`field2d_gmsh_preview`]) with a material per region
+/// (every region needs one entry) and, for F6, conditions on 1D physical groups (edges that
+/// are no domain boundary are ignored). `axisymmetric`: the mesh is the r–z half plane
+/// (x = r ≥ 0; nodes within 1e-9 of the mesh extent of the axis are put on it), values are
+/// whole-body. Result as [`field2d_custom_solve_controlled`]. Async on the Dart side.
+Future<CustomSolveResultDto> field2DGmshSolveControlled({
+  required String text,
+  required double scale,
+  required bool axisymmetric,
+  required GmshSolveKind kind,
+  required List<GmshMaterialDto> regions,
+  required List<GmshBoundarySetupDto> boundaries,
+  required double currentPeak,
+  required FieldQuantityDto quantity,
+  required int maxTriangles,
+  required int isoLines,
+  required FieldControl control,
+}) => RustLib.instance.api.crateApiField2DGmshSolveControlled(
+  text: text,
+  scale: scale,
+  axisymmetric: axisymmetric,
+  kind: kind,
+  regions: regions,
+  boundaries: boundaries,
+  currentPeak: currentPeak,
   quantity: quantity,
   maxTriangles: maxTriangles,
   isoLines: isoLines,
@@ -1639,9 +1702,14 @@ class CustomSolveDto {
   /// Coil current in A (F2: every coil; F3: peak loop current; finite).
   final double currentPeak;
 
-  /// Quantity of the map: F2 FluxDensity or VectorPotential, F3 CurrentDensity or
-  /// LossDensity, F4 ElectricField or Potential.
+  /// Quantity of the map: F2 FluxDensity or VectorPotential (axisymmetric: MagneticFlux),
+  /// F3 CurrentDensity or LossDensity, F4 ElectricField or Potential, F6 Temperature or
+  /// HeatFluxDensity.
   final FieldQuantityDto quantity;
+
+  /// Coil currents in A of the L(I) table (InductanceCurve: 1 … 64 finite values; empty
+  /// otherwise).
+  final Float64List bhCurrents;
 
   const CustomSolveDto({
     required this.kind,
@@ -1649,6 +1717,7 @@ class CustomSolveDto {
     this.fHz,
     required this.currentPeak,
     required this.quantity,
+    required this.bhCurrents,
   });
 
   @override
@@ -1657,7 +1726,8 @@ class CustomSolveDto {
       coil.hashCode ^
       fHz.hashCode ^
       currentPeak.hashCode ^
-      quantity.hashCode;
+      quantity.hashCode ^
+      bhCurrents.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1668,13 +1738,15 @@ class CustomSolveDto {
           coil == other.coil &&
           fHz == other.fHz &&
           currentPeak == other.currentPeak &&
-          quantity == other.quantity;
+          quantity == other.quantity &&
+          bhCurrents == other.bhCurrents;
 }
 
 /// Formulation of a free-geometry solve.
 enum CustomSolveKind {
-  /// F2 magnetostatics: inductance matrix L' and |B| / A_z map with every coil at
-  /// `current_peak`.
+  /// F2 magnetostatics: inductance matrix and a field map with every coil at
+  /// `current_peak`. Planar: L' in H/m, map FluxDensity or VectorPotential (A_z). Axisymmetric
+  /// (ψ = r·A_φ formulation): L in H of the whole body, map FluxDensity or MagneticFlux.
   magnetostatic,
 
   /// F3 eddy currents of coil `coil` at `f_hz`: R', L' and |J| / p map.
@@ -1683,9 +1755,16 @@ enum CustomSolveKind {
   /// F4 electrostatics: capacitance matrix C' and |E| / φ map at the electrode voltages.
   electrostatic,
 
-  /// F6 steady heat conduction (planar) with the model's λ, q and thermal boundary
-  /// conditions (`BuiltModel::thermal`): temperature map in °C (quantity Temperature).
+  /// F6 steady heat conduction (planar or axisymmetric) with the model's λ, q and thermal
+  /// boundary conditions (`BuiltModel::thermal` / `thermal_axisymmetric`): map Temperature
+  /// (°C) or HeatFluxDensity (W/m²), T_max/T_min and the heat flow per boundary.
   thermal,
+
+  /// Non-linear F2 (Newton, the B-H curves of the model's materials): L(I) table of every
+  /// coil at the currents `bh_currents` (`jouleon_fem2d::nonlinear::inductance_curve` /
+  /// `inductance_curve_axisymmetric`); the map is |B| (FluxDensity) at the last current
+  /// of the linear solve.
+  inductanceCurve,
 }
 
 /// Result of a free-geometry or Gmsh solve.
@@ -1708,6 +1787,25 @@ class CustomSolveResultDto {
   /// Maxwell capacitance matrix C' in F/m, row-major n×n (F4; empty otherwise).
   final Float64List cFPerM;
 
+  /// `true` for an axisymmetric model: `l_h_per_m` is L in H, heat flows in W and the L(I)
+  /// tables in Wb/H of the whole body of revolution.
+  final bool axisymmetric;
+
+  /// L(I) tables, one per coil (InductanceCurve; empty otherwise).
+  final List<InductanceCurveDto> inductanceCurves;
+
+  /// Largest vertex temperature in °C (F6).
+  final double? tMaxC;
+
+  /// Smallest vertex temperature in °C (F6).
+  final double? tMinC;
+
+  /// Total heat source ∫q dA in W/m (planar) or W (axisymmetric) (F6).
+  final double? sourceW;
+
+  /// Heat flow per thermal boundary, in model order (F6; empty otherwise).
+  final List<NamedHeatFlowDto> boundaryHeat;
+
   /// Field map, nodal potential and contour lines.
   final FieldMapsDto maps;
 
@@ -1718,6 +1816,12 @@ class CustomSolveResultDto {
     this.lAcHPerM,
     required this.electrodeNames,
     required this.cFPerM,
+    required this.axisymmetric,
+    required this.inductanceCurves,
+    this.tMaxC,
+    this.tMinC,
+    this.sourceW,
+    required this.boundaryHeat,
     required this.maps,
   });
 
@@ -1729,6 +1833,12 @@ class CustomSolveResultDto {
       lAcHPerM.hashCode ^
       electrodeNames.hashCode ^
       cFPerM.hashCode ^
+      axisymmetric.hashCode ^
+      inductanceCurves.hashCode ^
+      tMaxC.hashCode ^
+      tMinC.hashCode ^
+      sourceW.hashCode ^
+      boundaryHeat.hashCode ^
       maps.hashCode;
 
   @override
@@ -1742,6 +1852,12 @@ class CustomSolveResultDto {
           lAcHPerM == other.lAcHPerM &&
           electrodeNames == other.electrodeNames &&
           cFPerM == other.cFPerM &&
+          axisymmetric == other.axisymmetric &&
+          inductanceCurves == other.inductanceCurves &&
+          tMaxC == other.tMaxC &&
+          tMinC == other.tMinC &&
+          sourceW == other.sourceW &&
+          boundaryHeat == other.boundaryHeat &&
           maps == other.maps;
 }
 
@@ -2310,6 +2426,74 @@ class DowellDto {
           rho20 == other.rho20;
 }
 
+/// Result of [`field2d_dxf_import`].
+class DxfImportDto {
+  /// The closed shapes, in file order.
+  final List<DxfShapeDto> shapes;
+
+  /// `$INSUNITS` of the header, if any (DXF unit code).
+  final int? insunits;
+
+  /// Scale to m that `$INSUNITS` suggests (e.g. 1e-3 for mm), if known.
+  final double? suggestedScale;
+
+  /// Open chains of lines/arcs that were not closed and were skipped, count.
+  final int openChains;
+
+  /// Skipped entities, one "TYPE: count" entry per entity type.
+  final List<String> skipped;
+
+  const DxfImportDto({
+    required this.shapes,
+    this.insunits,
+    this.suggestedScale,
+    required this.openChains,
+    required this.skipped,
+  });
+
+  @override
+  int get hashCode =>
+      shapes.hashCode ^
+      insunits.hashCode ^
+      suggestedScale.hashCode ^
+      openChains.hashCode ^
+      skipped.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DxfImportDto &&
+          runtimeType == other.runtimeType &&
+          shapes == other.shapes &&
+          insunits == other.insunits &&
+          suggestedScale == other.suggestedScale &&
+          openChains == other.openChains &&
+          skipped == other.skipped;
+}
+
+/// A closed shape found in a DXF file (`jouleon_fem2d::dxf::DxfShape`).
+class DxfShapeDto {
+  /// DXF layer of the entities.
+  final String layer;
+
+  /// The shape geometry as free-geometry shape JSON (the `type` and its keys of a shape of
+  /// [`field2d_custom_check`], lengths in m, without name and material).
+  final String geometryJson;
+
+  const DxfShapeDto({required this.layer, required this.geometryJson});
+
+  @override
+  int get hashCode => layer.hashCode ^ geometryJson.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DxfShapeDto &&
+          runtimeType == other.runtimeType &&
+          layer == other.layer &&
+          geometryJson == other.geometryJson;
+}
+
 /// Parameters of an eddy-current template. The dimensions the template of `kind` uses must be
 /// `Some`, all others `None`.
 class EddyTemplateDto {
@@ -2804,6 +2988,13 @@ enum FieldQuantityDto {
 
   /// Temperature T in °C (heat conduction F6; contours are isotherms).
   temperature,
+
+  /// Heat flux density magnitude |q| = λ·|∇T| in W/m² (heat conduction F6).
+  heatFluxDensity,
+
+  /// Magnetic flux Φ = 2π·r·A_φ in Wb through the circle of radius r (axisymmetric F2;
+  /// contours are flux lines).
+  magneticFlux,
 }
 
 /// Size and end values of a transient run (from the device record).
@@ -2974,6 +3165,112 @@ class GmshBoundaryDto {
           edges == other.edges;
 }
 
+/// Type of a thermal boundary condition on a Gmsh 1D physical group.
+enum GmshBoundaryRole {
+  /// No condition (adiabatic, natural Neumann).
+  adiabatic,
+
+  /// Fixed temperature `t_c` (Dirichlet).
+  fixedTemperature,
+
+  /// Convection with `h` to the ambient temperature `t_c` (Robin).
+  convection,
+}
+
+/// Thermal boundary condition of one Gmsh 1D physical group (by tag).
+class GmshBoundarySetupDto {
+  /// Physical tag of the group.
+  final int tag;
+
+  /// The condition.
+  final GmshBoundaryRole role;
+
+  /// Fixed or ambient temperature in °C (finite).
+  final double tC;
+
+  /// Heat transfer coefficient in W/(m²·K) (Convection; finite, > 0).
+  final double h;
+
+  const GmshBoundarySetupDto({
+    required this.tag,
+    required this.role,
+    required this.tC,
+    required this.h,
+  });
+
+  @override
+  int get hashCode => tag.hashCode ^ role.hashCode ^ tC.hashCode ^ h.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is GmshBoundarySetupDto &&
+          runtimeType == other.runtimeType &&
+          tag == other.tag &&
+          role == other.role &&
+          tC == other.tC &&
+          h == other.h;
+}
+
+/// Magnetic and thermal material of one Gmsh region (by id) for
+/// [`field2d_gmsh_solve_controlled`].
+class GmshMaterialDto {
+  /// Region id (physical tag).
+  final int id;
+
+  /// Relative permeability, dimensionless (F2; finite, > 0).
+  final double muR;
+
+  /// Coil that the region belongs to (F2; `None`: no current). Regions of one coil are in
+  /// series; coils in order of first appearance.
+  final String? coil;
+
+  /// Turns of the region in its coil, dimensionless (F2 with `coil`; finite, > 0).
+  final double turns;
+
+  /// Current direction of the region: `true` +z (axisymmetric +φ), `false` return (F2).
+  final bool positive;
+
+  /// Thermal conductivity in W/(m·K) (F6; finite, > 0).
+  final double lambda;
+
+  /// Heat source density in W/m³ (F6; finite).
+  final double qWPerM3;
+
+  const GmshMaterialDto({
+    required this.id,
+    required this.muR,
+    this.coil,
+    required this.turns,
+    required this.positive,
+    required this.lambda,
+    required this.qWPerM3,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      muR.hashCode ^
+      coil.hashCode ^
+      turns.hashCode ^
+      positive.hashCode ^
+      lambda.hashCode ^
+      qWPerM3.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is GmshMaterialDto &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          muR == other.muR &&
+          coil == other.coil &&
+          turns == other.turns &&
+          positive == other.positive &&
+          lambda == other.lambda &&
+          qWPerM3 == other.qWPerM3;
+}
+
 /// Result of [`field2d_gmsh_preview`]: the mesh for display (decimated) and its groups.
 class GmshPreviewDto {
   /// File format version, "4.1" or "2.2".
@@ -3129,6 +3426,17 @@ class GmshRegionSetupDto {
           voltage == other.voltage;
 }
 
+/// Formulation of [`field2d_gmsh_solve_controlled`].
+enum GmshSolveKind {
+  /// F2 magnetostatics: inductance matrix of the coils and the |B| / A_z (axisymmetric:
+  /// MagneticFlux) map with every coil at `current_peak`; A = 0 on the outer boundary.
+  magnetostatic,
+
+  /// F6 steady heat conduction with λ and q per region and the boundary conditions per
+  /// 1D physical group.
+  thermal,
+}
+
 /// Synchronous DC-DC half-bridge study (`jouleon_core::topology::HalfBridgeOperatingPoint`).
 class HalfBridgeStudyDto {
   /// DC-rail voltage in V (> 0).
@@ -3184,6 +3492,58 @@ class HalfBridgeStudyDto {
           fSw == other.fSw &&
           highSide == other.highSide &&
           lowSide == other.lowSide;
+}
+
+/// L(I) table of one coil from the non-linear F2 (`jouleon_fem2d::nonlinear::InductanceCurve`).
+/// Planar models: per unit length (Wb/m, H/m); axisymmetric: whole body (Wb, H).
+class InductanceCurveDto {
+  /// Coil name.
+  final String coil;
+
+  /// Coil current in A, one per point.
+  final Float64List currentA;
+
+  /// Flux linkage Ψ in Wb/m (planar) or Wb (axisymmetric).
+  final Float64List fluxLinkageWb;
+
+  /// Apparent (secant) inductance Ψ/I in H/m or H.
+  final Float64List lApparentH;
+
+  /// Differential inductance dΨ/dI in H/m or H.
+  final Float64List lDifferentialH;
+
+  /// Newton iterations of the whole table, count.
+  final int newtonIterations;
+
+  const InductanceCurveDto({
+    required this.coil,
+    required this.currentA,
+    required this.fluxLinkageWb,
+    required this.lApparentH,
+    required this.lDifferentialH,
+    required this.newtonIterations,
+  });
+
+  @override
+  int get hashCode =>
+      coil.hashCode ^
+      currentA.hashCode ^
+      fluxLinkageWb.hashCode ^
+      lApparentH.hashCode ^
+      lDifferentialH.hashCode ^
+      newtonIterations.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is InductanceCurveDto &&
+          runtimeType == other.runtimeType &&
+          coil == other.coil &&
+          currentA == other.currentA &&
+          fluxLinkageWb == other.fluxLinkageWb &&
+          lApparentH == other.lApparentH &&
+          lDifferentialH == other.lDifferentialH &&
+          newtonIterations == other.newtonIterations;
 }
 
 /// Inductor of a buck study (mirrors `jouleon_io::Inductor`).
@@ -3586,6 +3946,29 @@ class ModelFilePartDto {
           url == other.url &&
           sha256 == other.sha256 &&
           sizeBytes == other.sizeBytes;
+}
+
+/// Heat flow through one named thermal boundary of a free-geometry or Gmsh F6 solve.
+class NamedHeatFlowDto {
+  /// Boundary name.
+  final String name;
+
+  /// Heat flow out of the domain in W/m (planar) or W (axisymmetric, whole body); positive:
+  /// leaving.
+  final double heatW;
+
+  const NamedHeatFlowDto({required this.name, required this.heatW});
+
+  @override
+  int get hashCode => name.hashCode ^ heatW.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is NamedHeatFlowDto &&
+          runtimeType == other.runtimeType &&
+          name == other.name &&
+          heatW == other.heatW;
 }
 
 /// Nodal potential of a field solve on the vertices of the accompanying [`FieldMapDto`]

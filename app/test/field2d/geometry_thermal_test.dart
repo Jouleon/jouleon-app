@@ -22,11 +22,11 @@ const rod = GeoModel(
       radius: 5e-3,
     ),
   ],
-  thermalBoundaries: [
-    GeoThermalBoundary(
+  boundaries: [
+    GeoBoundary(
       name: 'skin',
       shape: 'rod',
-      kind: GeoThermalKind.fixedTemperature,
+      kind: GeoBoundaryKind.fixedTemperature,
       t: 40,
     ),
   ],
@@ -43,29 +43,29 @@ void main() {
     final (back, notes) = GeoModel.fromJsonText(rod.toJsonText());
     expect(notes, isEmpty);
     expect(back.materials.single.q, 1e6);
-    expect(back.thermalBoundaries.single.kind, GeoThermalKind.fixedTemperature);
-    expect(back.thermalBoundaries.single.t, 40);
+    expect(back.boundaries.single.kind, GeoBoundaryKind.fixedTemperature);
+    expect(back.boundaries.single.t, 40);
     expect(back.toJsonText(), rod.toJsonText());
     final conv = rod.copyWith(
-      thermalBoundaries: [
-        const GeoThermalBoundary(name: 'c', shape: 'rod', h: 25, t: 30),
-      ],
+      boundaries: [const GeoBoundary(name: 'c', shape: 'rod', h: 25, t: 30)],
     );
     final (c, _) = GeoModel.fromJsonText(conv.toJsonText());
-    expect(c.thermalBoundaries.single.kind, GeoThermalKind.convection);
-    expect(c.thermalBoundaries.single.h, 25);
+    expect(c.boundaries.single.kind, GeoBoundaryKind.convection);
+    expect(c.boundaries.single.h, 25);
   });
 
   test('F6 solve of the editor model matches the closed form', () async {
     expect(customQuantities(CustomSolveKind.thermal), [
       FieldQuantityDto.temperature,
+      FieldQuantityDto.heatFluxDensity,
     ]);
     final r = await field2DCustomSolveControlled(
       modelJson: rod.toJsonText(),
-      solve: const CustomSolveDto(
+      solve: CustomSolveDto(
         kind: CustomSolveKind.thermal,
         currentPeak: 0,
         quantity: FieldQuantityDto.temperature,
+        bhCurrents: Float64List(0),
       ),
       maxTriangles: 3000,
       isoLines: 6,

@@ -486,26 +486,51 @@ void main() {
       final m = container.read(geometryProvider).model;
       expect(m.lengthZ, 2);
       expect([for (final s in m.shapes) s.name], ['a', 'b']);
-      expect(m.shapes.every((s) => s.conductor && s.coil == 'loop'), isTrue);
+      // The two-shape conductor stays one conductor; the segment condition is kept.
+      expect(m.conductors.single.shapes, ['a', 'b']);
+      expect(m.conductors.single.coilName, 'loop');
+      expect(find.text('loop → loop (+)'), findsNWidgets(2));
       expect((m.airBox, m.airMaterial, m.airFactor), (true, 'air', 4.0));
-      expect(find.textContaining('Hinweis: Leiter „loop“'), findsOneWidget);
-      expect(
-        find.textContaining('Hinweis: Randbedingung „side“'),
-        findsOneWidget,
-      );
-      expect(lastModel(api)['outer_boundary'], {
+      expect(find.textContaining('Hinweis:'), findsNothing);
+      expect(find.byKey(const Key('geo.boundary.0')), findsOneWidget);
+      final sent = lastModel(api);
+      expect(sent['outer_boundary'], {
         'kind': 'air_box',
         'name': airBoxName,
         'material': 'air',
         'factor': 4.0,
       });
+      expect(sent['conductors'], [
+        {
+          'name': 'loop',
+          'shapes': ['a', 'b'],
+          'direction': 'positive',
+          'kind': 'solid',
+        },
+      ]);
+      expect((sent['boundary_conditions'] as List).last, {
+        'name': 'side',
+        'on': {
+          'segment': {
+            'from': [0.0, 0.0],
+            'to': [1.0, 0.0],
+          },
+        },
+        'condition': {'type': 'neumann'},
+      });
 
-      // An axisymmetric model cannot be edited: the reason is shown.
+      // An axisymmetric model loads as such; an unknown kind shows the reason.
       files.files['/tmp/axi.json'] =
           '{"version": 1, "model_kind": {"kind": "axisymmetric"}}';
       files.nextPath = '/tmp/axi.json';
       await tapKey(tester, 'geo.open');
-      expect(text(tester, 'geo.fileError'), contains('Nur ebene Modelle'));
+      expect(container.read(geometryProvider).model.axisymmetric, isTrue);
+      expect(find.byKey(const Key('geo.axisymmetricHint')), findsOneWidget);
+      files.files['/tmp/sphere.json'] =
+          '{"version": 1, "model_kind": {"kind": "spherical"}}';
+      files.nextPath = '/tmp/sphere.json';
+      await tapKey(tester, 'geo.open');
+      expect(text(tester, 'geo.fileError'), contains('Unbekannte Modellart'));
       await settleCheck(tester);
     });
 

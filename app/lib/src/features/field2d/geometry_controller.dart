@@ -1,12 +1,16 @@
 // State of the "Geometrie" tab: the edited model, its validation by Rust
-// (`CustomModel::build` through `field2d_custom_check`, debounced while typing), the F2/F3/F4
-// solve, JSON save/load, and the Gmsh `.msh` import with an electrostatic solve per region.
+// (`CustomModel::build` through `field2d_custom_check`, debounced while typing), the
+// F2/L(I)/F3/F4/F6 solve and the F5 transient of the model, JSON save/load, the DXF import of
+// outlines and the Gmsh `.msh` import with an F4, F2 or F6 solve per region.
 //
 // No physics: Rust builds, meshes, validates and solves; Dart edits data and shows results.
 import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../device_limits.dart';
 import '../../messages.dart';
 import '../../platform_android.dart';
 import '../../rust/api.dart';
@@ -24,14 +28,26 @@ String customSolveLabel(CustomSolveKind k) => switch (k) {
   CustomSolveKind.eddyCurrent => currentL10n.field2dSolveEddy,
   CustomSolveKind.electrostatic => currentL10n.field2dSolveElectrostatic,
   CustomSolveKind.thermal => currentL10n.field2dSolveThermal,
+  CustomSolveKind.inductanceCurve => currentL10n.field2dSolveInductanceCurve,
 };
 
-/// The map quantities of a formulation.
-List<FieldQuantityDto> customQuantities(CustomSolveKind k) => switch (k) {
-  CustomSolveKind.magnetostatic => const [
+/// Whether formulation [k] solves an axisymmetric model (F3 and F4 are planar only).
+bool customSolveAllowed(CustomSolveKind k, {required bool axisymmetric}) =>
+    !axisymmetric ||
+    (k != CustomSolveKind.eddyCurrent && k != CustomSolveKind.electrostatic);
+
+/// The map quantities of a formulation (axisymmetric F2: |B| or the flux Φ).
+List<FieldQuantityDto> customQuantities(
+  CustomSolveKind k, {
+  bool axisymmetric = false,
+}) => switch (k) {
+  CustomSolveKind.magnetostatic => [
     FieldQuantityDto.fluxDensity,
-    FieldQuantityDto.vectorPotential,
+    axisymmetric
+        ? FieldQuantityDto.magneticFlux
+        : FieldQuantityDto.vectorPotential,
   ],
+  CustomSolveKind.inductanceCurve => const [FieldQuantityDto.fluxDensity],
   CustomSolveKind.eddyCurrent => const [
     FieldQuantityDto.currentDensity,
     FieldQuantityDto.lossDensity,
@@ -40,8 +56,38 @@ List<FieldQuantityDto> customQuantities(CustomSolveKind k) => switch (k) {
     FieldQuantityDto.electricField,
     FieldQuantityDto.potential,
   ],
-  CustomSolveKind.thermal => const [FieldQuantityDto.temperature],
+  CustomSolveKind.thermal => const [
+    FieldQuantityDto.temperature,
+    FieldQuantityDto.heatFluxDensity,
+  ],
 };
+
+/// The coil currents of an L(I) table: [n] equal steps up to [iMax] (A), I_max·k/n for
+/// k = 1 … n. Input spacing only; the table itself comes from Rust.
+List<double> inductanceCurveCurrents(double iMax, int n) => [
+  for (var k = 1; k <= n; k++) iMax * k / n,
+];
+
+/// Largest number of points of an L(I) table (`CustomSolveDto.bhCurrents`).
+const maxInductanceCurvePoints = 64;
+
+/// Drawing unit of a DXF file: label and factor to m; `null` factor: from `$INSUNITS`, else mm.
+List<(String, double?)> get dxfScales => [
+  (currentL10n.field2dGeoDxfUnitAuto, null),
+  ('m', 1),
+  ('mm', 1e-3),
+  ('µm', 1e-6),
+  ('in', 25.4e-3),
+];
+
+/// The last DXF import: file name, scale used (m per drawing unit), the Rust result and the
+/// names of the added shapes.
+typedef DxfImportInfo = ({
+  String name,
+  double scale,
+  DxfImportDto result,
+  List<String> added,
+});
 
 /// Immutable snapshot of the geometry editor.
 class GeometryState {
@@ -50,6 +96,7 @@ class GeometryState {
     this.nextId = 3,
     this.selected,
     this.generation = 0,
+    this.bhRevision = 0,
     this.fieldErrors = const {},
     this.checking = false,
     this.check,
@@ -58,6 +105,8 @@ class GeometryState {
     this.coil,
     this.frequency = 100e3,
     this.current = 1,
+    this.curveMax = 10,
+    this.curvePoints = 8,
     this.quantity = FieldQuantityDto.fluxDensity,
     this.busy = false,
     this.result,
@@ -65,6 +114,9 @@ class GeometryState {
     this.path,
     this.notes = const [],
     this.fileError,
+    this.bhError,
+    this.dxfScale,
+    this.dxf,
     this.showIsoLines = true,
   });
 
@@ -76,8 +128,11 @@ class GeometryState {
   /// Id of the selected shape (highlighted in the preview).
   final int? selected;
 
-  /// Increased when the model is replaced (new, open), to re-create the input fields.
+  /// Increased when the model is replaced (new, open) or rows move, to re-create the inputs.
   final int generation;
+
+  /// Increased when B-H rows are removed or replaced, to re-create their inputs.
+  final int bhRevision;
 
   /// Keys of input fields whose text is not valid.
   final Set<String> fieldErrors;
@@ -94,6 +149,10 @@ class GeometryState {
 
   /// F3 frequency in Hz; coil current in A.
   final double frequency, current;
+
+  /// Largest current of the L(I) table in A and its number of points.
+  final double curveMax;
+  final int curvePoints;
   final FieldQuantityDto quantity;
   final bool busy;
   final CustomSolveResultDto? result;
@@ -102,18 +161,30 @@ class GeometryState {
   /// File of the model (path or content URI); `null` before the first save.
   final String? path;
 
-  /// Notes from loading a file (parts that were not kept).
+  /// Notes from loading a file (parts that were changed).
   final List<String> notes;
   final String? fileError;
+
+  /// Error of a B-H CSV import: material index and message.
+  final (int, String)? bhError;
+
+  /// Scale of the next DXF import (m per drawing unit); `null`: automatic.
+  final double? dxfScale;
+  final DxfImportInfo? dxf;
   final bool showIsoLines;
 
   bool get valid => fieldErrors.isEmpty;
+
+  /// Whether the chosen formulation solves the model (F3/F4 not axisymmetric).
+  bool get solveAllowed =>
+      customSolveAllowed(solveKind, axisymmetric: model.axisymmetric);
 
   GeometryState copyWith({
     GeoModel? model,
     int? nextId,
     int? Function()? selected,
     int? generation,
+    int? bhRevision,
     Set<String>? fieldErrors,
     bool? checking,
     CustomCheckDto? Function()? check,
@@ -122,6 +193,8 @@ class GeometryState {
     String? Function()? coil,
     double? frequency,
     double? current,
+    double? curveMax,
+    int? curvePoints,
     FieldQuantityDto? quantity,
     bool? busy,
     CustomSolveResultDto? Function()? result,
@@ -129,12 +202,16 @@ class GeometryState {
     String? Function()? path,
     List<String>? notes,
     String? Function()? fileError,
+    (int, String)? Function()? bhError,
+    double? Function()? dxfScale,
+    DxfImportInfo? Function()? dxf,
     bool? showIsoLines,
   }) => GeometryState(
     model: model ?? this.model,
     nextId: nextId ?? this.nextId,
     selected: selected != null ? selected() : this.selected,
     generation: generation ?? this.generation,
+    bhRevision: bhRevision ?? this.bhRevision,
     fieldErrors: fieldErrors ?? this.fieldErrors,
     checking: checking ?? this.checking,
     check: check != null ? check() : this.check,
@@ -143,6 +220,8 @@ class GeometryState {
     coil: coil != null ? coil() : this.coil,
     frequency: frequency ?? this.frequency,
     current: current ?? this.current,
+    curveMax: curveMax ?? this.curveMax,
+    curvePoints: curvePoints ?? this.curvePoints,
     quantity: quantity ?? this.quantity,
     busy: busy ?? this.busy,
     result: result != null ? result() : this.result,
@@ -150,7 +229,30 @@ class GeometryState {
     path: path != null ? path() : this.path,
     notes: notes ?? this.notes,
     fileError: fileError != null ? fileError() : this.fileError,
+    bhError: bhError != null ? bhError() : this.bhError,
+    dxfScale: dxfScale != null ? dxfScale() : this.dxfScale,
+    dxf: dxf != null ? dxf() : this.dxf,
     showIsoLines: showIsoLines ?? this.showIsoLines,
+  );
+}
+
+/// The solve request of [s] (formulation, coil, frequency, current, map, L(I) currents).
+CustomSolveDto customSolveDto(GeometryState s) {
+  final curve = s.solveKind == CustomSolveKind.inductanceCurve;
+  final eddy = s.solveKind == CustomSolveKind.eddyCurrent;
+  final quantities = customQuantities(
+    s.solveKind,
+    axisymmetric: s.model.axisymmetric,
+  );
+  return CustomSolveDto(
+    kind: s.solveKind,
+    coil: eddy ? s.coil : null,
+    fHz: eddy ? s.frequency : null,
+    currentPeak: s.current,
+    quantity: quantities.contains(s.quantity) ? s.quantity : quantities.first,
+    bhCurrents: Float64List.fromList(
+      curve ? inductanceCurveCurrents(s.curveMax, s.curvePoints) : const [],
+    ),
   );
 }
 
@@ -180,7 +282,19 @@ class GeometryController extends Notifier<GeometryState> {
   /// Replaces the model and validates it again after [geometryCheckDelay].
   void _edit(GeoModel m) {
     state = state.copyWith(model: m);
+    _fixQuantity();
     _schedule();
+  }
+
+  /// Keeps the map quantity one of the formulation's (model kind switch).
+  void _fixQuantity() {
+    final q = customQuantities(
+      state.solveKind,
+      axisymmetric: state.model.axisymmetric,
+    );
+    if (!q.contains(state.quantity)) {
+      state = state.copyWith(quantity: q.first);
+    }
   }
 
   void _schedule() {
@@ -231,7 +345,6 @@ class GeometryController extends Notifier<GeometryState> {
     final shape = GeoShape(
       id: id,
       name: '$base $n',
-      coil: currentL10n.field2dGeoExampleCoil,
       kind: kind,
       material: mats.isEmpty ? null : mats.first.name,
     );
@@ -239,45 +352,168 @@ class GeometryController extends Notifier<GeometryState> {
     _edit(state.model.copyWith(shapes: [...state.model.shapes, shape]));
   }
 
-  /// Changes shape [id] with [f]; a rename also moves the A = 0 selection.
+  /// Changes shape [id] with [f]; a rename also renames it in the conductors, the A = 0
+  /// selection and the boundary conditions.
   void updateShape(int id, GeoShape Function(GeoShape) f) {
-    final m = state.model;
-    String? renamedFrom, renamedTo;
-    final shapes = [
-      for (final s in m.shapes)
-        if (s.id == id) f(s) else s,
-    ];
+    var m = state.model;
     final old = m.shapes.firstWhere((s) => s.id == id);
-    final now = shapes.firstWhere((s) => s.id == id);
-    if (old.name != now.name) (renamedFrom, renamedTo) = (old.name, now.name);
-    _edit(
-      m.copyWith(
-        shapes: shapes,
-        dirichletShape: renamedFrom != null && m.dirichletShape == renamedFrom
-            ? () => renamedTo
-            : null,
-      ),
+    final now = f(old);
+    m = m.copyWith(
+      shapes: [
+        for (final s in m.shapes)
+          if (s.id == id) now else s,
+      ],
     );
+    if (old.name != now.name) m = m.renameShapeRefs(old.name, now.name);
+    _edit(m);
   }
 
-  /// Deletes shape [id] (and the A = 0 selection on it).
+  /// Deletes shape [id] and the references to it.
   void deleteShape(int id) {
     final m = state.model;
     final gone = m.shapes.firstWhere((s) => s.id == id);
     _dropErrors('geo.shape.$id.');
     state = state.copyWith(selected: state.selected == id ? () => null : null);
     _edit(
-      m.copyWith(
-        shapes: [
-          for (final s in m.shapes)
-            if (s.id != id) s,
-        ],
-        dirichletShape: m.dirichletShape == gone.name ? () => null : null,
-      ),
+      m
+          .copyWith(
+            shapes: [
+              for (final s in m.shapes)
+                if (s.id != id) s,
+            ],
+          )
+          .dropShapeRefs(gone.name),
     );
   }
 
   void select(int? id) => state = state.copyWith(selected: () => id);
+
+  // --- conductors ---
+
+  /// Makes shape [name] a conductor of its own (coil "Spule"), or removes it from every
+  /// conductor (conductors left without shapes are deleted).
+  void setShapeConductor(String name, bool on) {
+    final m = state.model;
+    if (on) {
+      if (m.conductorsOf(name).isNotEmpty) return;
+      _edit(
+        m.copyWith(
+          conductors: [
+            ...m.conductors,
+            GeoConductor(
+              name: _uniqueConductorName(name),
+              coil: currentL10n.field2dGeoExampleCoil,
+              shapes: [name],
+            ),
+          ],
+        ),
+      );
+    } else {
+      _edit(m.dropShapeRefsFromConductors(name));
+      state = state.copyWith(generation: state.generation + 1);
+    }
+  }
+
+  String _uniqueConductorName(String base) {
+    final names = {for (final c in state.model.conductors) c.name};
+    if (!names.contains(base)) return base;
+    var n = 2;
+    while (names.contains('$base $n')) {
+      n++;
+    }
+    return '$base $n';
+  }
+
+  /// Adds a conductor of the first shape that is in no conductor yet (or the first shape).
+  void addConductor() {
+    final m = state.model;
+    if (m.shapes.isEmpty) return;
+    final free = m.shapes.firstWhere(
+      (s) => m.conductorsOf(s.name).isEmpty,
+      orElse: () => m.shapes.first,
+    );
+    _edit(
+      m.copyWith(
+        conductors: [
+          ...m.conductors,
+          GeoConductor(
+            name: _uniqueConductorName(
+              currentL10n.field2dGeoConductorName(m.conductors.length + 1),
+            ),
+            coil: currentL10n.field2dGeoExampleCoil,
+            shapes: [free.name],
+          ),
+        ],
+      ),
+    );
+  }
+
+  void updateConductor(int index, GeoConductor Function(GeoConductor) f) {
+    final m = state.model;
+    _edit(
+      m.copyWith(
+        conductors: [
+          for (final (i, c) in m.conductors.indexed)
+            if (i == index) f(c) else c,
+        ],
+      ),
+    );
+  }
+
+  void deleteConductor(int index) {
+    _dropErrors('geo.conductor.');
+    final m = state.model;
+    _edit(m.copyWith(conductors: [...m.conductors]..removeAt(index)));
+    state = state.copyWith(generation: state.generation + 1);
+  }
+
+  // --- boundary conditions ---
+
+  /// Adds a boundary condition of [kind] on the first shape.
+  void addBoundary(GeoBoundaryKind kind) {
+    final m = state.model;
+    final names = {
+      for (final b in m.boundaries) b.name,
+      if (m.dirichletTarget != null) m.dirichletName,
+    };
+    var n = m.boundaries.length + 1;
+    while (names.contains(currentL10n.field2dGeoBoundaryName(n))) {
+      n++;
+    }
+    _edit(
+      m.copyWith(
+        boundaries: [
+          ...m.boundaries,
+          GeoBoundary(
+            name: currentL10n.field2dGeoBoundaryName(n),
+            shape: m.airBox
+                ? airBoxName
+                : (m.shapes.isEmpty ? '' : m.shapes.first.name),
+            kind: kind,
+          ),
+        ],
+      ),
+    );
+  }
+
+  void updateBoundary(int index, GeoBoundary Function(GeoBoundary) f) {
+    final m = state.model;
+    _edit(
+      m.copyWith(
+        boundaries: [
+          for (final (i, b) in m.boundaries.indexed)
+            if (i == index) f(b) else b,
+        ],
+      ),
+    );
+  }
+
+  void deleteBoundary(int index) {
+    _dropErrors('geo.boundary.');
+    final m = state.model;
+    _edit(m.copyWith(boundaries: [...m.boundaries]..removeAt(index)));
+    state = state.copyWith(generation: state.generation + 1);
+  }
 
   // --- materials ---
 
@@ -339,6 +575,60 @@ class GeometryController extends Notifier<GeometryState> {
     state = state.copyWith(generation: state.generation + 1);
   }
 
+  // --- B-H curves ---
+
+  /// Replaces the B-H curve of material [index] (`null` or empty: linear).
+  void setBhCurve(int index, List<BhPoint>? curve) {
+    _dropErrors('geo.material.$index.bh.');
+    updateMaterial(
+      index,
+      (x) => x.copyWith(
+        bhCurve: () => curve == null || curve.isEmpty ? null : curve,
+      ),
+    );
+    state = state.copyWith(
+      bhRevision: state.bhRevision + 1,
+      bhError: () => null,
+    );
+  }
+
+  /// Sets point [row] of the B-H curve of material [index].
+  void setBhPoint(int index, int row, BhPoint p) => updateMaterial(
+    index,
+    (x) => x.copyWith(bhCurve: () => [...x.bhCurve!]..[row] = p),
+  );
+
+  /// Appends a point after the last one (2·H and B + 0.1 T; (0, 0) for an empty curve), to
+  /// be edited.
+  void addBhPoint(int index) {
+    final c = state.model.materials[index].bhCurve ?? const <BhPoint>[];
+    final next = c.isEmpty
+        ? (h: 0.0, b: 0.0)
+        : (h: c.last.h > 0 ? 2 * c.last.h : 100.0, b: c.last.b + 0.1);
+    updateMaterial(index, (x) => x.copyWith(bhCurve: () => [...c, next]));
+  }
+
+  void removeBhPoint(int index, int row) {
+    final c = [...state.model.materials[index].bhCurve!]..removeAt(row);
+    setBhCurve(index, c);
+  }
+
+  /// "CSV importieren…": reads a B-H table (H in A/m; B in T) into material [index].
+  Future<void> importBhCsv(int index) async {
+    try {
+      final path = await _files.pickOpen(
+        label: currentL10n.field2dGeoFileTypeCsv,
+        extensions: const ['csv', 'txt'],
+      );
+      if (path == null) return;
+      setBhCurve(index, parseBhCsv(await _files.read(path)));
+    } on FormatException catch (e) {
+      state = state.copyWith(bhError: () => (index, e.message));
+    } catch (e) {
+      state = state.copyWith(bhError: () => (index, localizedError(e)));
+    }
+  }
+
   // --- model settings ---
 
   void setModel(GeoModel Function(GeoModel) f) => _edit(f(state.model));
@@ -362,17 +652,27 @@ class GeometryController extends Notifier<GeometryState> {
 
   // --- solve ---
 
-  void setSolveKind(CustomSolveKind k) =>
-      state = state.copyWith(solveKind: k, quantity: customQuantities(k).first);
+  void setSolveKind(CustomSolveKind k) {
+    state = state.copyWith(
+      solveKind: k,
+      quantity: customQuantities(
+        k,
+        axisymmetric: state.model.axisymmetric,
+      ).first,
+    );
+  }
+
   void setCoil(String? c) => state = state.copyWith(coil: () => c);
   void setFrequency(double f) => state = state.copyWith(frequency: f);
   void setCurrent(double i) => state = state.copyWith(current: i);
+  void setCurveMax(double i) => state = state.copyWith(curveMax: i);
+  void setCurvePoints(int n) => state = state.copyWith(curvePoints: n);
   void setQuantity(FieldQuantityDto q) => state = state.copyWith(quantity: q);
   void setShowIsoLines(bool v) => state = state.copyWith(showIsoLines: v);
 
   /// Solves the model with the chosen formulation and shows its map.
   Future<void> solve() async {
-    if (!state.valid) return;
+    if (!state.valid || !state.solveAllowed) return;
     final token = ++_solveToken;
     _control?.cancel();
     final control = _control = _api.newControl();
@@ -382,15 +682,7 @@ class GeometryController extends Notifier<GeometryState> {
       final r = await BackgroundRuns.guard(
         _api.customSolve(
           s.model.toJsonText(),
-          CustomSolveDto(
-            kind: s.solveKind,
-            coil: s.solveKind == CustomSolveKind.eddyCurrent ? s.coil : null,
-            fHz: s.solveKind == CustomSolveKind.eddyCurrent
-                ? s.frequency
-                : null,
-            currentPeak: s.current,
-            quantity: s.quantity,
-          ),
+          customSolveDto(s),
           maxTriangles: fieldMaxTriangles,
           isoLines: fieldIsoLines,
           control: control,
@@ -415,36 +707,23 @@ class GeometryController extends Notifier<GeometryState> {
 
   void _replace(GeoModel m, {String? path, List<String> notes = const []}) {
     cancel();
-    final shapes = [
-      for (final (i, s) in m.shapes.indexed)
-        GeoShape(
-          id: i,
-          name: s.name,
-          kind: s.kind,
-          material: s.material,
-          rect: s.rect,
-          center: s.center,
-          radius: s.radius,
-          vertices: s.vertices,
-          conductor: s.conductor,
-          electrode: s.electrode,
-          coil: s.coil,
-          positive: s.positive,
-          turns: s.turns,
-          voltage: s.voltage,
-        ),
-    ];
+    final shapes = [for (final (i, s) in m.shapes.indexed) s.copyWith(id: i)];
     state = GeometryState(
       model: m.copyWith(shapes: shapes),
       nextId: shapes.length,
       generation: state.generation + 1,
+      bhRevision: state.bhRevision + 1,
       solveKind: state.solveKind,
       quantity: state.quantity,
       frequency: state.frequency,
       current: state.current,
+      curveMax: state.curveMax,
+      curvePoints: state.curvePoints,
+      dxfScale: state.dxfScale,
       path: path,
       notes: notes,
     );
+    _fixQuantity();
     _schedule();
   }
 
@@ -483,6 +762,241 @@ class GeometryController extends Notifier<GeometryState> {
       return null;
     }
   }
+
+  void setDxfScale(double? scale) =>
+      state = state.copyWith(dxfScale: () => scale);
+
+  /// "DXF importieren…": adds the closed outlines of a DXF file as shapes named
+  /// `dxf_<layer>_<n>` with the first material. The scale is [GeometryState.dxfScale], or
+  /// the one `$INSUNITS` suggests, else mm.
+  Future<void> importDxf() async {
+    try {
+      final path = await _files.pickOpen(
+        label: currentL10n.field2dGeoFileTypeDxf,
+        extensions: const ['dxf'],
+      );
+      if (path == null) return;
+      final text = await _files.read(path);
+      final scale =
+          state.dxfScale ??
+          (await _api.dxfImport(text, 1)).suggestedScale ??
+          1e-3;
+      final imp = await _api.dxfImport(text, scale);
+      final m = state.model;
+      final names = {for (final s in m.shapes) s.name};
+      final material = m.materials.isEmpty ? null : m.materials.first.name;
+      final perLayer = <String, int>{};
+      var id = state.nextId;
+      final added = <GeoShape>[];
+      for (final d in imp.shapes) {
+        var n = perLayer[d.layer] ?? 0;
+        String name;
+        do {
+          n++;
+          name = 'dxf_${d.layer}_$n';
+        } while (names.contains(name));
+        perLayer[d.layer] = n;
+        names.add(name);
+        final geometry = jsonDecode(d.geometryJson);
+        if (geometry is! Map) {
+          throw FormatException(currentL10n.field2dGeoPointExpected(name));
+        }
+        added.add(
+          GeoShape.fromJson(geometry, id: id++, name: name, material: material),
+        );
+      }
+      state = state.copyWith(
+        nextId: id,
+        fileError: () => null,
+        dxf: () => (
+          name: displayPath(path),
+          scale: scale,
+          result: imp,
+          added: [for (final s in added) s.name],
+        ),
+      );
+      _edit(m.copyWith(shapes: [...m.shapes, ...added]));
+    } on FormatException catch (e) {
+      state = state.copyWith(fileError: () => e.message);
+    } catch (e) {
+      state = state.copyWith(fileError: () => localizedError(e));
+    }
+  }
+}
+
+extension on GeoModel {
+  /// Removes shape [name] from every conductor (dropping conductors left empty).
+  GeoModel dropShapeRefsFromConductors(String name) => copyWith(
+    conductors: [
+      for (final c in conductors)
+        if (!c.shapes.contains(name))
+          c
+        else if (c.shapes.length > 1)
+          c.copyWith(shapes: [...c.shapes]..remove(name)),
+    ],
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
+// F5 transient of the free geometry
+// ---------------------------------------------------------------------------------------------
+
+/// Immutable snapshot of the F5 run of the geometry editor.
+class GeoTransientState {
+  const GeoTransientState({
+    this.coil,
+    this.rDc = 0,
+    this.drive = TransientDriveKind.voltageStep,
+    this.amplitude = 1,
+    this.frequency = 10e3,
+    this.rSeries = 0.1,
+    this.tStop = 500e-6,
+    this.h = 5e-6,
+    this.fieldErrors = const {},
+    this.busy = false,
+    this.result,
+    this.error,
+  });
+
+  /// Winding coil (`null`: the first coil).
+  final String? coil;
+
+  /// DC resistance of the stranded parts in Ω (in series with the winding).
+  final double rDc;
+  final TransientDriveKind drive;
+
+  /// Amplitude (A, or V for the voltage step), sine frequency in Hz, series resistance in Ω,
+  /// end time and step in s.
+  final double amplitude, frequency, rSeries, tStop, h;
+  final Set<String> fieldErrors;
+  final bool busy;
+  final TransientRunResult? result;
+  final String? error;
+
+  bool get valid => fieldErrors.isEmpty;
+
+  GeoTransientState copyWith({
+    String? Function()? coil,
+    double? rDc,
+    TransientDriveKind? drive,
+    double? amplitude,
+    double? frequency,
+    double? rSeries,
+    double? tStop,
+    double? h,
+    Set<String>? fieldErrors,
+    bool? busy,
+    TransientRunResult? Function()? result,
+    String? Function()? error,
+  }) => GeoTransientState(
+    coil: coil != null ? coil() : this.coil,
+    rDc: rDc ?? this.rDc,
+    drive: drive ?? this.drive,
+    amplitude: amplitude ?? this.amplitude,
+    frequency: frequency ?? this.frequency,
+    rSeries: rSeries ?? this.rSeries,
+    tStop: tStop ?? this.tStop,
+    h: h ?? this.h,
+    fieldErrors: fieldErrors ?? this.fieldErrors,
+    busy: busy ?? this.busy,
+    result: result != null ? result() : this.result,
+    error: error != null ? error() : this.error,
+  );
+
+  /// The excitation of the run.
+  TransientDriveDto get driveDto => TransientDriveDto(
+    kind: drive,
+    amplitude: amplitude,
+    fHz: drive == TransientDriveKind.currentSine ? frequency : null,
+    rSeriesOhm: drive == TransientDriveKind.voltageStep ? rSeries : null,
+    tStop: tStop,
+    h: h,
+  );
+}
+
+final geoTransientProvider =
+    NotifierProvider<GeoTransientController, GeoTransientState>(
+      GeoTransientController.new,
+    );
+
+class GeoTransientController extends Notifier<GeoTransientState> {
+  int _token = 0;
+  FieldRunControl? _control;
+  TransientRunResult? _shown;
+
+  FieldProgress? get progress => state.busy ? _control?.progress : null;
+
+  @override
+  GeoTransientState build() {
+    ref.onDispose(() => _shown?.source.dispose());
+    return const GeoTransientState();
+  }
+
+  void setCoil(String? c) => state = state.copyWith(coil: () => c);
+  void setRDc(double v) => state = state.copyWith(rDc: v);
+  void setDrive(TransientDriveKind k) => state = state.copyWith(drive: k);
+  void setAmplitude(double v) => state = state.copyWith(amplitude: v);
+  void setFrequency(double v) => state = state.copyWith(frequency: v);
+  void setRSeries(double v) => state = state.copyWith(rSeries: v);
+  void setTStop(double v) => state = state.copyWith(tStop: v);
+  void setH(double v) => state = state.copyWith(h: v);
+
+  void setFieldError(String key, bool hasError) {
+    if (state.fieldErrors.contains(key) == hasError) return;
+    final e = {...state.fieldErrors};
+    hasError ? e.add(key) : e.remove(key);
+    state = state.copyWith(fieldErrors: e);
+  }
+
+  void _setResult(TransientRunResult? r) {
+    final old = _shown;
+    _shown = r;
+    state = state.copyWith(result: () => r);
+    if (old != null && !identical(old, r)) old.source.dispose();
+  }
+
+  /// Runs F5 on the editor's model with the platform's limits.
+  Future<void> compute() async {
+    final geo = ref.read(geometryProvider);
+    if (!state.valid || !geo.valid) return;
+    final token = ++_token;
+    _control?.cancel();
+    final api = ref.read(fieldApiProvider);
+    final control = _control = api.newControl();
+    final s = state;
+    final coils = geo.check?.coils ?? const <String>[];
+    state = s.copyWith(busy: true, error: () => null);
+    final clock = Stopwatch()..start();
+    try {
+      final r = await BackgroundRuns.guard(
+        api.customTransient(
+          geo.model.toJsonText(),
+          coil: coils.contains(s.coil) ? s.coil : coils.firstOrNull,
+          rDc: s.rDc,
+          drive: s.driveDto,
+          limits: transientLimits(),
+          control: control,
+        ),
+      );
+      if (token != _token) {
+        r.source.dispose();
+        return;
+      }
+      recordTransientRun(r.summary.steps, r.summary.triangles, clock.elapsed);
+      state = state.copyWith(busy: false);
+      _setResult(r);
+    } catch (e) {
+      if (token != _token) return;
+      state = state.copyWith(busy: false, error: () => localizedError(e));
+    }
+  }
+
+  void cancel() {
+    _token++;
+    _control?.cancel();
+    _control = null;
+    if (state.busy) state = state.copyWith(busy: false);
+  }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -492,8 +1006,125 @@ class GeometryController extends Notifier<GeometryState> {
 /// Unit of the coordinates of an imported mesh: label and factor to m.
 const gmshScales = <(String, double)>[('m', 1), ('mm', 1e-3), ('µm', 1e-6)];
 
-/// Role, ε_r and voltage of one imported region (as edited).
-typedef GmshRegionSetup = ({GmshRegionRole role, double epsR, double voltage});
+/// What the Gmsh mesh is solved for.
+enum GmshMode {
+  /// F4 with a role per region (C' and |E| / φ).
+  electrostatic,
+
+  /// F2 with μ_r and a coil per region (L and |B| / A_z / Φ).
+  magnetostatic,
+
+  /// F6 with λ and q per region and conditions per 1D group (T or |q|).
+  thermal,
+}
+
+/// The settings of one imported region (as edited): F4 role, ε_r and voltage in V; F2 μ_r,
+/// coil (empty: no current), turns and direction; F6 λ in W/(m·K) and q in W/m³.
+class GmshRegionSetup {
+  const GmshRegionSetup({
+    this.role = GmshRegionRole.dielectric,
+    this.epsR = 1,
+    this.voltage = 1,
+    this.muR = 1,
+    this.coil = '',
+    this.turns = 1,
+    this.positive = true,
+    this.lambda = 1,
+    this.q = 0,
+  });
+
+  final GmshRegionRole role;
+  final double epsR, voltage, muR;
+  final String coil;
+  final double turns;
+  final bool positive;
+  final double lambda, q;
+
+  GmshRegionSetup copyWith({
+    GmshRegionRole? role,
+    double? epsR,
+    double? voltage,
+    double? muR,
+    String? coil,
+    double? turns,
+    bool? positive,
+    double? lambda,
+    double? q,
+  }) => GmshRegionSetup(
+    role: role ?? this.role,
+    epsR: epsR ?? this.epsR,
+    voltage: voltage ?? this.voltage,
+    muR: muR ?? this.muR,
+    coil: coil ?? this.coil,
+    turns: turns ?? this.turns,
+    positive: positive ?? this.positive,
+    lambda: lambda ?? this.lambda,
+    q: q ?? this.q,
+  );
+}
+
+/// The thermal condition of one 1D group (as edited): temperature in °C, h in W/(m²·K).
+class GmshBoundarySetup {
+  const GmshBoundarySetup({
+    this.role = GmshBoundaryRole.adiabatic,
+    this.tC = 25,
+    this.h = 10,
+  });
+
+  final GmshBoundaryRole role;
+  final double tC, h;
+
+  GmshBoundarySetup copyWith({GmshBoundaryRole? role, double? tC, double? h}) =>
+      GmshBoundarySetup(
+        role: role ?? this.role,
+        tC: tC ?? this.tC,
+        h: h ?? this.h,
+      );
+}
+
+/// The map quantities of a Gmsh solve.
+List<FieldQuantityDto> gmshQuantities(
+  GmshMode mode, {
+  required bool axisymmetric,
+}) => switch (mode) {
+  GmshMode.electrostatic => const [
+    FieldQuantityDto.electricField,
+    FieldQuantityDto.potential,
+  ],
+  GmshMode.magnetostatic => customQuantities(
+    CustomSolveKind.magnetostatic,
+    axisymmetric: axisymmetric,
+  ),
+  GmshMode.thermal => customQuantities(CustomSolveKind.thermal),
+};
+
+/// The material list of an F2/F6 Gmsh solve: one entry per region of [regions] in order.
+List<GmshMaterialDto> gmshMaterialDtos(
+  List<GmshRegionDto> regions,
+  Map<int, GmshRegionSetup> setup,
+) => [
+  for (final r in regions)
+    if (setup[r.id] ?? const GmshRegionSetup() case final s)
+      GmshMaterialDto(
+        id: r.id,
+        muR: s.muR,
+        coil: s.coil.trim().isEmpty ? null : s.coil.trim(),
+        turns: s.turns,
+        positive: s.positive,
+        lambda: s.lambda,
+        qWPerM3: s.q,
+      ),
+];
+
+/// The thermal conditions of an F6 Gmsh solve, one per 1D group (adiabatic ones included).
+List<GmshBoundarySetupDto> gmshBoundaryDtos(
+  List<GmshBoundaryDto> groups,
+  Map<int, GmshBoundarySetup> setup,
+) => [
+  for (final g in groups)
+    if (setup[g.tag] ?? const GmshBoundarySetup() case final b)
+      GmshBoundarySetupDto(tag: g.tag, role: b.role, tC: b.tC, h: b.h),
+];
 
 /// Immutable snapshot of the Gmsh import.
 class GmshState {
@@ -504,7 +1135,11 @@ class GmshState {
     this.loading = false,
     this.preview,
     this.error,
+    this.mode = GmshMode.electrostatic,
+    this.axisymmetric = false,
+    this.current = 1,
     this.setup = const {},
+    this.boundarySetup = const {},
     this.fieldErrors = const {},
     this.quantity = FieldQuantityDto.electricField,
     this.busy = false,
@@ -520,14 +1155,25 @@ class GmshState {
   final bool loading;
   final GmshPreviewDto? preview;
   final String? error;
+  final GmshMode mode;
 
-  /// Setup per region id.
+  /// The mesh is the r–z half plane (F2/F6 only).
+  final bool axisymmetric;
+
+  /// Coil current of F2 in A.
+  final double current;
+
+  /// Setup per region id and per 1D group tag.
   final Map<int, GmshRegionSetup> setup;
+  final Map<int, GmshBoundarySetup> boundarySetup;
   final Set<String> fieldErrors;
   final FieldQuantityDto quantity;
   final bool busy;
   final CustomSolveResultDto? result;
   final String? solveError;
+
+  /// Whether the mesh is solved as axisymmetric (F4 is planar only).
+  bool get solvesAxisymmetric => axisymmetric && mode != GmshMode.electrostatic;
 
   GmshState copyWith({
     String? text,
@@ -536,7 +1182,11 @@ class GmshState {
     bool? loading,
     GmshPreviewDto? Function()? preview,
     String? Function()? error,
+    GmshMode? mode,
+    bool? axisymmetric,
+    double? current,
     Map<int, GmshRegionSetup>? setup,
+    Map<int, GmshBoundarySetup>? boundarySetup,
     Set<String>? fieldErrors,
     FieldQuantityDto? quantity,
     bool? busy,
@@ -549,7 +1199,11 @@ class GmshState {
     loading: loading ?? this.loading,
     preview: preview != null ? preview() : this.preview,
     error: error != null ? error() : this.error,
+    mode: mode ?? this.mode,
+    axisymmetric: axisymmetric ?? this.axisymmetric,
+    current: current ?? this.current,
     setup: setup ?? this.setup,
+    boundarySetup: boundarySetup ?? this.boundarySetup,
     fieldErrors: fieldErrors ?? this.fieldErrors,
     quantity: quantity ?? this.quantity,
     busy: busy ?? this.busy,
@@ -587,6 +1241,10 @@ class GmshController extends Notifier<GmshState> {
         text: text,
         name: displayPath(path),
         scale: state.scale,
+        mode: state.mode,
+        axisymmetric: state.axisymmetric,
+        current: state.current,
+        quantity: state.quantity,
       );
       await _parse();
     } catch (e) {
@@ -610,9 +1268,11 @@ class GmshController extends Notifier<GmshState> {
         preview: () => p,
         setup: {
           for (final r in p.regions)
-            r.id:
-                state.setup[r.id] ??
-                (role: GmshRegionRole.dielectric, epsR: 1.0, voltage: 1.0),
+            r.id: state.setup[r.id] ?? const GmshRegionSetup(),
+        },
+        boundarySetup: {
+          for (final b in p.boundaries)
+            b.tag: state.boundarySetup[b.tag] ?? const GmshBoundarySetup(),
         },
       );
     } catch (e) {
@@ -627,6 +1287,35 @@ class GmshController extends Notifier<GmshState> {
   void setRegion(int id, GmshRegionSetup Function(GmshRegionSetup) f) =>
       state = state.copyWith(setup: {...state.setup, id: f(state.setup[id]!)});
 
+  void setBoundary(int tag, GmshBoundarySetup Function(GmshBoundarySetup) f) =>
+      state = state.copyWith(
+        boundarySetup: {
+          ...state.boundarySetup,
+          tag: f(state.boundarySetup[tag] ?? const GmshBoundarySetup()),
+        },
+      );
+
+  void _fixQuantity() {
+    final q = gmshQuantities(
+      state.mode,
+      axisymmetric: state.solvesAxisymmetric,
+    );
+    if (!q.contains(state.quantity)) {
+      state = state.copyWith(quantity: q.first);
+    }
+  }
+
+  void setMode(GmshMode m) {
+    state = state.copyWith(mode: m, result: () => null);
+    _fixQuantity();
+  }
+
+  void setAxisymmetric(bool v) {
+    state = state.copyWith(axisymmetric: v, result: () => null);
+    _fixQuantity();
+  }
+
+  void setCurrent(double i) => state = state.copyWith(current: i);
   void setQuantity(FieldQuantityDto q) => state = state.copyWith(quantity: q);
 
   void setFieldError(String key, bool hasError) {
@@ -636,7 +1325,7 @@ class GmshController extends Notifier<GmshState> {
     state = state.copyWith(fieldErrors: e);
   }
 
-  /// Solves F4 with the region roles (C' of the electrodes and the field map).
+  /// Solves F4 (C' of the electrodes), F2 (L of the coils) or F6 (temperatures) on the mesh.
   Future<void> solve() async {
     final s = state;
     if (s.text == null || s.preview == null || s.fieldErrors.isNotEmpty) return;
@@ -644,13 +1333,14 @@ class GmshController extends Notifier<GmshState> {
     _control?.cancel();
     final control = _control = _api.newControl();
     state = s.copyWith(busy: true, solveError: () => null);
+    final p = s.preview!;
     try {
-      final r = await BackgroundRuns.guard(
-        _api.gmshElectrostatic(
+      final r = await BackgroundRuns.guard(switch (s.mode) {
+        GmshMode.electrostatic => _api.gmshElectrostatic(
           s.text!,
           s.scale,
           [
-            for (final reg in s.preview!.regions)
+            for (final reg in p.regions)
               GmshRegionSetupDto(
                 id: reg.id,
                 role: s.setup[reg.id]!.role,
@@ -661,7 +1351,23 @@ class GmshController extends Notifier<GmshState> {
           quantity: s.quantity,
           control: control,
         ),
-      );
+        GmshMode.magnetostatic || GmshMode.thermal => _api.gmshSolve(
+          s.text!,
+          s.scale,
+          axisymmetric: s.axisymmetric,
+          kind: s.mode == GmshMode.thermal
+              ? GmshSolveKind.thermal
+              : GmshSolveKind.magnetostatic,
+          regions: gmshMaterialDtos(p.regions, s.setup),
+          // F2 has A = 0 on the outer boundary and takes no conditions.
+          boundaries: s.mode == GmshMode.thermal
+              ? gmshBoundaryDtos(p.boundaries, s.boundarySetup)
+              : const [],
+          currentPeak: s.current,
+          quantity: s.quantity,
+          control: control,
+        ),
+      });
       if (token != _token) return;
       state = state.copyWith(busy: false, result: () => r);
     } catch (e) {

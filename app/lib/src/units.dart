@@ -33,6 +33,12 @@ final RegExp _siNumber = RegExp(
 /// German. `m` is milli, `M` is mega.
 double? parseSi(String text) => _parse(text, comma: isGerman);
 
+/// Parses a number cell of a data file (CSV): a decimal point always, a decimal comma only
+/// with [decimalComma] (a file whose columns are separated by `;` or a tab), whatever the
+/// interface language; SI prefixes as in [parseSi]. `null` if [text] is not a number.
+double? parseCsvNumber(String text, {required bool decimalComma}) =>
+    _parse(text, comma: decimalComma);
+
 double? _parse(String text, {required bool comma}) {
   final trimmed = text.trim();
   final t = comma ? trimmed.replaceAll(',', '.') : trimmed;

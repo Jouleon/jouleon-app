@@ -268,6 +268,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   HalfBridgeStudyDto dco_decode_box_autoadd_half_bridge_study_dto(dynamic raw);
 
   @protected
+  int dco_decode_box_autoadd_i_32(dynamic raw);
+
+  @protected
   InductorDesignDto dco_decode_box_autoadd_inductor_design_dto(dynamic raw);
 
   @protected
@@ -475,6 +478,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   DowellDto dco_decode_dowell_dto(dynamic raw);
 
   @protected
+  DxfImportDto dco_decode_dxf_import_dto(dynamic raw);
+
+  @protected
+  DxfShapeDto dco_decode_dxf_shape_dto(dynamic raw);
+
+  @protected
   EddyTemplateDto dco_decode_eddy_template_dto(dynamic raw);
 
   @protected
@@ -526,6 +535,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   GmshBoundaryDto dco_decode_gmsh_boundary_dto(dynamic raw);
 
   @protected
+  GmshBoundaryRole dco_decode_gmsh_boundary_role(dynamic raw);
+
+  @protected
+  GmshBoundarySetupDto dco_decode_gmsh_boundary_setup_dto(dynamic raw);
+
+  @protected
+  GmshMaterialDto dco_decode_gmsh_material_dto(dynamic raw);
+
+  @protected
   GmshPreviewDto dco_decode_gmsh_preview_dto(dynamic raw);
 
   @protected
@@ -538,6 +556,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   GmshRegionSetupDto dco_decode_gmsh_region_setup_dto(dynamic raw);
 
   @protected
+  GmshSolveKind dco_decode_gmsh_solve_kind(dynamic raw);
+
+  @protected
   GridPointDto dco_decode_grid_point_dto(dynamic raw);
 
   @protected
@@ -548,6 +569,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   int dco_decode_i_32(dynamic raw);
+
+  @protected
+  InductanceCurveDto dco_decode_inductance_curve_dto(dynamic raw);
 
   @protected
   InductorDesignDto dco_decode_inductor_design_dto(dynamic raw);
@@ -613,6 +637,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<DeviceLoss> dco_decode_list_device_loss(dynamic raw);
 
   @protected
+  List<DxfShapeDto> dco_decode_list_dxf_shape_dto(dynamic raw);
+
+  @protected
   List<ExamplePromptDto> dco_decode_list_example_prompt_dto(dynamic raw);
 
   @protected
@@ -622,6 +649,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<GmshBoundaryDto> dco_decode_list_gmsh_boundary_dto(dynamic raw);
 
   @protected
+  List<GmshBoundarySetupDto> dco_decode_list_gmsh_boundary_setup_dto(
+    dynamic raw,
+  );
+
+  @protected
+  List<GmshMaterialDto> dco_decode_list_gmsh_material_dto(dynamic raw);
+
+  @protected
   List<GmshRegionDto> dco_decode_list_gmsh_region_dto(dynamic raw);
 
   @protected
@@ -629,6 +664,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<GridPointDto> dco_decode_list_grid_point_dto(dynamic raw);
+
+  @protected
+  List<InductanceCurveDto> dco_decode_list_inductance_curve_dto(dynamic raw);
 
   @protected
   List<IsoLineDto> dco_decode_list_iso_line_dto(dynamic raw);
@@ -649,6 +687,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<ModelFilePartDto> dco_decode_list_model_file_part_dto(dynamic raw);
+
+  @protected
+  List<NamedHeatFlowDto> dco_decode_list_named_heat_flow_dto(dynamic raw);
 
   @protected
   List<OptimizerParameterDto> dco_decode_list_optimizer_parameter_dto(
@@ -800,6 +841,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ModelFilePartDto dco_decode_model_file_part_dto(dynamic raw);
 
   @protected
+  NamedHeatFlowDto dco_decode_named_heat_flow_dto(dynamic raw);
+
+  @protected
   NodalFieldDto dco_decode_nodal_field_dto(dynamic raw);
 
   @protected
@@ -849,6 +893,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   HalfBridgeStudyDto? dco_decode_opt_box_autoadd_half_bridge_study_dto(
     dynamic raw,
   );
+
+  @protected
+  int? dco_decode_opt_box_autoadd_i_32(dynamic raw);
 
   @protected
   InductorDesignDto? dco_decode_opt_box_autoadd_inductor_design_dto(
@@ -1426,6 +1473,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  int sse_decode_box_autoadd_i_32(SseDeserializer deserializer);
+
+  @protected
   InductorDesignDto sse_decode_box_autoadd_inductor_design_dto(
     SseDeserializer deserializer,
   );
@@ -1701,6 +1751,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   DowellDto sse_decode_dowell_dto(SseDeserializer deserializer);
 
   @protected
+  DxfImportDto sse_decode_dxf_import_dto(SseDeserializer deserializer);
+
+  @protected
+  DxfShapeDto sse_decode_dxf_shape_dto(SseDeserializer deserializer);
+
+  @protected
   EddyTemplateDto sse_decode_eddy_template_dto(SseDeserializer deserializer);
 
   @protected
@@ -1764,6 +1820,17 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   GmshBoundaryDto sse_decode_gmsh_boundary_dto(SseDeserializer deserializer);
 
   @protected
+  GmshBoundaryRole sse_decode_gmsh_boundary_role(SseDeserializer deserializer);
+
+  @protected
+  GmshBoundarySetupDto sse_decode_gmsh_boundary_setup_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  GmshMaterialDto sse_decode_gmsh_material_dto(SseDeserializer deserializer);
+
+  @protected
   GmshPreviewDto sse_decode_gmsh_preview_dto(SseDeserializer deserializer);
 
   @protected
@@ -1778,6 +1845,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  GmshSolveKind sse_decode_gmsh_solve_kind(SseDeserializer deserializer);
+
+  @protected
   GridPointDto sse_decode_grid_point_dto(SseDeserializer deserializer);
 
   @protected
@@ -1790,6 +1860,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   int sse_decode_i_32(SseDeserializer deserializer);
+
+  @protected
+  InductanceCurveDto sse_decode_inductance_curve_dto(
+    SseDeserializer deserializer,
+  );
 
   @protected
   InductorDesignDto sse_decode_inductor_design_dto(
@@ -1871,6 +1946,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<DeviceLoss> sse_decode_list_device_loss(SseDeserializer deserializer);
 
   @protected
+  List<DxfShapeDto> sse_decode_list_dxf_shape_dto(SseDeserializer deserializer);
+
+  @protected
   List<ExamplePromptDto> sse_decode_list_example_prompt_dto(
     SseDeserializer deserializer,
   );
@@ -1886,6 +1964,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<GmshBoundarySetupDto> sse_decode_list_gmsh_boundary_setup_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<GmshMaterialDto> sse_decode_list_gmsh_material_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<GmshRegionDto> sse_decode_list_gmsh_region_dto(
     SseDeserializer deserializer,
   );
@@ -1897,6 +1985,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<GridPointDto> sse_decode_list_grid_point_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<InductanceCurveDto> sse_decode_list_inductance_curve_dto(
     SseDeserializer deserializer,
   );
 
@@ -1925,6 +2018,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<ModelFilePartDto> sse_decode_list_model_file_part_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<NamedHeatFlowDto> sse_decode_list_named_heat_flow_dto(
     SseDeserializer deserializer,
   );
 
@@ -2122,6 +2220,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ModelFilePartDto sse_decode_model_file_part_dto(SseDeserializer deserializer);
 
   @protected
+  NamedHeatFlowDto sse_decode_named_heat_flow_dto(SseDeserializer deserializer);
+
+  @protected
   NodalFieldDto sse_decode_nodal_field_dto(SseDeserializer deserializer);
 
   @protected
@@ -2185,6 +2286,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   HalfBridgeStudyDto? sse_decode_opt_box_autoadd_half_bridge_study_dto(
     SseDeserializer deserializer,
   );
+
+  @protected
+  int? sse_decode_opt_box_autoadd_i_32(SseDeserializer deserializer);
 
   @protected
   InductorDesignDto? sse_decode_opt_box_autoadd_inductor_design_dto(
@@ -2915,6 +3019,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_i_32(int self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_inductor_design_dto(
     InductorDesignDto self,
     SseSerializer serializer,
@@ -3278,6 +3385,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_dowell_dto(DowellDto self, SseSerializer serializer);
 
   @protected
+  void sse_encode_dxf_import_dto(DxfImportDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_dxf_shape_dto(DxfShapeDto self, SseSerializer serializer);
+
+  @protected
   void sse_encode_eddy_template_dto(
     EddyTemplateDto self,
     SseSerializer serializer,
@@ -3368,6 +3481,24 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_gmsh_boundary_role(
+    GmshBoundaryRole self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_gmsh_boundary_setup_dto(
+    GmshBoundarySetupDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_gmsh_material_dto(
+    GmshMaterialDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_gmsh_preview_dto(
     GmshPreviewDto self,
     SseSerializer serializer,
@@ -3389,6 +3520,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_gmsh_solve_kind(GmshSolveKind self, SseSerializer serializer);
+
+  @protected
   void sse_encode_grid_point_dto(GridPointDto self, SseSerializer serializer);
 
   @protected
@@ -3405,6 +3539,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_i_32(int self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_inductance_curve_dto(
+    InductanceCurveDto self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_inductor_design_dto(
@@ -3506,6 +3646,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_dxf_shape_dto(
+    List<DxfShapeDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_example_prompt_dto(
     List<ExamplePromptDto> self,
     SseSerializer serializer,
@@ -3524,6 +3670,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_gmsh_boundary_setup_dto(
+    List<GmshBoundarySetupDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_gmsh_material_dto(
+    List<GmshMaterialDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_gmsh_region_dto(
     List<GmshRegionDto> self,
     SseSerializer serializer,
@@ -3538,6 +3696,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_grid_point_dto(
     List<GridPointDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_inductance_curve_dto(
+    List<InductanceCurveDto> self,
     SseSerializer serializer,
   );
 
@@ -3574,6 +3738,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_model_file_part_dto(
     List<ModelFilePartDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_named_heat_flow_dto(
+    List<NamedHeatFlowDto> self,
     SseSerializer serializer,
   );
 
@@ -3833,6 +4003,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_named_heat_flow_dto(
+    NamedHeatFlowDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_nodal_field_dto(NodalFieldDto self, SseSerializer serializer);
 
   @protected
@@ -3907,6 +4083,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     HalfBridgeStudyDto? self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_opt_box_autoadd_i_32(int? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_inductor_design_dto(

@@ -1,6 +1,7 @@
 // Test data for the field page (no Rust): a synthetic field map on a square grid and a fake
 // bridge. The values are arbitrary test data, not a field solution.
 import 'dart:async';
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:jouleon/src/features/field2d/field_controller.dart';
@@ -256,11 +257,154 @@ class FakeFieldApi extends FieldApi {
     required FieldRunControl control,
   }) async {
     solveRequests.add((modelJson, solve));
+    final axi =
+        (jsonDecode(modelJson) as Map)['model_kind']['kind'] == 'axisymmetric';
+    final thermal = solve.kind == CustomSolveKind.thermal;
     return CustomSolveResultDto(
       coilNames: const ['Spule'],
       lHPerM: Float64List.fromList([2.5e-7]),
       electrodeNames: const [],
       cFPerM: Float64List(0),
+      axisymmetric: axi,
+      inductanceCurves: [
+        if (solve.kind == CustomSolveKind.inductanceCurve)
+          InductanceCurveDto(
+            coil: 'Spule',
+            currentA: solve.bhCurrents,
+            fluxLinkageWb: Float64List.fromList([
+              for (final i in solve.bhCurrents) 1e-6 * i,
+            ]),
+            lApparentH: Float64List.fromList([
+              for (final _ in solve.bhCurrents) 1e-6,
+            ]),
+            lDifferentialH: Float64List.fromList([
+              for (final _ in solve.bhCurrents) 0.5e-6,
+            ]),
+            newtonIterations: 12,
+          ),
+      ],
+      tMaxC: thermal ? 85.5 : null,
+      tMinC: thermal ? 40 : null,
+      sourceW: thermal ? 12 : null,
+      boundaryHeat: [
+        if (thermal) const NamedHeatFlowDto(name: 'Kühlkörper', heatW: 12),
+      ],
+      maps: fakeMaps(map),
+    );
+  }
+
+  final customTransientRequests =
+      <(String, String?, double, TransientDriveDto)>[];
+
+  @override
+  Future<TransientRunResult> customTransient(
+    String modelJson, {
+    String? coil,
+    required double rDc,
+    required TransientDriveDto drive,
+    required TransientLimitsDto limits,
+    required FieldRunControl control,
+  }) async {
+    customTransientRequests.add((modelJson, coil, rDc, drive));
+    final src = FakeTransientSource();
+    transientSources.add(src);
+    return TransientRunResult(
+      source: src,
+      summary: const FieldTransientSummaryDto(
+        steps: 100,
+        vertices: 50,
+        triangles: 80,
+        iEndA: 4.5,
+        vEndV: 0.05,
+        pEndW: 0.2,
+        wMagEndJ: 1e-3,
+        wNumEndJ: 1e-6,
+      ),
+    );
+  }
+
+  /// DXF imports: (text, scale); [dxf] answers them (shape geometry in drawing units × scale).
+  final dxfRequests = <(String, double)>[];
+  DxfImportDto Function(double scale) dxf = (scale) => DxfImportDto(
+    shapes: [
+      DxfShapeDto(
+        layer: 'CORE',
+        geometryJson: jsonEncode({
+          'type': 'rectangle',
+          'x0': 0.0,
+          'y0': 0.0,
+          'x1': 10 * scale,
+          'y1': 5 * scale,
+        }),
+      ),
+      DxfShapeDto(
+        layer: 'CORE',
+        geometryJson: jsonEncode({
+          'type': 'circle',
+          'center': [2 * scale, 2 * scale],
+          'radius': scale,
+          'segments': 48,
+        }),
+      ),
+    ],
+    insunits: 4,
+    suggestedScale: 1e-3,
+    openChains: 1,
+    skipped: const ['TEXT: 2'],
+  );
+
+  @override
+  Future<DxfImportDto> dxfImport(String text, double scale) async {
+    dxfRequests.add((text, scale));
+    return dxf(scale);
+  }
+
+  final gmshSolveRequests =
+      <
+        ({
+          bool axisymmetric,
+          GmshSolveKind kind,
+          List<GmshMaterialDto> regions,
+          List<GmshBoundarySetupDto> boundaries,
+          double current,
+          FieldQuantityDto quantity,
+        })
+      >[];
+
+  @override
+  Future<CustomSolveResultDto> gmshSolve(
+    String text,
+    double scale, {
+    required bool axisymmetric,
+    required GmshSolveKind kind,
+    required List<GmshMaterialDto> regions,
+    required List<GmshBoundarySetupDto> boundaries,
+    required double currentPeak,
+    required FieldQuantityDto quantity,
+    required FieldRunControl control,
+  }) async {
+    gmshSolveRequests.add((
+      axisymmetric: axisymmetric,
+      kind: kind,
+      regions: regions,
+      boundaries: boundaries,
+      current: currentPeak,
+      quantity: quantity,
+    ));
+    final thermal = kind == GmshSolveKind.thermal;
+    return CustomSolveResultDto(
+      coilNames: thermal ? const [] : const ['L1'],
+      lHPerM: thermal ? Float64List(0) : Float64List.fromList([3e-6]),
+      electrodeNames: const [],
+      cFPerM: Float64List(0),
+      axisymmetric: axisymmetric,
+      inductanceCurves: const [],
+      tMaxC: thermal ? 60 : null,
+      tMinC: thermal ? 25 : null,
+      sourceW: thermal ? 3 : null,
+      boundaryHeat: [
+        if (thermal) const NamedHeatFlowDto(name: 'bottom', heatW: 3),
+      ],
       maps: fakeMaps(map),
     );
   }
@@ -305,6 +449,9 @@ class FakeFieldApi extends FieldApi {
       lHPerM: Float64List(0),
       electrodeNames: const ['left'],
       cFPerM: Float64List.fromList([3.5e-11]),
+      axisymmetric: false,
+      inductanceCurves: const [],
+      boundaryHeat: const [],
       maps: fakeMaps(map),
     );
   }

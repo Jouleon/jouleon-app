@@ -1879,6 +1879,11 @@ pub enum FieldQuantityDto {
     Potential,
     /// Temperature T in °C (heat conduction F6; contours are isotherms).
     Temperature,
+    /// Heat flux density magnitude |q| = λ·|∇T| in W/m² (heat conduction F6).
+    HeatFluxDensity,
+    /// Magnetic flux Φ = 2π·r·A_φ in Wb through the circle of radius r (axisymmetric F2;
+    /// contours are flux lines).
+    MagneticFlux,
 }
 
 /// A scalar field on a triangle mesh for display, one value per triangle (from
@@ -2699,16 +2704,23 @@ pub fn field2d_custom_check(model_json: String) -> Result<CustomCheckDto, String
 /// Formulation of a free-geometry solve.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CustomSolveKind {
-    /// F2 magnetostatics: inductance matrix L' and |B| / A_z map with every coil at
-    /// `current_peak`.
+    /// F2 magnetostatics: inductance matrix and a field map with every coil at
+    /// `current_peak`. Planar: L' in H/m, map FluxDensity or VectorPotential (A_z). Axisymmetric
+    /// (ψ = r·A_φ formulation): L in H of the whole body, map FluxDensity or MagneticFlux.
     Magnetostatic,
     /// F3 eddy currents of coil `coil` at `f_hz`: R', L' and |J| / p map.
     EddyCurrent,
     /// F4 electrostatics: capacitance matrix C' and |E| / φ map at the electrode voltages.
     Electrostatic,
-    /// F6 steady heat conduction (planar) with the model's λ, q and thermal boundary
-    /// conditions (`BuiltModel::thermal`): temperature map in °C (quantity Temperature).
+    /// F6 steady heat conduction (planar or axisymmetric) with the model's λ, q and thermal
+    /// boundary conditions (`BuiltModel::thermal` / `thermal_axisymmetric`): map Temperature
+    /// (°C) or HeatFluxDensity (W/m²), T_max/T_min and the heat flow per boundary.
     Thermal,
+    /// Non-linear F2 (Newton, the B-H curves of the model's materials): L(I) table of every
+    /// coil at the currents `bh_currents` (`jouleon_fem2d::nonlinear::inductance_curve` /
+    /// `inductance_curve_axisymmetric`); the map is |B| (FluxDensity) at the last current
+    /// of the linear solve.
+    InductanceCurve,
 }
 
 /// Request of [`field2d_custom_solve_controlled`].
@@ -2722,9 +2734,41 @@ pub struct CustomSolveDto {
     pub f_hz: Option<f64>,
     /// Coil current in A (F2: every coil; F3: peak loop current; finite).
     pub current_peak: f64,
-    /// Quantity of the map: F2 FluxDensity or VectorPotential, F3 CurrentDensity or
-    /// LossDensity, F4 ElectricField or Potential.
+    /// Quantity of the map: F2 FluxDensity or VectorPotential (axisymmetric: MagneticFlux),
+    /// F3 CurrentDensity or LossDensity, F4 ElectricField or Potential, F6 Temperature or
+    /// HeatFluxDensity.
     pub quantity: FieldQuantityDto,
+    /// Coil currents in A of the L(I) table (InductanceCurve: 1 … 64 finite values; empty
+    /// otherwise).
+    pub bh_currents: Vec<f64>,
+}
+
+/// L(I) table of one coil from the non-linear F2 (`jouleon_fem2d::nonlinear::InductanceCurve`).
+/// Planar models: per unit length (Wb/m, H/m); axisymmetric: whole body (Wb, H).
+#[derive(Debug, Clone, PartialEq)]
+pub struct InductanceCurveDto {
+    /// Coil name.
+    pub coil: String,
+    /// Coil current in A, one per point.
+    pub current_a: Vec<f64>,
+    /// Flux linkage Ψ in Wb/m (planar) or Wb (axisymmetric).
+    pub flux_linkage_wb: Vec<f64>,
+    /// Apparent (secant) inductance Ψ/I in H/m or H.
+    pub l_apparent_h: Vec<f64>,
+    /// Differential inductance dΨ/dI in H/m or H.
+    pub l_differential_h: Vec<f64>,
+    /// Newton iterations of the whole table, count.
+    pub newton_iterations: u32,
+}
+
+/// Heat flow through one named thermal boundary of a free-geometry or Gmsh F6 solve.
+#[derive(Debug, Clone, PartialEq)]
+pub struct NamedHeatFlowDto {
+    /// Boundary name.
+    pub name: String,
+    /// Heat flow out of the domain in W/m (planar) or W (axisymmetric, whole body); positive:
+    /// leaving.
+    pub heat_w: f64,
 }
 
 /// Result of a free-geometry or Gmsh solve.
@@ -2742,12 +2786,26 @@ pub struct CustomSolveResultDto {
     pub electrode_names: Vec<String>,
     /// Maxwell capacitance matrix C' in F/m, row-major n×n (F4; empty otherwise).
     pub c_f_per_m: Vec<f64>,
+    /// `true` for an axisymmetric model: `l_h_per_m` is L in H, heat flows in W and the L(I)
+    /// tables in Wb/H of the whole body of revolution.
+    pub axisymmetric: bool,
+    /// L(I) tables, one per coil (InductanceCurve; empty otherwise).
+    pub inductance_curves: Vec<InductanceCurveDto>,
+    /// Largest vertex temperature in °C (F6).
+    pub t_max_c: Option<f64>,
+    /// Smallest vertex temperature in °C (F6).
+    pub t_min_c: Option<f64>,
+    /// Total heat source ∫q dA in W/m (planar) or W (axisymmetric) (F6).
+    pub source_w: Option<f64>,
+    /// Heat flow per thermal boundary, in model order (F6; empty otherwise).
+    pub boundary_heat: Vec<NamedHeatFlowDto>,
     /// Field map, nodal potential and contour lines.
     pub maps: FieldMapsDto,
 }
 
-/// Solves a free-geometry model (JSON as [`field2d_custom_check`]) with F2, F3 or F4,
-/// cancellable through `control`, with a map decimated to at most `max_triangles`
+/// Solves a free-geometry model (JSON as [`field2d_custom_check`]) with F2, F3, F4, F6 or the
+/// non-linear L(I) (planar or axisymmetric as the model's `model_kind`; F3 and F4 planar
+/// only), cancellable through `control`, with a map decimated to at most `max_triangles`
 /// (1 … 200 000) and `iso_lines` contour lines (0 … 100). Async on the Dart side.
 pub fn field2d_custom_solve_controlled(
     model_json: String,
@@ -2764,6 +2822,56 @@ pub fn field2d_custom_solve_controlled(
         iso_lines as usize,
         &control.state,
     )
+}
+
+/// Transient (F5) run of a free-geometry model (JSON as [`field2d_custom_check`]) with the
+/// excitation `drive`: the coil `coil` (default: the first) is the winding, its stranded parts
+/// in series with `r_dc` (Ω, ≥ 0); materials with a B-H curve are non-linear (Newton per step).
+/// Planar models give values for the model depth l_z; axisymmetric models (ψ = r·A_φ, solid
+/// regions outside the winding are closed rings) whole-body values. Cancellable through
+/// `control`; errors if the run exceeds `limits`. Async on the Dart side.
+pub fn field2d_custom_transient_controlled(
+    model_json: String,
+    coil: Option<String>,
+    r_dc: f64,
+    drive: TransientDriveDto,
+    limits: TransientLimitsDto,
+    control: &FieldControl,
+) -> Result<FieldTransientRun, String> {
+    crate::field_v12::custom_transient(&model_json, coil, r_dc, &drive, limits, &control.state)
+}
+
+/// A closed shape found in a DXF file (`jouleon_fem2d::dxf::DxfShape`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct DxfShapeDto {
+    /// DXF layer of the entities.
+    pub layer: String,
+    /// The shape geometry as free-geometry shape JSON (the `type` and its keys of a shape of
+    /// [`field2d_custom_check`], lengths in m, without name and material).
+    pub geometry_json: String,
+}
+
+/// Result of [`field2d_dxf_import`].
+#[derive(Debug, Clone, PartialEq)]
+pub struct DxfImportDto {
+    /// The closed shapes, in file order.
+    pub shapes: Vec<DxfShapeDto>,
+    /// `$INSUNITS` of the header, if any (DXF unit code).
+    pub insunits: Option<i32>,
+    /// Scale to m that `$INSUNITS` suggests (e.g. 1e-3 for mm), if known.
+    pub suggested_scale: Option<f64>,
+    /// Open chains of lines/arcs that were not closed and were skipped, count.
+    pub open_chains: u32,
+    /// Skipped entities, one "TYPE: count" entry per entity type.
+    pub skipped: Vec<String>,
+}
+
+/// Reads the closed outlines of a DXF text (`jouleon_fem2d::dxf::parse_dxf`: LINE, ARC,
+/// CIRCLE, LWPOLYLINE, POLYLINE; chains joined within the default tolerance) with drawing
+/// units multiplied by `scale` (finite, > 0; e.g. 1e-3 for mm) for the geometry editor. Async
+/// on the Dart side.
+pub fn field2d_dxf_import(text: String, scale: f64) -> Result<DxfImportDto, String> {
+    crate::field_v12::dxf_import(&text, scale)
 }
 
 /// A region (2D physical group) of an imported Gmsh mesh.
@@ -2872,6 +2980,99 @@ pub fn field2d_gmsh_electrostatic_controlled(
         scale,
         &regions,
         quantity,
+        max_triangles as usize,
+        iso_lines as usize,
+        &control.state,
+    )
+}
+
+/// Formulation of [`field2d_gmsh_solve_controlled`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GmshSolveKind {
+    /// F2 magnetostatics: inductance matrix of the coils and the |B| / A_z (axisymmetric:
+    /// MagneticFlux) map with every coil at `current_peak`; A = 0 on the outer boundary.
+    Magnetostatic,
+    /// F6 steady heat conduction with λ and q per region and the boundary conditions per
+    /// 1D physical group.
+    Thermal,
+}
+
+/// Magnetic and thermal material of one Gmsh region (by id) for
+/// [`field2d_gmsh_solve_controlled`].
+#[derive(Debug, Clone, PartialEq)]
+pub struct GmshMaterialDto {
+    /// Region id (physical tag).
+    pub id: u32,
+    /// Relative permeability, dimensionless (F2; finite, > 0).
+    pub mu_r: f64,
+    /// Coil that the region belongs to (F2; `None`: no current). Regions of one coil are in
+    /// series; coils in order of first appearance.
+    pub coil: Option<String>,
+    /// Turns of the region in its coil, dimensionless (F2 with `coil`; finite, > 0).
+    pub turns: f64,
+    /// Current direction of the region: `true` +z (axisymmetric +φ), `false` return (F2).
+    pub positive: bool,
+    /// Thermal conductivity in W/(m·K) (F6; finite, > 0).
+    pub lambda: f64,
+    /// Heat source density in W/m³ (F6; finite).
+    pub q_w_per_m3: f64,
+}
+
+/// Type of a thermal boundary condition on a Gmsh 1D physical group.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GmshBoundaryRole {
+    /// No condition (adiabatic, natural Neumann).
+    Adiabatic,
+    /// Fixed temperature `t_c` (Dirichlet).
+    FixedTemperature,
+    /// Convection with `h` to the ambient temperature `t_c` (Robin).
+    Convection,
+}
+
+/// Thermal boundary condition of one Gmsh 1D physical group (by tag).
+#[derive(Debug, Clone, PartialEq)]
+pub struct GmshBoundarySetupDto {
+    /// Physical tag of the group.
+    pub tag: u32,
+    /// The condition.
+    pub role: GmshBoundaryRole,
+    /// Fixed or ambient temperature in °C (finite).
+    pub t_c: f64,
+    /// Heat transfer coefficient in W/(m²·K) (Convection; finite, > 0).
+    pub h: f64,
+}
+
+/// F2 or F6 on an imported Gmsh mesh (as [`field2d_gmsh_preview`]) with a material per region
+/// (every region needs one entry) and, for F6, conditions on 1D physical groups (edges that
+/// are no domain boundary are ignored). `axisymmetric`: the mesh is the r–z half plane
+/// (x = r ≥ 0; nodes within 1e-9 of the mesh extent of the axis are put on it), values are
+/// whole-body. Result as [`field2d_custom_solve_controlled`]. Async on the Dart side.
+#[allow(clippy::too_many_arguments)]
+pub fn field2d_gmsh_solve_controlled(
+    text: String,
+    scale: f64,
+    axisymmetric: bool,
+    kind: GmshSolveKind,
+    regions: Vec<GmshMaterialDto>,
+    boundaries: Vec<GmshBoundarySetupDto>,
+    current_peak: f64,
+    quantity: FieldQuantityDto,
+    max_triangles: u32,
+    iso_lines: u32,
+    control: &FieldControl,
+) -> Result<CustomSolveResultDto, String> {
+    check_map_args(max_triangles, iso_lines)?;
+    crate::field_v12::gmsh_solve(
+        &crate::field_v12::GmshSolve {
+            text: &text,
+            scale,
+            axisymmetric,
+            kind,
+            regions: &regions,
+            boundaries: &boundaries,
+            current_peak,
+            quantity,
+        },
         max_triangles as usize,
         iso_lines as usize,
         &control.state,

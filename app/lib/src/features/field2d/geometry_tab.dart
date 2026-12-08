@@ -1,23 +1,28 @@
-// "Geometrie" tab of the field page: the free-geometry editor (material and shape tables,
-// live preview, inline validation by Rust, JSON save/load), the F2/F3/F4 solve of the model
-// with its field map, and the Gmsh `.msh` import (mesh preview, region list, electrostatic
-// solve with a role per region).
+// "Geometrie" tab of the field page: the free-geometry editor (materials with B-H curves,
+// shapes, multi-shape conductors, planar or axisymmetric model, boundary conditions on shapes
+// or segments, live preview, inline validation by Rust, JSON save/load, DXF import), the
+// F2/L(I)/F3/F4/F6 solve of the model with its field map, the F5 transient run, and the Gmsh
+// `.msh` import (mesh preview, regions and 1D groups, F4, F2 or F6 with a setup per region).
 //
 // The preview only draws the entered outlines; meshing, validation and every result come from
 // jouleon-fem2d through jouleon-ffi.
 import 'dart:math' as math;
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../device_limits.dart';
 import '../../rust/api.dart';
 import '../../units.dart';
 import '../../widgets/colormap.dart';
 import '../../widgets/field_map_view.dart';
+import '../../widgets/line_plot.dart';
 import 'field_page.dart';
 import 'geometry_controller.dart';
 import 'geometry_model.dart';
+import 'transient_tab.dart';
 import '../../../l10n/l10n.dart';
 
 /// The "Geometrie" tab.
@@ -32,6 +37,8 @@ class GeometryTab extends ConsumerWidget {
       _PreviewAndCheck(),
       SizedBox(height: 24),
       _SolveSection(),
+      Divider(height: 48),
+      _TransientSection(),
       Divider(height: 48),
       _GmshSection(),
     ],
@@ -260,6 +267,61 @@ class _Editor extends ConsumerWidget {
             ),
           ],
         ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            OutlinedButton.icon(
+              key: const Key('geo.dxf'),
+              onPressed: ctl.importDxf,
+              icon: const Icon(Icons.architecture),
+              label: Text(context.l10n.field2dGeoDxfButton),
+            ),
+            SizedBox(
+              width: 170,
+              child: DropdownButtonFormField<double?>(
+                key: const Key('geo.dxfScale'),
+                initialValue: s.dxfScale,
+                isExpanded: true,
+                decoration: InputDecoration(
+                  labelText: context.l10n.field2dGeoDxfUnitLabel,
+                  isDense: true,
+                ),
+                items: [
+                  for (final (label, f) in dxfScales)
+                    DropdownMenuItem(
+                      value: f,
+                      child: Text(label, overflow: TextOverflow.ellipsis),
+                    ),
+                ],
+                onChanged: ctl.setDxfScale,
+              ),
+            ),
+          ],
+        ),
+        if (s.dxf case final d?)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              [
+                context.l10n.field2dGeoDxfInfo(
+                  d.name,
+                  d.added.length,
+                  formatSi(d.scale, 'm'),
+                ),
+                if (d.result.openChains > 0)
+                  context.l10n.field2dGeoDxfOpenChains(d.result.openChains),
+                if (d.result.skipped.isNotEmpty)
+                  context.l10n.field2dGeoDxfSkipped(
+                    d.result.skipped.join(', '),
+                  ),
+              ].join(' · '),
+              key: const Key('geo.dxfInfo'),
+              style: theme.textTheme.bodySmall,
+            ),
+          ),
         if (s.fileError != null)
           Text(
             s.fileError!,
@@ -314,15 +376,61 @@ class _Editor extends ConsumerWidget {
               ),
           ],
         ),
-        heading(context.l10n.field2dGeoModelHeading),
-        FieldNumberField(
-          fieldKey: 'geo.lengthZ',
-          label: context.l10n.field2dGeoDepthLabel,
-          unit: 'm',
-          value: m.lengthZ,
-          onChanged: (v) => ctl.setModel((x) => x.copyWith(lengthZ: v)),
-          onError: ctl.setFieldError,
+        heading(context.l10n.field2dGeoConductorsHeading),
+        Text(
+          context.l10n.field2dGeoConductorsHint,
+          style: theme.textTheme.bodySmall,
         ),
+        for (final (i, c) in m.conductors.indexed)
+          _ConductorCard(index: i, conductor: c),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            key: const Key('geo.conductor.add'),
+            onPressed: m.shapes.isEmpty ? null : ctl.addConductor,
+            icon: const Icon(Icons.add),
+            label: Text(context.l10n.field2dGeoAddConductorButton),
+          ),
+        ),
+        heading(context.l10n.field2dGeoModelHeading),
+        SegmentedButton<bool>(
+          key: const Key('geo.modelKind'),
+          segments: [
+            ButtonSegment(
+              value: false,
+              label: Text(
+                context.l10n.field2dGeoPlanar,
+                key: const Key('geo.modelKind.planar'),
+              ),
+            ),
+            ButtonSegment(
+              value: true,
+              label: Text(
+                context.l10n.field2dGeoAxisymmetric,
+                key: const Key('geo.modelKind.axisymmetric'),
+              ),
+            ),
+          ],
+          selected: {m.axisymmetric},
+          onSelectionChanged: (v) =>
+              ctl.setModel((x) => x.copyWith(axisymmetric: v.single)),
+        ),
+        const SizedBox(height: 4),
+        if (m.axisymmetric)
+          Text(
+            context.l10n.field2dGeoAxisymmetricHint,
+            key: const Key('geo.axisymmetricHint'),
+            style: theme.textTheme.bodySmall,
+          )
+        else
+          FieldNumberField(
+            fieldKey: 'geo.lengthZ',
+            label: context.l10n.field2dGeoDepthLabel,
+            unit: 'm',
+            value: m.lengthZ,
+            onChanged: (v) => ctl.setModel((x) => x.copyWith(lengthZ: v)),
+            onError: ctl.setFieldError,
+          ),
         FieldNumberField(
           fieldKey: 'geo.fineness',
           label: context.l10n.field2dGeoFinenessLabel,
@@ -330,6 +438,15 @@ class _Editor extends ConsumerWidget {
           prefix: false,
           value: m.fineness,
           onChanged: (v) => ctl.setModel((x) => x.copyWith(fineness: v)),
+          onError: ctl.setFieldError,
+        ),
+        _OptionalNumber(
+          fieldKey: 'geo.maxElementSize',
+          label: context.l10n.field2dGeoMaxElementLabel,
+          unit: 'm',
+          value: m.maxElementSize,
+          onChanged: (v) =>
+              ctl.setModel((x) => x.copyWith(maxElementSize: () => v)),
           onError: ctl.setFieldError,
         ),
         SwitchListTile(
@@ -398,8 +515,135 @@ class _Editor extends ConsumerWidget {
             context.l10n.field2dGeoAirBoxNote,
             style: theme.textTheme.bodySmall,
           ),
-        _ThermalBoundaries(model: m, shapeNames: shapeNames),
+        _Boundaries(model: m, shapeNames: shapeNames),
       ],
+    );
+  }
+}
+
+/// A conductor: name, coil, direction, solid or stranded, and its shapes.
+class _ConductorCard extends ConsumerWidget {
+  const _ConductorCard({required this.index, required this.conductor});
+
+  final int index;
+  final GeoConductor conductor;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final m = ref.watch(geometryProvider.select((s) => s.model));
+    final ctl = ref.read(geometryProvider.notifier);
+    final c = conductor;
+    final k = 'geo.conductor.$index';
+    void set(GeoConductor Function(GeoConductor) f) =>
+        ctl.updateConductor(index, f);
+    final axi = m.axisymmetric;
+    return Card(
+      key: Key(k),
+      margin: const EdgeInsets.symmetric(vertical: 4),
+      child: Padding(
+        padding: const EdgeInsets.all(8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: _TextInput(
+                    key: Key('$k.name'),
+                    label: context.l10n.field2dGeoNameLabel,
+                    value: c.name,
+                    onChanged: (v) => set((x) => x.copyWith(name: v)),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _TextInput(
+                    key: Key('$k.coil'),
+                    label: context.l10n.field2dGeoCoilLabel,
+                    value: c.coil ?? '',
+                    onChanged: (v) => set(
+                      (x) => x.copyWith(
+                        coil: () => v.trim().isEmpty ? null : v.trim(),
+                      ),
+                    ),
+                  ),
+                ),
+                IconButton(
+                  key: Key('$k.delete'),
+                  tooltip: context.l10n.field2dGeoDeleteConductorTooltip,
+                  onPressed: () => ctl.deleteConductor(index),
+                  icon: const Icon(Icons.delete_outline),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                SegmentedButton<bool>(
+                  key: Key('$k.direction'),
+                  segments: [
+                    ButtonSegment(value: true, label: Text(axi ? '+φ' : '+z')),
+                    ButtonSegment(value: false, label: Text(axi ? '−φ' : '−z')),
+                  ],
+                  selected: {c.positive},
+                  onSelectionChanged: (v) =>
+                      set((x) => x.copyWith(positive: v.single)),
+                ),
+                FilterChip(
+                  key: Key('$k.stranded'),
+                  label: Text(context.l10n.field2dGeoStrandedChip),
+                  selected: c.turns != null,
+                  onSelected: (v) =>
+                      set((x) => x.copyWith(turns: () => v ? 1 : null)),
+                ),
+                if (c.turns case final n?)
+                  SizedBox(
+                    width: 110,
+                    child: FieldNumberField(
+                      fieldKey: '$k.turns',
+                      label: 'N',
+                      unit: '',
+                      prefix: false,
+                      value: n,
+                      onChanged: (v) => set((x) => x.copyWith(turns: () => v)),
+                      onError: ctl.setFieldError,
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              context.l10n.field2dGeoConductorShapesLabel,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            Wrap(
+              spacing: 6,
+              runSpacing: 4,
+              children: [
+                for (final sh in m.shapes)
+                  FilterChip(
+                    key: Key('$k.shape.${sh.name}'),
+                    label: Text(sh.name),
+                    selected: c.shapes.contains(sh.name),
+                    onSelected: (v) => set(
+                      (x) => x.copyWith(
+                        shapes: v
+                            ? [...x.shapes, sh.name]
+                            : [
+                                for (final n in x.shapes)
+                                  if (n != sh.name) n,
+                              ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -503,9 +747,132 @@ class _MaterialCard extends ConsumerWidget {
                 ),
               ],
             ),
+            _BhCurveEditor(index: index, material: material),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// The B-H curve of a material: a collapsible table of (H, B) rows with add/remove, CSV import
+/// and clear. Without a curve the material is linear with μ_r.
+class _BhCurveEditor extends ConsumerStatefulWidget {
+  const _BhCurveEditor({required this.index, required this.material});
+
+  final int index;
+  final GeoMaterial material;
+
+  @override
+  ConsumerState<_BhCurveEditor> createState() => _BhCurveEditorState();
+}
+
+class _BhCurveEditorState extends ConsumerState<_BhCurveEditor> {
+  bool _open = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = ref.watch(geometryProvider);
+    final ctl = ref.read(geometryProvider.notifier);
+    final theme = Theme.of(context);
+    final i = widget.index;
+    final k = 'geo.material.$i.bh';
+    final curve = widget.material.bhCurve ?? const <BhPoint>[];
+    final error = s.bhError?.$1 == i ? s.bhError!.$2 : null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            key: Key('$k.toggle'),
+            onPressed: () => setState(() => _open = !_open),
+            icon: Icon(_open ? Icons.expand_less : Icons.expand_more),
+            label: Text(
+              curve.isEmpty
+                  ? context.l10n.field2dGeoBhLinear
+                  : context.l10n.field2dGeoBhPoints(curve.length),
+            ),
+          ),
+        ),
+        if (_open) ...[
+          KeyedSubtree(
+            key: ValueKey(('bh', i, s.bhRevision)),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final (j, p) in curve.indexed)
+                  Row(
+                    key: Key('$k.$j'),
+                    children: [
+                      Expanded(
+                        child: FieldNumberField(
+                          fieldKey: '$k.$j.h',
+                          label: 'H',
+                          unit: 'A/m',
+                          positive: false,
+                          value: p.h,
+                          onChanged: (v) =>
+                              ctl.setBhPoint(i, j, (h: v, b: p.b)),
+                          onError: ctl.setFieldError,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: FieldNumberField(
+                          fieldKey: '$k.$j.b',
+                          label: 'B',
+                          unit: 'T',
+                          positive: false,
+                          value: p.b,
+                          onChanged: (v) =>
+                              ctl.setBhPoint(i, j, (h: p.h, b: v)),
+                          onError: ctl.setFieldError,
+                        ),
+                      ),
+                      IconButton(
+                        key: Key('$k.$j.delete'),
+                        tooltip: context.l10n.field2dGeoBhDeleteRowTooltip,
+                        onPressed: () => ctl.removeBhPoint(i, j),
+                        icon: const Icon(Icons.remove_circle_outline),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+          Wrap(
+            spacing: 4,
+            children: [
+              TextButton.icon(
+                key: Key('$k.add'),
+                onPressed: () => ctl.addBhPoint(i),
+                icon: const Icon(Icons.add),
+                label: Text(context.l10n.field2dGeoBhAddRowButton),
+              ),
+              TextButton.icon(
+                key: Key('$k.csv'),
+                onPressed: () => ctl.importBhCsv(i),
+                icon: const Icon(Icons.upload_file),
+                label: Text(context.l10n.field2dGeoBhCsvButton),
+              ),
+              TextButton.icon(
+                key: Key('$k.clear'),
+                onPressed: curve.isEmpty ? null : () => ctl.setBhCurve(i, null),
+                icon: const Icon(Icons.clear),
+                label: Text(context.l10n.field2dGeoBhClearButton),
+              ),
+            ],
+          ),
+          Text(context.l10n.field2dGeoBhHint, style: theme.textTheme.bodySmall),
+        ],
+        if (error != null)
+          Text(
+            error,
+            key: Key('$k.error'),
+            style: TextStyle(color: theme.colorScheme.error),
+          ),
+      ],
     );
   }
 }
@@ -557,6 +924,7 @@ class _ShapeCard extends ConsumerWidget {
     final err = s.checkError;
     final mine = err != null && err.contains("'${shape.name}'");
     final selected = s.selected == id;
+    final conductors = s.model.conductorsOf(shape.name).toList();
     return Card(
       key: Key(k),
       margin: const EdgeInsets.symmetric(vertical: 4),
@@ -664,30 +1032,21 @@ class _ShapeCard extends ConsumerWidget {
                   FilterChip(
                     key: Key('$k.conductor'),
                     label: Text(context.l10n.field2dGeoConductorChip),
-                    selected: shape.conductor,
-                    onSelected: (v) => set((x) => x.copyWith(conductor: v)),
+                    selected: conductors.isNotEmpty,
+                    onSelected: (v) => ctl.setShapeConductor(shape.name, v),
                   ),
-                  if (shape.conductor) ...[
-                    SizedBox(
-                      width: 120,
-                      child: _TextInput(
-                        key: Key('$k.coil'),
-                        label: context.l10n.field2dGeoCoilLabel,
-                        value: shape.coil,
-                        onChanged: (v) => set((x) => x.copyWith(coil: v)),
-                      ),
+                  if (conductors.isNotEmpty)
+                    Text(
+                      conductors
+                          .map(
+                            (c) =>
+                                '${c.name} → ${c.coilName} '
+                                '(${c.positive ? '+' : '−'})',
+                          )
+                          .join(', '),
+                      key: Key('$k.conductorInfo'),
+                      style: theme.textTheme.bodySmall,
                     ),
-                    SegmentedButton<bool>(
-                      key: Key('$k.direction'),
-                      segments: const [
-                        ButtonSegment(value: true, label: Text('+z')),
-                        ButtonSegment(value: false, label: Text('−z')),
-                      ],
-                      selected: {shape.positive},
-                      onSelectionChanged: (v) =>
-                          set((x) => x.copyWith(positive: v.single)),
-                    ),
-                  ],
                 ],
               ),
               Row(
@@ -816,7 +1175,15 @@ class GeometryPreviewPainter extends CustomPainter {
     Rect? air;
     if (model.airBox) {
       final side = math.max(r.width, r.height) * model.airFactor;
-      air = Rect.fromCenter(center: r.center, width: side, height: side);
+      air = model.axisymmetric
+          // Axisymmetric: the box spans r = 0 … centre + side/2 (CustomModel docs).
+          ? Rect.fromLTRB(
+              0,
+              r.center.dy - side / 2,
+              math.max(r.center.dx + side / 2, 0),
+              r.center.dy + side / 2,
+            )
+          : Rect.fromCenter(center: r.center, width: side, height: side);
       r = r.expandToInclude(air);
     }
     final w = math.max(r.width, 1e-12), h = math.max(r.height, 1e-12);
@@ -826,6 +1193,16 @@ class GeometryPreviewPainter extends CustomPainter {
       (size.height + k * h) / 2 + k * r.top,
     );
     Offset map(Offset p) => Offset(o.dx + k * p.dx, o.dy - k * p.dy);
+    if (model.axisymmetric) {
+      // The symmetry axis r = 0, dashed.
+      final x = map(Offset.zero).dx;
+      final axis = Paint()
+        ..color = outline
+        ..strokeWidth = 1;
+      for (var y = 0.0; y < size.height; y += 12) {
+        canvas.drawLine(Offset(x, y), Offset(x, y + 6), axis);
+      }
+    }
     Path path(List<Offset> pts) =>
         Path()..addPolygon(pts.map(map).toList(), true);
     final stroke = Paint()
@@ -1002,6 +1379,9 @@ class _SolveSection extends ConsumerWidget {
     final theme = Theme.of(context);
     final r = s.result;
     final coils = s.check?.coils ?? const <String>[];
+    final axi = s.model.axisymmetric;
+    final quantities = customQuantities(s.solveKind, axisymmetric: axi);
+    final curve = s.solveKind == CustomSolveKind.inductanceCurve;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -1016,7 +1396,7 @@ class _SolveSection extends ConsumerWidget {
           crossAxisAlignment: WrapCrossAlignment.end,
           children: [
             SizedBox(
-              width: 240,
+              width: 260,
               child: DropdownButtonFormField<CustomSolveKind>(
                 key: const Key('geo.solveKind'),
                 initialValue: s.solveKind,
@@ -1025,12 +1405,20 @@ class _SolveSection extends ConsumerWidget {
                   labelText: context.l10n.field2dGeoSolveKindLabel,
                 ),
                 items: [
-                  for (final k in CustomSolveKind.values)
+                  for (final k in const [
+                    CustomSolveKind.magnetostatic,
+                    CustomSolveKind.inductanceCurve,
+                    CustomSolveKind.eddyCurrent,
+                    CustomSolveKind.electrostatic,
+                    CustomSolveKind.thermal,
+                  ])
                     DropdownMenuItem(
                       value: k,
+                      enabled: customSolveAllowed(k, axisymmetric: axi),
                       child: Text(
                         customSolveLabel(k),
                         key: Key('geo.solveKind.${k.name}'),
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
                 ],
@@ -1040,19 +1428,25 @@ class _SolveSection extends ConsumerWidget {
               ),
             ),
             SizedBox(
+              key: ValueKey(('geo.quantity', s.solveKind, axi)),
               width: 200,
               child: DropdownButtonFormField<FieldQuantityDto>(
-                key: ValueKey(('geo.quantity', s.solveKind)),
-                initialValue: s.quantity,
+                key: const Key('geo.quantity'),
+                initialValue: quantities.contains(s.quantity)
+                    ? s.quantity
+                    : quantities.first,
                 isExpanded: true,
                 decoration: InputDecoration(
                   labelText: context.l10n.field2dQuantityLabel,
                 ),
                 items: [
-                  for (final q in customQuantities(s.solveKind))
+                  for (final q in quantities)
                     DropdownMenuItem(
                       value: q,
-                      child: Text(fieldQuantityLabel(q)),
+                      child: Text(
+                        fieldQuantityLabel(q),
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                 ],
                 onChanged: (q) {
@@ -1060,8 +1454,8 @@ class _SolveSection extends ConsumerWidget {
                 },
               ),
             ),
-            if (s.solveKind != CustomSolveKind.electrostatic &&
-                s.solveKind != CustomSolveKind.thermal)
+            if (s.solveKind == CustomSolveKind.magnetostatic ||
+                s.solveKind == CustomSolveKind.eddyCurrent)
               SizedBox(
                 width: 140,
                 child: FieldNumberField(
@@ -1074,6 +1468,34 @@ class _SolveSection extends ConsumerWidget {
                   onError: ctl.setFieldError,
                 ),
               ),
+            if (curve) ...[
+              SizedBox(
+                width: 140,
+                child: FieldNumberField(
+                  fieldKey: 'geo.curveMax',
+                  label: context.l10n.field2dGeoCurveMaxLabel,
+                  unit: 'A',
+                  value: s.curveMax,
+                  onChanged: ctl.setCurveMax,
+                  onError: ctl.setFieldError,
+                ),
+              ),
+              SizedBox(
+                width: 120,
+                child: FieldNumberField(
+                  fieldKey: 'geo.curvePoints',
+                  label: context.l10n.field2dGeoCurvePointsLabel,
+                  unit: '',
+                  prefix: false,
+                  integer: true,
+                  value: s.curvePoints.toDouble(),
+                  onChanged: (v) => ctl.setCurvePoints(
+                    v.round().clamp(1, maxInductanceCurvePoints),
+                  ),
+                  onError: ctl.setFieldError,
+                ),
+              ),
+            ],
             if (s.solveKind == CustomSolveKind.eddyCurrent) ...[
               SizedBox(
                 width: 140,
@@ -1106,7 +1528,8 @@ class _SolveSection extends ConsumerWidget {
             ],
             FilledButton.icon(
               key: const Key('geo.solve'),
-              onPressed: s.valid && !s.busy && s.checkError == null
+              onPressed:
+                  s.valid && !s.busy && s.checkError == null && s.solveAllowed
                   ? ctl.solve
                   : null,
               icon: const Icon(Icons.grid_on),
@@ -1114,6 +1537,22 @@ class _SolveSection extends ConsumerWidget {
             ),
           ],
         ),
+        if (axi)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              context.l10n.field2dGeoPlanarOnlyHint,
+              key: const Key('geo.planarOnly'),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: s.solveAllowed ? null : theme.colorScheme.error,
+              ),
+            ),
+          ),
+        if (curve)
+          Text(
+            context.l10n.field2dGeoCurveHint(s.curvePoints),
+            style: theme.textTheme.bodySmall,
+          ),
         if (s.busy) ...[
           const SizedBox(height: 12),
           FieldProgressBar(progress: () => ctl.progress),
@@ -1148,7 +1587,7 @@ class _SolveSection extends ConsumerWidget {
   }
 }
 
-/// Matrices or R'/L' of a solve and its field map.
+/// Matrices, R'/L', the L(I) tables or the F6 values of a solve, and its field map.
 class _SolveResult extends StatelessWidget {
   const _SolveResult({
     required this.prefix,
@@ -1166,16 +1605,30 @@ class _SolveResult extends StatelessWidget {
   Widget build(BuildContext context) {
     final r = result;
     final theme = Theme.of(context);
+    final axi = r.axisymmetric;
+    // Axisymmetric values are whole-body (H, W); planar ones per unit length.
+    final lUnit = axi ? 'H' : 'H/m';
+    final psiUnit = axi ? 'Wb' : 'Wb/m';
+    final heatUnit = axi ? 'W' : 'W/m';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (r.lHPerM.isNotEmpty) ...[
+        if (r.lHPerM.isNotEmpty && r.inductanceCurves.isEmpty) ...[
           Text(
-            context.l10n.field2dGeoInductancePerLength,
+            axi
+                ? context.l10n.field2dGeoInductanceWhole
+                : context.l10n.field2dGeoInductancePerLength,
             style: theme.textTheme.titleSmall,
           ),
-          matrixText('$prefix.l', r.coilNames, r.lHPerM, 'H/m'),
+          matrixText('$prefix.l', r.coilNames, r.lHPerM, lUnit),
         ],
+        for (final (i, c) in r.inductanceCurves.indexed)
+          _InductanceCurveView(
+            key: Key('$prefix.curve.$i'),
+            curve: c,
+            lUnit: lUnit,
+            psiUnit: psiUnit,
+          ),
         if (r.cFPerM.isNotEmpty) ...[
           Text(
             context.l10n.field2dCapacitancePerLength,
@@ -1193,6 +1646,35 @@ class _SolveResult extends StatelessWidget {
                 fieldValue('$prefix.lAc', "L'", formatSi(x, 'H/m')),
             ],
           ),
+        if (r.tMaxC != null) ...[
+          Wrap(
+            spacing: 32,
+            runSpacing: 8,
+            children: [
+              fieldValue('$prefix.tMax', 'T_max', formatCelsius(r.tMaxC!)),
+              if (r.tMinC case final t?)
+                fieldValue('$prefix.tMin', 'T_min', formatCelsius(t)),
+              if (r.sourceW case final q?)
+                fieldValue(
+                  '$prefix.source',
+                  context.l10n.field2dGeoHeatSourceTotal,
+                  formatSi(q, heatUnit),
+                ),
+            ],
+          ),
+          if (r.boundaryHeat.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(
+              context.l10n.field2dGeoHeatFlows,
+              style: theme.textTheme.titleSmall,
+            ),
+            for (final (i, b) in r.boundaryHeat.indexed)
+              Text(
+                '${b.name}: ${formatSi(b.heatW, heatUnit)}',
+                key: Key('$prefix.heat.$i'),
+              ),
+          ],
+        ],
         const SizedBox(height: 8),
         Row(
           children: [
@@ -1225,6 +1707,301 @@ class _SolveResult extends StatelessWidget {
             isoLines: showIsoLines ? r.maps.isoLines : const [],
           ),
         ),
+      ],
+    );
+  }
+}
+
+/// L(I) table of one coil from the non-linear F2: a small table and L_app, L_diff over I.
+class _InductanceCurveView extends StatelessWidget {
+  const _InductanceCurveView({
+    super.key,
+    required this.curve,
+    required this.lUnit,
+    required this.psiUnit,
+  });
+
+  final InductanceCurveDto curve;
+  final String lUnit, psiUnit;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final c = curve;
+    final x = c.currentA;
+    PlotSeries series(String label, Float64List y) => PlotSeries(
+      label: label,
+      decimate: (lo, hi, _) => samplesInRange(x, y, lo, hi),
+    );
+    Widget cell(String t, {bool head = false}) => Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      child: Text(
+        t,
+        textAlign: TextAlign.right,
+        style: head ? theme.textTheme.labelMedium : theme.textTheme.bodySmall,
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 8),
+        Text(
+          context.l10n.field2dGeoCurveTitle(c.coil, c.newtonIterations),
+          style: theme.textTheme.titleSmall,
+        ),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Table(
+            defaultColumnWidth: const IntrinsicColumnWidth(),
+            children: [
+              TableRow(
+                children: [
+                  cell('I', head: true),
+                  cell('Ψ', head: true),
+                  cell('L_app', head: true),
+                  cell('L_diff', head: true),
+                ],
+              ),
+              for (var i = 0; i < x.length; i++)
+                TableRow(
+                  children: [
+                    cell(formatSi(x[i], 'A')),
+                    cell(formatSi(c.fluxLinkageWb[i], psiUnit)),
+                    cell(formatSi(c.lApparentH[i], lUnit)),
+                    cell(formatSi(c.lDifferentialH[i], lUnit)),
+                  ],
+                ),
+            ],
+          ),
+        ),
+        if (x.length >= 2 && x.first < x.last)
+          SizedBox(
+            height: 220,
+            child: LinePlot(
+              series: [
+                series('L_app', c.lApparentH),
+                series('L_diff', c.lDifferentialH),
+              ],
+              xStart: x.first,
+              xEnd: x.last,
+              xFormat: (v) => formatSi(v, 'A'),
+              yFormat: (v) => formatSi(v, lUnit),
+              showStatus: false,
+              autofocus: false,
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// F5 transient of the model: winding coil, R_dc of its stranded parts, drive and time; the
+/// waveforms on the shared plot.
+class _TransientSection extends ConsumerWidget {
+  const _TransientSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final geo = ref.watch(geometryProvider);
+    final s = ref.watch(geoTransientProvider);
+    final ctl = ref.read(geoTransientProvider.notifier);
+    final theme = Theme.of(context);
+    final coils = geo.check?.coils ?? const <String>[];
+    final limits = transientLimits();
+    final steps = transientStepCount(s.tStop, s.h);
+    final overLimit = steps != null && steps > limits.maxSteps;
+    final voltage = s.drive == TransientDriveKind.voltageStep;
+    Widget number(
+      String key,
+      String label,
+      String unit,
+      double value,
+      ValueChanged<double> onChanged, {
+      bool signed = false,
+      bool positive = true,
+    }) => SizedBox(
+      width: 150,
+      child: FieldNumberField(
+        fieldKey: 'geo.transient.$key',
+        label: label,
+        unit: unit,
+        value: value,
+        signed: signed,
+        positive: positive,
+        onChanged: onChanged,
+        onError: ctl.setFieldError,
+      ),
+    );
+    final r = s.result;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          context.l10n.field2dGeoTransientHeading,
+          style: theme.textTheme.titleLarge,
+        ),
+        const SizedBox(height: 4),
+        Text(
+          geo.model.axisymmetric
+              ? context.l10n.field2dGeoTransientHintAxi
+              : context.l10n.field2dGeoTransientHintPlanar,
+          style: theme.textTheme.bodySmall,
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 12,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.end,
+          children: [
+            if (coils.length > 1)
+              SizedBox(
+                width: 160,
+                child: DropdownButtonFormField<String>(
+                  key: const Key('geo.transient.coil'),
+                  initialValue: coils.contains(s.coil) ? s.coil : coils.first,
+                  isExpanded: true,
+                  decoration: InputDecoration(
+                    labelText: context.l10n.field2dGeoCoilLabel,
+                  ),
+                  items: [
+                    for (final c in coils)
+                      DropdownMenuItem(value: c, child: Text(c)),
+                  ],
+                  onChanged: ctl.setCoil,
+                ),
+              ),
+            number(
+              'rDc',
+              context.l10n.field2dGeoTransientRDcLabel,
+              'Ω',
+              s.rDc,
+              ctl.setRDc,
+              positive: false,
+            ),
+            SizedBox(
+              width: 220,
+              child: DropdownButtonFormField<TransientDriveKind>(
+                key: const Key('geo.transient.drive'),
+                initialValue: s.drive,
+                isExpanded: true,
+                decoration: InputDecoration(
+                  labelText: context.l10n.field2dTransientDriveHeading,
+                ),
+                items: [
+                  for (final k in TransientDriveKind.values)
+                    DropdownMenuItem(
+                      value: k,
+                      child: Text(
+                        transientDriveLabel(k),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                ],
+                onChanged: (k) {
+                  if (k != null) ctl.setDrive(k);
+                },
+              ),
+            ),
+            number(
+              'amplitude',
+              voltage
+                  ? context.l10n.field2dTransientStepVoltageLabel
+                  : context.l10n.field2dTransientAmplitudeLabel,
+              voltage ? 'V' : 'A',
+              s.amplitude,
+              ctl.setAmplitude,
+              signed: true,
+            ),
+            if (s.drive == TransientDriveKind.currentSine)
+              number(
+                'frequency',
+                context.l10n.field2dFrequencyLabel,
+                'Hz',
+                s.frequency,
+                ctl.setFrequency,
+              ),
+            if (voltage)
+              number(
+                'rSeries',
+                context.l10n.field2dTransientSeriesLabel,
+                'Ω',
+                s.rSeries,
+                ctl.setRSeries,
+              ),
+            number(
+              'tStop',
+              context.l10n.field2dTransientEndLabel,
+              's',
+              s.tStop,
+              ctl.setTStop,
+            ),
+            number(
+              'h',
+              context.l10n.field2dTransientStepLabel,
+              's',
+              s.h,
+              ctl.setH,
+            ),
+            FilledButton.icon(
+              key: const Key('geo.transient.compute'),
+              onPressed:
+                  s.valid &&
+                      geo.valid &&
+                      !s.busy &&
+                      !overLimit &&
+                      geo.checkError == null &&
+                      coils.isNotEmpty
+                  ? ctl.compute
+                  : null,
+              icon: const Icon(Icons.timeline),
+              label: Text(context.l10n.field2dTransientComputeButton),
+            ),
+          ],
+        ),
+        if (overLimit)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              context.l10n.field2dTransientOverLimit(
+                steps,
+                limits.maxSteps,
+                formatDurationApprox(
+                  estimateTransientDuration(
+                    steps,
+                    r?.summary.triangles ?? limits.maxTriangles,
+                  ),
+                ),
+              ),
+              key: const Key('geo.transient.overLimit'),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.error,
+              ),
+            ),
+          ),
+        if (s.busy) ...[
+          const SizedBox(height: 12),
+          FieldProgressBar(progress: () => ctl.progress),
+          Row(
+            children: [
+              Expanded(child: Text(context.l10n.field2dBusyInRust)),
+              TextButton(
+                key: const Key('geo.transient.cancel'),
+                onPressed: ctl.cancel,
+                child: Text(context.l10n.field2dCancelButton),
+              ),
+            ],
+          ),
+        ],
+        if (s.error != null)
+          Text(
+            context.l10n.field2dTransientFailed(s.error!),
+            key: const Key('geo.transient.error'),
+            style: TextStyle(color: theme.colorScheme.error),
+          ),
+        if (r != null) ...[
+          const SizedBox(height: 8),
+          TransientRunView(prefix: 'geo.transient', result: r),
+        ],
       ],
     );
   }
@@ -1292,6 +2069,18 @@ String _gmshRoleLabel(GmshRegionRole r) => switch (r) {
   GmshRegionRole.ground => currentL10n.field2dGmshRoleGround,
 };
 
+String _gmshModeLabel(GmshMode m) => switch (m) {
+  GmshMode.electrostatic => currentL10n.field2dSolveElectrostatic,
+  GmshMode.magnetostatic => currentL10n.field2dGmshModeMagnetostatic,
+  GmshMode.thermal => currentL10n.field2dSolveThermal,
+};
+
+String _gmshBoundaryRoleLabel(GmshBoundaryRole r) => switch (r) {
+  GmshBoundaryRole.adiabatic => currentL10n.field2dGeoBoundaryNeumann,
+  GmshBoundaryRole.fixedTemperature => currentL10n.field2dGeoThermalFixed,
+  GmshBoundaryRole.convection => currentL10n.field2dGeoThermalConvection,
+};
+
 class _GmshSection extends ConsumerWidget {
   const _GmshSection();
 
@@ -1301,6 +2090,10 @@ class _GmshSection extends ConsumerWidget {
     final ctl = ref.read(gmshProvider.notifier);
     final theme = Theme.of(context);
     final p = s.preview;
+    final quantities = gmshQuantities(
+      s.mode,
+      axisymmetric: s.solvesAxisymmetric,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -1375,6 +2168,45 @@ class _GmshSection extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 8),
+          Wrap(
+            spacing: 12,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              SizedBox(
+                width: 240,
+                child: DropdownButtonFormField<GmshMode>(
+                  key: const Key('gmsh.mode'),
+                  isExpanded: true,
+                  initialValue: s.mode,
+                  decoration: InputDecoration(
+                    labelText: context.l10n.field2dGeoSolveKindLabel,
+                  ),
+                  items: [
+                    for (final m in GmshMode.values)
+                      DropdownMenuItem(
+                        value: m,
+                        child: Text(
+                          _gmshModeLabel(m),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                  ],
+                  onChanged: (m) {
+                    if (m != null) ctl.setMode(m);
+                  },
+                ),
+              ),
+              if (s.mode != GmshMode.electrostatic)
+                FilterChip(
+                  key: const Key('gmsh.axisymmetric'),
+                  label: Text(context.l10n.field2dGmshAxisymmetricChip),
+                  selected: s.axisymmetric,
+                  onSelected: ctl.setAxisymmetric,
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
           Text(
             context.l10n.field2dGmshRegionsHeading,
             style: theme.textTheme.titleSmall,
@@ -1387,37 +2219,39 @@ class _GmshSection extends ConsumerWidget {
               style: theme.textTheme.titleSmall,
             ),
             for (final b in p.boundaries)
-              Text(
-                context.l10n.field2dGmshBoundary(
-                  b.name ?? context.l10n.field2dGmshGroupName(b.tag),
-                  b.tag,
-                  b.edges,
-                ),
-                key: Key('gmsh.boundary.${b.tag}'),
-              ),
+              _GmshBoundaryRow(group: b, thermal: s.mode == GmshMode.thermal),
           ],
+          if (s.mode == GmshMode.magnetostatic)
+            Text(
+              context.l10n.field2dGmshMagnetostaticHint,
+              style: theme.textTheme.bodySmall,
+            ),
           const SizedBox(height: 8),
           Wrap(
             spacing: 12,
+            runSpacing: 8,
             crossAxisAlignment: WrapCrossAlignment.end,
             children: [
               SizedBox(
+                key: ValueKey(('gmsh.quantity', s.mode, s.axisymmetric)),
                 width: 240,
                 child: DropdownButtonFormField<FieldQuantityDto>(
                   key: const Key('gmsh.quantity'),
                   isExpanded: true,
-                  initialValue: s.quantity,
+                  initialValue: quantities.contains(s.quantity)
+                      ? s.quantity
+                      : quantities.first,
                   decoration: InputDecoration(
                     labelText: context.l10n.field2dQuantityLabel,
                   ),
                   items: [
-                    for (final q in const [
-                      FieldQuantityDto.electricField,
-                      FieldQuantityDto.potential,
-                    ])
+                    for (final q in quantities)
                       DropdownMenuItem(
                         value: q,
-                        child: Text(fieldQuantityLabel(q)),
+                        child: Text(
+                          fieldQuantityLabel(q),
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
                   ],
                   onChanged: (q) {
@@ -1425,11 +2259,27 @@ class _GmshSection extends ConsumerWidget {
                   },
                 ),
               ),
+              if (s.mode == GmshMode.magnetostatic)
+                SizedBox(
+                  width: 140,
+                  child: FieldNumberField(
+                    fieldKey: 'gmsh.current',
+                    label: context.l10n.field2dGeoCurrentLabel,
+                    unit: 'A',
+                    signed: true,
+                    value: s.current,
+                    onChanged: ctl.setCurrent,
+                    onError: ctl.setFieldError,
+                  ),
+                ),
               FilledButton.icon(
                 key: const Key('gmsh.solve'),
                 onPressed: !s.busy && s.fieldErrors.isEmpty ? ctl.solve : null,
                 icon: const Icon(Icons.bolt),
-                label: Text(context.l10n.field2dGmshSolveButton),
+                label: Text(switch (s.mode) {
+                  GmshMode.electrostatic => context.l10n.field2dGmshSolveButton,
+                  _ => context.l10n.field2dGeoSolveButton,
+                }),
               ),
             ],
           ),
@@ -1474,97 +2324,277 @@ class _GmshRegionRow extends ConsumerWidget {
     final ctl = ref.read(gmshProvider.notifier);
     final setup = s.setup[region.id]!;
     final k = 'gmsh.region.${region.id}';
-    return Wrap(
-      key: Key(k),
-      spacing: 12,
-      crossAxisAlignment: WrapCrossAlignment.end,
-      children: [
-        SizedBox(
-          width: 180,
-          child: Row(
-            children: [
-              Container(
-                width: 12,
-                height: 12,
-                color: materialColor('region ${region.id}'),
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  context.l10n.field2dGmshRegion(
-                    region.name ?? context.l10n.field2dGmshGroupName(region.id),
-                    region.triangles,
+    void set(GmshRegionSetup Function(GmshRegionSetup) f) =>
+        ctl.setRegion(region.id, f);
+    Widget number(
+      String key,
+      String label,
+      String unit,
+      double value,
+      ValueChanged<double> onChanged, {
+      bool prefix = true,
+      bool signed = false,
+    }) => SizedBox(
+      width: 110,
+      child: FieldNumberField(
+        fieldKey: '$k.$key',
+        label: label,
+        unit: unit,
+        prefix: prefix,
+        signed: signed,
+        value: value,
+        onChanged: onChanged,
+        onError: ctl.setFieldError,
+      ),
+    );
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Wrap(
+        key: Key(k),
+        spacing: 12,
+        runSpacing: 4,
+        crossAxisAlignment: WrapCrossAlignment.end,
+        children: [
+          SizedBox(
+            width: 180,
+            child: Row(
+              children: [
+                Container(
+                  width: 12,
+                  height: 12,
+                  color: materialColor('region ${region.id}'),
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    context.l10n.field2dGmshRegion(
+                      region.name ??
+                          context.l10n.field2dGmshGroupName(region.id),
+                      region.triangles,
+                    ),
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+          ...switch (s.mode) {
+            GmshMode.electrostatic => [
+              SizedBox(
+                width: 150,
+                child: DropdownButtonFormField<GmshRegionRole>(
+                  key: Key('$k.role'),
+                  initialValue: setup.role,
+                  isExpanded: true,
+                  decoration: InputDecoration(
+                    labelText: context.l10n.field2dGmshRoleLabel,
+                  ),
+                  items: [
+                    for (final r in GmshRegionRole.values)
+                      DropdownMenuItem(
+                        value: r,
+                        child: Text(_gmshRoleLabel(r)),
+                      ),
+                  ],
+                  onChanged: (r) {
+                    if (r != null) set((x) => x.copyWith(role: r));
+                  },
                 ),
               ),
+              if (setup.role == GmshRegionRole.dielectric)
+                number(
+                  'epsR',
+                  'ε_r',
+                  '',
+                  setup.epsR,
+                  (v) => set((x) => x.copyWith(epsR: v)),
+                  prefix: false,
+                ),
+              if (setup.role == GmshRegionRole.electrode)
+                number(
+                  'voltage',
+                  'U',
+                  'V',
+                  setup.voltage,
+                  (v) => set((x) => x.copyWith(voltage: v)),
+                  signed: true,
+                ),
             ],
-          ),
-        ),
-        SizedBox(
-          width: 150,
-          child: DropdownButtonFormField<GmshRegionRole>(
-            key: Key('$k.role'),
-            initialValue: setup.role,
-            isExpanded: true,
-            decoration: InputDecoration(
-              labelText: context.l10n.field2dGmshRoleLabel,
-            ),
-            items: [
-              for (final r in GmshRegionRole.values)
-                DropdownMenuItem(value: r, child: Text(_gmshRoleLabel(r))),
+            GmshMode.magnetostatic => [
+              number(
+                'muR',
+                'μ_r',
+                '',
+                setup.muR,
+                (v) => set((x) => x.copyWith(muR: v)),
+                prefix: false,
+              ),
+              SizedBox(
+                width: 120,
+                child: _TextInput(
+                  key: Key('$k.coil'),
+                  label: context.l10n.field2dGmshCoilLabel,
+                  value: setup.coil,
+                  onChanged: (v) => set((x) => x.copyWith(coil: v)),
+                ),
+              ),
+              if (setup.coil.trim().isNotEmpty) ...[
+                number(
+                  'turns',
+                  'N',
+                  '',
+                  setup.turns,
+                  (v) => set((x) => x.copyWith(turns: v)),
+                  prefix: false,
+                ),
+                SegmentedButton<bool>(
+                  key: Key('$k.direction'),
+                  segments: [
+                    ButtonSegment(
+                      value: true,
+                      label: Text(s.axisymmetric ? '+φ' : '+z'),
+                    ),
+                    ButtonSegment(
+                      value: false,
+                      label: Text(s.axisymmetric ? '−φ' : '−z'),
+                    ),
+                  ],
+                  selected: {setup.positive},
+                  onSelectionChanged: (v) =>
+                      set((x) => x.copyWith(positive: v.single)),
+                ),
+              ],
             ],
-            onChanged: (r) {
-              if (r != null) {
-                ctl.setRegion(
-                  region.id,
-                  (x) => (role: r, epsR: x.epsR, voltage: x.voltage),
-                );
-              }
-            },
-          ),
-        ),
-        if (setup.role == GmshRegionRole.dielectric)
-          SizedBox(
-            width: 110,
-            child: FieldNumberField(
-              fieldKey: '$k.epsR',
-              label: 'ε_r',
-              unit: '',
-              prefix: false,
-              value: setup.epsR,
-              onChanged: (v) => ctl.setRegion(
-                region.id,
-                (x) => (role: x.role, epsR: v, voltage: x.voltage),
+            GmshMode.thermal => [
+              number(
+                'lambda',
+                'λ',
+                'W/(m·K)',
+                setup.lambda,
+                (v) => set((x) => x.copyWith(lambda: v)),
+                prefix: false,
               ),
-              onError: ctl.setFieldError,
-            ),
-          ),
-        if (setup.role == GmshRegionRole.electrode)
-          SizedBox(
-            width: 110,
-            child: FieldNumberField(
-              fieldKey: '$k.voltage',
-              label: 'U',
-              unit: 'V',
-              signed: true,
-              value: setup.voltage,
-              onChanged: (v) => ctl.setRegion(
-                region.id,
-                (x) => (role: x.role, epsR: x.epsR, voltage: v),
+              number(
+                'q',
+                'q',
+                'W/m³',
+                setup.q,
+                (v) => set((x) => x.copyWith(q: v)),
+                signed: true,
               ),
-              onError: ctl.setFieldError,
-            ),
-          ),
-      ],
+            ],
+          },
+        ],
+      ),
     );
   }
 }
 
-/// Thermal boundary conditions (F6) of the model: convection or fixed temperature on a shape's
-/// domain-boundary edges.
-class _ThermalBoundaries extends ConsumerWidget {
-  const _ThermalBoundaries({required this.model, required this.shapeNames});
+/// A 1D group of the mesh: its size, and in F6 its thermal condition.
+class _GmshBoundaryRow extends ConsumerWidget {
+  const _GmshBoundaryRow({required this.group, required this.thermal});
+
+  final GmshBoundaryDto group;
+  final bool thermal;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(gmshProvider);
+    final ctl = ref.read(gmshProvider.notifier);
+    final b = group;
+    final k = 'gmsh.boundary.${b.tag}';
+    final label = Text(
+      context.l10n.field2dGmshBoundary(
+        b.name ?? context.l10n.field2dGmshGroupName(b.tag),
+        b.tag,
+        b.edges,
+      ),
+      key: Key(k),
+    );
+    if (!thermal) return label;
+    final setup = s.boundarySetup[b.tag] ?? const GmshBoundarySetup();
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Wrap(
+        spacing: 12,
+        runSpacing: 4,
+        crossAxisAlignment: WrapCrossAlignment.end,
+        children: [
+          SizedBox(width: 180, child: label),
+          SizedBox(
+            width: 170,
+            child: DropdownButtonFormField<GmshBoundaryRole>(
+              key: Key('$k.role'),
+              initialValue: setup.role,
+              isExpanded: true,
+              decoration: InputDecoration(
+                labelText: context.l10n.field2dGeoThermalKindLabel,
+              ),
+              items: [
+                for (final r in GmshBoundaryRole.values)
+                  DropdownMenuItem(
+                    value: r,
+                    child: Text(
+                      _gmshBoundaryRoleLabel(r),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+              ],
+              onChanged: (r) {
+                if (r != null) {
+                  ctl.setBoundary(b.tag, (x) => x.copyWith(role: r));
+                }
+              },
+            ),
+          ),
+          if (setup.role == GmshBoundaryRole.convection)
+            SizedBox(
+              width: 120,
+              child: FieldNumberField(
+                fieldKey: '$k.h',
+                label: 'h',
+                unit: 'W/(m²·K)',
+                prefix: false,
+                value: setup.h,
+                onChanged: (v) =>
+                    ctl.setBoundary(b.tag, (x) => x.copyWith(h: v)),
+                onError: ctl.setFieldError,
+              ),
+            ),
+          if (setup.role != GmshBoundaryRole.adiabatic)
+            SizedBox(
+              width: 110,
+              child: FieldNumberField(
+                fieldKey: '$k.t',
+                label: setup.role == GmshBoundaryRole.convection
+                    ? 'T_amb'
+                    : 'T',
+                unit: '°C',
+                prefix: false,
+                signed: true,
+                value: setup.tC,
+                onChanged: (v) =>
+                    ctl.setBoundary(b.tag, (x) => x.copyWith(tC: v)),
+                onError: ctl.setFieldError,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+String _boundaryKindLabel(GeoBoundaryKind k) => switch (k) {
+  GeoBoundaryKind.dirichlet => currentL10n.field2dGeoBoundaryDirichlet,
+  GeoBoundaryKind.neumann => currentL10n.field2dGeoBoundaryNeumann,
+  GeoBoundaryKind.convection => currentL10n.field2dGeoThermalConvection,
+  GeoBoundaryKind.fixedTemperature => currentL10n.field2dGeoThermalFixed,
+};
+
+/// Boundary conditions of the model on a shape's domain-boundary edges or on a straight
+/// segment: Dirichlet A (F2/F3/F5), adiabatic (Neumann), convection or fixed temperature (F6).
+class _Boundaries extends ConsumerWidget {
+  const _Boundaries({required this.model, required this.shapeNames});
 
   final GeoModel model;
   final List<String> shapeNames;
@@ -1573,128 +2603,242 @@ class _ThermalBoundaries extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final ctl = ref.read(geometryProvider.notifier);
     final theme = Theme.of(context);
-    final list = model.thermalBoundaries;
-    void set(int i, GeoThermalBoundary b) => ctl.setModel(
-      (x) => x.copyWith(thermalBoundaries: [...x.thermalBoundaries]..[i] = b),
-    );
+    final targets = [if (model.airBox) airBoxName, ...shapeNames];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SizedBox(height: 8),
         Text(
-          context.l10n.field2dGeoThermalHeading,
+          context.l10n.field2dGeoBoundariesHeading,
           style: theme.textTheme.titleSmall,
         ),
-        for (final (i, b) in list.indexed)
-          Wrap(
-            key: Key('geo.thermal.$i'),
-            spacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              SizedBox(
-                width: 140,
-                child: DropdownButtonFormField<String>(
-                  key: Key('geo.thermal.$i.shape'),
-                  initialValue: shapeNames.contains(b.shape) ? b.shape : null,
-                  isExpanded: true,
-                  decoration: InputDecoration(
-                    labelText: context.l10n.field2dGeoShapeLabel,
-                  ),
-                  items: [
-                    for (final n in shapeNames)
-                      DropdownMenuItem(value: n, child: Text(n)),
-                  ],
-                  onChanged: (v) {
-                    if (v != null) set(i, b.copyWith(shape: v));
-                  },
-                ),
-              ),
-              SizedBox(
-                width: 170,
-                child: DropdownButtonFormField<GeoThermalKind>(
-                  key: Key('geo.thermal.$i.kind'),
-                  initialValue: b.kind,
-                  isExpanded: true,
-                  decoration: InputDecoration(
-                    labelText: context.l10n.field2dGeoThermalKindLabel,
-                  ),
-                  items: [
-                    DropdownMenuItem(
-                      value: GeoThermalKind.convection,
-                      child: Text(context.l10n.field2dGeoThermalConvection),
-                    ),
-                    DropdownMenuItem(
-                      value: GeoThermalKind.fixedTemperature,
-                      child: Text(context.l10n.field2dGeoThermalFixed),
-                    ),
-                  ],
-                  onChanged: (v) {
-                    if (v != null) set(i, b.copyWith(kind: v));
-                  },
-                ),
-              ),
-              if (b.kind == GeoThermalKind.convection)
-                SizedBox(
-                  width: 120,
-                  child: FieldNumberField(
-                    fieldKey: 'geo.thermal.$i.h',
-                    label: 'h',
-                    unit: 'W/(m²·K)',
-                    prefix: false,
-                    value: b.h,
-                    onChanged: (v) => set(i, b.copyWith(h: v)),
-                    onError: ctl.setFieldError,
-                  ),
-                ),
-              SizedBox(
-                width: 120,
-                child: FieldNumberField(
-                  fieldKey: 'geo.thermal.$i.t',
-                  label: b.kind == GeoThermalKind.convection ? 'T_amb' : 'T',
-                  unit: '°C',
-                  prefix: false,
-                  signed: true,
-                  value: b.t,
-                  onChanged: (v) => set(i, b.copyWith(t: v)),
-                  onError: ctl.setFieldError,
-                ),
-              ),
-              IconButton(
-                key: Key('geo.thermal.$i.delete'),
-                tooltip: context.l10n.field2dGeoDeleteBoundaryTooltip,
-                onPressed: () => ctl.setModel(
-                  (x) => x.copyWith(
-                    thermalBoundaries: [...x.thermalBoundaries]..removeAt(i),
-                  ),
-                ),
-                icon: const Icon(Icons.delete_outline),
-              ),
-            ],
-          ),
+        Text(
+          context.l10n.field2dGeoBoundariesHint,
+          style: theme.textTheme.bodySmall,
+        ),
+        for (final (i, b) in model.boundaries.indexed)
+          _BoundaryCard(index: i, boundary: b, targets: targets),
         Align(
           alignment: Alignment.centerLeft,
           child: TextButton.icon(
-            key: const Key('geo.thermal.add'),
-            onPressed: shapeNames.isEmpty
+            key: const Key('geo.boundary.add'),
+            onPressed: targets.isEmpty
                 ? null
-                : () => ctl.setModel(
-                    (x) => x.copyWith(
-                      thermalBoundaries: [
-                        ...x.thermalBoundaries,
-                        GeoThermalBoundary(
-                          name: currentL10n.field2dGeoThermalName(
-                            x.thermalBoundaries.length + 1,
-                          ),
-                          shape: shapeNames.first,
-                        ),
-                      ],
-                    ),
-                  ),
+                : () => ctl.addBoundary(GeoBoundaryKind.convection),
             icon: const Icon(Icons.add),
-            label: Text(context.l10n.field2dGeoAddThermalButton),
+            label: Text(context.l10n.field2dGeoAddBoundaryButton),
           ),
         ),
       ],
+    );
+  }
+}
+
+class _BoundaryCard extends ConsumerWidget {
+  const _BoundaryCard({
+    required this.index,
+    required this.boundary,
+    required this.targets,
+  });
+
+  final int index;
+  final GeoBoundary boundary;
+  final List<String> targets;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ctl = ref.read(geometryProvider.notifier);
+    final b = boundary;
+    final k = 'geo.boundary.$index';
+    void set(GeoBoundary Function(GeoBoundary) f) =>
+        ctl.updateBoundary(index, f);
+    Widget number(
+      String key,
+      String label,
+      String unit,
+      double value,
+      ValueChanged<double> onChanged, {
+      bool prefix = true,
+      bool signed = true,
+    }) => SizedBox(
+      width: 120,
+      child: FieldNumberField(
+        fieldKey: '$k.$key',
+        label: label,
+        unit: unit,
+        prefix: prefix,
+        signed: signed,
+        value: value,
+        onChanged: onChanged,
+        onError: ctl.setFieldError,
+      ),
+    );
+    return Card(
+      key: Key(k),
+      margin: const EdgeInsets.symmetric(vertical: 4),
+      child: Padding(
+        padding: const EdgeInsets.all(8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: _TextInput(
+                    key: Key('$k.name'),
+                    label: context.l10n.field2dGeoNameLabel,
+                    value: b.name,
+                    onChanged: (v) => set((x) => x.copyWith(name: v)),
+                  ),
+                ),
+                IconButton(
+                  key: Key('$k.delete'),
+                  tooltip: context.l10n.field2dGeoDeleteBoundaryTooltip,
+                  onPressed: () => ctl.deleteBoundary(index),
+                  icon: const Icon(Icons.delete_outline),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.end,
+              children: [
+                SegmentedButton<bool>(
+                  key: Key('$k.on'),
+                  segments: [
+                    ButtonSegment(
+                      value: false,
+                      label: Text(context.l10n.field2dGeoShapeLabel),
+                    ),
+                    ButtonSegment(
+                      value: true,
+                      label: Text(context.l10n.field2dGeoSegmentLabel),
+                    ),
+                  ],
+                  selected: {b.onSegment},
+                  onSelectionChanged: (v) =>
+                      set((x) => x.copyWith(onSegment: v.single)),
+                ),
+                if (!b.onSegment)
+                  SizedBox(
+                    width: 150,
+                    child: DropdownButtonFormField<String>(
+                      key: Key('$k.shape'),
+                      initialValue: targets.contains(b.shape) ? b.shape : null,
+                      isExpanded: true,
+                      decoration: InputDecoration(
+                        labelText: context.l10n.field2dGeoShapeLabel,
+                      ),
+                      items: [
+                        for (final n in targets)
+                          DropdownMenuItem(
+                            value: n,
+                            child: Text(n, overflow: TextOverflow.ellipsis),
+                          ),
+                      ],
+                      onChanged: (v) {
+                        if (v != null) set((x) => x.copyWith(shape: v));
+                      },
+                    ),
+                  ),
+                SizedBox(
+                  width: 190,
+                  child: DropdownButtonFormField<GeoBoundaryKind>(
+                    key: Key('$k.kind'),
+                    initialValue: b.kind,
+                    isExpanded: true,
+                    decoration: InputDecoration(
+                      labelText: context.l10n.field2dGeoThermalKindLabel,
+                    ),
+                    items: [
+                      for (final kind in GeoBoundaryKind.values)
+                        DropdownMenuItem(
+                          value: kind,
+                          child: Text(
+                            _boundaryKindLabel(kind),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                    ],
+                    onChanged: (v) {
+                      if (v != null) set((x) => x.copyWith(kind: v));
+                    },
+                  ),
+                ),
+              ],
+            ),
+            if (b.onSegment)
+              Wrap(
+                spacing: 8,
+                children: [
+                  number(
+                    'x0',
+                    'x₁',
+                    'm',
+                    b.from[0],
+                    (v) => set((x) => x.copyWith(from: [v, x.from[1]])),
+                  ),
+                  number(
+                    'y0',
+                    'y₁',
+                    'm',
+                    b.from[1],
+                    (v) => set((x) => x.copyWith(from: [x.from[0], v])),
+                  ),
+                  number(
+                    'x1',
+                    'x₂',
+                    'm',
+                    b.to[0],
+                    (v) => set((x) => x.copyWith(to: [v, x.to[1]])),
+                  ),
+                  number(
+                    'y1',
+                    'y₂',
+                    'm',
+                    b.to[1],
+                    (v) => set((x) => x.copyWith(to: [x.to[0], v])),
+                  ),
+                ],
+              ),
+            Wrap(
+              spacing: 8,
+              children: [
+                if (b.kind == GeoBoundaryKind.dirichlet)
+                  number(
+                    'value',
+                    'A',
+                    'Wb/m',
+                    b.value,
+                    (v) => set((x) => x.copyWith(value: v)),
+                  ),
+                if (b.kind == GeoBoundaryKind.convection)
+                  number(
+                    'h',
+                    'h',
+                    'W/(m²·K)',
+                    b.h,
+                    (v) => set((x) => x.copyWith(h: v)),
+                    prefix: false,
+                    signed: false,
+                  ),
+                if (b.kind == GeoBoundaryKind.convection ||
+                    b.kind == GeoBoundaryKind.fixedTemperature)
+                  number(
+                    't',
+                    b.kind == GeoBoundaryKind.convection ? 'T_amb' : 'T',
+                    '°C',
+                    b.t,
+                    (v) => set((x) => x.copyWith(t: v)),
+                    prefix: false,
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
