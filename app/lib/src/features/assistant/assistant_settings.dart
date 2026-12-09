@@ -32,7 +32,7 @@ enum AssistantMode {
 const defaultCloudModel = 'claude-opus-5-5';
 
 /// Default context window of the local model in tokens (`LocalOptions::default`).
-const defaultContextTokens = 8192;
+const defaultContextTokens = 12288;
 
 /// The user's assistant settings.
 class AssistantSettings {

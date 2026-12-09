@@ -415,7 +415,10 @@ class AssistantController extends Notifier<AssistantState> {
       case AssistantEventKind.cancelled:
         _updateLast((t) => t.copyWith(status: TurnStatus.cancelled));
       case AssistantEventKind.retry:
-        // The model presented a tool result without calling a tool; its text is discarded.
+        // The streamed text of the last model turn is discarded and the model is asked
+        // again (invented tool result, answer from a list without fetching the named
+        // component, a "no tool fits" reply that names a tool, or an answer after a failed
+        // tool call that was not repaired); e.text is for logs.
         _updateLast((t) => t.copyWith(answer: ''));
     }
   }

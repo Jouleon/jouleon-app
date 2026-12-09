@@ -3171,7 +3171,7 @@ pub struct AssistantConfigDto {
     pub backend: AssistantBackendKind,
     /// Local backend: path of the `.gguf` model file.
     pub model_path: Option<String>,
-    /// Local backend: context window in tokens (prompt + reply), > 0; 0 = default (8192).
+    /// Local backend: context window in tokens (prompt + reply), > 0; 0 = default (12 288).
     pub n_ctx: u32,
     /// Local backend: CPU threads; 0 = number of available cores.
     pub n_threads: u32,
@@ -3224,9 +3224,12 @@ pub enum AssistantEventKind {
     Error,
     /// The turn was cancelled ([`assistant_cancel`]). Last event of a cancelled turn.
     Cancelled,
-    /// The text streamed so far for this turn is discarded (the model presented a tool result
-    /// without calling a tool) and the model is asked again: `text` = reason. The UI removes the
-    /// streamed text.
+    /// The text streamed for the last model turn is discarded and the model is asked again:
+    /// `text` = reason, for logs. Causes: the model presented a tool result without calling a
+    /// tool, answered from `list_components` without fetching the component the user named,
+    /// reported that no tool fits while naming an offered tool, or answered while a failed
+    /// tool call of the message was not repaired (local models only for the last three). The
+    /// UI removes the streamed text.
     Retry,
 }
 
