@@ -2950,6 +2950,8 @@
   "@webDemoBanner": {"description": "Banner at the top of the web demo: what the demo is, that it calculates locally, and which features need the desktop app."},
   "webDemoDesktopApp": "Desktop-App",
   "@webDemoDesktopApp": {"description": "Button in the web demo banner: opens the download page of the desktop app in a new tab."},
+  "webDemoBenchmark": "Benchmark",
+  "@webDemoBenchmark": {"description": "Button in the web demo banner: opens the cross-simulator benchmark report of this release (page benchmark/) in a new tab."},
   "webDemoAbout": "Über Jouleon",
   "@webDemoAbout": {"description": "Tooltip of the info button in the web demo: shows version and licences."},
   "webDemoDesktopOnly": "Nur in der Desktop-App",

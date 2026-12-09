@@ -32,7 +32,7 @@ class WebDemoShell extends StatelessWidget {
 }
 
 /// "Web demo: same calculation core as the desktop app; everything is calculated in this
-/// browser" with a link to the desktop app.
+/// browser" with links to the benchmark report of the release and to the desktop app.
 class WebDemoBanner extends StatelessWidget {
   const WebDemoBanner({super.key, this.openUrl = openInNewTab});
 
@@ -61,6 +61,12 @@ class WebDemoBanner extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
+              TextButton.icon(
+                key: const Key('webDemo.benchmark'),
+                onPressed: () => openUrl(benchmarkReportUrl),
+                icon: const Icon(Icons.speed_outlined, size: 18),
+                label: Text(l10n.webDemoBenchmark),
+              ),
               TextButton.icon(
                 key: const Key('webDemo.download'),
                 onPressed: () => openUrl(desktopAppDownloadUrl),

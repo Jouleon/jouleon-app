@@ -96,6 +96,12 @@ Build and deployment › Source: Deploy from a branch*, branch `gh-pages`, folde
 demo is then at `https://lki1354.github.io/Jouleon/`. GitHub Pages for a **private** repository
 needs a paid GitHub plan; for a public repository it is free.
 
+The site also holds the page `benchmark/`, linked from the banner: on a release tag the
+cross-simulator benchmark report of that release (job `xsim`, see
+[benchmarks/xsim/README.md](../benchmarks/xsim/README.md)), otherwise a placeholder written by
+`scripts/web/build.sh` (`scripts/web/add_benchmark.py`). It is then at
+`https://lki1354.github.io/Jouleon/benchmark/`.
+
 To publish the web zip of an existing release again without a rebuild, run the workflow
 *Pages* (`pages.yml`) by hand with the tag, e.g. `v2.5.0`.
 

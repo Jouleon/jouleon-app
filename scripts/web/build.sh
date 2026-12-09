@@ -45,4 +45,7 @@ echo "== Flutter web (dart2wasm + JavaScript fallback)"
 # --no-web-resources-cdn: CanvasKit comes from the site, not from gstatic.com.
 (cd "$app" && flutter build web --release --wasm -t lib/main_web.dart \
   --no-web-resources-cdn --base-href "$base_href")
+# Page benchmark/ (linked from the banner): a placeholder here; the release workflow replaces it
+# with the cross-simulator report of the release (scripts/web/add_benchmark.py).
+python3 scripts/web/add_benchmark.py "$app/build/web"
 echo "== done: app/build/web"

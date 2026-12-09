@@ -88,6 +88,21 @@ void main() {
     expect(opened, [desktopAppDownloadUrl]);
   });
 
+  testWidgets('the banner links to the benchmark report of the release', (
+    tester,
+  ) async {
+    final opened = <String>[];
+    await tester.pumpWidget(
+      l10nApp(
+        home: Scaffold(body: WebDemoBanner(openUrl: opened.add)),
+      ),
+    );
+    await tester.tap(find.byKey(const Key('webDemo.benchmark')));
+    // Relative: the page lies next to the demo, below the site's base href.
+    expect(opened, ['benchmark/']);
+    expect(benchmarkReportUrl, 'benchmark/');
+  });
+
   group('demo shell', () {
     late List<Download> downloads;
 

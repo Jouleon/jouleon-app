@@ -23,6 +23,11 @@ final webDemoProvider = Provider<bool>((ref) => false);
 /// Download URL of the desktop app, linked from the demo's banner.
 const desktopAppDownloadUrl = 'https://github.com/lki1354/Jouleon/releases';
 
+/// Cross-simulator benchmark report of this release, linked from the demo's banner. Relative to
+/// the site's base href; the release workflow writes the page (scripts/web/add_benchmark.py),
+/// other builds get a placeholder.
+const benchmarkReportUrl = 'benchmark/';
+
 /// Project files in the browser: "open" uploads a `.jouleon` file and keeps its text in memory
 /// under its file name (the "path" of the workspace); "save" downloads the text under that name.
 class BrowserProjectFileSystem implements ProjectFileSystem {
