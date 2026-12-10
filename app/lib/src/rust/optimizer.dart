@@ -14,8 +14,8 @@ import 'params.dart';
 import 'schematic.dart';
 import 'transformer.dart';
 
-// These functions are ignored because they are not marked as `pub`: `io_message`, `point`, `settings_from_io`, `settings_to_io`, `spacing_to_core`, `sweep_from_io`, `sweep_to_io`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These functions are ignored because they are not marked as `pub`: `count32`, `io_message`, `kernel_runs_max`, `point`, `settings_from_io`, `settings_to_io`, `spacing_to_core`, `surrogate_options_to_core`, `surrogate_point`, `sweep_from_io`, `sweep_to_io`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// Default settings for a new optimizer setup: the switching frequency between 50 % and 200 %
 /// of `f_sw` (Hz), total loss, no constraints.
@@ -94,6 +94,63 @@ String? projectSweepCheck({
   file: file,
   sweep: sweep,
 );
+
+/// Default surrogate options: RBF, 5 rounds.
+SurrogateOptionsDto surrogateOptionsDefault() =>
+    RustLib.instance.api.crateOptimizerSurrogateOptionsDefault();
+
+/// Largest number of surrogate rounds (count) [`project_surrogate_optimize_controlled`]
+/// accepts.
+int surrogateMaxRounds() =>
+    RustLib.instance.api.crateOptimizerSurrogateMaxRounds();
+
+/// Largest number of parameters (count) of the surrogate-assisted optimisation
+/// (`jouleon_surrogate::MAX_PARAMETERS`).
+int surrogateMaxParameters() =>
+    RustLib.instance.api.crateOptimizerSurrogateMaxParameters();
+
+/// Minimises the objective of the optimizer settings `optimizer` (1 to 6 parameters,
+/// integer ones rounded) on the project `file` with a surrogate model
+/// (`jouleon_io::surrogate_optimize`): a start sample of kernel runs, then rounds of fit,
+/// search on the surrogate and kernel check. The settings' `method`, `x_tol` and
+/// `max_evaluations` do not apply. Cancel and progress (phase, round, kernel runs) through
+/// `control`. Async on the Dart side.
+///
+/// Every number of the result is a kernel run except the surrogate's estimates at the
+/// checked points.
+///
+/// # Errors
+///
+/// Invalid settings, options or project, more than 6 parameters, no usable kernel point, or
+/// "cancelled by the caller".
+Future<SurrogateOutputDto> projectSurrogateOptimizeControlled({
+  required ProjectFileDto file,
+  required OptimizerSettingsDto optimizer,
+  required SurrogateOptionsDto options,
+  required SurrogateControl control,
+}) => RustLib.instance.api.crateOptimizerProjectSurrogateOptimizeControlled(
+  file: file,
+  optimizer: optimizer,
+  options: options,
+  control: control,
+);
+
+// Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<SurrogateControl>>
+abstract class SurrogateControl implements RustOpaqueInterface {
+  /// Asks the run to stop; it then returns the error "cancelled by the caller" and
+  /// [`SurrogateControl::is_cancelled`] is `true`.
+  void cancel();
+
+  /// `true` after [`SurrogateControl::cancel`].
+  bool get isCancelled;
+
+  /// New control: not cancelled, no progress.
+  factory SurrogateControl() =>
+      RustLib.instance.api.crateOptimizerSurrogateControlNew();
+
+  /// Latest progress of the run.
+  SurrogateProgressDto get progress;
+}
 
 /// Result of [`optimizer_sweep_controlled`].
 class GridSweepOutput {
@@ -470,6 +527,326 @@ enum SpacingDto {
 
   /// Equal ratios (bounds > 0).
   log,
+}
+
+/// The surrogate's estimate at a kernel-checked point, made before the kernel run. An
+/// estimate for choosing points, never a result: the kernel value of the same point is in
+/// [`SurrogatePointDto::kernel`].
+class SurrogateEstimateDto {
+  /// Predicted objective (unit of the objective, as [`OptimizerPointDto::objective`]).
+  final double objective;
+
+  /// Uncertainty of `objective` (same unit, ≥ 0; ranks candidates, not a calibrated error
+  /// bar).
+  final double objectiveStd;
+
+  /// Predicted constraint values g_i (units of [`OptimizerPointDto::constraints`]).
+  final Float64List constraints;
+
+  /// Uncertainty of each constraint (same units, ≥ 0).
+  final Float64List constraintsStd;
+
+  const SurrogateEstimateDto({
+    required this.objective,
+    required this.objectiveStd,
+    required this.constraints,
+    required this.constraintsStd,
+  });
+
+  @override
+  int get hashCode =>
+      objective.hashCode ^
+      objectiveStd.hashCode ^
+      constraints.hashCode ^
+      constraintsStd.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SurrogateEstimateDto &&
+          runtimeType == other.runtimeType &&
+          objective == other.objective &&
+          objectiveStd == other.objectiveStd &&
+          constraints == other.constraints &&
+          constraintsStd == other.constraintsStd;
+}
+
+/// Surrogate model (mirrors `jouleon_surrogate::ModelKind`).
+enum SurrogateModelDto {
+  /// Cubic radial basis functions (default; more accurate and faster on every verification
+  /// case, docs/surrogate.md#rbf-or-mlp).
+  rbf,
+
+  /// Ensemble of 5 small neural networks trained with Burn (slower).
+  mlp,
+}
+
+/// Options of [`project_surrogate_optimize_controlled`]. The other options of the loop keep
+/// their defaults (docs/surrogate.md); objective and constraints come from the optimizer
+/// settings.
+class SurrogateOptionsDto {
+  /// Surrogate model.
+  final SurrogateModelDto model;
+
+  /// Largest number of fit and kernel-check rounds (count, 1 to
+  /// [`surrogate_max_rounds`]).
+  final int maxRounds;
+
+  const SurrogateOptionsDto({required this.model, required this.maxRounds});
+
+  @override
+  int get hashCode => model.hashCode ^ maxRounds.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SurrogateOptionsDto &&
+          runtimeType == other.runtimeType &&
+          model == other.model &&
+          maxRounds == other.maxRounds;
+}
+
+/// Result of [`project_surrogate_optimize_controlled`]. Every number except
+/// [`SurrogatePointDto::estimate`] is a kernel run.
+class SurrogateOutputDto {
+  /// The model used.
+  final SurrogateModelDto model;
+
+  /// Best kernel parameter values in the parameters' units and order.
+  final Float64List x;
+
+  /// Kernel objective at `x` (unit of the objective).
+  final double objective;
+
+  /// Kernel constraint values at `x` (as [`OptimizerPointDto::constraints`]).
+  final Float64List constraints;
+
+  /// Merit at `x` (objective plus penalty, unit of the objective).
+  final double merit;
+
+  /// `true` when every constraint holds at `x`.
+  final bool feasible;
+
+  /// `true` when kernel and surrogate agreed within the stop tolerance (1 %) before
+  /// `max_rounds`.
+  final bool converged;
+
+  /// Kernel runs, failed ones included (count).
+  final int kernelRuns;
+
+  /// Failed kernel runs (count).
+  final int failedRuns;
+
+  /// Rounds of fit and kernel check done (count).
+  final int rounds;
+
+  /// Largest number of rounds of the call (count).
+  final int maxRounds;
+
+  /// Index of the best kernel point in `points`.
+  final int bestIndex;
+
+  /// Every kernel run in call order, start sample included.
+  final List<SurrogatePointDto> points;
+
+  /// The project file with the best kernel point's values set; apply it only after the
+  /// user confirmed the diff (`project_file_diff`).
+  final ProjectFileDto best;
+
+  const SurrogateOutputDto({
+    required this.model,
+    required this.x,
+    required this.objective,
+    required this.constraints,
+    required this.merit,
+    required this.feasible,
+    required this.converged,
+    required this.kernelRuns,
+    required this.failedRuns,
+    required this.rounds,
+    required this.maxRounds,
+    required this.bestIndex,
+    required this.points,
+    required this.best,
+  });
+
+  @override
+  int get hashCode =>
+      model.hashCode ^
+      x.hashCode ^
+      objective.hashCode ^
+      constraints.hashCode ^
+      merit.hashCode ^
+      feasible.hashCode ^
+      converged.hashCode ^
+      kernelRuns.hashCode ^
+      failedRuns.hashCode ^
+      rounds.hashCode ^
+      maxRounds.hashCode ^
+      bestIndex.hashCode ^
+      points.hashCode ^
+      best.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SurrogateOutputDto &&
+          runtimeType == other.runtimeType &&
+          model == other.model &&
+          x == other.x &&
+          objective == other.objective &&
+          constraints == other.constraints &&
+          merit == other.merit &&
+          feasible == other.feasible &&
+          converged == other.converged &&
+          kernelRuns == other.kernelRuns &&
+          failedRuns == other.failedRuns &&
+          rounds == other.rounds &&
+          maxRounds == other.maxRounds &&
+          bestIndex == other.bestIndex &&
+          points == other.points &&
+          best == other.best;
+}
+
+/// What the surrogate loop is doing (mirrors `jouleon_surrogate::SurrogatePhase`).
+enum SurrogatePhaseDto {
+  /// Kernel runs of the start sample (Latin hypercube).
+  sampling,
+
+  /// Fitting the surrogate model.
+  fitting,
+
+  /// Searching on the surrogate.
+  searching,
+
+  /// Kernel runs of the points checked in a round.
+  checking,
+}
+
+/// One kernel run of the surrogate-assisted optimisation.
+class SurrogatePointDto {
+  /// Round in which it was evaluated (count; 0 = start sample).
+  final int round;
+
+  /// Why it was evaluated.
+  final SurrogateRoleDto role;
+
+  /// The kernel's result at the point (the only numbers that count).
+  final OptimizerPointDto kernel;
+
+  /// The surrogate's estimate before the kernel run; `None` for the start sample.
+  final SurrogateEstimateDto? estimate;
+
+  const SurrogatePointDto({
+    required this.round,
+    required this.role,
+    required this.kernel,
+    this.estimate,
+  });
+
+  @override
+  int get hashCode =>
+      round.hashCode ^ role.hashCode ^ kernel.hashCode ^ estimate.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SurrogatePointDto &&
+          runtimeType == other.runtimeType &&
+          round == other.round &&
+          role == other.role &&
+          kernel == other.kernel &&
+          estimate == other.estimate;
+}
+
+/// Progress of a surrogate-assisted optimisation.
+class SurrogateProgressDto {
+  /// Current phase.
+  final SurrogatePhaseDto phase;
+
+  /// Current round (count; 0 during the start sample).
+  final int round;
+
+  /// Largest number of rounds (count).
+  final int maxRounds;
+
+  /// Kernel runs finished so far, failed ones included (count).
+  final int kernelRuns;
+
+  /// Upper bound of the kernel runs of the call (count; the loop usually stops earlier).
+  final int kernelRunsMax;
+
+  /// `kernel_runs` / `kernel_runs_max`, dimensionless 0 … 1 (0 before the start).
+  final double fraction;
+
+  /// Failed kernel runs so far (count).
+  final int failed;
+
+  /// Best kernel merit so far (objective unit); `None` before the first usable point.
+  final double? bestMerit;
+
+  /// Finished points of the current kernel batch (count; 0 outside a batch).
+  final int batchDone;
+
+  /// Points of the current kernel batch (count; 0 outside a batch).
+  final int batchSize;
+
+  const SurrogateProgressDto({
+    required this.phase,
+    required this.round,
+    required this.maxRounds,
+    required this.kernelRuns,
+    required this.kernelRunsMax,
+    required this.fraction,
+    required this.failed,
+    this.bestMerit,
+    required this.batchDone,
+    required this.batchSize,
+  });
+
+  @override
+  int get hashCode =>
+      phase.hashCode ^
+      round.hashCode ^
+      maxRounds.hashCode ^
+      kernelRuns.hashCode ^
+      kernelRunsMax.hashCode ^
+      fraction.hashCode ^
+      failed.hashCode ^
+      bestMerit.hashCode ^
+      batchDone.hashCode ^
+      batchSize.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SurrogateProgressDto &&
+          runtimeType == other.runtimeType &&
+          phase == other.phase &&
+          round == other.round &&
+          maxRounds == other.maxRounds &&
+          kernelRuns == other.kernelRuns &&
+          kernelRunsMax == other.kernelRunsMax &&
+          fraction == other.fraction &&
+          failed == other.failed &&
+          bestMerit == other.bestMerit &&
+          batchDone == other.batchDone &&
+          batchSize == other.batchSize;
+}
+
+/// Why the kernel evaluated a point (mirrors `jouleon_surrogate::CheckRole`).
+enum SurrogateRoleDto {
+  /// Latin hypercube start sample.
+  initial,
+
+  /// One of the best distinct points of the surrogate.
+  best,
+
+  /// One of the most uncertain candidates.
+  uncertain,
+
+  /// A point of the predicted Pareto front (only with two or more objectives).
+  pareto,
 }
 
 /// One axis of a project sweep (mirrors `jouleon_io::ProjectSweepAxis`). The target is the
