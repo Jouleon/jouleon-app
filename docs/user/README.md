@@ -969,8 +969,25 @@ a surrogate model can choose where the project is evaluated: a radial-basis-func
 (default) or an ensemble of small neural networks learns the losses from a start sample of
 project runs and proposes the next points. The result is always the best point the project
 run itself has evaluated, and the model's predictions are shown next to the computed values
-as estimates. Available on the command line (`jouleon optimize --surrogate
-[--surrogate-model rbf|mlp] [--max-rounds N] project.jouleon`), for the assistant with the
-full tool set and over MCP (`optimize_design` with `surrogate: true`); the optimizer page
-follows. Method and limits: [surrogate.md](../surrogate.md).
+as estimates. Available on the optimizer page (below), on the command line (`jouleon optimize
+--surrogate [--surrogate-model rbf|mlp] [--max-rounds N] project.jouleon`), for the assistant
+with the full tool set and over MCP (`optimize_design` with `surrogate: true`). Method and
+limits: [surrogate.md](../surrogate.md).
+
+On the optimizer page (desktop and Android):
+
+- Switch on **"Surrogat-gestützt (schnell)"** above "Optimieren". Choose the model ("RBF
+  (Standard)", or "MLP (Burn, langsamer)") and "Max. Runden" (1 to 20, default 5). With the
+  switch on you can add up to 6 parameters; without it the optimizer takes at most 4. The
+  1D method and "Max. Auswertungen" do not apply to the surrogate.
+- **"Optimieren"** runs it. The progress line shows the phase, the round and the kernel runs
+  (one project calculation each) against their upper bound; "Abbrechen" stops it.
+- The result shows the **best kernel point** (its parameters and its computed objective), a
+  table of the **kernel-checked points** (round, why the point was chosen, parameters,
+  kernel value and the estimate ± σ in italics; the best point has a star; "Startstichprobe
+  zeigen" adds the start sample) and a plot of the **estimate with its band ± 2σ** next to
+  the kernel value of each checked point. The band ranks candidates; it is not a calibrated
+  error bar.
+- **"Besten Punkt übernehmen …"** applies the best kernel point after you confirm the
+  changes. An estimate is never applied.
 
