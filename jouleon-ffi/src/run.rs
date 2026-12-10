@@ -139,7 +139,7 @@ impl FieldRunState {
 /// Shared state of a cancellable surrogate-assisted optimisation
 /// ([`crate::optimizer::SurrogateControl`]): a cancel flag and the latest
 /// `jouleon_surrogate::SurrogateProgress`, as atomics.
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub(crate) struct SurrogateRunState {
     cancelled: AtomicBool,
     /// 0 sampling, 1 fitting, 2 searching, 3 checking.
@@ -159,6 +159,24 @@ pub(crate) struct SurrogateRunState {
 /// [`SurrogateRunState::best_merit`] while no kernel point is usable.
 const NO_MERIT: u64 = u64::MAX;
 
+impl Default for SurrogateRunState {
+    /// Not cancelled, no progress, no best merit.
+    fn default() -> Self {
+        SurrogateRunState {
+            cancelled: AtomicBool::new(false),
+            phase: AtomicU64::new(0),
+            round: AtomicU64::new(0),
+            max_rounds: AtomicU64::new(0),
+            kernel_runs: AtomicU64::new(0),
+            kernel_runs_max: AtomicU64::new(0),
+            failed: AtomicU64::new(0),
+            best_merit: AtomicU64::new(NO_MERIT),
+            batch_done: AtomicU64::new(0),
+            batch_size: AtomicU64::new(0),
+        }
+    }
+}
+
 impl SurrogateRunState {
     pub(crate) fn cancel(&self) {
         self.cancelled.store(true, Ordering::Relaxed);
@@ -173,7 +191,6 @@ impl SurrogateRunState {
         self.kernel_runs_max
             .store(count(kernel_runs_max), Ordering::Relaxed);
         self.max_rounds.store(count(max_rounds), Ordering::Relaxed);
-        self.best_merit.store(NO_MERIT, Ordering::Relaxed);
     }
 
     /// The loop's observer: stores `p` and answers [`Control::Stop`] once cancelled.

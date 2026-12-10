@@ -103,6 +103,12 @@ fn surrogate_output_equals_io_surrogate_optimize() {
     let file = project_file_from_json(OPTIMIZER.into()).unwrap();
     let settings = file.project.optimizer.clone().unwrap();
     let control = SurrogateControl::new();
+    let p = control.progress();
+    assert_eq!(
+        (p.kernel_runs, p.kernel_runs_max, p.best_merit),
+        (0, 0, None)
+    );
+    assert_eq!(p.fraction, 0.0);
     let out = project_surrogate_optimize_controlled(
         file.clone(),
         settings.clone(),
