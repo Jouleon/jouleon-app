@@ -1,10 +1,14 @@
-// context.l10n.optimizerTitle page (V20-APP-02): the optimizer settings of the open project (1 to 3
-// parameters with bounds, objective, constraints), the project's sweep (the shared sweep panel
-// of #286, with the objective and constraints as outputs) and the optimizer run. "Besten Punkt
-// übernehmen" shows the project diff and applies it only after the user confirms.
+// context.l10n.optimizerTitle page (V20-APP-02): the optimizer settings of the open project (1 to 4
+// parameters with bounds, objective, constraints; up to 6 with the surrogate), the project's
+// sweep (the shared sweep panel of #286, with the objective and constraints as outputs) and
+// the optimizer run: the kernel optimizer or, with "Surrogat-gestützt (schnell)" (v2.13.0),
+// the surrogate-assisted optimisation (surrogate_view.dart). "Besten Punkt übernehmen" shows
+// the project diff and applies it only after the user confirms; it applies kernel results
+// only.
 //
 // No physics here: every point and the search are Rust (`project_sweep_grid_controlled`,
-// `optimizer_run_controlled`); the diff is `project_file_diff`.
+// `optimizer_run_controlled`, `project_surrogate_optimize_controlled`); the diff is
+// `project_file_diff`.
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -19,6 +23,8 @@ import '../studies/study_run.dart';
 import '../studies/study_widgets.dart';
 import '../sweep/sweep_model.dart';
 import '../sweep/sweep_panel.dart';
+import 'surrogate_run.dart';
+import 'surrogate_view.dart';
 import '../../../l10n/l10n.dart';
 
 export '../../device_limits.dart' show maxGridPoints;
@@ -124,18 +130,27 @@ class _OptimizerPageState extends ConsumerState<OptimizerPage> {
   double _fSw(ProjectDto p) =>
       p.study.buck?.fSw ?? p.study.halfBridge?.fSw ?? p.study.b6?.fSw ?? 1e5;
 
-  Future<void> _applyBest(OptimizationOutput r) async {
+  /// Shows the diff to [best] (the project file of a kernel point) and applies it after the
+  /// user confirmed; then [clear] forgets the run.
+  Future<void> _applyProject(ProjectFileDto best, void Function() clear) async {
     final st = ref.read(projectProvider);
-    final changes = projectFileDiff(old: st.file, new_: r.best);
+    final changes = projectFileDiff(old: st.file, new_: best);
     final ok = await confirmProjectChanges(
       context,
       title: context.l10n.optimizerApplyConfirmTitle,
       changes: changes,
     );
     if (!ok) return;
-    ref.read(projectProvider.notifier).update(r.best.project);
-    ref.read(optimizationRunProvider.notifier).clear();
+    ref.read(projectProvider.notifier).update(best.project);
+    clear();
   }
+
+  Future<void> _applyBest(OptimizationOutput r) =>
+      _applyProject(r.best, ref.read(optimizationRunProvider.notifier).clear);
+
+  /// The surrogate's proposal: the project file of its best kernel point (never an estimate).
+  Future<void> _applySurrogateBest(SurrogateOutputDto r) =>
+      _applyProject(r.best, ref.read(surrogateRunProvider.notifier).clear);
 
   @override
   Widget build(BuildContext context) {
@@ -181,6 +196,7 @@ class _OptimizerPageState extends ConsumerState<OptimizerPage> {
           infos: infos,
           canRun: st.canCalculate,
           onApply: _applyBest,
+          onApplySurrogate: _applySurrogateBest,
         ),
       ]);
     }
@@ -197,6 +213,10 @@ class _OptimizerPageState extends ConsumerState<OptimizerPage> {
     ThemeData theme,
   ) {
     final used = s.parameters.map((p) => p.parameter).toSet();
+    final maxParameters =
+        ref.watch(surrogateSettingsProvider.select((v) => v.enabled))
+        ? surrogateMaxParameters()
+        : kernelOptimizerMaxParameters;
     final free = [
       for (final i in infos.values)
         if (i.available && !used.contains(i.parameter)) i,
@@ -215,7 +235,7 @@ class _OptimizerPageState extends ConsumerState<OptimizerPage> {
             padding: const EdgeInsets.only(top: 8),
             child: _paramRow(k, s, infos, free, setParam),
           ),
-        if (free.isNotEmpty && s.parameters.length < 4)
+        if (free.isNotEmpty && s.parameters.length < maxParameters)
           TextButton.icon(
             key: const Key('optimizer.addParam'),
             onPressed: () {
@@ -420,19 +440,30 @@ class _OptimizeSection extends ConsumerWidget {
     required this.infos,
     required this.canRun,
     required this.onApply,
+    required this.onApplySurrogate,
   });
 
   final Map<ProjectParameterDto, ParameterInfo> infos;
   final bool canRun;
   final void Function(OptimizationOutput) onApply;
+  final void Function(SurrogateOutputDto) onApplySurrogate;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final run = ref.watch(optimizationRunProvider);
     final ctl = ref.read(optimizationRunProvider.notifier);
+    final surrogate = ref.watch(surrogateSettingsProvider).enabled;
+    final sRun = ref.watch(surrogateRunProvider);
+    final sCtl = ref.read(surrogateRunProvider.notifier);
     final s = ref.watch(projectProvider.select((p) => p.project.optimizer));
     final theme = Theme.of(context);
     final r = run.result;
+    final running = run.running || sRun.running;
+    final nParams = s?.parameters.length ?? 0;
+    final maxParams = surrogate
+        ? surrogateMaxParameters()
+        : kernelOptimizerMaxParameters;
+    final tooMany = nParams > maxParams;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -441,18 +472,59 @@ class _OptimizeSection extends ConsumerWidget {
           style: theme.textTheme.titleMedium,
         ),
         const SizedBox(height: 8),
+        SurrogateOptionsPanel(enabled: !running),
+        const SizedBox(height: 8),
+        if (tooMany)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: ErrorText(
+              surrogate
+                  ? context.l10n.optimizerSurrogateTooManyParameters(maxParams)
+                  : context.l10n.optimizerTooManyParameters(maxParams),
+              key: const Key('optimizer.tooManyParameters'),
+            ),
+          ),
         FilledButton.icon(
           key: const Key('optimizer.run'),
-          onPressed: canRun && !run.running ? ctl.run : null,
+          onPressed: canRun && !running && !tooMany
+              ? (surrogate ? sCtl.run : ctl.run)
+              : null,
           icon: const Icon(Icons.auto_graph),
           label: Text(context.l10n.optimizerOptimizeButton),
         ),
-        if (run.running)
+        if (surrogate) ...[
+          if (sRun.running)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: SurrogateStatusBar(
+                progress: sRun.progress,
+                onCancel: sCtl.cancel,
+              ),
+            ),
+          if (sRun.error != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: ErrorText(
+                context.l10n.optimizerOptimizeFailed(sRun.error!),
+                key: const Key('optimizer.surrogate.error'),
+              ),
+            ),
+          if (sRun.result != null && s != null) ...[
+            const SizedBox(height: 12),
+            SurrogateResultCard(
+              result: sRun.result!,
+              settings: s,
+              infos: infos,
+              onApply: onApplySurrogate,
+            ),
+          ],
+        ],
+        if (!surrogate && run.running)
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: RunStatusBar(progress: run.progress, onCancel: ctl.cancel),
           ),
-        if (run.error != null)
+        if (!surrogate && run.error != null)
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: ErrorText(
@@ -460,7 +532,7 @@ class _OptimizeSection extends ConsumerWidget {
               key: const Key('optimizer.error'),
             ),
           ),
-        if (r != null && s != null) ...[
+        if (!surrogate && r != null && s != null) ...[
           const SizedBox(height: 12),
           Card(
             key: const Key('optimizer.result'),
