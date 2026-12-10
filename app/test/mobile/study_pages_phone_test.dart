@@ -14,6 +14,7 @@ import 'package:jouleon/src/features/buck/buck_page.dart';
 import 'package:jouleon/src/features/magnetics/magnetics_page.dart';
 import 'package:jouleon/src/features/mission/mission_page.dart';
 import 'package:jouleon/src/features/optimizer/optimizer_page.dart';
+import 'package:jouleon/src/features/optimizer/surrogate_run.dart';
 import 'package:jouleon/src/features/project/project_controller.dart';
 import 'package:jouleon/src/features/sweep/sweep_model.dart';
 import 'package:jouleon/src/rust/frb_generated.dart';
@@ -266,6 +267,48 @@ void main() {
     await tester.pumpAndSettle();
     final st = c.read(projectSweepRunProvider);
     expect(st.error == 'Abgebrochen.' || st.result != null, isTrue);
+  });
+
+  testWidgets('optimizer surrogate: options, run, table and plot fit', (
+    tester,
+  ) async {
+    final c = await pump(
+      tester,
+      const OptimizerPage(),
+      project: example('buck-optimizer'),
+    );
+    await tapVisible(tester, 'optimizer.surrogate.switch');
+    await tester.pumpAndSettle();
+    // A second parameter, so the table has two parameter columns.
+    await tapVisible(tester, 'optimizer.addParam');
+    await tester.pumpAndSettle();
+    await reveal(tester, 'optimizer.lower.1');
+    await tester.enterText(
+      find.descendant(
+        of: find.byKey(const Key('optimizer.lower.1')),
+        matching: find.byType(TextField),
+      ),
+      '10',
+    );
+    await tester.enterText(
+      find.descendant(
+        of: find.byKey(const Key('optimizer.upper.1')),
+        matching: find.byType(TextField),
+      ),
+      '20',
+    );
+    await tester.pump();
+    await reveal(tester, 'optimizer.surrogate.model');
+    await scrollThrough(tester);
+    await tapVisible(tester, 'optimizer.run');
+    await waitFor(tester, () => !c.read(surrogateRunProvider).running);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('optimizer.surrogate.error')), findsNothing);
+    await reveal(tester, 'optimizer.surrogate.plot');
+    await reveal(tester, 'optimizer.surrogate.table');
+    await tapVisible(tester, 'optimizer.surrogate.showInitial');
+    await tester.pumpAndSettle();
+    await scrollThrough(tester);
   });
 
   testWidgets('Buck calculator stacks inputs above results', (tester) async {
