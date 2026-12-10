@@ -964,3 +964,13 @@ The page "Optimierer" varies 1 to 3 project parameters within bounds.
   confirm. The assistant can propose parameter changes with the same dialog
   ("Vorschlag prüfen …"); it never changes the project by itself.
 
+**Surrogate-assisted optimisation (v2.13.0).** For 1 to 6 parameters (it pays off from 2 on)
+a surrogate model can choose where the project is evaluated: a radial-basis-function model
+(default) or an ensemble of small neural networks learns the losses from a start sample of
+project runs and proposes the next points. The result is always the best point the project
+run itself has evaluated, and the model's predictions are shown next to the computed values
+as estimates. Available on the command line (`jouleon optimize --surrogate
+[--surrogate-model rbf|mlp] [--max-rounds N] project.jouleon`), for the assistant with the
+full tool set and over MCP (`optimize_design` with `surrogate: true`); the optimizer page
+follows. Method and limits: [surrogate.md](../surrogate.md).
+
