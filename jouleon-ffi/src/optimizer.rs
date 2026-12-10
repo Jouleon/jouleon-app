@@ -1,12 +1,14 @@
 //! Optimizer API (V20-APP-02): the `optimizer` section of project format version 8 as DTOs,
 //! the cancellable optimizer run (`jouleon_io::optimize_observed`), the project's
-//! multi-parameter sweep (format 13, `jouleon_io::sweep_project_with`, [`project_sweep_grid_controlled`])
-//! and the optimizer's grid sweep of one to three parameters (`jouleon_io::sweep_observed`, a
-//! wrapper of the same sweep).
+//! multi-parameter sweep (format 13, `jouleon_io::sweep_project_with`, [`project_sweep_grid_controlled`]),
+//! the optimizer's grid sweep of one to three parameters (`jouleon_io::sweep_observed`, a
+//! wrapper of the same sweep) and, since v2.13.0, the surrogate-assisted optimisation
+//! (`jouleon_io::surrogate_optimize`, [`project_surrogate_optimize_controlled`]).
 //!
 //! This module is a `rust_input` of `flutter_rust_bridge` (see `app/flutter_rust_bridge.yaml`);
 //! the generated Dart code lives in `app/lib/src/rust/optimizer.dart`. Pure data mapping: the
-//! search, the grid and every evaluation are `jouleon-core` / `jouleon-io`.
+//! search, the grid, the surrogate loop and every evaluation are `jouleon-core` /
+//! `jouleon-io` / `jouleon-surrogate`.
 
 use jouleon_core::circuit::Control;
 use jouleon_core::optimize::{EvaluationRecord, Spacing};
@@ -14,6 +16,7 @@ use jouleon_io::{
     OptimizerConstraints, OptimizerMethod, OptimizerObjective, OptimizerParameter,
     OptimizerSettings, ProjectSweep, ProjectSweepAxis, SweepRange, SweepSpacing, SweepTarget,
 };
+use jouleon_surrogate::{CheckRole, ModelKind, SurrogateOptions, SurrogateRecord};
 
 use crate::api::{FieldControl, ProjectFileDto};
 use crate::params::{param_from_io, param_to_io, ProjectParameterDto};
@@ -571,4 +574,319 @@ pub fn project_sweep_check(file: ProjectFileDto, sweep: ProjectSweepDto) -> Opti
     jouleon_io::check_project_sweep(&doc.project, &sweep_to_io(&sweep))
         .err()
         .map(|e| e.to_string())
+}
+
+// ---------------------------------------------------------------------------------------------
+// Surrogate-assisted optimisation (v2.13.0, docs/surrogate.md)
+// ---------------------------------------------------------------------------------------------
+
+/// Default number of surrogate rounds (count), as `optimize_design`.
+const SURROGATE_DEFAULT_ROUNDS: u32 = 5;
+/// Largest number of surrogate rounds the app offers (count), as `optimize_design`: keeps a
+/// call's kernel budget at about max(10, 20·d) + 20 rounds × 15 points.
+const SURROGATE_MAX_ROUNDS: u32 = 20;
+
+/// Surrogate model (mirrors `jouleon_surrogate::ModelKind`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SurrogateModelDto {
+    /// Cubic radial basis functions (default; more accurate and faster on every verification
+    /// case, docs/surrogate.md#rbf-or-mlp).
+    Rbf,
+    /// Ensemble of 5 small neural networks trained with Burn (slower).
+    Mlp,
+}
+
+/// Options of [`project_surrogate_optimize_controlled`]. The other options of the loop keep
+/// their defaults (docs/surrogate.md); objective and constraints come from the optimizer
+/// settings.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct SurrogateOptionsDto {
+    /// Surrogate model.
+    pub model: SurrogateModelDto,
+    /// Largest number of fit and kernel-check rounds (count, 1 to
+    /// [`surrogate_max_rounds`]).
+    pub max_rounds: u32,
+}
+
+/// Default surrogate options: RBF, 5 rounds.
+#[flutter_rust_bridge::frb(sync)]
+pub fn surrogate_options_default() -> SurrogateOptionsDto {
+    SurrogateOptionsDto {
+        model: SurrogateModelDto::Rbf,
+        max_rounds: SURROGATE_DEFAULT_ROUNDS,
+    }
+}
+
+/// Largest number of surrogate rounds (count) [`project_surrogate_optimize_controlled`]
+/// accepts.
+#[flutter_rust_bridge::frb(sync)]
+pub fn surrogate_max_rounds() -> u32 {
+    SURROGATE_MAX_ROUNDS
+}
+
+/// Largest number of parameters (count) of the surrogate-assisted optimisation
+/// (`jouleon_surrogate::MAX_PARAMETERS`).
+#[flutter_rust_bridge::frb(sync)]
+pub fn surrogate_max_parameters() -> u32 {
+    jouleon_surrogate::MAX_PARAMETERS as u32
+}
+
+/// What the surrogate loop is doing (mirrors `jouleon_surrogate::SurrogatePhase`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SurrogatePhaseDto {
+    /// Kernel runs of the start sample (Latin hypercube).
+    Sampling,
+    /// Fitting the surrogate model.
+    Fitting,
+    /// Searching on the surrogate.
+    Searching,
+    /// Kernel runs of the points checked in a round.
+    Checking,
+}
+
+/// Progress of a surrogate-assisted optimisation.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct SurrogateProgressDto {
+    /// Current phase.
+    pub phase: SurrogatePhaseDto,
+    /// Current round (count; 0 during the start sample).
+    pub round: u32,
+    /// Largest number of rounds (count).
+    pub max_rounds: u32,
+    /// Kernel runs finished so far, failed ones included (count).
+    pub kernel_runs: u32,
+    /// Upper bound of the kernel runs of the call (count; the loop usually stops earlier).
+    pub kernel_runs_max: u32,
+    /// `kernel_runs` / `kernel_runs_max`, dimensionless 0 … 1 (0 before the start).
+    pub fraction: f64,
+    /// Failed kernel runs so far (count).
+    pub failed: u32,
+    /// Best kernel merit so far (objective unit); `None` before the first usable point.
+    pub best_merit: Option<f64>,
+    /// Finished points of the current kernel batch (count; 0 outside a batch).
+    pub batch_done: u32,
+    /// Points of the current kernel batch (count; 0 outside a batch).
+    pub batch_size: u32,
+}
+
+/// Cancel flag and progress of one [`project_surrogate_optimize_controlled`] call. Opaque in
+/// Dart; create one per run.
+#[flutter_rust_bridge::frb(opaque)]
+#[derive(Debug)]
+pub struct SurrogateControl {
+    pub(crate) state: crate::run::SurrogateRunState,
+}
+
+impl SurrogateControl {
+    /// New control: not cancelled, no progress.
+    #[flutter_rust_bridge::frb(sync)]
+    pub fn new() -> SurrogateControl {
+        SurrogateControl {
+            state: crate::run::SurrogateRunState::default(),
+        }
+    }
+
+    /// Asks the run to stop; it then returns the error "cancelled by the caller" and
+    /// [`SurrogateControl::is_cancelled`] is `true`.
+    #[flutter_rust_bridge::frb(sync)]
+    pub fn cancel(&self) {
+        self.state.cancel();
+    }
+
+    /// `true` after [`SurrogateControl::cancel`].
+    #[flutter_rust_bridge::frb(sync, getter)]
+    pub fn is_cancelled(&self) -> bool {
+        self.state.is_cancelled()
+    }
+
+    /// Latest progress of the run.
+    #[flutter_rust_bridge::frb(sync, getter)]
+    pub fn progress(&self) -> SurrogateProgressDto {
+        self.state.progress()
+    }
+}
+
+/// Why the kernel evaluated a point (mirrors `jouleon_surrogate::CheckRole`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SurrogateRoleDto {
+    /// Latin hypercube start sample.
+    Initial,
+    /// One of the best distinct points of the surrogate.
+    Best,
+    /// One of the most uncertain candidates.
+    Uncertain,
+    /// A point of the predicted Pareto front (only with two or more objectives).
+    Pareto,
+}
+
+/// The surrogate's estimate at a kernel-checked point, made before the kernel run. An
+/// estimate for choosing points, never a result: the kernel value of the same point is in
+/// [`SurrogatePointDto::kernel`].
+#[derive(Debug, Clone, PartialEq)]
+pub struct SurrogateEstimateDto {
+    /// Predicted objective (unit of the objective, as [`OptimizerPointDto::objective`]).
+    pub objective: f64,
+    /// Uncertainty of `objective` (same unit, ≥ 0; ranks candidates, not a calibrated error
+    /// bar).
+    pub objective_std: f64,
+    /// Predicted constraint values g_i (units of [`OptimizerPointDto::constraints`]).
+    pub constraints: Vec<f64>,
+    /// Uncertainty of each constraint (same units, ≥ 0).
+    pub constraints_std: Vec<f64>,
+}
+
+/// One kernel run of the surrogate-assisted optimisation.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SurrogatePointDto {
+    /// Round in which it was evaluated (count; 0 = start sample).
+    pub round: u32,
+    /// Why it was evaluated.
+    pub role: SurrogateRoleDto,
+    /// The kernel's result at the point (the only numbers that count).
+    pub kernel: OptimizerPointDto,
+    /// The surrogate's estimate before the kernel run; `None` for the start sample.
+    pub estimate: Option<SurrogateEstimateDto>,
+}
+
+/// Result of [`project_surrogate_optimize_controlled`]. Every number except
+/// [`SurrogatePointDto::estimate`] is a kernel run.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SurrogateOutputDto {
+    /// The model used.
+    pub model: SurrogateModelDto,
+    /// Best kernel parameter values in the parameters' units and order.
+    pub x: Vec<f64>,
+    /// Kernel objective at `x` (unit of the objective).
+    pub objective: f64,
+    /// Kernel constraint values at `x` (as [`OptimizerPointDto::constraints`]).
+    pub constraints: Vec<f64>,
+    /// Merit at `x` (objective plus penalty, unit of the objective).
+    pub merit: f64,
+    /// `true` when every constraint holds at `x`.
+    pub feasible: bool,
+    /// `true` when kernel and surrogate agreed within the stop tolerance (1 %) before
+    /// `max_rounds`.
+    pub converged: bool,
+    /// Kernel runs, failed ones included (count).
+    pub kernel_runs: u32,
+    /// Failed kernel runs (count).
+    pub failed_runs: u32,
+    /// Rounds of fit and kernel check done (count).
+    pub rounds: u32,
+    /// Largest number of rounds of the call (count).
+    pub max_rounds: u32,
+    /// Index of the best kernel point in `points`.
+    pub best_index: u32,
+    /// Every kernel run in call order, start sample included.
+    pub points: Vec<SurrogatePointDto>,
+    /// The project file with the best kernel point's values set; apply it only after the
+    /// user confirmed the diff (`project_file_diff`).
+    pub best: ProjectFileDto,
+}
+
+/// DTO → `jouleon_surrogate::SurrogateOptions` (other options at their defaults).
+fn surrogate_options_to_core(o: &SurrogateOptionsDto) -> Result<SurrogateOptions, String> {
+    if !(1..=SURROGATE_MAX_ROUNDS).contains(&o.max_rounds) {
+        return Err(format!(
+            "max_rounds must be 1 to {SURROGATE_MAX_ROUNDS} (count), got {}",
+            o.max_rounds
+        ));
+    }
+    Ok(SurrogateOptions {
+        model: match o.model {
+            SurrogateModelDto::Rbf => ModelKind::Rbf,
+            SurrogateModelDto::Mlp => ModelKind::Mlp,
+        },
+        max_rounds: o.max_rounds as usize,
+        ..SurrogateOptions::default()
+    })
+}
+
+/// Upper bound of the kernel runs of one call (count), the denominator of the progress: the
+/// start sample max(`min_samples`, `samples_per_parameter`·d) and `max_rounds` rounds of
+/// `check_best` + `check_uncertain` points (a project has one objective, so no Pareto
+/// points; docs/surrogate.md). The loop usually stops earlier.
+fn kernel_runs_max(o: &SurrogateOptions, parameters: usize) -> usize {
+    o.min_samples
+        .max(o.samples_per_parameter.saturating_mul(parameters))
+        .saturating_add(
+            o.max_rounds
+                .saturating_mul(o.check_best.saturating_add(o.check_uncertain)),
+        )
+}
+
+/// A count for Dart (`int`), saturated at `u32::MAX`.
+pub(crate) fn count32(n: usize) -> u32 {
+    u32::try_from(n).unwrap_or(u32::MAX)
+}
+
+fn surrogate_point(h: &SurrogateRecord) -> SurrogatePointDto {
+    SurrogatePointDto {
+        round: count32(h.round),
+        role: match h.role {
+            CheckRole::Initial => SurrogateRoleDto::Initial,
+            CheckRole::Best => SurrogateRoleDto::Best,
+            CheckRole::Uncertain => SurrogateRoleDto::Uncertain,
+            CheckRole::Pareto => SurrogateRoleDto::Pareto,
+        },
+        kernel: point(&h.record),
+        estimate: h.estimate.as_ref().map(|e| SurrogateEstimateDto {
+            objective: e.objectives.first().copied().unwrap_or(f64::NAN),
+            objective_std: e.objectives_std.first().copied().unwrap_or(f64::NAN),
+            constraints: e.constraints.clone(),
+            constraints_std: e.constraints_std.clone(),
+        }),
+    }
+}
+
+/// Minimises the objective of the optimizer settings `optimizer` (1 to 6 parameters,
+/// integer ones rounded) on the project `file` with a surrogate model
+/// (`jouleon_io::surrogate_optimize`): a start sample of kernel runs, then rounds of fit,
+/// search on the surrogate and kernel check. The settings' `method`, `x_tol` and
+/// `max_evaluations` do not apply. Cancel and progress (phase, round, kernel runs) through
+/// `control`. Async on the Dart side.
+///
+/// Every number of the result is a kernel run except the surrogate's estimates at the
+/// checked points.
+///
+/// # Errors
+///
+/// Invalid settings, options or project, more than 6 parameters, no usable kernel point, or
+/// "cancelled by the caller".
+pub fn project_surrogate_optimize_controlled(
+    file: ProjectFileDto,
+    optimizer: OptimizerSettingsDto,
+    options: SurrogateOptionsDto,
+    control: &SurrogateControl,
+) -> Result<SurrogateOutputDto, String> {
+    let doc = crate::sim::to_document(&file)?;
+    let s = settings_to_io(&optimizer);
+    let o = surrogate_options_to_core(&options)?;
+    control
+        .state
+        .start(kernel_runs_max(&o, s.parameters.len()), o.max_rounds);
+    let run = jouleon_io::surrogate_optimize(&doc, &s, &o, &mut |p| control.state.observe(p))
+        .map_err(io_message)?;
+    let mut best_doc = doc.clone();
+    best_doc.project = run.project;
+    let r = run.result;
+    Ok(SurrogateOutputDto {
+        model: match r.model {
+            ModelKind::Rbf => SurrogateModelDto::Rbf,
+            ModelKind::Mlp => SurrogateModelDto::Mlp,
+        },
+        objective: r.evaluation.objectives.first().copied().unwrap_or(f64::NAN),
+        constraints: r.evaluation.constraints.clone(),
+        merit: r.merit,
+        feasible: r.feasible,
+        converged: r.converged,
+        kernel_runs: count32(r.kernel_runs),
+        failed_runs: count32(r.failed_runs),
+        rounds: count32(r.rounds),
+        max_rounds: options.max_rounds,
+        best_index: count32(r.best),
+        points: r.history.iter().map(surrogate_point).collect(),
+        x: r.x,
+        best: crate::sim::from_document(&best_doc)?,
+    })
 }

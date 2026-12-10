@@ -135,3 +135,104 @@ impl FieldRunState {
         }
     }
 }
+
+/// Shared state of a cancellable surrogate-assisted optimisation
+/// ([`crate::optimizer::SurrogateControl`]): a cancel flag and the latest
+/// `jouleon_surrogate::SurrogateProgress`, as atomics.
+#[derive(Debug, Default)]
+pub(crate) struct SurrogateRunState {
+    cancelled: AtomicBool,
+    /// 0 sampling, 1 fitting, 2 searching, 3 checking.
+    phase: AtomicU64,
+    round: AtomicU64,
+    max_rounds: AtomicU64,
+    kernel_runs: AtomicU64,
+    /// Upper bound of the kernel runs of the call (count, 0 before the start).
+    kernel_runs_max: AtomicU64,
+    failed: AtomicU64,
+    /// `f64::to_bits` of the best kernel merit; `u64::MAX` (a NaN pattern) while there is none.
+    best_merit: AtomicU64,
+    batch_done: AtomicU64,
+    batch_size: AtomicU64,
+}
+
+/// [`SurrogateRunState::best_merit`] while no kernel point is usable.
+const NO_MERIT: u64 = u64::MAX;
+
+impl SurrogateRunState {
+    pub(crate) fn cancel(&self) {
+        self.cancelled.store(true, Ordering::Relaxed);
+    }
+
+    pub(crate) fn is_cancelled(&self) -> bool {
+        self.cancelled.load(Ordering::Relaxed)
+    }
+
+    /// Before the call: no progress yet, at most `kernel_runs_max` kernel runs (count).
+    pub(crate) fn start(&self, kernel_runs_max: usize, max_rounds: usize) {
+        self.kernel_runs_max
+            .store(count(kernel_runs_max), Ordering::Relaxed);
+        self.max_rounds.store(count(max_rounds), Ordering::Relaxed);
+        self.best_merit.store(NO_MERIT, Ordering::Relaxed);
+    }
+
+    /// The loop's observer: stores `p` and answers [`Control::Stop`] once cancelled.
+    pub(crate) fn observe(&self, p: jouleon_surrogate::SurrogateProgress) -> Control {
+        use jouleon_surrogate::SurrogatePhase;
+        let phase = match p.phase {
+            SurrogatePhase::Sampling => 0,
+            SurrogatePhase::Fitting => 1,
+            SurrogatePhase::Searching => 2,
+            SurrogatePhase::Checking => 3,
+        };
+        self.phase.store(phase, Ordering::Relaxed);
+        self.round.store(count(p.round), Ordering::Relaxed);
+        self.max_rounds
+            .store(count(p.max_rounds), Ordering::Relaxed);
+        self.kernel_runs
+            .store(count(p.kernel_runs), Ordering::Relaxed);
+        self.failed.store(count(p.failed), Ordering::Relaxed);
+        self.best_merit.store(
+            p.best_merit.map_or(NO_MERIT, f64::to_bits),
+            Ordering::Relaxed,
+        );
+        self.batch_done
+            .store(count(p.batch_done), Ordering::Relaxed);
+        self.batch_size
+            .store(count(p.batch_size), Ordering::Relaxed);
+        if self.is_cancelled() {
+            Control::Stop
+        } else {
+            Control::Continue
+        }
+    }
+
+    pub(crate) fn progress(&self) -> crate::optimizer::SurrogateProgressDto {
+        use crate::optimizer::SurrogatePhaseDto;
+        let load = |a: &AtomicU64| u32::try_from(a.load(Ordering::Relaxed)).unwrap_or(u32::MAX);
+        let kernel_runs = load(&self.kernel_runs);
+        let kernel_runs_max = load(&self.kernel_runs_max);
+        let merit = self.best_merit.load(Ordering::Relaxed);
+        crate::optimizer::SurrogateProgressDto {
+            phase: match self.phase.load(Ordering::Relaxed) {
+                1 => SurrogatePhaseDto::Fitting,
+                2 => SurrogatePhaseDto::Searching,
+                3 => SurrogatePhaseDto::Checking,
+                _ => SurrogatePhaseDto::Sampling,
+            },
+            round: load(&self.round),
+            max_rounds: load(&self.max_rounds),
+            kernel_runs,
+            kernel_runs_max,
+            fraction: if kernel_runs_max == 0 {
+                0.0
+            } else {
+                kernel_runs.min(kernel_runs_max) as f64 / kernel_runs_max as f64
+            },
+            failed: load(&self.failed),
+            best_merit: (merit != NO_MERIT).then(|| f64::from_bits(merit)),
+            batch_done: load(&self.batch_done),
+            batch_size: load(&self.batch_size),
+        }
+    }
+}

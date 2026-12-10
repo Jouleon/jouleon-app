@@ -13,7 +13,12 @@ crate-type = ["cdylib", "staticlib", "rlib"]
 [dependencies]
 jouleon-core = { workspace = true }
 jouleon-library = { workspace = true }
-jouleon-io = { workspace = true }
+# `surrogate` (v2.13.0): `project_surrogate_optimize_controlled` runs
+# `jouleon_io::surrogate_optimize` (jouleon-ai enables the feature too).
+jouleon-io = { workspace = true, features = ["surrogate"] }
+# Options, progress and result types of the surrogate loop (SurrogateOptions, ModelKind,
+# CheckRole). Workspace crate, pure Rust, builds for Android and wasm32.
+jouleon-surrogate = { workspace = true }
 # 2D field templates of the "Feld 2D" page (P5-APP-02): field maps, R_ac(f), capacitance.
 jouleon-fem2d = { path = "../jouleon-fem2d" }
 # Runtime of the Dart bridge; must match the version in app/pubspec.yaml and the codegen. MIT OR Apache-2.0.
