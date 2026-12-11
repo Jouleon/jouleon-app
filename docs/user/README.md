@@ -774,19 +774,20 @@ schematic editor and the SPICE import and export do not know these elements yet.
 Limits of the amplifier models:
 
 - **No supply rails.** The output neither clips nor slews. The ideal `op_amp` therefore cannot
-  tell negative from positive feedback: swapped inputs give the same result, and a comparator,
-  a Schmitt trigger or an oscillator comes out at its unstable equilibrium. A rectifier with a
+  tell negative from positive feedback: swapped inputs give the same result, and a Schmitt
+  trigger or an oscillator comes out at its unstable equilibrium (a comparator without
+  feedback has no solution). A rectifier with a
   single diode in the feedback loop does not rectify (the amplifier pushes the output through
   the diode's off resistance); the form with two diodes, whose loop stays closed, works. With
-  `a_ol` and `gbw`, positive feedback makes the output grow without bound and the run stops
-  with an error.
+  `a_ol` and `gbw`, positive feedback makes the output grow without bound: the run returns
+  the exponentially growing values and stops with an error only when they overflow.
 - **Capacitor loops (issue #303).** A loop that holds only capacitors and voltage sources is
   not solved yet ("singular matrix"). A `vcvs` and an amplifier output count as voltage sources
   and the two inputs of an ideal `op_amp` as a short. This excludes the differentiator, the
   charge amplifier and a capacitor directly at an output with an ideal `op_amp`; the
   integrator (resistor at the input) works. Put a small resistor in the loop, or use `a_ol`,
   `gbw` and `r_out` > 0. An inductor as the only feedback element is not solved either.
-- `r_out` is only accepted together with `a_ol` and `gbw`.
+- An `r_out` above 0 is only accepted together with `a_ol` and `gbw`.
 
 ---
 
