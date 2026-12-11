@@ -454,6 +454,9 @@ e.g. in A), the LSB in V and in input units, the quantisation noise LSB/√12, t
 the filter, the group delay N·T/2 and, for given frequencies, the chain gain and phase and the
 frequency at which a tone appears after the decimation (a 20.1 kHz ripple sampled at 25.6 kHz
 shows up at 5.5 kHz). Noise is drawn from a seeded generator (`seed`; without it no noise).
+With sensor noise the input step must be at most 1/(8π·f_bw) (a quarter of the pole's time
+constant; a variable-step signal is resampled to that), otherwise the noise after the filter
+comes out too high and the tool reports an error.
 The sinc filter is modelled in continuous time on the input grid: a tone at f loses
 N·(2πf·h)²/12 of its amplitude, so the input step h has to be small against 1/(2πf); folding at
 the modulator rate of a real delta-sigma converter is not modelled. All values are generic
