@@ -355,6 +355,10 @@ void main() {
         customSolveAllowed(CustomSolveKind.thermal, axisymmetric: true),
         isTrue,
       );
+      expect(
+        customSolveAllowed(CustomSolveKind.electrostatic, axisymmetric: true),
+        isTrue,
+      );
     });
 
     test('Gmsh material and boundary lists cover every region and group', () {
@@ -509,7 +513,7 @@ void main() {
       );
     });
 
-    testWidgets('axisymmetric: F3/F4 disabled, F2 in H with the flux map', (
+    testWidgets('axisymmetric: F3 disabled, F2 in H with the flux map', (
       tester,
     ) async {
       final api = await pumpGeometry(tester);

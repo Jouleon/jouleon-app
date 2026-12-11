@@ -1610,6 +1610,7 @@ class _SolveResult extends StatelessWidget {
     final lUnit = axi ? 'H' : 'H/m';
     final psiUnit = axi ? 'Wb' : 'Wb/m';
     final heatUnit = axi ? 'W' : 'W/m';
+    final cUnit = axi ? 'F' : 'F/m';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -1631,10 +1632,12 @@ class _SolveResult extends StatelessWidget {
           ),
         if (r.cFPerM.isNotEmpty) ...[
           Text(
-            context.l10n.field2dCapacitancePerLength,
+            axi
+                ? context.l10n.field2dGeoCapacitanceWhole
+                : context.l10n.field2dCapacitancePerLength,
             style: theme.textTheme.titleSmall,
           ),
-          matrixText('$prefix.c', r.electrodeNames, r.cFPerM, 'F/m'),
+          matrixText('$prefix.c', r.electrodeNames, r.cFPerM, cUnit),
         ],
         if (r.rOhmPerM != null || r.lAcHPerM != null)
           Wrap(

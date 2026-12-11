@@ -13,7 +13,10 @@ use jouleon_core::circuit::{
 };
 use jouleon_fem2d::custom::{BuiltModel, CustomModel};
 use jouleon_fem2d::eddy::{eddy_field_map, eddy_vector_potential, solve_eddy_current_observed};
-use jouleon_fem2d::electrostatics::{capacitance_matrix, potential, ElectrostaticProblem};
+use jouleon_fem2d::electrostatics::{
+    axisymmetric_capacitance_matrix, axisymmetric_potential, capacitance_matrix, potential,
+    ElectrostaticProblem,
+};
 use jouleon_fem2d::field_map::{electrostatic_field_map, magnetostatic_field_map};
 use jouleon_fem2d::magnetostatics::{inductance_matrix, vector_potential};
 use jouleon_fem2d::templates::{self, BusbarOnPlate, ThermalModel, TransientModel};
@@ -542,12 +545,15 @@ fn quantity_for(
     }
 }
 
-/// F4 on `mesh`: capacitance matrix, potential at `voltages` and its maps.
+/// F4 on `mesh`: capacitance matrix, potential at `voltages` and its maps. `axisymmetric`:
+/// the mesh is the r–z half plane and the matrix holds the whole-body C in F (otherwise C' in
+/// F/m); the map of |E| = |∇φ| is the same in both cases.
 fn electrostatic_maps(
     problem: &ElectrostaticProblem<'_>,
     voltages: &[f64],
     quantity: FieldQuantityDto,
     levels: u32,
+    axisymmetric: bool,
     state: &FieldRunState,
 ) -> Result<(Vec<f64>, FieldMaps), String> {
     let q = quantity_for(
@@ -556,9 +562,19 @@ fn electrostatic_maps(
         "electrostatics",
     )?;
     state.report_step(0, 2)?;
-    let c = capacitance_matrix(problem).map_err(fem_error)?;
+    let c = if axisymmetric {
+        axisymmetric_capacitance_matrix(problem)
+    } else {
+        capacitance_matrix(problem)
+    }
+    .map_err(fem_error)?;
     state.report_step(1, 2)?;
-    let phi = potential(problem, voltages).map_err(fem_error)?;
+    let phi = if axisymmetric {
+        axisymmetric_potential(problem, voltages)
+    } else {
+        potential(problem, voltages)
+    }
+    .map_err(fem_error)?;
     let map = electrostatic_field_map(problem.mesh, &phi, q, levels).map_err(fem_error)?;
     let nodal =
         NodalField::new(problem.mesh, FieldQuantity::Potential, phi, levels).map_err(fem_error)?;
@@ -884,12 +900,24 @@ pub(crate) fn custom_solve(
             )
         }
         CustomSolveKind::Electrostatic => {
-            let p = b.electrostatic_problem().map_err(fem_error)?;
-            let (c, maps) =
-                electrostatic_maps(&p, b.electrode_voltages(), solve.quantity, levels, state)?;
+            let p = if axisymmetric {
+                b.axisymmetric_electrostatic_problem()
+            } else {
+                b.electrostatic_problem()
+            }
+            .map_err(fem_error)?;
+            let (c, maps) = electrostatic_maps(
+                &p,
+                b.electrode_voltages(),
+                solve.quantity,
+                levels,
+                axisymmetric,
+                state,
+            )?;
             Ok(CustomSolveResultDto {
                 electrode_names: electrode_names(b.model()),
                 c_f_per_m: c,
+                axisymmetric,
                 ..empty_result(field_maps(maps, solved, max_triangles, iso_lines)?)
             })
         }
@@ -1066,7 +1094,7 @@ pub(crate) fn gmsh_electrostatic(
         conductors: &conductors,
         ground: &ground,
     };
-    let (c, maps) = electrostatic_maps(&problem, &voltages, quantity, 0, state)?;
+    let (c, maps) = electrostatic_maps(&problem, &voltages, quantity, 0, false, state)?;
     let solved = imp.mesh.triangles.len();
     Ok(CustomSolveResultDto {
         electrode_names: names,

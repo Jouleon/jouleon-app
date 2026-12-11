@@ -390,8 +390,8 @@ Future<CustomCheckDto> field2DCustomCheck({required String modelJson}) =>
     RustLib.instance.api.crateApiField2DCustomCheck(modelJson: modelJson);
 
 /// Solves a free-geometry model (JSON as [`field2d_custom_check`]) with F2, F3, F4, F6 or the
-/// non-linear L(I) (planar or axisymmetric as the model's `model_kind`; F3 and F4 planar
-/// only), cancellable through `control`, with a map decimated to at most `max_triangles`
+/// non-linear L(I) (planar or axisymmetric as the model's `model_kind`; F3 planar only),
+/// cancellable through `control`, with a map decimated to at most `max_triangles`
 /// (1 … 200 000) and `iso_lines` contour lines (0 … 100). Async on the Dart side.
 Future<CustomSolveResultDto> field2DCustomSolveControlled({
   required String modelJson,
@@ -1762,8 +1762,8 @@ class CustomSolveResultDto {
   /// Maxwell capacitance matrix C' in F/m, row-major n×n (F4; empty otherwise).
   final Float64List cFPerM;
 
-  /// `true` for an axisymmetric model: `l_h_per_m` is L in H, heat flows in W and the L(I)
-  /// tables in Wb/H of the whole body of revolution.
+  /// `true` for an axisymmetric model: `l_h_per_m` is L in H, `c_f_per_m` is C in F, heat
+  /// flows in W and the L(I) tables in Wb/H of the whole body of revolution.
   final bool axisymmetric;
 
   /// L(I) tables, one per coil (InductanceCurve; empty otherwise).
