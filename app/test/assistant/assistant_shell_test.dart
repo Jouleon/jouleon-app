@@ -30,45 +30,69 @@ void main() {
     );
   });
 
-  testWidgets('assistant off: panel shows the hint and opens the settings', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(1800, 1100);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    final service = FakeAssistantService();
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          assistantServiceProvider.overrideWithValue(service),
-          assistantSettingsStoreProvider.overrideWithValue(FakeSettingsStore()),
-          mcpSettingsStoreProvider.overrideWithValue(FakeMcpSettingsStore()),
-        ],
-        child: const JouleonApp(),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('assistant.panel')), findsNothing);
+  testWidgets(
+    'assistant off: no toggle and no panel until an AI is configured',
+    (tester) async {
+      tester.view.physicalSize = const Size(1800, 1100);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final service = FakeAssistantService();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            assistantServiceProvider.overrideWithValue(service),
+            assistantSettingsStoreProvider.overrideWithValue(
+              FakeSettingsStore(),
+            ),
+            mcpSettingsStoreProvider.overrideWithValue(FakeMcpSettingsStore()),
+          ],
+          child: const JouleonApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('assistant.panel')), findsNothing);
+      expect(find.byKey(const Key('assistant.toggle')), findsNothing);
 
-    await tester.tap(find.byKey(const Key('assistant.toggle')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('assistant.offHint')), findsOneWidget);
-    expect(service.connected, isEmpty);
+      Future<void> ctrlShiftA() async {
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+        await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+        await tester.pumpAndSettle();
+      }
 
-    await tester.tap(find.byKey(const Key('assistant.openSettings')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('assistant.mode')), findsOneWidget);
-    expect(find.byKey(const Key('library.import')), findsOneWidget);
+      // Ctrl+Shift+A does nothing without an AI.
+      await ctrlShiftA();
+      expect(find.byKey(const Key('assistant.panel')), findsNothing);
+      expect(service.connected, isEmpty);
 
-    // Ctrl+Shift+A hides the panel.
-    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
-    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
-    await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
-    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
-    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('assistant.panel')), findsNothing);
-  });
+      // Configuring a local model offers the assistant.
+      final c = ProviderScope.containerOf(
+        tester.element(find.byType(HomeShell)),
+      );
+      c
+          .read(assistantProvider.notifier)
+          .updateSettings(
+            const AssistantSettings(
+              mode: AssistantMode.local,
+              modelPath: '/models/m.gguf',
+            ),
+          );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('assistant.toggle')), findsOneWidget);
+      await ctrlShiftA();
+      expect(find.byKey(const Key('assistant.panel')), findsOneWidget);
+
+      // Switching the AI off again hides the toggle and the open panel.
+      c
+          .read(assistantProvider.notifier)
+          .updateSettings(const AssistantSettings());
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('assistant.toggle')), findsNothing);
+      expect(find.byKey(const Key('assistant.panel')), findsNothing);
+    },
+  );
 
   testWidgets('the assistant gets the open project and its changes', (
     tester,

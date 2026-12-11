@@ -130,7 +130,7 @@ projects outside the app before).
 
 On a phone the app shows a navigation bar at the bottom with up to four of the pages switched on
 under **Reiter** (see below; by default **Projekt**, **Schaltplan** and **Plot**), then
-**Assistent** and **Mehr**. *Mehr* opens the other switched-on pages and the **Einstellungen**. Tablets and phones in landscape with enough width get the desktop
+**Assistent** (only when an AI is set up) and **Mehr**. *Mehr* opens the other switched-on pages and the **Einstellungen**. Tablets and phones in landscape with enough width get the desktop
 layout. The MCP server and choosing your own model file are
 desktop features.
 
@@ -685,6 +685,7 @@ and their inputs; every number comes from Jouleon. Numbers in an answer that Jou
 to a tool result are highlighted. The assistant is **off by default**, and Jouleon works fully
 without it.
 
+The assistant button (and on phones the **Assistent** tab) appears only once an AI is set up.
 Turn it on under "Einstellungen" → "Assistent":
 
 - **Local model ("Lokales Modell"):** a GGUF model runs on your CPU through llama.cpp; no data

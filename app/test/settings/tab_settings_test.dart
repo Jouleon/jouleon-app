@@ -171,16 +171,12 @@ void main() {
       of: find.byKey(const Key('nav.bar')),
       matching: find.byKey(Key(k)),
     );
-    for (final k in [
-      'nav.project',
-      'nav.schematic',
-      'nav.plot',
-      'nav.assistant',
-      'nav.more',
-    ]) {
+    for (final k in ['nav.project', 'nav.schematic', 'nav.plot', 'nav.more']) {
       expect(inBar(k), findsOneWidget, reason: k);
     }
     expect(inBar('nav.field'), findsNothing);
+    // No AI configured: no assistant destination.
+    expect(inBar('nav.assistant'), findsNothing);
 
     await tester.tap(find.byKey(const Key('nav.more')));
     await tester.pumpAndSettle();
