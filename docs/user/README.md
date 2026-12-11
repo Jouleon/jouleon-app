@@ -760,6 +760,19 @@ set how close the circuit gets to the ideal one; smaller values are more accurat
 (`k_snubber` 1e-8 is the practical limit). `evaluate_project` works for every template. The
 turns ratio in all tools is n = N_p/N_s.
 
+**Amplifiers and controlled sources in netlists.** `transient_simulate` (assistant, MCP, Python,
+`jouleon transient`) also takes the element kinds `vcvs` (voltage-controlled voltage source:
+`control: [c+, c−]`, `gain`), `vccs` (voltage-controlled current source: `control`, `gm` in S)
+and `op_amp` (`nodes: [output, reference]`, `inputs: [non-inverting, inverting]`). An `op_amp`
+without further values is ideal: it holds both inputs at the same voltage through its feedback
+network and takes no input current; without feedback there is no solution and the run stops
+with "singular matrix". With `a_ol` (open-loop gain), `gbw` (gain-bandwidth product in Hz) and
+optionally `r_out` (output resistance in Ω) it has one pole, so a closed loop shows its real
+gain error and bandwidth. The amplifiers have no supply rails: the output neither clips nor
+slews. A source or amplifier output directly across a capacitor is not solved yet (issue #303);
+give the amplifier an `r_out` or put a small resistor in between. The schematic editor and the
+SPICE import and export do not know these elements yet.
+
 ---
 
 ## 13. Files and folders
