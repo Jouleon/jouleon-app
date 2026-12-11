@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jouleon/src/app.dart';
+import 'package:jouleon/src/features/assistant/assistant_settings.dart';
 import 'package:jouleon/src/features/mcp/mcp_controller.dart';
 import 'package:jouleon/src/features/settings/language_settings.dart';
 import 'package:jouleon/src/rust/frb_generated.dart';
@@ -12,6 +13,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../settings/mcp_settings_test.dart'
     show FakeMcpBackend, FakeMcpSettingsStore;
+import '../assistant/fakes.dart' show FakeSettingsStore;
 import '../support/rust_library.dart';
 import 'language_switch_test.dart' show FakeLanguageStore;
 
@@ -30,6 +32,7 @@ void main() {
     Size size = const Size(1600, 1000),
     FakeMcpBackend? backend,
     FakeLanguageStore? store,
+    AssistantSettings? assistant,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -40,6 +43,9 @@ void main() {
           mcpBackendProvider.overrideWithValue(backend ?? FakeMcpBackend()),
           mcpSettingsStoreProvider.overrideWithValue(FakeMcpSettingsStore()),
           languageStoreProvider.overrideWithValue(store ?? FakeLanguageStore()),
+          assistantSettingsStoreProvider.overrideWithValue(
+            FakeSettingsStore(assistant),
+          ),
         ],
         child: const JouleonApp(),
       ),
@@ -163,7 +169,15 @@ void main() {
   }, variant: desktop);
 
   testWidgets('phone: bottom bar labels follow the language', (tester) async {
-    await pumpShell(tester, size: const Size(412, 915));
+    // A configured AI, so the bar has the assistant destination.
+    await pumpShell(
+      tester,
+      size: const Size(412, 915),
+      assistant: const AssistantSettings(
+        mode: AssistantMode.local,
+        modelPath: '/models/m.gguf',
+      ),
+    );
     NavigationDestination dest(String key) =>
         tester.widget<NavigationDestination>(
           find.ancestor(

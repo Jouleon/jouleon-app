@@ -179,7 +179,6 @@ void main() {
           'nav.field',
           'nav.schematic',
           'nav.plot',
-          'nav.assistant',
           'nav.more',
         ]) {
           expectTouchTarget(
@@ -240,18 +239,9 @@ void main() {
         expect(find.byKey(const Key('assistant.mode')), findsOneWidget);
         await scrollThrough(tester);
 
-        // The assistant is a destination of its own and fills the screen.
-        await tap(tester, 'nav.assistant');
-        expect(find.byKey(const Key('assistant.panel')), findsOneWidget);
-        expect(
-          tester.getSize(find.byKey(const Key('assistant.panel'))).width,
-          size.width,
-        );
-        expect(find.byKey(const Key('assistant.offHint')), findsOneWidget);
-        // "Open settings" leaves the assistant for the settings page.
-        await tap(tester, 'assistant.openSettings');
-        expect(find.byKey(const Key('assistant.panel')), findsNothing);
-        expect(find.byKey(const Key('assistant.mode')), findsOneWidget);
+        // Without a configured AI the bar has no assistant (2.13.2); with one it is a
+        // destination of its own, see 'assistant page: chat with a tool trace'.
+        expect(find.byKey(const Key('nav.assistant')), findsNothing);
 
         await tap(tester, 'nav.project');
         await tap(tester, 'help.open');
@@ -271,12 +261,13 @@ void main() {
         ]) {
           await tap(tester, key);
           expect(find.byKey(Key(page)), findsOneWidget, reason: key);
-          // The bar marks "More" while one of its pages is shown.
+          // The bar marks "More" while one of its pages is shown (slot 4: four pages, no
+          // assistant without a configured AI).
           expect(
             tester
                 .widget<NavigationBar>(find.byKey(const Key('nav.bar')))
                 .selectedIndex,
-            5,
+            4,
           );
           await scrollThrough(tester);
         }
@@ -503,7 +494,15 @@ void main() {
     testWidgets('bottom bar, project tabs and full-screen assistant', (
       tester,
     ) async {
-      await pumpApp(tester, landscape);
+      // A configured AI, so the assistant toggle is offered.
+      await pumpApp(
+        tester,
+        landscape,
+        assistant: const AssistantSettings(
+          mode: AssistantMode.local,
+          modelPath: '/models/m.gguf',
+        ),
+      );
       // Too low for a rail with nine destinations: they sit in a bar along the bottom edge.
       expect(find.byType(NavigationRail), findsNothing);
       expect(find.byKey(const Key('nav.bar')), findsOneWidget);

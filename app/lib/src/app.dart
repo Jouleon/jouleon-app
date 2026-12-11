@@ -124,7 +124,8 @@ Widget buildProjectResults(ProjectFileDto file) =>
 /// the load profile (mode 4), the optimizer, the Buck calculator and the settings.
 ///
 /// Only the pages switched on in the settings ([visibleTabsProvider]) are offered; the settings
-/// page is always there. A hidden page that another page opens (e.g. the editor's
+/// page is always there. The assistant is offered only when an AI backend is configured
+/// (assistant mode not "off"). A hidden page that another page opens (e.g. the editor's
 /// "Zum Projekt") is offered while it is shown.
 class HomeShell extends ConsumerStatefulWidget {
   const HomeShell({super.key});
@@ -150,6 +151,12 @@ class _HomeShellState extends ConsumerState<HomeShell> {
 
   /// Page slots of the bottom bar on phones, before the assistant and "More".
   static const _compactBarPages = 4;
+
+  /// Phone bar slot of the assistant (not a rail index).
+  static const _assistantSlot = -1;
+
+  /// Phone bar slot of "More" (not a rail index).
+  static const _moreSlot = -2;
 
   /// Focus of the shell, so F1 works on screens without a focused field.
   final _focus = FocusNode(debugLabel: 'HomeShell');
@@ -232,7 +239,11 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     ref.listen(navigationRequestProvider, (_, r) {
       if (r != null) _select(r.screen == AppScreen.project ? 0 : 2);
     });
-    final panelOpen = ref.watch(assistantProvider.select((s) => s.panelOpen));
+    // The assistant (rail button, phone destination, side panel, Ctrl+Shift+A) is only offered
+    // when an AI backend is configured in the settings.
+    final assistantOn = ref.watch(assistantProvider.select((s) => s.enabled));
+    final panelOpen =
+        assistantOn && ref.watch(assistantProvider.select((s) => s.panelOpen));
     final assistantFullScreen = panelOpen && !expanded;
 
     // The project workspace stays alive (its state is in Riverpod anyway); the demos are
@@ -282,7 +293,9 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     final Widget shell;
     if (compact) {
       // Every visible page is offered on phones: the ones that do not fit into the bottom bar
-      // sit in the "More" sheet with the settings.
+      // sit in the "More" sheet with the settings. Slots of the bar: page indices, then
+      // [_assistantSlot] (only with a configured AI) and [_moreSlot] (only if the sheet has
+      // pages). Fewer than two slots (no page, no AI): no bar, the settings page is shown.
       final bar = _compactPreferred
           .where(rail.contains)
           .take(_compactBarPages)
@@ -291,13 +304,16 @@ class _HomeShellState extends ConsumerState<HomeShell> {
         for (final i in rail)
           if (!bar.contains(i)) i,
       ];
-      final assistantSlot = bar.length;
-      final moreSlot = bar.length + 1;
+      final slots = [
+        ...bar,
+        if (assistantOn) _assistantSlot,
+        if (more.isNotEmpty) _moreSlot,
+      ];
       final selected = assistantFullScreen
-          ? assistantSlot
+          ? slots.indexOf(_assistantSlot)
           : more.contains(index)
-          ? moreSlot
-          : bar.indexOf(index);
+          ? slots.indexOf(_moreSlot)
+          : slots.indexOf(index);
       shell = Scaffold(
         // The project workspace and the assistant have their own header.
         appBar: assistantFullScreen || index == 0
@@ -310,44 +326,53 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                 ],
               ),
         body: SafeArea(top: false, bottom: false, child: screens),
-        bottomNavigationBar: NavigationBar(
-          key: const Key('nav.bar'),
-          selectedIndex: selected,
-          onDestinationSelected: (i) {
-            final assistant = ref.read(assistantProvider.notifier);
-            if (i == moreSlot) {
-              _openMore(allDestinations, more);
-              return;
-            }
-            if (i == assistantSlot) {
-              assistant.setPanelOpen(true);
-              return;
-            }
-            assistant.setPanelOpen(false);
-            _select(bar[i]);
-          },
-          destinations: [
-            for (final i in bar)
-              NavigationDestination(
-                icon: Icon(
-                  allDestinations[i].icon,
-                  key: Key(allDestinations[i].key),
-                ),
-                label: allDestinations[i].label,
+        bottomNavigationBar: slots.length < 2
+            ? null
+            : NavigationBar(
+                key: const Key('nav.bar'),
+                selectedIndex: selected,
+                onDestinationSelected: (i) {
+                  final assistant = ref.read(assistantProvider.notifier);
+                  final slot = slots[i];
+                  if (slot == _moreSlot) {
+                    _openMore(allDestinations, more);
+                    return;
+                  }
+                  if (slot == _assistantSlot) {
+                    assistant.setPanelOpen(true);
+                    return;
+                  }
+                  assistant.setPanelOpen(false);
+                  _select(slot);
+                },
+                destinations: [
+                  for (final slot in slots)
+                    if (slot == _assistantSlot)
+                      NavigationDestination(
+                        icon: const Icon(
+                          Icons.chat_bubble_outline,
+                          key: Key('nav.assistant'),
+                        ),
+                        label: l10n.navAssistant,
+                      )
+                    else if (slot == _moreSlot)
+                      NavigationDestination(
+                        icon: const Icon(
+                          Icons.more_horiz,
+                          key: Key('nav.more'),
+                        ),
+                        label: l10n.navMore,
+                      )
+                    else
+                      NavigationDestination(
+                        icon: Icon(
+                          allDestinations[slot].icon,
+                          key: Key(allDestinations[slot].key),
+                        ),
+                        label: allDestinations[slot].label,
+                      ),
+                ],
               ),
-            NavigationDestination(
-              icon: const Icon(
-                Icons.chat_bubble_outline,
-                key: Key('nav.assistant'),
-              ),
-              label: l10n.navAssistant,
-            ),
-            NavigationDestination(
-              icon: const Icon(Icons.more_horiz, key: Key('nav.more')),
-              label: l10n.navMore,
-            ),
-          ],
-        ),
       );
     } else if (MediaQuery.sizeOf(context).height < _lowHeight) {
       // A low window (a phone in landscape) has no room for nine rail destinations one above
@@ -387,7 +412,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                 ],
               ),
             ),
-            const AssistantToggleButton(),
+            if (assistantOn) const AssistantToggleButton(),
             const McpStatusIndicator(),
           ],
         ),
@@ -410,13 +435,15 @@ class _HomeShellState extends ConsumerState<HomeShell> {
               // [_lowHeight] the bar above is used.
               scrollable: true,
               leading: HelpButton(topic: topic),
-              trailing: const Padding(
-                padding: EdgeInsets.only(top: 16),
+              trailing: Padding(
+                padding: const EdgeInsets.only(top: 16),
                 child: Column(
                   children: [
-                    AssistantToggleButton(),
-                    SizedBox(height: 8),
-                    McpStatusIndicator(),
+                    if (assistantOn) ...[
+                      const AssistantToggleButton(),
+                      const SizedBox(height: 8),
+                    ],
+                    const McpStatusIndicator(),
                   ],
                 ),
               ),
@@ -442,7 +469,8 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     return CallbackShortcuts(
       bindings: {
         helpKey: () => HelpButton.open(context, topic),
-        assistantPanelKey: ref.read(assistantProvider.notifier).togglePanel,
+        if (assistantOn)
+          assistantPanelKey: ref.read(assistantProvider.notifier).togglePanel,
       },
       child: Focus(focusNode: _focus, child: shell),
     );
