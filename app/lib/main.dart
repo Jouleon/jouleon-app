@@ -8,6 +8,7 @@ import 'src/app.dart';
 import 'src/error_log.dart';
 import 'src/features/assistant/assistant_settings.dart';
 import 'src/features/settings/language_settings.dart';
+import 'src/features/settings/tab_settings.dart';
 import 'src/platform_android.dart';
 import 'src/rust/frb_generated.dart';
 
@@ -31,11 +32,14 @@ Future<void> main() async {
   reporter.version = appVersion();
   // The stored interface language is read before the first frame (no flash of the wrong one).
   final language = await const JsonLanguageStore().load();
+  // The pages shown in the navigation; Project, Schematic and Plot on first start.
+  final tabs = await const JsonTabStore().load() ?? {...defaultVisibleTabs};
   runApp(
     ProviderScope(
       overrides: [
         if (language != null)
           initialLanguageProvider.overrideWithValue(language),
+        initialVisibleTabsProvider.overrideWithValue(tabs),
       ],
       child: const JouleonApp(),
     ),
