@@ -380,6 +380,9 @@ void main() {
     expect(find.byKey(const Key('schematic.run.error')), findsNothing);
     expect(results, findsOneWidget);
     final r = c.read(schematicRunProvider).result!;
+    // The Rust core reports how long it computed.
+    expect(r.computeTimeS, isNotNull);
+    expect(r.computeTimeS!, greaterThanOrEqualTo(0));
     // The probe v_out is preselected in the plot.
     expect(find.byKey(const Key('waveform.signal.V(out)')), findsOneWidget);
     final chip = tester.widget<FilterChip>(

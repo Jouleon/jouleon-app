@@ -64,6 +64,7 @@ Quantity symbols (`T_j`, `R_th`, `V_DS`, `f_sw`, …) are not translated.
 | Schaltzyklus | switching cycle | simulation mode |
 | Zeitverlauf / Kurvenform | waveform | |
 | Parameter-Sweep | parameter sweep | |
+| Rechenzeit | computation time | wall-clock time of a run; "simulierte Zeit" (simulated time) is the model time |
 | Optimierer | optimizer | |
 
 ## Semiconductors and parts

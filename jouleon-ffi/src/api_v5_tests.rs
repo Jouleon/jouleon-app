@@ -178,6 +178,20 @@ fn controlled_run_equals_io_and_returns_the_same_runs_waveforms() {
     assert!(a.waveforms.is_none());
 }
 
+/// The wall-clock time of a run is measured on the Rust side and reported with the result in
+/// every mode (analytic, controlled shooting run). Only bounds are checked: the value depends
+/// on the machine. The shooting run integrates many periods, so its time is above zero.
+#[test]
+fn runs_report_their_compute_time() {
+    let analytic = project_run(project_file_new(Topology::Buck)).unwrap();
+    let t = analytic.compute_time_s.unwrap();
+    assert!(t.is_finite() && t >= 0.0);
+    let dto = project_file_from_json(V5_SHOOTING.into()).unwrap();
+    let out = project_run_controlled(dto, &RunControl::new()).unwrap();
+    let t = out.run.compute_time_s.unwrap();
+    assert!(t.is_finite() && t > 0.0);
+}
+
 fn wire() -> EddyTemplateDto {
     EddyTemplateDto {
         kind: EddyTemplateKind::RoundWire,

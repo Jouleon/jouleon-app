@@ -33,6 +33,7 @@ final shootingRun = SimulationRun(
     residual: 3.2e-10,
     energyResidual: 1.5e-3,
   ),
+  computeTimeS: 0.0123,
 );
 
 /// Two signals, x = 0 … 5 µs: V(sw) and I(L), with samples that identify them.
@@ -192,6 +193,7 @@ void main() {
       expect(text(tester, 'run.iterations'), '3 / 17 / 6');
       expect(text(tester, 'run.residual'), '3,20e-10');
       expect(text(tester, 'run.energyResidual'), '1,5 mW');
+      expect(text(tester, 'run.computeTime'), '12,3 ms');
       // Mode-3 totals in "Gesamt", the analytic ones (buckBalance) in "Analytisch".
       expect(find.text('Analytisch'), findsWidgets);
       expect(text(tester, 'results.table.total'), '4 W');

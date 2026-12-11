@@ -744,6 +744,11 @@ class SchematicRunDto {
   /// transient.
   final double? residual;
 
+  /// Wall-clock computation time of the run in s, measured on the Rust side around the
+  /// solver call (including the electro-thermal iterations of a project run); `None` in the
+  /// web demo (no clock on wasm32). Depends on the machine.
+  final double? computeTimeS;
+
   const SchematicRunDto({
     required this.waveforms,
     required this.probes,
@@ -753,6 +758,7 @@ class SchematicRunDto {
     required this.warnings,
     required this.steps,
     this.residual,
+    this.computeTimeS,
   });
 
   @override
@@ -764,7 +770,8 @@ class SchematicRunDto {
       windowEnd.hashCode ^
       warnings.hashCode ^
       steps.hashCode ^
-      residual.hashCode;
+      residual.hashCode ^
+      computeTimeS.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -778,7 +785,8 @@ class SchematicRunDto {
           windowEnd == other.windowEnd &&
           warnings == other.warnings &&
           steps == other.steps &&
-          residual == other.residual;
+          residual == other.residual &&
+          computeTimeS == other.computeTimeS;
 }
 
 /// How serious a [`SchematicDiagnosticDto`] is.

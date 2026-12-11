@@ -4615,14 +4615,24 @@ class SimulationRun {
   /// Solver statistics; `None` for the analytic mode.
   final PeriodicStatsDto? periodic;
 
+  /// Wall-clock computation time of the run in s, measured on the Rust side around the
+  /// evaluation (all electro-thermal iterations, waveforms included); `None` in the web
+  /// demo (no clock on wasm32). Depends on the machine.
+  final double? computeTimeS;
+
   const SimulationRun({
     required this.balance,
     required this.mode,
     this.periodic,
+    this.computeTimeS,
   });
 
   @override
-  int get hashCode => balance.hashCode ^ mode.hashCode ^ periodic.hashCode;
+  int get hashCode =>
+      balance.hashCode ^
+      mode.hashCode ^
+      periodic.hashCode ^
+      computeTimeS.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -4631,7 +4641,8 @@ class SimulationRun {
           runtimeType == other.runtimeType &&
           balance == other.balance &&
           mode == other.mode &&
-          periodic == other.periodic;
+          periodic == other.periodic &&
+          computeTimeS == other.computeTimeS;
 }
 
 /// Range a set of Steinmetz parameters was fitted in (mirrors

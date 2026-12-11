@@ -253,3 +253,34 @@ impl SurrogateRunState {
         }
     }
 }
+
+/// Wall-clock timer of one run on the bridge worker thread, so the app shows how long the
+/// Rust side computed (without the bridge's queueing and copying). `std::time::Instant` is
+/// not available on `wasm32-unknown-unknown` (it panics there), so the web demo reports no
+/// time. Measurement only, no physics.
+pub(crate) struct RunClock {
+    #[cfg(not(target_arch = "wasm32"))]
+    start: std::time::Instant,
+}
+
+impl RunClock {
+    /// Starts the timer.
+    pub(crate) fn start() -> Self {
+        RunClock {
+            #[cfg(not(target_arch = "wasm32"))]
+            start: std::time::Instant::now(),
+        }
+    }
+
+    /// Time since [`RunClock::start`] in s (≥ 0); `None` on wasm32.
+    pub(crate) fn elapsed_s(&self) -> Option<f64> {
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            Some(self.start.elapsed().as_secs_f64())
+        }
+        #[cfg(target_arch = "wasm32")]
+        {
+            None
+        }
+    }
+}
