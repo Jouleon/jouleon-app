@@ -781,12 +781,24 @@ Limits of the amplifier models:
   the diode's off resistance); the form with two diodes, whose loop stays closed, works. With
   `a_ol` and `gbw`, positive feedback makes the output grow without bound: the run returns
   the exponentially growing values and stops with an error only when they overflow.
-- **Capacitor loops (issue #303).** A loop that holds only capacitors and voltage sources is
-  not solved yet ("singular matrix"). A `vcvs` and an amplifier output count as voltage sources
-  and the two inputs of an ideal `op_amp` as a short. This excludes the differentiator, the
-  charge amplifier and a capacitor directly at an output with an ideal `op_amp`; the
-  integrator (resistor at the input) works. Put a small resistor in the loop, or use `a_ol`,
-  `gbw` and `r_out` > 0. An inductor as the only feedback element is not solved either.
+- **Capacitor loops.** A loop that holds only capacitors, or capacitors and voltage sources,
+  is solved (a capacitive divider on a source, the partial capacitances of a capacitance
+  matrix, a capacitor across a source). The two inputs of an ideal `op_amp` count as a short
+  and a `vcvs` as a voltage source, so the differentiator and the charge amplifier work with
+  an ideal `op_amp` too. The capacitor voltages of such a loop are tied to each other:
+  - Start values (`v0`) that do not add up are replaced at the start by the values after the
+    charges have shifted through the loop; the result starts with those values and carries a
+    warning.
+  - A step or pulse edge of a source in the loop shifts the charges at the edge. The
+    waveforms hold two points at that time, before and after; a sample at that time is the
+    value after it. The current pulse itself is not in the waveforms, so charge and energy
+    sums over such an edge miss it.
+  - Not solved ("singular matrix"): a load capacitor directly at an ideal `op_amp` or `vcvs`
+    whose output voltage is set by resistors, such as an inverting or non-inverting
+    amplifier. Use `a_ol` and `gbw` (also with `r_out` = 0), or a resistor in series with the
+    capacitor. A loop that closes through an ideal switch or diode (`r_on` = 0) is not solved
+    either; give the switch an `r_on` or the capacitor a series resistance. An inductor as
+    the only feedback element of an ideal `op_amp` is not solved.
 - An `r_out` above 0 is only accepted together with `a_ol` and `gbw`.
 
 ---
