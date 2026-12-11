@@ -623,6 +623,16 @@ The same calculations are available to the assistant and through MCP as the tool
 `field2d_extract_rl` and `field2d_capacitance`), and on the command line as
 `jouleon field2d thermal <file.json>` and `jouleon field2d transient <file.json>`.
 
+**Field at a point.** Through the assistant and MCP, `field2d_extract_rl`, `field2d_capacitance`
+and `field2d_field_map` take `points` ([[x, y], …] in m, planar models) and return the field
+there: B in T for a loop current of 1 A (so the value is the coupling in T/A at a sensor
+position; `field2d_field_map` scales it with `current_peak`), or the potential in V and E in
+V/m for the conductor voltages in `voltages`. Phasors are peak values with the phase relative
+to the current (a negative imaginary part lags). The values come from a smoothed gradient of
+the same solution, typically within 0.2 to 2 % at the default mesh (up to 5 % of the surface
+field inside a conductor with strong skin effect); refine once where a point value matters,
+and keep a few elements away from sharp conductor edges, where the field is singular.
+
 ---
 
 ## 9. Reports
