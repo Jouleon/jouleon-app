@@ -10175,6 +10175,7 @@ impl SseDecode for crate::schematic::SchematicRunDto {
             <Vec<crate::schematic::SchematicDiagnosticDto>>::sse_decode(deserializer);
         let mut var_steps = <u64>::sse_decode(deserializer);
         let mut var_residual = <Option<f64>>::sse_decode(deserializer);
+        let mut var_computeTimeS = <Option<f64>>::sse_decode(deserializer);
         return crate::schematic::SchematicRunDto {
             waveforms: var_waveforms,
             probes: var_probes,
@@ -10184,6 +10185,7 @@ impl SseDecode for crate::schematic::SchematicRunDto {
             warnings: var_warnings,
             steps: var_steps,
             residual: var_residual,
+            compute_time_s: var_computeTimeS,
         };
     }
 }
@@ -10375,10 +10377,12 @@ impl SseDecode for crate::api::SimulationRun {
         let mut var_balance = <crate::api::LossBalance>::sse_decode(deserializer);
         let mut var_mode = <crate::api::SimulationModeDto>::sse_decode(deserializer);
         let mut var_periodic = <Option<crate::api::PeriodicStatsDto>>::sse_decode(deserializer);
+        let mut var_computeTimeS = <Option<f64>>::sse_decode(deserializer);
         return crate::api::SimulationRun {
             balance: var_balance,
             mode: var_mode,
             periodic: var_periodic,
+            compute_time_s: var_computeTimeS,
         };
     }
 }
@@ -14744,6 +14748,7 @@ impl flutter_rust_bridge::IntoDart for crate::schematic::SchematicRunDto {
             self.warnings.into_into_dart().into_dart(),
             self.steps.into_into_dart().into_dart(),
             self.residual.into_into_dart().into_dart(),
+            self.compute_time_s.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -14990,6 +14995,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::SimulationRun {
             self.balance.into_into_dart().into_dart(),
             self.mode.into_into_dart().into_dart(),
             self.periodic.into_into_dart().into_dart(),
+            self.compute_time_s.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -19298,6 +19304,7 @@ impl SseEncode for crate::schematic::SchematicRunDto {
         <Vec<crate::schematic::SchematicDiagnosticDto>>::sse_encode(self.warnings, serializer);
         <u64>::sse_encode(self.steps, serializer);
         <Option<f64>>::sse_encode(self.residual, serializer);
+        <Option<f64>>::sse_encode(self.compute_time_s, serializer);
     }
 }
 
@@ -19459,6 +19466,7 @@ impl SseEncode for crate::api::SimulationRun {
         <crate::api::LossBalance>::sse_encode(self.balance, serializer);
         <crate::api::SimulationModeDto>::sse_encode(self.mode, serializer);
         <Option<crate::api::PeriodicStatsDto>>::sse_encode(self.periodic, serializer);
+        <Option<f64>>::sse_encode(self.compute_time_s, serializer);
     }
 }
 

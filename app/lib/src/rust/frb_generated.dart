@@ -9064,8 +9064,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   SchematicRunDto dco_decode_schematic_run_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 8)
-      throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
+    if (arr.length != 9)
+      throw Exception('unexpected arr length: expect 9 but see ${arr.length}');
     return SchematicRunDto(
       waveforms:
           dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPeriodicWaveforms(
@@ -9078,6 +9078,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       warnings: dco_decode_list_schematic_diagnostic_dto(arr[5]),
       steps: dco_decode_u_64(arr[6]),
       residual: dco_decode_opt_box_autoadd_f_64(arr[7]),
+      computeTimeS: dco_decode_opt_box_autoadd_f_64(arr[8]),
     );
   }
 
@@ -9201,12 +9202,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   SimulationRun dco_decode_simulation_run(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 3)
-      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
     return SimulationRun(
       balance: dco_decode_loss_balance(arr[0]),
       mode: dco_decode_simulation_mode_dto(arr[1]),
       periodic: dco_decode_opt_box_autoadd_periodic_stats_dto(arr[2]),
+      computeTimeS: dco_decode_opt_box_autoadd_f_64(arr[3]),
     );
   }
 
@@ -14538,6 +14540,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_warnings = sse_decode_list_schematic_diagnostic_dto(deserializer);
     var var_steps = sse_decode_u_64(deserializer);
     var var_residual = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_computeTimeS = sse_decode_opt_box_autoadd_f_64(deserializer);
     return SchematicRunDto(
       waveforms: var_waveforms,
       probes: var_probes,
@@ -14547,6 +14550,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       warnings: var_warnings,
       steps: var_steps,
       residual: var_residual,
+      computeTimeS: var_computeTimeS,
     );
   }
 
@@ -14700,10 +14704,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_periodic = sse_decode_opt_box_autoadd_periodic_stats_dto(
       deserializer,
     );
+    var var_computeTimeS = sse_decode_opt_box_autoadd_f_64(deserializer);
     return SimulationRun(
       balance: var_balance,
       mode: var_mode,
       periodic: var_periodic,
+      computeTimeS: var_computeTimeS,
     );
   }
 
@@ -19611,6 +19617,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_list_schematic_diagnostic_dto(self.warnings, serializer);
     sse_encode_u_64(self.steps, serializer);
     sse_encode_opt_box_autoadd_f_64(self.residual, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.computeTimeS, serializer);
   }
 
   @protected
@@ -19725,6 +19732,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_loss_balance(self.balance, serializer);
     sse_encode_simulation_mode_dto(self.mode, serializer);
     sse_encode_opt_box_autoadd_periodic_stats_dto(self.periodic, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.computeTimeS, serializer);
   }
 
   @protected

@@ -16,7 +16,7 @@ import 'transformer.dart';
 
 // These functions are ignored because they are not marked as `pub`: `analysis_from_io`, `analysis_to_io`, `anti_params`, `anti`, `circuit_document`, `circuit_key_unit`, `default_data`, `defs`, `device_dto`, `diagnostic`, `element_power_dto`, `flag`, `flag`, `from_io`, `gate_params`, `gate`, `get`, `grid`, `index`, `kind_from_io`, `kind_of`, `kind_to_io`, `new`, `param`, `pins_of`, `point`, `prefix`, `rotation`, `run_dto`, `schematic_error`, `signals`, `study_schematic`, `symbol_data`, `symbol_from_io`, `symbol_to_io`, `to_io`, `transformer_core`, `waveform_params`, `waveform`, `winding`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Params`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `hash`, `hash`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `hash`, `hash`
 
 /// An empty schematic (no title, no symbols).
 SchematicDto schematicNew() =>
@@ -744,6 +744,11 @@ class SchematicRunDto {
   /// transient.
   final double? residual;
 
+  /// Wall-clock computation time of the run in s, measured on the Rust side around the
+  /// solver call (including the electro-thermal iterations of a project run); `None` in the
+  /// web demo (no clock on wasm32). Depends on the machine.
+  final double? computeTimeS;
+
   const SchematicRunDto({
     required this.waveforms,
     required this.probes,
@@ -753,6 +758,7 @@ class SchematicRunDto {
     required this.warnings,
     required this.steps,
     this.residual,
+    this.computeTimeS,
   });
 
   @override
@@ -764,7 +770,8 @@ class SchematicRunDto {
       windowEnd.hashCode ^
       warnings.hashCode ^
       steps.hashCode ^
-      residual.hashCode;
+      residual.hashCode ^
+      computeTimeS.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -778,7 +785,8 @@ class SchematicRunDto {
           windowEnd == other.windowEnd &&
           warnings == other.warnings &&
           steps == other.steps &&
-          residual == other.residual;
+          residual == other.residual &&
+          computeTimeS == other.computeTimeS;
 }
 
 /// How serious a [`SchematicDiagnosticDto`] is.

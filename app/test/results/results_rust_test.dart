@@ -182,6 +182,8 @@ Future<void> main() async {
       tester.widget<Text>(find.byKey(const Key('run.energyResidual'))).data,
       formatSi(expected.periodic!.energyResidual, 'W'),
     );
+    // The Rust core reports how long it computed (machine-dependent, so only shown).
+    expect(find.byKey(const Key('run.computeTime')), findsOneWidget);
     expect(find.byKey(const Key('results.compare.total')), findsOneWidget);
     expect(plot, findsOneWidget);
     expect(find.byKey(const Key('waveform.signal.I(L)')), findsOneWidget);

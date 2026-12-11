@@ -274,7 +274,7 @@ class _RunProgressTextState extends State<RunProgressText> {
   }
 }
 
-/// Mode and solver statistics of a run.
+/// Mode, solver statistics and computation time (measured by the Rust core) of a run.
 class RunStatsView extends StatelessWidget {
   const RunStatsView({super.key, required this.run});
 
@@ -323,6 +323,12 @@ class RunStatsView extends StatelessWidget {
             formatSi(p.energyResidual, 'W'),
           ),
         ],
+        if (run.computeTimeS != null)
+          item(
+            'run.computeTime',
+            context.l10n.resultsStatsComputeTime,
+            formatSi(run.computeTimeS!, 's', digits: 3),
+          ),
       ],
     );
   }

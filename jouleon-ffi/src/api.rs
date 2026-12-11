@@ -1331,6 +1331,10 @@ pub struct SimulationRun {
     pub mode: SimulationModeDto,
     /// Solver statistics; `None` for the analytic mode.
     pub periodic: Option<PeriodicStatsDto>,
+    /// Wall-clock computation time of the run in s, measured on the Rust side around the
+    /// evaluation (all electro-thermal iterations, waveforms included); `None` in the web
+    /// demo (no clock on wasm32). Depends on the machine.
+    pub compute_time_s: Option<f64>,
 }
 
 /// What a waveform signal measures.
@@ -1705,13 +1709,16 @@ pub fn project_file_validate(file: ProjectFileDto) -> Result<(), String> {
 /// Async on the Dart side (bridge worker pool), so the UI never blocks.
 pub fn project_run(file: ProjectFileDto) -> Result<SimulationRun, String> {
     let doc = crate::sim::to_document(&file)?;
+    let clock = crate::run::RunClock::start();
     let r = jouleon_io::evaluate_document(&doc).map_err(|e| e.to_string())?;
+    let compute_time_s = clock.elapsed_s();
     let mode = crate::sim::mode_from_io(r.mode);
     let periodic = r.periodic.as_ref().map(crate::sim::stats);
     Ok(SimulationRun {
         balance: crate::convert::balance(&doc.project, r),
         mode,
         periodic,
+        compute_time_s,
     })
 }
 
@@ -1808,10 +1815,12 @@ pub fn project_run_controlled(
     control: &RunControl,
 ) -> Result<ProjectRunOutput, String> {
     let doc = crate::sim::to_document(&file)?;
+    let clock = crate::run::RunClock::start();
     let e = jouleon_io::evaluate_document_with_waveforms_observed(&doc, &mut |p| {
         control.state.observe(p)
     })
     .map_err(|e| e.to_string())?;
+    let compute_time_s = clock.elapsed_s();
     let mode = crate::sim::mode_from_io(e.result.mode);
     let periodic = e.result.periodic.as_ref().map(crate::sim::stats);
     Ok(ProjectRunOutput {
@@ -1819,6 +1828,7 @@ pub fn project_run_controlled(
             balance: crate::convert::balance(&doc.project, e.result),
             mode,
             periodic,
+            compute_time_s,
         },
         waveforms: e.periodic.map(crate::sim::waveforms),
     })

@@ -506,6 +506,7 @@ class SchematicRunResults extends StatelessWidget {
         if (p.signal != null) p.signal!,
     ];
     final residual = result.residual;
+    final computeTime = result.computeTimeS;
     return Column(
       key: const Key('schematic.results'),
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -516,6 +517,10 @@ class SchematicRunResults extends StatelessWidget {
             context.l10n.schematicRunSteps(result.steps.toString()),
             if (residual != null)
               context.l10n.schematicRunResidual(formatScientific(residual)),
+            if (computeTime != null)
+              context.l10n.schematicRunComputeTime(
+                formatSi(computeTime, 's', digits: 3),
+              ),
             if (result.probes.isNotEmpty)
               context.l10n.schematicRunProbes(
                 result.probes.map((p) => p.name).join(', '),

@@ -301,6 +301,10 @@ pub struct SchematicRunDto {
     /// Periodic analyses: scaled steady-state residual, dimensionless; `None` for the
     /// transient.
     pub residual: Option<f64>,
+    /// Wall-clock computation time of the run in s, measured on the Rust side around the
+    /// solver call (including the electro-thermal iterations of a project run); `None` in the
+    /// web demo (no clock on wasm32). Depends on the machine.
+    pub compute_time_s: Option<f64>,
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1432,13 +1436,18 @@ pub fn schematic_simulate(
 ) -> Result<SchematicRunDto, String> {
     let s = to_io(&schematic)?;
     let mut observer = |p| control.state.observe(p);
+    let clock = crate::run::RunClock::start();
     let run = simulate_schematic(&s, &analysis_to_io(&settings), &mut observer)
         .map_err(|e| e.to_string())?;
-    Ok(run_dto(&s, run))
+    Ok(run_dto(&s, run, clock.elapsed_s()))
 }
 
 /// The DTO of a run of `s`.
-fn run_dto(s: &Schematic, run: jouleon_io::CircuitRun) -> SchematicRunDto {
+fn run_dto(
+    s: &Schematic,
+    run: jouleon_io::CircuitRun,
+    compute_time_s: Option<f64>,
+) -> SchematicRunDto {
     let c = &run.netlist.circuit;
     let probes = run
         .netlist
@@ -1459,6 +1468,7 @@ fn run_dto(s: &Schematic, run: jouleon_io::CircuitRun) -> SchematicRunDto {
         warnings: run.netlist.warnings.iter().map(diagnostic).collect(),
         steps,
         residual: run.residual,
+        compute_time_s,
         waveforms: PeriodicWaveforms {
             period: run.t_end,
             signals: signals(c),
@@ -1596,8 +1606,10 @@ pub fn project_circuit_simulate(
 ) -> Result<CircuitProjectRunDto, String> {
     let doc = circuit_document(&file)?;
     let mut observer = |p| control.state.observe(p);
+    let clock = crate::run::RunClock::start();
     let r =
         jouleon_io::simulate_circuit_document(&doc, &mut observer).map_err(|e| e.to_string())?;
+    let compute_time_s = clock.elapsed_s();
     let s = study_schematic(&doc);
     Ok(CircuitProjectRunDto {
         devices: r.devices.iter().map(device_dto).collect(),
@@ -1610,7 +1622,7 @@ pub fn project_circuit_simulate(
             .iter()
             .map(jouleon_io::loss_warning_message)
             .collect(),
-        run: run_dto(s, r.run),
+        run: run_dto(s, r.run, compute_time_s),
     })
 }
 
@@ -2083,6 +2095,9 @@ mod tests {
         assert!((run.window_start - 20e-6).abs() < 1e-18);
         assert_eq!(run.window_end, 30e-6);
         assert!(control.progress().steps > 0);
+        // The Rust side reports its wall-clock time of the run (finite, ≥ 0).
+        let t = run.compute_time_s.unwrap();
+        assert!(t.is_finite() && t >= 0.0);
         let out = run
             .probes
             .iter()
