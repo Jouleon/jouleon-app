@@ -632,9 +632,9 @@ last vertices lie on the axis). The axis needs no boundary condition, and outer 
 an electrode are insulating (no field line leaves them). The result is for the whole body:
 `c_matrix_f` in F and `energy_j` in J per V² instead of the per-metre keys. `points`
 [[r, z], …] gives φ and E = (E_r, E_z) at points (`r_m`, `z_m`, `e_r_v_per_m`,
-`e_z_v_per_m`); E_r is exactly 0 on the axis. Near the axis the solution converges more
-slowly than elsewhere (the volume weight 2π·r is small there), so a point value on the axis
-needs a finer mesh than one at the same distance off the axis.
+`e_z_v_per_m`); E_r is 0 on the axis. Near the axis the error of φ and E is larger than
+elsewhere (the volume weight 2π·r is small there; it still falls with h²), so a point value on
+the axis needs a finer mesh than one at the same distance off the axis.
 
 **Field at a point.** Through the assistant and MCP, `field2d_extract_rl`, `field2d_capacitance`
 and `field2d_field_map` take `points` ([[x, y], …] in m, planar models) and return the field
