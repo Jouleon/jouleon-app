@@ -439,6 +439,26 @@ iteration). "Abbrechen" stops the calculation. When it has finished, the pane sh
   I(L), with zoom and pan,
 - the solver statistics (period T, Newton / period / thermal iterations, energy residual).
 
+**What the controller sees (measurement chain).** Through the assistant and MCP the tool
+`measurement_chain` passes a computed signal, for example the inductor current of
+`transient_simulate` (times `t` and values `x`; variable steps are resampled), through a
+sensor and a converter:
+
+- sensor: sensitivity S in V per input unit (V/A), offset in V, one pole f_bw, output noise in
+  V rms, a linear input range and output rails (both clamp);
+- converter: data rate f_data, sinc filter of order N (0 = sample and hold, 3 = the sinc³ of a
+  delta-sigma converter) with decimation, input range v_min … v_max, bits, noise in V rms.
+
+It returns the converter samples (codes, volts, and the estimate referred back to the input,
+e.g. in A), the LSB in V and in input units, the quantisation noise LSB/√12, the noise after
+the filter, the group delay N·T/2 and, for given frequencies, the chain gain and phase and the
+frequency at which a tone appears after the decimation (a 20.1 kHz ripple sampled at 25.6 kHz
+shows up at 5.5 kHz). Noise is drawn from a seeded generator (`seed`; without it no noise).
+The sinc filter is modelled in continuous time on the input grid: a tone at f loses
+N·(2πf·h)²/12 of its amplitude, so the input step h has to be small against 1/(2πf); folding at
+the modulator rate of a real delta-sigma converter is not modelled. All values are generic
+parameters; there are no part presets.
+
 ---
 
 ## 6. Results, warnings and parameter sweep
