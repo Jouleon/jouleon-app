@@ -768,10 +768,25 @@ without further values is ideal: it holds both inputs at the same voltage throug
 network and takes no input current; without feedback there is no solution and the run stops
 with "singular matrix". With `a_ol` (open-loop gain), `gbw` (gain-bandwidth product in Hz) and
 optionally `r_out` (output resistance in Ω) it has one pole, so a closed loop shows its real
-gain error and bandwidth. The amplifiers have no supply rails: the output neither clips nor
-slews. A source or amplifier output directly across a capacitor is not solved yet (issue #303);
-give the amplifier an `r_out` or put a small resistor in between. The schematic editor and the
-SPICE import and export do not know these elements yet.
+gain error and bandwidth; its internal nodes `<name>.x` and `<name>.o` can be probed. The
+schematic editor and the SPICE import and export do not know these elements yet.
+
+Limits of the amplifier models:
+
+- **No supply rails.** The output neither clips nor slews. The ideal `op_amp` therefore cannot
+  tell negative from positive feedback: swapped inputs give the same result, and a comparator,
+  a Schmitt trigger or an oscillator comes out at its unstable equilibrium. A rectifier with a
+  single diode in the feedback loop does not rectify (the amplifier pushes the output through
+  the diode's off resistance); the form with two diodes, whose loop stays closed, works. With
+  `a_ol` and `gbw`, positive feedback makes the output grow without bound and the run stops
+  with an error.
+- **Capacitor loops (issue #303).** A loop that holds only capacitors and voltage sources is
+  not solved yet ("singular matrix"). A `vcvs` and an amplifier output count as voltage sources
+  and the two inputs of an ideal `op_amp` as a short. This excludes the differentiator, the
+  charge amplifier and a capacitor directly at an output with an ideal `op_amp`; the
+  integrator (resistor at the input) works. Put a small resistor in the loop, or use `a_ol`,
+  `gbw` and `r_out` > 0. An inductor as the only feedback element is not solved either.
+- `r_out` is only accepted together with `a_ol` and `gbw`.
 
 ---
 
