@@ -584,8 +584,9 @@ Since 2.9.0:
 - **Model kind:** planar (cross-section with a depth l_z) or **axisymmetric** (the r–z half
   plane of a body of revolution, x = r ≥ 0, y = z; coils, pot cores, cylindrical parts). For
   axisymmetric models the inductance is in H of the whole body, the field map shows |B| or the
-  magnetic flux Φ (its contour lines are flux lines); eddy currents (F3) and electrostatics (F4)
-  stay planar. The axis always has A = 0. Without a Dirichlet A boundary the other outer faces
+  magnetic flux Φ (its contour lines are flux lines); eddy currents (F3) stay planar, and so
+  does electrostatics (F4) in the app (the tool `field2d_capacitance` computes axisymmetric
+  models, see below). The axis always has A = 0. Without a Dirichlet A boundary the other outer faces
   are a "magnetic wall" (no flux lines cross them, B is parallel to the face); for an open coil
   draw a large air region (four or more times the coil size) or set A = 0 on its outline.
 - **Conductors** are a list of their own: one conductor (one coil part) can consist of several
@@ -622,6 +623,18 @@ The same calculations are available to the assistant and through MCP as the tool
 `field2d_thermal` and `field2d_transient` (and `template: "custom"` with a JSON model for
 `field2d_extract_rl` and `field2d_capacitance`), and on the command line as
 `jouleon field2d thermal <file.json>` and `jouleon field2d transient <file.json>`.
+
+**Axisymmetric electrostatics** (tool `field2d_capacitance`, template `custom`, model kind
+axisymmetric): the capacitance matrix of bodies of revolution, e.g. a ball in a spherical
+shell, a disc over a plate with a guard ring or a band around a round conductor. The model is
+the r–z half plane (x = r ≥ 0, y = z); draw a sphere as a half disc (a polygon whose first and
+last vertices lie on the axis). The axis needs no boundary condition, and outer faces without
+an electrode are insulating (no field line leaves them). The result is for the whole body:
+`c_matrix_f` in F and `energy_j` in J per V² instead of the per-metre keys. `points`
+[[r, z], …] gives φ and E = (E_r, E_z) at points (`r_m`, `z_m`, `e_r_v_per_m`,
+`e_z_v_per_m`); E_r is exactly 0 on the axis. Near the axis the solution converges more
+slowly than elsewhere (the volume weight 2π·r is small there), so a point value on the axis
+needs a finer mesh than one at the same distance off the axis.
 
 **Field at a point.** Through the assistant and MCP, `field2d_extract_rl`, `field2d_capacitance`
 and `field2d_field_map` take `points` ([[x, y], …] in m, planar models) and return the field
