@@ -190,7 +190,14 @@ void main() {
     await tester.tap(find.byKey(const Key('nav.more')));
     await tester.pumpAndSettle();
     expect(find.text('Settings'), findsWidgets);
-    expect(find.text('Magnetics'), findsOneWidget);
+    // In the sheet; the settings page behind it has a "Magnetics" chip in the tab choice.
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('nav.moreSheet')),
+        matching: find.text('Magnetics'),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('a French system language shows English', (tester) async {

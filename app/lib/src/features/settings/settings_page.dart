@@ -1,6 +1,6 @@
 // Settings screen: the interface language (V23-APP-01), the MCP server hosted by the app
-// (P3-APP-06, desktop only), the built-in assistant (P6-APP-01) and the user library with the
-// datasheet import.
+// (P3-APP-06, desktop only), the built-in assistant (P6-APP-01), the user library with the
+// datasheet import and the pages shown in the navigation (2.13.1).
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -12,6 +12,7 @@ import '../assistant/assistant_settings_card.dart';
 import '../datasheet/datasheet_import.dart';
 import '../mcp/mcp_controller.dart';
 import 'language_settings.dart';
+import 'tab_settings.dart';
 
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
@@ -68,6 +69,14 @@ class SettingsPage extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
+          Align(
+            alignment: Alignment.topLeft,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 720),
+              child: const TabsCard(),
+            ),
+          ),
+          const SizedBox(height: 16),
           const Align(alignment: Alignment.topLeft, child: AboutButton()),
         ],
       ),
@@ -118,6 +127,71 @@ class LanguageCard extends ConsumerWidget {
             ),
             const SizedBox(height: 8),
             Text(l10n.settingsLanguageHint, style: theme.textTheme.bodySmall),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Choice of the pages shown in the navigation (every page but the settings can be switched
+/// off), with a button back to the default (Project, Schematic, Plot). Takes effect at once.
+class TabsCard extends ConsumerWidget {
+  const TabsCard({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final visible = ref.watch(visibleTabsProvider);
+    final controller = ref.read(visibleTabsProvider.notifier);
+    String label(AppTab t) => switch (t) {
+      AppTab.project => l10n.navProject,
+      AppTab.field => l10n.navField,
+      AppTab.schematic => l10n.navSchematic,
+      AppTab.magnetics => l10n.navMagnetics,
+      AppTab.mission => l10n.navMission,
+      AppTab.optimizer => l10n.navOptimizer,
+      AppTab.plot => l10n.navPlot,
+      AppTab.buck => l10n.navBuck,
+    };
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l10n.settingsTabsLabel,
+                    style: theme.textTheme.titleMedium,
+                  ),
+                ),
+                TextButton(
+                  key: const Key('settings.tabs.reset'),
+                  onPressed: controller.reset,
+                  child: Text(l10n.settingsTabsReset),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final t in AppTab.values)
+                  FilterChip(
+                    key: Key('settings.tabs.${t.name}'),
+                    label: Text(label(t)),
+                    selected: visible.contains(t),
+                    onSelected: (on) => controller.setVisible(t, on),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(l10n.settingsTabsHint, style: theme.textTheme.bodySmall),
           ],
         ),
       ),

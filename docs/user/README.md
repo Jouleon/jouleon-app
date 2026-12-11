@@ -128,10 +128,9 @@ installs are signed with the same key only if both come from the release workflo
 between them may need an uninstall first (the app data is removed with it, so save your
 projects outside the app before).
 
-On a phone the app shows a navigation bar at the bottom: **Projekt** (input and results in
-tabs), **Feld 2D**, **Schaltplan**, **Plot**, **Assistent** and **Mehr**. *Mehr* opens the
-**Magnetik** designer, the **Lastprofil** (mode 4), the **Optimierer**, the **Buck** calculator
-and the **Einstellungen**. Tablets and phones in landscape with enough width get the desktop
+On a phone the app shows a navigation bar at the bottom with up to four of the pages switched on
+under **Reiter** (see below; by default **Projekt**, **Schaltplan** and **Plot**), then
+**Assistent** and **Mehr**. *Mehr* opens the other switched-on pages and the **Einstellungen**. Tablets and phones in landscape with enough width get the desktop
 layout. The MCP server and choosing your own model file are
 desktop features.
 
@@ -238,6 +237,12 @@ Parts named `example-*` are **generic example parts**, not real products. Their 
 plausible but do not come from a datasheet. Use them to learn the program, and use real parts
 (from your own library, see [section 10](#10-datasheet-import-and-your-own-part-library)) for
 design decisions.
+
+**Tabs.** "Einstellungen" (Settings) → "Reiter" (Tabs) chooses which pages the navigation
+shows. Every page except the settings can be switched off. On first start only **Projekt**,
+**Schaltplan** and **Plot** are on; "Standard" (Default) goes back to these three. The choice
+applies immediately and is remembered. A hidden page that another page opens (for example
+"Zum Projekt" in the schematic editor) is shown while it is open.
 
 **Language.** "Einstellungen" (Settings) → "Sprache" (Language) offers "System", "Deutsch" and
 "English". The choice applies immediately and is remembered in the settings. With "System"
