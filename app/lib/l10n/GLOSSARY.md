@@ -149,5 +149,11 @@ Quantity symbols (`T_j`, `R_th`, `V_DS`, `f_sw`, …) are not translated.
 | Auslegung / Entwurf (Drossel) | design | |
 | Rasterauswertung | grid evaluation | optimizer |
 | Strafgewicht | penalty weight | |
+| Surrogat-gestützt / Surrogatmodell | surrogate-assisted / surrogate model | optimizer (v2.13.0) |
+| Kernel-Lauf / Kernel-Wert | kernel run / kernel value | one project calculation and its result; the only numbers that count |
+| Schätzung | estimate | the surrogate's prediction, never a result |
+| Startstichprobe | start sample | Latin hypercube of the surrogate run |
+| Runde | round | fit, search and kernel check of the surrogate run |
+| Unsicherheit | uncertainty | σ of an estimate |
 | Zeitreihe / Lastprofil | time series / load profile | |
 | Rainflow-Zyklen | rainflow cycles | |

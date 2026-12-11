@@ -35,6 +35,8 @@ mod api_v210_tests;
 #[cfg(test)]
 mod api_v211_sweep_tests;
 #[cfg(test)]
+mod api_v213_surrogate_tests;
+#[cfg(test)]
 mod api_v23_io01_tests;
 #[cfg(test)]
 mod api_v23_tests;

@@ -51,6 +51,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunControl;
 
   CrossPlatformFinalizerArg
+  get rust_arc_decrement_strong_count_SurrogateControlPtr => wire
+      .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSurrogateControl;
+
+  CrossPlatformFinalizerArg
   get rust_arc_decrement_strong_count_WaveformPtr => wire
       .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWaveform;
 
@@ -88,6 +92,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  SurrogateControl
+  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSurrogateControl(
+    dynamic raw,
+  );
+
+  @protected
   Waveform
   dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWaveform(
     dynamic raw,
@@ -120,6 +130,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   RunControl
   dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunControl(
+    dynamic raw,
+  );
+
+  @protected
+  SurrogateControl
+  dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSurrogateControl(
     dynamic raw,
   );
 
@@ -165,6 +181,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   RunControl
   dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunControl(
+    dynamic raw,
+  );
+
+  @protected
+  SurrogateControl
+  dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSurrogateControl(
     dynamic raw,
   );
 
@@ -353,6 +375,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SteinmetzTemperatureDto dco_decode_box_autoadd_steinmetz_temperature_dto(
     dynamic raw,
   );
+
+  @protected
+  SurrogateEstimateDto dco_decode_box_autoadd_surrogate_estimate_dto(
+    dynamic raw,
+  );
+
+  @protected
+  SurrogateOptionsDto dco_decode_box_autoadd_surrogate_options_dto(dynamic raw);
 
   @protected
   TemplateInfoDto dco_decode_box_autoadd_template_info_dto(dynamic raw);
@@ -832,6 +862,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<SimulationModeDto> dco_decode_list_simulation_mode_dto(dynamic raw);
 
   @protected
+  List<SurrogatePointDto> dco_decode_list_surrogate_point_dto(dynamic raw);
+
+  @protected
   List<SweepAxisDto> dco_decode_list_sweep_axis_dto(dynamic raw);
 
   @protected
@@ -1053,6 +1086,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  SurrogateEstimateDto? dco_decode_opt_box_autoadd_surrogate_estimate_dto(
+    dynamic raw,
+  );
+
+  @protected
   TemplateInfoDto? dco_decode_opt_box_autoadd_template_info_dto(dynamic raw);
 
   @protected
@@ -1239,6 +1277,30 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   StudyDto dco_decode_study_dto(dynamic raw);
 
   @protected
+  SurrogateEstimateDto dco_decode_surrogate_estimate_dto(dynamic raw);
+
+  @protected
+  SurrogateModelDto dco_decode_surrogate_model_dto(dynamic raw);
+
+  @protected
+  SurrogateOptionsDto dco_decode_surrogate_options_dto(dynamic raw);
+
+  @protected
+  SurrogateOutputDto dco_decode_surrogate_output_dto(dynamic raw);
+
+  @protected
+  SurrogatePhaseDto dco_decode_surrogate_phase_dto(dynamic raw);
+
+  @protected
+  SurrogatePointDto dco_decode_surrogate_point_dto(dynamic raw);
+
+  @protected
+  SurrogateProgressDto dco_decode_surrogate_progress_dto(dynamic raw);
+
+  @protected
+  SurrogateRoleDto dco_decode_surrogate_role_dto(dynamic raw);
+
+  @protected
   SweepAxisDto dco_decode_sweep_axis_dto(dynamic raw);
 
   @protected
@@ -1415,6 +1477,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  SurrogateControl
+  sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSurrogateControl(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   Waveform
   sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWaveform(
     SseDeserializer deserializer,
@@ -1447,6 +1515,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   RunControl
   sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunControl(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  SurrogateControl
+  sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSurrogateControl(
     SseDeserializer deserializer,
   );
 
@@ -1486,6 +1560,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   RunControl
   sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunControl(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  SurrogateControl
+  sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSurrogateControl(
     SseDeserializer deserializer,
   );
 
@@ -1744,6 +1824,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SteinmetzTemperatureDto sse_decode_box_autoadd_steinmetz_temperature_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  SurrogateEstimateDto sse_decode_box_autoadd_surrogate_estimate_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  SurrogateOptionsDto sse_decode_box_autoadd_surrogate_options_dto(
     SseDeserializer deserializer,
   );
 
@@ -2363,6 +2453,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<SurrogatePointDto> sse_decode_list_surrogate_point_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<SweepAxisDto> sse_decode_list_sweep_axis_dto(
     SseDeserializer deserializer,
   );
@@ -2642,6 +2737,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  SurrogateEstimateDto? sse_decode_opt_box_autoadd_surrogate_estimate_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   TemplateInfoDto? sse_decode_opt_box_autoadd_template_info_dto(
     SseDeserializer deserializer,
   );
@@ -2892,6 +2992,44 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   StudyDto sse_decode_study_dto(SseDeserializer deserializer);
 
   @protected
+  SurrogateEstimateDto sse_decode_surrogate_estimate_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  SurrogateModelDto sse_decode_surrogate_model_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  SurrogateOptionsDto sse_decode_surrogate_options_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  SurrogateOutputDto sse_decode_surrogate_output_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  SurrogatePhaseDto sse_decode_surrogate_phase_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  SurrogatePointDto sse_decode_surrogate_point_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  SurrogateProgressDto sse_decode_surrogate_progress_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  SurrogateRoleDto sse_decode_surrogate_role_dto(SseDeserializer deserializer);
+
+  @protected
   SweepAxisDto sse_decode_sweep_axis_dto(SseDeserializer deserializer);
 
   @protected
@@ -3117,6 +3255,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void
+  sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSurrogateControl(
+    SurrogateControl self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void
   sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWaveform(
     Waveform self,
     SseSerializer serializer,
@@ -3154,6 +3299,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void
   sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunControl(
     RunControl self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void
+  sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSurrogateControl(
+    SurrogateControl self,
     SseSerializer serializer,
   );
 
@@ -3206,6 +3358,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void
   sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunControl(
     RunControl self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void
+  sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSurrogateControl(
+    SurrogateControl self,
     SseSerializer serializer,
   );
 
@@ -3529,6 +3688,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_steinmetz_temperature_dto(
     SteinmetzTemperatureDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_surrogate_estimate_dto(
+    SurrogateEstimateDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_surrogate_options_dto(
+    SurrogateOptionsDto self,
     SseSerializer serializer,
   );
 
@@ -4346,6 +4517,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_surrogate_point_dto(
+    List<SurrogatePointDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_sweep_axis_dto(
     List<SweepAxisDto> self,
     SseSerializer serializer,
@@ -4692,6 +4869,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_surrogate_estimate_dto(
+    SurrogateEstimateDto? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_template_info_dto(
     TemplateInfoDto? self,
     SseSerializer serializer,
@@ -5014,6 +5197,54 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_study_dto(StudyDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_surrogate_estimate_dto(
+    SurrogateEstimateDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_surrogate_model_dto(
+    SurrogateModelDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_surrogate_options_dto(
+    SurrogateOptionsDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_surrogate_output_dto(
+    SurrogateOutputDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_surrogate_phase_dto(
+    SurrogatePhaseDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_surrogate_point_dto(
+    SurrogatePointDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_surrogate_progress_dto(
+    SurrogateProgressDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_surrogate_role_dto(
+    SurrogateRoleDto self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_sweep_axis_dto(SweepAxisDto self, SseSerializer serializer);
@@ -5345,6 +5576,22 @@ class RustLibWire implements BaseWire {
       );
 
   void
+  rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSurrogateControl(
+    int ptr,
+  ) => wasmModule
+      .rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSurrogateControl(
+        ptr,
+      );
+
+  void
+  rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSurrogateControl(
+    int ptr,
+  ) => wasmModule
+      .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSurrogateControl(
+        ptr,
+      );
+
+  void
   rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWaveform(
     int ptr,
   ) => wasmModule
@@ -5414,6 +5661,16 @@ extension type RustLibWasmModule._(JSObject _) implements JSObject {
 
   external void
   rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunControl(
+    int ptr,
+  );
+
+  external void
+  rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSurrogateControl(
+    int ptr,
+  );
+
+  external void
+  rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSurrogateControl(
     int ptr,
   );
 
