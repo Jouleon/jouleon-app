@@ -12,7 +12,7 @@ import '../../rust/api.dart';
 import '../../layout.dart';
 import '../../units.dart';
 import '../../widgets/colormap.dart';
-import '../../widgets/field_map_view.dart';
+import '../../widgets/field_3d_view.dart';
 import '../../widgets/log_frequency_plot.dart';
 import '../project/project_controller.dart';
 import 'field_controller.dart';
@@ -515,10 +515,10 @@ class _FieldImage extends ConsumerWidget {
           ),
           const SizedBox(height: 8),
           SizedBox(
-            height: 460,
-            child: FieldMapView(
-              key: const Key('field.view'),
+            height: 520,
+            child: FieldMapPanel(
               map: map,
+              kind: Field3dKind.planar,
               scale: s.scale,
               isoLines: s.showIsoLines ? s.isoLines : const [],
             ),

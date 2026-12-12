@@ -17,7 +17,7 @@ import '../../device_limits.dart';
 import '../../rust/api.dart';
 import '../../units.dart';
 import '../../widgets/colormap.dart';
-import '../../widgets/field_map_view.dart';
+import '../../widgets/field_3d_view.dart';
 import '../../widgets/line_plot.dart';
 import 'field_page.dart';
 import 'geometry_controller.dart';
@@ -1580,6 +1580,7 @@ class _SolveSection extends ConsumerWidget {
             result: r,
             showIsoLines: s.showIsoLines,
             onIsoLines: ctl.setShowIsoLines,
+            lengthZ: s.model.lengthZ,
           ),
         ],
       ],
@@ -1594,12 +1595,16 @@ class _SolveResult extends StatelessWidget {
     required this.result,
     required this.showIsoLines,
     required this.onIsoLines,
+    this.lengthZ,
   });
 
   final String prefix;
   final CustomSolveResultDto result;
   final bool showIsoLines;
   final ValueChanged<bool> onIsoLines;
+
+  /// Length of a planar model in m for the 3D view (`null`: per-length result).
+  final double? lengthZ;
 
   @override
   Widget build(BuildContext context) {
@@ -1702,10 +1707,12 @@ class _SolveResult extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         SizedBox(
-          height: 400,
-          child: FieldMapView(
-            key: Key('$prefix.view'),
+          height: 460,
+          child: FieldMapPanel(
+            keyPrefix: prefix,
             map: r.maps.map,
+            kind: axi ? Field3dKind.axisymmetric : Field3dKind.planar,
+            depth: axi ? null : lengthZ,
             scale: ColorScale.linear,
             isoLines: showIsoLines ? r.maps.isoLines : const [],
           ),

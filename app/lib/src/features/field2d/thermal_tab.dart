@@ -13,7 +13,7 @@ import '../../platform_android.dart';
 import '../../rust/api.dart';
 import '../../units.dart';
 import '../../widgets/colormap.dart';
-import '../../widgets/field_map_view.dart';
+import '../../widgets/field_3d_view.dart';
 import 'field_controller.dart';
 import 'field_page.dart';
 import '../../../l10n/l10n.dart';
@@ -711,10 +711,11 @@ class _ThermalResults extends ConsumerWidget {
           ),
           const SizedBox(height: 8),
           SizedBox(
-            height: 420,
-            child: FieldMapView(
-              key: const Key('thermal.view'),
+            height: 480,
+            child: FieldMapPanel(
+              keyPrefix: 'thermal',
               map: r.maps.map,
+              kind: Field3dKind.planar,
               scale: s.scale,
               isoLines: s.showIsoLines ? r.maps.isoLines : const [],
             ),
