@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jouleon/src/app.dart';
+import 'package:jouleon/src/features/project/project_page.dart';
 import 'package:jouleon/src/rust/api.dart';
 import 'package:jouleon/src/rust/frb_generated.dart';
 import 'package:jouleon/src/web/web_services.dart';
@@ -103,6 +104,45 @@ void main() {
     expect(benchmarkReportUrl, 'benchmark/');
   });
 
+  testWidgets('on a phone the banner is short, small and has icon buttons', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final opened = <String>[];
+    await tester.pumpWidget(
+      l10nApp(
+        home: Scaffold(
+          body: WebDemoBanner(openUrl: opened.add, onClose: () {}),
+        ),
+      ),
+    );
+    expect(
+      find.text(
+        'Web-Demo: rechnet nur im Browser. Mehr in der Desktop- und Android-App.',
+      ),
+      findsOneWidget,
+    );
+    // Icon buttons with tooltips instead of labelled buttons.
+    expect(find.text('Benchmark'), findsNothing);
+    expect(find.byTooltip('Benchmark'), findsOneWidget);
+    expect(find.byTooltip('Hinweis ausblenden'), findsOneWidget);
+    expect(
+      tester.getSize(find.byKey(const Key('webDemo.banner'))).height,
+      lessThan(56),
+    );
+    await tester.tap(find.byKey(const Key('webDemo.benchmark')));
+    expect(opened, [benchmarkReportUrl]);
+  });
+
+  testWidgets('without onClose the banner has no X', (tester) async {
+    await tester.pumpWidget(
+      l10nApp(home: const Scaffold(body: WebDemoBanner())),
+    );
+    expect(find.byKey(const Key('webDemo.close')), findsNothing);
+  });
+
   group('demo shell', () {
     late List<Download> downloads;
 
@@ -138,6 +178,60 @@ void main() {
       // No navigation to the desktop-only screens.
       expect(find.byKey(const Key('nav.plot')), findsNothing);
       expect(find.byType(NavigationRail), findsNothing);
+    });
+
+    testWidgets('the X closes the banner for this visit', (tester) async {
+      await pumpDemo(tester);
+      await tester.tap(find.byKey(const Key('webDemo.close')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('webDemo.banner')), findsNothing);
+      expect(find.byKey(const Key('project.calculate')), findsOneWidget);
+    });
+
+    testWidgets('the banner can be swiped away sideways', (tester) async {
+      await pumpDemo(tester);
+      await tester.fling(
+        find.byKey(const Key('webDemo.banner')),
+        const Offset(-800, 0),
+        2000,
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('webDemo.banner')), findsNothing);
+    });
+
+    testWidgets('the banner can be swiped away upwards', (tester) async {
+      await pumpDemo(tester);
+      await tester.fling(
+        find.byKey(const Key('webDemo.banner')),
+        const Offset(0, -60),
+        1000,
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('webDemo.banner')), findsNothing);
+    });
+
+    testWidgets('on a phone the banner slides away while scrolling down', (
+      tester,
+    ) async {
+      await pumpDemo(tester);
+      tester.view.physicalSize = const Size(390, 800);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('webDemo.banner')), findsOneWidget);
+      final scrollable = find
+          .descendant(
+            of: find.byType(ProjectWorkspace),
+            matching: find.byWidgetPredicate(
+              (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+            ),
+          )
+          .first;
+      await tester.drag(scrollable, const Offset(0, -300));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('webDemo.banner')), findsNothing);
+      // Back at the top it comes back (it was not closed).
+      await tester.drag(scrollable, const Offset(0, 2000));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('webDemo.banner')), findsOneWidget);
     });
 
     testWidgets('File › New offers the templates but no own circuits', (
