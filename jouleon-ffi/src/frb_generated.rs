@@ -42,7 +42,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -710650935;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1766716477;
 
 // Section: executor
 
@@ -4292,6 +4292,40 @@ fn wire__crate__api__mcp_stop_impl(
                     let output_ok = Ok::<_, ()>({
                         crate::api::mcp_stop();
                     })?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__measurement__measurement_chain_run_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "measurement_chain_run",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_input =
+                <crate::measurement::MeasurementChainInputDto>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, String>((move || {
+                    let output_ok = crate::measurement::measurement_chain_run(api_input)?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
@@ -8636,6 +8670,18 @@ impl SseDecode for Vec<crate::api::MagneticMaterialInfo> {
     }
 }
 
+impl SseDecode for Vec<crate::measurement::MeasurementResponsePointDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::measurement::MeasurementResponsePointDto>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Vec<crate::mission::MissionDeviceDto> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -9441,6 +9487,158 @@ impl SseDecode for crate::api::McpServerInfo {
     }
 }
 
+impl SseDecode for crate::measurement::MeasurementChainInputDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_sensor =
+            <Option<crate::measurement::MeasurementSensorDto>>::sse_decode(deserializer);
+        let mut var_converter =
+            <crate::measurement::MeasurementConverterDto>::sse_decode(deserializer);
+        let mut var_signal = <crate::measurement::MeasurementSignalDto>::sse_decode(deserializer);
+        let mut var_seed = <Option<u32>>::sse_decode(deserializer);
+        let mut var_responseFMax = <Option<f64>>::sse_decode(deserializer);
+        let mut var_responsePoints = <u32>::sse_decode(deserializer);
+        return crate::measurement::MeasurementChainInputDto {
+            sensor: var_sensor,
+            converter: var_converter,
+            signal: var_signal,
+            seed: var_seed,
+            response_f_max: var_responseFMax,
+            response_points: var_responsePoints,
+        };
+    }
+}
+
+impl SseDecode for crate::measurement::MeasurementChainResultDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_lsbV = <f64>::sse_decode(deserializer);
+        let mut var_lsbInput = <f64>::sse_decode(deserializer);
+        let mut var_quantizationNoiseRmsV = <f64>::sse_decode(deserializer);
+        let mut var_noiseRmsV = <f64>::sse_decode(deserializer);
+        let mut var_groupDelay = <f64>::sse_decode(deserializer);
+        let mut var_sensorNoiseBandwidth = <Option<f64>>::sse_decode(deserializer);
+        let mut var_sensorNoiseDensity = <Option<f64>>::sse_decode(deserializer);
+        let mut var_overrange = <u32>::sse_decode(deserializer);
+        let mut var_sensorInputClipped = <u32>::sse_decode(deserializer);
+        let mut var_sensorOutputClipped = <u32>::sse_decode(deserializer);
+        let mut var_inputSamples = <u32>::sse_decode(deserializer);
+        let mut var_inputStep = <f64>::sse_decode(deserializer);
+        let mut var_samplesTotal = <u32>::sse_decode(deserializer);
+        let mut var_times = <Vec<f64>>::sse_decode(deserializer);
+        let mut var_codes = <Vec<f64>>::sse_decode(deserializer);
+        let mut var_valuesV = <Vec<f64>>::sse_decode(deserializer);
+        let mut var_estimate = <Vec<f64>>::sse_decode(deserializer);
+        let mut var_input = <crate::api::DecimatedSeries>::sse_decode(deserializer);
+        let mut var_response =
+            <Vec<crate::measurement::MeasurementResponsePointDto>>::sse_decode(deserializer);
+        let mut var_tones =
+            <Vec<crate::measurement::MeasurementResponsePointDto>>::sse_decode(deserializer);
+        return crate::measurement::MeasurementChainResultDto {
+            lsb_v: var_lsbV,
+            lsb_input: var_lsbInput,
+            quantization_noise_rms_v: var_quantizationNoiseRmsV,
+            noise_rms_v: var_noiseRmsV,
+            group_delay: var_groupDelay,
+            sensor_noise_bandwidth: var_sensorNoiseBandwidth,
+            sensor_noise_density: var_sensorNoiseDensity,
+            overrange: var_overrange,
+            sensor_input_clipped: var_sensorInputClipped,
+            sensor_output_clipped: var_sensorOutputClipped,
+            input_samples: var_inputSamples,
+            input_step: var_inputStep,
+            samples_total: var_samplesTotal,
+            times: var_times,
+            codes: var_codes,
+            values_v: var_valuesV,
+            estimate: var_estimate,
+            input: var_input,
+            response: var_response,
+            tones: var_tones,
+        };
+    }
+}
+
+impl SseDecode for crate::measurement::MeasurementConverterDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_fData = <f64>::sse_decode(deserializer);
+        let mut var_sincOrder = <u32>::sse_decode(deserializer);
+        let mut var_vMin = <f64>::sse_decode(deserializer);
+        let mut var_vMax = <f64>::sse_decode(deserializer);
+        let mut var_bits = <u32>::sse_decode(deserializer);
+        let mut var_noiseRms = <f64>::sse_decode(deserializer);
+        return crate::measurement::MeasurementConverterDto {
+            f_data: var_fData,
+            sinc_order: var_sincOrder,
+            v_min: var_vMin,
+            v_max: var_vMax,
+            bits: var_bits,
+            noise_rms: var_noiseRms,
+        };
+    }
+}
+
+impl SseDecode for crate::measurement::MeasurementResponsePointDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_f = <f64>::sse_decode(deserializer);
+        let mut var_gain = <f64>::sse_decode(deserializer);
+        let mut var_phase = <f64>::sse_decode(deserializer);
+        let mut var_alias = <f64>::sse_decode(deserializer);
+        return crate::measurement::MeasurementResponsePointDto {
+            f: var_f,
+            gain: var_gain,
+            phase: var_phase,
+            alias: var_alias,
+        };
+    }
+}
+
+impl SseDecode for crate::measurement::MeasurementSensorDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_sensitivity = <f64>::sse_decode(deserializer);
+        let mut var_offset = <f64>::sse_decode(deserializer);
+        let mut var_fBw = <f64>::sse_decode(deserializer);
+        let mut var_noiseRms = <f64>::sse_decode(deserializer);
+        let mut var_inputRange = <Option<f64>>::sse_decode(deserializer);
+        let mut var_railMin = <Option<f64>>::sse_decode(deserializer);
+        let mut var_railMax = <Option<f64>>::sse_decode(deserializer);
+        return crate::measurement::MeasurementSensorDto {
+            sensitivity: var_sensitivity,
+            offset: var_offset,
+            f_bw: var_fBw,
+            noise_rms: var_noiseRms,
+            input_range: var_inputRange,
+            rail_min: var_railMin,
+            rail_max: var_railMax,
+        };
+    }
+}
+
+impl SseDecode for crate::measurement::MeasurementSignalDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_dc = <f64>::sse_decode(deserializer);
+        let mut var_amplitude = <f64>::sse_decode(deserializer);
+        let mut var_frequency = <f64>::sse_decode(deserializer);
+        let mut var_rippleAmplitude = <f64>::sse_decode(deserializer);
+        let mut var_rippleFrequency = <f64>::sse_decode(deserializer);
+        let mut var_duration = <f64>::sse_decode(deserializer);
+        let mut var_step = <Option<f64>>::sse_decode(deserializer);
+        return crate::measurement::MeasurementSignalDto {
+            dc: var_dc,
+            amplitude: var_amplitude,
+            frequency: var_frequency,
+            ripple_amplitude: var_rippleAmplitude,
+            ripple_frequency: var_rippleFrequency,
+            duration: var_duration,
+            step: var_step,
+        };
+    }
+}
+
 impl SseDecode for crate::mission::MissionDeviceDto {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -9783,6 +9981,19 @@ impl SseDecode for Option<crate::api::McpServerInfo> {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         if (<bool>::sse_decode(deserializer)) {
             return Some(<crate::api::McpServerInfo>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<crate::measurement::MeasurementSensorDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::measurement::MeasurementSensorDto>::sse_decode(
+                deserializer,
+            ));
         } else {
             return None;
         }
@@ -12001,41 +12212,44 @@ fn pde_ffi_dispatcher_primary_impl(
         91 => wire__crate__magnetics__magnetics_propose_impl(port, ptr, rust_vec_len, data_len),
         94 => wire__crate__api__mcp_start_impl(port, ptr, rust_vec_len, data_len),
         96 => wire__crate__api__mcp_stop_impl(port, ptr, rust_vec_len, data_len),
-        97 => wire__crate__mission__mission_run_controlled_impl(port, ptr, rust_vec_len, data_len),
-        98 => {
+        97 => {
+            wire__crate__measurement__measurement_chain_run_impl(port, ptr, rust_vec_len, data_len)
+        }
+        98 => wire__crate__mission__mission_run_controlled_impl(port, ptr, rust_vec_len, data_len),
+        99 => {
             wire__crate__optimizer__optimizer_run_controlled_impl(port, ptr, rust_vec_len, data_len)
         }
-        100 => wire__crate__optimizer__optimizer_sweep_controlled_impl(
+        101 => wire__crate__optimizer__optimizer_sweep_controlled_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        102 => {
+        103 => {
             wire__crate__schematic__project_circuit_simulate_impl(port, ptr, rust_vec_len, data_len)
         }
-        103 => {
+        104 => {
             wire__crate__schematic__project_circuit_sweep_impl(port, ptr, rust_vec_len, data_len)
         }
-        108 => wire__crate__api__project_evaluate_impl(port, ptr, rust_vec_len, data_len),
-        122 => wire__crate__api__project_run_impl(port, ptr, rust_vec_len, data_len),
-        123 => wire__crate__api__project_run_controlled_impl(port, ptr, rust_vec_len, data_len),
-        124 => wire__crate__optimizer__project_surrogate_optimize_controlled_impl(
+        109 => wire__crate__api__project_evaluate_impl(port, ptr, rust_vec_len, data_len),
+        123 => wire__crate__api__project_run_impl(port, ptr, rust_vec_len, data_len),
+        124 => wire__crate__api__project_run_controlled_impl(port, ptr, rust_vec_len, data_len),
+        125 => wire__crate__optimizer__project_surrogate_optimize_controlled_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        125 => wire__crate__api__project_sweep_impl(port, ptr, rust_vec_len, data_len),
-        127 => wire__crate__optimizer__project_sweep_grid_controlled_impl(
+        126 => wire__crate__api__project_sweep_impl(port, ptr, rust_vec_len, data_len),
+        128 => wire__crate__optimizer__project_sweep_grid_controlled_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        131 => wire__crate__api__project_waveforms_impl(port, ptr, rust_vec_len, data_len),
-        142 => wire__crate__schematic__schematic_simulate_impl(port, ptr, rust_vec_len, data_len),
-        154 => {
+        132 => wire__crate__api__project_waveforms_impl(port, ptr, rust_vec_len, data_len),
+        143 => wire__crate__schematic__schematic_simulate_impl(port, ptr, rust_vec_len, data_len),
+        155 => {
             wire__crate__transformer__transformer_evaluate_impl(port, ptr, rust_vec_len, data_len)
         }
         _ => unreachable!(),
@@ -12114,60 +12328,60 @@ fn pde_ffi_dispatcher_sync_impl(
         92 => wire__crate__api__mcp_default_port_impl(ptr, rust_vec_len, data_len),
         93 => wire__crate__api__mcp_set_current_project_impl(ptr, rust_vec_len, data_len),
         95 => wire__crate__api__mcp_status_impl(ptr, rust_vec_len, data_len),
-        99 => wire__crate__optimizer__optimizer_settings_new_impl(ptr, rust_vec_len, data_len),
-        101 => wire__crate__api__plot_cursor_span_impl(ptr, rust_vec_len, data_len),
-        104 => {
+        100 => wire__crate__optimizer__optimizer_settings_new_impl(ptr, rust_vec_len, data_len),
+        102 => wire__crate__api__plot_cursor_span_impl(ptr, rust_vec_len, data_len),
+        105 => {
             wire__crate__schematic__project_circuit_sweep_check_impl(ptr, rust_vec_len, data_len)
         }
-        105 => wire__crate__api__project_components_impl(ptr, rust_vec_len, data_len),
-        106 => wire__crate__api__project_drop_unused_components_impl(ptr, rust_vec_len, data_len),
-        107 => wire__crate__api__project_embed_component_impl(ptr, rust_vec_len, data_len),
-        109 => wire__crate__params__project_file_diff_impl(ptr, rust_vec_len, data_len),
-        110 => wire__crate__params__project_file_diff_json_impl(ptr, rust_vec_len, data_len),
-        111 => wire__crate__api__project_file_from_json_impl(ptr, rust_vec_len, data_len),
-        112 => wire__crate__api__project_file_new_impl(ptr, rust_vec_len, data_len),
-        113 => wire__crate__api__project_file_refresh_template_schematic_impl(
+        106 => wire__crate__api__project_components_impl(ptr, rust_vec_len, data_len),
+        107 => wire__crate__api__project_drop_unused_components_impl(ptr, rust_vec_len, data_len),
+        108 => wire__crate__api__project_embed_component_impl(ptr, rust_vec_len, data_len),
+        110 => wire__crate__params__project_file_diff_impl(ptr, rust_vec_len, data_len),
+        111 => wire__crate__params__project_file_diff_json_impl(ptr, rust_vec_len, data_len),
+        112 => wire__crate__api__project_file_from_json_impl(ptr, rust_vec_len, data_len),
+        113 => wire__crate__api__project_file_new_impl(ptr, rust_vec_len, data_len),
+        114 => wire__crate__api__project_file_refresh_template_schematic_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        114 => wire__crate__api__project_file_template_to_circuit_impl(ptr, rust_vec_len, data_len),
-        115 => wire__crate__api__project_file_to_json_impl(ptr, rust_vec_len, data_len),
-        116 => wire__crate__api__project_file_validate_impl(ptr, rust_vec_len, data_len),
-        117 => wire__crate__api__project_from_json_impl(ptr, rust_vec_len, data_len),
-        118 => wire__crate__api__project_json_is_newer_version_impl(ptr, rust_vec_len, data_len),
-        119 => wire__crate__api__project_new_impl(ptr, rust_vec_len, data_len),
-        120 => wire__crate__params__project_parameters_impl(ptr, rust_vec_len, data_len),
-        121 => wire__crate__api__project_part_choices_impl(ptr, rust_vec_len, data_len),
-        126 => wire__crate__optimizer__project_sweep_check_impl(ptr, rust_vec_len, data_len),
-        128 => wire__crate__api__project_template_schematic_impl(ptr, rust_vec_len, data_len),
-        129 => wire__crate__api__project_to_json_impl(ptr, rust_vec_len, data_len),
-        130 => wire__crate__api__project_validate_impl(ptr, rust_vec_len, data_len),
-        132 => wire__crate__api__recommended_models_impl(ptr, rust_vec_len, data_len),
-        133 => wire__crate__schematic__schematic_default_period_impl(ptr, rust_vec_len, data_len),
-        134 => wire__crate__schematic__schematic_file_extension_impl(ptr, rust_vec_len, data_len),
-        135 => wire__crate__schematic__schematic_from_json_impl(ptr, rust_vec_len, data_len),
-        136 => wire__crate__schematic__schematic_from_spice_impl(ptr, rust_vec_len, data_len),
-        137 => wire__crate__schematic__schematic_nets_impl(ptr, rust_vec_len, data_len),
-        138 => wire__crate__schematic__schematic_new_impl(ptr, rust_vec_len, data_len),
-        139 => wire__crate__schematic__schematic_new_symbol_impl(ptr, rust_vec_len, data_len),
-        140 => wire__crate__schematic__schematic_param_defs_impl(ptr, rust_vec_len, data_len),
-        141 => wire__crate__schematic__schematic_pin_offsets_impl(ptr, rust_vec_len, data_len),
-        143 => wire__crate__schematic__schematic_sweep_parameters_impl(ptr, rust_vec_len, data_len),
-        144 => wire__crate__schematic__schematic_symbol_kinds_impl(ptr, rust_vec_len, data_len),
-        145 => wire__crate__schematic__schematic_symbol_pins_impl(ptr, rust_vec_len, data_len),
-        146 => {
+        115 => wire__crate__api__project_file_template_to_circuit_impl(ptr, rust_vec_len, data_len),
+        116 => wire__crate__api__project_file_to_json_impl(ptr, rust_vec_len, data_len),
+        117 => wire__crate__api__project_file_validate_impl(ptr, rust_vec_len, data_len),
+        118 => wire__crate__api__project_from_json_impl(ptr, rust_vec_len, data_len),
+        119 => wire__crate__api__project_json_is_newer_version_impl(ptr, rust_vec_len, data_len),
+        120 => wire__crate__api__project_new_impl(ptr, rust_vec_len, data_len),
+        121 => wire__crate__params__project_parameters_impl(ptr, rust_vec_len, data_len),
+        122 => wire__crate__api__project_part_choices_impl(ptr, rust_vec_len, data_len),
+        127 => wire__crate__optimizer__project_sweep_check_impl(ptr, rust_vec_len, data_len),
+        129 => wire__crate__api__project_template_schematic_impl(ptr, rust_vec_len, data_len),
+        130 => wire__crate__api__project_to_json_impl(ptr, rust_vec_len, data_len),
+        131 => wire__crate__api__project_validate_impl(ptr, rust_vec_len, data_len),
+        133 => wire__crate__api__recommended_models_impl(ptr, rust_vec_len, data_len),
+        134 => wire__crate__schematic__schematic_default_period_impl(ptr, rust_vec_len, data_len),
+        135 => wire__crate__schematic__schematic_file_extension_impl(ptr, rust_vec_len, data_len),
+        136 => wire__crate__schematic__schematic_from_json_impl(ptr, rust_vec_len, data_len),
+        137 => wire__crate__schematic__schematic_from_spice_impl(ptr, rust_vec_len, data_len),
+        138 => wire__crate__schematic__schematic_nets_impl(ptr, rust_vec_len, data_len),
+        139 => wire__crate__schematic__schematic_new_impl(ptr, rust_vec_len, data_len),
+        140 => wire__crate__schematic__schematic_new_symbol_impl(ptr, rust_vec_len, data_len),
+        141 => wire__crate__schematic__schematic_param_defs_impl(ptr, rust_vec_len, data_len),
+        142 => wire__crate__schematic__schematic_pin_offsets_impl(ptr, rust_vec_len, data_len),
+        144 => wire__crate__schematic__schematic_sweep_parameters_impl(ptr, rust_vec_len, data_len),
+        145 => wire__crate__schematic__schematic_symbol_kinds_impl(ptr, rust_vec_len, data_len),
+        146 => wire__crate__schematic__schematic_symbol_pins_impl(ptr, rust_vec_len, data_len),
+        147 => {
             wire__crate__schematic__schematic_symbol_with_waveform_impl(ptr, rust_vec_len, data_len)
         }
-        147 => wire__crate__schematic__schematic_to_json_impl(ptr, rust_vec_len, data_len),
-        148 => wire__crate__schematic__schematic_to_spice_impl(ptr, rust_vec_len, data_len),
-        149 => wire__crate__schematic__schematic_validate_impl(ptr, rust_vec_len, data_len),
-        150 => wire__crate__optimizer__surrogate_max_parameters_impl(ptr, rust_vec_len, data_len),
-        151 => wire__crate__optimizer__surrogate_max_rounds_impl(ptr, rust_vec_len, data_len),
-        152 => wire__crate__optimizer__surrogate_options_default_impl(ptr, rust_vec_len, data_len),
-        153 => wire__crate__api__template_registry_impl(ptr, rust_vec_len, data_len),
-        155 => wire__crate__transformer__transformer_example_impl(ptr, rust_vec_len, data_len),
-        156 => wire__crate__api__user_library_components_impl(ptr, rust_vec_len, data_len),
+        148 => wire__crate__schematic__schematic_to_json_impl(ptr, rust_vec_len, data_len),
+        149 => wire__crate__schematic__schematic_to_spice_impl(ptr, rust_vec_len, data_len),
+        150 => wire__crate__schematic__schematic_validate_impl(ptr, rust_vec_len, data_len),
+        151 => wire__crate__optimizer__surrogate_max_parameters_impl(ptr, rust_vec_len, data_len),
+        152 => wire__crate__optimizer__surrogate_max_rounds_impl(ptr, rust_vec_len, data_len),
+        153 => wire__crate__optimizer__surrogate_options_default_impl(ptr, rust_vec_len, data_len),
+        154 => wire__crate__api__template_registry_impl(ptr, rust_vec_len, data_len),
+        156 => wire__crate__transformer__transformer_example_impl(ptr, rust_vec_len, data_len),
+        157 => wire__crate__api__user_library_components_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -14395,6 +14609,170 @@ impl flutter_rust_bridge::IntoDart for crate::api::McpServerInfo {
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::McpServerInfo {}
 impl flutter_rust_bridge::IntoIntoDart<crate::api::McpServerInfo> for crate::api::McpServerInfo {
     fn into_into_dart(self) -> crate::api::McpServerInfo {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::measurement::MeasurementChainInputDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.sensor.into_into_dart().into_dart(),
+            self.converter.into_into_dart().into_dart(),
+            self.signal.into_into_dart().into_dart(),
+            self.seed.into_into_dart().into_dart(),
+            self.response_f_max.into_into_dart().into_dart(),
+            self.response_points.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::measurement::MeasurementChainInputDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::measurement::MeasurementChainInputDto>
+    for crate::measurement::MeasurementChainInputDto
+{
+    fn into_into_dart(self) -> crate::measurement::MeasurementChainInputDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::measurement::MeasurementChainResultDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.lsb_v.into_into_dart().into_dart(),
+            self.lsb_input.into_into_dart().into_dart(),
+            self.quantization_noise_rms_v.into_into_dart().into_dart(),
+            self.noise_rms_v.into_into_dart().into_dart(),
+            self.group_delay.into_into_dart().into_dart(),
+            self.sensor_noise_bandwidth.into_into_dart().into_dart(),
+            self.sensor_noise_density.into_into_dart().into_dart(),
+            self.overrange.into_into_dart().into_dart(),
+            self.sensor_input_clipped.into_into_dart().into_dart(),
+            self.sensor_output_clipped.into_into_dart().into_dart(),
+            self.input_samples.into_into_dart().into_dart(),
+            self.input_step.into_into_dart().into_dart(),
+            self.samples_total.into_into_dart().into_dart(),
+            self.times.into_into_dart().into_dart(),
+            self.codes.into_into_dart().into_dart(),
+            self.values_v.into_into_dart().into_dart(),
+            self.estimate.into_into_dart().into_dart(),
+            self.input.into_into_dart().into_dart(),
+            self.response.into_into_dart().into_dart(),
+            self.tones.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::measurement::MeasurementChainResultDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::measurement::MeasurementChainResultDto>
+    for crate::measurement::MeasurementChainResultDto
+{
+    fn into_into_dart(self) -> crate::measurement::MeasurementChainResultDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::measurement::MeasurementConverterDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.f_data.into_into_dart().into_dart(),
+            self.sinc_order.into_into_dart().into_dart(),
+            self.v_min.into_into_dart().into_dart(),
+            self.v_max.into_into_dart().into_dart(),
+            self.bits.into_into_dart().into_dart(),
+            self.noise_rms.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::measurement::MeasurementConverterDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::measurement::MeasurementConverterDto>
+    for crate::measurement::MeasurementConverterDto
+{
+    fn into_into_dart(self) -> crate::measurement::MeasurementConverterDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::measurement::MeasurementResponsePointDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.f.into_into_dart().into_dart(),
+            self.gain.into_into_dart().into_dart(),
+            self.phase.into_into_dart().into_dart(),
+            self.alias.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::measurement::MeasurementResponsePointDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::measurement::MeasurementResponsePointDto>
+    for crate::measurement::MeasurementResponsePointDto
+{
+    fn into_into_dart(self) -> crate::measurement::MeasurementResponsePointDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::measurement::MeasurementSensorDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.sensitivity.into_into_dart().into_dart(),
+            self.offset.into_into_dart().into_dart(),
+            self.f_bw.into_into_dart().into_dart(),
+            self.noise_rms.into_into_dart().into_dart(),
+            self.input_range.into_into_dart().into_dart(),
+            self.rail_min.into_into_dart().into_dart(),
+            self.rail_max.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::measurement::MeasurementSensorDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::measurement::MeasurementSensorDto>
+    for crate::measurement::MeasurementSensorDto
+{
+    fn into_into_dart(self) -> crate::measurement::MeasurementSensorDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::measurement::MeasurementSignalDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.dc.into_into_dart().into_dart(),
+            self.amplitude.into_into_dart().into_dart(),
+            self.frequency.into_into_dart().into_dart(),
+            self.ripple_amplitude.into_into_dart().into_dart(),
+            self.ripple_frequency.into_into_dart().into_dart(),
+            self.duration.into_into_dart().into_dart(),
+            self.step.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::measurement::MeasurementSignalDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::measurement::MeasurementSignalDto>
+    for crate::measurement::MeasurementSignalDto
+{
+    fn into_into_dart(self) -> crate::measurement::MeasurementSignalDto {
         self
     }
 }
@@ -18433,6 +18811,16 @@ impl SseEncode for Vec<crate::api::MagneticMaterialInfo> {
     }
 }
 
+impl SseEncode for Vec<crate::measurement::MeasurementResponsePointDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::measurement::MeasurementResponsePointDto>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Vec<crate::mission::MissionDeviceDto> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -19019,6 +19407,95 @@ impl SseEncode for crate::api::McpServerInfo {
     }
 }
 
+impl SseEncode for crate::measurement::MeasurementChainInputDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Option<crate::measurement::MeasurementSensorDto>>::sse_encode(self.sensor, serializer);
+        <crate::measurement::MeasurementConverterDto>::sse_encode(self.converter, serializer);
+        <crate::measurement::MeasurementSignalDto>::sse_encode(self.signal, serializer);
+        <Option<u32>>::sse_encode(self.seed, serializer);
+        <Option<f64>>::sse_encode(self.response_f_max, serializer);
+        <u32>::sse_encode(self.response_points, serializer);
+    }
+}
+
+impl SseEncode for crate::measurement::MeasurementChainResultDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <f64>::sse_encode(self.lsb_v, serializer);
+        <f64>::sse_encode(self.lsb_input, serializer);
+        <f64>::sse_encode(self.quantization_noise_rms_v, serializer);
+        <f64>::sse_encode(self.noise_rms_v, serializer);
+        <f64>::sse_encode(self.group_delay, serializer);
+        <Option<f64>>::sse_encode(self.sensor_noise_bandwidth, serializer);
+        <Option<f64>>::sse_encode(self.sensor_noise_density, serializer);
+        <u32>::sse_encode(self.overrange, serializer);
+        <u32>::sse_encode(self.sensor_input_clipped, serializer);
+        <u32>::sse_encode(self.sensor_output_clipped, serializer);
+        <u32>::sse_encode(self.input_samples, serializer);
+        <f64>::sse_encode(self.input_step, serializer);
+        <u32>::sse_encode(self.samples_total, serializer);
+        <Vec<f64>>::sse_encode(self.times, serializer);
+        <Vec<f64>>::sse_encode(self.codes, serializer);
+        <Vec<f64>>::sse_encode(self.values_v, serializer);
+        <Vec<f64>>::sse_encode(self.estimate, serializer);
+        <crate::api::DecimatedSeries>::sse_encode(self.input, serializer);
+        <Vec<crate::measurement::MeasurementResponsePointDto>>::sse_encode(
+            self.response,
+            serializer,
+        );
+        <Vec<crate::measurement::MeasurementResponsePointDto>>::sse_encode(self.tones, serializer);
+    }
+}
+
+impl SseEncode for crate::measurement::MeasurementConverterDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <f64>::sse_encode(self.f_data, serializer);
+        <u32>::sse_encode(self.sinc_order, serializer);
+        <f64>::sse_encode(self.v_min, serializer);
+        <f64>::sse_encode(self.v_max, serializer);
+        <u32>::sse_encode(self.bits, serializer);
+        <f64>::sse_encode(self.noise_rms, serializer);
+    }
+}
+
+impl SseEncode for crate::measurement::MeasurementResponsePointDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <f64>::sse_encode(self.f, serializer);
+        <f64>::sse_encode(self.gain, serializer);
+        <f64>::sse_encode(self.phase, serializer);
+        <f64>::sse_encode(self.alias, serializer);
+    }
+}
+
+impl SseEncode for crate::measurement::MeasurementSensorDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <f64>::sse_encode(self.sensitivity, serializer);
+        <f64>::sse_encode(self.offset, serializer);
+        <f64>::sse_encode(self.f_bw, serializer);
+        <f64>::sse_encode(self.noise_rms, serializer);
+        <Option<f64>>::sse_encode(self.input_range, serializer);
+        <Option<f64>>::sse_encode(self.rail_min, serializer);
+        <Option<f64>>::sse_encode(self.rail_max, serializer);
+    }
+}
+
+impl SseEncode for crate::measurement::MeasurementSignalDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <f64>::sse_encode(self.dc, serializer);
+        <f64>::sse_encode(self.amplitude, serializer);
+        <f64>::sse_encode(self.frequency, serializer);
+        <f64>::sse_encode(self.ripple_amplitude, serializer);
+        <f64>::sse_encode(self.ripple_frequency, serializer);
+        <f64>::sse_encode(self.duration, serializer);
+        <Option<f64>>::sse_encode(self.step, serializer);
+    }
+}
+
 impl SseEncode for crate::mission::MissionDeviceDto {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -19299,6 +19776,16 @@ impl SseEncode for Option<crate::api::McpServerInfo> {
         <bool>::sse_encode(self.is_some(), serializer);
         if let Some(value) = self {
             <crate::api::McpServerInfo>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<crate::measurement::MeasurementSensorDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::measurement::MeasurementSensorDto>::sse_encode(value, serializer);
         }
     }
 }

@@ -163,3 +163,15 @@ Quantity symbols (`T_j`, `R_th`, `V_DS`, `f_sw`, …) are not translated.
 | Unsicherheit | uncertainty | σ of an estimate |
 | Zeitreihe / Lastprofil | time series / load profile | |
 | Rainflow-Zyklen | rainflow cycles | |
+| Messkette | measurement chain | sensor plus converter (v2.14.0) |
+| Sensor / Empfindlichkeit | sensor / sensitivity | S in V per input unit |
+| Wandler (ADC) | converter (ADC) | analogue-to-digital converter |
+| Sinc-Filter | sinc filter | sinc^N decimation filter of a delta-sigma converter |
+| Dezimation / Datenrate | decimation / data rate | f_data, output samples per second |
+| Abtast-Halte-Glied | sample and hold | sinc order 0 |
+| Quantisierungsrauschen | quantisation noise | LSB/√12 |
+| Gruppenlaufzeit | group delay | |
+| Rauschbandbreite / Rauschdichte | noise bandwidth / noise density | |
+| Faltung (Aliasing) / erscheint bei | aliasing / appears at | frequency of a tone after decimation |
+| Ausgangsschiene | output rail | |
+| Startwert (Rauschen) | seed | of the noise generator |

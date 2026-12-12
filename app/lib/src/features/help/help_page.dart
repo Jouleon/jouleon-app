@@ -15,6 +15,7 @@ enum HelpTopic {
   optimizer,
   plot,
   buck,
+  measurement,
   settings,
 }
 
@@ -239,6 +240,20 @@ Map<HelpTopic, (String, List<HelpSection>)> buildHelpPages(
         heading: l.helpBuckQuickHeading,
         doc: null,
         lines: [l.helpBuckQuickLine1],
+      ),
+    ],
+  ),
+  HelpTopic.measurement: (
+    l.helpMeasurementTitle,
+    [
+      (
+        heading: l.helpMeasurementChainHeading,
+        doc: null,
+        lines: [
+          l.helpMeasurementChainLine1,
+          l.helpMeasurementChainLine2,
+          l.helpMeasurementChainLine3,
+        ],
       ),
     ],
   ),

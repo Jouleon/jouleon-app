@@ -16,6 +16,7 @@ mod field_v12;
 mod inductor;
 pub mod magnetics;
 mod mcp_host;
+pub mod measurement;
 pub mod mission;
 pub mod optimizer;
 pub mod params;
