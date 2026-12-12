@@ -10,6 +10,7 @@ import 'features/buck/buck_page.dart';
 import 'features/field2d/field_page.dart';
 import 'features/help/help_page.dart';
 import 'features/magnetics/magnetics_page.dart';
+import 'features/measurement/measurement_page.dart';
 import 'features/mission/mission_page.dart';
 import 'features/optimizer/optimizer_page.dart';
 import 'features/plot/plot_page.dart';
@@ -121,7 +122,8 @@ Widget buildProjectResults(ProjectFileDto file) =>
 /// rail scrolls and the assistant replaces the screen; below [_HomeShellState._lowHeight] the destinations sit in a bar along the bottom edge. Phone (narrower than [compactWidth]):
 /// bottom navigation bar with Project, Field 2D, Schematic, Plot, Assistant and More; the
 /// assistant is a full-screen destination, and More opens a sheet with the magnetics designer,
-/// the load profile (mode 4), the optimizer, the Buck calculator and the settings.
+/// the load profile (mode 4), the optimizer, the Buck calculator, the measurement chain and the
+/// settings.
 ///
 /// Only the pages switched on in the settings ([visibleTabsProvider]) are offered; the settings
 /// page is always there. The assistant is offered only when an AI backend is configured
@@ -139,7 +141,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   int? _index;
 
   /// Index of the settings destination.
-  static const settingsIndex = 8;
+  static const settingsIndex = 9;
 
   /// Below this window height (logical pixels) the destinations sit in a bar along the bottom
   /// edge: a rail needs about 64 px per destination.
@@ -147,7 +149,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
 
   /// Rail indices in the order they claim the (at most [_compactBarPages]) page slots of the
   /// bottom bar on phones; the other visible pages and the settings go into the "More" sheet.
-  static const _compactPreferred = [0, 1, 2, 6, 3, 4, 5, 7];
+  static const _compactPreferred = [0, 1, 2, 6, 3, 4, 5, 7, 8];
 
   /// Page slots of the bottom bar on phones, before the assistant and "More".
   static const _compactBarPages = 4;
@@ -269,7 +271,8 @@ class _HomeShellState extends ConsumerState<HomeShell> {
           5 => const OptimizerPage(),
           6 => const PlotPage(),
           7 => const BuckPage(),
-          8 => const SettingsPage(),
+          8 => const MeasurementPage(),
+          9 => const SettingsPage(),
           _ => const SizedBox.shrink(),
         },
         if (assistantFullScreen)
@@ -286,6 +289,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       (Icons.tune, 'nav.optimizer', l10n.navOptimizer),
       (Icons.show_chart, 'nav.plot', l10n.navPlot),
       (Icons.calculate_outlined, 'nav.buck', l10n.navBuck),
+      (Icons.sensors, 'nav.measurement', l10n.navMeasurement),
       (Icons.settings_outlined, 'nav.settings', l10n.navSettings),
     ].map((d) => (icon: d.$1, key: d.$2, label: d.$3)).toList();
     final destinations = [for (final i in rail) allDestinations[i]];
@@ -375,7 +379,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
               ),
       );
     } else if (MediaQuery.sizeOf(context).height < _lowHeight) {
-      // A low window (a phone in landscape) has no room for nine rail destinations one above
+      // A low window (a phone in landscape) has no room for ten rail destinations one above
       // the other: the destinations sit in a bar along the bottom edge instead, icons with
       // tooltips, so every one of them stays on screen.
       shell = Scaffold(
@@ -431,7 +435,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                 _select(rail[i]);
               },
               labelType: NavigationRailLabelType.all,
-              // A low desktop window is too low for all nine destinations; below
+              // A low desktop window is too low for all ten destinations; below
               // [_lowHeight] the bar above is used.
               scrollable: true,
               leading: HelpButton(topic: topic),

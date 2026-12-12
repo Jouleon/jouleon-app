@@ -44,6 +44,7 @@ void main() {
     'nav.optimizer',
     'nav.plot',
     'nav.buck',
+    'nav.measurement',
     'nav.settings',
   ];
 
@@ -148,6 +149,25 @@ void main() {
       'nav.settings',
     ]);
     expect(store.saved.last, defaultVisibleTabs);
+  }, variant: desktop);
+
+  testWidgets('measurement chain is off by default and follows the buck page', (
+    tester,
+  ) async {
+    expect(defaultVisibleTabs.contains(AppTab.measurement), isFalse);
+    await pumpShell(tester, tabs: const {AppTab.buck});
+    await tester.tap(find.byKey(const Key('nav.settings')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.byKey(const Key('settings.tabs.measurement')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('settings.tabs.measurement')));
+    await tester.pumpAndSettle();
+    expect(shownRail(), ['nav.buck', 'nav.measurement', 'nav.settings']);
+    await tester.tap(find.byKey(const Key('nav.measurement')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('measurement.page')), findsOneWidget);
   }, variant: desktop);
 
   testWidgets('without any page the shell opens the settings', (tester) async {

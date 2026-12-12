@@ -154,6 +154,7 @@ class TabsCard extends ConsumerWidget {
       AppTab.optimizer => l10n.navOptimizer,
       AppTab.plot => l10n.navPlot,
       AppTab.buck => l10n.navBuck,
+      AppTab.measurement => l10n.navMeasurement,
     };
     return Card(
       child: Padding(
