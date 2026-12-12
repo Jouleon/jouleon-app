@@ -107,5 +107,9 @@ String _paramLabel(String key) => switch (key) {
   'diode_v_f0' => currentL10n.schematicParamDiodeVf0,
   'gain' => currentL10n.schematicParamGain,
   'gm' => currentL10n.schematicParamGm,
+  'single_pole' => currentL10n.schematicParamSinglePole,
+  'a_ol' => 'A_OL',
+  'gbw' => 'GBW',
+  'r_out' => 'R_out',
   _ => key,
 };

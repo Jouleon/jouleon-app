@@ -1980,6 +1980,8 @@
   "@schematicParamGain": {"description": "UI text of the schematic area: Gain (V/V)"},
   "schematicParamGm": "Steilheit g_m",
   "@schematicParamGm": {"description": "UI text of the schematic area: transconductance g_m of a VCCS, in S."},
+  "schematicParamSinglePole": "Endliche Verstärkung (ein Pol)",
+  "@schematicParamSinglePole": {"description": "Flag of the op-amp symbol: use the single-pole model with open-loop gain A_OL, gain-bandwidth product GBW and output resistance R_out instead of the ideal amplifier."},
   "schematicWaveformDc": "Gleichwert",
   "@schematicWaveformDc": {"description": "UI text of the schematic area: DC value"},
   "schematicWaveformStep": "Sprung",

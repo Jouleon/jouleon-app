@@ -983,7 +983,8 @@ enum SchematicSymbolKind {
   /// `b`, `ctrl_plus`, `ctrl_minus`.
   vccs,
 
-  /// Ideal operational amplifier, pins `out`, `ref`, `in_plus`, `in_minus`.
+  /// Operational amplifier, pins `out`, `ref`, `in_plus`, `in_minus`: ideal, or with the
+  /// flag `single_pole` finite open-loop gain, one pole and an output resistance.
   opAmp,
 
   /// Ground (node 0), one pin.

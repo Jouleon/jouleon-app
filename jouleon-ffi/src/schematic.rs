@@ -15,7 +15,9 @@
 
 use std::collections::HashMap;
 
-use jouleon_core::circuit::{Circuit, NodeId, Pwm, SineModulation, TransformerCore, Waveform};
+use jouleon_core::circuit::{
+    Circuit, NodeId, OpAmpModel, Pwm, SineModulation, TransformerCore, Waveform,
+};
 use jouleon_core::losses::SteinmetzParams;
 use jouleon_io::schematic::{
     pin_offsets, transform, transformer_pin_offsets, AntiparallelDiode, Diagnostic, GridPoint,
@@ -66,7 +68,8 @@ pub enum SchematicSymbolKind {
     /// Voltage-controlled current source (current flows a → b through the source), pins `a`,
     /// `b`, `ctrl_plus`, `ctrl_minus`.
     Vccs,
-    /// Ideal operational amplifier, pins `out`, `ref`, `in_plus`, `in_minus`.
+    /// Operational amplifier, pins `out`, `ref`, `in_plus`, `in_minus`: ideal, or with the
+    /// flag `single_pole` finite open-loop gain, one pole and an output resistance.
     OpAmp,
     /// Ground (node 0), one pin.
     Ground,
@@ -541,8 +544,13 @@ fn defs(kind: SchematicSymbolKind, waveform: Option<SourceWaveformKind>) -> Vec<
         }
         SchematicSymbolKind::Vcvs => vec![("gain", "", false, None)],
         SchematicSymbolKind::Vccs => vec![("gm", "S", false, None)],
-        SchematicSymbolKind::OpAmp
-        | SchematicSymbolKind::Ground
+        SchematicSymbolKind::OpAmp => vec![
+            ("single_pole", "", true, None),
+            ("a_ol", "", false, Some("single_pole")),
+            ("gbw", "Hz", false, Some("single_pole")),
+            ("r_out", "Ω", false, Some("single_pole")),
+        ],
+        SchematicSymbolKind::Ground
         | SchematicSymbolKind::NetLabel
         | SchematicSymbolKind::Probe => Vec::new(),
     }
@@ -740,7 +748,17 @@ fn symbol_data(s: &SchematicSymbolDto) -> Result<SymbolData, String> {
             gain: p.get("gain")?,
         },
         SchematicSymbolKind::Vccs => SymbolData::Vccs { gm: p.get("gm")? },
-        SchematicSymbolKind::OpAmp => SymbolData::OpAmp,
+        SchematicSymbolKind::OpAmp => SymbolData::OpAmp {
+            model: if p.flag("single_pole") {
+                Some(OpAmpModel {
+                    a_ol: p.get("a_ol")?,
+                    gbw: p.get("gbw")?,
+                    r_out: p.get("r_out")?,
+                })
+            } else {
+                None
+            },
+        },
         SchematicSymbolKind::Ground => SymbolData::Ground,
         SchematicSymbolKind::NetLabel => SymbolData::NetLabel { net: s.net.clone() },
         SchematicSymbolKind::Probe => SymbolData::Probe,
@@ -969,7 +987,17 @@ fn symbol_from_io(s: &Symbol) -> SchematicSymbolDto {
         }
         SymbolData::Vcvs { gain } => out.params = vec![param("gain", *gain)],
         SymbolData::Vccs { gm } => out.params = vec![param("gm", *gm)],
-        SymbolData::OpAmp | SymbolData::Ground | SymbolData::Probe => {}
+        SymbolData::OpAmp { model } => {
+            out.params = vec![flag("single_pole", model.is_some())];
+            if let Some(m) = model {
+                out.params.extend([
+                    param("a_ol", m.a_ol),
+                    param("gbw", m.gbw),
+                    param("r_out", m.r_out),
+                ]);
+            }
+        }
+        SymbolData::Ground | SymbolData::Probe => {}
         SymbolData::NetLabel { net } => out.net = net.clone(),
     }
     out
@@ -1291,7 +1319,7 @@ fn default_data(kind: SchematicSymbolKind) -> SymbolData {
         }
         SchematicSymbolKind::Vcvs => SymbolData::Vcvs { gain: 10.0 },
         SchematicSymbolKind::Vccs => SymbolData::Vccs { gm: 1e-3 },
-        SchematicSymbolKind::OpAmp => SymbolData::OpAmp,
+        SchematicSymbolKind::OpAmp => SymbolData::OpAmp { model: None },
         SchematicSymbolKind::Ground => SymbolData::Ground,
         SchematicSymbolKind::NetLabel => SymbolData::NetLabel { net: "net".into() },
         SchematicSymbolKind::Probe => SymbolData::Probe,
@@ -1330,6 +1358,9 @@ pub fn schematic_new_symbol(
     let extra: &[(&str, f64)] = match kind {
         SchematicSymbolKind::Mosfet => &[("body_r_on", 0.01), ("body_v_f0", 0.7)],
         SchematicSymbolKind::Igbt => &[("diode_r_on", 0.01), ("diode_v_f0", 0.7)],
+        // Starting values of the single-pole model: a general-purpose amplifier (100 dB,
+        // 1 MHz, ideal output).
+        SchematicSymbolKind::OpAmp => &[("a_ol", 1e5), ("gbw", 1e6), ("r_out", 0.0)],
         // Starting values of the core group (a ferrite-like iGSE set; A_e 100 mm², V_e 1 cm³).
         SchematicSymbolKind::Transformer
         | SchematicSymbolKind::Transformer3
@@ -1926,7 +1957,11 @@ mod tests {
         for (kind, name, keys) in [
             (SchematicSymbolKind::Vcvs, "E1", vec!["gain"]),
             (SchematicSymbolKind::Vccs, "G1", vec!["gm"]),
-            (SchematicSymbolKind::OpAmp, "U1", vec![]),
+            (
+                SchematicSymbolKind::OpAmp,
+                "U1",
+                vec!["single_pole", "a_ol", "gbw", "r_out"],
+            ),
         ] {
             assert!(schematic_symbol_kinds().contains(&kind), "{kind:?}");
             let s = schematic_new_symbol(kind, 3, 4, vec![]);
@@ -1937,7 +1972,26 @@ mod tests {
                 .collect();
             assert_eq!(defs, keys);
             let io = symbol_to_io(&s).unwrap();
-            assert_eq!(symbol_from_io(&io), s);
+            // The new symbol lists the starting values of the switched-off model too.
+            let back = symbol_from_io(&io);
+            assert!(back.params.iter().all(|p| s.params.contains(p)));
+            assert_eq!(symbol_to_io(&back).unwrap(), io);
+            if kind == SchematicSymbolKind::OpAmp {
+                let mut on = s.clone();
+                for p in &mut on.params {
+                    if p.key == "single_pole" {
+                        p.value = 1.0;
+                    }
+                }
+                let SymbolData::OpAmp { model: Some(m) } = symbol_to_io(&on).unwrap().data else {
+                    panic!("single-pole flag ignored")
+                };
+                assert_eq!((m.a_ol, m.gbw, m.r_out), (1e5, 1e6, 0.0));
+                assert_eq!(
+                    symbol_from_io(&symbol_to_io(&on).unwrap()).params,
+                    on.params
+                );
+            }
             assert_eq!(schematic_pin_offsets(kind).len(), 4);
             assert_eq!(
                 schematic_pin_offsets(kind)

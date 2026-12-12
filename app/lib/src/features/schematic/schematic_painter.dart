@@ -408,6 +408,9 @@ class SchematicPainter extends CustomPainter {
       SchematicSymbolKind.mosfet
           when (sym.param('synchronous_rectifier') ?? 0) != 0 =>
         '${sym.name} (SR)',
+      // An amplifier with the single-pole model (finite gain) is marked "A_OL".
+      SchematicSymbolKind.opAmp when (sym.param('single_pole') ?? 0) != 0 =>
+        '${sym.name} (A_OL)',
       _ => sym.name,
     };
     if (labels && label.isNotEmpty) {
