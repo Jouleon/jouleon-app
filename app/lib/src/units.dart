@@ -105,6 +105,12 @@ String formatSi(double value, String unit, {int digits = 4}) {
   return '${_decimal(_significant(scaled, digits))} $prefix$unit';
 }
 
+/// Formats a complex SI value (a peak phasor) as `re ± j·|im|` in [unit], both parts with an
+/// engineering prefix ([formatSi]), e.g. `1.2 mT + j·300 µT`.
+String formatSiComplex(double re, double im, String unit, {int digits = 4}) =>
+    '${formatSi(re, unit, digits: digits)} ${im < 0 ? '−' : '+'} '
+    'j·${formatSi(im.abs(), unit, digits: digits)}';
+
 /// Writes the decimal separator of the interface language into [text] (digits with `.`).
 String _decimal(String text) => isGerman ? text.replaceAll('.', ',') : text;
 

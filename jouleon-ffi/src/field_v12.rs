@@ -494,7 +494,7 @@ fn run_device(
 // Free geometry (custom models) and Gmsh meshes
 // ---------------------------------------------------------------------------------------------
 
-fn custom_built(json: &str) -> Result<BuiltModel, String> {
+pub(crate) fn custom_built(json: &str) -> Result<BuiltModel, String> {
     let model: CustomModel = serde_json::from_str(json).map_err(|e| format!("model JSON: {e}"))?;
     model.build().map_err(fem_error)
 }
@@ -989,11 +989,14 @@ pub(crate) fn dxf_import(text: &str, scale: f64) -> Result<DxfImportDto, String>
     })
 }
 
-fn gmsh_import(text: &str, scale: f64) -> Result<jouleon_fem2d::gmsh::GmshImport, String> {
+pub(crate) fn gmsh_import(
+    text: &str,
+    scale: f64,
+) -> Result<jouleon_fem2d::gmsh::GmshImport, String> {
     jouleon_fem2d::gmsh::parse_msh(text, scale).map_err(fem_error)
 }
 
-fn region_name(r: &jouleon_fem2d::gmsh::GmshRegion) -> String {
+pub(crate) fn region_name(r: &jouleon_fem2d::gmsh::GmshRegion) -> String {
     r.name
         .clone()
         .unwrap_or_else(|| format!("region {}", r.id.0))
@@ -1046,17 +1049,21 @@ pub(crate) fn gmsh_preview(
     })
 }
 
-/// [`crate::api::field2d_gmsh_electrostatic_controlled`].
-pub(crate) fn gmsh_electrostatic(
-    text: &str,
-    scale: f64,
+/// The F4 setup of an imported mesh: ε_r per dielectric region (the importer uses the region
+/// id as the material tag), the electrodes with their voltages (V) and names, the ground.
+pub(crate) struct GmshElectrostatic {
+    pub eps_r: Vec<(MaterialId, f64)>,
+    pub conductors: Vec<Vec<RegionId>>,
+    pub voltages: Vec<f64>,
+    pub names: Vec<String>,
+    pub ground: Vec<RegionId>,
+}
+
+/// The F4 roles of `setup` on the regions of `imp` (each region needs one).
+pub(crate) fn gmsh_electrostatic_setup(
+    imp: &jouleon_fem2d::gmsh::GmshImport,
     setup: &[GmshRegionSetupDto],
-    quantity: FieldQuantityDto,
-    max_triangles: usize,
-    iso_lines: usize,
-    state: &FieldRunState,
-) -> Result<CustomSolveResultDto, String> {
-    let imp = gmsh_import(text, scale)?;
+) -> Result<GmshElectrostatic, String> {
     let mut eps_r = Vec::new();
     let (mut conductors, mut voltages, mut names, mut ground) =
         (Vec::new(), Vec::new(), Vec::new(), Vec::new());
@@ -1088,16 +1095,37 @@ pub(crate) fn gmsh_electrostatic(
     if ground.is_empty() {
         return Err("F4 needs at least one ground electrode".into());
     }
+    Ok(GmshElectrostatic {
+        eps_r,
+        conductors,
+        voltages,
+        names,
+        ground,
+    })
+}
+
+/// [`crate::api::field2d_gmsh_electrostatic_controlled`].
+pub(crate) fn gmsh_electrostatic(
+    text: &str,
+    scale: f64,
+    setup: &[GmshRegionSetupDto],
+    quantity: FieldQuantityDto,
+    max_triangles: usize,
+    iso_lines: usize,
+    state: &FieldRunState,
+) -> Result<CustomSolveResultDto, String> {
+    let imp = gmsh_import(text, scale)?;
+    let es = gmsh_electrostatic_setup(&imp, setup)?;
     let problem = ElectrostaticProblem {
         mesh: &imp.mesh,
-        eps_r: &eps_r,
-        conductors: &conductors,
-        ground: &ground,
+        eps_r: &es.eps_r,
+        conductors: &es.conductors,
+        ground: &es.ground,
     };
-    let (c, maps) = electrostatic_maps(&problem, &voltages, quantity, 0, false, state)?;
+    let (c, maps) = electrostatic_maps(&problem, &es.voltages, quantity, 0, false, state)?;
     let solved = imp.mesh.triangles.len();
     Ok(CustomSolveResultDto {
-        electrode_names: names,
+        electrode_names: es.names,
         c_f_per_m: c,
         ..empty_result(field_maps(maps, solved, max_triangles, iso_lines)?)
     })
@@ -1116,7 +1144,7 @@ pub(crate) struct GmshSolve<'a> {
 }
 
 /// The material entry of every region of `imp` (each needs exactly one).
-fn gmsh_materials<'a>(
+pub(crate) fn gmsh_materials<'a>(
     imp: &jouleon_fem2d::gmsh::GmshImport,
     setup: &'a [GmshMaterialDto],
 ) -> Result<Vec<(RegionId, &'a GmshMaterialDto)>, String> {
@@ -1136,6 +1164,52 @@ fn gmsh_materials<'a>(
                 .ok_or_else(|| format!("region '{}' has no material", region_name(r)))
         })
         .collect()
+}
+
+/// The F2 setup of an imported mesh: μ_r per region, the coils (regions with the same coil
+/// name in one coil, in first-seen order) and A = 0 on the outer boundary of every region.
+pub(crate) struct GmshCoils {
+    pub mu_r: Vec<(MaterialId, f64)>,
+    pub names: Vec<String>,
+    pub coils: Vec<Coil>,
+    pub dirichlet: Vec<RegionId>,
+}
+
+/// [`GmshCoils`] of the region materials of [`gmsh_materials`].
+pub(crate) fn gmsh_coils(materials: &[(RegionId, &GmshMaterialDto)]) -> Result<GmshCoils, String> {
+    let mu_r: Vec<(MaterialId, f64)> = materials
+        .iter()
+        .map(|(r, m)| (MaterialId(r.0), m.mu_r))
+        .collect();
+    let mut names: Vec<String> = Vec::new();
+    let mut coils: Vec<Coil> = Vec::new();
+    for (r, m) in materials {
+        let Some(name) = &m.coil else { continue };
+        let part = CoilPart {
+            regions: vec![*r],
+            turns: m.turns,
+            positive: m.positive,
+        };
+        match names.iter().position(|n| n == name) {
+            Some(k) => coils[k].parts.push(part),
+            None => {
+                names.push(name.clone());
+                coils.push(Coil { parts: vec![part] });
+            }
+        }
+    }
+    if coils.is_empty() {
+        return Err("F2 needs at least one region with a coil".into());
+    }
+    // A = 0 on the whole outer boundary of the mesh (axisymmetric: the axis is A = 0 in
+    // addition).
+    let dirichlet: Vec<RegionId> = materials.iter().map(|(r, _)| *r).collect();
+    Ok(GmshCoils {
+        mu_r,
+        names,
+        coils,
+        dirichlet,
+    })
 }
 
 /// [`crate::api::field2d_gmsh_solve_controlled`]. The importer uses the region id as the
@@ -1162,33 +1236,12 @@ pub(crate) fn gmsh_solve(
                         .into(),
                 );
             }
-            let mu_r: Vec<(MaterialId, f64)> = materials
-                .iter()
-                .map(|(r, m)| (MaterialId(r.0), m.mu_r))
-                .collect();
-            let mut names: Vec<String> = Vec::new();
-            let mut coils: Vec<Coil> = Vec::new();
-            for (r, m) in &materials {
-                let Some(name) = &m.coil else { continue };
-                let part = CoilPart {
-                    regions: vec![*r],
-                    turns: m.turns,
-                    positive: m.positive,
-                };
-                match names.iter().position(|n| n == name) {
-                    Some(k) => coils[k].parts.push(part),
-                    None => {
-                        names.push(name.clone());
-                        coils.push(Coil { parts: vec![part] });
-                    }
-                }
-            }
-            if coils.is_empty() {
-                return Err("F2 needs at least one region with a coil".into());
-            }
-            // A = 0 on the whole outer boundary of the mesh (axisymmetric: the axis is A = 0
-            // in addition).
-            let dirichlet: Vec<RegionId> = materials.iter().map(|(r, _)| *r).collect();
+            let GmshCoils {
+                mu_r,
+                names,
+                coils,
+                dirichlet,
+            } = gmsh_coils(&materials)?;
             let (l, maps) = if g.axisymmetric {
                 let p = AxisymmetricProblem {
                     mesh,

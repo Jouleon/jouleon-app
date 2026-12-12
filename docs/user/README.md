@@ -433,7 +433,10 @@ iteration). "Cancel" stops the calculation. When it has finished, the pane shows
   I(L), with zoom and pan,
 - the solver statistics (period T, Newton / period / thermal iterations, energy residual).
 
-**What the controller sees (measurement chain).** Through the assistant and MCP the tool
+**What the controller sees (measurement chain).** In the app the page "Measurement chain"
+(since 2.14.1; switch it on under "Settings" → tabs) runs a generated test signal (DC,
+fundamental and ripple tone) through the same sensor and converter and plots the samples and
+the frequency response. Through the assistant and MCP the tool
 `measurement_chain` passes a computed signal, for example the inductor current of
 `transient_simulate` (times `t` and values `x`; variable steps are resampled), through a
 sensor and a converter:
@@ -552,6 +555,13 @@ density p, flux density |B| or the vector potential A_z, with field lines (lines
 **Electrostatic templates** (at voltage U): "Coaxial line" and "Microstrip". The results are the capacitance per length C', and for the microstrip also
 ε_eff and Z0; the coaxial map shows |E| or the potential φ with equipotential lines. The
 microstrip has no field map yet.
+
+**Field probe (since 2.14.1).** A click or tap in the 2D field image adds a numbered probe
+with its position, region (and material for own models), potential (A_z in Wb/m or φ in V),
+both field components and the magnitude (B in T or E in V/m; eddy-current results as peak
+phasors). The values come from the recovered gradient of the solution (`jouleon-fem2d`
+probe) and stay inside one material. Probes work for template, own-model and Gmsh results,
+including axisymmetric electrostatics; F6 and axisymmetric magnetostatics have no probe yet.
 
 **Mesh.** "Mesh fineness" scales the mesh (1 = default); each refinement step ("Refinement")
 divides every triangle into four. Finer meshes are more accurate and slower. The map shows at
@@ -809,8 +819,9 @@ without further values is ideal: it holds both inputs at the same voltage throug
 network and takes no input current; without feedback there is no solution and the run stops
 with "singular matrix". With `a_ol` (open-loop gain), `gbw` (gain-bandwidth product in Hz) and
 optionally `r_out` (output resistance in Ω) it has one pole, so a closed loop shows its real
-gain error and bandwidth; its internal nodes `<name>.x` and `<name>.o` can be probed. The
-schematic editor and the SPICE import and export do not know these elements yet.
+gain error and bandwidth; its internal nodes `<name>.x` and `<name>.o` can be probed. Since
+2.14.1 the schematic editor has them as symbols too (see "Schematic editor"); the SPICE import
+and export do not know them yet.
 
 Limits of the amplifier models:
 
@@ -945,6 +956,13 @@ scrolling tool row, a strip of symbols, the canvas, and the buttons "Plan", "Pro
   end on a pin or on another wire. Wires that only cross are not connected; a junction (J)
   connects them, a wire end on another wire (T-joint) always connects. Net labels with the same
   name are one net; "0" or "gnd" is ground. A probe shows the voltage of its net in the result.
+- **Controlled sources and amplifiers (since 2.14.1).** VCVS (gain in V/V), VCCS (g_m in S)
+  and op-amp have four pins: the output pair and the control pair (op-amp: `out`, `ref`,
+  `in_plus`, `in_minus`; the control pins are marked + and −). No current flows into the
+  control pins, so their nets need a path to ground through other parts. The op-amp is ideal
+  unless "Finite gain (one pole)" is switched on (A_OL, GBW, R_out; marked "(A_OL)"). The
+  limits of the amplifier models are described under "Amplifiers and controlled sources in
+  netlists".
 - **Editing.** Click selects, Shift+click adds, a drag from empty space selects by rectangle.
   Delete, Ctrl+C/X/V, Ctrl+Z/Ctrl+Y (undo/redo), arrow keys move by one grid step. Right or middle
   mouse button pans, the wheel zooms, F fits the plan. Values in the property panel accept SI

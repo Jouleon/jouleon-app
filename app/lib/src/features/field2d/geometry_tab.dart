@@ -20,6 +20,7 @@ import '../../widgets/colormap.dart';
 import '../../widgets/field_3d_view.dart';
 import '../../widgets/line_plot.dart';
 import 'field_page.dart';
+import 'field_probe.dart';
 import 'geometry_controller.dart';
 import 'geometry_model.dart';
 import 'transient_tab.dart';
@@ -1581,6 +1582,7 @@ class _SolveSection extends ConsumerWidget {
             showIsoLines: s.showIsoLines,
             onIsoLines: ctl.setShowIsoLines,
             lengthZ: s.model.lengthZ,
+            probeSource: s.probeSource,
           ),
         ],
       ],
@@ -1596,6 +1598,7 @@ class _SolveResult extends StatelessWidget {
     required this.showIsoLines,
     required this.onIsoLines,
     this.lengthZ,
+    this.probeSource,
   });
 
   final String prefix;
@@ -1605,6 +1608,9 @@ class _SolveResult extends StatelessWidget {
 
   /// Length of a planar model in m for the 3D view (`null`: per-length result).
   final double? lengthZ;
+
+  /// Field probe of the result (`null`: the formulation has none).
+  final FieldProbeSource? probeSource;
 
   @override
   Widget build(BuildContext context) {
@@ -1706,15 +1712,20 @@ class _SolveResult extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 8),
-        SizedBox(
+        FieldProbeView(
+          source: probeSource,
           height: 460,
-          child: FieldMapPanel(
+          keyPrefix: prefix,
+          unsupportedNote: true,
+          image: (markers, onPoint) => FieldMapPanel(
             keyPrefix: prefix,
             map: r.maps.map,
             kind: axi ? Field3dKind.axisymmetric : Field3dKind.planar,
             depth: axi ? null : lengthZ,
             scale: ColorScale.linear,
             isoLines: showIsoLines ? r.maps.isoLines : const [],
+            markers: markers,
+            onPoint: onPoint,
           ),
         ),
       ],
@@ -2315,6 +2326,7 @@ class _GmshSection extends ConsumerWidget {
               result: r,
               showIsoLines: true,
               onIsoLines: (_) {},
+              probeSource: s.probeSource,
             ),
           ],
         ],

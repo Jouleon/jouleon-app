@@ -11,8 +11,10 @@ import 'api.dart';
 import 'dart:async';
 import 'dart:convert';
 
+import 'field_probe.dart';
 import 'frb_generated.dart';
 import 'magnetics.dart';
+import 'measurement.dart';
 import 'mission.dart';
 import 'optimizer.dart';
 
@@ -37,6 +39,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CrossPlatformFinalizerArg
   get rust_arc_decrement_strong_count_FieldControlPtr => wire
       .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldControl;
+
+  CrossPlatformFinalizerArg
+  get rust_arc_decrement_strong_count_FieldProbeSessionPtr => wire
+      .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldProbeSession;
 
   CrossPlatformFinalizerArg
   get rust_arc_decrement_strong_count_FieldTransientRunPtr => wire
@@ -70,6 +76,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   FieldControl
   dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldControl(
+    dynamic raw,
+  );
+
+  @protected
+  FieldProbeSession
+  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldProbeSession(
     dynamic raw,
   );
 
@@ -112,6 +124,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   FieldControl
   dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldControl(
+    dynamic raw,
+  );
+
+  @protected
+  FieldProbeSession
+  dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldProbeSession(
     dynamic raw,
   );
 
@@ -163,6 +181,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   FieldControl
   dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldControl(
+    dynamic raw,
+  );
+
+  @protected
+  FieldProbeSession
+  dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldProbeSession(
     dynamic raw,
   );
 
@@ -324,6 +348,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   McpServerInfo dco_decode_box_autoadd_mcp_server_info(dynamic raw);
+
+  @protected
+  MeasurementChainInputDto dco_decode_box_autoadd_measurement_chain_input_dto(
+    dynamic raw,
+  );
+
+  @protected
+  MeasurementSensorDto dco_decode_box_autoadd_measurement_sensor_dto(
+    dynamic raw,
+  );
 
   @protected
   OptimizerMethodDto dco_decode_box_autoadd_optimizer_method_dto(dynamic raw);
@@ -570,6 +604,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FieldMapsDto dco_decode_field_maps_dto(dynamic raw);
 
   @protected
+  FieldProbeDto dco_decode_field_probe_dto(dynamic raw);
+
+  @protected
+  FieldProbeKind dco_decode_field_probe_kind(dynamic raw);
+
+  @protected
   FieldProgress dco_decode_field_progress(dynamic raw);
 
   @protected
@@ -749,6 +789,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<MagneticMaterialInfo> dco_decode_list_magnetic_material_info(
     dynamic raw,
   );
+
+  @protected
+  List<MeasurementResponsePointDto>
+  dco_decode_list_measurement_response_point_dto(dynamic raw);
 
   @protected
   List<MissionDeviceDto> dco_decode_list_mission_device_dto(dynamic raw);
@@ -940,6 +984,28 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   McpServerInfo dco_decode_mcp_server_info(dynamic raw);
 
   @protected
+  MeasurementChainInputDto dco_decode_measurement_chain_input_dto(dynamic raw);
+
+  @protected
+  MeasurementChainResultDto dco_decode_measurement_chain_result_dto(
+    dynamic raw,
+  );
+
+  @protected
+  MeasurementConverterDto dco_decode_measurement_converter_dto(dynamic raw);
+
+  @protected
+  MeasurementResponsePointDto dco_decode_measurement_response_point_dto(
+    dynamic raw,
+  );
+
+  @protected
+  MeasurementSensorDto dco_decode_measurement_sensor_dto(dynamic raw);
+
+  @protected
+  MeasurementSignalDto dco_decode_measurement_signal_dto(dynamic raw);
+
+  @protected
   MissionDeviceDto dco_decode_mission_device_dto(dynamic raw);
 
   @protected
@@ -1035,6 +1101,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   McpServerInfo? dco_decode_opt_box_autoadd_mcp_server_info(dynamic raw);
+
+  @protected
+  MeasurementSensorDto? dco_decode_opt_box_autoadd_measurement_sensor_dto(
+    dynamic raw,
+  );
 
   @protected
   OptimizerMethodDto? dco_decode_opt_box_autoadd_optimizer_method_dto(
@@ -1459,6 +1530,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  FieldProbeSession
+  sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldProbeSession(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   FieldTransientRun
   sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldTransientRun(
     SseDeserializer deserializer,
@@ -1497,6 +1574,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   FieldControl
   sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldControl(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  FieldProbeSession
+  sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldProbeSession(
     SseDeserializer deserializer,
   );
 
@@ -1542,6 +1625,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   FieldControl
   sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldControl(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  FieldProbeSession
+  sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldProbeSession(
     SseDeserializer deserializer,
   );
 
@@ -1751,6 +1840,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   McpServerInfo sse_decode_box_autoadd_mcp_server_info(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  MeasurementChainInputDto sse_decode_box_autoadd_measurement_chain_input_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  MeasurementSensorDto sse_decode_box_autoadd_measurement_sensor_dto(
     SseDeserializer deserializer,
   );
 
@@ -2075,6 +2174,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FieldMapsDto sse_decode_field_maps_dto(SseDeserializer deserializer);
 
   @protected
+  FieldProbeDto sse_decode_field_probe_dto(SseDeserializer deserializer);
+
+  @protected
+  FieldProbeKind sse_decode_field_probe_kind(SseDeserializer deserializer);
+
+  @protected
   FieldProgress sse_decode_field_progress(SseDeserializer deserializer);
 
   @protected
@@ -2304,6 +2409,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<MagneticMaterialInfo> sse_decode_list_magnetic_material_info(
     SseDeserializer deserializer,
   );
+
+  @protected
+  List<MeasurementResponsePointDto>
+  sse_decode_list_measurement_response_point_dto(SseDeserializer deserializer);
 
   @protected
   List<MissionDeviceDto> sse_decode_list_mission_device_dto(
@@ -2557,6 +2666,36 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   McpServerInfo sse_decode_mcp_server_info(SseDeserializer deserializer);
 
   @protected
+  MeasurementChainInputDto sse_decode_measurement_chain_input_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  MeasurementChainResultDto sse_decode_measurement_chain_result_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  MeasurementConverterDto sse_decode_measurement_converter_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  MeasurementResponsePointDto sse_decode_measurement_response_point_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  MeasurementSensorDto sse_decode_measurement_sensor_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  MeasurementSignalDto sse_decode_measurement_signal_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   MissionDeviceDto sse_decode_mission_device_dto(SseDeserializer deserializer);
 
   @protected
@@ -2678,6 +2817,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   McpServerInfo? sse_decode_opt_box_autoadd_mcp_server_info(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  MeasurementSensorDto? sse_decode_opt_box_autoadd_measurement_sensor_dto(
     SseDeserializer deserializer,
   );
 
@@ -3234,6 +3378,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void
+  sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldProbeSession(
+    FieldProbeSession self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void
   sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldTransientRun(
     FieldTransientRun self,
     SseSerializer serializer,
@@ -3278,6 +3429,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void
   sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldControl(
     FieldControl self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void
+  sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldProbeSession(
+    FieldProbeSession self,
     SseSerializer serializer,
   );
 
@@ -3337,6 +3495,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void
   sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldControl(
     FieldControl self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void
+  sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldProbeSession(
+    FieldProbeSession self,
     SseSerializer serializer,
   );
 
@@ -3598,6 +3763,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_mcp_server_info(
     McpServerInfo self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_measurement_chain_input_dto(
+    MeasurementChainInputDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_measurement_sensor_dto(
+    MeasurementSensorDto self,
     SseSerializer serializer,
   );
 
@@ -4016,6 +4193,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_field_maps_dto(FieldMapsDto self, SseSerializer serializer);
 
   @protected
+  void sse_encode_field_probe_dto(FieldProbeDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_field_probe_kind(
+    FieldProbeKind self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_field_progress(FieldProgress self, SseSerializer serializer);
 
   @protected
@@ -4321,6 +4507,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_magnetic_material_info(
     List<MagneticMaterialInfo> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_measurement_response_point_dto(
+    List<MeasurementResponsePointDto> self,
     SseSerializer serializer,
   );
 
@@ -4649,6 +4841,42 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_mcp_server_info(McpServerInfo self, SseSerializer serializer);
 
   @protected
+  void sse_encode_measurement_chain_input_dto(
+    MeasurementChainInputDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_measurement_chain_result_dto(
+    MeasurementChainResultDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_measurement_converter_dto(
+    MeasurementConverterDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_measurement_response_point_dto(
+    MeasurementResponsePointDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_measurement_sensor_dto(
+    MeasurementSensorDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_measurement_signal_dto(
+    MeasurementSignalDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_mission_device_dto(
     MissionDeviceDto self,
     SseSerializer serializer,
@@ -4799,6 +5027,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_mcp_server_info(
     McpServerInfo? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_measurement_sensor_dto(
+    MeasurementSensorDto? self,
     SseSerializer serializer,
   );
 
@@ -5528,6 +5762,22 @@ class RustLibWire implements BaseWire {
       );
 
   void
+  rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldProbeSession(
+    int ptr,
+  ) => wasmModule
+      .rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldProbeSession(
+        ptr,
+      );
+
+  void
+  rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldProbeSession(
+    int ptr,
+  ) => wasmModule
+      .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldProbeSession(
+        ptr,
+      );
+
+  void
   rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldTransientRun(
     int ptr,
   ) => wasmModule
@@ -5631,6 +5881,16 @@ extension type RustLibWasmModule._(JSObject _) implements JSObject {
 
   external void
   rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldControl(
+    int ptr,
+  );
+
+  external void
+  rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldProbeSession(
+    int ptr,
+  );
+
+  external void
+  rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldProbeSession(
     int ptr,
   );
 

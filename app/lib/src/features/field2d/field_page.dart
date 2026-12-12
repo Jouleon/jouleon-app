@@ -16,6 +16,7 @@ import '../../widgets/field_3d_view.dart';
 import '../../widgets/log_frequency_plot.dart';
 import '../project/project_controller.dart';
 import 'field_controller.dart';
+import 'field_probe.dart';
 import 'field_templates.dart';
 import 'geometry_tab.dart';
 import 'thermal_tab.dart';
@@ -463,27 +464,29 @@ class _FieldImage extends ConsumerWidget {
             ),
           )
         else ...[
-          Row(
+          // Wraps on a phone: the controls go below the info text.
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Expanded(
-                child: Text(
-                  map.values.length > fieldMaxTriangles
-                      ? context.l10n.field2dFieldInfoCapped(
-                          fieldQuantityLabel(map.quantity),
-                          map.values.length,
-                          map.trianglesSolved,
-                          fieldMaxTriangles,
-                        )
-                      : context.l10n.field2dFieldInfo(
-                          fieldQuantityLabel(map.quantity),
-                          map.values.length,
-                          map.trianglesSolved,
-                        ),
-                  key: const Key('field.info'),
-                  style: theme.textTheme.bodySmall,
-                ),
+              Text(
+                map.values.length > fieldMaxTriangles
+                    ? context.l10n.field2dFieldInfoCapped(
+                        fieldQuantityLabel(map.quantity),
+                        map.values.length,
+                        map.trianglesSolved,
+                        fieldMaxTriangles,
+                      )
+                    : context.l10n.field2dFieldInfo(
+                        fieldQuantityLabel(map.quantity),
+                        map.values.length,
+                        map.trianglesSolved,
+                      ),
+                key: const Key('field.info'),
+                style: theme.textTheme.bodySmall,
               ),
-              if (s.isoLines.isNotEmpty) ...[
+              if (s.isoLines.isNotEmpty)
                 FilterChip(
                   key: const Key('field.isoLines'),
                   label: Text(
@@ -494,8 +497,6 @@ class _FieldImage extends ConsumerWidget {
                   selected: s.showIsoLines,
                   onSelected: ctl.setShowIsoLines,
                 ),
-                const SizedBox(width: 8),
-              ],
               SegmentedButton<ColorScale>(
                 key: const Key('field.scale'),
                 segments: [
@@ -514,13 +515,16 @@ class _FieldImage extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 8),
-          SizedBox(
+          FieldProbeView(
+            source: s.probeSource,
             height: 520,
-            child: FieldMapPanel(
+            image: (markers, onPoint) => FieldMapPanel(
               map: map,
               kind: Field3dKind.planar,
               scale: s.scale,
               isoLines: s.showIsoLines ? s.isoLines : const [],
+              markers: markers,
+              onPoint: onPoint,
             ),
           ),
           if (s.template == FieldTemplate.microstrip)

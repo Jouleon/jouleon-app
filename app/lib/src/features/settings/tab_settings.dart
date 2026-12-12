@@ -10,7 +10,7 @@ import '../project/project_io.dart' show jouleonConfigFile;
 
 /// A page of the app that can be shown or hidden in the navigation. The order is the order of
 /// the navigation rail; [index] is the page's index in the app shell (the settings page, which
-/// is always shown, follows as 8).
+/// is always shown, follows as 9).
 enum AppTab {
   project,
   field,
@@ -19,7 +19,8 @@ enum AppTab {
   mission,
   optimizer,
   plot,
-  buck;
+  buck,
+  measurement;
 
   /// Reads the stored names; unknown names are skipped.
   static Set<AppTab> fromNames(Iterable<Object?> names) => {

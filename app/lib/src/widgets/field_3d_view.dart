@@ -683,6 +683,8 @@ class FieldMapPanel extends StatefulWidget {
     this.isoLines = const [],
     this.depth,
     this.keyPrefix = 'field',
+    this.markers = const [],
+    this.onPoint,
   });
 
   final FieldMapDto map;
@@ -698,6 +700,12 @@ class FieldMapPanel extends StatefulWidget {
 
   /// Prefix of the widget keys (`<prefix>.view`, `<prefix>.view3d`, `<prefix>.dim`, …).
   final String keyPrefix;
+
+  /// Markers of the 2D image (field probes).
+  final List<FieldMapMarker> markers;
+
+  /// Click or tap on the 2D image at a map point (x, y in m); `null`: none.
+  final void Function(double x, double y)? onPoint;
 
   @override
   State<FieldMapPanel> createState() => _FieldMapPanelState();
@@ -803,6 +811,8 @@ class _FieldMapPanelState extends State<FieldMapPanel> {
                   map: widget.map,
                   scale: widget.scale,
                   isoLines: widget.isoLines,
+                  markers: widget.markers,
+                  onPoint: widget.onPoint,
                 ),
         ),
         if (_threeD)
