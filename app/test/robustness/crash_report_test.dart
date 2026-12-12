@@ -2,7 +2,6 @@
 // GitHub issue and the report buttons in the error dialog and in About. No Rust library needed.
 import 'dart:io';
 
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jouleon/l10n/l10n.dart';
 import 'package:jouleon/src/about.dart';
