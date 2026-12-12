@@ -11,11 +11,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../platform_android.dart';
 import '../../rust/api.dart';
+import '../../rust/field_probe.dart';
 import '../../widgets/colormap.dart';
 import '../project/project_controller.dart';
 import '../project/project_edit.dart';
 import '../plot/plot_data_source.dart';
 import '../results/results_providers.dart';
+import 'field_probe.dart';
 import 'field_templates.dart';
 import '../../messages.dart';
 
@@ -38,6 +40,33 @@ class _RustFieldControl implements FieldRunControl {
 
   @override
   FieldProgress get progress => inner.progress;
+}
+
+/// A solved field that can be probed at points (the Rust `FieldProbeSession`, or a test fake).
+abstract class FieldProbeHandle {
+  /// What the probe values are (fixes symbols and units).
+  FieldProbeKind get kind;
+
+  /// Field values at (x, y) in m (axisymmetric: r, z); fails outside the model.
+  Future<FieldProbeDto> probe(double x, double y);
+
+  /// Frees the solution in Rust.
+  void dispose();
+}
+
+class _RustFieldProbe implements FieldProbeHandle {
+  _RustFieldProbe(this._s);
+
+  final FieldProbeSession _s;
+
+  @override
+  FieldProbeKind get kind => _s.kind;
+
+  @override
+  Future<FieldProbeDto> probe(double x, double y) => _s.probe(x: x, y: y);
+
+  @override
+  void dispose() => _s.dispose();
 }
 
 /// Bridge calls of the field page; tests override [fieldApiProvider].
@@ -236,6 +265,88 @@ class FieldApi {
     isoLines: fieldIsoLines,
     control: _inner(control),
   );
+
+  /// Field probe of an eddy-current template result (`field2d_probe_eddy_template`).
+  Future<FieldProbeHandle> probeEddyTemplate(
+    EddyTemplateDto template, {
+    required double f,
+    required double currentPeak,
+    required int refinement,
+    required FieldRunControl control,
+  }) async => _RustFieldProbe(
+    await field2DProbeEddyTemplate(
+      template: template,
+      f: f,
+      currentPeak: currentPeak,
+      refinement: refinement,
+      control: _inner(control),
+    ),
+  );
+
+  /// Field probe of an electrostatic template result
+  /// (`field2d_probe_electrostatic_template`).
+  Future<FieldProbeHandle> probeElectrostaticTemplate(
+    ElectrostaticTemplateDto template, {
+    required double voltage,
+    required int refinement,
+    required FieldRunControl control,
+  }) async => _RustFieldProbe(
+    await field2DProbeElectrostaticTemplate(
+      template: template,
+      voltage: voltage,
+      refinement: refinement,
+      control: _inner(control),
+    ),
+  );
+
+  /// Field probe of a free-geometry result (`field2d_probe_custom`).
+  Future<FieldProbeHandle> probeCustom(
+    String modelJson,
+    CustomSolveDto solve, {
+    required FieldRunControl control,
+  }) async => _RustFieldProbe(
+    await field2DProbeCustom(
+      modelJson: modelJson,
+      solve: solve,
+      control: _inner(control),
+    ),
+  );
+
+  /// Field probe of the F4 result of a Gmsh mesh (`field2d_probe_gmsh_electrostatic`).
+  Future<FieldProbeHandle> probeGmshElectrostatic(
+    String text,
+    double scale,
+    List<GmshRegionSetupDto> regions, {
+    required FieldRunControl control,
+  }) async => _RustFieldProbe(
+    await field2DProbeGmshElectrostatic(
+      text: text,
+      scale: scale,
+      regions: regions,
+      control: _inner(control),
+    ),
+  );
+
+  /// Field probe of the planar F2 result of a Gmsh mesh (`field2d_probe_gmsh`).
+  Future<FieldProbeHandle> probeGmsh(
+    String text,
+    double scale, {
+    required bool axisymmetric,
+    required GmshSolveKind kind,
+    required List<GmshMaterialDto> regions,
+    required double currentPeak,
+    required FieldRunControl control,
+  }) async => _RustFieldProbe(
+    await field2DProbeGmsh(
+      text: text,
+      scale: scale,
+      axisymmetric: axisymmetric,
+      kind: kind,
+      regions: regions,
+      currentPeak: currentPeak,
+      control: _inner(control),
+    ),
+  );
 }
 
 /// A finished transient run: its waveforms (decimated in Rust per view) and end values.
@@ -352,6 +463,7 @@ class FieldState {
     this.showIsoLines = true,
     this.mapError,
     this.electrostatic,
+    this.probeSource,
     this.sweepBusy = false,
     this.sweep,
     this.sweepError,
@@ -411,6 +523,9 @@ class FieldState {
   /// Capacitance result of the electrostatic templates (its `maps` hold [map]).
   final ElectrostaticMapsDto? electrostatic;
 
+  /// Field probe of [map] (the inputs of its solve).
+  final FieldProbeSource? probeSource;
+
   final bool sweepBusy;
   final FieldSweep? sweep;
   final String? sweepError;
@@ -438,6 +553,7 @@ class FieldState {
     bool? showIsoLines,
     String? Function()? mapError,
     ElectrostaticMapsDto? Function()? electrostatic,
+    FieldProbeSource? Function()? probeSource,
     bool? sweepBusy,
     FieldSweep? Function()? sweep,
     String? Function()? sweepError,
@@ -460,6 +576,7 @@ class FieldState {
     showIsoLines: showIsoLines ?? this.showIsoLines,
     mapError: mapError != null ? mapError() : this.mapError,
     electrostatic: electrostatic != null ? electrostatic() : this.electrostatic,
+    probeSource: probeSource != null ? probeSource() : this.probeSource,
     sweepBusy: sweepBusy ?? this.sweepBusy,
     sweep: sweep != null ? sweep() : this.sweep,
     sweepError: sweepError != null ? sweepError() : this.sweepError,
@@ -517,6 +634,7 @@ class FieldController extends Notifier<FieldState> {
       isoLines: const [],
       mapError: () => null,
       electrostatic: () => null,
+      probeSource: () => null,
       sweepBusy: false,
       sweep: () => null,
       sweepError: () => null,
@@ -556,6 +674,29 @@ class FieldController extends Notifier<FieldState> {
     final control = _mapControl = _api.newControl();
     final s = state;
     state = s.copyWith(mapBusy: true, mapError: () => null);
+    final FieldProbeSource probe;
+    if (s.info.eddy) {
+      final t = eddyTemplateDto(s.template, s.currentValues);
+      probe = FieldProbeSource(
+        (api, c) => api.probeEddyTemplate(
+          t,
+          f: s.frequency,
+          currentPeak: s.currentPeak,
+          refinement: s.refinement,
+          control: c,
+        ),
+      );
+    } else {
+      final t = electrostaticTemplateDto(s.template, s.currentValues);
+      probe = FieldProbeSource(
+        (api, c) => api.probeElectrostaticTemplate(
+          t,
+          voltage: s.voltage,
+          refinement: s.refinement,
+          control: c,
+        ),
+      );
+    }
     try {
       final FieldMapsDto maps;
       ElectrostaticMapsDto? es;
@@ -592,6 +733,7 @@ class FieldController extends Notifier<FieldState> {
         map: () => maps.map,
         isoLines: maps.isoLines,
         electrostatic: () => es,
+        probeSource: () => probe,
       );
     } catch (e) {
       if (token != _mapToken) return;

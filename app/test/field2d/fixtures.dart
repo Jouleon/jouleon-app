@@ -8,6 +8,7 @@ import 'package:jouleon/src/features/field2d/field_controller.dart';
 import 'package:jouleon/src/features/field2d/geometry_files.dart';
 import 'package:jouleon/src/features/results/results_providers.dart';
 import 'package:jouleon/src/rust/api.dart';
+import 'package:jouleon/src/rust/field_probe.dart';
 
 /// Map on the unit square [0, size]² (m) split into n × n squares of two triangles each
 /// (2n² triangles); value of triangle t is t (A/m²), regions: left half 0, right half 1.
@@ -475,6 +476,67 @@ class FakeFieldApi extends FieldApi {
       maps: fakeMaps(map),
     );
   }
+
+  /// Field probe sessions opened by the page (one per shown result and first probe).
+  final probeHandles = <FakeProbeHandle>[];
+
+  /// Which open call made each handle: `eddy`, `es`, `custom`, `gmshEs`, `gmsh`.
+  final probeOpens = <String>[];
+
+  FakeProbeHandle _probe(String what, FieldProbeKind kind) {
+    probeOpens.add(what);
+    final h = FakeProbeHandle(kind);
+    probeHandles.add(h);
+    return h;
+  }
+
+  @override
+  Future<FieldProbeHandle> probeEddyTemplate(
+    EddyTemplateDto template, {
+    required double f,
+    required double currentPeak,
+    required int refinement,
+    required FieldRunControl control,
+  }) async => _probe('eddy', FieldProbeKind.eddyCurrent);
+
+  @override
+  Future<FieldProbeHandle> probeElectrostaticTemplate(
+    ElectrostaticTemplateDto template, {
+    required double voltage,
+    required int refinement,
+    required FieldRunControl control,
+  }) async => _probe('es', FieldProbeKind.electrostatic);
+
+  @override
+  Future<FieldProbeHandle> probeCustom(
+    String modelJson,
+    CustomSolveDto solve, {
+    required FieldRunControl control,
+  }) async => _probe(
+    'custom',
+    solve.kind == CustomSolveKind.electrostatic
+        ? FieldProbeKind.electrostatic
+        : FieldProbeKind.magnetostatic,
+  );
+
+  @override
+  Future<FieldProbeHandle> probeGmshElectrostatic(
+    String text,
+    double scale,
+    List<GmshRegionSetupDto> regions, {
+    required FieldRunControl control,
+  }) async => _probe('gmshEs', FieldProbeKind.electrostatic);
+
+  @override
+  Future<FieldProbeHandle> probeGmsh(
+    String text,
+    double scale, {
+    required bool axisymmetric,
+    required GmshSolveKind kind,
+    required List<GmshMaterialDto> regions,
+    required double currentPeak,
+    required FieldRunControl control,
+  }) async => _probe('gmsh', FieldProbeKind.magnetostatic);
 }
 
 /// Waveforms of a fake transient run (test data): four signals, three samples each.
@@ -532,4 +594,44 @@ class MemoryGeometryFiles implements GeometryFileSystem {
   @override
   Future<void> write(String path, String contents) async =>
       files[path] = contents;
+}
+
+/// Probe session whose values are test data: inside the grid map (x, y ≤ 1 mm) the
+/// potential is 1000·x, the field (x, y)·1e3 with |field| 5 (arbitrary numbers); outside it
+/// fails like Rust.
+class FakeProbeHandle implements FieldProbeHandle {
+  FakeProbeHandle(this.kind);
+
+  @override
+  final FieldProbeKind kind;
+
+  final points = <(double, double)>[];
+  bool disposed = false;
+
+  @override
+  Future<FieldProbeDto> probe(double x, double y) async {
+    points.add((x, y));
+    if (x < 0 || y < 0 || x > 1e-3 || y > 1e-3) {
+      throw 'invalid parameter: point ($x, $y) m lies outside the mesh';
+    }
+    final eddy = kind == FieldProbeKind.eddyCurrent;
+    return FieldProbeDto(
+      x: x,
+      y: y,
+      kind: kind,
+      region: x < 0.5e-3 ? 0 : 1,
+      regionName: x < 0.5e-3 ? null : 'Kern',
+      material: x < 0.5e-3 ? null : 'Ferrit',
+      potential: 1000 * x,
+      potentialIm: eddy ? -2e-6 : null,
+      fieldX: 3e-3,
+      fieldY: 4e-3,
+      fieldXIm: eddy ? 1e-3 : null,
+      fieldYIm: eddy ? 0 : null,
+      fieldAbs: 5e-3,
+    );
+  }
+
+  @override
+  void dispose() => disposed = true;
 }

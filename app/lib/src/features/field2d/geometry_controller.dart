@@ -15,6 +15,7 @@ import '../../messages.dart';
 import '../../platform_android.dart';
 import '../../rust/api.dart';
 import 'field_controller.dart';
+import 'field_probe.dart';
 import 'geometry_files.dart';
 import 'geometry_model.dart';
 import '../../../l10n/l10n.dart';
@@ -109,6 +110,7 @@ class GeometryState {
     this.quantity = FieldQuantityDto.fluxDensity,
     this.busy = false,
     this.result,
+    this.probeSource,
     this.solveError,
     this.path,
     this.notes = const [],
@@ -155,6 +157,9 @@ class GeometryState {
   final FieldQuantityDto quantity;
   final bool busy;
   final CustomSolveResultDto? result;
+
+  /// Field probe of [result] (the inputs of its solve; `null`: the result has none).
+  final FieldProbeSource? probeSource;
   final String? solveError;
 
   /// File of the model (path or content URI); `null` before the first save.
@@ -197,6 +202,7 @@ class GeometryState {
     FieldQuantityDto? quantity,
     bool? busy,
     CustomSolveResultDto? Function()? result,
+    FieldProbeSource? Function()? probeSource,
     String? Function()? solveError,
     String? Function()? path,
     List<String>? notes,
@@ -224,6 +230,7 @@ class GeometryState {
     quantity: quantity ?? this.quantity,
     busy: busy ?? this.busy,
     result: result != null ? result() : this.result,
+    probeSource: probeSource != null ? probeSource() : this.probeSource,
     solveError: solveError != null ? solveError() : this.solveError,
     path: path != null ? path() : this.path,
     notes: notes ?? this.notes,
@@ -253,6 +260,26 @@ CustomSolveDto customSolveDto(GeometryState s) {
       curve ? inductanceCurveCurrents(s.curveMax, s.curvePoints) : const [],
     ),
   );
+}
+
+/// Whether the field probe reads results of formulation [k] (`jouleon_fem2d::probe`: planar
+/// F2 and L(I), F3, planar and axisymmetric F4).
+bool customProbeAllowed(CustomSolveKind k, {required bool axisymmetric}) =>
+    switch (k) {
+      CustomSolveKind.magnetostatic ||
+      CustomSolveKind.inductanceCurve => !axisymmetric,
+      CustomSolveKind.eddyCurrent || CustomSolveKind.electrostatic => true,
+      CustomSolveKind.thermal => false,
+    };
+
+/// The field probe of the solve of [s], or `null` if its formulation has none.
+FieldProbeSource? customProbeSource(GeometryState s) {
+  if (!customProbeAllowed(s.solveKind, axisymmetric: s.model.axisymmetric)) {
+    return null;
+  }
+  final json = s.model.toJsonText();
+  final solve = customSolveDto(s);
+  return FieldProbeSource((api, c) => api.probeCustom(json, solve, control: c));
 }
 
 final geometryProvider = NotifierProvider<GeometryController, GeometryState>(
@@ -677,6 +704,7 @@ class GeometryController extends Notifier<GeometryState> {
     final control = _control = _api.newControl();
     final s = state;
     state = s.copyWith(busy: true, solveError: () => null);
+    final probe = customProbeSource(s);
     try {
       final r = await BackgroundRuns.guard(
         _api.customSolve(
@@ -688,7 +716,11 @@ class GeometryController extends Notifier<GeometryState> {
         ),
       );
       if (token != _solveToken) return;
-      state = state.copyWith(busy: false, result: () => r);
+      state = state.copyWith(
+        busy: false,
+        result: () => r,
+        probeSource: () => probe,
+      );
     } catch (e) {
       if (token != _solveToken) return;
       state = state.copyWith(busy: false, solveError: () => localizedError(e));
@@ -1143,6 +1175,7 @@ class GmshState {
     this.quantity = FieldQuantityDto.electricField,
     this.busy = false,
     this.result,
+    this.probeSource,
     this.solveError,
   });
 
@@ -1169,6 +1202,9 @@ class GmshState {
   final FieldQuantityDto quantity;
   final bool busy;
   final CustomSolveResultDto? result;
+
+  /// Field probe of [result] (the inputs of its solve; `null`: the result has none).
+  final FieldProbeSource? probeSource;
   final String? solveError;
 
   /// Whether the mesh is solved as axisymmetric (F4 is planar only).
@@ -1190,6 +1226,7 @@ class GmshState {
     FieldQuantityDto? quantity,
     bool? busy,
     CustomSolveResultDto? Function()? result,
+    FieldProbeSource? Function()? probeSource,
     String? Function()? solveError,
   }) => GmshState(
     text: text ?? this.text,
@@ -1207,8 +1244,49 @@ class GmshState {
     quantity: quantity ?? this.quantity,
     busy: busy ?? this.busy,
     result: result != null ? result() : this.result,
+    probeSource: probeSource != null ? probeSource() : this.probeSource,
     solveError: solveError != null ? solveError() : this.solveError,
   );
+}
+
+/// The F4 region roles of the Gmsh solve of [s] (one per region of the preview).
+List<GmshRegionSetupDto> gmshRegionSetupDtos(GmshState s) => [
+  for (final reg in s.preview!.regions)
+    GmshRegionSetupDto(
+      id: reg.id,
+      role: s.setup[reg.id]!.role,
+      epsR: s.setup[reg.id]!.epsR,
+      voltage: s.setup[reg.id]!.voltage,
+    ),
+];
+
+/// The field probe of the Gmsh solve of [s] (F4, planar F2), or `null` if it has none.
+FieldProbeSource? gmshProbeSource(GmshState s) {
+  final text = s.text!, scale = s.scale;
+  switch (s.mode) {
+    case GmshMode.electrostatic:
+      final regions = gmshRegionSetupDtos(s);
+      return FieldProbeSource(
+        (api, c) =>
+            api.probeGmshElectrostatic(text, scale, regions, control: c),
+      );
+    case GmshMode.magnetostatic when !s.axisymmetric:
+      final regions = gmshMaterialDtos(s.preview!.regions, s.setup);
+      final current = s.current;
+      return FieldProbeSource(
+        (api, c) => api.probeGmsh(
+          text,
+          scale,
+          axisymmetric: false,
+          kind: GmshSolveKind.magnetostatic,
+          regions: regions,
+          currentPeak: current,
+          control: c,
+        ),
+      );
+    case GmshMode.magnetostatic || GmshMode.thermal:
+      return null;
+  }
 }
 
 final gmshProvider = NotifierProvider<GmshController, GmshState>(
@@ -1333,20 +1411,13 @@ class GmshController extends Notifier<GmshState> {
     final control = _control = _api.newControl();
     state = s.copyWith(busy: true, solveError: () => null);
     final p = s.preview!;
+    final probe = gmshProbeSource(s);
     try {
       final r = await BackgroundRuns.guard(switch (s.mode) {
         GmshMode.electrostatic => _api.gmshElectrostatic(
           s.text!,
           s.scale,
-          [
-            for (final reg in p.regions)
-              GmshRegionSetupDto(
-                id: reg.id,
-                role: s.setup[reg.id]!.role,
-                epsR: s.setup[reg.id]!.epsR,
-                voltage: s.setup[reg.id]!.voltage,
-              ),
-          ],
+          gmshRegionSetupDtos(s),
           quantity: s.quantity,
           control: control,
         ),
@@ -1368,7 +1439,11 @@ class GmshController extends Notifier<GmshState> {
         ),
       });
       if (token != _token) return;
-      state = state.copyWith(busy: false, result: () => r);
+      state = state.copyWith(
+        busy: false,
+        result: () => r,
+        probeSource: () => probe,
+      );
     } catch (e) {
       if (token != _token) return;
       state = state.copyWith(busy: false, solveError: () => localizedError(e));

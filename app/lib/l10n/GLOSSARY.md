@@ -49,6 +49,7 @@ Quantity symbols (`T_j`, `R_th`, `V_DS`, `f_sw`, …) are not translated.
 | Masse | ground | |
 | Leitung | wire | in the schematic |
 | Messpunkt | probe | |
+| Feldsonde | field probe | point read-out of a 2D field result (potential, field vector) |
 | OPV (Operationsverstärker) | op-amp (operational amplifier) | |
 | spannungsgesteuerte Spannungsquelle (VCVS) | voltage-controlled voltage source (VCVS) | |
 | spannungsgesteuerte Stromquelle (VCCS) | voltage-controlled current source (VCCS) | |
