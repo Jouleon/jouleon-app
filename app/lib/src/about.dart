@@ -1,4 +1,4 @@
-// About dialog (version, licence) and the licence notices of bundled third-party code.
+// About dialog (version, licence, "Report on GitHub" and the log) and the licence notices of bundled third-party code.
 //
 // Flutter's own packages register their licences in `LicenseRegistry` automatically; the
 // notices bundled as assets (llama.cpp, the report fonts) are added by
@@ -9,6 +9,9 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
+import 'crash_report.dart';
+import 'error_log.dart';
+import 'platform_android.dart';
 import 'rust/api.dart';
 
 /// Licence notices bundled as assets: (packages, asset path).
@@ -79,6 +82,34 @@ void showJouleonAbout(BuildContext context) {
     children: [
       const SizedBox(height: 12),
       Text(context.l10n.aboutLicenseHint, key: const Key('about.licenseHint')),
+      const SizedBox(height: 12),
+      // Report a problem from every platform, also without an error (pre-filled GitHub issue).
+      Text(context.l10n.aboutReportHint, key: const Key('about.reportHint')),
+      const SizedBox(height: 8),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          OutlinedButton.icon(
+            key: const Key('about.report'),
+            icon: const Icon(Icons.bug_report_outlined),
+            label: Text(context.l10n.errorDialogReportButton),
+            onPressed: () => reportProblem(context, ErrorReporter.instance),
+          ),
+          if (ErrorReporter.instance.log.file != null && canShareLog)
+            OutlinedButton.icon(
+              key: const Key('about.shareLog'),
+              icon: const Icon(Icons.description_outlined),
+              label: Text(
+                AndroidPlatform.available
+                    ? context.l10n.errorDialogShareLogButton
+                    : context.l10n.errorDialogOpenLogFolderButton,
+              ),
+              onPressed: () =>
+                  shareOrOpenLog(context, ErrorReporter.instance.log),
+            ),
+        ],
+      ),
     ],
   );
 }
