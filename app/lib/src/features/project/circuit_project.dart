@@ -2,8 +2,8 @@
 // section and the results pane.
 //
 // The project holds a schematic and its analysis settings. The circuit is edited in the
-// schematic editor ("Im Schaltplan-Editor bearbeiten" links the editor to the project); this
-// page shows a summary, the analysis settings and runs the circuit on "Berechnen". The run,
+// schematic editor ("Edit in the schematic editor" links the editor to the project); this
+// page shows a summary, the analysis settings and runs the circuit on "Calculate". The run,
 // the checks and every number are Rust's (`schematic_validate`, `schematic_simulate`).
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';

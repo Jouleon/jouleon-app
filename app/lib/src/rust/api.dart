@@ -4910,7 +4910,7 @@ class TemplateInfoDto {
   final String defaultName;
 
   /// `false` while the model is not implemented: the study opens and saves, but evaluating
-  /// it fails ("noch nicht verfügbar" in the app).
+  /// it fails ("not available yet" in the app).
   final bool implemented;
 
   /// Id of the open task that implements the template, `None` once done.

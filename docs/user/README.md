@@ -7,9 +7,7 @@ runs on your computer; nothing needs an account or a network connection.
 
 This guide covers the desktop application 2.3 for Windows and Linux (the Android app shows the
 same pages in a phone layout). The app is available in **German and English** (see
-[Language](#language)). This guide names controls by their German label in quotes, with the
-English label where it is not obvious ("Berechnen", "Calculate"); the example project names and
-the labels of the new converter templates are given in both languages.
+[Language](#language)). This guide names controls by their English label in quotes.
 
 Contents:
 
@@ -70,10 +68,9 @@ If a checksum differs, delete the file and download it again; do not run it.
 **Installer (recommended):** `jouleon-<version>-windows-x64.msi`
 
 1. Double-click the MSI. Jouleon 1.0 is **not code-signed**, so Windows SmartScreen first shows
-   "Windows protected your PC" ("Der Computer wurde durch Windows geschützt"). Click
-   **More info** ("Weitere Informationen"), check that the file name is the one you downloaded
-   and that the publisher reads "Unknown publisher", then click **Run anyway** ("Trotzdem
-   ausführen"). Windows asks this once per downloaded file. If your organisation's policy blocks
+   "Windows protected your PC". Click
+   **More info**, check that the file name is the one you downloaded
+   and that the publisher reads "Unknown publisher", then click **Run anyway**. Windows asks this once per downloaded file. If your organisation's policy blocks
    unsigned programs, the button is missing; ask your IT department or use the zip.
 2. The setup shows a welcome page, the licence (GNU AGPL v3) and the **install
    folder**. The default is `%LOCALAPPDATA%\Programs\Jouleon` (inside your user profile).
@@ -129,16 +126,16 @@ between them may need an uninstall first (the app data is removed with it, so sa
 projects outside the app before).
 
 On a phone the app shows a navigation bar at the bottom with up to four of the pages switched on
-under **Reiter** (see below; by default **Projekt**, **Schaltplan** and **Plot**), then
-**Assistent** (only when an AI is set up) and **Mehr**. *Mehr* opens the other switched-on pages and the **Einstellungen**. Tablets and phones in landscape with enough width get the desktop
+under **Tabs** (see below; by default **Project**, **Schematic** and **Plot**), then
+**Assistant** (only when an AI is set up) and **More**. *More* opens the other switched-on pages and the **Settings**. Tablets and phones in landscape with enough width get the desktop
 layout. The MCP server and choosing your own model file are
 desktop features.
 
-- **Files:** "Öffnen" and "Speichern unter" use the Android file dialog, so projects can be in
+- **Files:** "Open" and "Save as" use the Android file dialog, so projects can be in
   *Downloads*, on an SD card or in a cloud drive app. Jouleon keeps access to files you opened
   or saved, so they stay in the recent list.
 - **Long calculations:** when you switch to another app during a transient run or a field
-  sweep, Jouleon shows a notification "Jouleon rechnet" and keeps calculating, also with the
+  sweep, Jouleon shows a notification "Jouleon is calculating" and keeps calculating, also with the
   screen off, until the run ends or you cancel it (since 2.8.0; before, Android stopped it
   after about three minutes).
 - **Limits on phones:** the 2D field transient follows the memory and processor cores of the
@@ -148,9 +145,9 @@ desktop features.
   limited to 125 points per core (500 to 2 000 points); runs can be cancelled.
 - **Assistant:** on Android, *Lokal* uses **Gemini Nano** of the operating system (Android
   AICore, for example on Pixel 9/10 and Galaxy S25/S26) by default: choose the model (stable,
-  or Gemini Nano 4 Fast/Full with the AICore Developer Preview), tap *Verfügbarkeit prüfen*
-  and, if needed, *Modell laden* (the system downloads it). Nothing leaves the phone. On phones
-  without AICore choose *GGUF-Modell*: Jouleon downloads a model from Hugging Face and runs it
+  or Gemini Nano 4 Fast/Full with the AICore Developer Preview), tap *Check availability*
+  and, if needed, *Download model* (the system downloads it). Nothing leaves the phone. On phones
+  without AICore choose *GGUF model*: Jouleon downloads a model from Hugging Face and runs it
   on the CPU with llama.cpp (use the 1.5B model, about 1.1 GB download and 2 to 3 GB of free
   memory). Gemini Nano only answers while Jouleon is in the foreground. The cloud assistant
   works as on desktop.
@@ -161,8 +158,8 @@ The **web demo** runs Jouleon in the browser: the project page with the loss bal
 and the other simulation modes of the templates), results, parameter sweep, opening and saving
 `.jouleon` files and the PDF report. It uses the **same calculation core** as the desktop app,
 compiled to WebAssembly, and everything is calculated in your browser: after the page has loaded
-it sends no data anywhere and loads nothing from other sites. Open a project with "Datei" ›
-"Öffnen…" ("File" › "Open…", a file upload); "Speichern" ("Save") and the PDF report become
+it sends no data anywhere and loads nothing from other sites. Open a project with "File" ›
+"Open…"; "Save" and the PDF report become
 downloads. Nothing is kept between visits.
 
 The demo lives on the project's GitHub Pages site (address in the release notes) and works in
@@ -186,50 +183,48 @@ once the desktop application is finished (version 3.0, not yet scheduled).
 
 ## 2. First project
 
-When Jouleon starts, the project page ("Projekt", Project) shows the welcome panel ("Willkommen
-bei Jouleon") with example projects and the steps of a project. The examples are listed in the
-app's language; the English title is in parentheses:
+When Jouleon starts, the project page ("Project") shows the welcome panel ("Welcome to Jouleon") with example projects and the steps of a project:
 
 | Example | What it shows |
 |---------|---------------|
-| "Buck 48 V → 12 V mit Speicherdrossel" (storage inductor) | 20 A, 200 kHz, two Si MOSFETs each with its own cooling, ferrite inductor with foil winding (core and winding losses) |
-| "SiC-Halbbrücke 800 V → 400 V" (SiC half bridge) | 20 A, 50 kHz, two SiC MOSFETs |
-| "B6-Wechselrichter auf gemeinsamem Kühlkörper" (B6 inverter on a common heat sink) | 600 V, 100 A peak, 16 kHz, six IGBTs and six diodes on one heat sink |
-| "Hochsetzsteller 12 V → 48 V" (Boost converter) | 5 A, 200 kHz, MOSFET switch and synchronous rectifier |
-| "Dual Active Bridge 800 V → 400 V" | 100 kHz, phase shift 30°, SiC primary, GaN secondary |
-| "Isolierter Vollbrücken-Wandler 400 V → 48 V" (isolated full-bridge converter) | 20 A, 100 kHz, transformer with leakage inductance, synchronous rectifier |
-| "Sperrwandler 48 V → 12 V" (Flyback converter) | 2 A, 100 kHz, RCD clamp with its own row in the loss table |
-| "Gegentaktwandler 24 V → 12 V" (Push-pull converter) | 10 A, 100 kHz, centre-tapped primary and secondary |
-| "CLLC-Wandler 400 V ↔ 380 V" (CLLC converter) | symmetric bidirectional resonant converter, 140 kHz, forward; the direction can be switched |
-| "Bidirektionaler CLL-Wandler 450 V ↔ 36 V" (bidirectional CLL converter) | resonant converter for battery charging, 102 kHz, n = 12.5; the direction can be switched |
+| "Buck 48 V → 12 V with storage inductor" | 20 A, 200 kHz, two Si MOSFETs each with its own cooling, ferrite inductor with foil winding (core and winding losses) |
+| "SiC half bridge 800 V → 400 V" | 20 A, 50 kHz, two SiC MOSFETs |
+| "B6 inverter on a common heat sink" | 600 V, 100 A peak, 16 kHz, six IGBTs and six diodes on one heat sink |
+| "Boost converter 12 V → 48 V" | 5 A, 200 kHz, MOSFET switch and synchronous rectifier |
+| "Dual active bridge 800 V → 400 V" | 100 kHz, phase shift 30°, SiC primary, GaN secondary |
+| "Isolated full-bridge converter 400 V → 48 V" | 20 A, 100 kHz, transformer with leakage inductance, synchronous rectifier |
+| "Flyback converter 48 V → 12 V" | 2 A, 100 kHz, RCD clamp with its own row in the loss table |
+| "Push-pull converter 24 V → 12 V" | 10 A, 100 kHz, centre-tapped primary and secondary |
+| "CLLC converter 400 V ↔ 380 V" | symmetric bidirectional resonant converter, 140 kHz, forward; the direction can be switched |
+| "Bidirectional CLL converter 450 V ↔ 36 V" | resonant converter for battery charging, 102 kHz, n = 12.5; the direction can be switched |
 
 Further examples (own part in the project, drive cycle, optimizer, inductor design) are on the
 start page too. The files are in `examples/projects/` of the repository (one project per
 template, [README](../../examples/projects/README.md)).
 
-Open an example ("Beispiel öffnen", Open an example) to see a complete project, or create your
+Open an example ("Open an example") to see a complete project, or create your
 own:
 
-1. **Topology:** "Datei" (File) → "Neu…" (New…, Ctrl+N) and choose a template. The dialog groups
-   them: non-isolated ("Nicht isoliert"), isolated ("Isoliert"), resonant ("Resonant") and
-   inverter ("Wechselrichter"); see [section 3](#3-topologies) for every template.
-2. **Operating point** ("Arbeitspunkt"): enter voltages, currents and the switching frequency.
-3. **Parts** ("Bauteile"): choose a library part for every position.
-4. **Cooling** ("Thermik"): thermal resistances per part or a shared heat sink.
-5. **Calculate:** "Berechnen" (Ctrl+Enter). The loss balance, junction temperatures and the
+1. **Topology:** "File" → "New…" and choose a template. The dialog groups
+   them: "Non-isolated", "Isolated", "Resonant" and
+   "Inverter"; see [section 3](#3-topologies) for every template.
+2. **"Operating point":** enter voltages, currents and the switching frequency.
+3. **"Parts":** choose a library part for every position.
+4. **"Thermal":** thermal resistances per part or a shared heat sink.
+5. **Calculate:** "Calculate" (Ctrl+Enter). The loss balance, junction temperatures and the
    parameter sweep appear on the right.
-6. **Report:** "Bericht als PDF exportieren…" above the loss balance.
+6. **Report:** "Export report as PDF…" above the loss balance.
 
 **Entering numbers.** Every field takes SI units (V, A, Hz, Ω, H, F, K/W, m) with SI prefixes:
 `200k`, `4.7µ` or `4.7u`, `10m`, `1.5M`, `100n`. Temperatures are in °C. Hover over a field to see
 its meaning, unit and valid range. Invalid input turns the field red, the problem is listed at
-the top of the form, and "Berechnen" stays disabled until it is fixed.
+the top of the form, and "Calculate" stays disabled until it is fixed.
 
 **Help.** The "?" button at the top of the navigation rail (or F1) opens the help page of the
 current screen.
 
 **Saving.** Ctrl+S saves, Ctrl+Shift+S saves under a new name, Ctrl+O opens. Projects are
-`.jouleon` files (JSON). "Zuletzt geöffnet" (recently opened) lists the last files. When you
+`.jouleon` files (JSON). "Recently opened" lists the last files. When you
 close a changed project, Jouleon asks whether to save it. Files from older Jouleon versions are
 converted when opened; a file from a newer version is refused with a message to update Jouleon.
 
@@ -238,13 +233,13 @@ plausible but do not come from a datasheet. Use them to learn the program, and u
 (from your own library, see [section 10](#10-datasheet-import-and-your-own-part-library)) for
 design decisions.
 
-**Tabs.** "Einstellungen" (Settings) → "Reiter" (Tabs) chooses which pages the navigation
-shows. Every page except the settings can be switched off. On first start only **Projekt**,
-**Schaltplan** and **Plot** are on; "Standard" (Default) goes back to these three. The choice
+**Tabs.** "Settings" → "Tabs" chooses which pages the navigation
+shows. Every page except the settings can be switched off. On first start only **Project**,
+**Schematic** and **Plot** are on; "Default" goes back to these three. The choice
 applies immediately and is remembered. A hidden page that another page opens (for example
-"Zum Projekt" in the schematic editor) is shown while it is open.
+"Go to project" in the schematic editor) is shown while it is open.
 
-**Language.** "Einstellungen" (Settings) → "Sprache" (Language) offers "System", "Deutsch" and
+**Language.** "Settings" → "Language" offers "System", "Deutsch" and
 "English". The choice applies immediately and is remembered in the settings. With "System"
 Jouleon follows the language of the operating system; if that is neither German nor English, it
 shows English. The setting changes the texts of the app, the PDF report and the assistant's
@@ -265,18 +260,18 @@ Ten templates are available. The form of every template is built from the same d
 unit, a tooltip with the valid range, one part picker per switch position. Every template has
 all three simulation modes (section 5) and a stored **schematic** (below).
 
-| Group | German label | English label |
-|-------|--------------|---------------|
-| Non-isolated | "Buck (synchron)" | Buck (synchronous) |
-| | "Halbbrücke (DC-DC)" | Half bridge (DC-DC) |
-| | "Boost (Hochsetzsteller)" | Boost converter |
-| Isolated | "Dual Active Bridge (DAB)" | Dual active bridge (DAB) |
-| | "Vollbrücke (Phase-Shift, isoliert)" | Full bridge (phase shift, isolated) |
-| | "Flyback (Sperrwandler)" | Flyback converter |
-| | "Push-Pull (Gegentaktwandler)" | Push-pull converter |
-| Resonant | "CLLC (resonant, bidirektional)" | CLLC (resonant, bidirectional) |
-| | "Bidirektionaler CLL (resonant)" | Bidirectional CLL (resonant) |
-| Inverter | "B6-Wechselrichter" | B6 inverter |
+| Group | Template |
+|-------|----------|
+| Non-isolated | "Buck (synchronous)" |
+| | "Half bridge (DC-DC)" |
+| | "Boost converter" |
+| Isolated | "Dual active bridge (DAB)" |
+| | "Full bridge (phase shift, isolated)" |
+| | "Flyback converter" |
+| | "Push-pull converter" |
+| Resonant | "CLLC (resonant, bidirectional)" |
+| | "Bidirectional CLL (resonant)" |
+| Inverter | "B6 inverter" |
 
 **Turns ratio.** In every isolated template **n = N_p/N_s**: primary turns over secondary turns.
 n = 4 therefore steps 400 V down to about 100 V (before duty cycle). Inductances of the
@@ -285,18 +280,17 @@ primary**, except the secondary resonant elements L_r2 and C_r2 of the CLLC, whi
 the secondary side. In the push-pull converter n is the ratio of one primary half winding to one
 secondary half winding.
 
-**Stored schematic.** The page "Schaltplan" (Schematic) shows the circuit of a template project
+**Stored schematic.** The page "Schematic" shows the circuit of a template project
 read-only, generated from its operating point and parts; it is stored in the project file and
-updated when you change values or parts. "Als eigene Schaltung weiterbearbeiten" (Continue
-editing as own circuit) turns the project into an own-circuit project that you can edit and
-simulate as drawn ([section 15](#15-schematic-editor)); "Freien Schaltplan-Editor öffnen" opens
+updated when you change values or parts. "Continue editing as own circuit" turns the project into an own-circuit project that you can edit and
+simulate as drawn ([section 15](#15-schematic-editor)); "Open free schematic editor" opens
 the free editor. The drawing is for orientation and editing: the template is always calculated
 from its operating point, not from the drawing.
 
-### Synchronous buck ("Buck (synchron)")
+### Synchronous buck ("Buck (synchronous)")
 
 Inputs: V_in, V_out, I_out, f_sw, and either the inductor ripple **ΔI_L (peak to peak)** or the
-inductance **L** ("ΔI_L vorgeben" / "L vorgeben"). With L given, Jouleon calculates ΔI_L and
+inductance **L** ("Specify ΔI_L" / "Specify L"). With L given, Jouleon calculates ΔI_L and
 shows it under the field. Two switch positions: high side and low side.
 
 If half the ripple is larger than I_out, the converter runs in discontinuous conduction mode
@@ -305,12 +299,12 @@ switching-cycle or steady-state mode (section 5) for the real DCM behaviour.
 
 The buck is the only topology with an **inductor** model (section 7).
 
-### Half-bridge DC-DC ("Halbbrücke (DC-DC)")
+### Half-bridge DC-DC ("Half bridge (DC-DC)")
 
 Inputs: V_dc, V_out, the average inductor current I_L,avg (negative: boost mode), ΔI_L (peak to
 peak) and f_sw. Two switch positions.
 
-### Boost ("Boost (Hochsetzsteller)")
+### Boost converter
 
 Inputs: V_in, V_out (> V_in), I_out, the inductor ripple ΔI_L (peak to peak, from which the
 inductance follows in CCM) and f_sw. Two positions: the high-side rectifier and the low-side
@@ -318,7 +312,7 @@ switch. The rectifier is a **synchronous MOSFET** (forced continuous conduction)
 diode**; with a diode the converter runs in DCM when the inductor current reaches zero, which the
 analytical mode calculates (zero-current turn-on, no diode recovery loss in DCM).
 
-### Dual active bridge ("Dual Active Bridge (DAB)")
+### Dual active bridge (DAB)
 
 Two MOSFET full bridges connected by a series inductance and a transformer, single phase shift
 (SPS). Inputs: V_1, V_2, n, the series inductance L_s (referred to the primary), the phase shift
@@ -329,7 +323,7 @@ The results show whether each bridge switches at zero voltage; at a voltage mism
 and a small phase shift one bridge loses it. Other modulation schemes (triple phase shift) are
 not available.
 
-### Isolated phase-shifted full bridge ("Vollbrücke (Phase-Shift, isoliert)")
+### Isolated phase-shifted full bridge ("Full bridge (phase shift, isolated)")
 
 Primary full bridge, transformer with leakage inductance, rectifier (diodes or synchronous
 MOSFETs), output inductor. Inputs: V_in, V_out, I_out, n, the leakage inductance L_lk (referred
@@ -338,7 +332,7 @@ output inductor must stay in CCM (I_out ≥ ΔI_L/2). Jouleon finds the primary 
 V_out, including the **duty-cycle loss** caused by L_lk, and the zero-voltage conditions of the
 leading and lagging leg. Positions: four primary switches and four rectifier devices.
 
-### Flyback ("Flyback (Sperrwandler)")
+### Flyback converter
 
 Coupled inductor with RCD clamp. Inputs: V_in, V_out, I_out, n, the magnetizing inductance L_m
 and the leakage inductance L_lk (both referred to the primary), the clamp voltage V_cl (> n·V_out)
@@ -347,7 +341,7 @@ the reset diverts into the clamp) is dissipated in the clamp resistor; the loss 
 as its own row. With L_lk = 0 there is no clamp loss. Positions: the primary switch and the
 output rectifier (diode or synchronous MOSFET).
 
-### Push-pull ("Push-Pull (Gegentaktwandler)")
+### Push-pull converter
 
 Centre-tapped primary with two switches, centre-tapped secondary with two rectifiers and an
 output inductor. Inputs: V_in, V_out, I_out, n, ΔI_L of the output inductor and f_sw (of each
@@ -365,45 +359,45 @@ Two full bridges and a resonant tank, both DC sides fixed, power set by the swit
   inductance, after Hillers, Christen, Biela, "Design of a Highly Efficient Bidirectional
   Isolated LLC Resonant Converter", EPE-PEMC 2012 (DOI 10.1109/EPEPEMC.2012.6397282; the paper
   calls it a bidirectional LLC converter). Inputs: V_dc (V_1), V_bat (V_2), n, C_s, L_s, L_p, f_sw.
-- **Power direction** ("Leistungsrichtung"): forward (V_1 → V_2) or reverse (the secondary bridge
-  drives). For the example "CLLC-Wandler 400 V ↔ 380 V" the tank is symmetric.
+- **"Power direction":** forward (V_1 → V_2) or reverse (the secondary bridge
+  drives). For the example "CLLC converter 400 V ↔ 380 V" the tank is symmetric.
 - Positions: four primary and four secondary switches; the receiving bridge rectifies
   synchronously through its MOSFET channels. The schematic draws both bridges as MOSFETs; the
   receiving bridge is marked "(SR)" (synchronous rectifier: the channel conducts as an ideal
-  diode with R_DS(on), without a gate signal). The same switch ("Synchrongleichrichter") is
+  diode with R_DS(on), without a gate signal). The same switch ("Synchronous rectifier (no gate)") is
   available for every MOSFET in your own circuits.
 
 **Limits of the resonant templates.** In the analytical mode these two templates use the
 **first-harmonic approximation (FHA)**: the bridge voltages are replaced by their fundamentals.
 It is accurate near the series resonance and can be off by tens of percent far from it,
 because the power between two fixed DC voltages is very sensitive to the tank there. A gain the
-tank cannot deliver (no FHA operating point) is reported as an error. Use "Eingeschwungen" or
-"Schaltzyklus" for the exact circuit. Those modes contain a small numerical snubber across the
+tank cannot deliver (no FHA operating point) is reported as an error. Use "Steady state" or
+"Switching cycle" for the exact circuit. Those modes contain a small numerical snubber across the
 receiving bridge (see the [release notes](../releases/v2.3.0.md#known-limitations)); the
 power can be a few percent above the snubber-free value (about 7 % for the tank of the example
 CLLC at 162 kHz, above its 150 kHz resonance, a sensitive point; smaller below resonance).
 
-### B6 inverter ("B6-Wechselrichter")
+### B6 "B6 inverter"
 
 Inputs: V_dc, the phase current amplitude Î, the modulation index m, the power factor cos φ and
 f_sw. Twelve positions: six switches (IGBTs or MOSFETs) and six antiparallel diodes.
-"B6 aus einem IGBT + einer Diode …" sets all twelve positions at once from one IGBT and one diode;
+"B6 from one IGBT + one diode …" sets all twelve positions at once from one IGBT and one diode;
 each position can still be changed afterwards.
 
 ---
 
 ## 4. Thermal model
 
-Under "Thermik" choose how the parts are cooled:
+Under "Thermal" choose how the parts are cooled:
 
-- **Per part ("Je Bauteil"):** every part has its own thermal resistance case → ambient,
+- **"Per part":** every part has its own thermal resistance case → ambient,
   R_th,ca in K/W.
-- **Shared heat sink ("Gemeinsamer Kühlkörper"):** every part has a resistance case → heat sink,
+- **"Common heat sink":** every part has a resistance case → heat sink,
   R_th,cs, and the heat sink has one resistance to ambient, R_th,sa. All losses heat the sink.
 
 T_amb is the ambient temperature in °C. The junction-to-case path uses the part's thermal
-impedance Z_th,jc from the library ("Z_th,jc: Bibliothek"); a project file can also carry its own
-Foster or Cauer network for a part, which the form then shows as "Z_th,jc: eigenes …-Netz".
+impedance Z_th,jc from the library ("Z_th,jc: library"); a project file can also carry its own
+Foster or Cauer network for a part, which the form then shows as "Z_th,jc: custom … network".
 
 The loss models depend on temperature (for example R_DS(on) rises with T_j). Jouleon therefore
 iterates losses and temperatures until they agree, and reports the junction temperature T_j of
@@ -415,27 +409,27 @@ every part and, for a shared heat sink, the sink temperature T_sink.
 
 Under "Simulation" choose how the operating point is calculated:
 
-| Mode | German label | What it does | Speed |
-|------|--------------|--------------|-------|
-| Analytical | "Analytisch" | Closed-form loss equations from the datasheet curves (mode 1); for CLLC and bidirectional CLL the first-harmonic approximation | instant |
-| Switching cycle | "Schaltzyklus" | Simulates the circuit in the time domain, period by period, until it has settled (mode 2) | seconds |
-| Steady state | "Eingeschwungen" | Finds the periodic steady state directly with a shooting method, including the thermal coupling (mode 3) | seconds |
+| Mode | Label | What it does | Speed |
+|------|-------|--------------|-------|
+| Analytical | "Analytic" | Closed-form loss equations from the datasheet curves (mode 1); for CLLC and bidirectional CLL the first-harmonic approximation | instant |
+| Switching cycle | "Switching cycle" | Simulates the circuit in the time domain, period by period, until it has settled (mode 2) | seconds |
+| Steady state | "Steady state" | Finds the periodic steady state directly with a shooting method, including the thermal coupling (mode 3) | seconds |
 
 The two circuit modes need the output capacitor **C_out** (buck, half bridge, boost and flyback;
 for the full bridge and the push-pull it is optional, empty = a value derived from the operating
 point) or the fundamental output frequency **f_out** (B6; f_sw must be an integer multiple of
 f_out). DAB, CLLC and bidirectional CLL simulate between two fixed DC voltages and need neither.
-In the circuit modes every part needs its own cooling path ("Je Bauteil", per part); a shared
+In the circuit modes every part needs its own cooling path ("Per part"); a shared
 heat sink is calculated in the analytical mode only. The
-advanced solver options ("Erweiterte Solver-Optionen") set the relative tolerance, the steady-state
+"Advanced solver options" set the relative tolerance, the steady-state
 tolerance, the maximum time step h_max (empty = 1/(100·f_sw)), the simulated time t_stop and the
 maximum number of periods; leave them empty for the defaults.
 
 While a circuit mode runs, the results pane shows its progress (simulated time, period, Newton
-iteration). "Abbrechen" stops the calculation. When it has finished, the pane shows:
+iteration). "Cancel" stops the calculation. When it has finished, the pane shows:
 
 - the loss balance with an extra column comparing every part with the analytical result,
-- **waveforms of one period** ("Kurvenformen (eine Periode)"), for example the inductor current
+- **waveforms of one period** ("Waveforms (one period)"), for example the inductor current
   I(L), with zoom and pan,
 - the solver statistics (period T, Newton / period / thermal iterations, energy residual).
 
@@ -466,29 +460,29 @@ parameters; there are no part presets.
 
 ## 6. Results, warnings and parameter sweep
 
-After "Berechnen" the results pane shows:
+After "Calculate" the results pane shows:
 
-- **Total losses** ("Gesamtverluste"), **efficiency** ("Wirkungsgrad") and, with a shared heat
+- **Total losses** ("Total losses"), **efficiency** ("Efficiency") and, with a shared heat
   sink, **T_sink**.
-- A stacked bar chart and a table per part: conduction ("Leitend"), switching ("Schalten"),
-  reverse recovery ("Recovery"), total ("Gesamt"), junction temperature T_j and share of the
-  total ("Anteil").
+- A stacked bar chart and a table per part: "Conduction", "Switching",
+  "Recovery", "Total", junction temperature T_j and share of the
+  total ("Share").
 - The inductor losses (buck with inductor, section 7).
 
-**Validity notes ("Hinweise zur Gültigkeit").** Jouleon always calculates, but it tells you when a
+**"Validity notes".** Jouleon always calculates, but it tells you when a
 model is used outside its valid range, for example core losses outside the Steinmetz fit range of
 the material, an F_R table used outside its frequency range, or a buck beyond the DCM boundary in
 the analytical mode. Treat such values as extrapolated.
 
-**Parameter sweep ("Parameter-Sweep").** Choose one parameter (load current, switching frequency,
+**"Parameter sweep".** Choose one parameter (load current, switching frequency,
 input voltage, output voltage, ripple current, modulation index, cos φ, ambient temperature, and
 for the transformer templates the phase shift, the turns ratio n, the series or leakage
-inductance, the magnetizing inductance or the resonant capacitance, depending on the topology), a range "Von" (from) < "Bis" (to) and the number of points, then
-"Sweep berechnen". Two plots show the losses per part and the junction temperatures over the
+inductance, the magnetizing inductance or the resonant capacitance, depending on the topology), a range "From" < "To" and the number of points, then
+"Calculate sweep". Two plots show the losses per part and the junction temperatures over the
 parameter. Points that cannot be calculated are left as gaps and listed below the plots. The sweep
 always uses the analytical mode.
 
-The **Buck (Demo)** page is a quick calculation of a synchronous buck with one library MOSFET,
+The **Buck (demo)** page is a quick calculation of a synchronous buck with one library MOSFET,
 without a project file.
 
 ### Plot page
@@ -496,12 +490,12 @@ without a project file.
 The **Plot** page shows the waveforms of a run in larger plots with measurement tools, on desktop,
 tablet and phone.
 
-- **Data ("Daten").** The last project calculation (switching or steady-state mode, or an own
+- **"Data".** The last project calculation (switching or steady-state mode, or an own
   circuit), the last run of the schematic editor, the last 2D field transient run, or a demo
   signal. Tick the signals to show; signals of one unit share a plot, and all plots zoom
   together (mouse wheel, dragging, double click shows everything).
-- **Computed signals ("Berechnete Signale").** Type an expression and an optional name, then
-  "Signal hinzufügen". Examples: `V(out) - V(out_n)`, `V(out) / I(V_1)`, `I(V_1) * 10`,
+- **"Computed signals".** Type an expression and an optional name, then
+  "Add signal". Examples: `V(out) - V(out_n)`, `V(out) / I(V_1)`, `I(V_1) * 10`,
   `V(sw) * I(L)`. Operators `+ - * / ^` and brackets, numbers with a decimal point and SI prefix
   (`10k`, `2m`, `4.7u`), `t` for the time, functions `abs sqrt exp ln log10 sin cos tan atan
   sign min(a, b) max(a, b) pow(a, b) deriv(x) integ(x) avg(x) rms(x)`. The unit is derived (V/A
@@ -512,14 +506,14 @@ tablet and phone.
   values at A and B, Δ (B − A), Δ/Δt, and mean, RMS, min, max and peak-to-peak between A and B
   (without both cursors: over the visible range). Above the table: Δt and 1/Δt. The frame
   button zooms to A…B.
-- **Notes ("Notizen").** With the tool "Notiz" a click pins a text to that point of the plot;
+- **"Notes".** With the tool "Note" a click pins a text to that point of the plot;
   the list on the left edits or deletes it. The text field holds general notes. Notes and
   computed signals stay while the app runs; they are not saved in the project file.
 - **Export.** The download button saves the shown signals as CSV (every sample of the visible
   range, decimal point, comma separated; expressions, cursors and notes as `#` lines at the top)
   or the plots as a PNG image. On Android, "Teilen" sends the CSV or PNG to another app
   (mail, messenger, cloud storage).
-- **Phone and narrow windows.** The plots use the full width; the button "Signale" opens a sheet
+- **Phone and narrow windows.** The plots use the full width; the button "Signals" opens a sheet
   with data source, signal list, computed signals and notes.
 
 ---
@@ -530,15 +524,15 @@ Buck projects can include the output inductor in the loss balance ("Drossel in d
 Verlustbilanz"). Inputs:
 
 - **Core:** effective volume V_e (m³), effective cross-section A_e (m²), number of turns N, and
-  either a core material from the library ("Kernmaterial aus Bibliothek", with its frequency and
-  flux-density fit range shown) or your own Steinmetz parameters k, α, β ("Eigene
-  Steinmetz-Parameter"; f in Hz, B̂ in T, k in W/m³).
+  either a core material from the library ("Core material from library", with its frequency and
+  flux-density fit range shown) or your own Steinmetz parameters k, α, β ("Custom
+  Steinmetz parameters"; f in Hz, B̂ in T, k in W/m³).
 - **Winding:** DC resistance R_dc,20 at 20 °C, temperature coefficient α_T (empty = copper,
   3.93·10⁻³ 1/K) and the AC factor **F_R(f) = R_ac/R_dc**: none (F_R = 1), a Dowell model, a
   table, or a field calculation. Tables and field calculations come from the field page
-  ("In Projekt übernehmen", section 8).
+  ("Apply to project", section 8).
 - **Thermal:** R_th from the winding to its reference node, in K/W.
-- L ("nur Information") is for the record only; the losses use ΔI_L.
+- L ("L (information only)") is for the record only; the losses use ΔI_L.
 
 Results: core and winding losses, winding temperature and the inductor's share of the total.
 
@@ -546,53 +540,52 @@ Results: core and winding losses, winding temperature and the inductor's share o
 
 ## 8. Field page (2D)
 
-The page "Feld 2D" solves two-dimensional field problems with the finite element method. Choose a
-template, enter its geometry and material, and press "Feld berechnen".
+The page "Field 2D" solves two-dimensional field problems with the finite element method. Choose a
+template, enter its geometry and material, and press "Calculate field".
 
-**Eddy-current templates** (at frequency f and current amplitude Î): round wire ("Runddraht"),
-tube ("Rohrleiter"), two-wire line ("Doppelleitung", proximity effect), foil winding in a core
-window ("Folienwicklung") and busbar ("Stromschiene"). The map shows current density |J|, loss
+**Eddy-current templates** (at frequency f and current amplitude Î): "Round wire",
+"Tubular conductor", "Two-wire line" (proximity effect), "Foil winding" (in a core
+window) and "Busbar". The map shows current density |J|, loss
 density p, flux density |B| or the vector potential A_z, with field lines (lines of constant A_z,
-"Feldlinien" on/off).
+"Field lines" on/off).
 
-**Electrostatic templates** (at voltage U): coaxial line ("Koaxialleitung") and microstrip
-("Mikrostreifen"). The results are the capacitance per length C', and for the microstrip also
+**Electrostatic templates** (at voltage U): "Coaxial line" and "Microstrip". The results are the capacitance per length C', and for the microstrip also
 ε_eff and Z0; the coaxial map shows |E| or the potential φ with equipotential lines. The
 microstrip has no field map yet.
 
-**Mesh.** "Netzfeinheit" scales the mesh (1 = default); each refinement step ("Verfeinerung")
+**Mesh.** "Mesh fineness" scales the mesh (1 = default); each refinement step ("Refinement")
 divides every triangle into four. Finer meshes are more accurate and slower. The map shows at
 most 10 000 triangles; the label says how many were solved.
 
 **Navigation.** Mouse wheel zooms, drag pans, double-click (or `0`) shows everything.
-"Abbrechen" stops a running calculation.
+"Cancel" stops a running calculation.
 
 **3D view.** The switch "2D | 3D" above every field map (templates, thermal tab, own models,
 Gmsh meshes) shows the same result as a body: a planar cross-section is extruded along z (by
 l_z of an own model; per-length results by the size of the cross-section; a length far out of
 proportion is shortened or stretched for the view, the caption says so) with the field image on
 the end faces; an axisymmetric model is turned about the axis with a 90° cut-away, and the field
-image lies on the two cut faces. "Umgebung ausblenden" hides the regions that reach the outer
+image lies on the two cut faces. "Hide surroundings" hides the regions that reach the outer
 boundary (air box, surrounding dielectric), so conductors and cores stand free. Drag rotates,
 mouse wheel or two fingers zoom, double-click or `0` returns to the starting view, arrow keys
 rotate. The view adds no number: colours and legend are those of the 2D image, and values are
 read in the 2D image. Faces are drawn back to front without a depth buffer, so strongly
 interlocking bodies can show small drawing errors.
 
-**R_ac(f) sweep.** For eddy-current templates, "R_ac(f) berechnen" solves a logarithmic frequency
-range and plots R'_ac (Ω/m) and F_R = R_ac/R_dc. **"In Projekt übernehmen"** writes the F_R(f)
+**R_ac(f) sweep.** For eddy-current templates, "Calculate R_ac(f)" solves a logarithmic frequency
+range and plots R'_ac (Ω/m) and F_R = R_ac/R_dc. **"Apply to project"** writes the F_R(f)
 table into the inductor of the open buck project; for the foil winding it stores the field
 calculation itself, which is then solved again at every project calculation.
 
 
-The field page has four tabs: **Vorlagen** (the templates above), **Thermisch**, **Transient**
-and **Geometrie** (since 1.2.0).
+The field page has four tabs: **Templates** (the templates above), **Thermal**, **Transient**
+and **Geometry** (since 1.2.0).
 
-**Thermal tab ("Thermisch", 2D heat conduction).** Solves the steady temperature field
+**"Thermal" tab (2D heat conduction).** Solves the steady temperature field
 −∇·(λ∇T) = q of an insulated round wire or a busbar on a heat-spreading plate. Enter the
 dimensions, the thermal conductivities λ (W/(m·K)), the convection coefficient h (W/(m²·K)) and
 the ambient temperature. The heat source is either a uniform loss density q (W/m³), a DC current,
-the eddy-current losses of the conductor at a frequency ("aus Verlusten"), or a coupled
+the eddy-current losses of the conductor at a frequency ("from losses"), or a coupled
 calculation in which the copper conductivity follows the temperature
 (σ(T) = σ_20/(1 + α·(T − 20 °C)), repeated until the temperature no longer changes). The map
 shows T in °C with isotherms; the results list T_max, T_min and the heat flow through every
@@ -607,12 +600,12 @@ result also gives R' and ωL' of the fundamental; quote R' from the mean loss, b
 time stepping adds a small numerical damping to the voltage. Use at least 100 steps per period.
 On phones the number of steps and triangles is limited.
 
-**Geometry tab ("Geometrie", free geometry).** Build your own cross-section from rectangles,
+**"Geometry" tab (free geometry).** Build your own cross-section from rectangles,
 circles and polygons (lengths in m, entered with SI prefixes like the other forms). Each shape gets a material (σ, μ_r, ε_r,
 λ) and optionally a role: conductor of a coil (solid or stranded with turns), or electrode
 (voltage or ground). A shape inside another one cuts a hole into it; partly overlapping shapes
 are an error that names both shapes. The preview updates while you type, errors show next to the
-table. "Berechnen" gives the inductance and resistance (or, for electrodes, the capacitance
+table. "Calculate" gives the inductance and resistance (or, for electrodes, the capacitance
 matrix) with a field map. Models are saved as JSON files (`.json`), not inside the project.
 Since 2.9.0:
 
@@ -640,11 +633,11 @@ Since 2.9.0:
   current or a voltage step through a series resistor, as on the Transient tab. Conducting
   regions outside the winding carry eddy currents (in an axisymmetric model they are closed
   rings), materials with a B-H curve saturate.
-- **DXF import** ("DXF importieren…"): reads the closed outlines (lines, arcs, circles,
+- **DXF import** ("Import DXF"): reads the closed outlines (lines, arcs, circles,
   polylines) of a DXF drawing as polygons and circles. The unit comes from the file
   (`$INSUNITS`) or the unit menu; open chains and other entities are skipped and listed.
 
-**Gmsh import.** "Gmsh-Netz importieren…" reads a mesh file written by the free mesher Gmsh
+**Gmsh import.** "Import Gmsh mesh…" reads a mesh file written by the free mesher Gmsh
 (`.msh`, ASCII format 4.1 or 2.2, triangles only). Choose the file's length unit (m, mm, µm);
 the physical surfaces of the file become the regions. Assign each region a material and a role:
 for electrostatics (F4) a permittivity or an electrode, for magnetostatics (F2) μ_r and
@@ -685,11 +678,11 @@ and keep a few elements away from sharp conductor edges, where the field is sing
 
 ## 9. Reports
 
-"Bericht als PDF exportieren…" (above the loss balance) saves a PDF with:
+"Export report as PDF…" (above the loss balance) saves a PDF with:
 
 - project name, date and Jouleon version,
 - all inputs (operating point, cooling, inductor),
-- the parts with their library source ("Herkunft"),
+- "Source",
 - the loss balance: total losses, T_sink, efficiency, the table per part and the bar chart,
 - the validity notes,
 - the sweep plots, if a sweep was calculated.
@@ -701,30 +694,30 @@ review as it is. Own-circuit projects have a report of their own (section 15).
 
 ## 10. Datasheet import and your own part library
 
-"Einstellungen" (Settings) → "Eigene Bauteilbibliothek" → "Datenblatt importieren …" reads a
+"Settings" → "User part library" → "Import datasheet …" reads a
 MOSFET, IGBT or diode datasheet (PDF) on your computer and proposes values, each with the unit as
 printed, the page and a quote. **Nothing is stored without your confirmation:** confirm, edit or
-enter every value ("Bestätigen", "Ändern", "Eingeben"); required values ("Pflicht") must be
-confirmed. With the assistant on, "Mit Assistent ergänzen" adds values the model finds, also
-unconfirmed. "In Bibliothek speichern" stores the part with the datasheet name, revision and
+enter every value ("Confirm", "Edit", "Enter"); "required" must be
+confirmed. With the assistant on, "Complete with assistant" adds values the model finds, also
+unconfirmed. "Save to library" stores the part with the datasheet name, revision and
 page as the source of every value. IDs `example-*` are reserved for the generic example parts.
 
 Step-by-step description: [docs/assistant/README.md, "Datasheet import"](../assistant/README.md#datasheet-import).
 
 ### Using your own parts in a project
 
-The part pickers under "Bauteile" (parts) list three kinds of components:
+The part pickers under "Parts" list three kinds of components:
 
 - the built-in library parts (`example-*` are the generic example parts),
-- parts of your own library, marked **"eigene Bibliothek"**,
-- parts stored in the open project, marked **"eigenes Bauteil"**.
+- parts of your own library, marked **"user library"**,
+- parts stored in the open project, marked **"own part"**.
 
 When you choose a part of your own library, Jouleon **copies it into the project file**
-(project format 7, section `components`). Below the picker the line "Eigenes Bauteil (im
-Projekt gespeichert) · Quelle: …" shows the datasheet the values come from (manufacturer, title,
+(project format 7, section `components`). Below the picker the line "Custom part (stored in
+the project) · Source: …" shows the datasheet the values come from (manufacturer, title,
 revision, page). Because the copy travels with the project, a colleague who opens the file gets
-the same part and the same results, even without your library. The example "Buck mit eigenem
-Bauteil im Projekt" on the start page shows such a project.
+the same part and the same results, even without your library. The example "Buck with a
+custom part in the project" on the start page shows such a project.
 
 - The project keeps its copy: if you later change the part in your library, the project still
   uses the values it was saved with. To take the new values, choose another part and save, then
@@ -743,19 +736,19 @@ and their inputs; every number comes from Jouleon. Numbers in an answer that Jou
 to a tool result are highlighted. The assistant is **off by default**, and Jouleon works fully
 without it.
 
-The assistant button (and on phones the **Assistent** tab) appears only once an AI is set up.
-Turn it on under "Einstellungen" → "Assistent":
+The assistant button (and on phones the **Assistant** tab) appears only once an AI is set up.
+Turn it on under "Settings" → "Assistant":
 
-- **Local model ("Lokales Modell"):** a GGUF model runs on your CPU through llama.cpp; no data
-  leaves the computer. "Empfohlene Modelle" downloads one of three openly licensed models with a
+- **"Local model":** a GGUF model runs on your CPU through llama.cpp; no data
+  leaves the computer. "Recommended models" downloads one of three openly licensed models with a
   checksum check: Qwen2.5 1.5B Instruct (1.1 GB, 4 GiB RAM, start here), Phi-3 mini (2.4 GB,
   6 GiB) or Qwen2.5 7B Instruct (4.7 GB, 10 GiB, follows the tools more reliably but answers take
-  minutes on a CPU). "Datei wählen …" uses any other GGUF file.
-- **Cloud ("Cloud"):** the Anthropic API with your own API key, only after you confirm the opt-in
+  minutes on a CPU). "Choose file …" uses any other GGUF file.
+- **"Cloud":** the Anthropic API with your own API key, only after you confirm the opt-in
   dialog that lists what is sent (the conversation and the tool results; no project files).
 
-Open the panel with the rail button or **Ctrl+Shift+A**. "Beispiele" offers example questions,
-"Abbrechen" stops an answer, and every answer lists its tool calls ("Werkzeugaufrufe") with
+Open the panel with the rail button or **Ctrl+Shift+A**. "Examples" offers example questions,
+"Cancel" stops an answer, "Tool calls" with
 arguments and results so you can check the inputs the model chose.
 
 Small local models still make mistakes (wrong tool, missing arguments); check the tool calls.
@@ -763,9 +756,9 @@ Details, the model comparison and the privacy notes: [docs/assistant/README.md](
 and [docs/assistant/model-eval.md](../assistant/model-eval.md).
 
 **The assistant knows the open project.** Every question is sent together with the project that
-is open in the "Projekt" page, as it is at that moment (including unsaved changes and the parts
-stored in it). Ask "Was sind die Verluste dieses Projekts?" or "Wie heiß wird der High-Side-
-Schalter bei 30 A?" without typing the values; the assistant evaluates the project with
+is open in the "Project" page, as it is at that moment (including unsaved changes and the parts
+stored in it). Ask "What are the losses of this project?" or "How hot does the high-side
+switch get at 30 A?" without typing the values; the assistant evaluates the project with
 Jouleon's tools. The panel header shows which project it sees. The assistant cannot change the
 project; with the cloud backend, the project is part of what is sent.
 
@@ -773,13 +766,13 @@ project; with the cloud backend, the project is part of what is sent.
 
 ## 12. MCP server for AI agents
 
-"Einstellungen" → "MCP-Server aktivieren" starts a local Model Context Protocol server. AI agents
+"Settings" → "Enable MCP server" starts a local Model Context Protocol server. AI agents
 such as Claude Code can then call the same Jouleon tools and read the open project (resource
 `jouleon://project/current`). The server listens only on this computer (127.0.0.1) and agents
 cannot change the project. Since 2.7 every request needs the access token shown on the page
-(`Authorization: Bearer <token>`); "Neues Token" replaces it, and agents with the old token are
+(`Authorization: Bearer <token>`); "New token" replaces it, and agents with the old token are
 refused (HTTP 401). Port 0 picks a free port; the page shows the address and a command to copy
-("Befehl kopieren") that already contains the token, for example:
+("Copy command") that already contains the token, for example:
 
 ```bash
 claude mcp add --transport http jouleon http://127.0.0.1:<port>/mcp \
@@ -866,7 +859,7 @@ app-private storage (settings, models, own library, log), but not your saved pro
 free disk space, delete `models/`.
 
 The cloud API key is stored **unencrypted** in `assistant.json`, readable only by your user
-account on Linux (file mode 600). Remove it with "Zustimmung zurückziehen" or by deleting the
+account on Linux (file mode 600). Remove it with "Withdraw consent" or by deleting the
 file.
 
 ---
@@ -897,20 +890,20 @@ the message.
 **The task bar shows a generic icon on Linux.** Integrate the AppImage with an AppImage
 integration tool (section 1). The tarball has no desktop entry.
 
-**"Berechnen" is greyed out.** A field is invalid; the red box at the top of the form lists which
+**"Calculate" is greyed out.** A field is invalid; the red box at the top of the form lists which
 one. Values must be numbers with an optional SI prefix (`4.7µ`, not `4.7 µH`; in the German interface a decimal comma is also accepted).
 
-**"Berechnung fehlgeschlagen" (calculation failed).** The message says what the calculation
-engine rejected, for example a buck operating point without ΔI_L or L. "Das Gleichungssystem ist
-singulär" (singular system matrix) in a circuit mode points to an open node; check the circuit
+**"Calculation failed".** The message says what the calculation
+engine rejected, for example a buck operating point without ΔI_L or L. "Singular system matrix"
+in a circuit mode points to an open node; check the circuit
 values such as C_out.
 
-**A circuit mode takes long.** Use "Abbrechen", then reduce t_stop or the maximum number of
+**A circuit mode takes long.** Use "Cancel", then reduce t_stop or the maximum number of
 periods, or use the analytical mode for sweeps and first estimates.
 
-**"… wurde mit einer neueren Jouleon-Version erstellt und kann hier nicht geöffnet werden."**
+**"… was created with a newer Jouleon version and cannot be opened here."**
 The project was saved by a newer Jouleon (a higher project format version). Update Jouleon; the
-file is not changed and stays in "Zuletzt geöffnet".
+file is not changed and stays in "Recently opened".
 
 **The local model does not load, or the app closes when it starts.** Check that the CPU supports
 AVX2 and that enough free memory is available for the model (section 11); try the smaller
@@ -925,14 +918,14 @@ a tool result. Treat them as unverified and check the tool calls of the answer.
 report), the operating system, what you did and the full error message. Attach the `.jouleon`
 project file if you can share it.
 
-**"Unerwarteter Fehler" (unexpected error).** Jouleon met an error it did not expect (a
-programming error, not a wrong input). "Details" opens the full text; "Details kopieren" copies
+**"Unexpected error".** Jouleon met an error it did not expect (a
+programming error, not a wrong input). "Details" opens the full text; "Copy details" copies
 it for an issue. Every such error, and every failed calculation or file operation, is also
 written to the error log `jouleon.log` in the `logs` folder (section 13). The file is limited to
 about 0.5 MB; older entries move to `jouleon.log.1` to `jouleon.log.3`. Attach the log to an
 issue; it contains error messages and file paths, but no project contents.
 
-**Version and licences.** "Einstellungen" → "Über Jouleon" (also in every help page) shows the
+**Version and licences.** "Settings" → "About Jouleon" (also in every help page) shows the
 version and, under "Lizenzen anzeigen", the licences of all bundled libraries (Flutter packages,
 llama.cpp, the report fonts).
 
@@ -940,10 +933,10 @@ llama.cpp, the report fonts).
 
 ## 15. Schematic editor
 
-The page "Schaltplan" draws a circuit and simulates it with the transient solver (the same
+The page "Schematic" draws a circuit and simulates it with the transient solver (the same
 solver as simulation modes 2 and 3). Wide windows show toolbar, palette, canvas, properties and
 simulation side by side. Narrow windows and phones (Android, since 2.2) get a touch layout: a
-scrolling tool row, a strip of symbols, the canvas, and the buttons "Plan", "Eigenschaften" and
+scrolling tool row, a strip of symbols, the canvas, and the buttons "Plan", "Properties" and
 "Simulation" at the bottom.
 
 - **Drawing.** Choose a symbol in the palette or by key (1 R, 2 C, 3 L, 4 voltage source,
@@ -958,9 +951,9 @@ scrolling tool row, a strip of symbols, the canvas, and the buttons "Plan", "Eig
   prefixes (1k, 4.7µ, 10m); the file stores SI units.
 - **Touch.** A tap acts like a click, a double tap ends a wire. One finger on a part drags it,
   one finger elsewhere pans; two fingers pinch to zoom. The tool row has buttons for what the
-  keyboard does on the desktop: ✓ ends a wire, ✕ cancels (Esc), "Alles auswählen", rotate,
+  keyboard does on the desktop: ✓ ends a wire, ✕ cancels (Esc), "Select all", rotate,
   mirror, delete, copy/paste and undo/redo.
-- **Transformer (since 2.3).** The palette has "Transformator" symbols with 2, 3 or 4 windings
+- **Transformer (since 2.3).** The palette has "Transformer" symbols with 2, 3 or 4 windings
   (three windings: centre-tapped secondary, four: centre-tapped primary and secondary; a centre
   tap is two windings that share the tap node). Per winding you enter the turns N_k, the
   resistance R_k and the leakage inductance L_σ,k (> 0 on every winding), and for the
@@ -970,10 +963,10 @@ scrolling tool row, a strip of symbols, the canvas, and the buttons "Plan", "Eig
   n = N_1/N_2 (primary over secondary). An isolated secondary needs no ground of its own. In a
   SPICE export a winding becomes R, leakage L and magnetizing L, coupled by `K` cards; the
   import reads these cards back into one transformer (core data is not written to SPICE).
-- **Check ("Prüfung").** Floating pins, a missing ground, shorted voltage sources, duplicate
+- **"Checks".** Floating pins, a missing ground, shorted voltage sources, duplicate
   names and invalid values are listed and marked red at the symbol.
-- **Simulation ("Simulieren").** "Transient" runs from 0 to the end time, optionally from the DC
-  operating point; "Eingeschwungen" finds the periodic steady state. F5 starts a run, which can
+- **"Simulate".** "Transient" runs from 0 to the end time, optionally from the DC
+  operating point; "Steady state" finds the periodic steady state. F5 starts a run, which can
   be cancelled. The probe waveforms appear in the plot, below it the average power of every
   element.
 - **Plot.** The wheel or a two-finger trackpad swipe zooms the time axis, dragging or a
@@ -986,38 +979,38 @@ scrolling tool row, a strip of symbols, the canvas, and the buttons "Plan", "Eig
 ### Own circuit as a project (since 2.1)
 
 A project can hold your own schematic instead of a converter template (project type
-"Eigene Schaltung", project format 9):
+"Custom circuit", project format 9):
 
-- **Create.** File › New offers, below the templates, an empty schematic, "Schaltung aus dem
-  Schaltplan-Editor übernehmen" (the drawing and the run settings of the editor), and a
-  schematic file (`*.jsch.json`) or a SPICE netlist. In the editor, the toolbar button "Als
-  Projekt übernehmen" does the same as the second option.
-- **Edit.** "Im Schaltplan-Editor bearbeiten" on the project page opens the project's schematic
+- **Create.** File › New offers, below the templates, an empty schematic, "Use the circuit from the
+  schematic editor" (the drawing and the run settings of the editor), and a
+  schematic file (`*.jsch.json`) or a SPICE netlist. In the editor, the toolbar button "Use as
+  project" does the same as the second option.
+- **Edit.** "Edit in the schematic editor" on the project page opens the project's schematic
   in the editor. A bar at the top shows that the editor is linked to the project: every change
-  and every simulation setting goes straight into the project, and Ctrl+S / "Speichern" saves
-  the project file ("Speichern unter" still writes a separate `*.jsch.json` copy). "Zum
-  Projekt" goes back. Opening or creating another project or schematic ends the link.
-- **Calculate.** "Berechnen" simulates the circuit as drawn with the analysis settings of the
+  and every simulation setting goes straight into the project, and Ctrl+S / "Save" saves
+  the project file ("Save as" still writes a separate `*.jsch.json` copy). "Go to
+  project" goes back. Opening or creating another project or schematic ends the link.
+- **Calculate.** "Calculate" simulates the circuit as drawn with the analysis settings of the
   project (transient or periodic steady state, end time, step, averaging period) and shows the
   waveforms and the average power of every element.
-- **Parts from the library (since 2.2, project format 10).** Under "Bauteile" every MOSFET,
+- **Parts from the library (since 2.2, project format 10).** Under "Parts" every MOSFET,
   IGBT and diode symbol can take a part from the built-in or your own library instead of its
-  ideal values ("Ideal (Werte aus dem Schaltplan)"). The part's on-state model then replaces the
+  ideal values ("Ideal (values from the schematic)"). The part's on-state model then replaces the
   symbol's on-state values (they are not used and cannot be swept), and its losses are split into conduction,
   switching (E_on + E_off, scaled with the simulated current and voltage of every switching
   event) and reverse recovery. An IGBT part also gives the antiparallel diode its library model
   (shown as "<name>.diode"); a MOSFET's body diode keeps the symbol values (independent of
   temperature, without reverse recovery; its loss heats the MOSFET junction).
-- **Thermal model.** "Thermik" offers a fixed junction temperature for all parts ("Feste T_j"), or the
-  electro-thermal coupling ("Gekoppelt") with the project's thermal setup (per device or shared heat sink,
+- **Thermal model.** "Thermal" offers a fixed junction temperature for all parts ("Fixed T_j"), or the
+  electro-thermal coupling ("Coupled") with the project's thermal setup (per device or shared heat sink,
   R_th per part, ambient temperature, as for the templates). With coupling the circuit is
   simulated again at the new junction temperatures until they settle (fixed point, 1 mK); the
   results show losses and T_j per part, the heat-sink temperature and the number of iterations.
-- **Parameter sweep.** "Parameter-Sweep" varies one value: any numeric value of a symbol (for
+- **Parameter sweep.** "Parameter sweep" varies one value: any numeric value of a symbol (for
   example `RL.r` or `V1.value`), the ambient temperature or the fixed junction temperature, from
-  start to stop in up to 200 points. "Sweep berechnen" shows losses and T_j per part over the
+  start to stop in up to 200 points. "Calculate sweep" shows losses and T_j per part over the
   value and a table; a point that fails is listed with its error, the others still run.
-- **Report.** "Bericht als PDF exportieren…" below the results writes the circuit summary,
+- **Report.** "Export report as PDF…" below the results writes the circuit summary,
   analysis settings, the parts with their source (example marker or datasheet citation), the
   thermal setup, losses and T_j per part, the average power of every element and the last
   sweep.
@@ -1025,32 +1018,32 @@ A project can hold your own schematic instead of a converter template (project t
 
 ## 16. Magnetics designer
 
-The page "Magnetik" designs the storage inductor of a buck project.
+The page "Magnetics" designs the storage inductor of a buck project.
 
-- **Inputs.** Core from the library ("Kern (Bibliothek)"; the built-in cores are generic
+- **Inputs.** Core from the library ("Core (library)"; the built-in cores are generic
   `example-*` cores, add your own data for real parts), material (library or your own Steinmetz
   parameters with μ_r and B_sat(T)), air gap l_g with optional fringing factor ("Randfeld
   (McLyman)"), conductor (round wire, foil or litz), layers and porosity.
-- **"Bewerten"** shows L (reluctance model), B̂ and B_dc, the saturation margin at the peak
+- **"Evaluate"** shows L (reluctance model), B̂ and B_dc, the saturation margin at the peak
   current, core loss (iGSE), winding loss (Dowell, or an F_R table from the field page), fill
   factor, current density and the temperature rise ΔT (natural-convection surface model after
   McLyman). Validity notes warn about operating points outside the models' range.
-- **"Vorschlag berechnen"** searches turns and air gap for a target inductance and lists the
-  candidates by total loss; "Übernehmen …" shows the changes to the project and applies them only
+- **"Calculate proposal"** searches turns and air gap for a target inductance and lists the
+  candidates by total loss; "Apply …" shows the changes to the project and applies them only
   after you confirm.
-- **"R_ac aus 2D-Feld …"** opens the field page; there compute F_R(f) and use "In Projekt
-  übernehmen".
+- **"R_ac from 2D field …"** opens the field page; there compute F_R(f) and use "Apply to
+  project".
 
 ## 17. Load profiles (mode 4)
 
-The page "Lastprofil" simulates the junction temperatures over a load profile of seconds to
+The page "Load profile" simulates the junction temperatures over a load profile of seconds to
 hours (simulation mode 4, thermal long-term simulation). The losses are calculated at every time
 step with the current junction temperature.
 
 - **Profile.** A table of time (s) and project parameters (load current, ambient temperature,
   switching frequency, …), step or linear interpolation and a repeat count. CSV import and export
   use `;` as separator and the header `time [s];load_current [A];…` (SI unit in brackets).
-- **"Profil rechnen"** shows T_j(t) and P(t) of every semiconductor, T_j,max/T_j,min, the energy
+- **"Calculate profile"** shows T_j(t) and P(t) of every semiconductor, T_j,max/T_j,min, the energy
   and a rainflow table of the temperature cycles ΔT_j (ASTM E1049-85), the input for lifetime
   estimates. The run is cancellable.
 - The thermal model is the project's thermal setup; a shared heat sink can be given a heat
@@ -1058,16 +1051,16 @@ step with the current junction temperature.
 
 ## 18. Optimizer
 
-The page "Optimierer" varies 1 to 3 project parameters within bounds.
+The page "Optimizer" varies 1 to 3 project parameters within bounds.
 
-- **Objective ("Ziel")**: total losses, efficiency or maximum junction temperature; optional
+- **"Objective"**: total losses, efficiency or maximum junction temperature; optional
   limits T_j,max and B̂_max (the latter needs a magnetics design, section 16).
-- **"Raster rechnen"** evaluates a grid (linear or logarithmic), with two parameters as a
-  heatmap. **"Optimieren"** searches the best point (Brent or golden section for one parameter,
+- **"Calculate grid"** evaluates a grid (linear or logarithmic), with two parameters as a
+  heatmap. **"Optimize"** searches the best point (Brent or golden section for one parameter,
   Nelder–Mead with bounds for more; integer parameters such as turns are enumerated).
-- **"Besten Punkt übernehmen …"** shows every change to the project and applies it only after you
+- **"Apply best point …"** shows every change to the project and applies it only after you
   confirm. The assistant can propose parameter changes with the same dialog
-  ("Vorschlag prüfen …"); it never changes the project by itself.
+  ("Review proposal …"); it never changes the project by itself.
 
 **Surrogate-assisted optimisation (v2.13.0).** For 1 to 6 parameters (it pays off from 2 on)
 a surrogate model can choose where the project is evaluated: a radial-basis-function model
@@ -1081,18 +1074,18 @@ limits: [surrogate.md](../surrogate.md).
 
 On the optimizer page (desktop and Android):
 
-- Switch on **"Surrogat-gestützt (schnell)"** above "Optimieren". Choose the model ("RBF
-  (Standard)", or "MLP (Burn, langsamer)") and "Max. Runden" (1 to 20, default 5). With the
+- Switch on **"Surrogate-assisted (fast)"** above "Optimize". Choose the model ("RBF
+  (default)", or "MLP (Burn, slower)") and "Max. rounds" (1 to 20, default 5). With the
   switch on you can add up to 6 parameters; without it the optimizer takes at most 4. The
-  1D method and "Max. Auswertungen" do not apply to the surrogate.
-- **"Optimieren"** runs it. The progress line shows the phase, the round and the kernel runs
-  (one project calculation each) against their upper bound; "Abbrechen" stops it.
+  1D method and "Max. evaluations" do not apply to the surrogate.
+- **"Optimize"** runs it. The progress line shows the phase, the round and the kernel runs
+  (one project calculation each) against their upper bound; "Cancel" stops it.
 - The result shows the **best kernel point** (its parameters and its computed objective), a
   table of the **kernel-checked points** (round, why the point was chosen, parameters,
-  kernel value and the estimate ± σ in italics; the best point has a star; "Startstichprobe
-  zeigen" adds the start sample) and a plot of the **estimate with its band ± 2σ** next to
+  kernel value and the estimate ± σ in italics; the best point has a star; "Show start
+  sample" adds the start sample) and a plot of the **estimate with its band ± 2σ** next to
   the kernel value of each checked point. The band ranks candidates; it is not a calibrated
   error bar.
-- **"Besten Punkt übernehmen …"** applies the best kernel point after you confirm the
+- **"Apply best point …"** applies the best kernel point after you confirm the
   changes. An estimate is never applied.
 

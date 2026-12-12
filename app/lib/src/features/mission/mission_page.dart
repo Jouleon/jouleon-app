@@ -1,4 +1,4 @@
-// "Lastprofil" page (simulation mode 4, V20-APP-02): the load profile of the open project as
+// "Load profile" page (simulation mode 4, V20-APP-02): the load profile of the open project as
 // an editable table with CSV import/export and a plot, the cancellable mission run and its
 // results (T_j(t), P(t), max T_j, rainflow cycles).
 //

@@ -31,7 +31,7 @@ DeviceKind? symbolDeviceKind(SchematicSymbolKind kind) => switch (kind) {
 DeviceKind _libraryKind(DeviceKind kind) =>
     kind == DeviceKind.diode ? DeviceKind.igbt : kind;
 
-/// "Bauteile" section of an own circuit: per diode, MOSFET and IGBT symbol either the ideal
+/// "Parts" section of an own circuit: per diode, MOSFET and IGBT symbol either the ideal
 /// element of the schematic or a library part.
 class CircuitPartsForm extends ConsumerWidget {
   const CircuitPartsForm({super.key});

@@ -1,4 +1,4 @@
-// The field templates of the "Feld 2D" page: their inputs (SI units, default values) and the
+// The field templates of the "Field 2D" page: their inputs (SI units, default values) and the
 // mapping of the entered values onto the template DTOs of jouleon-ffi. The defaults are
 // generic example geometries, not real parts. No physics here: every result is computed by
 // jouleon-fem2d in Rust.

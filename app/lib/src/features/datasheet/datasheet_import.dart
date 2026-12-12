@@ -4,7 +4,7 @@
 //
 // The extraction, every check and the record are Rust's (`jouleon_library::datasheet` through
 // `jouleon-ffi`); the candidate travels as JSON. Without a model only the deterministic
-// extractor is used; with the assistant on, "Ergänzen mit Assistent" asks it for missing values
+// extractor is used; with the assistant on, "Complete with assistant" asks it for missing values
 // through the `propose_component` tool, and they arrive unconfirmed like the others.
 import 'dart:io';
 

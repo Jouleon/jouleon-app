@@ -21,7 +21,7 @@ const kernelOptimizerMaxParameters = 4;
 class SurrogateSettings {
   const SurrogateSettings({required this.enabled, required this.options});
 
-  /// `true`: "Optimieren" runs the surrogate-assisted optimisation.
+  /// `true`: "Optimize" runs the surrogate-assisted optimisation.
   final bool enabled;
 
   /// Model and largest number of rounds.

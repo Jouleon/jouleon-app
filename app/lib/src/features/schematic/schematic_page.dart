@@ -1,4 +1,4 @@
-// "Schaltplan" page: graphical schematic editor on the netlist / MNA model of the Rust core.
+// "Schematic" page: graphical schematic editor on the netlist / MNA model of the Rust core.
 //
 // Desktop: toolbar, symbol palette, canvas, property panel with the checks from Rust, and the
 // simulation panel. Narrower windows (Android, mobile) get the touch layout: a scrolling tool
@@ -92,7 +92,7 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
   }
 
   Future<void> save({bool saveAs = false}) async {
-    // Linked: the schematic is part of the project, so "Speichern" saves the project.
+    // Linked: the schematic is part of the project, so "Save" saves the project.
     if (!saveAs && ref.read(schematicLinkedProvider)) {
       final saveProject = ref.read(projectActionsProvider).save;
       if (saveProject != null && await saveProject()) {
@@ -125,7 +125,7 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
     }
   }
 
-  /// "Als Projekt übernehmen": the drawing and the run settings become a new own-circuit
+  /// "Use as project": the drawing and the run settings become a new own-circuit
   /// project (after asking about unsaved changes of the open project); the editor stays
   /// linked to it. If the editor already shows the project's circuit, only switches there.
   Future<void> toProject() async {

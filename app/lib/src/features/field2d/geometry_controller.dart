@@ -1,4 +1,4 @@
-// State of the "Geometrie" tab: the edited model, its validation by Rust
+// State of the "Geometry" tab: the edited model, its validation by Rust
 // (`CustomModel::build` through `field2d_custom_check`, debounced while typing), the
 // F2/L(I)/F3/F4/F6 solve and the F5 transient of the model, JSON save/load, the DXF import of
 // outlines and the Gmsh `.msh` import with an F4, F2 or F6 solve per region.
@@ -389,7 +389,7 @@ class GeometryController extends Notifier<GeometryState> {
 
   // --- conductors ---
 
-  /// Makes shape [name] a conductor of its own (coil "Spule"), or removes it from every
+  /// Makes shape [name] a conductor of its own (coil "Coil"), or removes it from every
   /// conductor (conductors left without shapes are deleted).
   void setShapeConductor(String name, bool on) {
     final m = state.model;
@@ -612,7 +612,7 @@ class GeometryController extends Notifier<GeometryState> {
     setBhCurve(index, c);
   }
 
-  /// "CSV importieren…": reads a B-H table (H in A/m; B in T) into material [index].
+  /// "Import CSV…": reads a B-H table (H in A/m; B in T) into material [index].
   Future<void> importBhCsv(int index) async {
     try {
       final path = await _files.pickOpen(
@@ -726,10 +726,10 @@ class GeometryController extends Notifier<GeometryState> {
     _schedule();
   }
 
-  /// "Neu": the example coax.
+  /// "New": the example coax.
   void newModel() => _replace(exampleGeoModel());
 
-  /// "Öffnen…": reads a JSON model.
+  /// "Open…": reads a JSON model.
   Future<void> open() async {
     try {
       final path = await _files.pickOpen(
@@ -746,7 +746,7 @@ class GeometryController extends Notifier<GeometryState> {
     }
   }
 
-  /// "Speichern unter…": writes the model as JSON; returns the path or `null`.
+  /// "Save as…": writes the model as JSON; returns the path or `null`.
   Future<String?> saveAs() async {
     try {
       final path = await _files.pickSave(
@@ -765,7 +765,7 @@ class GeometryController extends Notifier<GeometryState> {
   void setDxfScale(double? scale) =>
       state = state.copyWith(dxfScale: () => scale);
 
-  /// "DXF importieren…": adds the closed outlines of a DXF file as shapes named
+  /// "Import DXF…": adds the closed outlines of a DXF file as shapes named
   /// `dxf_<layer>_<n>` with the first material. The scale is [GeometryState.dxfScale], or
   /// the one `$INSUNITS` suggests, else mm.
   Future<void> importDxf() async {
@@ -1226,7 +1226,7 @@ class GmshController extends Notifier<GmshState> {
 
   FieldApi get _api => ref.read(fieldApiProvider);
 
-  /// "Gmsh-Netz importieren…": reads a `.msh` file and shows its mesh and regions.
+  /// "Import Gmsh mesh…": reads a `.msh` file and shows its mesh and regions.
   Future<void> import() async {
     final files = ref.read(geometryFileSystemProvider);
     try {

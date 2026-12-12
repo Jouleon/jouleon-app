@@ -1,4 +1,4 @@
-// File access of the "Geometrie" tab: open/save dialogs and file contents for geometry models
+// File access of the "Geometry" tab: open/save dialogs and file contents for geometry models
 // (`.json`) and Gmsh meshes (`.msh`). Behind an interface so widget tests inject an in-memory
 // fake through [geometryFileSystemProvider]. On Android the Storage Access Framework is used,
 // where a "path" is a content URI (as for project files, `project_io.dart`).

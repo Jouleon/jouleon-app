@@ -36,8 +36,9 @@ import kotlinx.coroutines.launch
  * - `generate {stage, preference, system, prompt, maxTokens}` → `{text, truncated}`;
  * - `close` → releases every client.
  *
- * Failures come back as PlatformExceptions with a German, user-facing message. AICore only
- * serves apps in the foreground and meters inference (BUSY after a burst of requests).
+ * Failures come back as PlatformExceptions with a user-facing message (English or German, see
+ * [Texts]). AICore only serves apps in the foreground and meters inference (BUSY after a
+ * burst of requests).
  */
 class GeminiNano(messenger: BinaryMessenger) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -207,19 +208,17 @@ class GeminiNano(messenger: BinaryMessenger) {
         closeModels()
     }
 
-    /** A German, user-facing line for an ML Kit failure. */
+    /** A user-facing line for an ML Kit failure (English or German, see [Texts]). */
     private fun describe(e: Exception): String {
         if (e is GenAiException) {
             return when (e.errorCode) {
-                ERROR_BUSY -> "Gemini Nano ist gerade ausgelastet oder das KI-Kontingent der App " +
-                    "ist kurz aufgebraucht. Bitte kurz warten und Jouleon im Vordergrund lassen."
-                ERROR_FEATURE_UNAVAILABLE -> "Dieses Gemini-Nano-Modell gibt es auf diesem " +
-                    "Gerät nicht. Ein anderes Modell oder das GGUF-Modell wählen."
-                else -> "Gemini Nano: ${e.message?.trim().orEmpty()} (Fehler ${e.errorCode})"
+                ERROR_BUSY -> Texts.nanoBusy
+                ERROR_FEATURE_UNAVAILABLE -> Texts.nanoUnavailable
+                else -> Texts.nanoError(e.message?.trim().orEmpty(), e.errorCode)
             }
         }
         val message = e.message?.trim().orEmpty()
-        return if (message.isEmpty()) "Gemini Nano ist fehlgeschlagen." else "Gemini Nano: $message"
+        return if (message.isEmpty()) Texts.nanoFailed else "Gemini Nano: $message"
     }
 
     companion object {

@@ -1,8 +1,8 @@
 // context.l10n.optimizerTitle page (V20-APP-02): the optimizer settings of the open project (1 to 4
 // parameters with bounds, objective, constraints; up to 6 with the surrogate), the project's
 // sweep (the shared sweep panel of #286, with the objective and constraints as outputs) and
-// the optimizer run: the kernel optimizer or, with "Surrogat-gestützt (schnell)" (v2.13.0),
-// the surrogate-assisted optimisation (surrogate_view.dart). "Besten Punkt übernehmen" shows
+// the optimizer run: the kernel optimizer or, with "Surrogate-assisted (fast)" (v2.13.0),
+// the surrogate-assisted optimisation (surrogate_view.dart). "Apply best point" shows
 // the project diff and applies it only after the user confirms; it applies kernel results
 // only.
 //
