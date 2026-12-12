@@ -13,6 +13,7 @@ import 'dart:convert';
 
 import 'frb_generated.dart';
 import 'magnetics.dart';
+import 'measurement.dart';
 import 'mission.dart';
 import 'optimizer.dart';
 
@@ -324,6 +325,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   McpServerInfo dco_decode_box_autoadd_mcp_server_info(dynamic raw);
+
+  @protected
+  MeasurementChainInputDto dco_decode_box_autoadd_measurement_chain_input_dto(
+    dynamic raw,
+  );
+
+  @protected
+  MeasurementSensorDto dco_decode_box_autoadd_measurement_sensor_dto(
+    dynamic raw,
+  );
 
   @protected
   OptimizerMethodDto dco_decode_box_autoadd_optimizer_method_dto(dynamic raw);
@@ -751,6 +762,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<MeasurementResponsePointDto>
+  dco_decode_list_measurement_response_point_dto(dynamic raw);
+
+  @protected
   List<MissionDeviceDto> dco_decode_list_mission_device_dto(dynamic raw);
 
   @protected
@@ -940,6 +955,28 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   McpServerInfo dco_decode_mcp_server_info(dynamic raw);
 
   @protected
+  MeasurementChainInputDto dco_decode_measurement_chain_input_dto(dynamic raw);
+
+  @protected
+  MeasurementChainResultDto dco_decode_measurement_chain_result_dto(
+    dynamic raw,
+  );
+
+  @protected
+  MeasurementConverterDto dco_decode_measurement_converter_dto(dynamic raw);
+
+  @protected
+  MeasurementResponsePointDto dco_decode_measurement_response_point_dto(
+    dynamic raw,
+  );
+
+  @protected
+  MeasurementSensorDto dco_decode_measurement_sensor_dto(dynamic raw);
+
+  @protected
+  MeasurementSignalDto dco_decode_measurement_signal_dto(dynamic raw);
+
+  @protected
   MissionDeviceDto dco_decode_mission_device_dto(dynamic raw);
 
   @protected
@@ -1035,6 +1072,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   McpServerInfo? dco_decode_opt_box_autoadd_mcp_server_info(dynamic raw);
+
+  @protected
+  MeasurementSensorDto? dco_decode_opt_box_autoadd_measurement_sensor_dto(
+    dynamic raw,
+  );
 
   @protected
   OptimizerMethodDto? dco_decode_opt_box_autoadd_optimizer_method_dto(
@@ -1755,6 +1797,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  MeasurementChainInputDto sse_decode_box_autoadd_measurement_chain_input_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  MeasurementSensorDto sse_decode_box_autoadd_measurement_sensor_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   OptimizerMethodDto sse_decode_box_autoadd_optimizer_method_dto(
     SseDeserializer deserializer,
   );
@@ -2306,6 +2358,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<MeasurementResponsePointDto>
+  sse_decode_list_measurement_response_point_dto(SseDeserializer deserializer);
+
+  @protected
   List<MissionDeviceDto> sse_decode_list_mission_device_dto(
     SseDeserializer deserializer,
   );
@@ -2557,6 +2613,36 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   McpServerInfo sse_decode_mcp_server_info(SseDeserializer deserializer);
 
   @protected
+  MeasurementChainInputDto sse_decode_measurement_chain_input_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  MeasurementChainResultDto sse_decode_measurement_chain_result_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  MeasurementConverterDto sse_decode_measurement_converter_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  MeasurementResponsePointDto sse_decode_measurement_response_point_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  MeasurementSensorDto sse_decode_measurement_sensor_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  MeasurementSignalDto sse_decode_measurement_signal_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   MissionDeviceDto sse_decode_mission_device_dto(SseDeserializer deserializer);
 
   @protected
@@ -2678,6 +2764,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   McpServerInfo? sse_decode_opt_box_autoadd_mcp_server_info(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  MeasurementSensorDto? sse_decode_opt_box_autoadd_measurement_sensor_dto(
     SseDeserializer deserializer,
   );
 
@@ -3602,6 +3693,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_measurement_chain_input_dto(
+    MeasurementChainInputDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_measurement_sensor_dto(
+    MeasurementSensorDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_optimizer_method_dto(
     OptimizerMethodDto self,
     SseSerializer serializer,
@@ -4325,6 +4428,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_measurement_response_point_dto(
+    List<MeasurementResponsePointDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_mission_device_dto(
     List<MissionDeviceDto> self,
     SseSerializer serializer,
@@ -4649,6 +4758,42 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_mcp_server_info(McpServerInfo self, SseSerializer serializer);
 
   @protected
+  void sse_encode_measurement_chain_input_dto(
+    MeasurementChainInputDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_measurement_chain_result_dto(
+    MeasurementChainResultDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_measurement_converter_dto(
+    MeasurementConverterDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_measurement_response_point_dto(
+    MeasurementResponsePointDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_measurement_sensor_dto(
+    MeasurementSensorDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_measurement_signal_dto(
+    MeasurementSignalDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_mission_device_dto(
     MissionDeviceDto self,
     SseSerializer serializer,
@@ -4799,6 +4944,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_mcp_server_info(
     McpServerInfo? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_measurement_sensor_dto(
+    MeasurementSensorDto? self,
     SseSerializer serializer,
   );
 
