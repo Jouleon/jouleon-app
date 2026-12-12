@@ -11,6 +11,7 @@ import 'api.dart';
 import 'dart:async';
 import 'dart:convert';
 
+import 'field_probe.dart';
 import 'frb_generated.dart';
 import 'magnetics.dart';
 import 'mission.dart';
@@ -37,6 +38,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CrossPlatformFinalizerArg
   get rust_arc_decrement_strong_count_FieldControlPtr => wire
       .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldControl;
+
+  CrossPlatformFinalizerArg
+  get rust_arc_decrement_strong_count_FieldProbeSessionPtr => wire
+      .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldProbeSession;
 
   CrossPlatformFinalizerArg
   get rust_arc_decrement_strong_count_FieldTransientRunPtr => wire
@@ -70,6 +75,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   FieldControl
   dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldControl(
+    dynamic raw,
+  );
+
+  @protected
+  FieldProbeSession
+  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldProbeSession(
     dynamic raw,
   );
 
@@ -112,6 +123,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   FieldControl
   dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldControl(
+    dynamic raw,
+  );
+
+  @protected
+  FieldProbeSession
+  dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldProbeSession(
     dynamic raw,
   );
 
@@ -163,6 +180,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   FieldControl
   dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldControl(
+    dynamic raw,
+  );
+
+  @protected
+  FieldProbeSession
+  dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldProbeSession(
     dynamic raw,
   );
 
@@ -568,6 +591,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   FieldMapsDto dco_decode_field_maps_dto(dynamic raw);
+
+  @protected
+  FieldProbeDto dco_decode_field_probe_dto(dynamic raw);
+
+  @protected
+  FieldProbeKind dco_decode_field_probe_kind(dynamic raw);
 
   @protected
   FieldProgress dco_decode_field_progress(dynamic raw);
@@ -1459,6 +1488,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  FieldProbeSession
+  sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldProbeSession(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   FieldTransientRun
   sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldTransientRun(
     SseDeserializer deserializer,
@@ -1497,6 +1532,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   FieldControl
   sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldControl(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  FieldProbeSession
+  sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldProbeSession(
     SseDeserializer deserializer,
   );
 
@@ -1542,6 +1583,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   FieldControl
   sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldControl(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  FieldProbeSession
+  sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldProbeSession(
     SseDeserializer deserializer,
   );
 
@@ -2073,6 +2120,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   FieldMapsDto sse_decode_field_maps_dto(SseDeserializer deserializer);
+
+  @protected
+  FieldProbeDto sse_decode_field_probe_dto(SseDeserializer deserializer);
+
+  @protected
+  FieldProbeKind sse_decode_field_probe_kind(SseDeserializer deserializer);
 
   @protected
   FieldProgress sse_decode_field_progress(SseDeserializer deserializer);
@@ -3234,6 +3287,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void
+  sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldProbeSession(
+    FieldProbeSession self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void
   sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldTransientRun(
     FieldTransientRun self,
     SseSerializer serializer,
@@ -3278,6 +3338,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void
   sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldControl(
     FieldControl self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void
+  sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldProbeSession(
+    FieldProbeSession self,
     SseSerializer serializer,
   );
 
@@ -3337,6 +3404,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void
   sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldControl(
     FieldControl self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void
+  sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldProbeSession(
+    FieldProbeSession self,
     SseSerializer serializer,
   );
 
@@ -4014,6 +4088,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_field_maps_dto(FieldMapsDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_field_probe_dto(FieldProbeDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_field_probe_kind(
+    FieldProbeKind self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_field_progress(FieldProgress self, SseSerializer serializer);
@@ -5528,6 +5611,22 @@ class RustLibWire implements BaseWire {
       );
 
   void
+  rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldProbeSession(
+    int ptr,
+  ) => wasmModule
+      .rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldProbeSession(
+        ptr,
+      );
+
+  void
+  rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldProbeSession(
+    int ptr,
+  ) => wasmModule
+      .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldProbeSession(
+        ptr,
+      );
+
+  void
   rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldTransientRun(
     int ptr,
   ) => wasmModule
@@ -5631,6 +5730,16 @@ extension type RustLibWasmModule._(JSObject _) implements JSObject {
 
   external void
   rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldControl(
+    int ptr,
+  );
+
+  external void
+  rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldProbeSession(
+    int ptr,
+  );
+
+  external void
+  rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldProbeSession(
     int ptr,
   );
 
