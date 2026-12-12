@@ -181,6 +181,78 @@ fn axisymmetric_thermal_gives_the_whole_body_heat_flow() {
     assert_eq!(r.source_w, Some(0.0));
 }
 
+/// Half disc of radius `r` (m) in the r–z plane, `n` chords, both ends on the axis.
+fn half_disc(r: f64, n: usize) -> String {
+    let pts: Vec<String> = (0..=n)
+        .map(|k| {
+            let a = -std::f64::consts::FRAC_PI_2 + std::f64::consts::PI * k as f64 / n as f64;
+            let x = if k == 0 || k == n { 0.0 } else { r * a.cos() };
+            format!("[{x}, {}]", r * a.sin())
+        })
+        .collect();
+    format!("[{}]", pts.join(", "))
+}
+
+/// Concentric spheres: ball a = 10 mm at 100 V, oil ε_r = 2.2 to b = 20 mm, grounded shell
+/// to 22 mm (the model of the reference case field2d/custom-axisym-spheres-c).
+fn spheres() -> String {
+    format!(
+        r#"{{
+  "version": 1,
+  "model_kind": {{ "kind": "axisymmetric" }},
+  "materials": [ {{ "name": "copper", "sigma": 5.8e7 }}, {{ "name": "oil", "eps_r": 2.2 }} ],
+  "shapes": [
+    {{ "name": "ball", "material": "copper", "type": "polygon", "vertices": {} }},
+    {{ "name": "dielectric", "material": "oil", "type": "polygon", "vertices": {} }},
+    {{ "name": "shell", "material": "copper", "type": "polygon", "vertices": {} }}
+  ],
+  "electrodes": [
+    {{ "name": "ball", "shapes": ["ball"], "voltage": 100.0 }},
+    {{ "name": "gnd", "shapes": ["shell"], "ground": true }}
+  ],
+  "mesh": {{ "max_element_size": 0.0008 }}
+}}"#,
+        half_disc(0.01, 128),
+        half_disc(0.02, 128),
+        half_disc(0.022, 128)
+    )
+}
+
+#[test]
+fn axisymmetric_electrostatics_gives_the_whole_body_capacitance() {
+    // C = 4π·ε0·ε_r·a·b/(b − a) (Gauss's law); the 128-chord polygons and the mesh stay
+    // inside 0.5 % (the reference case allows 0.3 % with the same mesh).
+    let json = spheres();
+    let r = run(
+        &json,
+        solve(
+            CustomSolveKind::Electrostatic,
+            FieldQuantityDto::ElectricField,
+        ),
+    )
+    .unwrap();
+    assert!(r.axisymmetric);
+    assert_eq!(r.electrode_names, ["ball"]);
+    let eps0 = 8.854_187_812_8e-12;
+    let (a, b) = (0.01, 0.02);
+    let want = 4.0 * std::f64::consts::PI * eps0 * 2.2 * a * b / (b - a);
+    let c = r.c_f_per_m[0];
+    assert!((c / want - 1.0).abs() < 0.005, "{c} vs {want}");
+    // Pass-through: the bridge returns the solver's value unchanged.
+    let built = built(&json);
+    let direct = jouleon_fem2d::electrostatics::axisymmetric_capacitance_matrix(
+        &built.axisymmetric_electrostatic_problem().unwrap(),
+    )
+    .unwrap();
+    assert_eq!(c, direct.c[0][0]);
+    assert_eq!(r.maps.map.quantity, FieldQuantityDto::ElectricField);
+    assert_eq!(r.maps.nodal.quantity, FieldQuantityDto::Potential);
+    // |E| at the ball is V·b/((b − a)·a) = 20 kV/m and falls to 5 kV/m at the shell; the
+    // triangle means of the map stay inside that range up to the mesh error.
+    let m = &r.maps.map;
+    assert!(m.max > 0.9 * 20e3 && m.max < 1.05 * 20e3, "max {}", m.max);
+}
+
 #[test]
 fn heat_flux_map_of_a_plane_wall_is_lambda_times_the_gradient() {
     // |q| = λ·ΔT/d = 50·80/0.01 W/m² (Fourier); P1 is exact for a linear temperature.

@@ -355,6 +355,10 @@ void main() {
         customSolveAllowed(CustomSolveKind.thermal, axisymmetric: true),
         isTrue,
       );
+      expect(
+        customSolveAllowed(CustomSolveKind.electrostatic, axisymmetric: true),
+        isTrue,
+      );
     });
 
     test('Gmsh material and boundary lists cover every region and group', () {
@@ -509,7 +513,7 @@ void main() {
       );
     });
 
-    testWidgets('axisymmetric: F3/F4 disabled, F2 in H with the flux map', (
+    testWidgets('axisymmetric: F3 disabled, F2 in H with the flux map', (
       tester,
     ) async {
       final api = await pumpGeometry(tester);
@@ -540,6 +544,10 @@ void main() {
         findsOneWidget,
       );
       expect(find.textContaining('nH'), findsWidgets);
+      // The 3D view revolves the result about the axis.
+      await tapKey(tester, 'geo.dim.3d');
+      expect(find.byKey(const Key('geo.view3d')), findsOneWidget);
+      expect(text(tester, 'geo.view3d.info'), contains('Rotationskörper'));
     });
 
     testWidgets('L(I): currents to Rust, table and plot', (tester) async {

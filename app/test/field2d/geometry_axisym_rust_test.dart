@@ -1,7 +1,8 @@
 // Free-geometry solves of v2.9.0 (#279–#281) through the real Rust library, with the model
-// written by the editor (GeoModel.toJsonText): an axisymmetric F2 loop, the F6 heat flux map
-// of a plane wall with conditions on segments, the L(I) table of a non-linear material and
-// a DXF import read back as editor shapes.
+// written by the editor (GeoModel.toJsonText): an axisymmetric F2 loop, the axisymmetric F4 of
+// concentric spheres (#308 A5), the F6 heat flux map of a plane wall with conditions on
+// segments, the L(I) table of a non-linear material and a DXF import read back as editor
+// shapes.
 // Needs `cargo build -p jouleon-ffi` first (see test/support/rust_library.dart).
 import 'dart:convert';
 import 'dart:math' as math;
@@ -89,6 +90,77 @@ void main() {
             1.75 +
             a * a / (24 * rr * rr));
     expect(r.lHPerM.single, inInclusiveRange(0.97 * grover, 1.001 * grover));
+  });
+
+  test('axisymmetric F4: whole-body C of concentric spheres (Gauss)', () async {
+    // Ball a = 10 mm at 100 V, oil ε_r = 2.2 to b = 20 mm, grounded shell to 22 mm, drawn as
+    // half discs (128 chords) in the r–z half plane. C = 4π·ε0·ε_r·a·b/(b − a) = 4.8957 pF
+    // from Gauss's law; the inscribed polygons and the 0.8 mm mesh stay inside 0.5 % (the
+    // reference case field2d/custom-axisym-spheres-c allows 0.3 % with the same mesh).
+    const eps0 = 8.8541878128e-12;
+    List<List<double>> halfDisc(double r) => [
+      for (var k = 0; k <= 128; k++)
+        k == 0 || k == 128
+            ? [0.0, r * math.sin(-math.pi / 2 + math.pi * k / 128)]
+            : [
+                r * math.cos(-math.pi / 2 + math.pi * k / 128),
+                r * math.sin(-math.pi / 2 + math.pi * k / 128),
+              ],
+    ];
+    final m = GeoModel(
+      axisymmetric: true,
+      airBox: false,
+      materials: const [
+        GeoMaterial(name: 'copper', sigma: 5.8e7),
+        GeoMaterial(name: 'oil', epsR: 2.2),
+      ],
+      shapes: [
+        GeoShape(
+          id: 0,
+          name: 'ball',
+          kind: GeoShapeKind.polygon,
+          material: 'copper',
+          vertices: halfDisc(0.01),
+          electrode: GeoElectrode.electrode,
+          voltage: 100,
+        ),
+        GeoShape(
+          id: 1,
+          name: 'dielectric',
+          kind: GeoShapeKind.polygon,
+          material: 'oil',
+          vertices: halfDisc(0.02),
+        ),
+        GeoShape(
+          id: 2,
+          name: 'shell',
+          kind: GeoShapeKind.polygon,
+          material: 'copper',
+          vertices: halfDisc(0.022),
+          electrode: GeoElectrode.ground,
+        ),
+      ],
+      maxElementSize: 0.0008,
+    );
+    final s = GeometryState(
+      model: m,
+      solveKind: CustomSolveKind.electrostatic,
+      quantity: FieldQuantityDto.electricField,
+    );
+    expect(s.solveAllowed, isTrue);
+    final r = await api.customSolve(
+      m.toJsonText(),
+      customSolveDto(s),
+      maxTriangles: 3000,
+      isoLines: 4,
+      control: api.newControl(),
+    );
+    expect(r.axisymmetric, isTrue);
+    expect(r.electrodeNames, ['ball']);
+    const a = 0.01, b = 0.02;
+    const c = 4 * math.pi * eps0 * 2.2 * a * b / (b - a);
+    expect(r.cFPerM.single, closeTo(c, 0.005 * c));
+    expect(r.maps.map.quantity, FieldQuantityDto.electricField);
   });
 
   test('L(I) of a non-linear loop: low current matches the linear L', () async {

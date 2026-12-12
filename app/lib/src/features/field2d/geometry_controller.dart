@@ -31,10 +31,9 @@ String customSolveLabel(CustomSolveKind k) => switch (k) {
   CustomSolveKind.inductanceCurve => currentL10n.field2dSolveInductanceCurve,
 };
 
-/// Whether formulation [k] solves an axisymmetric model (F3 and F4 are planar only).
+/// Whether formulation [k] solves an axisymmetric model (F3 is planar only).
 bool customSolveAllowed(CustomSolveKind k, {required bool axisymmetric}) =>
-    !axisymmetric ||
-    (k != CustomSolveKind.eddyCurrent && k != CustomSolveKind.electrostatic);
+    !axisymmetric || k != CustomSolveKind.eddyCurrent;
 
 /// The map quantities of a formulation (axisymmetric F2: |B| or the flux Φ).
 List<FieldQuantityDto> customQuantities(

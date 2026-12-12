@@ -567,6 +567,18 @@ most 10 000 triangles; the label says how many were solved.
 **Navigation.** Mouse wheel zooms, drag pans, double-click (or `0`) shows everything.
 "Abbrechen" stops a running calculation.
 
+**3D view.** The switch "2D | 3D" above every field map (templates, thermal tab, own models,
+Gmsh meshes) shows the same result as a body: a planar cross-section is extruded along z (by
+l_z of an own model; per-length results by the size of the cross-section; a length far out of
+proportion is shortened or stretched for the view, the caption says so) with the field image on
+the end faces; an axisymmetric model is turned about the axis with a 90° cut-away, and the field
+image lies on the two cut faces. "Umgebung ausblenden" hides the regions that reach the outer
+boundary (air box, surrounding dielectric), so conductors and cores stand free. Drag rotates,
+mouse wheel or two fingers zoom, double-click or `0` returns to the starting view, arrow keys
+rotate. The view adds no number: colours and legend are those of the 2D image, and values are
+read in the 2D image. Faces are drawn back to front without a depth buffer, so strongly
+interlocking bodies can show small drawing errors.
+
 **R_ac(f) sweep.** For eddy-current templates, "R_ac(f) berechnen" solves a logarithmic frequency
 range and plots R'_ac (Ω/m) and F_R = R_ac/R_dc. **"In Projekt übernehmen"** writes the F_R(f)
 table into the inductor of the open buck project; for the foil winding it stores the field
@@ -607,9 +619,9 @@ Since 2.9.0:
 - **Model kind:** planar (cross-section with a depth l_z) or **axisymmetric** (the r–z half
   plane of a body of revolution, x = r ≥ 0, y = z; coils, pot cores, cylindrical parts). For
   axisymmetric models the inductance is in H of the whole body, the field map shows |B| or the
-  magnetic flux Φ (its contour lines are flux lines); eddy currents (F3) stay planar, and so
-  does electrostatics (F4) in the app (the tool `field2d_capacitance` computes axisymmetric
-  models, see below). The axis always has A = 0. Without a Dirichlet A boundary the other outer faces
+  magnetic flux Φ (its contour lines are flux lines), and electrostatics (F4) gives the
+  capacitance matrix C in F of the whole body; eddy currents (F3) stay planar, and so does F4
+  on a Gmsh mesh. The axis always has A = 0. Without a Dirichlet A boundary the other outer faces
   are a "magnetic wall" (no flux lines cross them, B is parallel to the face); for an open coil
   draw a large air region (four or more times the coil size) or set A = 0 on its outline.
 - **Conductors** are a list of their own: one conductor (one coil part) can consist of several
