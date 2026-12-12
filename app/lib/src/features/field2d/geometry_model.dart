@@ -1,4 +1,4 @@
-// Editable free-geometry model of the "Geometrie" tab and its JSON form, which is the
+// Editable free-geometry model of the "Geometry" tab and its JSON form, which is the
 // `jouleon_fem2d::custom::CustomModel` layout (version 1, lengths in m). This is data editing
 // only: Rust builds, checks and solves the model (`field2d_custom_check`,
 // `field2d_custom_solve_controlled`, `field2d_custom_transient_controlled`).

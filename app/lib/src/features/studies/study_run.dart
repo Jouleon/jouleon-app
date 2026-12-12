@@ -28,7 +28,7 @@ class StudyRun<T> {
 }
 
 /// Runs [call] with a fresh control: reports the running state through [emit], then the
-/// result or the error ("Abgebrochen." after a cancel). A newer run replaces the state of
+/// result or the error ("Cancelled." after a cancel). A newer run replaces the state of
 /// an older one, whose late result is dropped ([isCurrent]).
 Future<void> runStudy<T>({
   required Future<T> Function(FieldControl control) call,

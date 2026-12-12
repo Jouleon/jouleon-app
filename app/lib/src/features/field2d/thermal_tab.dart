@@ -1,4 +1,4 @@
-// "Thermisch" tab of the field page: a heat-conduction template (F6) with its SI inputs,
+// "Thermal" tab of the field page: a heat-conduction template (F6) with its SI inputs,
 // convection h / T_amb, the heat source (uniform q, losses of an eddy-current solve, or the
 // electro-thermal fixed point), and the temperature map with isotherms, T_max/T_min and the
 // heat flow per boundary.
@@ -382,7 +382,7 @@ class ThermalController extends Notifier<ThermalState> {
   }
 }
 
-/// The "Thermisch" tab.
+/// The "Thermal" tab.
 class ThermalTab extends ConsumerWidget {
   const ThermalTab({super.key});
 

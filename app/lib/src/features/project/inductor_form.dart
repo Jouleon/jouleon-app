@@ -1,6 +1,6 @@
 // Inductor section of the project editor (buck, format v5): core, winding, F_R(f) source and
 // thermal path. Values are stored unchanged in the project; ranges are checked by Rust when
-// it calculates. F_R tables and field-solver specifications come from the "Feld 2D" page.
+// it calculates. F_R tables and field-solver specifications come from the "Field 2D" page.
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 

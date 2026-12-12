@@ -28,7 +28,7 @@ by the system (Google Play services), not by Jouleon.
 
 ## Optional features that use the network
 
-Both are off until you turn them on in *Einstellungen* (settings).
+Both are off until you turn them on in *Settings*.
 
 1. **Downloading an assistant model.** When you start a download, Jouleon fetches the model file
    from Hugging Face (`huggingface.co`). Only the file request is sent (as with any download,
@@ -39,7 +39,7 @@ Both are off until you turn them on in *Einstellungen* (settings).
    sent over an encrypted connection (HTTPS) to Anthropic's API to generate the answers. The key
    is stored only on your device. Anthropic processes this data under your own API account and
    its terms: https://www.anthropic.com/legal/privacy. You can withdraw consent in the app at any
-   time ("Zustimmung zurückziehen"), which deletes the stored key.
+   time ("Withdraw consent"), which deletes the stored key.
 
 ## Permissions (Android)
 

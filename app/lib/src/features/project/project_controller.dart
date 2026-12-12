@@ -425,7 +425,7 @@ class ProjectController extends Notifier<ProjectState> {
   );
 
   /// Loads a bundled example from its `.jouleon` [json] as a new, unsaved project (no path,
-  /// so "Speichern" asks where to write it); throws the Rust error text if it is invalid.
+  /// so "Save" asks where to write it); throws the Rust error text if it is invalid.
   void openExample(String json) => state = _loaded(
     projectFileFromJson(json: json),
     null,
@@ -474,7 +474,7 @@ class ProjectController extends Notifier<ProjectState> {
     update(cur.withPartKind(partId, kind, (keep ?? options.first).id));
   }
 
-  /// "B6 aus einem IGBT + einer Diode" with components [igbt] and [diode], embedding user
+  /// "B6 from one IGBT + one diode" with components [igbt] and [diode], embedding user
   /// library records like [usePart].
   void useB6Parts(ComponentInfo igbt, ComponentInfo diode) {
     final cur = _embedded(state.project, [igbt, diode]);
@@ -569,7 +569,7 @@ class ProjectController extends Notifier<ProjectState> {
     );
   }
 
-  /// "In Projekt übernehmen" of the field page: writes [ac] as F_R(f) of the buck inductor,
+  /// "Apply to project" of the field page: writes [ac] as F_R(f) of the buck inductor,
   /// adding the default inductor (`inductor_new`) if the study has none. Returns `false` (and
   /// changes nothing) if the project is not a buck study.
   bool applyAcFactor(AcFactorDto ac) {

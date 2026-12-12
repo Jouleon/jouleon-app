@@ -1,4 +1,4 @@
-// "Geometrie" tab of the field page: the free-geometry editor (materials with B-H curves,
+// "Geometry" tab of the field page: the free-geometry editor (materials with B-H curves,
 // shapes, multi-shape conductors, planar or axisymmetric model, boundary conditions on shapes
 // or segments, live preview, inline validation by Rust, JSON save/load, DXF import), the
 // F2/L(I)/F3/F4/F6 solve of the model with its field map, the F5 transient run, and the Gmsh
@@ -25,7 +25,7 @@ import 'geometry_model.dart';
 import 'transient_tab.dart';
 import '../../../l10n/l10n.dart';
 
-/// The "Geometrie" tab.
+/// The "Geometry" tab.
 class GeometryTab extends ConsumerWidget {
   const GeometryTab({super.key});
 

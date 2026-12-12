@@ -58,15 +58,15 @@ flutter drive --profile -d linux \
 # summary: build/plot_frame_timing.timeline_summary.json
 ```
 
-## Field page ("Feld 2D")
+## Field page ("Field 2D")
 
 `lib/src/features/field2d/` solves a `jouleon-fem2d` template in Rust (`field2d_eddy_field_map`,
 `field2d_rac_sweep`, `field2d_electrostatic` in `crates/jouleon-ffi/src/api.rs`) and shows the
 field map with `lib/src/widgets/field_map_view.dart`: one `drawVertices` call for all triangles
 (colour per triangle from `lib/src/widgets/colormap.dart`, viridis, linear or log), hairline
 region outlines from Rust, legend with the unit, mouse-wheel zoom, drag to pan, double click
-or `0` for the whole map. Rust decimates the map to at most 10 000 triangles. "In Projekt
-übernehmen" writes the F_R(f) table (or, for the foil winding, the field-solver
+or `0` for the whole map. Rust decimates the map to at most 10 000 triangles. "Apply to
+project" writes the F_R(f) table (or, for the foil winding, the field-solver
 specification) into the buck inductor of the open project.
 
 Frame timing of a 10 000-triangle field image:
@@ -96,11 +96,11 @@ The local backend makes the desktop build compile llama.cpp (cmake and a C++ com
 the Linux requirements above; the first build takes several minutes). Mobile builds link the
 cloud backend only.
 
-Settings → own part library: "Datenblatt importieren …" reads a PDF in Rust
+Settings → own part library: "Import datasheet …" reads a PDF in Rust
 (`datasheet_extract`), shows every proposed value with unit as printed, page, quote and origin,
 and saves the record into `<data dir>/user_library.json` only after every stored value is
-confirmed or entered (`datasheet_save_to_library`). With the assistant on, "Mit Assistent
-ergänzen" adds the values it proposes through the `propose_component` tool, unconfirmed.
+confirmed or entered (`datasheet_save_to_library`). With the assistant on, "Complete with
+assistant" adds the values it proposes through the `propose_component` tool, unconfirmed.
 
 ## After changing `crates/jouleon-ffi/src/api.rs`
 

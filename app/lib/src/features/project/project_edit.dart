@@ -48,7 +48,7 @@ extension ProjectDtoEdit on ProjectDto {
 }
 
 extension B6PartsEdit on ProjectDto {
-  /// "B6 aus einem IGBT + einer Diode": every IGBT placement gets library record [igbtId],
+  /// "B6 from one IGBT + one diode": every IGBT placement gets library record [igbtId],
   /// every diode placement [diodeId] (a diode placement uses the record of an IGBT with its
   /// antiparallel diode). Only the library ids change; the 12 placements stay and remain
   /// editable one by one.

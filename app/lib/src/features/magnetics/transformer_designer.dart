@@ -1,4 +1,4 @@
-// Transformer designer of the "Magnetik" page (v2.10.0, issue #282): core and material from
+// Transformer designer of the "Magnetics" page (v2.10.0, issue #282): core and material from
 // the library, air gap, the windings (turns, round wire or foil, signed current ratio), the
 // winding build as an ordered list of sections from the core outwards (reorder to
 // interleave), the excitation (sine / rectangular) and the evaluation.

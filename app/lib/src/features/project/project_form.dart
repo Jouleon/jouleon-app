@@ -465,7 +465,7 @@ class _PartPickers extends ConsumerWidget {
   }
 }
 
-/// Dialog of "B6 aus einem IGBT + einer Diode": one IGBT record and one diode record for all
+/// Dialog of "B6 from one IGBT + one diode": one IGBT record and one diode record for all
 /// six switches and all six diodes.
 Future<void> _b6Uniform(
   BuildContext context,
