@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 
 import '../l10n/l10n.dart';
 import 'device_limits.dart';
+import 'error_log.dart';
 
 /// `true` if [path] is an Android content URI (a document picked through the Storage Access
 /// Framework) rather than a file system path.
@@ -113,6 +114,25 @@ class AndroidPlatform {
         'bytes': Uint8List.fromList(bytes),
       });
 
+  /// The abnormal end of the previous app process that was not reported yet (crash, native
+  /// crash, ANR, kill for lack of memory), as read by CrashReports.kt; `null` if there was none
+  /// or off Android. Keys: see `PreviousExit.fromMap` in crash_report.dart.
+  static Future<Map<String, Object?>?> previousExit() async {
+    if (!available) return null;
+    try {
+      final m = await _channel.invokeMethod<Map<Object?, Object?>>(
+        'previousExit',
+      );
+      return m?.map((k, v) => MapEntry('$k', v));
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Opens [url] in the browser (ACTION_VIEW).
+  static Future<void> openUrl(String url) =>
+      _channel.invokeMethod<void>('openUrl', {'url': url});
+
   static Future<void> _startRun(String title) =>
       _channel.invokeMethod<void>('startRun', {'title': title});
 
@@ -132,10 +152,17 @@ class BackgroundRuns {
   /// Awaits [run] with the foreground service running; [title] is the notification text (default:
   /// the translated "Jouleon is calculating").
   static Future<T> guard<T>(Future<T> run, {String? title}) async {
-    _begin(title ?? currentL10n.platformRunTitle);
+    final t = title ?? currentL10n.platformRunTitle;
+    _begin(t);
+    // Breadcrumb in the log: if the process dies during the run, the log shows what ran.
+    ErrorReporter.instance.note('run start: $t');
+    var ok = false;
     try {
-      return await run;
+      final r = await run;
+      ok = true;
+      return r;
     } finally {
+      ErrorReporter.instance.note('run end: $t (${ok ? 'ok' : 'error'})');
       _end();
     }
   }

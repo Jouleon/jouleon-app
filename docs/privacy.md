@@ -18,6 +18,11 @@ default**.
 - Settings, the list of recent files, your own part library, downloaded assistant models and an
   error log are stored in the app's private storage. Uninstalling the app deletes them; they are not included in Android backups or device transfers.
 - Calculations run entirely on your device.
+- Error reports: the error log stays on your device. After a crash, Jouleon reads what Android
+  recorded about it (exit reason and the app's own system log entries) and writes it to the
+  error log. Nothing is sent automatically. Only if you tap "Share log" or "Report on GitHub"
+  is the log or an excerpt (app version, operating system, device model, error text, possibly
+  file names) handed to the app or browser you choose; you see and can edit it before sending.
 
 ## On-device assistant (Android)
 

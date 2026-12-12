@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodCall
@@ -16,7 +17,8 @@ import java.util.concurrent.Executors
  * Hosts the Flutter UI and the `dev.jouleon/platform` channel (V11-AND-01):
  * app directories, documents through the Storage Access Framework (open, create, read, write
  * content URIs with persisted permissions), sharing a file through the share sheet
- * ([ShareProvider]) and the foreground service that keeps long
+ * ([ShareProvider]), opening a web link, the crash report of the previous run ([CrashReports])
+ * and the foreground service that keeps long
  * calculations alive in the background ([RunService]).
  */
 class MainActivity : FlutterActivity() {
@@ -24,6 +26,12 @@ class MainActivity : FlutterActivity() {
     private var pending: MethodChannel.Result? = null
     /** Gemini Nano through AICore for the local assistant (V11-AND-02). */
     private var geminiNano: GeminiNano? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        // First thing: an uncaught Kotlin exception is written to logs/crash-java.txt.
+        CrashReports.installUncaughtHandler(this)
+        super.onCreate(savedInstanceState)
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -108,6 +116,19 @@ class MainActivity : FlutterActivity() {
                     result.success(null)
                 } catch (e: Exception) {
                     result.error("no_share", e.message, null)
+                }
+            }
+            // The abnormal end of the previous run (crash, ANR, out of memory), see CrashReports.
+            "previousExit" -> background(result) { CrashReports.previousExit(this) }
+            "openUrl" -> {
+                try {
+                    startActivity(
+                        Intent(Intent.ACTION_VIEW, Uri.parse(call.argument<String>("url")))
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    )
+                    result.success(null)
+                } catch (e: Exception) {
+                    result.error("no_browser", e.message, null)
                 }
             }
             else -> result.notImplemented()

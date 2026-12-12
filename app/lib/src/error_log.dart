@@ -15,6 +15,8 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart'
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
+import 'crash_report.dart';
+import 'platform_android.dart';
 
 /// Log file with size-based rotation: `jouleon.log` is the newest; when it would grow beyond
 /// [maxBytes] it is renamed to `jouleon.log.1` (older ones shift up to `jouleon.log.<keep>`,
@@ -60,6 +62,25 @@ class ErrorLog {
         // Nothing sensible left to do; the error is still shown in the app.
       }
     });
+  }
+
+  /// The text of all log files, oldest first, at most the last [maxChars] characters; empty if
+  /// there is no log. Waits for pending writes.
+  Future<String> readAll({int maxChars = 1 << 20}) async {
+    final f = file;
+    if (f == null) return '';
+    await _pending;
+    final b = StringBuffer();
+    for (var k = keep; k >= 0; k--) {
+      final part = k == 0 ? f : _rotated(k);
+      try {
+        if (await part.exists()) b.write(await part.readAsString());
+      } catch (_) {
+        // An unreadable part is skipped.
+      }
+    }
+    final t = b.toString();
+    return t.length <= maxChars ? t : t.substring(t.length - maxChars);
   }
 
   Future<void> _rotate() async {
@@ -156,6 +177,11 @@ class ErrorReporter {
     };
   }
 
+  /// Writes a one-line note (app start, start and end of a calculation) to the log, so the
+  /// entries before a crash show what the app was doing. Never shown.
+  Future<void> note(String text) =>
+      log.append('[${DateTime.now().toIso8601String()}] $text');
+
   /// Logs [error] and, if [show], tells the user with a "Details" action.
   Future<void> report(
     Object error,
@@ -207,12 +233,18 @@ class ErrorReporter {
   }
 }
 
-/// Dialog with the full text of [r], a "Copy details" button and where the log is.
+/// Dialog with the full text of [r], where the log is, and the buttons "Copy details",
+/// "Share log" (Android) or "Open log folder" (desktop) and "Report on GitHub" (pre-filled
+/// issue, see crash_report.dart). [title] and [body] replace the default texts (used for the
+/// crash of the previous run); [issueTitle] is the title of the issue.
 Future<void> showErrorDetails(
   BuildContext context,
   ErrorReport r,
-  ErrorReporter reporter,
-) {
+  ErrorReporter reporter, {
+  String? title,
+  String? body,
+  String? issueTitle,
+}) {
   final text = r.details(version: reporter.version);
   final path = reporter.log.file?.path;
   final l10n = context.l10n;
@@ -220,14 +252,20 @@ Future<void> showErrorDetails(
     context: context,
     builder: (context) => AlertDialog(
       key: const Key('error.dialog'),
-      title: Text(l10n.errorDialogTitle),
+      title: Text(title ?? l10n.errorDialogTitle),
       content: SizedBox(
         width: 640,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(l10n.errorDialogBody),
+            Text(body ?? l10n.errorDialogBody),
+            const SizedBox(height: 8),
+            Text(
+              l10n.errorDialogReportHint,
+              key: const Key('error.reportHint'),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
             if (path != null) ...[
               const SizedBox(height: 8),
               Text(
@@ -267,6 +305,26 @@ Future<void> showErrorDetails(
             }
           },
           child: Text(l10n.errorDialogCopyButton),
+        ),
+        if (path != null && canShareLog)
+          TextButton(
+            key: const Key('error.shareLog'),
+            onPressed: () => shareOrOpenLog(context, reporter.log),
+            child: Text(
+              AndroidPlatform.available
+                  ? l10n.errorDialogShareLogButton
+                  : l10n.errorDialogOpenLogFolderButton,
+            ),
+          ),
+        TextButton(
+          key: const Key('error.report'),
+          onPressed: () => reportOnGitHub(
+            context,
+            title: issueTitle ?? 'Error: ${r.summary}',
+            details: text,
+            version: reporter.version,
+          ),
+          child: Text(l10n.errorDialogReportButton),
         ),
         FilledButton(
           onPressed: () => Navigator.pop(context),
