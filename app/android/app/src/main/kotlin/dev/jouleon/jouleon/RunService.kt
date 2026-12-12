@@ -30,7 +30,7 @@ class RunService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val title = intent?.getStringExtra(EXTRA_TITLE) ?: "Jouleon rechnet"
+        val title = intent?.getStringExtra(EXTRA_TITLE) ?: Texts.running
         val notification = notification(title)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             startForeground(ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
@@ -80,7 +80,7 @@ class RunService : Service() {
         return builder
             .setSmallIcon(R.mipmap.ic_launcher)
             .setContentTitle(title)
-            .setContentText("Die Berechnung läuft im Hintergrund weiter.")
+            .setContentText(Texts.runningInBackground)
             .setOngoing(true)
             .setContentIntent(open)
             .build()

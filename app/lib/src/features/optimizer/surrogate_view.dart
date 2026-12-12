@@ -132,7 +132,7 @@ List<SurrogatePlotPoint> surrogatePlotPoints(
   ];
 }
 
-/// Switch "Surrogat-gestützt (schnell)" with model and rounds.
+/// Switch "Surrogate-assisted (fast)" with model and rounds.
 class SurrogateOptionsPanel extends ConsumerWidget {
   const SurrogateOptionsPanel({super.key, required this.enabled});
 

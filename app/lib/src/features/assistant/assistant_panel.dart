@@ -620,7 +620,7 @@ class AssistantToggleButton extends ConsumerWidget {
   }
 }
 
-/// "Vorschlag prüfen …" of an assistant tool result that proposes a whole project: shows the
+/// "Review proposal …" of an assistant tool result that proposes a whole project: shows the
 /// changes against the open project (`project_file_diff_json`) and applies them only after
 /// the user confirms.
 class ProposalButton extends ConsumerWidget {

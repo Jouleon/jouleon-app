@@ -1605,7 +1605,7 @@ pub struct TemplateInfoDto {
     /// Name of a new project (English).
     pub default_name: String,
     /// `false` while the model is not implemented: the study opens and saves, but evaluating
-    /// it fails ("noch nicht verfügbar" in the app).
+    /// it fails ("not available yet" in the app).
     pub implemented: bool,
     /// Id of the open task that implements the template, `None` once done.
     pub task: Option<String>,

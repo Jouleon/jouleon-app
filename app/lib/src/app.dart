@@ -128,7 +128,7 @@ Widget buildProjectResults(ProjectFileDto file) =>
 /// Only the pages switched on in the settings ([visibleTabsProvider]) are offered; the settings
 /// page is always there. The assistant is offered only when an AI backend is configured
 /// (assistant mode not "off"). A hidden page that another page opens (e.g. the editor's
-/// "Zum Projekt") is offered while it is shown.
+/// "Go to project") is offered while it is shown.
 class HomeShell extends ConsumerStatefulWidget {
   const HomeShell({super.key});
 
@@ -237,7 +237,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       settingsIndex,
     ];
     final topic = HelpTopic.values[index];
-    // Other pages ask for a screen (e.g. the editor's "Zum Projekt").
+    // Other pages ask for a screen (e.g. the editor's "Go to project").
     ref.listen(navigationRequestProvider, (_, r) {
       if (r != null) _select(r.screen == AppScreen.project ? 0 : 2);
     });

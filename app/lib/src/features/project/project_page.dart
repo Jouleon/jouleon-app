@@ -64,7 +64,7 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
     with SingleTickerProviderStateMixin {
   late final AppLifecycleListener _lifecycle;
 
-  /// Tabs "Eingabe" / "Ergebnisse" of the narrow layout (below [expandedWidth]). The second tab
+  /// Tabs "Input" / "Results" of the narrow layout (below [expandedWidth]). The second tab
   /// shows the start page while it is visible, so it is selected first then.
   late final TabController _tabs;
 
@@ -250,7 +250,7 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
 
   void _hideStart() => ref.read(startVisibleProvider.notifier).hide();
 
-  /// "Beispiel öffnen" of the start page: [json] becomes a new, unsaved project.
+  /// "Open an example" of the start page: [json] becomes a new, unsaved project.
   Future<void> openExample(ExampleProject example, String json) async {
     if (!await confirmDiscard()) return;
     try {
@@ -267,7 +267,7 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
     }
   }
 
-  /// "Berechnen" (button and Ctrl+Enter): shows the results instead of the start page.
+  /// "Calculate" (button and Ctrl+Enter): shows the results instead of the start page.
   void calculate() {
     if (!ref.read(projectProvider).canCalculate) return;
     _hideStart();

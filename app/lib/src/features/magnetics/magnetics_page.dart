@@ -1,4 +1,4 @@
-// "Magnetik" page (magnetics designer, V20-APP-02): design inputs of the buck inductor of the
+// "Magnetics" page (magnetics designer, V20-APP-02): design inputs of the buck inductor of the
 // open project (core from the library, material from the library or own Steinmetz values with
 // μ_r and B_sat, turns, air gap, conductor), the evaluation (L, B̂, saturation margin, losses,
 // ΔT, fill) and the turns/gap proposal with confirmed apply.
@@ -136,7 +136,7 @@ const SteinmetzTemperatureDto defaultSteinmetzT = SteinmetzTemperatureDto(
 class MagneticsPage extends ConsumerStatefulWidget {
   const MagneticsPage({super.key, required this.onOpenField});
 
-  /// Opens the "Feld 2D" page (R_ac / F_R(f) from the field solver).
+  /// Opens the "Field 2D" page (R_ac / F_R(f) from the field solver).
   final VoidCallback onOpenField;
 
   @override

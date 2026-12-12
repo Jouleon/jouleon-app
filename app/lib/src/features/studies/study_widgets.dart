@@ -1,6 +1,6 @@
-// Shared pieces of the study pages (Magnetik, Lastprofil, Optimierer, V20-APP-02): German
-// labels of the project parameters, a number field with SI prefixes, the "Änderungen
-// bestätigen" dialog for proposals and the progress/cancel bar of a heavy run.
+// Shared pieces of the study pages (Magnetics, Load profile, Optimizer, V20-APP-02): localised
+// labels of the project parameters, a number field with SI prefixes, the confirmation
+// dialog for proposals and the progress/cancel bar of a heavy run.
 //
 // No physics here: proposals are diffs computed in Rust (`project_file_diff`); this file only
 // shows them and returns the user's answer.
@@ -138,7 +138,7 @@ class _SiFieldState extends State<SiField> {
 }
 
 /// Shows the changes of a proposal and asks the user to confirm them; `true` only after
-/// "Übernehmen". Nothing is applied here: the caller applies the proposal on `true`.
+/// "Apply". Nothing is applied here: the caller applies the proposal on `true`.
 Future<bool> confirmProjectChanges(
   BuildContext context, {
   required String title,
@@ -235,7 +235,7 @@ String _changeValue(double? n, String? text) {
   return text ?? '—';
 }
 
-/// Progress bar of a heavy run with "Abbrechen" (polls the Rust `FieldControl`).
+/// Progress bar of a heavy run with "Cancel" (polls the Rust `FieldControl`).
 class RunStatusBar extends StatelessWidget {
   const RunStatusBar({
     super.key,

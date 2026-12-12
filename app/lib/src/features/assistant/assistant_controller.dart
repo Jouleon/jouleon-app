@@ -80,7 +80,7 @@ enum ConnectionStatus { none, connecting, ready, failed }
 /// The open project as the assistant gets it: its name and `.jouleon` text.
 typedef AssistantProject = ({String name, String json});
 
-/// The project of the "Projekt" page for the assistant, as it would be saved (with its
+/// The project of the "Project" page for the assistant, as it would be saved (with its
 /// embedded components, unused ones dropped); `null` while it cannot be saved (invalid
 /// inputs). Recomputed on every edit; tests without Rust override it.
 final assistantProjectProvider = Provider<AssistantProject?>((ref) {

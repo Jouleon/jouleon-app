@@ -1,6 +1,6 @@
 // context.l10n.field2dTitle page: a field template with its SI inputs, the field image (triangles coloured by
 // value, legend, region outlines, zoom/pan), the R_ac(f) / F_R(f) sweep over a log frequency
-// axis, and "In Projekt übernehmen" into the buck inductor of the open project.
+// axis, and "Apply to project" into the buck inductor of the open project.
 //
 // Every number comes from jouleon-fem2d through jouleon-ffi; Dart formats and plots.
 import 'dart:async';

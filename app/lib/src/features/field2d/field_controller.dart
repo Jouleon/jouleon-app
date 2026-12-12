@@ -1,8 +1,8 @@
-// State of the "Feld 2D" page: template, inputs, the last field map, R_ac(f) sweep or
-// capacitance, and the "In Projekt übernehmen" action.
+// State of the "Field 2D" page: template, inputs, the last field map, R_ac(f) sweep or
+// capacitance, and the "Apply to project" action.
 //
 // The field solves run in Rust on the bridge's worker pool (async `field2d_*` calls), so the
-// UI never blocks; a newer request (or "Abbrechen") drops the result of an older one. No
+// UI never blocks; a newer request (or "Cancel") drops the result of an older one. No
 // physics here: the sweep frequencies are only log-spaced inputs, every result is Rust's.
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -425,7 +425,7 @@ List<double> logFrequencies(double fMin, double fMax, int n) {
   ];
 }
 
-/// A finished R_ac(f) sweep with the inputs that produced it (for "In Projekt übernehmen").
+/// A finished R_ac(f) sweep with the inputs that produced it (for "Apply to project").
 class FieldSweep {
   const FieldSweep({
     required this.template,
@@ -583,7 +583,7 @@ class FieldState {
   );
 }
 
-/// What "In Projekt übernehmen" writes into the buck inductor.
+/// What "Apply to project" writes into the buck inductor.
 enum ApplyKind {
   /// The F_R(f) table of the last sweep.
   table,
@@ -789,13 +789,13 @@ class FieldController extends Notifier<FieldState> {
     _mapControl = _sweepControl = null;
   }
 
-  /// "Abbrechen": stops the running field and sweep solves in Rust (`FieldControl.cancel`).
+  /// "Cancel": stops the running field and sweep solves in Rust (`FieldControl.cancel`).
   void cancel() {
     _stopRuns();
     state = state.copyWith(mapBusy: false, sweepBusy: false);
   }
 
-  /// "In Projekt übernehmen": writes the last sweep into the buck inductor of the open
+  /// "Apply to project": writes the last sweep into the buck inductor of the open
   /// project, as an F_R table or (foil winding only) as the field-solver specification.
   /// Returns `false` if there is nothing to apply or the project is not a buck study.
   bool apply(ApplyKind kind) {

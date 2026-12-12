@@ -192,7 +192,7 @@ String suggestedReportName(String projectName) {
   return currentL10n.reportFileName(base.isEmpty ? 'Jouleon' : base);
 }
 
-/// Button "Bericht als PDF exportieren…": builds the report of [project] and saves it through
+/// Button "Export report as PDF…": builds the report of [project] and saves it through
 /// the native save dialog.
 class ReportExportButton extends ConsumerStatefulWidget {
   const ReportExportButton({super.key, required this.project})
