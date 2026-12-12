@@ -1672,6 +1672,8 @@
   "startExampleBidirectionalCllText": "Resonant converter for battery charging, 102 kHz, turns ratio 12.5; the direction can be switched.",
   "@startExampleBidirectionalCllText": {"description": "UI text of the start area: short description of the bidirectional CLL example."},
   "webDemoBanner": "Web demo: same calculation core as the desktop app, everything is calculated in this browser and no data leaves it. Schematic, 2D field, magnetics, load profile, optimizer and assistant are in the desktop and Android app only.",
+  "webDemoBannerShort": "Web demo: calculates in your browser only. More in the desktop and Android app.",
+  "webDemoBannerClose": "Hide notice",
   "webDemoDesktopApp": "Desktop app",
   "webDemoBenchmark": "Benchmark",
   "webDemoAbout": "About Jouleon",

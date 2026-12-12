@@ -13,18 +13,56 @@ import '../features/settings/language_settings.dart';
 import 'browser_file.dart';
 import 'web_services.dart';
 
+/// Narrower than this (logical px) the banner uses its compact form (short text, icon buttons)
+/// and slides away while the workspace scrolls down.
+const double webDemoCompactWidth = 600;
+
 /// Home of the web demo: banner and project workspace.
-class WebDemoShell extends StatelessWidget {
+///
+/// The banner can be closed with its X or swiped away (sideways or up); it then stays hidden for
+/// this visit. On narrow (phone) screens it also slides away while the workspace scrolls down and
+/// comes back at the top of the page.
+class WebDemoShell extends StatefulWidget {
   const WebDemoShell({super.key});
 
   @override
-  Widget build(BuildContext context) => const Column(
+  State<WebDemoShell> createState() => _WebDemoShellState();
+}
+
+class _WebDemoShellState extends State<WebDemoShell> {
+  bool _closed = false;
+  bool _scrolledAway = false;
+
+  bool _onScroll(ScrollUpdateNotification n) {
+    if (n.metrics.axis != Axis.vertical) return false;
+    final compact = MediaQuery.sizeOf(context).width < webDemoCompactWidth;
+    final away = compact && n.metrics.pixels > 24 && (n.scrollDelta ?? 0) >= 0;
+    final back = n.metrics.pixels <= 0;
+    if (away && !_scrolledAway) setState(() => _scrolledAway = true);
+    if (back && _scrolledAway) setState(() => _scrolledAway = false);
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
     children: [
-      WebDemoBanner(),
+      ClipRect(
+        child: AnimatedSize(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOut,
+          alignment: Alignment.topCenter,
+          child: _closed || _scrolledAway
+              ? const SizedBox(width: double.infinity)
+              : WebDemoBanner(onClose: () => setState(() => _closed = true)),
+        ),
+      ),
       Expanded(
-        child: ProjectWorkspace(
-          resultsBuilder: buildProjectResults,
-          appBarActions: [_LanguageMenu(), _AboutButton()],
+        child: NotificationListener<ScrollUpdateNotification>(
+          onNotification: _onScroll,
+          child: const ProjectWorkspace(
+            resultsBuilder: buildProjectResults,
+            appBarActions: [_LanguageMenu(), _AboutButton()],
+          ),
         ),
       ),
     ],
@@ -33,50 +71,119 @@ class WebDemoShell extends StatelessWidget {
 
 /// "Web demo: same calculation core as the desktop app; everything is calculated in this
 /// browser" with links to the benchmark report of the release and to the desktop app.
+///
+/// Narrower than [webDemoCompactWidth] it shows a short text in a small font and icon-only
+/// buttons. With [onClose] it has an X and can be swiped away sideways or up.
 class WebDemoBanner extends StatelessWidget {
-  const WebDemoBanner({super.key, this.openUrl = openInNewTab});
+  const WebDemoBanner({super.key, this.openUrl = openInNewTab, this.onClose});
 
   /// Opens a link; tests replace it.
   final void Function(String url) openUrl;
+
+  /// Called when the user closes the banner (X or swipe); null: the banner cannot be closed.
+  final VoidCallback? onClose;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final scheme = Theme.of(context).colorScheme;
-    return Material(
-      key: const Key('webDemo.banner'),
-      color: scheme.secondaryContainer,
-      child: SafeArea(
-        bottom: false,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-          child: Row(
-            children: [
-              Icon(Icons.public, size: 18, color: scheme.onSecondaryContainer),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  l10n.webDemoBanner,
-                  style: TextStyle(color: scheme.onSecondaryContainer),
-                ),
+    final onColor = scheme.onSecondaryContainer;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = constraints.maxWidth < webDemoCompactWidth;
+        final textStyle =
+            (compact
+                    ? Theme.of(context).textTheme.bodySmall
+                    : Theme.of(context).textTheme.bodyMedium)
+                ?.copyWith(color: onColor);
+        final dense = compact ? VisualDensity.compact : VisualDensity.standard;
+        Widget link(Key key, String url, IconData icon, String label) => compact
+            ? IconButton(
+                key: key,
+                tooltip: label,
+                visualDensity: dense,
+                iconSize: 18,
+                color: onColor,
+                onPressed: () => openUrl(url),
+                icon: Icon(icon),
+              )
+            : TextButton.icon(
+                key: key,
+                onPressed: () => openUrl(url),
+                icon: Icon(icon, size: 18),
+                label: Text(label),
+              );
+        Widget banner = Material(
+          key: const Key('webDemo.banner'),
+          color: scheme.secondaryContainer,
+          child: SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                compact ? 12 : 16,
+                compact ? 2 : 6,
+                onClose == null ? (compact ? 12 : 16) : 4,
+                compact ? 2 : 6,
               ),
-              const SizedBox(width: 8),
-              TextButton.icon(
-                key: const Key('webDemo.benchmark'),
-                onPressed: () => openUrl(benchmarkReportUrl),
-                icon: const Icon(Icons.speed_outlined, size: 18),
-                label: Text(l10n.webDemoBenchmark),
+              child: Row(
+                children: [
+                  if (!compact) ...[
+                    Icon(Icons.public, size: 18, color: onColor),
+                    const SizedBox(width: 8),
+                  ],
+                  Expanded(
+                    child: Text(
+                      compact ? l10n.webDemoBannerShort : l10n.webDemoBanner,
+                      style: textStyle,
+                      maxLines: compact ? 2 : null,
+                      overflow: compact ? TextOverflow.ellipsis : null,
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  link(
+                    const Key('webDemo.benchmark'),
+                    benchmarkReportUrl,
+                    Icons.speed_outlined,
+                    l10n.webDemoBenchmark,
+                  ),
+                  link(
+                    const Key('webDemo.download'),
+                    desktopAppDownloadUrl,
+                    Icons.download_outlined,
+                    l10n.webDemoDesktopApp,
+                  ),
+                  if (onClose != null)
+                    IconButton(
+                      key: const Key('webDemo.close'),
+                      tooltip: l10n.webDemoBannerClose,
+                      visualDensity: dense,
+                      iconSize: 18,
+                      color: onColor,
+                      onPressed: onClose,
+                      icon: const Icon(Icons.close),
+                    ),
+                ],
               ),
-              TextButton.icon(
-                key: const Key('webDemo.download'),
-                onPressed: () => openUrl(desktopAppDownloadUrl),
-                icon: const Icon(Icons.download_outlined, size: 18),
-                label: Text(l10n.webDemoDesktopApp),
-              ),
-            ],
+            ),
           ),
-        ),
-      ),
+        );
+        final close = onClose;
+        if (close != null) {
+          // Swipe sideways (Dismissible) or up (fling) to close.
+          banner = GestureDetector(
+            onVerticalDragEnd: (d) {
+              if ((d.primaryVelocity ?? 0) < -200) close();
+            },
+            child: Dismissible(
+              key: const Key('webDemo.banner.swipe'),
+              direction: DismissDirection.horizontal,
+              onDismissed: (_) => close(),
+              child: banner,
+            ),
+          );
+        }
+        return banner;
+      },
     );
   }
 }
