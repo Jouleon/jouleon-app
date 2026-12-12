@@ -33,7 +33,7 @@ serde = { workspace = true }
 # local llama.cpp backend (`local`, needs cmake and a C++ compiler at build time, see
 # app/README.md) and the opt-in cloud backend (`cloud`). On Android llama.cpp links the C++
 # runtime statically (`android-static-stdcxx`, V11-AND-01), so the APK needs no
-# libc++_shared.so. iOS gets the cloud backend only until the Apple milestone (v3.0.0).
+# libc++_shared.so. iOS gets the cloud backend only until the Apple milestone (v4.0.0).
 # The web demo (v2.5.0, `wasm32-unknown-unknown`) has no assistant backend and no MCP server:
 # no llama.cpp, no sockets, no threads of its own.
 [target.'cfg(not(any(target_os = "android", target_os = "ios", target_arch = "wasm32")))'.dependencies]
