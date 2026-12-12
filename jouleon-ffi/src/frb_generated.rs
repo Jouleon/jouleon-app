@@ -10270,9 +10270,12 @@ impl SseDecode for crate::schematic::SchematicSymbolKind {
             9 => crate::schematic::SchematicSymbolKind::Transformer,
             10 => crate::schematic::SchematicSymbolKind::Transformer3,
             11 => crate::schematic::SchematicSymbolKind::Transformer4,
-            12 => crate::schematic::SchematicSymbolKind::Ground,
-            13 => crate::schematic::SchematicSymbolKind::NetLabel,
-            14 => crate::schematic::SchematicSymbolKind::Probe,
+            12 => crate::schematic::SchematicSymbolKind::Vcvs,
+            13 => crate::schematic::SchematicSymbolKind::Vccs,
+            14 => crate::schematic::SchematicSymbolKind::OpAmp,
+            15 => crate::schematic::SchematicSymbolKind::Ground,
+            16 => crate::schematic::SchematicSymbolKind::NetLabel,
+            17 => crate::schematic::SchematicSymbolKind::Probe,
             _ => unreachable!("Invalid variant for SchematicSymbolKind: {}", inner),
         };
     }
@@ -14856,9 +14859,12 @@ impl flutter_rust_bridge::IntoDart for crate::schematic::SchematicSymbolKind {
             Self::Transformer => 9.into_dart(),
             Self::Transformer3 => 10.into_dart(),
             Self::Transformer4 => 11.into_dart(),
-            Self::Ground => 12.into_dart(),
-            Self::NetLabel => 13.into_dart(),
-            Self::Probe => 14.into_dart(),
+            Self::Vcvs => 12.into_dart(),
+            Self::Vccs => 13.into_dart(),
+            Self::OpAmp => 14.into_dart(),
+            Self::Ground => 15.into_dart(),
+            Self::NetLabel => 16.into_dart(),
+            Self::Probe => 17.into_dart(),
             _ => unreachable!(),
         }
     }
@@ -19370,9 +19376,12 @@ impl SseEncode for crate::schematic::SchematicSymbolKind {
                 crate::schematic::SchematicSymbolKind::Transformer => 9,
                 crate::schematic::SchematicSymbolKind::Transformer3 => 10,
                 crate::schematic::SchematicSymbolKind::Transformer4 => 11,
-                crate::schematic::SchematicSymbolKind::Ground => 12,
-                crate::schematic::SchematicSymbolKind::NetLabel => 13,
-                crate::schematic::SchematicSymbolKind::Probe => 14,
+                crate::schematic::SchematicSymbolKind::Vcvs => 12,
+                crate::schematic::SchematicSymbolKind::Vccs => 13,
+                crate::schematic::SchematicSymbolKind::OpAmp => 14,
+                crate::schematic::SchematicSymbolKind::Ground => 15,
+                crate::schematic::SchematicSymbolKind::NetLabel => 16,
+                crate::schematic::SchematicSymbolKind::Probe => 17,
                 _ => {
                     unimplemented!("");
                 }

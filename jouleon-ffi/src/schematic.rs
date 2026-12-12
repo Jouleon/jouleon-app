@@ -61,6 +61,13 @@ pub enum SchematicSymbolKind {
     /// and `b3` to `a4`), pins `a1`, `b1`, `a2`, `b2`, `a3`, `b3`, `a4`, `b4`; the `a` pin of
     /// each winding is its dotted end.
     Transformer4,
+    /// Voltage-controlled voltage source, pins `plus`, `minus`, `ctrl_plus`, `ctrl_minus`.
+    Vcvs,
+    /// Voltage-controlled current source (current flows a → b through the source), pins `a`,
+    /// `b`, `ctrl_plus`, `ctrl_minus`.
+    Vccs,
+    /// Ideal operational amplifier, pins `out`, `ref`, `in_plus`, `in_minus`.
+    OpAmp,
     /// Ground (node 0), one pin.
     Ground,
     /// Net label, one pin.
@@ -325,6 +332,9 @@ fn kind_to_io(k: SchematicSymbolKind) -> SymbolKind {
         SchematicSymbolKind::Transformer
         | SchematicSymbolKind::Transformer3
         | SchematicSymbolKind::Transformer4 => SymbolKind::Transformer,
+        SchematicSymbolKind::Vcvs => SymbolKind::Vcvs,
+        SchematicSymbolKind::Vccs => SymbolKind::Vccs,
+        SchematicSymbolKind::OpAmp => SymbolKind::OpAmp,
         SchematicSymbolKind::Ground => SymbolKind::Ground,
         SchematicSymbolKind::NetLabel => SymbolKind::NetLabel,
         SchematicSymbolKind::Probe => SymbolKind::Probe,
@@ -343,6 +353,9 @@ fn kind_from_io(k: SymbolKind) -> SchematicSymbolKind {
         SymbolKind::Mosfet => SchematicSymbolKind::Mosfet,
         SymbolKind::Igbt => SchematicSymbolKind::Igbt,
         SymbolKind::Transformer => SchematicSymbolKind::Transformer,
+        SymbolKind::Vcvs => SchematicSymbolKind::Vcvs,
+        SymbolKind::Vccs => SchematicSymbolKind::Vccs,
+        SymbolKind::OpAmp => SchematicSymbolKind::OpAmp,
         SymbolKind::Ground => SchematicSymbolKind::Ground,
         SymbolKind::NetLabel => SchematicSymbolKind::NetLabel,
         SymbolKind::Probe => SchematicSymbolKind::Probe,
@@ -526,7 +539,10 @@ fn defs(kind: SchematicSymbolKind, waveform: Option<SourceWaveformKind>) -> Vec<
             v.extend(TRANSFORMER_CORE);
             v
         }
-        SchematicSymbolKind::Ground
+        SchematicSymbolKind::Vcvs => vec![("gain", "", false, None)],
+        SchematicSymbolKind::Vccs => vec![("gm", "S", false, None)],
+        SchematicSymbolKind::OpAmp
+        | SchematicSymbolKind::Ground
         | SchematicSymbolKind::NetLabel
         | SchematicSymbolKind::Probe => Vec::new(),
     }
@@ -720,6 +736,11 @@ fn symbol_data(s: &SchematicSymbolDto) -> Result<SymbolData, String> {
                 core: p.transformer_core()?,
             }
         }
+        SchematicSymbolKind::Vcvs => SymbolData::Vcvs {
+            gain: p.get("gain")?,
+        },
+        SchematicSymbolKind::Vccs => SymbolData::Vccs { gm: p.get("gm")? },
+        SchematicSymbolKind::OpAmp => SymbolData::OpAmp,
         SchematicSymbolKind::Ground => SymbolData::Ground,
         SchematicSymbolKind::NetLabel => SymbolData::NetLabel { net: s.net.clone() },
         SchematicSymbolKind::Probe => SymbolData::Probe,
@@ -946,7 +967,9 @@ fn symbol_from_io(s: &Symbol) -> SchematicSymbolDto {
                 ]);
             }
         }
-        SymbolData::Ground | SymbolData::Probe => {}
+        SymbolData::Vcvs { gain } => out.params = vec![param("gain", *gain)],
+        SymbolData::Vccs { gm } => out.params = vec![param("gm", *gm)],
+        SymbolData::OpAmp | SymbolData::Ground | SymbolData::Probe => {}
         SymbolData::NetLabel { net } => out.net = net.clone(),
     }
     out
@@ -1198,6 +1221,9 @@ fn prefix(kind: SchematicSymbolKind) -> &'static str {
         SchematicSymbolKind::Transformer
         | SchematicSymbolKind::Transformer3
         | SchematicSymbolKind::Transformer4 => "T",
+        SchematicSymbolKind::Vcvs => "E",
+        SchematicSymbolKind::Vccs => "G",
+        SchematicSymbolKind::OpAmp => "U",
         SchematicSymbolKind::Probe => "P",
         SchematicSymbolKind::Ground | SchematicSymbolKind::NetLabel => "",
     }
@@ -1263,6 +1289,9 @@ fn default_data(kind: SchematicSymbolKind) -> SymbolData {
                 core: None,
             }
         }
+        SchematicSymbolKind::Vcvs => SymbolData::Vcvs { gain: 10.0 },
+        SchematicSymbolKind::Vccs => SymbolData::Vccs { gm: 1e-3 },
+        SchematicSymbolKind::OpAmp => SymbolData::OpAmp,
         SchematicSymbolKind::Ground => SymbolData::Ground,
         SchematicSymbolKind::NetLabel => SymbolData::NetLabel { net: "net".into() },
         SchematicSymbolKind::Probe => SymbolData::Probe,
@@ -1888,6 +1917,39 @@ mod tests {
         assert!(schematic_symbol_kinds().contains(&SchematicSymbolKind::Transformer));
         assert!(schematic_symbol_kinds().contains(&SchematicSymbolKind::Transformer3));
         assert!(schematic_symbol_kinds().contains(&SchematicSymbolKind::Transformer4));
+    }
+
+    /// The controlled symbols are in the palette, start with a name and valid defaults, map to
+    /// the io pin table and cross the bridge without loss.
+    #[test]
+    fn controlled_symbols_are_in_the_palette_and_lossless() {
+        for (kind, name, keys) in [
+            (SchematicSymbolKind::Vcvs, "E1", vec!["gain"]),
+            (SchematicSymbolKind::Vccs, "G1", vec!["gm"]),
+            (SchematicSymbolKind::OpAmp, "U1", vec![]),
+        ] {
+            assert!(schematic_symbol_kinds().contains(&kind), "{kind:?}");
+            let s = schematic_new_symbol(kind, 3, 4, vec![]);
+            assert_eq!(s.name, name);
+            let defs: Vec<String> = schematic_param_defs(kind, None)
+                .into_iter()
+                .map(|d| d.key)
+                .collect();
+            assert_eq!(defs, keys);
+            let io = symbol_to_io(&s).unwrap();
+            assert_eq!(symbol_from_io(&io), s);
+            assert_eq!(schematic_pin_offsets(kind).len(), 4);
+            assert_eq!(
+                schematic_pin_offsets(kind)
+                    .iter()
+                    .map(|p| (p.x, p.y))
+                    .collect::<Vec<_>>(),
+                pin_offsets(io.kind())
+                    .iter()
+                    .map(|p| (p.x, p.y))
+                    .collect::<Vec<_>>()
+            );
+        }
     }
 
     /// The buck of the fixture as a core template (same as `jouleon-io/tests/schematic.rs`):

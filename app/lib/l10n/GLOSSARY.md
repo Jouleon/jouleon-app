@@ -49,6 +49,10 @@ Quantity symbols (`T_j`, `R_th`, `V_DS`, `f_sw`, …) are not translated.
 | Masse | ground | |
 | Leitung | wire | in the schematic |
 | Messpunkt | probe | |
+| OPV (Operationsverstärker) | op-amp (operational amplifier) | |
+| spannungsgesteuerte Spannungsquelle (VCVS) | voltage-controlled voltage source (VCVS) | |
+| spannungsgesteuerte Stromquelle (VCCS) | voltage-controlled current source (VCCS) | |
+| Steilheit | transconductance | g_m |
 | Spannungsquelle / Stromquelle | voltage source / current source | |
 | Last / Lastprofil | load / load profile (mission profile) | |
 | Tiefsetzsteller (Buck) | buck converter | the German name is "Tiefsetzsteller"; the app shows "Buck" |

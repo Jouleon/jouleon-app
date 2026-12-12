@@ -976,6 +976,16 @@ enum SchematicSymbolKind {
   /// each winding is its dotted end.
   transformer4,
 
+  /// Voltage-controlled voltage source, pins `plus`, `minus`, `ctrl_plus`, `ctrl_minus`.
+  vcvs,
+
+  /// Voltage-controlled current source (current flows a → b through the source), pins `a`,
+  /// `b`, `ctrl_plus`, `ctrl_minus`.
+  vccs,
+
+  /// Ideal operational amplifier, pins `out`, `ref`, `in_plus`, `in_minus`.
+  opAmp,
+
   /// Ground (node 0), one pin.
   ground,
 

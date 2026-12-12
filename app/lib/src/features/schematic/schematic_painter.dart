@@ -381,8 +381,9 @@ class SchematicPainter extends CustomPainter {
     canvas.rotate(sym.rotation * math.pi / 180);
     if (sym.mirror) canvas.scale(-1, 1);
     // Leads from each pin of the Rust pin table half-way to the symbol origin (a transformer
-    // draws its own leads: its pins are on two sides, see [_transformer]).
-    if (!_isTransformer(sym.kind)) {
+    // and the controlled kinds draw their own leads: their pins are on several sides, see
+    // [_transformer], [_controlled] and [_opAmp]).
+    if (!_isTransformer(sym.kind) && !_ownLeads(sym.kind)) {
       for (final p in api.pinOffsets(sym.kind)) {
         canvas.drawLine(
           Offset(p.x.toDouble(), p.y.toDouble()),
@@ -493,6 +494,16 @@ class SchematicPainter extends CustomPainter {
           SchematicSymbolKind.transformer3 ||
           SchematicSymbolKind.transformer4:
         _transformer(c, api.pinOffsets(sym.kind), pen, fill);
+      case SchematicSymbolKind.vcvs || SchematicSymbolKind.vccs:
+        _controlled(
+          c,
+          api.pinOffsets(sym.kind),
+          sym.kind == SchematicSymbolKind.vccs,
+          pen,
+          fill,
+        );
+      case SchematicSymbolKind.opAmp:
+        _opAmp(c, api.pinOffsets(sym.kind), pen);
       case SchematicSymbolKind.ground:
         c.drawLine(Offset.zero, const Offset(0, 0.5), pen);
         c.drawLine(const Offset(-0.7, 0.5), const Offset(0.7, 0.5), pen);
@@ -509,6 +520,98 @@ class SchematicPainter extends CustomPainter {
       case SchematicSymbolKind.probe:
         c.drawLine(Offset.zero, const Offset(0.6, -0.6), pen);
         c.drawCircle(const Offset(0.8, -0.8), 0.25, pen);
+    }
+  }
+
+  static bool _ownLeads(SchematicSymbolKind k) =>
+      k == SchematicSymbolKind.vcvs ||
+      k == SchematicSymbolKind.vccs ||
+      k == SchematicSymbolKind.opAmp;
+
+  /// Controlled source (VCVS, VCCS) in the symbol frame, from the Rust pin table (output pins
+  /// 1, 2 on the vertical axis, control pins 3, 4 on the left): a diamond with "+"/"−" (VCVS)
+  /// or an arrow towards pin 2 (VCCS), and the control pins marked "+" and "−" with leads to
+  /// the diamond's left corner region.
+  void _controlled(
+    Canvas c,
+    List<SchematicPinDto> pins,
+    bool current,
+    Paint pen,
+    Paint fill,
+  ) {
+    const r = 1.0;
+    // Output leads to the diamond's top and bottom corners.
+    for (final p in pins.take(2)) {
+      c.drawLine(
+        Offset(p.x.toDouble(), p.y.toDouble()),
+        Offset(0, p.y.sign * r),
+        pen,
+      );
+    }
+    c.drawPath(
+      Path()
+        ..moveTo(0, -r)
+        ..lineTo(r, 0)
+        ..lineTo(0, r)
+        ..lineTo(-r, 0)
+        ..close(),
+      pen,
+    );
+    if (current) {
+      c.drawLine(const Offset(0, -0.55), const Offset(0, 0.55), pen);
+      c.drawPath(
+        Path()
+          ..moveTo(-0.2, 0.25)
+          ..lineTo(0, 0.6)
+          ..lineTo(0.2, 0.25)
+          ..close(),
+        fill,
+      );
+    } else {
+      c.drawLine(const Offset(-0.2, -0.45), const Offset(0.2, -0.45), pen);
+      c.drawLine(const Offset(0, -0.65), const Offset(0, -0.25), pen);
+      c.drawLine(const Offset(-0.2, 0.45), const Offset(0.2, 0.45), pen);
+    }
+    // Control pins: short horizontal leads ending in small open terminals, marked + and −.
+    for (final (k, p) in pins.skip(2).indexed) {
+      final y = p.y.toDouble();
+      final end = Offset(p.x + 0.7, y);
+      c.drawLine(Offset(p.x.toDouble(), y), end, pen);
+      c.drawCircle(end, 0.1, pen);
+      final mx = p.x + 0.45, my = y + (y < 0 ? 0.3 : -0.3);
+      c.drawLine(Offset(mx - 0.12, my), Offset(mx + 0.12, my), pen);
+      if (k == 0) c.drawLine(Offset(mx, my - 0.12), Offset(mx, my + 0.12), pen);
+    }
+  }
+
+  /// Ideal operational amplifier in the symbol frame, from the Rust pin table (`out`, `ref`,
+  /// `in_plus`, `in_minus`): a triangle pointing to the output, the inputs marked "+" and
+  /// "−", a lead from the output reference pin into the triangle.
+  void _opAmp(Canvas c, List<SchematicPinDto> pins, Paint pen) {
+    const x0 = -2.0, x1 = 2.0, h = 2.0;
+    c.drawPath(
+      Path()
+        ..moveTo(x0, -h)
+        ..lineTo(x1, 0)
+        ..lineTo(x0, h)
+        ..close(),
+      pen,
+    );
+    final out = pins[0], ref = pins[1];
+    c.drawLine(Offset(out.x.toDouble(), out.y.toDouble()), const Offset(x1, 0), pen);
+    // The triangle's lower edge at x = ref.x.
+    final edge = h * (x1 - ref.x) / (x1 - x0);
+    c.drawLine(
+      Offset(ref.x.toDouble(), ref.y.toDouble()),
+      Offset(ref.x.toDouble(), ref.y.sign * edge),
+      pen,
+    );
+    for (final (k, p) in pins.skip(2).indexed) {
+      final y = p.y.toDouble();
+      c.drawLine(Offset(p.x.toDouble(), y), Offset(x0, y), pen);
+      final mx = x0 + 0.4;
+      c.drawLine(Offset(mx - 0.15, y), Offset(mx + 0.15, y), pen);
+      if (k == 0) c.drawLine(Offset(mx, y - 0.15), Offset(mx, y + 0.15), pen);
     }
   }
 
