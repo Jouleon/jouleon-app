@@ -153,14 +153,28 @@ class FieldMapGeometry {
   );
 }
 
+/// A numbered marker on the field image (a field probe), at (x, y) in m.
+class FieldMapMarker {
+  const FieldMapMarker({required this.x, required this.y, required this.label});
+
+  /// Position in m (axisymmetric: r, z).
+  final double x, y;
+
+  /// Text next to the marker, e.g. `1`.
+  final String label;
+}
+
 /// Interactive field image with legend. Mouse wheel / pinch zooms around the pointer, drag
-/// pans, double click or `0` shows the whole map, `+`/`-` zoom.
+/// pans, double click or `0` shows the whole map, `+`/`-` zoom. With [onPoint] a click or tap
+/// reports the map point under it (m); [markers] are drawn on top.
 class FieldMapView extends StatefulWidget {
   const FieldMapView({
     super.key,
     required this.map,
     this.scale = ColorScale.linear,
     this.isoLines = const [],
+    this.markers = const [],
+    this.onPoint,
   });
 
   final FieldMapDto map;
@@ -168,6 +182,12 @@ class FieldMapView extends StatefulWidget {
 
   /// Contour lines drawn over the map (empty: none).
   final List<IsoLineDto> isoLines;
+
+  /// Markers drawn over the map (field probes).
+  final List<FieldMapMarker> markers;
+
+  /// Called with the map point (x, y in m) of a click or tap; `null`: clicks do nothing.
+  final void Function(double x, double y)? onPoint;
 
   @override
   State<FieldMapView> createState() => FieldMapViewState();
@@ -277,6 +297,9 @@ class FieldMapViewState extends State<FieldMapView> {
                   return KeyEventResult.handled;
                 },
                 child: MouseRegion(
+                  cursor: widget.onPoint == null
+                      ? MouseCursor.defer
+                      : SystemMouseCursors.precise,
                   onHover: (e) => setState(() => _hover = e.localPosition),
                   onExit: (_) => setState(() => _hover = null),
                   child: Listener(
@@ -292,6 +315,14 @@ class FieldMapViewState extends State<FieldMapView> {
                     },
                     child: GestureDetector(
                       onDoubleTap: () => setState(_reset),
+                      onTapUp: widget.onPoint == null
+                          ? null
+                          : (d) => widget.onPoint!(
+                              (d.localPosition.dx - tr.origin.dx) / tr.scale +
+                                  _g.center.dx,
+                              -(d.localPosition.dy - tr.origin.dy) / tr.scale +
+                                  _g.center.dy,
+                            ),
                       onScaleStart: (d) {
                         _zoomAtStart = _zoom;
                         _panAtStart = _pan;
@@ -320,6 +351,25 @@ class FieldMapViewState extends State<FieldMapView> {
                               ),
                             ),
                           ),
+                          if (widget.markers.isNotEmpty)
+                            Positioned.fill(
+                              child: IgnorePointer(
+                                child: CustomPaint(
+                                  key: const Key('field.markers'),
+                                  painter: FieldMarkerPainter(
+                                    markers: widget.markers,
+                                    center: _g.center,
+                                    scale: tr.scale,
+                                    origin: tr.origin,
+                                    color: theme.colorScheme.error,
+                                    textStyle:
+                                        theme.textTheme.labelMedium ??
+                                        const TextStyle(fontSize: 12),
+                                    haloColor: theme.colorScheme.surface,
+                                  ),
+                                ),
+                              ),
+                            ),
                           if (readout != null)
                             Positioned(
                               left: 8,
@@ -420,6 +470,79 @@ class FieldMapPainter extends CustomPainter {
       old.scale != scale ||
       old.origin != origin ||
       old.outlineColor != outlineColor;
+}
+
+/// Paints [markers] (map points in m) as rings with their label: map point p appears at
+/// `origin + ((p.x − center.x), −(p.y − center.y))·scale` (px), as in [FieldMapPainter].
+class FieldMarkerPainter extends CustomPainter {
+  FieldMarkerPainter({
+    required this.markers,
+    required this.center,
+    required this.scale,
+    required this.origin,
+    required this.color,
+    required this.textStyle,
+    required this.haloColor,
+  });
+
+  final List<FieldMapMarker> markers;
+
+  /// Centre of the map's bounding box in m.
+  final Offset center;
+
+  /// px per m.
+  final double scale;
+
+  /// Screen position of the map centre (px).
+  final Offset origin;
+  final Color color, haloColor;
+  final TextStyle textStyle;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.clipRect(Offset.zero & size);
+    final ring = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2;
+    final halo = Paint()
+      ..color = haloColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 4;
+    for (final m in markers) {
+      final p =
+          origin +
+          Offset((m.x - center.dx) * scale, -(m.y - center.dy) * scale);
+      canvas.drawCircle(p, 6, halo);
+      canvas.drawCircle(p, 6, ring);
+      canvas.drawCircle(p, 1.5, Paint()..color = color);
+      final tp = TextPainter(
+        text: TextSpan(
+          text: m.label,
+          style: textStyle.copyWith(
+            color: color,
+            fontWeight: FontWeight.bold,
+            shadows: [Shadow(color: haloColor, blurRadius: 3)],
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      tp.paint(canvas, p + const Offset(8, -20));
+      tp.dispose();
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(FieldMarkerPainter old) =>
+      !identical(old.markers, markers) ||
+      old.center != center ||
+      old.scale != scale ||
+      old.origin != origin ||
+      old.color != color ||
+      old.haloColor != haloColor ||
+      old.textStyle != textStyle;
 }
 
 /// Vertical colour bar with five value ticks in [unit].
