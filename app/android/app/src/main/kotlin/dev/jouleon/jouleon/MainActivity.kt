@@ -69,7 +69,7 @@ class MainActivity : FlutterActivity() {
                 null
             }
             "startRun" -> {
-                RunService.start(this, call.argument<String>("title") ?: "Jouleon rechnet")
+                RunService.start(this, call.argument<String>("title") ?: Texts.running)
                 result.success(null)
             }
             "stopRun" -> {

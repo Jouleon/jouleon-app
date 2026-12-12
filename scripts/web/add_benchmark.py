@@ -38,8 +38,6 @@ PLACEHOLDER = """<!DOCTYPE html>
 <h1>Jouleon {version}: no benchmark report</h1>
 <p>This build has no cross-simulator benchmark report. The release workflow adds it on every
 release tag (benchmarks/xsim: Jouleon kernel vs. ngspice, OpenModelica, Julia/MTK).</p>
-<p lang="de">Dieser Build enthält keinen Benchmark-Bericht. Der Release-Workflow fügt ihn bei
-jedem Release-Tag hinzu.</p>
 <p><a href="../">&#8592; Web demo</a></p>
 </body></html>
 """
