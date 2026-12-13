@@ -414,8 +414,8 @@ void main() {
       await tester.tap(find.text('Bayerer (CIPS 2008)').last);
       await tester.pumpAndSettle();
       expect(profile().lifetime!.kind, LifetimeModelKind.bayerer);
-      // The bond diameter is shown with a prefix and stored in m.
-      await enter(tester, 'mission.lifetime.dBond', '250µ');
+      // The bond diameter is typed in mm and stored in m.
+      await enter(tester, 'mission.lifetime.dBond', '0,25');
       expect(profile().lifetime!.dBond, closeTo(250e-6, 1e-18));
       await enter(tester, 'mission.lifetime.tOn', '3');
       expect(profile().lifetime!.tOn, 3);

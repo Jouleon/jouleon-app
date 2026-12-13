@@ -60,13 +60,51 @@ double? _parse(String text, {required bool comma}) {
   return double.tryParse('${significand}e${exponent + prefixExponent}');
 }
 
+/// The unit an input field for values in the SI [unit] shows and reads: lengths (`m`) are
+/// typed in millimetres (`1.5` for 1.5 mm instead of `1.5m` m), every other unit as it is.
+/// The value behind the field stays in the SI unit.
+String inputUnit(String unit) => unit == 'm' ? 'mm' : unit;
+
+/// Editable text of the SI [value] (in [unit]) in the field's [inputUnit], which
+/// [parseInput] reads back to exactly [value]: `1.5` for 1.5e-3 m, `200k` for 200 kHz.
+/// [prefix] as in [formatSiInput]; a length in mm takes no prefix.
+String formatInput(double value, String unit, {bool prefix = true}) {
+  if (unit != 'm') return formatSiInput(value, prefix: prefix);
+  if (!value.isFinite || value == 0) return _decimal(_plain(value));
+  final mm = _shiftDecimal(value, 3);
+  if (mm.length <= 14 && _parseMm(mm) == value) return _decimal(mm);
+  return _decimal(_plain(value * 1e3));
+}
+
+/// Reads field text in the [inputUnit] of [unit] as an SI value: a length in mm (`1,5` →
+/// 0.0015 m; no SI prefix), any other unit with [parseSi]. `null` if it is not a number.
+double? parseInput(String text, String unit) {
+  if (unit != 'm') return parseSi(text);
+  final t = text.trim();
+  return _parseMm(isGerman ? t.replaceAll(',', '.') : t);
+}
+
+/// [text] (decimal point) in mm as a length in m, rounded once like [parseSi]: `1.5` gives
+/// exactly the double of `1.5e-3`.
+double? _parseMm(String text) {
+  final match = RegExp(r'^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$')
+      .firstMatch(text);
+  if (match == null) return null;
+  final e = text.indexOf(RegExp('[eE]'));
+  final significand = e < 0 ? text : text.substring(0, e);
+  final exponent = e < 0 ? 0 : int.tryParse(text.substring(e + 1));
+  if (exponent == null) return null;
+  return double.tryParse('${significand}e${exponent - 3}');
+}
+
 /// Parses a list of number pairs such as the points of a piecewise-linear source:
 /// `0, 0; 1m, 5; 2m, 5` (pairs separated by `;` or a line break, the two numbers of a pair by
-/// a comma followed by a space, or by spaces; SI prefixes as in [parseSi]). Without spaces
+/// a comma followed by a space, or by spaces; each number as [parseInput] reads it in
+/// [unit], so SI prefixes, or millimetres for lengths). Without spaces
 /// `1m,5` is read only in English, because a German comma is the decimal comma (`0,5m, 2`
 /// is 0.5 ms and 2). Returns `null` if any pair is not two numbers; an empty text is an
 /// empty list.
-List<(double, double)>? parseSiPairs(String text) {
+List<(double, double)>? parseSiPairs(String text, {String unit = ''}) {
   final out = <(double, double)>[];
   for (final raw in text.split(RegExp(r'[;\n]'))) {
     final pair = raw.trim();
@@ -74,18 +112,19 @@ List<(double, double)>? parseSiPairs(String text) {
     var parts = pair.split(RegExp(r'\s*,\s+|\s+'));
     if (parts.length == 1 && !isGerman) parts = pair.split(',');
     if (parts.length != 2) return null;
-    final a = parseSi(parts[0]), b = parseSi(parts[1]);
-    if (a == null || b == null) return null;
+    final a = parseInput(parts[0], unit), b = parseInput(parts[1], unit);
+    if (a == null || b == null || !a.isFinite || !b.isFinite) return null;
     out.add((a, b));
   }
   return out;
 }
 
 /// Writes number pairs as [parseSiPairs] reads them back exactly: `0, 0; 1m, 5`
-/// ([formatSiInput] for each number).
-String formatSiPairs(Iterable<(double, double)> pairs) =>
-    [for (final (a, b) in pairs) '${formatSiInput(a)}, ${formatSiInput(b)}']
-        .join('; ');
+/// ([formatInput] in [unit] for each number, so lengths in mm).
+String formatSiPairs(Iterable<(double, double)> pairs, {String unit = ''}) => [
+  for (final (a, b) in pairs)
+    '${formatInput(a, unit)}, ${formatInput(b, unit)}',
+].join('; ');
 
 const List<(double, String)> _prefixes = [
   (1e9, 'G'),

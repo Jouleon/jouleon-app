@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jouleon/l10n/l10n.dart';
 import 'package:jouleon/src/device_limits.dart';
 import 'package:jouleon/src/features/field2d/field_controller.dart';
 import 'package:jouleon/src/features/field2d/field_page.dart';
@@ -105,7 +106,7 @@ void main() {
       final api = await pumpTab(tester, 'thermal');
       expect(find.byKey(const Key('thermal.empty')), findsOneWidget);
       await pick(tester, 'thermal.template', 'Stromschiene auf Platte');
-      await enter(tester, 'field.thermal.width', '12m');
+      await enter(tester, 'field.thermal.width', '12'); // mm
       await enter(tester, 'field.thermal.h', '25');
       await enter(tester, 'field.thermal.tAmb', '-5');
       await pick(tester, 'thermal.source', 'Aus Verlusten (Wirbelstrom)');
@@ -306,8 +307,8 @@ void main() {
       expect(find.byKey(const Key('geo.shape.3')), findsOneWidget);
       expect(painter().model.shapes.last.name, 'Rechteck 1');
       expect(painter().selected, 3);
-      await enter(tester, 'field.geo.shape.3.x1', '5m');
-      await enter(tester, 'field.geo.shape.3.y0', '-2m');
+      await enter(tester, 'field.geo.shape.3.x1', '5'); // mm
+      await enter(tester, 'field.geo.shape.3.y0', '-2');
       await settleCheck(tester);
       final shape = (lastModel(api)['shapes'] as List).last as Map;
       expect(shape['name'], 'Rechteck 1');
@@ -341,10 +342,10 @@ void main() {
 
       // A polygon with malformed vertices: inline input error, no solve.
       await tapKey(tester, 'geo.shape.add.polygon');
-      await enter(tester, 'field.geo.shape.4.vertices', '0, 0; 1m');
+      await enter(tester, 'field.geo.shape.4.vertices', '0, 0; 1');
       expect(find.text('Format: x, y; x, y; …'), findsOneWidget);
       expect(enabled(tester, 'geo.solve'), isFalse);
-      await enter(tester, 'field.geo.shape.4.vertices', '0, 0; 1m, 0; 0, 1m');
+      await enter(tester, 'field.geo.shape.4.vertices', '0, 0; 1, 0; 0, 1');
       await settleCheck(tester);
       final poly = (lastModel(api)['shapes'] as List).last as Map;
       expect(poly['vertices'], [
@@ -586,10 +587,13 @@ void main() {
     final (back, notes) = GeoModel.fromJsonText(m.toJsonText());
     expect(notes, isEmpty);
     expect(back.toJson(), m.toJson());
-    expect(parseVertices('1m, 2m; -3µ, 4'), [
+    // Vertices are typed in mm (decimal comma in German).
+    setActiveLanguageCode('de');
+    expect(parseVertices('1, 2; -0,003, 4000'), [
       [1e-3, 2e-3],
       [-3e-6, 4],
     ]);
     expect(parseVertices('1, 2, 3'), isNull);
+    expect(parseVertices('1m, 2'), isNull);
   });
 }

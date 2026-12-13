@@ -14,12 +14,7 @@ void main() {
           home: Scaffold(
             body: Column(
               children: [
-                SiField(
-                  label: 'R',
-                  unit: 'Ω',
-                  value: 1,
-                  onChanged: (_) {},
-                ),
+                SiField(label: 'R', unit: 'Ω', value: 1, onChanged: (_) {}),
                 DropdownMenu<int>(
                   dropdownMenuEntries: const [
                     DropdownMenuEntry(value: 1, label: 'one'),
@@ -39,9 +34,9 @@ void main() {
     for (final d in decorators) {
       final border =
           d.decoration.border ??
-          Theme.of(
-            tester.element(find.byWidget(d)),
-          ).inputDecorationTheme.border;
+          Theme.of(tester.element(find.byWidget(d)))
+              .inputDecorationTheme
+              .border;
       expect(border, isA<UnderlineInputBorder>());
     }
   });

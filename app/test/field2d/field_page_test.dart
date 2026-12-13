@@ -63,8 +63,14 @@ void main() {
   ) async {
     final api = await pumpPage(tester);
     expect(find.byKey(const Key('field.empty')), findsOneWidget);
-    // Defaults of the round wire, edited with SI prefixes.
-    await tester.enterText(find.byKey(const Key('field.radius')), '0.8m');
+    // Lengths are shown and typed in mm; the value goes to Rust in m.
+    final radius = tester.widget<TextField>(
+      find.byKey(const Key('field.radius')),
+    );
+    expect(radius.controller!.text, '0,5');
+    expect(radius.decoration!.suffixText, 'mm');
+    // Defaults of the round wire, edited with SI prefixes; lengths in mm.
+    await tester.enterText(find.byKey(const Key('field.radius')), '0,8');
     await tester.enterText(find.byKey(const Key('field.frequency')), '50k');
     await tester.pump();
     await tester.tap(find.byKey(const Key('field.compute')));
