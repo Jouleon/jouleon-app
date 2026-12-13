@@ -47,7 +47,9 @@ class TemplateSchematicView extends ConsumerWidget {
     } catch (e, st) {
       ErrorReporter.instance.reportFfi(e, st, 'template as circuit');
       messenger?.showSnackBar(
-        SnackBar(content: Text(l10n.projectTemplateEditFailed(germanError(e)))),
+        SnackBar(
+          content: Text(l10n.projectTemplateEditFailed(localizedError(e))),
+        ),
       );
     }
   }

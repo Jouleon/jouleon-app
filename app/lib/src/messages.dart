@@ -174,9 +174,21 @@ String _unwrap(Object error) {
 String localizedError(Object error) =>
     isGerman ? germanError(error) : _unwrap(error);
 
+/// [text] (a [localizedError] text) without a leading "calculation failed: " /
+/// "Berechnung fehlgeschlagen: ", for the places whose own text already says that the
+/// calculation failed (`resultsCalculationFailed`, `plotStatusFailed`, …), so that it is not
+/// shown twice.
+String withoutCalculationFailed(String text) {
+  final m = RegExp(
+    r'^(?:calculation failed|Berechnung fehlgeschlagen):\s*',
+    caseSensitive: false,
+  ).firstMatch(text);
+  return m == null ? text : text.substring(m.end);
+}
+
 /// German text of an error thrown by a bridge call (a Rust `String` error) or by Dart I/O.
 String germanError(Object error) {
-  final s = _unwrap(error);
+  final s = _germanSymbolLabels(_unwrap(error));
   for (final (re, f) in _rules) {
     final m = re.firstMatch(s);
     if (m != null) return f(m);

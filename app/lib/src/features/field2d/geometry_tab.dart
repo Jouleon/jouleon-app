@@ -14,6 +14,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../device_limits.dart';
+import '../../messages.dart';
 import '../../rust/api.dart';
 import '../../units.dart';
 import '../../widgets/colormap.dart';
@@ -1570,7 +1571,9 @@ class _SolveSection extends ConsumerWidget {
         ],
         if (s.solveError != null)
           Text(
-            context.l10n.field2dGeoSolveFailed(s.solveError!),
+            context.l10n.field2dGeoSolveFailed(
+              withoutCalculationFailed(s.solveError!),
+            ),
             key: const Key('geo.solveError'),
             style: TextStyle(color: theme.colorScheme.error),
           ),
@@ -2015,7 +2018,9 @@ class _TransientSection extends ConsumerWidget {
         ],
         if (s.error != null)
           Text(
-            context.l10n.field2dTransientFailed(s.error!),
+            context.l10n.field2dTransientFailed(
+              withoutCalculationFailed(s.error!),
+            ),
             key: const Key('geo.transient.error'),
             style: TextStyle(color: theme.colorScheme.error),
           ),
@@ -2315,7 +2320,9 @@ class _GmshSection extends ConsumerWidget {
           ],
           if (s.solveError != null)
             Text(
-              context.l10n.field2dGeoSolveFailed(s.solveError!),
+              context.l10n.field2dGeoSolveFailed(
+                withoutCalculationFailed(s.solveError!),
+              ),
               key: const Key('gmsh.solveError'),
               style: TextStyle(color: theme.colorScheme.error),
             ),

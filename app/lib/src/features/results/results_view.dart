@@ -46,11 +46,18 @@ class ResultsView extends ConsumerWidget {
     final theme = Theme.of(context);
     final sim = simulation;
     final Widget balanceSection;
+    // No report of a balance that could not be computed.
+    final bool failed;
     if (sim == null || sim.mode == SimulationModeDto.analytic) {
       balanceSection = _AnalyticBalance(project: project);
+      failed = ref.watch(
+        lossBalanceProvider(project).select((b) => b.hasError),
+      );
     } else {
-      balanceSection = ModeResults(
-        file: ProjectFileDto(project: project, simulation: sim),
+      final file = ProjectFileDto(project: project, simulation: sim);
+      balanceSection = ModeResults(file: file);
+      failed = ref.watch(
+        simulationRunProvider(file).select((s) => s.phase == RunPhase.failed),
       );
     }
     return SingleChildScrollView(
@@ -69,7 +76,7 @@ class ResultsView extends ConsumerWidget {
                 context.l10n.resultsLossBalanceTitle,
                 style: theme.textTheme.titleLarge,
               ),
-              ReportExportButton(project: project),
+              if (!failed) ReportExportButton(project: project),
             ],
           ),
           const SizedBox(height: 12),
@@ -104,7 +111,9 @@ class _AnalyticBalance extends ConsumerWidget {
         child: Center(child: CircularProgressIndicator()),
       ),
       error: (e, _) => Text(
-        context.l10n.resultsCalculationFailed(localizedError(e)),
+        context.l10n.resultsCalculationFailed(
+          withoutCalculationFailed(localizedError(e)),
+        ),
         key: const Key('results.error'),
         style: TextStyle(color: theme.colorScheme.error),
       ),
@@ -181,7 +190,9 @@ class ModeResults extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              context.l10n.resultsCalculationFailed(s.error ?? ''),
+              context.l10n.resultsCalculationFailed(
+                withoutCalculationFailed(s.error ?? ''),
+              ),
               key: const Key('results.error'),
               style: TextStyle(color: theme.colorScheme.error),
             ),

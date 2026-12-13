@@ -332,7 +332,9 @@ class _PlotPageState extends ConsumerState<PlotPage> {
       PlotSourcePhase.ready => l.plotStatusReady(st.data!.sampleCount),
       PlotSourcePhase.running => l.plotStatusRunning,
       PlotSourcePhase.analytic => l.plotStatusAnalytic,
-      PlotSourcePhase.failed => l.plotStatusFailed(st.error ?? ''),
+      PlotSourcePhase.failed => l.plotStatusFailed(
+        withoutCalculationFailed(st.error ?? ''),
+      ),
       PlotSourcePhase.none => l.plotStatusNone,
       PlotSourcePhase.sweep => l.plotStatusSweep(st.sweep!.out.points.length),
     };

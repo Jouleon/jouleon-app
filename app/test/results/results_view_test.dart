@@ -121,6 +121,30 @@ void main() {
     );
   });
 
+  testWidgets(
+    'a "calculation failed" error is not prefixed twice and offers no '
+    'report',
+    (tester) async {
+      await pumpResults(
+        tester,
+        api: FakeResultsApi(
+          evaluateError:
+              'calculation failed: invalid parameter: v_in (V) must be > 0',
+        ),
+      );
+      expect(
+        tester.widget<Text>(find.byKey(const Key('results.error'))).data,
+        'Berechnung fehlgeschlagen: Ungültiger Parameter: v_in (V) muss > 0 sein.',
+      );
+      expect(find.byKey(const Key('report.export')), findsNothing);
+    },
+  );
+
+  testWidgets('the report button is shown with a balance', (tester) async {
+    await pumpResults(tester);
+    expect(find.byKey(const Key('report.export')), findsOneWidget);
+  });
+
   testWidgets('the results page holds the shared sweep panel', (tester) async {
     await pumpResults(tester);
     // The interactive sweep is the shared panel (features/sweep, tested in
