@@ -11,6 +11,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
@@ -236,6 +237,11 @@ Future<bool> openExternal(String target) async {
     return false;
   }
 }
+
+/// [openExternal] as a provider, so widget tests can open links without starting a browser.
+final openExternalProvider = Provider<Future<bool> Function(String target)>(
+  (ref) => openExternal,
+);
 
 /// Opens the pre-filled issue for [title]/[details] in the browser (an empty [title] leaves the
 /// title of the form to the user); tells the user if no
