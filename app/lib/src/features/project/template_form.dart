@@ -45,7 +45,7 @@ class TemplateOperatingPointForm extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final (i, p) in info.parameters.indexed)
+        for (final p in info.parameters)
           if (p.choices.isNotEmpty)
             _ChoiceInput(
               fieldKey: '${info.key}.${p.key}',
@@ -60,7 +60,6 @@ class TemplateOperatingPointForm extends ConsumerWidget {
               unit: templateUnit(p),
               prefix: templateUnitTakesPrefix(p),
               value: tpl.valueOf(p.key),
-              helper: i == 0 ? context.l10n.projectSiPrefixHint : null,
               tooltip: _tooltip(context, p),
               onCleared: p.optional
                   ? () => edit((t) => t.withValue(p.key, null))

@@ -196,10 +196,20 @@ class ProjectForm extends ConsumerWidget {
     final generic = isGenericTemplate(p.study.topology);
     return [
       heading(context.l10n.projectSectionOperatingPoint),
+      // Once for the whole section, not under the first field (where it read like the
+      // explanation of that field).
+      Padding(
+        padding: const EdgeInsets.only(bottom: 4),
+        child: Text(
+          context.l10n.projectSiPrefixHint,
+          key: const Key('project.siPrefixHint'),
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+      ),
       if (generic)
         const TemplateOperatingPointForm()
       else
-        for (final (i, f) in studyFields[p.study.topology]!.indexed)
+        for (final f in studyFields[p.study.topology]!)
           if (f.key == 'buck.iRipple')
             const _BuckRippleInput()
           else
@@ -209,7 +219,6 @@ class ProjectForm extends ConsumerWidget {
               unit: f.unit,
               prefix: f.prefix,
               value: f.get(p.study),
-              helper: i == 0 ? context.l10n.projectSiPrefixHint : null,
               onChanged: (v) {
                 final cur = ref.read(projectProvider).project;
                 ctl.update(cur.copyWith(study: f.set(cur.study, v)));

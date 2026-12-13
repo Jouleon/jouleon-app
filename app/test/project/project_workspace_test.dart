@@ -124,6 +124,18 @@ void main() {
     expect(find.byKey(const Key('plot.noData')), findsOneWidget);
   });
 
+  testWidgets('the SI prefix hint stands once under the operating point', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    expect(find.byKey(const Key('project.siPrefixHint')), findsOneWidget);
+    expect(find.text('SI-Präfixe: 200k, 4.7µ, 10m'), findsOneWidget);
+    final vIn = tester.widget<TextField>(
+      find.byKey(const Key('project.buck.vIn')),
+    );
+    expect(vIn.decoration!.helperText, isNull);
+  });
+
   testWidgets('segment labels of the form stay on one line', (tester) async {
     await pumpApp(tester);
     void oneLine(Finder f) {
