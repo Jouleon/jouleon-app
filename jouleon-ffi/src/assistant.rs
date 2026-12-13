@@ -461,7 +461,7 @@ mod tests {
             .iter()
             .find(|t| !jouleon_ai::assistant::COMPACT_TOOLS.contains(&t.name))
             .expect("full set has more tools than the compact set");
-        assert!(system.contains(&extra.name), "{} missing", extra.name);
+        assert!(system.contains(extra.name), "{} missing", extra.name);
     }
 
     #[test]
