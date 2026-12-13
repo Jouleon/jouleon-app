@@ -134,6 +134,9 @@ void main() {
     await tester.tap(segment('English'));
     await tester.pumpAndSettle();
 
+    // The MCP card is the last card of the settings.
+    await tester.ensureVisible(find.byKey(const Key('mcp.enabled')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('mcp.enabled')));
     await tester.pumpAndSettle();
     // English: Rust's text as it is.
@@ -159,6 +162,8 @@ void main() {
       ..failWith = 'calculation failed: singular system matrix (x)';
     await pumpShell(tester, backend: backend);
     await tester.tap(find.byKey(const Key('nav.settings')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('mcp.enabled')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('mcp.enabled')));
     await tester.pumpAndSettle();

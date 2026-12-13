@@ -6,7 +6,10 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jouleon/src/app.dart';
 import 'package:jouleon/src/developer_pages.dart';
+import 'package:jouleon/src/features/assistant/assistant_settings_card.dart';
+import 'package:jouleon/src/features/datasheet/datasheet_import.dart';
 import 'package:jouleon/src/features/mcp/mcp_controller.dart';
+import 'package:jouleon/src/features/settings/settings_page.dart';
 import 'package:jouleon/src/features/settings/language_settings.dart';
 import 'package:jouleon/src/features/settings/tab_settings.dart';
 import 'package:jouleon/src/rust/frb_generated.dart';
@@ -153,6 +156,60 @@ void main() {
     ]);
     expect(store.saved.last, defaultVisibleTabs);
   }, variant: desktop);
+
+  testWidgets(
+    'settings: tab switches stay in place, equal card widths, order',
+    (tester) async {
+      final store = await pumpShell(tester);
+      await tester.tap(find.byKey(const Key('nav.settings')));
+      await tester.pumpAndSettle();
+
+      // One switch per page, in rail order, each in its own row.
+      final rows = [
+        for (final t in AppTab.values)
+          find.byKey(Key('settings.tabs.${t.name}')),
+      ];
+      for (final r in rows) {
+        expect(tester.widget(r), isA<SwitchListTile>());
+      }
+      final before = [for (final r in rows) tester.getRect(r)];
+      for (var i = 1; i < before.length; i++) {
+        expect(before[i].top, greaterThan(before[i - 1].top));
+        expect(before[i].left, before[0].left);
+      }
+      // Switching one on does not move any row, so the next click hits what it aims at.
+      await tester.ensureVisible(rows[AppTab.field.index]);
+      await tester.pumpAndSettle();
+      final shown = [for (final r in rows) tester.getRect(r)];
+      await tester.tap(rows[AppTab.field.index]);
+      await tester.pumpAndSettle();
+      expect(store.saved.last, contains(AppTab.field));
+      expect([for (final r in rows) tester.getRect(r)], shown);
+      await tester.tap(rows[AppTab.magnetics.index]);
+      await tester.pumpAndSettle();
+      expect(store.saved.last, containsAll([AppTab.field, AppTab.magnetics]));
+
+      // Language, tabs, assistant, library, MCP: one width, in this order.
+      final cards = [
+        find.byType(LanguageCard),
+        find.byType(TabsCard),
+        find.byType(AssistantSettingsCard),
+        find.byType(UserLibraryCard),
+        find.byType(McpSettingsCard),
+      ];
+      final rects = [for (final c in cards) tester.getRect(c)];
+      for (var i = 1; i < rects.length; i++) {
+        expect(rects[i].width, rects[0].width, reason: '${cards[i]}');
+        expect(rects[i].left, rects[0].left);
+        expect(
+          rects[i].top,
+          greaterThan(rects[i - 1].top),
+          reason: '${cards[i]}',
+        );
+      }
+    },
+    variant: desktop,
+  );
 
   testWidgets('measurement chain is off by default and follows the buck page', (
     tester,

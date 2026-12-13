@@ -22,68 +22,49 @@ class SettingsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     // A column in a scroll view instead of a lazy ListView: the cards are few, and all of them
-    // stay in the tree (and findable) however far down they are.
+    // stay in the tree (and findable) however far down they are. Every card has the same
+    // width (at most [settingsCardWidth]); the most used settings come first.
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            l10n.settingsTitle,
-            style: Theme.of(context).textTheme.headlineSmall,
+      child: Align(
+        alignment: Alignment.topLeft,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: settingsCardWidth),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                l10n.settingsTitle,
+                style: Theme.of(context).textTheme.headlineSmall,
+              ),
+              const SizedBox(height: 16),
+              const LanguageCard(),
+              const SizedBox(height: 16),
+              const TabsCard(),
+              const SizedBox(height: 16),
+              const AssistantSettingsCard(),
+              const SizedBox(height: 16),
+              const UserLibraryCard(),
+              const SizedBox(height: 16),
+              if (isDesktopPlatform)
+                const McpSettingsCard()
+              else
+                Text(
+                  l10n.settingsMcpDesktopOnly,
+                  key: const Key('settings.desktopOnly'),
+                ),
+              const SizedBox(height: 16),
+              const Align(alignment: Alignment.topLeft, child: AboutButton()),
+            ],
           ),
-          const SizedBox(height: 16),
-          Align(
-            alignment: Alignment.topLeft,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 720),
-              child: const LanguageCard(),
-            ),
-          ),
-          const SizedBox(height: 16),
-          Align(
-            alignment: Alignment.topLeft,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 720),
-              child: isDesktopPlatform
-                  ? const McpSettingsCard()
-                  : Text(
-                      l10n.settingsMcpDesktopOnly,
-                      key: const Key('settings.desktopOnly'),
-                    ),
-            ),
-          ),
-          const SizedBox(height: 16),
-          Align(
-            alignment: Alignment.topLeft,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 720),
-              child: const AssistantSettingsCard(),
-            ),
-          ),
-          const SizedBox(height: 16),
-          Align(
-            alignment: Alignment.topLeft,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 720),
-              child: const UserLibraryCard(),
-            ),
-          ),
-          const SizedBox(height: 16),
-          Align(
-            alignment: Alignment.topLeft,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 720),
-              child: const TabsCard(),
-            ),
-          ),
-          const SizedBox(height: 16),
-          const Align(alignment: Alignment.topLeft, child: AboutButton()),
-        ],
+        ),
       ),
     );
   }
 }
+
+/// Width of the settings cards (logical pixels); all cards share it.
+const settingsCardWidth = 720.0;
 
 /// Choice of the interface language: System / Deutsch / English. Takes effect at once.
 class LanguageCard extends ConsumerWidget {
@@ -148,17 +129,6 @@ class TabsCard extends ConsumerWidget {
     final controller = ref.read(visibleTabsProvider.notifier);
     // The demo page is offered in debug and profile builds only.
     final devPages = ref.watch(developerPagesProvider);
-    String label(AppTab t) => switch (t) {
-      AppTab.project => l10n.navProject,
-      AppTab.field => l10n.navField,
-      AppTab.schematic => l10n.navSchematic,
-      AppTab.magnetics => l10n.navMagnetics,
-      AppTab.mission => l10n.navMission,
-      AppTab.optimizer => l10n.navOptimizer,
-      AppTab.plot => l10n.navPlot,
-      AppTab.buck => l10n.navBuck,
-      AppTab.measurement => l10n.navMeasurement,
-    };
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -180,21 +150,20 @@ class TabsCard extends ConsumerWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final t in AppTab.values)
-                  if (devPages || t != AppTab.buck)
-                    FilterChip(
-                      key: Key('settings.tabs.${t.name}'),
-                      label: Text(label(t)),
-                      selected: visible.contains(t),
-                      onSelected: (on) => controller.setVisible(t, on),
-                    ),
-              ],
-            ),
+            const SizedBox(height: 4),
+            // One switch per row: rows keep their place when one is switched (chips grew
+            // with their check mark and moved the next one under the pointer).
+            for (final t in AppTab.values)
+              if (devPages || t != AppTab.buck)
+                SwitchListTile(
+                  key: Key('settings.tabs.${t.name}'),
+                  contentPadding: EdgeInsets.zero,
+                  dense: true,
+                  secondary: Icon(appTabIcon(t)),
+                  title: Text(appTabLabel(l10n, t)),
+                  value: visible.contains(t),
+                  onChanged: (on) => controller.setVisible(t, on),
+                ),
             const SizedBox(height: 8),
             Text(l10n.settingsTabsHint, style: theme.textTheme.bodySmall),
           ],
