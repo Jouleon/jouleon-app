@@ -14,6 +14,7 @@ import 'features/magnetics/magnetics_page.dart';
 import 'features/measurement/measurement_page.dart';
 import 'features/mission/mission_page.dart';
 import 'features/optimizer/optimizer_page.dart';
+import 'features/plot/plot_controller.dart' show plotSourceRecencyProvider;
 import 'features/plot/plot_page.dart';
 import 'features/project/circuit_project.dart';
 import 'features/project/project_page.dart';
@@ -168,6 +169,13 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   /// is shown again: the workspace stays alive in the [IndexedStack], so its `autofocus`
   /// does not act a second time.
   final _projectFocus = FocusNode(debugLabel: 'ProjectWorkspace');
+
+  @override
+  void initState() {
+    super.initState();
+    // Created now, so it sees every run the plot page may show later.
+    ref.read(plotSourceRecencyProvider);
+  }
 
   @override
   void dispose() {

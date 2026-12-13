@@ -2029,5 +2029,6 @@
   "optimizerEmptyText": "The optimizer varies 1 to 4 parameters of the open project (e.g. f_sw) within bounds and looks for the point with the lowest total loss, the best efficiency or the lowest T_j. Create an optimization for this project, or open the example that optimizes the switching frequency of a buck.",
   "magneticsNewBuckButton": "New buck project",
   "missionEmptyText": "No load profile yet. Create one and fill in the table, import a CSV file, or open the example with a 10-minute drive cycle.",
-  "schematicEmptyHint": "Pick a part on the left (or press 1–7, G, L, P) and click into the canvas to place it. Press W to draw a wire, Esc to stop."
+  "schematicEmptyHint": "Pick a part on the left (or press 1–7, G, L, P) and click into the canvas to place it. Press W to draw a wire, Esc to stop.",
+  "plotSourceNoData": "{source} (no data)"
 }

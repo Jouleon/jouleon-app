@@ -3771,5 +3771,7 @@
   "missionEmptyText": "Noch kein Lastprofil. Eines anlegen und die Tabelle füllen, eine CSV-Datei importieren oder das Beispiel mit einem 10-Minuten-Fahrzyklus öffnen.",
   "@missionEmptyText": {"description": "Empty state of the load profile page (the project has no load profile): next steps."},
   "schematicEmptyHint": "Links ein Bauteil wählen (oder Taste 1–7, G, L, P) und in die Fläche klicken, um es zu platzieren. Mit W eine Leitung zeichnen, Esc beendet.",
-  "@schematicEmptyHint": {"description": "Hint in the middle of the empty schematic canvas; disappears once the drawing has an element. Keys: 1-7 parts, G ground, L net name, P probe, W wire."}
+  "@schematicEmptyHint": {"description": "Hint in the middle of the empty schematic canvas; disappears once the drawing has an element. Keys: 1-7 parts, G ground, L net name, P probe, W wire."},
+  "plotSourceNoData": "{source} (keine Daten)",
+  "@plotSourceNoData": {"description": "Plot page, source list: a source that has nothing to show yet (not calculated, analytic mode or failed); shown greyed.", "placeholders": {"source": {"type": "String"}}}
 }

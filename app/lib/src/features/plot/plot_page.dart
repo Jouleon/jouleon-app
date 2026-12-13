@@ -94,6 +94,43 @@ class _PlotPageState extends ConsumerState<PlotPage> {
   final Map<String, _Computed> _computed = {};
 
   @override
+  void initState() {
+    super.initState();
+    // Opened after a run: show the newest source with data (once the statuses are watched).
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _autoSelect(opened: true),
+    );
+  }
+
+  /// The sources the source list offers; the demo signal only in developer builds (or when
+  /// it is shown).
+  List<PlotSourceKind> _listedSources(PlotSourceKind current) => [
+    for (final k in PlotSourceKind.values)
+      if (k != PlotSourceKind.demo ||
+          ref.watch(developerPagesProvider) ||
+          current == k)
+        k,
+  ];
+
+  /// Picks the source to show. On opening the page after new runs ([opened]): the most
+  /// recently calculated source with data. Otherwise only when the shown source has nothing
+  /// to show: the most recent one that has. A source chosen by hand stays while it has data
+  /// and nothing new was calculated.
+  void _autoSelect({required bool opened}) {
+    if (!mounted) return;
+    final ctl = ref.read(plotControllerProvider.notifier);
+    final recency = ref.read(plotSourceRecencyProvider);
+    final fresh = ctl.markRunsSeen(recency.version);
+    final current = ref.read(plotControllerProvider).source;
+    bool has(PlotSourceKind k) =>
+        k != PlotSourceKind.demo &&
+        plotSourceHasData(ref.read(plotSourceStatusProvider(k)));
+    if (has(current) && !(opened && fresh)) return;
+    final best = recency.order.where(has).firstOrNull;
+    if (best != null) ctl.setSource(best);
+  }
+
+  @override
   void dispose() {
     _freeComputed();
     _exprCtl.dispose();
@@ -327,6 +364,26 @@ class _PlotPageState extends ConsumerState<PlotPage> {
     };
   }
 
+  /// Entry of the source list: a source without anything to show is greyed and marked
+  /// "(no data)".
+  Widget _sourceItem(PlotSourceKind k) {
+    final label = _sourceLabel(k);
+    if (k == PlotSourceKind.demo) return Text(label);
+    final phase = ref.watch(plotSourceStatusProvider(k)).phase;
+    final empty = switch (phase) {
+      PlotSourcePhase.none ||
+      PlotSourcePhase.analytic ||
+      PlotSourcePhase.failed => true,
+      _ => false,
+    };
+    if (!empty) return Text(label, key: Key('plot.source.${k.name}'));
+    return Text(
+      context.l10n.plotSourceNoData(label),
+      key: Key('plot.source.${k.name}.noData'),
+      style: TextStyle(color: Theme.of(context).disabledColor),
+    );
+  }
+
   String _statusText(PlotSourceStatus st) {
     final l = context.l10n;
     return switch (st.phase) {
@@ -349,6 +406,17 @@ class _PlotPageState extends ConsumerState<PlotPage> {
     final status = ref.watch(plotSourceStatusProvider(s.source));
     final data = status.data;
     _useSource(data);
+    // A source whose signals appear while the page is shown (e.g. a switching-mode run that
+    // finishes) counts as the newest run; a new run is picked when the shown source is empty.
+    for (final k in _listedSources(s.source)) {
+      if (k == PlotSourceKind.demo) continue;
+      ref.listen(plotSourceStatusProvider(k), (prev, next) {
+        if (!plotSourceHasData(prev) && plotSourceHasData(next)) {
+          ref.read(plotSourceRecencyProvider.notifier).touch(k);
+        }
+      });
+    }
+    ref.listen(plotSourceRecencyProvider, (_, _) => _autoSelect(opened: false));
 
     final lines = data == null ? <_Line>[] : _lines(data, s);
     final selection = data == null ? <String>[] : _selection(s, data);
@@ -507,22 +575,22 @@ class _PlotPageState extends ConsumerState<PlotPage> {
     final l = context.l10n;
     final theme = Theme.of(context);
     return [
-      DropdownButtonFormField<PlotSourceKind>(
-        key: const Key('plot.source'),
-        isExpanded: true,
-        initialValue: s.source,
-        decoration: InputDecoration(labelText: l.plotSourceLabel),
-        items: [
-          for (final k in PlotSourceKind.values)
-            // The demo signal is a developer source (debug and profile builds).
-            if (k != PlotSourceKind.demo ||
-                ref.watch(developerPagesProvider) ||
-                s.source == k)
-              DropdownMenuItem(value: k, child: Text(_sourceLabel(k))),
-        ],
-        onChanged: (k) {
-          if (k != null) ctl.setSource(k);
-        },
+      // Re-created when the source changes from outside (picked after a run).
+      KeyedSubtree(
+        key: ValueKey(s.source),
+        child: DropdownButtonFormField<PlotSourceKind>(
+          key: const Key('plot.source'),
+          isExpanded: true,
+          initialValue: s.source,
+          decoration: InputDecoration(labelText: l.plotSourceLabel),
+          items: [
+            for (final k in _listedSources(s.source))
+              DropdownMenuItem(value: k, child: _sourceItem(k)),
+          ],
+          onChanged: (k) {
+            if (k != null) ctl.setSource(k);
+          },
+        ),
       ),
       const SizedBox(height: 6),
       Text(

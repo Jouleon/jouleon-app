@@ -248,7 +248,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('plot.source')));
       await tester.pumpAndSettle();
-      expect(find.text('Sweep (letzter Lauf)'), findsWidgets);
+      expect(find.text('Sweep (letzter Lauf) (keine Daten)'), findsWidgets);
       expect(find.text('Demo-Signal (100 000 Abtastwerte)'), findsNothing);
     },
   );
