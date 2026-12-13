@@ -267,6 +267,11 @@ class CircuitDevicesTable extends StatelessWidget {
     double total(CircuitDeviceDto d) =>
         d.conductionW + d.switchingW + d.reverseRecoveryW;
     final sum = devices.fold<double>(0, (a, d) => a + total(d));
+    // One prefix per loss column, chosen from the column's largest value.
+    final onScale = siScaleFor(devices.map((d) => d.conductionW));
+    final swScale = siScaleFor(devices.map((d) => d.switchingW));
+    final rrScale = siScaleFor(devices.map((d) => d.reverseRecoveryW));
+    final totalScale = siScaleFor(devices.map(total));
     return Column(
       key: const Key('circuit.devices'),
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -340,12 +345,14 @@ class CircuitDevicesTable extends StatelessWidget {
                         ),
                       ),
                     ),
-                    DataCell(Text(formatSi(d.conductionW, 'W'))),
-                    DataCell(Text(formatSi(d.switchingW, 'W'))),
-                    DataCell(Text(formatSi(d.reverseRecoveryW, 'W'))),
+                    DataCell(Text(formatSiScaled(d.conductionW, 'W', onScale))),
+                    DataCell(Text(formatSiScaled(d.switchingW, 'W', swScale))),
+                    DataCell(
+                      Text(formatSiScaled(d.reverseRecoveryW, 'W', rrScale)),
+                    ),
                     DataCell(
                       Text(
-                        formatSi(total(d), 'W'),
+                        formatSiScaled(total(d), 'W', totalScale),
                         key: Key('circuit.devices.${d.name}.total'),
                       ),
                     ),

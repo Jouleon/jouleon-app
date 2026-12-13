@@ -368,6 +368,9 @@ void main() {
         expect(find.byKey(const Key('run.cancel')), findsOneWidget);
         api.runs.single.finish(shootingRun, FakeWaveforms());
         await tester.pumpAndSettle();
+        await tester.ensureVisible(find.byKey(const Key('run.details')));
+        await tester.tap(find.byKey(const Key('run.details')));
+        await tester.pumpAndSettle();
         expect(find.byKey(const Key('run.iterations')), findsOneWidget);
         await scrollThrough(tester);
       });

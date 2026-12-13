@@ -2074,5 +2074,7 @@
   "helpOpenFailedCopied": "No browser could be opened – address copied",
   "projectMenuEdit": "Edit",
   "projectMenuUndo": "Undo",
-  "projectMenuRedo": "Redo"
+  "projectMenuRedo": "Redo",
+  "resultsRunDetailsTitle": "Calculation details",
+  "resultsRunDetailsSubtitle": "Mode, period, iterations, residuals, computing time"
 }

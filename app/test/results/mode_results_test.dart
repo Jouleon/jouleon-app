@@ -188,6 +188,16 @@ void main() {
       await tester.pump();
       await tester.pump();
 
+      // Losses come first; the solver statistics are in the collapsed details below.
+      final details = find.byKey(const Key('run.details'));
+      expect(
+        tester.getTopLeft(find.byKey(const Key('results.totalW'))).dy,
+        lessThan(tester.getTopLeft(details).dy),
+      );
+      expect(find.byKey(const Key('run.residual')), findsNothing);
+      await tester.ensureVisible(details);
+      await tester.tap(details);
+      await tester.pump(const Duration(seconds: 1));
       expect(text(tester, 'run.mode'), 'Eingeschwungen');
       expect(text(tester, 'run.period'), '5 µs');
       expect(text(tester, 'run.iterations'), '3 / 17 / 6');

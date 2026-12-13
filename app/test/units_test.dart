@@ -42,4 +42,23 @@ void main() {
       expect(formatCelsius(85.26), '85.3 °C');
     });
   });
+
+  group('formatSiScaled', () {
+    test('one prefix for a column, chosen from its largest value', () {
+      setActiveLanguageCode('en');
+      final scale = siScaleFor([0.4998, 7.526, 0.0123, double.nan]);
+      expect(scale.prefix, '');
+      expect(formatSiScaled(7.526, 'W', scale), '7.526 W');
+      expect(formatSiScaled(0.4998, 'W', scale), '0.4998 W');
+      expect(formatSiScaled(0.0123, 'W', scale), '0.0123 W');
+      expect(formatSiScaled(0, 'W', scale), '0 W');
+      final milli = siScaleFor([0.5, 0.02]);
+      expect(milli.prefix, 'm');
+      expect(formatSiScaled(0.02, 'W', milli), '20 mW');
+      expect(formatSiScaled(0.5, 'W', milli), '500 mW');
+      expect(siScaleFor([0, 0]).prefix, '');
+      setActiveLanguageCode('de');
+      expect(formatSiScaled(0.4998, 'W', scale), '0,4998 W');
+    });
+  });
 }

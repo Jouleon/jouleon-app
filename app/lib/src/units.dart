@@ -7,6 +7,8 @@
 // writes a decimal comma (`1,235 W`), English a decimal point (`1.235 W`). SI prefixes and unit
 // symbols are the same in both. Input accepts a point in every language and a comma only in
 // German (in English `1,5` is rejected, because a comma may be a thousands separator there).
+import 'dart:math' as math;
+
 import '../l10n/l10n.dart';
 
 /// Decimal exponent of each SI prefix accepted in input.
@@ -112,6 +114,55 @@ String formatSi(double value, String unit, {int digits = 4}) {
   );
   final scaled = value / factor;
   return '${_decimal(_significant(scaled, digits))} $prefix$unit';
+}
+
+/// One SI prefix for a group of values (a table column): [factor] is the prefix's power of
+/// ten, [prefix] its symbol (`m`, `k`, empty for none).
+typedef SiScale = ({double factor, String prefix});
+
+/// The prefix that [formatSi] would choose for the largest magnitude of [values] (NaN and
+/// infinite values are ignored); no prefix if every value is zero. Write the group with
+/// [formatSiScaled], so a column reads `7.526 W` and `0.4998 W`, not `7.526 W` and
+/// `499.8 mW`.
+SiScale siScaleFor(Iterable<double> values) {
+  var mag = 0.0;
+  for (final v in values) {
+    if (v.isFinite && v.abs() > mag) mag = v.abs();
+  }
+  if (mag == 0) return (factor: 1.0, prefix: '');
+  final (factor, prefix) = _prefixes.firstWhere(
+    (p) => mag >= p.$1 * (1 - 5e-13),
+    orElse: () => _prefixes.last,
+  );
+  return (factor: factor, prefix: prefix);
+}
+
+/// Formats an SI [value] in [unit] with the prefix of [scale] ([siScaleFor] of its group)
+/// and [digits] significant digits, at most [digits] + 2 decimals (a value far below the
+/// group's largest one may read `0`), e.g. `formatSiScaled(0.4998, 'W', (factor: 1,
+/// prefix: ''))` gives `0.4998 W`.
+String formatSiScaled(
+  double value,
+  String unit,
+  SiScale scale, {
+  int digits = 4,
+}) {
+  if (value.isNaN || value.isInfinite) return '$value $unit';
+  if (value == 0) return '0 ${scale.prefix}$unit';
+  final scaled = value / scale.factor;
+  final mag = scaled.abs();
+  // Decimals for [digits] significant digits of this value, not of the largest one.
+  final lead = mag >= 1 ? mag.floor().toString().length : 0;
+  final below = mag >= 1 ? 0 : -(math.log(mag) / math.ln10).floor() - 1;
+  final decimals = (digits - lead + below).clamp(0, digits + 2);
+  var text = scaled.toStringAsFixed(decimals);
+  if (text.contains('.')) {
+    text = text
+        .replaceFirst(RegExp(r'0+$'), '')
+        .replaceFirst(RegExp(r'\.$'), '');
+  }
+  if (text == '-0') text = '0';
+  return '${_decimal(text)} ${scale.prefix}$unit';
 }
 
 /// Formats a complex SI value (a peak phasor) as `re ± j·|im|` in [unit], both parts with an

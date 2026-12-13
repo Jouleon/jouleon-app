@@ -3861,5 +3861,9 @@
   "projectMenuUndo": "Rückgängig",
   "@projectMenuUndo": {"description": "Project page, Edit menu: undo the last change of the project inputs (Ctrl+Z)."},
   "projectMenuRedo": "Wiederholen",
-  "@projectMenuRedo": {"description": "Project page, Edit menu: redo the last undone change (Ctrl+Shift+Z or Ctrl+Y)."}
+  "@projectMenuRedo": {"description": "Project page, Edit menu: redo the last undone change (Ctrl+Shift+Z or Ctrl+Y)."},
+  "resultsRunDetailsTitle": "Rechendetails",
+  "@resultsRunDetailsTitle": {"description": "Results of a switching / steady-state run: title of the collapsed section with the solver statistics (mode, period, iterations, residuals, computing time), below the losses."},
+  "resultsRunDetailsSubtitle": "Modus, Periode, Iterationen, Residuen, Rechenzeit",
+  "@resultsRunDetailsSubtitle": {"description": "Results: subtitle of the collapsed calculation details section, naming what it holds."}
 }
