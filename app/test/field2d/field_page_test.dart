@@ -94,13 +94,14 @@ void main() {
       text(tester, 'field.info'),
       contains('32 Dreiecke angezeigt (128 gerechnet)'),
     );
-    // Flux lines from Rust are drawn and can be switched off.
+    // Flux lines from Rust are not preselected over the current density (they would hide
+    // it) and can be switched on.
     FieldMapViewState view() =>
         tester.state<FieldMapViewState>(find.byKey(const Key('field.view')));
-    expect(view().widget.isoLines, hasLength(2));
+    expect(view().widget.isoLines, isEmpty);
     await tester.tap(find.byKey(const Key('field.isoLines')));
     await tester.pumpAndSettle();
-    expect(view().widget.isoLines, isEmpty);
+    expect(view().widget.isoLines, hasLength(2));
 
     // An invalid input disables the calculation.
     await tester.enterText(find.byKey(const Key('field.radius')), 'abc');

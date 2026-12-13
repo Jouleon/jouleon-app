@@ -6,6 +6,7 @@
 // physics here: the sweep frequencies are only log-spaced inputs, every result is Rust's.
 import 'dart:math' as math;
 import 'dart:typed_data';
+import 'dart:ui' show Rect;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -13,6 +14,7 @@ import '../../platform_android.dart';
 import '../../rust/api.dart';
 import '../../rust/field_probe.dart';
 import '../../widgets/colormap.dart';
+import '../../widgets/field_map_view.dart' show fieldMapSupport;
 import '../project/project_controller.dart';
 import '../project/project_edit.dart';
 import '../plot/plot_data_source.dart';
@@ -405,6 +407,12 @@ class RustTransientSource implements WaveformSource, PlotDataSource {
 
 final fieldApiProvider = Provider<FieldApi>((ref) => const FieldApi());
 
+/// Whether the contour lines of a map of [q] are drawn unless the user switches them: yes for
+/// field quantities (B, A, E, φ, T …), no for the current and the loss density, which the
+/// lines would cover.
+bool isoLinesByDefault(FieldQuantityDto q) =>
+    q != FieldQuantityDto.currentDensity && q != FieldQuantityDto.lossDensity;
+
 /// Largest number of triangles of a shown field map (decimated in Rust).
 const int fieldMaxTriangles = 10000;
 
@@ -460,7 +468,8 @@ class FieldState {
     this.mapBusy = false,
     this.map,
     this.isoLines = const [],
-    this.showIsoLines = true,
+    this.showIsoLines = false,
+    this.focus,
     this.mapError,
     this.electrostatic,
     this.probeSource,
@@ -516,8 +525,15 @@ class FieldState {
   /// (electrostatics).
   final List<IsoLineDto> isoLines;
 
-  /// Whether [isoLines] are drawn.
+  /// Whether [isoLines] are drawn: preselected for field quantities (B, A, E, φ …), not for
+  /// the current and loss density, where the lines would hide the distribution
+  /// ([isoLinesByDefault]); the user's choice holds until the quantity changes.
   final bool showIsoLines;
+
+  /// The conductors (m, map coordinates): where the current-density or loss-density map of
+  /// the current inputs is not zero ([fieldMapSupport]). A new map shows this part first;
+  /// `null` until such a map was computed, and after the inputs change.
+  final Rect? focus;
   final String? mapError;
 
   /// Capacitance result of the electrostatic templates (its `maps` hold [map]).
@@ -551,6 +567,7 @@ class FieldState {
     FieldMapDto? Function()? map,
     List<IsoLineDto>? isoLines,
     bool? showIsoLines,
+    Rect? Function()? focus,
     String? Function()? mapError,
     ElectrostaticMapsDto? Function()? electrostatic,
     FieldProbeSource? Function()? probeSource,
@@ -574,6 +591,7 @@ class FieldState {
     map: map != null ? map() : this.map,
     isoLines: isoLines ?? this.isoLines,
     showIsoLines: showIsoLines ?? this.showIsoLines,
+    focus: focus != null ? focus() : this.focus,
     mapError: mapError != null ? mapError() : this.mapError,
     electrostatic: electrostatic != null ? electrostatic() : this.electrostatic,
     probeSource: probeSource != null ? probeSource() : this.probeSource,
@@ -623,11 +641,14 @@ class FieldController extends Notifier<FieldState> {
     if (t == state.template) return;
     _stopRuns();
     final eddy = templateInfo(t).eddy;
+    final quantity = eddy
+        ? FieldQuantityDto.currentDensity
+        : FieldQuantityDto.electricField;
     state = state.copyWith(
       template: t,
-      quantity: eddy
-          ? FieldQuantityDto.currentDensity
-          : FieldQuantityDto.electricField,
+      quantity: quantity,
+      showIsoLines: isoLinesByDefault(quantity),
+      focus: () => null,
       fieldErrors: const {},
       mapBusy: false,
       map: () => null,
@@ -645,13 +666,17 @@ class FieldController extends Notifier<FieldState> {
   void setValue(String key, double v) {
     final values = {...state.values};
     values[state.template] = {...state.currentValues, key: v};
-    state = state.copyWith(values: values);
+    // Other dimensions: the conductors are found again on the next map.
+    state = state.copyWith(values: values, focus: () => null);
   }
 
   void setFrequency(double f) => state = state.copyWith(frequency: f);
   void setCurrentPeak(double i) => state = state.copyWith(currentPeak: i);
   void setVoltage(double v) => state = state.copyWith(voltage: v);
-  void setQuantity(FieldQuantityDto q) => state = state.copyWith(quantity: q);
+  void setQuantity(FieldQuantityDto q) => state = state.copyWith(
+    quantity: q,
+    showIsoLines: q == state.quantity ? null : isoLinesByDefault(q),
+  );
   void setRefinement(int r) => state = state.copyWith(refinement: r);
   void setSweepRange({double? fMin, double? fMax, int? points}) =>
       state = state.copyWith(fMin: fMin, fMax: fMax, points: points);
@@ -728,8 +753,16 @@ class FieldController extends Notifier<FieldState> {
         maps = es.maps;
       }
       if (token != _mapToken) return;
+      // The current and loss density are zero in air: their non-zero part is the conductors,
+      // which a new map shows first (also a later B or A map of the same inputs).
+      final conductors =
+          s.quantity == FieldQuantityDto.currentDensity ||
+              s.quantity == FieldQuantityDto.lossDensity
+          ? fieldMapSupport(maps.map)
+          : state.focus;
       state = state.copyWith(
         mapBusy: false,
+        focus: () => conductors,
         map: () => maps.map,
         isoLines: maps.isoLines,
         electrostatic: () => es,

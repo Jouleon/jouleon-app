@@ -153,6 +153,40 @@ class FieldMapGeometry {
   );
 }
 
+/// Bounding box (x0, y0, x1, y1 in m, as a [Rect] of map coordinates) of the triangles of
+/// [map] whose value is not zero: the conductors of a current-density or loss-density map,
+/// which are zero in air. `null` if no value is zero or the box covers most of the map
+/// (nothing to zoom to). Display framing only.
+Rect? fieldMapSupport(FieldMapDto map) {
+  final peak = math.max(map.min.abs(), map.max.abs());
+  if (!(peak > 0)) return null;
+  final tol = 1e-9 * peak;
+  final xs = map.xs, ys = map.ys, tri = map.triangles;
+  var x0 = double.infinity, x1 = -double.infinity;
+  var y0 = double.infinity, y1 = -double.infinity;
+  var ax0 = double.infinity, ax1 = -double.infinity;
+  var ay0 = double.infinity, ay1 = -double.infinity;
+  for (var t = 0; t < map.values.length && 3 * t + 2 < tri.length; t++) {
+    final on = map.values[t].abs() > tol;
+    for (var k = 0; k < 3; k++) {
+      final v = tri[3 * t + k];
+      final x = xs[v], y = ys[v];
+      ax0 = math.min(ax0, x);
+      ax1 = math.max(ax1, x);
+      ay0 = math.min(ay0, y);
+      ay1 = math.max(ay1, y);
+      if (!on) continue;
+      x0 = math.min(x0, x);
+      x1 = math.max(x1, x);
+      y0 = math.min(y0, y);
+      y1 = math.max(y1, y);
+    }
+  }
+  if (!x0.isFinite || !(ax1 > ax0) || !(ay1 > ay0)) return null;
+  final most = (x1 - x0) > 0.6 * (ax1 - ax0) && (y1 - y0) > 0.6 * (ay1 - ay0);
+  return most ? null : Rect.fromLTRB(x0, y0, x1, y1);
+}
+
 /// A numbered marker on the field image (a field probe), at (x, y) in m.
 class FieldMapMarker {
   const FieldMapMarker({required this.x, required this.y, required this.label});
@@ -175,10 +209,15 @@ class FieldMapView extends StatefulWidget {
     this.isoLines = const [],
     this.markers = const [],
     this.onPoint,
+    this.focus,
   });
 
   final FieldMapDto map;
   final ColorScale scale;
+
+  /// Part of the map (m, map coordinates, e.g. [fieldMapSupport]) that a new map shows first,
+  /// with a margin; `null`: the whole map. Double click or `0` shows the whole map.
+  final Rect? focus;
 
   /// Contour lines drawn over the map (empty: none).
   final List<IsoLineDto> isoLines;
@@ -212,6 +251,9 @@ class FieldMapViewState extends State<FieldMapView> {
   /// Current pan in logical px, for tests.
   Offset get pan => _pan;
 
+  /// A new map: its first layout shows [FieldMapView.focus].
+  bool _focusPending = true;
+
   @override
   void didUpdateWidget(FieldMapView oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -220,8 +262,30 @@ class FieldMapViewState extends State<FieldMapView> {
         old.scale != widget.scale ||
         !identical(old.isoLines, widget.isoLines)) {
       _g = _geometry();
-      if (!identical(old.map, widget.map)) _reset();
+      if (!identical(old.map, widget.map)) {
+        _reset();
+        _focusPending = true;
+      }
     }
+  }
+
+  /// Zoom and pan that show [FieldMapView.focus] with a margin of a third of its size on each
+  /// side in a view of [size]; only ever zooms in.
+  void _applyFocus(Size size) {
+    _focusPending = false;
+    final f = widget.focus;
+    if (f == null || size.isEmpty) return;
+    final w = _g.width > 0 ? _g.width : 1.0,
+        h = _g.height > 0 ? _g.height : 1.0;
+    final fw = math.max(f.width, 1e-12) * (1 + 2 / 3);
+    final fh = math.max(f.height, 1e-12) * (1 + 2 / 3);
+    final base = 0.95 * math.min(size.width / w, size.height / h);
+    final zoom = 0.95 * math.min(size.width / fw, size.height / fh) / base;
+    if (!(zoom > 1)) return;
+    _zoom = zoom.clamp(1.0, 1e4).toDouble();
+    final scale = base * _zoom;
+    final cx = f.center.dx - _g.center.dx, cy = f.center.dy - _g.center.dy;
+    _pan = Offset(-cx * scale, cy * scale);
   }
 
   @override
@@ -256,6 +320,7 @@ class FieldMapViewState extends State<FieldMapView> {
           child: LayoutBuilder(
             builder: (context, box) {
               final size = Size(box.maxWidth, box.maxHeight);
+              if (_focusPending) _applyFocus(size);
               final tr = fieldViewTransform(_g, size, _zoom, _pan);
               String? readout;
               if (_hover != null) {

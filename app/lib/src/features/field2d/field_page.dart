@@ -526,6 +526,7 @@ class _FieldImage extends ConsumerWidget {
               isoLines: s.showIsoLines ? s.isoLines : const [],
               markers: markers,
               onPoint: onPoint,
+              focus: s.focus,
             ),
           ),
           if (s.template == FieldTemplate.microstrip)
