@@ -370,15 +370,15 @@ class SchematicCanvasState extends ConsumerState<SchematicCanvas> {
     } else if (k == LogicalKeyboardKey.enter) {
       c.finishWire();
     } else {
-      final place = _placeKeys[k];
+      final place = placeShortcuts[k];
       if (place == null) return KeyEventResult.ignored;
       c.startPlace(place);
     }
     return KeyEventResult.handled;
   }
 
-  /// Single-key placing shortcuts.
-  static final _placeKeys = {
+  /// Single-key placing shortcuts (shown in the palette).
+  static final placeShortcuts = <LogicalKeyboardKey, SchematicSymbolKind>{
     LogicalKeyboardKey.digit1: SchematicSymbolKind.resistor,
     LogicalKeyboardKey.digit2: SchematicSymbolKind.capacitor,
     LogicalKeyboardKey.digit3: SchematicSymbolKind.inductor,
@@ -473,4 +473,12 @@ class SchematicCanvasState extends ConsumerState<SchematicCanvas> {
       ),
     );
   }
+}
+
+/// The key that starts placing [kind] (`1`, `G`), `null` if it has none.
+String? placeShortcutLabel(SchematicSymbolKind kind) {
+  for (final e in SchematicCanvasState.placeShortcuts.entries) {
+    if (e.value == kind) return e.key.keyLabel.toUpperCase();
+  }
+  return null;
 }

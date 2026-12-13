@@ -2,7 +2,10 @@
 // schematic editor. The parameter keys and their SI units come from Rust
 // (`schematic_param_defs`); this file only names them.
 import '../../rust/schematic.dart';
+import '../../units.dart';
 import '../../../l10n/l10n.dart';
+import 'schematic_api.dart';
+import 'schematic_model.dart';
 
 String kindName(SchematicSymbolKind k) => switch (k) {
   SchematicSymbolKind.resistor => currentL10n.schematicKindResistor,
@@ -121,3 +124,50 @@ String _paramLabel(String key) => switch (key) {
   'r_out' => 'R_out',
   _ => key,
 };
+
+/// Key of the parameter that is the main value of [s] in the drawing (`r` of a resistor,
+/// `value` of a DC source, `l_m` of a transformer), `null` for a symbol without one (ground,
+/// net label, probe, amplifier, a PWL source, a semiconductor with a library part).
+String? mainParamKey(SchematicSymbolDto s) => switch (s.kind) {
+  SchematicSymbolKind.resistor => 'r',
+  SchematicSymbolKind.capacitor => 'c',
+  SchematicSymbolKind.inductor => 'l',
+  SchematicSymbolKind.voltageSource ||
+  SchematicSymbolKind.currentSource => switch (s.waveform) {
+    null || SourceWaveformKind.dc => 'value',
+    SourceWaveformKind.step => 'v1',
+    SourceWaveformKind.pulse => 'v_high',
+    SourceWaveformKind.sine => 'amplitude',
+    SourceWaveformKind.pwl => null,
+  },
+  SchematicSymbolKind.transformer ||
+  SchematicSymbolKind.transformer3 ||
+  SchematicSymbolKind.transformer4 => 'l_m',
+  SchematicSymbolKind.vcvs => 'gain',
+  SchematicSymbolKind.vccs => 'gm',
+  // The ideal switch elements: their on-resistance; a library part replaces it.
+  SchematicSymbolKind.switch_ ||
+  SchematicSymbolKind.diode ||
+  SchematicSymbolKind.mosfet ||
+  SchematicSymbolKind.igbt => s.part_.isEmpty ? 'r_on' : null,
+  _ => null,
+};
+
+/// The main value of [s] as drawn next to its name (`1 kΩ`, `10 µH`, `48 V`, `×10`), with
+/// the unit of the parameter from Rust (`schematic_param_defs`); `null` if the symbol has
+/// none ([mainParamKey]).
+String? symbolValueText(SchematicSymbolDto s, SchematicApi api) {
+  final key = mainParamKey(s);
+  if (key == null) return null;
+  final v = s.param(key);
+  if (v == null) return null;
+  final unit = api
+      .paramDefs(s.kind, s.waveform)
+      .where((d) => d.key == key)
+      .firstOrNull
+      ?.unit;
+  if (unit == null) return null;
+  final text = formatSiAny(v, unit, digits: 3);
+  // A gain has no unit: "×10" reads as a factor.
+  return unit.isEmpty ? '×$text' : text;
+}

@@ -2087,5 +2087,6 @@
   "projectNewDescFlyback": "Isolated converter with a coupled inductor and an RCD clamp.",
   "projectNewDescPushPull": "Two switches on a centre-tapped transformer.",
   "projectNewDescCllc": "Symmetric bidirectional resonant converter with two resonant tanks.",
-  "projectNewDescBidirectionalCll": "Bidirectional CLL resonant converter after Hillers, Christen and Biela (2012)."
+  "projectNewDescBidirectionalCll": "Bidirectional CLL resonant converter after Hillers, Christen and Biela (2012).",
+  "schematicPaletteShortcut": "Key {key}"
 }

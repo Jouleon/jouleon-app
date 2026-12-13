@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jouleon/l10n/l10n.dart';
 import 'package:jouleon/src/features/project/project_controller.dart';
 import 'package:jouleon/src/features/schematic/schematic_api.dart';
 import 'package:jouleon/src/features/schematic/schematic_canvas.dart';
@@ -16,7 +17,9 @@ import 'package:jouleon/src/features/schematic/schematic_controller.dart';
 import 'package:jouleon/src/features/schematic/schematic_model.dart';
 import 'package:jouleon/src/features/schematic/schematic_page.dart';
 import 'package:jouleon/src/features/schematic/schematic_painter.dart';
+import 'package:jouleon/src/features/schematic/schematic_preview.dart';
 import 'package:jouleon/src/features/schematic/schematic_run.dart';
+import 'package:jouleon/src/features/schematic/schematic_texts.dart';
 import 'package:jouleon/src/messages.dart';
 import 'package:jouleon/src/rust/frb_generated.dart';
 import 'package:jouleon/src/rust/schematic.dart';
@@ -173,6 +176,63 @@ void main() {
         findsOneWidget,
       );
     }
+  });
+
+  testWidgets('palette entries show the symbol picture and their key', (
+    tester,
+  ) async {
+    await pumpEditor(tester);
+    for (final (kind, key) in [
+      ('resistor', '1'),
+      ('diode', '7'),
+      ('ground', 'G'),
+      ('netLabel', 'L'),
+      ('probe', 'P'),
+    ]) {
+      final shortcut = find.byKey(Key('schematic.palette.$kind.shortcut'));
+      expect(shortcut, findsOneWidget, reason: kind);
+      expect(
+        find.descendant(of: shortcut, matching: find.text(key)),
+        findsOneWidget,
+        reason: kind,
+      );
+    }
+    // A kind without a key has no key label, but every entry has its picture.
+    expect(
+      find.byKey(const Key('schematic.palette.igbt.shortcut')),
+      findsNothing,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('schematic.palette.igbt')),
+        matching: find.byType(SchematicSymbolIcon),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  test('the drawing shows the main value of a symbol next to its name', () {
+    setActiveLanguageCode('de');
+    final api = SchematicApi();
+    SchematicSymbolDto sym(SchematicSymbolKind k) => api.newSymbol(k, 0, 0, []);
+    expect(symbolValueText(sym(SchematicSymbolKind.resistor), api), '1 kΩ');
+    expect(symbolValueText(sym(SchematicSymbolKind.inductor), api), '10 µH');
+    expect(
+      symbolValueText(sym(SchematicSymbolKind.voltageSource), api),
+      '10 V',
+    );
+    expect(symbolValueText(sym(SchematicSymbolKind.mosfet), api), '10 mΩ');
+    // A semiconductor with a library part: its value is the part's, not drawn.
+    expect(
+      symbolValueText(
+        sym(SchematicSymbolKind.mosfet).copyWith(part: 'M1'),
+        api,
+      ),
+      isNull,
+    );
+    expect(symbolValueText(sym(SchematicSymbolKind.ground), api), isNull);
+    final r = sym(SchematicSymbolKind.resistor).withParam('r', 4700);
+    expect(symbolValueText(r, api), '4,7 kΩ');
   });
 
   Future<void> tapGrid(WidgetTester tester, int x, int y) async {

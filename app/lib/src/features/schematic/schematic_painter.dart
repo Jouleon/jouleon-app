@@ -15,6 +15,7 @@ import '../../rust/schematic.dart';
 import 'schematic_api.dart';
 import 'schematic_controller.dart';
 import 'schematic_model.dart';
+import 'schematic_texts.dart';
 
 /// Colours of the drawing, from the theme.
 class SchematicColors {
@@ -80,6 +81,7 @@ class SchematicPainter extends CustomPainter {
     this.rubberBand,
     this.readOnly = false,
     this.labels = true,
+    this.grid = true,
   });
 
   final SchematicState state;
@@ -97,6 +99,9 @@ class SchematicPainter extends CustomPainter {
   /// Draw the symbol names and net labels (off in small previews).
   final bool labels;
 
+  /// Draw the grid dots (off for a palette icon).
+  final bool grid;
+
   double get s => view.scale;
 
   /// Size factor of the marks drawn in screen px (wire width, dots, pin squares): 1 at the
@@ -107,7 +112,7 @@ class SchematicPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     canvas.drawRect(Offset.zero & size, Paint()..color = colors.background);
-    _grid(canvas, size);
+    if (grid) _grid(canvas, size);
     final d = state.doc;
     final sel = state.selection;
     final delta = dragDelta ?? gp(0, 0);
@@ -431,7 +436,7 @@ class SchematicPainter extends CustomPainter {
           12,
         );
       } else {
-        _nameLabel(canvas, sym, label, color);
+        _nameLabel(canvas, sym, label, symbolValueText(sym, api), color);
       }
     }
   }
@@ -443,13 +448,15 @@ class SchematicPainter extends CustomPainter {
   /// Gap between a symbol body and its name, in grid units.
   static const _labelGap = 0.3;
 
-  /// The symbol name outside the body: to the right of a vertical symbol (pins above each
-  /// other), centred above a horizontal one (pins side by side), so the text overlaps neither
-  /// the body nor the wires that leave the pins.
+  /// The symbol name and below it its main [value] (`1 kΩ`, [symbolValueText]) outside the
+  /// body: to the right of a vertical symbol (pins above each other), centred above a
+  /// horizontal one (pins side by side), so the text overlaps neither the body nor the wires
+  /// that leave the pins.
   void _nameLabel(
     Canvas canvas,
     SchematicSymbolDto sym,
     String label,
+    String? value,
     Color color,
   ) {
     final pins = api.pins(sym);
@@ -460,14 +467,22 @@ class SchematicPainter extends CustomPainter {
       t = math.min(t, p.y.toDouble());
       b = math.max(b, p.y.toDouble());
     }
+    final horizontal = r - l > b - t;
     final tp = TextPainter(
       text: TextSpan(
         text: label,
         style: TextStyle(color: color, fontSize: 12),
+        children: [
+          if (value != null)
+            TextSpan(
+              text: '\n$value',
+              style: TextStyle(color: colors.text, fontSize: 11),
+            ),
+        ],
       ),
+      textAlign: horizontal ? TextAlign.center : TextAlign.left,
       textDirection: TextDirection.ltr,
     )..layout();
-    final horizontal = r - l > b - t;
     final Offset at;
     if (horizontal) {
       final top = view.toScreen(

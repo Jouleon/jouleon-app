@@ -3887,5 +3887,7 @@
   "projectNewDescCllc": "Symmetrischer bidirektionaler Resonanzwandler mit zwei Resonanzkreisen.",
   "@projectNewDescCllc": {"description": "New project dialog: short description of the CLLC template."},
   "projectNewDescBidirectionalCll": "Bidirektionaler CLL-Resonanzwandler nach Hillers, Christen und Biela (2012).",
-  "@projectNewDescBidirectionalCll": {"description": "New project dialog: short description of the bidirectional CLL template."}
+  "@projectNewDescBidirectionalCll": {"description": "New project dialog: short description of the bidirectional CLL template."},
+  "schematicPaletteShortcut": "Taste {key}",
+  "@schematicPaletteShortcut": {"description": "Schematic palette: spoken label of the shortcut key shown next to a symbol (the key that starts placing it).", "placeholders": {"key": {"type": "String"}}}
 }

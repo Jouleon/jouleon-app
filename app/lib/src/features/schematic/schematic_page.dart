@@ -22,6 +22,7 @@ import 'schematic_canvas.dart';
 import 'schematic_controller.dart';
 import 'schematic_fields.dart';
 import 'schematic_model.dart';
+import 'schematic_preview.dart';
 import 'schematic_project.dart';
 import 'schematic_run.dart';
 import 'schematic_texts.dart';
@@ -245,8 +246,9 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Wide enough for the longest word of a symbol name ("Spannungsgesteuerte").
-                SizedBox(width: 208, child: _palette(st)),
+                // Wide enough for the symbol picture, the longest word of a symbol name
+                // ("Spannungsgesteuerte") and the shortcut key.
+                SizedBox(width: 272, child: _palette(st)),
                 const VerticalDivider(width: 1),
                 Expanded(
                   child: Column(
@@ -607,6 +609,7 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
               padding: const EdgeInsets.only(right: 6),
               child: ChoiceChip(
                 key: Key('schematic.palette.${kindKey(k)}'),
+                avatar: SchematicSymbolIcon(kind: k, size: 20),
                 label: Text(kindName(k)),
                 selected: st.tool == SchematicTool.place && st.placeKind == k,
                 onSelected: (_) => _ctl.startPlace(k),
@@ -615,6 +618,7 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
         ],
       );
     }
+    final theme = Theme.of(context);
     return ListView(
       key: const Key('schematic.palette'),
       padding: const EdgeInsets.symmetric(vertical: 8),
@@ -624,11 +628,31 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
             key: Key('schematic.palette.${kindKey(k)}'),
             dense: true,
             contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+            horizontalTitleGap: 8,
+            minLeadingWidth: 32,
             selected: st.tool == SchematicTool.place && st.placeKind == k,
+            // The symbol as it is drawn, and the key that places it.
+            leading: SchematicSymbolIcon(kind: k),
             title: Text(kindName(k)),
             subtitle: switch (kindSymbol(k)) {
               null => null,
               final s => Text(s),
+            },
+            trailing: switch (placeShortcutLabel(k)) {
+              null => null,
+              final key => Container(
+                key: Key('schematic.palette.${kindKey(k)}.shortcut'),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                decoration: BoxDecoration(
+                  border: Border.all(color: theme.colorScheme.outlineVariant),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: Text(
+                  key,
+                  style: theme.textTheme.labelSmall,
+                  semanticsLabel: context.l10n.schematicPaletteShortcut(key),
+                ),
+              ),
             },
             onTap: () {
               _ctl.startPlace(k);
