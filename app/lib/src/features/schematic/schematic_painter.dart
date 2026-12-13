@@ -414,12 +414,67 @@ class SchematicPainter extends CustomPainter {
       _ => sym.name,
     };
     if (labels && label.isNotEmpty) {
-      final b = _box(sym);
-      final at = sym.kind == SchematicSymbolKind.netLabel
-          ? view.toScreen(sym.x, sym.y) + Offset(0.5 * s, -1.1 * s)
-          : Offset(b.right + 2, b.center.dy - 8);
-      _text(canvas, label, at, color, 12);
+      if (sym.kind == SchematicSymbolKind.netLabel) {
+        _text(
+          canvas,
+          label,
+          view.toScreen(sym.x, sym.y) + Offset(0.5 * s, -1.1 * s),
+          color,
+          12,
+        );
+      } else {
+        _nameLabel(canvas, sym, label, color);
+      }
     }
+  }
+
+  /// Half the width of a symbol body across its pin axis, in grid units: the circle of a
+  /// source (radius 1) and the gate lead of a switch (1.1) are the widest bodies.
+  static const _bodyHalfWidth = 1.2;
+
+  /// Gap between a symbol body and its name, in grid units.
+  static const _labelGap = 0.3;
+
+  /// The symbol name outside the body: to the right of a vertical symbol (pins above each
+  /// other), centred above a horizontal one (pins side by side), so the text overlaps neither
+  /// the body nor the wires that leave the pins.
+  void _nameLabel(
+    Canvas canvas,
+    SchematicSymbolDto sym,
+    String label,
+    Color color,
+  ) {
+    final pins = api.pins(sym);
+    var l = sym.x.toDouble(), r = l, t = sym.y.toDouble(), b = t;
+    for (final p in pins) {
+      l = math.min(l, p.x.toDouble());
+      r = math.max(r, p.x.toDouble());
+      t = math.min(t, p.y.toDouble());
+      b = math.max(b, p.y.toDouble());
+    }
+    final tp = TextPainter(
+      text: TextSpan(
+        text: label,
+        style: TextStyle(color: color, fontSize: 12),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    final horizontal = r - l > b - t;
+    final Offset at;
+    if (horizontal) {
+      final top = view.toScreen(
+        (l + r) / 2,
+        math.min(t, sym.y.toDouble()) - _bodyHalfWidth - _labelGap,
+      );
+      at = Offset(top.dx - tp.width / 2, top.dy - tp.height);
+    } else {
+      final right = view.toScreen(
+        math.max(r, sym.x + _bodyHalfWidth) + _labelGap,
+        (t + b) / 2,
+      );
+      at = Offset(right.dx, right.dy - tp.height / 2);
+    }
+    tp.paint(canvas, at);
   }
 
   void _body(Canvas c, SchematicSymbolDto sym, Paint pen, Paint fill) {
