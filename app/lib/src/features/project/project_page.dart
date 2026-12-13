@@ -47,8 +47,14 @@ class ProjectWorkspace extends ConsumerStatefulWidget {
   const ProjectWorkspace({
     required this.resultsBuilder,
     this.appBarActions = const [],
+    this.focusNode,
     super.key,
   });
+
+  /// Focus of the workspace, the node under its keyboard shortcuts (Ctrl+N/O/S, Ctrl+Enter).
+  /// The shell requests it when it shows the project page again, so the shortcuts work
+  /// without a click into a field. `null`: a node of its own.
+  final FocusNode? focusNode;
 
   /// Shows the results of the project last handed over by "Calculate".
   final ResultsBuilder resultsBuilder;
@@ -538,6 +544,7 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
             calculate,
       },
       child: Focus(
+        focusNode: widget.focusNode,
         autofocus: true,
         child: Scaffold(
           appBar: AppBar(

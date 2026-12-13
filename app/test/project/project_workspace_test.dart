@@ -123,6 +123,38 @@ void main() {
     expect(find.byKey(const Key('plot.noData')), findsOneWidget);
   });
 
+  testWidgets('shortcuts work after returning from another page', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    for (final page in ['nav.plot', 'nav.schematic']) {
+      await tester.tap(find.byKey(Key(page)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('nav.project')));
+      await tester.pumpAndSettle();
+      // No click into the page: Ctrl+Enter calculates, Ctrl+N asks for the topology.
+      final before = state(tester).calculation;
+      // (No pumpAndSettle: the results show a progress indicator while Rust evaluates.)
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pump();
+      expect(state(tester).calculation, before + 1, reason: page);
+      for (var i = 0; i < 100; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump();
+        if (find.byType(CircularProgressIndicator).evaluate().isEmpty) break;
+      }
+      await shortcut(tester, LogicalKeyboardKey.keyN);
+      expect(find.byKey(const Key('dialog.new.buck')), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('dialog.new.buck')), findsNothing);
+    }
+  });
+
   testWidgets('new → edit → save → reopen gives the same project', (
     tester,
   ) async {

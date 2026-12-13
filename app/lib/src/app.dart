@@ -163,16 +163,32 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   /// Focus of the shell, so F1 works on screens without a focused field.
   final _focus = FocusNode(debugLabel: 'HomeShell');
 
+  /// Focus of the project workspace (under its shortcuts), requested when the project page
+  /// is shown again: the workspace stays alive in the [IndexedStack], so its `autofocus`
+  /// does not act a second time.
+  final _projectFocus = FocusNode(debugLabel: 'ProjectWorkspace');
+
   @override
   void dispose() {
     _focus.dispose();
+    _projectFocus.dispose();
     super.dispose();
   }
 
   void _select(int i) {
+    final wasProject = _index == 0;
     setState(() => _index = i);
-    // The project workspace focuses itself; the other screens get the shell's.
-    if (i != 0) _focus.requestFocus();
+    if (i != 0) {
+      _focus.requestFocus();
+      return;
+    }
+    // Already shown: keep the focus where it is (e.g. in a text field).
+    if (wasProject) return;
+    // The project page: its workspace takes the focus once it is visible again (an
+    // IndexedStack child that is not shown cannot be focused).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _index == 0) _projectFocus.requestFocus();
+    });
   }
 
   void _openSettings() {
@@ -254,6 +270,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       index: assistantFullScreen ? 2 : (index == 0 ? 0 : 1),
       children: [
         ProjectWorkspace(
+          focusNode: _projectFocus,
           resultsBuilder: buildProjectResults,
           // On phones the shell has no rail: the workspace's app bar carries the help button.
           appBarActions: compact
