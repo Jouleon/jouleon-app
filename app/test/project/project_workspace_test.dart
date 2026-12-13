@@ -7,6 +7,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jouleon/src/app.dart';
 import 'package:jouleon/src/features/project/project_controller.dart';
+import 'package:jouleon/src/features/project/project_edit.dart';
 import 'package:jouleon/src/features/project/project_io.dart';
 import 'package:jouleon/src/rust/api.dart';
 import 'package:jouleon/src/rust/frb_generated.dart';
@@ -400,8 +401,31 @@ void main() {
     await enter(tester, 'buck.iOut', '25');
     expect(calculateEnabled(tester), isTrue);
 
-    // Parsable but not finite: rejected by projectValidate, its text is shown in German.
+    // Parsable but not finite: outside the field's range (> 0, finite), marked at the field
+    // like a text that is no number; the project keeps its last valid value.
     await enter(tester, 'buck.fSw', '1e999');
+    expect(find.text('Außerhalb des gültigen Bereichs: > 0'), findsOneWidget);
+    expect(calculateEnabled(tester), isFalse);
+    expect(state(tester).project.study.buck!.fSw, 200e3);
+    await enter(tester, 'buck.fSw', '200k');
+    expect(calculateEnabled(tester), isTrue);
+
+    // A value the field cannot catch (here set from outside the form, as an open file or the
+    // assistant could): rejected by projectValidate, its text is shown in German.
+    final p = state(tester).project;
+    final b = p.study.buck!;
+    ProviderScope.containerOf(tester.element(find.byType(HomeShell)))
+        .read(projectProvider.notifier)
+        .update(
+          p.copyWith(
+            study: StudyDto(
+              topology: Topology.buck,
+              buck: b.copyWith(fSw: double.infinity),
+              schematic: p.study.schematic,
+            ),
+          ),
+        );
+    await tester.pumpAndSettle();
     final msg = find.byKey(const Key('project.validation'));
     expect(msg, findsOneWidget);
     final text = tester.widget<Text>(msg).data!;
@@ -416,7 +440,10 @@ void main() {
     );
     expect(calculateEnabled(tester), isFalse);
 
-    await enter(tester, 'buck.fSw', '200k');
+    ProviderScope.containerOf(tester.element(find.byType(HomeShell)))
+        .read(projectProvider.notifier)
+        .update(p);
+    await tester.pumpAndSettle();
     expect(msg, findsNothing);
     expect(calculateEnabled(tester), isTrue);
   });

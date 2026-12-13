@@ -61,6 +61,9 @@ class TemplateOperatingPointForm extends ConsumerWidget {
               prefix: templateUnitTakesPrefix(p),
               value: tpl.valueOf(p.key),
               tooltip: _tooltip(context, p),
+              // The registry's range, the one the tooltip shows.
+              bounds: templateBounds(p),
+              rangeText: templateRangeText(p),
               onCleared: p.optional
                   ? () => edit((t) => t.withValue(p.key, null))
                   : null,

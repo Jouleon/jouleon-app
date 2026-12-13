@@ -4,6 +4,7 @@
 // [templateText] (label key `template.dab.phase_shift` → ARB key `templateDabPhaseShift`).
 import '../../rust/api.dart';
 import '../../units.dart';
+import '../help/field_help.dart' show FieldBounds;
 import '../../../l10n/l10n.dart';
 import 'template_texts.dart';
 
@@ -85,6 +86,14 @@ String templateRangeText(TemplateParameterDto p) {
   if (hi) return '${p.maxInclusive ? '≤' : '<'} ${n(p.max)}';
   return '';
 }
+
+/// Valid range of [p] as the input fields check it (the registry's bounds).
+FieldBounds templateBounds(TemplateParameterDto p) => FieldBounds(
+  min: p.min,
+  minInclusive: p.minInclusive,
+  max: p.max,
+  maxInclusive: p.maxInclusive,
+);
 
 /// Label of the device whose result role id is [id] (`primary_a_upper`, `rectifier`,
 /// `switches_b`, …: the registry's placement ids, see `TemplateRoleDto.defaultPartIds`), or

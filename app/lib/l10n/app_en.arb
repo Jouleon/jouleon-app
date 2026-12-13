@@ -2030,5 +2030,6 @@
   "magneticsNewBuckButton": "New buck project",
   "missionEmptyText": "No load profile yet. Create one and fill in the table, import a CSV file, or open the example with a 10-minute drive cycle.",
   "schematicEmptyHint": "Pick a part on the left (or press 1–7, G, L, P) and click into the canvas to place it. Press W to draw a wire, Esc to stop.",
-  "plotSourceNoData": "{source} (no data)"
+  "plotSourceNoData": "{source} (no data)",
+  "projectFieldRangeError": "Outside the valid range: {range}"
 }

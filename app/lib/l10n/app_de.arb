@@ -3773,5 +3773,7 @@
   "schematicEmptyHint": "Links ein Bauteil wählen (oder Taste 1–7, G, L, P) und in die Fläche klicken, um es zu platzieren. Mit W eine Leitung zeichnen, Esc beendet.",
   "@schematicEmptyHint": {"description": "Hint in the middle of the empty schematic canvas; disappears once the drawing has an element. Keys: 1-7 parts, G ground, L net name, P probe, W wire."},
   "plotSourceNoData": "{source} (keine Daten)",
-  "@plotSourceNoData": {"description": "Plot page, source list: a source that has nothing to show yet (not calculated, analytic mode or failed); shown greyed.", "placeholders": {"source": {"type": "String"}}}
+  "@plotSourceNoData": {"description": "Plot page, source list: a source that has nothing to show yet (not calculated, analytic mode or failed); shown greyed.", "placeholders": {"source": {"type": "String"}}},
+  "projectFieldRangeError": "Außerhalb des gültigen Bereichs: {range}",
+  "@projectFieldRangeError": {"description": "Error under a number field whose value is outside its valid range (e.g. a negative voltage); range is the range as text, e.g. \"> 0\" or \"0 … 1\".", "placeholders": {"range": {"type": "String"}}}
 }

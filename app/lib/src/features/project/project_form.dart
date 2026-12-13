@@ -37,6 +37,8 @@ class SiField extends ConsumerStatefulWidget {
     this.validator,
     this.tooltip,
     this.missingError,
+    this.bounds,
+    this.rangeText,
     super.key,
   });
 
@@ -70,6 +72,15 @@ class SiField extends ConsumerStatefulWidget {
   /// state) whether the value is missing.
   final String? missingError;
 
+  /// Valid range, checked while typing: a value outside marks the field red and blocks
+  /// "Calculate" like a text that is no number. Defaults to the range of the field's help
+  /// ([fieldBounds] of [fieldKey]), the same data its tooltip shows.
+  final FieldBounds? bounds;
+
+  /// The valid range as text for the error ("Outside the valid range: > 0"); defaults to the
+  /// help's range text, or the text of [bounds].
+  final String? rangeText;
+
   @override
   ConsumerState<SiField> createState() => _SiFieldState();
 }
@@ -82,7 +93,38 @@ class _SiFieldState extends ConsumerState<SiField> {
   );
   String? _error;
 
+  /// The value the field started with is outside the valid range (e.g. from a file); shown
+  /// until the user edits the field.
+  bool _initialOutOfRange = false;
+
+  FieldBounds? get _bounds => widget.bounds ?? fieldBounds(widget.fieldKey);
+
+  String _rangeError() => context.l10n.projectFieldRangeError(
+    widget.rangeText ??
+        fieldHelp(widget.fieldKey)?.range ??
+        _bounds?.text ??
+        context.l10n.helpFieldRangeFinite,
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    final v = widget.value;
+    if (v != null && !(_bounds?.accepts(v) ?? true)) {
+      _initialOutOfRange = true;
+      // Blocks "Calculate" like a typed value outside the range (after this build).
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _initialOutOfRange) {
+          ref
+              .read(projectProvider.notifier)
+              .setFieldError(widget.fieldKey, true);
+        }
+      });
+    }
+  }
+
   void _changed(String text) {
+    _initialOutOfRange = false;
     if (widget.onCleared != null && text.trim().isEmpty) {
       setState(() => _error = null);
       ref.read(projectProvider.notifier).setFieldError(widget.fieldKey, false);
@@ -92,7 +134,8 @@ class _SiFieldState extends ConsumerState<SiField> {
     final v = parseSi(text);
     final error = v == null
         ? context.l10n.projectFieldNotANumberError
-        : widget.validator?.call(v);
+        : widget.validator?.call(v) ??
+              (_bounds?.accepts(v) ?? true ? null : _rangeError());
     setState(() => _error = error);
     ref
         .read(projectProvider.notifier)
@@ -127,7 +170,10 @@ class _SiFieldState extends ConsumerState<SiField> {
     decoration: InputDecoration(
       labelText: widget.label,
       suffixText: widget.unit.isEmpty ? null : widget.unit,
-      errorText: _error ?? widget.missingError,
+      errorText:
+          _error ??
+          (_initialOutOfRange ? _rangeError() : null) ??
+          widget.missingError,
       helperText: widget.helper,
     ),
   );
