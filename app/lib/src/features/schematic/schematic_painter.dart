@@ -147,8 +147,10 @@ class SchematicPainter extends CustomPainter {
       }
     }
 
+    // Missing connections while the user draws are marked quietly below, not in red.
+    final shown = state.shownDiagnostics;
     final wireErr = {
-      for (final x in state.diagnostics)
+      for (final x in shown)
         if (x.wire != null) x.wire!: x.severity,
     };
     for (var i = 0; i < d.wires.length; i++) {
@@ -213,8 +215,22 @@ class SchematicPainter extends CustomPainter {
       }
     }
 
-    // Diagnostic markers that are not at a symbol (e.g. open wire ends).
+    // Missing connections while drawing: a small neutral ring at the open pin or wire end.
     for (final x in state.diagnostics) {
+      final at = x.at;
+      if (at == null || !state.isQuiet(x)) continue;
+      canvas.drawCircle(
+        view.toScreen(at.x, at.y),
+        4 * _mark,
+        Paint()
+          ..color = colors.text
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.2,
+      );
+    }
+
+    // Diagnostic markers that are not at a symbol (e.g. open wire ends).
+    for (final x in shown) {
       final at = x.at;
       if (at == null || x.symbol != null) continue;
       canvas.drawCircle(

@@ -191,7 +191,7 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
     final ctrl = hw.isControlPressed || hw.isMetaPressed;
     final k = e.logicalKey;
     if (k == LogicalKeyboardKey.f5) {
-      ref.read(schematicRunProvider.notifier).start();
+      simulateSchematic(ref);
       return true;
     }
     if (!ctrl) return false;
@@ -676,10 +676,13 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
   }
 
   Widget _status(BuildContext context, SchematicState st) {
-    final errors = st.diagnostics
+    // While drawing, missing connections are counted apart (neutral), not as errors.
+    final shown = st.shownDiagnostics;
+    final errors = shown
         .where((d) => d.severity == SchematicSeverity.error)
         .length;
-    final warnings = st.diagnostics.length - errors;
+    final warnings = shown.length - errors;
+    final open = st.quietCount;
     final cur = st.cursor;
     final tool = switch (st.tool) {
       SchematicTool.select => context.l10n.schematicStatusSelect,
@@ -700,6 +703,15 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
               overflow: TextOverflow.ellipsis,
             ),
           ),
+          if (open > 0)
+            Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: Text(
+                context.l10n.schematicStatusOpen(open),
+                key: const Key('schematic.status.open'),
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ),
           Flexible(
             child: Text(
               context.l10n.schematicStatusCounts(
@@ -711,6 +723,7 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
                 warnings,
                 cur == null ? '' : ' · (${cur.x}, ${cur.y})',
               ),
+              key: const Key('schematic.status.counts'),
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.bodySmall,
             ),
@@ -761,32 +774,38 @@ class SchematicProperties extends ConsumerWidget {
           style: theme.textTheme.titleSmall,
         ),
         const SizedBox(height: 4),
-        if (st.diagnostics.isEmpty)
+        if (st.shownDiagnostics.isEmpty && st.quietCount == 0)
           Text(
             context.l10n.schematicChecksOk,
             key: const Key('schematic.diagnostics.ok'),
-          )
-        else
-          for (final (k, d) in st.diagnostics.indexed)
-            ListTile(
-              key: Key('schematic.diagnostic.$k'),
-              dense: true,
-              contentPadding: EdgeInsets.zero,
-              leading: Icon(
-                d.severity == SchematicSeverity.error
-                    ? Icons.error_outline
-                    : Icons.warning_amber,
-                color: d.severity == SchematicSeverity.error
-                    ? theme.colorScheme.error
-                    : Colors.orange.shade700,
-              ),
-              title: Text(localizedDiagnostic(d.message)),
-              onTap: d.symbol == null
-                  ? (d.wire == null
-                        ? null
-                        : () => ctl.select(Selection(wires: {d.wire!})))
-                  : () => ctl.select(Selection(symbols: {d.symbol!})),
+          ),
+        // While drawing, missing connections are one neutral line; "Simulate" lists them.
+        if (st.quietCount > 0)
+          Text(
+            context.l10n.schematicChecksOpen(st.quietCount),
+            key: const Key('schematic.diagnostics.open'),
+            style: theme.textTheme.bodySmall,
+          ),
+        for (final (k, d) in st.shownDiagnostics.indexed)
+          ListTile(
+            key: Key('schematic.diagnostic.$k'),
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(
+              d.severity == SchematicSeverity.error
+                  ? Icons.error_outline
+                  : Icons.warning_amber,
+              color: d.severity == SchematicSeverity.error
+                  ? theme.colorScheme.error
+                  : Colors.orange.shade700,
             ),
+            title: Text(localizedDiagnostic(d.message)),
+            onTap: d.symbol == null
+                ? (d.wire == null
+                      ? null
+                      : () => ctl.select(Selection(wires: {d.wire!})))
+                : () => ctl.select(Selection(symbols: {d.symbol!})),
+          ),
       ],
     );
   }

@@ -390,6 +390,13 @@ class SchematicRunController extends Notifier<SchematicRunState> {
   }
 }
 
+/// "Simulate" of the editor (button and F5): shows every check in full, also the missing
+/// connections that are quiet while drawing, and runs the schematic if it has no error.
+void simulateSchematic(WidgetRef ref) {
+  if (ref.read(schematicProvider.notifier).revealChecks()) return;
+  ref.read(schematicRunProvider.notifier).start();
+}
+
 /// Settings row, start/cancel and the results of the last run.
 class SchematicRunPanel extends ConsumerWidget {
   const SchematicRunPanel({super.key});
@@ -398,7 +405,10 @@ class SchematicRunPanel extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final st = ref.watch(schematicRunProvider);
     final ctl = ref.read(schematicRunProvider.notifier);
-    final hasErrors = ref.watch(schematicProvider.select((s) => s.hasErrors));
+    // The errors block the run; they are named once the user pressed "Simulate".
+    final blocked = ref.watch(
+      schematicProvider.select((s) => s.hasErrors && s.checksShown),
+    );
     final doc = ref.watch(schematicProvider.select((s) => s.doc));
     final running = st.phase == SchematicRunPhase.running;
     final runDoc = st.runDoc;
@@ -509,16 +519,20 @@ class SchematicRunPanel extends ConsumerWidget {
             else
               FilledButton.icon(
                 key: const Key('schematic.run.start'),
-                onPressed: hasErrors ? null : ctl.start,
+                onPressed: () => simulateSchematic(ref),
                 icon: const Icon(Icons.play_arrow),
                 label: Text(context.l10n.schematicRunStartButton),
               ),
           ],
         ),
-        if (hasErrors)
+        if (blocked)
           Padding(
             padding: const EdgeInsets.only(top: 4),
-            child: Text(context.l10n.schematicRunBlockedByErrors),
+            child: Text(
+              context.l10n.schematicRunBlockedByErrors,
+              key: const Key('schematic.run.blocked'),
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
           ),
         if (running) ...[
           const SizedBox(height: 8),

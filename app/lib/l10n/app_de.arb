@@ -3889,5 +3889,9 @@
   "projectNewDescBidirectionalCll": "Bidirektionaler CLL-Resonanzwandler nach Hillers, Christen und Biela (2012).",
   "@projectNewDescBidirectionalCll": {"description": "New project dialog: short description of the bidirectional CLL template."},
   "schematicPaletteShortcut": "Taste {key}",
-  "@schematicPaletteShortcut": {"description": "Schematic palette: spoken label of the shortcut key shown next to a symbol (the key that starts placing it).", "placeholders": {"key": {"type": "String"}}}
+  "@schematicPaletteShortcut": {"description": "Schematic palette: spoken label of the shortcut key shown next to a symbol (the key that starts placing it).", "placeholders": {"key": {"type": "String"}}},
+  "schematicStatusOpen": "{count, plural, =1{1 offener Anschluss} other{{count} offene Anschlüsse}}",
+  "@schematicStatusOpen": {"description": "Schematic status bar while drawing: number of connections still missing (open pins, open wire ends, no ground); shown neutral, not as errors.", "placeholders": {"count": {"type": "int"}}},
+  "schematicChecksOpen": "{count, plural, =1{1 Anschluss ist noch offen} other{{count} Anschlüsse sind noch offen}} (markiert mit ○). „Simulieren“ zeigt die vollständige Prüfung.",
+  "@schematicChecksOpen": {"description": "Schematic checks list while drawing: neutral line for the connections that are still missing; the full list appears when the user simulates.", "placeholders": {"count": {"type": "int"}}}
 }

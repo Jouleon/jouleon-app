@@ -49,6 +49,8 @@ class SchematicState {
     this.nets,
     this.highlightNet,
     this.documentId = 0,
+    this.checksShown = false,
+    this.canPaste = false,
   });
 
   /// The schematic.
@@ -98,6 +100,31 @@ class SchematicState {
   /// one document id and is cleared when another document is loaded.
   final int documentId;
 
+  /// The user asked to simulate: every diagnostic is shown in full, also the connections
+  /// that are still missing ([isOpenConnectionDiagnostic]). Off while the user draws, so an
+  /// unfinished drawing is not covered in red; stays on until no error is left or another
+  /// document is loaded.
+  final bool checksShown;
+
+  /// Something was copied, so [SchematicController.paste] inserts it.
+  final bool canPaste;
+
+  /// Whether [d] is shown quietly: a missing connection while the user is still drawing.
+  bool isQuiet(SchematicDiagnosticDto d) =>
+      !checksShown && isOpenConnectionDiagnostic(d.message);
+
+  /// The diagnostics shown in full (list, red and orange marks): all of them once the user
+  /// simulated, else all but the missing connections.
+  List<SchematicDiagnosticDto> get shownDiagnostics => checksShown
+      ? diagnostics
+      : [
+          for (final d in diagnostics)
+            if (!isOpenConnectionDiagnostic(d.message)) d,
+        ];
+
+  /// Number of missing connections shown quietly (0 once the user simulated).
+  int get quietCount => diagnostics.where(isQuiet).length;
+
   /// `true` if wire [i] is on the highlighted net.
   bool wireHighlighted(int i) {
     final n = nets, h = highlightNet;
@@ -121,9 +148,9 @@ class SchematicState {
         n.junctions[i] == h;
   }
 
-  /// Diagnostics at symbol [i].
+  /// Diagnostics at symbol [i] that are shown in full ([shownDiagnostics]).
   Iterable<SchematicDiagnosticDto> diagnosticsAt(int i) =>
-      diagnostics.where((d) => d.symbol == i);
+      diagnostics.where((d) => d.symbol == i && !isQuiet(d));
 
   bool get hasErrors =>
       diagnostics.any((d) => d.severity == SchematicSeverity.error);
@@ -150,6 +177,8 @@ class SchematicState {
     SchematicNetsDto? nets,
     int? highlightNet,
     bool clearHighlight = false,
+    bool? checksShown,
+    bool? canPaste,
   }) => SchematicState(
     doc: doc ?? this.doc,
     selection: selection ?? this.selection,
@@ -171,6 +200,8 @@ class SchematicState {
     nets: clearHighlight ? null : (nets ?? this.nets),
     highlightNet: clearHighlight ? null : (highlightNet ?? this.highlightNet),
     documentId: documentId,
+    checksShown: checksShown ?? this.checksShown,
+    canPaste: canPaste ?? this.canPaste,
   );
 }
 
@@ -222,16 +253,28 @@ class SchematicController extends Notifier<SchematicState> {
     _undo.add(state.doc);
     if (_undo.length > maxUndo) _undo.removeAt(0);
     _redo.clear();
+    final diagnostics = _validate(doc);
     state = state.copyWith(
       doc: doc,
       selection: selection ?? _clampSelection(state.selection, doc),
-      diagnostics: _validate(doc),
+      diagnostics: diagnostics,
+      checksShown: state.checksShown && _hasErrors(diagnostics),
       dirty: true,
       canUndo: true,
       canRedo: false,
       clearMessage: true,
       clearHighlight: true,
     );
+  }
+
+  static bool _hasErrors(List<SchematicDiagnosticDto> d) =>
+      d.any((x) => x.severity == SchematicSeverity.error);
+
+  /// "Simulate": shows every diagnostic in full, also the missing connections. Returns
+  /// `true` if the document has errors (the run is blocked).
+  bool revealChecks() {
+    if (!state.checksShown) state = state.copyWith(checksShown: true);
+    return state.hasErrors;
   }
 
   Selection _clampSelection(Selection s, SchematicDto d) => Selection(
@@ -263,6 +306,7 @@ class SchematicController extends Notifier<SchematicState> {
       dirty: dirty,
       linkedGeneration: linkedGeneration,
       documentId: state.documentId + 1,
+      canPaste: _clipboard != null,
     );
   }
 
@@ -282,10 +326,12 @@ class SchematicController extends Notifier<SchematicState> {
     if (_undo.isEmpty) return;
     _redo.add(state.doc);
     final d = _undo.removeLast();
+    final diagnostics = _validate(d);
     state = state.copyWith(
       doc: d,
       selection: const Selection(),
-      diagnostics: _validate(d),
+      diagnostics: diagnostics,
+      checksShown: state.checksShown && _hasErrors(diagnostics),
       dirty: true,
       canUndo: _undo.isNotEmpty,
       canRedo: true,
@@ -298,10 +344,12 @@ class SchematicController extends Notifier<SchematicState> {
     if (_redo.isEmpty) return;
     _undo.add(state.doc);
     final d = _redo.removeLast();
+    final diagnostics = _validate(d);
     state = state.copyWith(
       doc: d,
       selection: const Selection(),
-      diagnostics: _validate(d),
+      diagnostics: diagnostics,
+      checksShown: state.checksShown && _hasErrors(diagnostics),
       dirty: true,
       canUndo: true,
       canRedo: _redo.isNotEmpty,
@@ -335,6 +383,8 @@ class SchematicController extends Notifier<SchematicState> {
     canRedo: state.canRedo,
     linkedGeneration: state.linkedGeneration,
     documentId: state.documentId,
+    checksShown: state.checksShown,
+    canPaste: state.canPaste,
   );
 
   /// Pointer moved to grid point [p] (`null`: left the canvas).
@@ -652,6 +702,7 @@ class SchematicController extends Notifier<SchematicState> {
       ],
     );
     _pasteCount = 0;
+    state = state.copyWith(canPaste: true);
   }
 
   /// Ctrl+X: copies and deletes the selection.
@@ -660,7 +711,7 @@ class SchematicController extends Notifier<SchematicState> {
     deleteSelection();
   }
 
-  /// `true` if [paste] has something to insert.
+  /// `true` if [paste] has something to insert (also [SchematicState.canPaste]).
   bool get canPaste => _clipboard != null;
 
   /// Ctrl+V: inserts the clipboard shifted by 2 grid units per paste; element symbols get

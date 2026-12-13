@@ -235,6 +235,44 @@ void main() {
     expect(symbolValueText(r, api), '4,7 kΩ');
   });
 
+  testWidgets(
+    'two unconnected parts are quiet while drawing, errors on simulate',
+    (tester) async {
+      final c = await pumpEditor(tester);
+      SchematicState st() => c.read(schematicProvider);
+      final ctl = c.read(schematicProvider.notifier);
+      for (final (k, x) in [
+        (SchematicSymbolKind.resistor, 0),
+        (SchematicSymbolKind.capacitor, 6),
+      ]) {
+        ctl.startPlace(k);
+        ctl.click(gp(x, 0), x.toDouble(), 0);
+      }
+      ctl.escape();
+      await tester.pump();
+      // Rust reports errors (open pins, no ground) ...
+      expect(st().hasErrors, isTrue);
+      // ... but the editor shows them as open connections only.
+      expect(st().shownDiagnostics, isEmpty);
+      expect(st().quietCount, greaterThan(0));
+      expect(find.byKey(const Key('schematic.diagnostic.0')), findsNothing);
+      expect(
+        tester
+            .widget<Text>(find.byKey(const Key('schematic.status.counts')))
+            .data,
+        contains('0 Fehler'),
+      );
+      // Simulate shows every check; the run stays blocked.
+      await tester.ensureVisible(find.byKey(const Key('schematic.run.start')));
+      await tester.tap(find.byKey(const Key('schematic.run.start')));
+      await tester.pump();
+      expect(st().checksShown, isTrue);
+      expect(find.byKey(const Key('schematic.diagnostic.0')), findsOneWidget);
+      expect(find.byKey(const Key('schematic.run.blocked')), findsOneWidget);
+      expect(c.read(schematicRunProvider).phase, SchematicRunPhase.idle);
+    },
+  );
+
   Future<void> tapGrid(WidgetTester tester, int x, int y) async {
     final canvas = find.byType(SchematicCanvas);
     final st = tester.state<SchematicCanvasState>(canvas);
@@ -359,8 +397,22 @@ void main() {
       ),
       isNotEmpty,
     );
-    // The error is shown in German at the symbol and in the list.
+    // While drawing, the open pins are only counted (neutral), not listed as errors.
+    expect(find.textContaining('R1: Pin b'), findsNothing);
+    expect(find.byKey(const Key('schematic.diagnostics.open')), findsOneWidget);
+    expect(find.byKey(const Key('schematic.status.open')), findsOneWidget);
+    expect(st().shownDiagnostics, isEmpty);
+    // "Simulate" lists them in full (in German) and does not run.
+    await tester.ensureVisible(find.byKey(const Key('schematic.run.start')));
+    await tester.tap(find.byKey(const Key('schematic.run.start')));
+    await tester.pump();
     expect(find.textContaining('R1: Pin b'), findsWidgets);
+    expect(find.byKey(const Key('schematic.run.blocked')), findsOneWidget);
+    expect(find.byKey(const Key('schematic.status.open')), findsNothing);
+    expect(
+      c.read(schematicRunProvider).phase,
+      isNot(SchematicRunPhase.running),
+    );
 
     await key(tester, LogicalKeyboardKey.keyZ, ctrl: true);
     expect(st().doc.wires, hasLength(2));

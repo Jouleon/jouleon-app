@@ -2088,5 +2088,7 @@
   "projectNewDescPushPull": "Two switches on a centre-tapped transformer.",
   "projectNewDescCllc": "Symmetric bidirectional resonant converter with two resonant tanks.",
   "projectNewDescBidirectionalCll": "Bidirectional CLL resonant converter after Hillers, Christen and Biela (2012).",
-  "schematicPaletteShortcut": "Key {key}"
+  "schematicPaletteShortcut": "Key {key}",
+  "schematicStatusOpen": "{count, plural, =1{1 open connection} other{{count} open connections}}",
+  "schematicChecksOpen": "{count, plural, =1{1 connection is still open} other{{count} connections are still open}} (marked with ○). “Simulate” shows the full check."
 }
