@@ -15,8 +15,48 @@ typedef _Rule = (RegExp, String Function(Match));
 
 String _g(Match m, int i) => m.group(i) ?? '';
 
+/// German name of a study as Rust names it in its messages (`buck`, `half bridge`, …).
+String _studyName(String s) => switch (s) {
+  'buck' => 'Buck',
+  'half bridge' || 'half-bridge' => 'Halbbrücke',
+  'boost' => 'Boost',
+  'flyback' => 'Flyback',
+  'push-pull' => 'Push-Pull',
+  'full bridge' || 'full-bridge' => 'Vollbrücke',
+  _ => s,
+};
+
+/// Display name of a simulation input of Rust's `simulation.<name>`.
+String _simulationInput(String name) => switch (name) {
+  'c_out' => 'C_out',
+  'f_out' => 'f_out',
+  _ => 'simulation.$name',
+};
+
 /// Detail phrases of `jouleon-io` / `jouleon-core` validation (after the category prefix).
 final List<_Rule> _detailRules = [
+  (
+    RegExp(
+      r'^simulation\.(\w+) \((.+?)\) is required for the (.+?) study in the '
+      r'switching / shooting modes$',
+    ),
+    (m) =>
+        '${_simulationInput(_g(m, 1))} (${_g(m, 2)}) ist für die Studie '
+        '${_studyName(_g(m, 3))} in den Modi 2 und 3 („Schaltzyklus“ und '
+        '„Eingeschwungen“) Pflicht',
+  ),
+  (
+    RegExp(
+      r'^(buck|half-bridge|half bridge|boost|flyback|push-pull|DAB) operating point: '
+      r'(.+)$',
+      dotAll: true,
+    ),
+    (m) => 'Arbeitspunkt ${_studyName(_g(m, 1))}: ${_detail(_g(m, 2))}',
+  ),
+  (
+    RegExp(r'^need (.+?), got (.+)$'),
+    (m) => 'nötig ist ${_g(m, 1)} (Wert: ${_g(m, 2)})',
+  ),
   (
     RegExp(r'^(.+?) must be below (.+)$'),
     (m) => '${_g(m, 1)} muss kleiner als ${_g(m, 2)} sein',
@@ -74,6 +114,8 @@ String _range(String r) => r
     .replaceAll(' or ', ' oder ')
     .replaceAll(' and ', ' und ')
     .replaceAll('positive', 'positiv')
+    .replaceAll('finite', 'endlich')
+    .replaceAll(' with ', ' mit ')
     .replaceAll(RegExp(r'^in '), 'in ');
 
 String _detail(String d) {
@@ -443,6 +485,37 @@ final List<_Rule> _schematicRules = [
   ),
 ];
 
+/// Symbol labels of Rust's messages for an unnamed symbol: `<kind> at (x, y)`
+/// (`jouleon_io::schematic::Symbol::label`, the kind in snake case with spaces).
+final RegExp _symbolAt = RegExp(
+  r'\b(resistor|capacitor|inductor|voltage source|current source|switch|diode|mosfet|igbt|'
+  r'transformer|vcvs|vccs|op amp|ground|net label|probe) at (\(-?\d+, -?\d+\))',
+);
+
+/// [message] with every `<kind> at (x, y)` symbol label in German (`Masse bei (19, 15)`).
+String _germanSymbolLabels(String message) =>
+    message.replaceAllMapped(_symbolAt, (m) {
+      final kind = switch (_g(m, 1)) {
+        'resistor' => 'Widerstand',
+        'capacitor' => 'Kondensator',
+        'inductor' => 'Induktivität',
+        'voltage source' => 'Spannungsquelle',
+        'current source' => 'Stromquelle',
+        'switch' => 'Schalter',
+        'diode' => 'Diode',
+        'mosfet' => 'MOSFET',
+        'igbt' => 'IGBT',
+        'transformer' => 'Transformator',
+        'vcvs' => 'VCVS',
+        'vccs' => 'VCCS',
+        'op amp' => 'OPV',
+        'ground' => 'Masse',
+        'net label' => 'Netzname',
+        _ => 'Messpunkt',
+      };
+      return '$kind bei ${_g(m, 2)}';
+    });
+
 /// Display text of a schematic diagnostic in the interface language ([germanDiagnostic] in
 /// German, Rust's English text otherwise).
 String localizedDiagnostic(String message) =>
@@ -450,7 +523,8 @@ String localizedDiagnostic(String message) =>
 
 /// German text of a schematic diagnostic (`SchematicDiagnosticDto.message`); an unknown form
 /// is shown as Rust wrote it.
-String germanDiagnostic(String message) {
+String germanDiagnostic(String text) {
+  final message = _germanSymbolLabels(text);
   for (final (re, f) in _schematicRules) {
     final m = re.firstMatch(message);
     if (m != null) return f(m);
