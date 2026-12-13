@@ -531,10 +531,7 @@ class _ProfileEditor extends ConsumerWidget {
           context.l10n.missionProfileHeading,
           style: theme.textTheme.titleSmall,
         ),
-        SizedBox(
-          height: 220,
-          child: _ProfilePlot(profile: p, infos: infos),
-        ),
+        _ProfilePlot(profile: p, infos: infos),
       ],
     );
   }
@@ -677,23 +674,40 @@ class _ProfileTable extends StatelessWidget {
   );
 }
 
-/// Plot of the profile's channels over time (a step profile drawn as steps).
-class _ProfilePlot extends StatelessWidget {
+/// Plot of the profile's channels over time (a step profile drawn as steps): one pane with
+/// its own y axis per unit (load current in A, ambient temperature in °C …), like the Plot
+/// page, sharing the visible time range.
+class _ProfilePlot extends StatefulWidget {
   const _ProfilePlot({required this.profile, required this.infos});
 
   final LoadProfileDto profile;
   final Map<ProjectParameterDto, ParameterInfo> infos;
 
+  /// Height of one pane in logical px.
+  static const double paneHeight = 180;
+
+  @override
+  State<_ProfilePlot> createState() => _ProfilePlotState();
+}
+
+class _ProfilePlotState extends State<_ProfilePlot> {
+  /// Shared visible time range of all panes; `null` shows everything.
+  (double, double)? _view;
+
   @override
   Widget build(BuildContext context) {
-    final p = profile;
+    final p = widget.profile;
     if (p.time.length < 2 ||
         p.values.length != p.time.length ||
         p.time.last <= p.time.first) {
-      return Center(child: Text(context.l10n.missionTooFewRows));
+      return SizedBox(
+        height: _ProfilePlot.paneHeight,
+        child: Center(child: Text(context.l10n.missionTooFewRows)),
+      );
     }
     final step = p.interpolation == ProfileInterpolationDto.step;
-    final series = <PlotSeries>[];
+    // Channels per unit, in order of first appearance.
+    final byUnit = <String, List<PlotSeries>>{};
     for (var c = 0; c < p.channels.length; c++) {
       final xs = <double>[], ys = <double>[];
       for (var i = 0; i < p.time.length; i++) {
@@ -705,9 +719,9 @@ class _ProfilePlot extends StatelessWidget {
         ys.add(p.values[i][c]);
       }
       final x = Float64List.fromList(xs), y = Float64List.fromList(ys);
-      final info = infos[p.channels[c]];
+      final info = widget.infos[p.channels[c]];
       final u = info == null ? '' : parameterUnit(info);
-      series.add(
+      (byUnit[u] ??= []).add(
         PlotSeries(
           label: '${parameterLabel(p.channels[c])}${u.isEmpty ? '' : ' [$u]'}',
           color: plotPalette[c % plotPalette.length],
@@ -715,25 +729,62 @@ class _ProfilePlot extends StatelessWidget {
         ),
       );
     }
-    return LinePlot(
+    return Column(
       key: const Key('mission.profilePlot'),
-      series: series,
-      xStart: p.time.first,
-      xEnd: p.time.last,
-      xUnit: 's',
-      yUnit: '',
-      yFormat: (v) => formatSiAny(v, ''),
-      showStatus: false,
-      autofocus: false,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final MapEntry(key: unit, value: series) in byUnit.entries)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: SizedBox(
+              height: _ProfilePlot.paneHeight,
+              child: LinePlot(
+                key: Key('mission.profilePlot.${unit.isEmpty ? '1' : unit}'),
+                series: series,
+                xStart: p.time.first,
+                xEnd: p.time.last,
+                xUnit: 's',
+                yUnit: unit,
+                yFormat: (v) =>
+                    unit == '°C' ? formatCelsius(v) : formatSiAny(v, unit),
+                showStatus: false,
+                autofocus: false,
+                view: _view,
+                onViewChanged: (v) => setState(() => _view = v),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }
 
-class _MissionResults extends ConsumerWidget {
+class _MissionResults extends ConsumerStatefulWidget {
   const _MissionResults();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_MissionResults> createState() => _MissionResultsState();
+}
+
+class _MissionResultsState extends ConsumerState<_MissionResults> {
+  /// The first result line: the page scrolls to it when a run finishes.
+  final _resultsKey = GlobalKey();
+
+  @override
+  Widget build(BuildContext context) {
+    // A finished run: bring its results into view (they start below the profile editor).
+    ref.listen(missionRunProvider, (prev, next) {
+      if (prev?.running != true || next.running || next.result == null) return;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final target = _resultsKey.currentContext;
+        if (target == null || !target.mounted) return;
+        Scrollable.ensureVisible(
+          target,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+        );
+      });
+    });
     final run = ref.watch(missionRunProvider);
     final ctl = ref.read(missionRunProvider.notifier);
     final canRun = ref.watch(projectProvider.select((s) => s.canCalculate));
@@ -776,6 +827,7 @@ class _MissionResults extends ConsumerWidget {
         if (r != null) ...[
           const SizedBox(height: 16),
           Text(
+            key: _resultsKey,
             context.l10n.missionSummary(
               formatSi(r.duration, 's'),
               r.steps.toInt(),
