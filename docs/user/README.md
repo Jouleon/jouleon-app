@@ -5,7 +5,7 @@ switching and reverse-recovery losses of every semiconductor, inductor core and 
 junction and heat-sink temperatures, and 2D field solutions for conductors and lines. Everything
 runs on your computer; nothing needs an account or a network connection.
 
-This guide covers the desktop application 2.3 for Windows and Linux (the Android app shows the
+This guide covers the desktop application 2.15 for Windows and Linux (the Android app shows the
 same pages in a phone layout). The app is available in **German and English** (see
 [Language](#language)). This guide names controls by their English label in quotes.
 
@@ -177,7 +177,7 @@ assistant model needs a CPU with AVX2 (Intel from 2013, AMD from 2015) and 4 to 
 memory, depending on the model (see [Assistant and models](#11-assistant-and-models)).
 
 Android needs version 9 or newer (arm64, 32-bit ARM or x86-64). macOS and iOS will follow
-once the desktop application is finished (version 3.0, not yet scheduled).
+once the desktop application is finished (version 4.0, not yet scheduled).
 
 ---
 
@@ -485,17 +485,14 @@ inductance, the magnetizing inductance or the resonant capacitance, depending on
 parameter. Points that cannot be calculated are left as gaps and listed below the plots. The sweep
 always uses the analytical mode.
 
-The **Buck (demo)** page is a quick calculation of a synchronous buck with one library MOSFET,
-without a project file.
-
 ### Plot page
 
 The **Plot** page shows the waveforms of a run in larger plots with measurement tools, on desktop,
 tablet and phone.
 
 - **"Data".** The last project calculation (switching or steady-state mode, or an own
-  circuit), the last run of the schematic editor, the last 2D field transient run, or a demo
-  signal. Tick the signals to show; signals of one unit share a plot, and all plots zoom
+  circuit), the last run of the schematic editor, the last 2D field transient run, or the last
+  parameter sweep. Tick the signals to show; signals of one unit share a plot, and all plots zoom
   together (mouse wheel, dragging, double click shows everything).
 - **"Computed signals".** Type an expression and an optional name, then
   "Add signal". Examples: `V(out) - V(out_n)`, `V(out) / I(V_1)`, `I(V_1) * 10`,

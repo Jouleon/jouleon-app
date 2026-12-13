@@ -48,6 +48,7 @@ class SchematicState {
     this.linkedGeneration,
     this.nets,
     this.highlightNet,
+    this.documentId = 0,
   });
 
   /// The schematic.
@@ -91,6 +92,11 @@ class SchematicState {
 
   /// Index into [nets] of the highlighted net (a click on a wire), `null` for none.
   final int? highlightNet;
+
+  /// Counts the documents loaded into the editor ([SchematicController.load],
+  /// [SchematicController.newDocument]); edits keep it. The editor's run result belongs to
+  /// one document id and is cleared when another document is loaded.
+  final int documentId;
 
   /// `true` if wire [i] is on the highlighted net.
   bool wireHighlighted(int i) {
@@ -164,6 +170,7 @@ class SchematicState {
         : (linkedGeneration ?? this.linkedGeneration),
     nets: clearHighlight ? null : (nets ?? this.nets),
     highlightNet: clearHighlight ? null : (highlightNet ?? this.highlightNet),
+    documentId: documentId,
   );
 }
 
@@ -255,6 +262,7 @@ class SchematicController extends Notifier<SchematicState> {
       path: path,
       dirty: dirty,
       linkedGeneration: linkedGeneration,
+      documentId: state.documentId + 1,
     );
   }
 
@@ -326,6 +334,7 @@ class SchematicController extends Notifier<SchematicState> {
     canUndo: state.canUndo,
     canRedo: state.canRedo,
     linkedGeneration: state.linkedGeneration,
+    documentId: state.documentId,
   );
 
   /// Pointer moved to grid point [p] (`null`: left the canvas).

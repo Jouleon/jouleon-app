@@ -10,12 +10,14 @@ import '../../platform_android.dart';
 import '../../rust/api.dart';
 import '../../rust/schematic.dart';
 import '../../units.dart';
+import '../../widgets/field_width.dart';
 import '../results/results_providers.dart';
 import '../results/results_view.dart' show RunProgressText;
 import '../results/waveform_panel.dart';
 import 'schematic_api.dart';
 import 'schematic_controller.dart';
 import 'schematic_fields.dart';
+import 'schematic_model.dart';
 import 'schematic_texts.dart';
 import '../../../l10n/l10n.dart';
 
@@ -34,9 +36,14 @@ class SchematicRunState {
     this.waveforms,
     this.error,
     this.project,
+    this.runDoc,
   });
 
   final SchematicRunPhase phase;
+
+  /// The schematic of the last started run, `null` before the first run. The run panel
+  /// compares it with the editor's document to say that the results are out of date.
+  final SchematicDto? runDoc;
 
   /// Device losses and thermal data of a project run (`project_circuit_simulate`); `null`
   /// for a run of the editor's schematic.
@@ -80,6 +87,7 @@ class SchematicRunState {
     waveforms: waveforms,
     error: error,
     project: project,
+    runDoc: runDoc,
   );
 
   SchematicRunState copyWith({
@@ -101,15 +109,18 @@ class SchematicRunState {
     waveforms: waveforms,
     error: error,
     project: project,
+    runDoc: runDoc,
   );
 
-  /// Same settings, other run outcome.
+  /// Same settings, other run outcome. [runDoc]: the schematic of a newly started run (kept
+  /// from this state if `null`).
   SchematicRunState withRun({
     required SchematicRunPhase phase,
     SchematicRunDto? result,
     WaveformSource? waveforms,
     String? error,
     CircuitProjectExtras? project,
+    SchematicDto? runDoc,
   }) => SchematicRunState(
     phase: phase,
     analysis: analysis,
@@ -121,6 +132,16 @@ class SchematicRunState {
     waveforms: waveforms,
     error: error,
     project: project,
+    runDoc: runDoc ?? this.runDoc,
+  );
+
+  /// Same settings, no run result (the editor's document was replaced).
+  SchematicRunState cleared() => SchematicRunState(
+    analysis: analysis,
+    tStop: tStop,
+    hMax: hMax,
+    period: period,
+    dcStart: dcStart,
   );
 }
 
@@ -152,9 +173,11 @@ class CircuitProjectExtras {
   final List<String> warnings;
 }
 
+/// Run of the schematic editor's document; cleared when another document is loaded into the
+/// editor.
 final schematicRunProvider =
     NotifierProvider<SchematicRunController, SchematicRunState>(
-      SchematicRunController.new,
+      () => SchematicRunController(followsEditor: true),
     );
 
 /// Run of the open project's own circuit (results pane of the project page), separate from
@@ -177,6 +200,12 @@ class _ResultsLarge extends Notifier<bool> {
 }
 
 class SchematicRunController extends Notifier<SchematicRunState> {
+  SchematicRunController({this.followsEditor = false});
+
+  /// `true` for the editor's run: its result is dropped when the editor loads another
+  /// document (`SchematicState.documentId` changes).
+  final bool followsEditor;
+
   RunControl? _control;
 
   /// Waveforms of the last run, freed on the next run and on dispose.
@@ -190,7 +219,23 @@ class SchematicRunController extends Notifier<SchematicRunState> {
       _control?.cancel();
       _waveforms?.dispose();
     });
+    if (followsEditor) {
+      ref.listen(
+        schematicProvider.select((s) => s.documentId),
+        (_, _) => clear(),
+      );
+    }
     return const SchematicRunState();
+  }
+
+  /// Drops the run result (a running run is cancelled); the settings stay.
+  void clear() {
+    if (state.phase == SchematicRunPhase.idle && state.result == null) return;
+    _token++;
+    _control?.cancel();
+    _waveforms?.dispose();
+    _waveforms = null;
+    state = state.cleared();
   }
 
   void set(SchematicRunState s) => state = s;
@@ -232,7 +277,7 @@ class SchematicRunController extends Notifier<SchematicRunState> {
       period: effectivePeriod(doc),
       dcStart: state.dcStart,
     );
-    state = state.withRun(phase: SchematicRunPhase.running);
+    state = state.withRun(phase: SchematicRunPhase.running, runDoc: doc);
     try {
       final r = await BackgroundRuns.guard(
         ref.read(schematicApiProvider).simulate(doc, settings, control),
@@ -299,7 +344,10 @@ class SchematicRunController extends Notifier<SchematicRunState> {
       ),
       simulation: file.simulation,
     );
-    state = state.withRun(phase: SchematicRunPhase.running);
+    state = state.withRun(
+      phase: SchematicRunPhase.running,
+      runDoc: c.schematic,
+    );
     try {
       final r = await BackgroundRuns.guard(
         projectCircuitSimulate(file: run, control: control),
@@ -351,7 +399,13 @@ class SchematicRunPanel extends ConsumerWidget {
     final st = ref.watch(schematicRunProvider);
     final ctl = ref.read(schematicRunProvider.notifier);
     final hasErrors = ref.watch(schematicProvider.select((s) => s.hasErrors));
+    final doc = ref.watch(schematicProvider.select((s) => s.doc));
     final running = st.phase == SchematicRunPhase.running;
+    final runDoc = st.runDoc;
+    final outdated =
+        st.phase == SchematicRunPhase.done &&
+        runDoc != null &&
+        !sameDoc(runDoc, doc);
     final transient = st.analysis == SchematicAnalysis.transient;
     final defaultPeriod = st.period == null ? ctl.effectivePeriod() : null;
     return Column(
@@ -406,7 +460,13 @@ class SchematicRunPanel extends ConsumerWidget {
               ),
             ),
             SizedBox(
-              width: 150,
+              width: fieldWidthForLabel(
+                context,
+                transient
+                    ? context.l10n.schematicRunAveragingPeriod
+                    : context.l10n.schematicRunPeriod,
+                min: 150,
+              ),
               child: SiField(
                 key: const Key('schematic.run.period'),
                 label: transient
@@ -477,6 +537,26 @@ class SchematicRunPanel extends ConsumerWidget {
               st.error ?? '',
               key: const Key('schematic.run.error'),
               style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+          ),
+        if (outdated)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.info_outline,
+                  size: 18,
+                  color: Theme.of(context).colorScheme.tertiary,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    context.l10n.schematicRunOutdated,
+                    key: const Key('schematic.run.outdated'),
+                  ),
+                ),
+              ],
             ),
           ),
         if (st.phase == SchematicRunPhase.done &&

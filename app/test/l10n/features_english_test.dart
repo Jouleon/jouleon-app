@@ -158,6 +158,11 @@ void main() {
     expect(find.text('Winding and air gap'), findsOneWidget);
     expect(find.text('Evaluate'), findsOneWidget);
     expect(find.text('Calculate proposal'), findsOneWidget);
+    // The transformer view has a title of its own.
+    await tester.tap(find.text('Transformer'));
+    await tester.pumpAndSettle();
+    expect(find.text('Magnetics: transformer design'), findsOneWidget);
+    expect(find.text('Magnetics: inductor design'), findsNothing);
   });
 
   testWidgets('optimizer is English', (tester) async {

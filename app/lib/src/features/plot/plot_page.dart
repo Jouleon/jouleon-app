@@ -12,6 +12,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../developer_pages.dart';
 import '../../layout.dart';
 import '../../messages.dart';
 import '../../rust/api.dart';
@@ -332,7 +333,9 @@ class _PlotPageState extends ConsumerState<PlotPage> {
       PlotSourcePhase.ready => l.plotStatusReady(st.data!.sampleCount),
       PlotSourcePhase.running => l.plotStatusRunning,
       PlotSourcePhase.analytic => l.plotStatusAnalytic,
-      PlotSourcePhase.failed => l.plotStatusFailed(st.error ?? ''),
+      PlotSourcePhase.failed => l.plotStatusFailed(
+        withoutCalculationFailed(st.error ?? ''),
+      ),
       PlotSourcePhase.none => l.plotStatusNone,
       PlotSourcePhase.sweep => l.plotStatusSweep(st.sweep!.out.points.length),
     };
@@ -511,7 +514,11 @@ class _PlotPageState extends ConsumerState<PlotPage> {
         decoration: InputDecoration(labelText: l.plotSourceLabel),
         items: [
           for (final k in PlotSourceKind.values)
-            DropdownMenuItem(value: k, child: Text(_sourceLabel(k))),
+            // The demo signal is a developer source (debug and profile builds).
+            if (k != PlotSourceKind.demo ||
+                ref.watch(developerPagesProvider) ||
+                s.source == k)
+              DropdownMenuItem(value: k, child: Text(_sourceLabel(k))),
         ],
         onChanged: (k) {
           if (k != null) ctl.setSource(k);

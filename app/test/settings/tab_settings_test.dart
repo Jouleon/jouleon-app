@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jouleon/src/app.dart';
+import 'package:jouleon/src/developer_pages.dart';
 import 'package:jouleon/src/features/mcp/mcp_controller.dart';
 import 'package:jouleon/src/features/settings/language_settings.dart';
 import 'package:jouleon/src/features/settings/tab_settings.dart';
@@ -52,6 +53,7 @@ void main() {
     WidgetTester tester, {
     Size size = const Size(1600, 1000),
     Set<AppTab> tabs = defaultVisibleTabs,
+    bool developerPages = true,
   }) async {
     final store = FakeTabStore();
     tester.view.physicalSize = size;
@@ -65,6 +67,7 @@ void main() {
           languageStoreProvider.overrideWithValue(FakeLanguageStore()),
           initialVisibleTabsProvider.overrideWithValue(tabs),
           tabStoreProvider.overrideWithValue(store),
+          developerPagesProvider.overrideWithValue(developerPages),
         ],
         child: const JouleonApp(),
       ),
@@ -169,6 +172,46 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('measurement.page')), findsOneWidget);
   }, variant: desktop);
+
+  testWidgets(
+    'a release build hides the demo page, also a stored choice of it',
+    (tester) async {
+      await pumpShell(
+        tester,
+        tabs: {AppTab.project, AppTab.plot, AppTab.buck},
+        developerPages: false,
+      );
+      expect(shownRail(), ['nav.project', 'nav.plot', 'nav.settings']);
+      await tester.tap(find.byKey(const Key('nav.settings')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('settings.tabs.plot')), findsOneWidget);
+      expect(find.byKey(const Key('settings.tabs.buck')), findsNothing);
+      // The plot source list has no demo signal.
+      await tester.tap(find.byKey(const Key('nav.plot')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('plot.source')));
+      await tester.pumpAndSettle();
+      expect(find.text('Sweep (letzter Lauf)'), findsWidgets);
+      expect(find.text('Demo-Signal (100 000 Abtastwerte)'), findsNothing);
+    },
+  );
+
+  testWidgets('debug and profile builds offer the demo page and signal', (
+    tester,
+  ) async {
+    await pumpShell(tester, tabs: {AppTab.project, AppTab.plot, AppTab.buck});
+    expect(shownRail(), [
+      'nav.project',
+      'nav.plot',
+      'nav.buck',
+      'nav.settings',
+    ]);
+    await tester.tap(find.byKey(const Key('nav.plot')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('plot.source')));
+    await tester.pumpAndSettle();
+    expect(find.text('Demo-Signal (100 000 Abtastwerte)'), findsWidgets);
+  });
 
   testWidgets('without any page the shell opens the settings', (tester) async {
     await pumpShell(tester, tabs: const {});

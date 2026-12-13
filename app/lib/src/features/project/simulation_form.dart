@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../rust/api.dart';
+import '../../widgets/segment_label.dart';
 import 'project_controller.dart';
 import 'project_edit.dart';
 import 'project_form.dart';
@@ -26,6 +27,8 @@ class SimulationForm extends ConsumerWidget {
     final topology = ref.watch(
       projectProvider.select((s) => s.project.study.topology),
     );
+    final missing = ref.watch(projectProvider.select((s) => s.missingInputs));
+    final requiredInputs = requiredSimulationInputs(topology, sim.mode);
     final ctl = ref.read(projectProvider.notifier);
     void edit(SimulationDto Function(SimulationDto) f) =>
         ctl.updateSimulation(f(ref.read(projectProvider).simulation));
@@ -51,6 +54,9 @@ class SimulationForm extends ConsumerWidget {
       unit: unit,
       value: value,
       helper: helper ?? context.l10n.simulationOptionHelper,
+      missingError: missing.contains('sim.$key')
+          ? context.l10n.simulationRequiredError
+          : null,
       onChanged: (v) => edit((s) => set(s, v)),
       onCleared: () => edit((s) => set(s, null)),
     );
@@ -60,6 +66,9 @@ class SimulationForm extends ConsumerWidget {
       children: [
         SegmentedButton<SimulationModeDto>(
           key: const Key('sim.mode'),
+          // Three segments in the 440 px form: no check mark, less padding, one line each.
+          showSelectedIcon: false,
+          style: compactSegmentStyle,
           segments: [
             // The modes the template offers (push-pull: analytic only for now); the mode
             // of the open project stays selectable.
@@ -67,9 +76,9 @@ class SimulationForm extends ConsumerWidget {
               if (modes.contains(m) || m == sim.mode)
                 ButtonSegment(
                   value: m,
-                  label: Text(
+                  label: SegmentLabel(
                     simulationModeLabel(m),
-                    key: Key('sim.mode.${m.name}'),
+                    textKey: Key('sim.mode.${m.name}'),
                   ),
                 ),
           ],
@@ -99,7 +108,9 @@ class SimulationForm extends ConsumerWidget {
                 'F',
                 sim.cOut,
                 (s, v) => s.copyWith(cOut: () => v),
-                helper: context.l10n.simulationCOutHelper,
+                helper: requiredInputs.contains('sim.cOut')
+                    ? context.l10n.simulationCOutHelper
+                    : null,
               ),
             if (circuit && topology == Topology.b6)
               option(

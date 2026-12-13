@@ -252,7 +252,13 @@ class _MagneticsPageState extends ConsumerState<MagneticsPage> {
     final ind = buck?.inductor;
     final theme = Theme.of(context);
     final children = <Widget>[
-      Text(context.l10n.magneticsTitle, style: theme.textTheme.titleLarge),
+      Text(
+        _transformer
+            ? context.l10n.magneticsTitleTransformer
+            : context.l10n.magneticsTitle,
+        key: const Key('magnetics.title'),
+        style: theme.textTheme.titleLarge,
+      ),
       const SizedBox(height: 8),
       SegmentedButton<bool>(
         key: const Key('magnetics.mode'),

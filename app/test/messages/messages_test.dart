@@ -25,6 +25,74 @@ void main() {
     );
   });
 
+  test('the required simulation input of modes 2 and 3 is translated', () {
+    expect(
+      germanError(
+        'invalid project: simulation.c_out (F) is required for the buck study in the '
+        'switching / shooting modes',
+      ),
+      'Ungültige Eingabe: C_out (F) ist für die Studie Buck in den Modi 2 und 3 '
+      '(„Schaltzyklus“ und „Eingeschwungen“) Pflicht.',
+    );
+  });
+
+  test('operating-point prefixes of the topologies are translated', () {
+    expect(
+      germanError(
+        'invalid parameter: flyback operating point: v_in (V) = -5 must be > 0',
+      ),
+      'Ungültiger Parameter: Arbeitspunkt Flyback: v_in (V) = -5 muss > 0 sein.',
+    );
+    expect(
+      germanError(
+        'invalid parameter: half-bridge operating point: need 0 < v_out < v_dc, got '
+        'v_out = 50 V, v_dc = 48 V',
+      ),
+      'Ungültiger Parameter: Arbeitspunkt Halbbrücke: nötig ist 0 < v_out < v_dc '
+      '(Wert: v_out = 50 V, v_dc = 48 V).',
+    );
+    expect(
+      germanError(
+        'invalid parameter: buck operating point: v_in = NaN must be finite',
+      ),
+      'Ungültiger Parameter: Arbeitspunkt Buck: v_in = NaN muss endlich sein.',
+    );
+  });
+
+  test('symbol labels of unnamed symbols are translated', () {
+    expect(
+      germanDiagnostic(
+        'ground at (19, 15): the ground symbol connects no part',
+      ),
+      'Masse bei (19, 15): das Massesymbol verbindet kein Bauteil',
+    );
+    expect(
+      germanDiagnostic(
+        'V1: closes a loop of voltage sources (with voltage source at (3, -4))',
+      ),
+      startsWith('V1: bildet mit Spannungsquelle bei (3, -4) eine Masche'),
+    );
+    // "open end at" is not a symbol label.
+    expect(
+      germanDiagnostic('wire 3: open end at (10, 20)'),
+      'Leitung 3: offenes Ende bei (10, 20)',
+    );
+  });
+
+  test('a "calculation failed" prefix is removed once in both languages', () {
+    expect(
+      withoutCalculationFailed(
+        'Berechnung fehlgeschlagen: Ungültiger Parameter: x.',
+      ),
+      'Ungültiger Parameter: x.',
+    );
+    expect(
+      withoutCalculationFailed('calculation failed: invalid parameter: x'),
+      'invalid parameter: x',
+    );
+    expect(withoutCalculationFailed('Abgebrochen.'), 'Abgebrochen.');
+  });
+
   test('an unknown error keeps a German lead-in', () {
     expect(
       germanError('mesh exploded'),

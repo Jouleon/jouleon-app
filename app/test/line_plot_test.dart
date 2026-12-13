@@ -64,6 +64,27 @@ void main() {
     expect(find.textContaining('100000 Abtastwerte · 2 gezeichnet'), findsOne);
   });
 
+  testWidgets('no sample caption when every sample is drawn', (tester) async {
+    tester.view.physicalSize = const Size(plotWidth, 400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    // Two samples in all, both drawn: nothing was decimated.
+    await tester.pumpWidget(
+      l10nApp(
+        home: LinePlot(
+          decimate: _FakeDecimator().call,
+          xStart: 0,
+          xEnd: 10,
+          xUnit: 's',
+          yUnit: 'V',
+          sampleCount: 2,
+        ),
+      ),
+    );
+    expect(find.byKey(const Key('linePlot.status')), findsNothing);
+    expect(find.textContaining('gezeichnet'), findsNothing);
+  });
+
   testWidgets('drag pans by the dragged fraction of the view', (tester) async {
     final (fake, state) = await pumpPlot(tester);
     state.setView(2, 4); // span 2 s

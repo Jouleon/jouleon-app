@@ -209,7 +209,9 @@ class _TransformerDesignerState extends ConsumerState<TransformerDesigner> {
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: ErrorText(
-              context.l10n.magneticsTransformerFailed(_error!),
+              context.l10n.magneticsTransformerFailed(
+                withoutCalculationFailed(_error!),
+              ),
               key: const Key('transformer.error'),
             ),
           ),

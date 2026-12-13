@@ -14,10 +14,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../device_limits.dart';
+import '../../messages.dart';
 import '../../rust/api.dart';
 import '../../units.dart';
 import '../../widgets/colormap.dart';
 import '../../widgets/field_3d_view.dart';
+import '../../widgets/field_width.dart';
 import '../../widgets/line_plot.dart';
 import 'field_page.dart';
 import 'field_probe.dart';
@@ -281,23 +283,31 @@ class _Editor extends ConsumerWidget {
               label: Text(context.l10n.field2dGeoDxfButton),
             ),
             SizedBox(
-              width: 170,
-              child: DropdownButtonFormField<double?>(
-                key: const Key('geo.dxfScale'),
-                initialValue: s.dxfScale,
-                isExpanded: true,
-                decoration: InputDecoration(
-                  labelText: context.l10n.field2dGeoDxfUnitLabel,
-                  isDense: true,
+              width: fieldWidthForLabel(
+                context,
+                context.l10n.field2dGeoDxfUnitLabel,
+                min: 170,
+              ),
+              child: Tooltip(
+                message: context.l10n.field2dGeoDxfUnitTooltip,
+                waitDuration: const Duration(milliseconds: 600),
+                child: DropdownButtonFormField<double?>(
+                  key: const Key('geo.dxfScale'),
+                  initialValue: s.dxfScale,
+                  isExpanded: true,
+                  decoration: InputDecoration(
+                    labelText: context.l10n.field2dGeoDxfUnitLabel,
+                    isDense: true,
+                  ),
+                  items: [
+                    for (final (label, f) in dxfScales)
+                      DropdownMenuItem(
+                        value: f,
+                        child: Text(label, overflow: TextOverflow.ellipsis),
+                      ),
+                  ],
+                  onChanged: ctl.setDxfScale,
                 ),
-                items: [
-                  for (final (label, f) in dxfScales)
-                    DropdownMenuItem(
-                      value: f,
-                      child: Text(label, overflow: TextOverflow.ellipsis),
-                    ),
-                ],
-                onChanged: ctl.setDxfScale,
               ),
             ),
           ],
@@ -667,7 +677,12 @@ class _MaterialCard extends ConsumerWidget {
       GeoMaterial Function(GeoMaterial, double?) set, {
       bool prefix = true,
     }) => SizedBox(
-      width: 140,
+      // The empty field shows the hint "Standard" next to the unit; both must fit.
+      width: fieldWidthForLabel(
+        context,
+        '${context.l10n.field2dGeoDefaultHint} $unit',
+        min: math.max(140, fieldWidthForLabel(context, label)),
+      ),
       child: _OptionalNumber(
         fieldKey: '$k.$key',
         label: label,
@@ -1570,7 +1585,9 @@ class _SolveSection extends ConsumerWidget {
         ],
         if (s.solveError != null)
           Text(
-            context.l10n.field2dGeoSolveFailed(s.solveError!),
+            context.l10n.field2dGeoSolveFailed(
+              withoutCalculationFailed(s.solveError!),
+            ),
             key: const Key('geo.solveError'),
             style: TextStyle(color: theme.colorScheme.error),
           ),
@@ -1841,7 +1858,7 @@ class _TransientSection extends ConsumerWidget {
       bool signed = false,
       bool positive = true,
     }) => SizedBox(
-      width: 150,
+      width: fieldWidthForLabel(context, label, min: 150),
       child: FieldNumberField(
         fieldKey: 'geo.transient.$key',
         label: label,
@@ -1900,7 +1917,14 @@ class _TransientSection extends ConsumerWidget {
               positive: false,
             ),
             SizedBox(
-              width: 220,
+              // Wide enough for the longest drive name ("Spannungssprung über R") and the
+              // dropdown arrow.
+              width:
+                  [
+                    for (final k in TransientDriveKind.values)
+                      fieldWidthForLabel(context, transientDriveLabel(k)),
+                  ].reduce(math.max) +
+                  32,
               child: DropdownButtonFormField<TransientDriveKind>(
                 key: const Key('geo.transient.drive'),
                 initialValue: s.drive,
@@ -2015,7 +2039,9 @@ class _TransientSection extends ConsumerWidget {
         ],
         if (s.error != null)
           Text(
-            context.l10n.field2dTransientFailed(s.error!),
+            context.l10n.field2dTransientFailed(
+              withoutCalculationFailed(s.error!),
+            ),
             key: const Key('geo.transient.error'),
             style: TextStyle(color: theme.colorScheme.error),
           ),
@@ -2315,7 +2341,9 @@ class _GmshSection extends ConsumerWidget {
           ],
           if (s.solveError != null)
             Text(
-              context.l10n.field2dGeoSolveFailed(s.solveError!),
+              context.l10n.field2dGeoSolveFailed(
+                withoutCalculationFailed(s.solveError!),
+              ),
               key: const Key('gmsh.solveError'),
               style: TextStyle(color: theme.colorScheme.error),
             ),

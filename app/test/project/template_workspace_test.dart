@@ -142,7 +142,21 @@ void main() {
       }
     }
     expect(find.textContaining('Phasenverschiebung'), findsOneWidget);
-    expect(find.textContaining('Primärbrücke · Zweig A oben'), findsOneWidget);
+    // The part picker and the thermal setup name the placement alike.
+    final first = p.study.template!.partsOf(info.roles.first.key).first;
+    expect(
+      find.descendant(
+        of: find.byKey(Key('part.$first')),
+        matching: find.textContaining('Primärbrücke · Zweig A oben'),
+      ),
+      findsOneWidget,
+    );
+    final thermal = find.byKey(const Key('project.thermal.rTh.0'));
+    await tester.ensureVisible(thermal);
+    expect(
+      tester.widget<TextField>(thermal).decoration!.labelText,
+      'Primärbrücke · Zweig A oben: R_th,ca',
+    );
   });
 
   testWidgets('the form is English in English', (tester) async {
@@ -150,7 +164,12 @@ void main() {
     c.read(projectProvider.notifier).newProject(Topology.dab);
     await tester.pumpAndSettle();
     expect(find.textContaining('Phase shift'), findsOneWidget);
-    expect(find.textContaining('Primary bridge · Leg A upper'), findsOneWidget);
+    // Part picker and thermal setup.
+    expect(
+      find.textContaining('Primary bridge · Leg A upper'),
+      findsNWidgets(2),
+    );
+    expect(find.text('Primary bridge · Leg A upper: R_th,ca'), findsOneWidget);
     expect(find.textContaining('Phasenverschiebung'), findsNothing);
   });
 

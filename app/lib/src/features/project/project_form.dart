@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../rust/api.dart';
 import '../../units.dart';
+import '../../widgets/segment_label.dart';
 import '../../messages.dart';
 import '../help/field_help.dart';
 import 'circuit_parts.dart';
@@ -35,6 +36,7 @@ class SiField extends ConsumerStatefulWidget {
     this.onCleared,
     this.validator,
     this.tooltip,
+    this.missingError,
     super.key,
   });
 
@@ -62,6 +64,11 @@ class SiField extends ConsumerStatefulWidget {
 
   /// Hover text (meaning, unit, valid range); defaults to [fieldTooltip] of [fieldKey].
   final String? tooltip;
+
+  /// Error text shown while the field holds no number although one is required (e.g. C_out
+  /// in the switching modes); `null`: no such error. The parent decides (from the project
+  /// state) whether the value is missing.
+  final String? missingError;
 
   @override
   ConsumerState<SiField> createState() => _SiFieldState();
@@ -120,7 +127,7 @@ class _SiFieldState extends ConsumerState<SiField> {
     decoration: InputDecoration(
       labelText: widget.label,
       suffixText: widget.unit.isEmpty ? null : widget.unit,
-      errorText: _error,
+      errorText: _error ?? widget.missingError,
       helperText: widget.helper,
     ),
   );
@@ -189,10 +196,20 @@ class ProjectForm extends ConsumerWidget {
     final generic = isGenericTemplate(p.study.topology);
     return [
       heading(context.l10n.projectSectionOperatingPoint),
+      // Once for the whole section, not under the first field (where it read like the
+      // explanation of that field).
+      Padding(
+        padding: const EdgeInsets.only(bottom: 4),
+        child: Text(
+          context.l10n.projectSiPrefixHint,
+          key: const Key('project.siPrefixHint'),
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+      ),
       if (generic)
         const TemplateOperatingPointForm()
       else
-        for (final (i, f) in studyFields[p.study.topology]!.indexed)
+        for (final f in studyFields[p.study.topology]!)
           if (f.key == 'buck.iRipple')
             const _BuckRippleInput()
           else
@@ -202,7 +219,6 @@ class ProjectForm extends ConsumerWidget {
               unit: f.unit,
               prefix: f.prefix,
               value: f.get(p.study),
-              helper: i == 0 ? context.l10n.projectSiPrefixHint : null,
               onChanged: (v) {
                 final cur = ref.read(projectProvider).project;
                 ctl.update(cur.copyWith(study: f.set(cur.study, v)));
@@ -273,14 +289,16 @@ class _BuckRippleInputState extends ConsumerState<_BuckRippleInput> {
         const SizedBox(height: 8),
         SegmentedButton<bool>(
           key: const Key('buck.rippleMode'),
+          showSelectedIcon: false,
+          style: compactSegmentStyle,
           segments: [
             ButtonSegment(
               value: false,
-              label: Text(context.l10n.projectRippleByRipple),
+              label: SegmentLabel(context.l10n.projectRippleByRipple),
             ),
             ButtonSegment(
               value: true,
-              label: Text(context.l10n.projectRippleByInductance),
+              label: SegmentLabel(context.l10n.projectRippleByInductance),
             ),
           ],
           selected: {_byL},
@@ -574,6 +592,7 @@ class ThermalEditor extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final th = ref.watch(projectProvider.select((s) => s.project.thermal));
+    final project = ref.watch(projectProvider.select((s) => s.project));
     final ctl = ref.read(projectProvider.notifier);
     final shared = th.kind == ThermalKind.sharedHeatsink;
     void edit(ThermalDto Function(ThermalDto) f) {
@@ -586,15 +605,18 @@ class ThermalEditor extends ConsumerWidget {
       children: [
         SegmentedButton<ThermalKind>(
           key: const Key('thermal.kind'),
+          // Two segments in the 440 px form: one line each.
+          showSelectedIcon: false,
+          style: compactSegmentStyle,
           segments: [
             ButtonSegment(
               value: ThermalKind.perDevice,
-              label: Text(context.l10n.projectThermalPerDevice),
+              label: SegmentLabel(context.l10n.projectThermalPerDevice),
               icon: const Icon(Icons.view_module_outlined),
             ),
             ButtonSegment(
               value: ThermalKind.sharedHeatsink,
-              label: Text(context.l10n.projectThermalSharedHeatsink),
+              label: SegmentLabel(context.l10n.projectThermalSharedHeatsink),
               icon: const Icon(Icons.dehaze),
             ),
           ],
@@ -630,7 +652,10 @@ class ThermalEditor extends ConsumerWidget {
                 // The label (and meaning) changes with the kind, so re-create the field.
                 key: ValueKey('${th.kind.name}.$i'),
                 fieldKey: 'thermal.rTh.$i',
-                label: '${d.part_}: ${shared ? 'R_th,cs' : 'R_th,ca'}',
+                // Generic templates name the placement like their part pickers.
+                label:
+                    '${templatePartLabel(project, d.part_) ?? d.part_}: '
+                    '${shared ? 'R_th,cs' : 'R_th,ca'}',
                 unit: 'K/W',
                 value: d.rTh,
                 onChanged: (v) => edit((t) => t.withDeviceRTh(i, v)),

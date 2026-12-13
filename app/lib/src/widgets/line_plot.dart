@@ -201,7 +201,8 @@ class LinePlot extends StatefulWidget {
   final PlotFormatter? xFormat;
   final PlotFormatter? yFormat;
 
-  /// Number of samples in the whole series, shown in the status line if given.
+  /// Number of samples in the whole series; the status line shows the counts only while a
+  /// series is drawn with fewer samples than this.
   final int? sampleCount;
 
   /// Whether to show the status line (sample counts, decimation time).
@@ -518,14 +519,23 @@ class LinePlotState extends State<LinePlot> {
             cursorX == null ? null : _nearest(s, cursorX),
         ];
         final drawn = samples.fold<int>(0, (n, s) => n + s.x.length);
-        final status = [
-          if (widget.sampleCount != null)
-            currentL10n.widgetsLinePlotSampleCount(widget.sampleCount!),
-          currentL10n.widgetsLinePlotDrawn(drawn),
-          currentL10n.widgetsLinePlotDecimation(
-            formatSi(_lastDecimation.inMicroseconds / 1e6, 's', digits: 3),
-          ),
-        ].join(' · ');
+        // The counts are shown only while a series is drawn with fewer samples than it has
+        // (decimated or cut to the view); a fully drawn series needs no caption.
+        final total = widget.sampleCount;
+        final reduced = total != null && samples.any((s) => s.x.length < total);
+        final status = reduced
+            ? [
+                currentL10n.widgetsLinePlotSampleCount(total),
+                currentL10n.widgetsLinePlotDrawn(drawn),
+                currentL10n.widgetsLinePlotDecimation(
+                  formatSi(
+                    _lastDecimation.inMicroseconds / 1e6,
+                    's',
+                    digits: 3,
+                  ),
+                ),
+              ].join(' · ')
+            : null;
         return Listener(
           onPointerSignal: _onPointerSignal,
           onPointerDown: (e) => _downX = e.localPosition.dx,
@@ -649,7 +659,7 @@ class LinePlotState extends State<LinePlot> {
                       ],
                     ),
                   ),
-                  if (widget.showStatus)
+                  if (widget.showStatus && status != null)
                     Positioned(
                       right: 8,
                       top: 4,

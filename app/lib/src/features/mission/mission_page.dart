@@ -761,7 +761,7 @@ class _MissionResults extends ConsumerWidget {
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: ErrorText(
-              context.l10n.missionFailed(run.error!),
+              context.l10n.missionFailed(withoutCalculationFailed(run.error!)),
               key: const Key('mission.error'),
             ),
           ),

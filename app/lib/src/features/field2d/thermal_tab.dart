@@ -628,7 +628,9 @@ class _ThermalResults extends ConsumerWidget {
         const SizedBox(height: 8),
         if (s.error != null)
           Text(
-            context.l10n.field2dThermalFailed(s.error!),
+            context.l10n.field2dThermalFailed(
+              withoutCalculationFailed(s.error!),
+            ),
             key: const Key('thermal.error'),
             style: TextStyle(color: theme.colorScheme.error),
           ),

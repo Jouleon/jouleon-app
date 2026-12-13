@@ -47,8 +47,14 @@ class ProjectWorkspace extends ConsumerStatefulWidget {
   const ProjectWorkspace({
     required this.resultsBuilder,
     this.appBarActions = const [],
+    this.focusNode,
     super.key,
   });
+
+  /// Focus of the workspace, the node under its keyboard shortcuts (Ctrl+N/O/S, Ctrl+Enter).
+  /// The shell requests it when it shows the project page again, so the shortcuts work
+  /// without a click into a field. `null`: a node of its own.
+  final FocusNode? focusNode;
 
   /// Shows the results of the project last handed over by "Calculate".
   final ResultsBuilder resultsBuilder;
@@ -254,7 +260,11 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
   Future<void> openExample(ExampleProject example, String json) async {
     if (!await confirmDiscard()) return;
     try {
-      _ctl.openExample(json);
+      // The example files are English; in German the project takes the card's title.
+      _ctl.openExample(
+        json,
+        name: isGerman ? example.title(currentL10n) : null,
+      );
       _hideStart();
     } catch (e, st) {
       ErrorReporter.instance.reportFfi(e, st, 'example ${example.id}');
@@ -433,6 +443,15 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
                     ),
                   ),
                 ),
+              if (s.validationError == null && s.missingInputs.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Text(
+                    context.l10n.projectMissingInputsHint,
+                    key: const Key('project.missingInputs'),
+                    style: TextStyle(color: theme.colorScheme.error),
+                  ),
+                ),
               FilledButton.icon(
                 key: const Key('project.calculate'),
                 onPressed: s.canCalculate ? calculate : null,
@@ -529,6 +548,7 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
             calculate,
       },
       child: Focus(
+        focusNode: widget.focusNode,
         autofocus: true,
         child: Scaffold(
           appBar: AppBar(

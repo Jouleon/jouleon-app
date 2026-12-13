@@ -11,6 +11,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../rust/api.dart';
 import '../../rust/params.dart';
 import '../../units.dart';
+import '../../widgets/field_width.dart';
 import '../field2d/field_page.dart' show FieldProgressBar;
 import '../../../l10n/l10n.dart';
 
@@ -75,6 +76,8 @@ class SiField extends StatefulWidget {
   final double? value;
   final String unit;
   final ValueChanged<double?> onChanged;
+
+  /// Width in logical px; widened when the label needs more ([fieldWidthForLabel]).
   final double width;
   final bool prefix;
 
@@ -117,7 +120,7 @@ class _SiFieldState extends State<SiField> {
 
   @override
   Widget build(BuildContext context) => SizedBox(
-    width: widget.width,
+    width: fieldWidthForLabel(context, widget.label, min: widget.width),
     child: TextField(
       controller: _c,
       decoration: InputDecoration(

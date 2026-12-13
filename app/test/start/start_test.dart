@@ -87,20 +87,20 @@ void main() {
     tester,
   ) async {
     await pumpApp(tester);
+    // The example file is English; the German interface names the project like the card.
+    final title = const ExampleProject(id: 'buck-inductor').title(currentL10n);
+    expect(title, isNot(startsWith('Example')));
     await tester.tap(find.byKey(const Key('start.example.buck-inductor')));
     for (var i = 0; i < 50 && state(tester).path == null; i++) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 10)),
       );
       await tester.pump();
-      if (state(tester).project.name.startsWith('Example')) break;
+      if (state(tester).project.name == title) break;
     }
     await tester.pumpAndSettle();
     final s = state(tester);
-    expect(
-      s.project.name,
-      'Example: buck 48 V → 12 V, 20 A, 200 kHz with ferrite inductor',
-    );
+    expect(s.project.name, title);
     expect(s.path, isNull); // unsaved copy: "Speichern" asks for a path
     expect(s.dirty, isFalse);
     expect(s.project.study.buck!.inductor, isNotNull);

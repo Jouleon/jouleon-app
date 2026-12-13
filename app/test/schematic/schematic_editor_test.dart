@@ -4,6 +4,7 @@
 import 'dart:io';
 
 import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
@@ -107,6 +108,45 @@ void main() {
     expect(find.text('No errors.'), findsOneWidget);
     expect(find.byTooltip('Undo (Ctrl+Z)'), findsOneWidget);
     expect(find.text('Simulate'), findsOneWidget);
+  });
+
+  testWidgets('palette names are not broken inside a word', (tester) async {
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final container = ProviderContainer(
+      overrides: [schematicFileSystemProvider.overrideWithValue(FakeFiles())],
+    );
+    addTearDown(container.dispose);
+    container.read(projectProvider.notifier).newCircuit();
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: l10nApp(
+          // The test font draws each glyph as a square of the font size, about 1.8 times
+          // as wide as a desktop sans font (DejaVu Sans averages about 0.6 em); scale it to about that.
+          home: MediaQuery(
+            data: const MediaQueryData(
+              size: Size(1440, 900),
+              textScaler: TextScaler.linear(0.62),
+            ),
+            child: SchematicPage(),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    for (final name in ['Spannungsquelle', 'Induktivität', 'Kondensator']) {
+      final p = tester.renderObject<RenderParagraph>(
+        find.descendant(
+          of: find.byKey(const Key('schematic.palette')),
+          matching: find.text(name),
+        ),
+      );
+      // One line: a word that does not fit would be broken onto a second line.
+      final fontSize = p.text.style?.fontSize ?? 14;
+      expect(p.size.height, lessThan(1.8 * fontSize * 0.62 + 4), reason: name);
+    }
   });
 
   Future<void> tapGrid(WidgetTester tester, int x, int y) async {
@@ -396,6 +436,61 @@ void main() {
       formatSi(hs.pW, 'W'),
     );
     expect(hs.pW, greaterThan(0));
+  });
+
+  testWidgets('results are marked out of date after an edit and dropped when '
+      'another document is loaded', (tester) async {
+    final c = await pumpEditor(tester);
+    fs.files['/b.jsch.json'] = File(
+      '../crates/jouleon-io/tests/data/schematic_buck.jsch.json',
+    ).readAsStringSync();
+    fs.nextOpen = '/b.jsch.json';
+    await tester.tap(find.byKey(const Key('schematic.open')));
+    await tester.pumpAndSettle();
+    final run = c.read(schematicRunProvider.notifier);
+    run.set(
+      c
+          .read(schematicRunProvider)
+          .copyWith(analysis: SchematicAnalysis.periodicShooting, hMax: 0.1e-6),
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('schematic.run.start')));
+    final results = find.byKey(const Key('schematic.results'));
+    for (var i = 0; i < 300 && results.evaluate().isEmpty; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump();
+    }
+    expect(results, findsOneWidget);
+    final outdated = find.byKey(const Key('schematic.run.outdated'));
+    expect(outdated, findsNothing);
+
+    // An edit after the run: the results stay, with a note.
+    c.read(schematicProvider.notifier).setTitle('edited after the run');
+    await tester.pump();
+    expect(results, findsOneWidget);
+    expect(outdated, findsOneWidget);
+    // Undo restores the simulated state: the note goes away.
+    c.read(schematicProvider.notifier).undo();
+    await tester.pump();
+    expect(outdated, findsNothing);
+
+    // Another document: the old run's results are gone, the settings stay.
+    await tester.tap(find.byKey(const Key('schematic.new')));
+    await tester.pumpAndSettle();
+    if (find.byKey(const Key('schematic.unsaved')).evaluate().isNotEmpty) {
+      await tester.tap(find.byKey(const Key('schematic.unsaved.discard')));
+      await tester.pumpAndSettle();
+    }
+    expect(c.read(schematicProvider).doc.symbols, isEmpty);
+    expect(results, findsNothing);
+    expect(outdated, findsNothing);
+    final st = c.read(schematicRunProvider);
+    expect(st.phase, SchematicRunPhase.idle);
+    expect(st.result, isNull);
+    expect(st.analysis, SchematicAnalysis.periodicShooting);
+    expect(st.hMax, 0.1e-6);
   });
 
   testWidgets('narrow window (Android): edit with touch, pinch to zoom', (

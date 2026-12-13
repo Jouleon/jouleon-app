@@ -245,7 +245,8 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                SizedBox(width: 150, child: _palette(st)),
+                // Wide enough for the longest word of a symbol name ("Spannungsquelle").
+                SizedBox(width: 176, child: _palette(st)),
                 const VerticalDivider(width: 1),
                 Expanded(
                   child: Column(
@@ -622,6 +623,7 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
           ListTile(
             key: Key('schematic.palette.${kindKey(k)}'),
             dense: true,
+            contentPadding: const EdgeInsets.symmetric(horizontal: 12),
             selected: st.tool == SchematicTool.place && st.placeKind == k,
             title: Text(kindName(k)),
             onTap: () {

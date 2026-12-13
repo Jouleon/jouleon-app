@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../l10n/l10n.dart';
 import '../../about.dart';
+import '../../developer_pages.dart';
 import '../../platform.dart';
 import '../assistant/assistant_settings_card.dart';
 import '../datasheet/datasheet_import.dart';
@@ -145,6 +146,8 @@ class TabsCard extends ConsumerWidget {
     final theme = Theme.of(context);
     final visible = ref.watch(visibleTabsProvider);
     final controller = ref.read(visibleTabsProvider.notifier);
+    // The demo page is offered in debug and profile builds only.
+    final devPages = ref.watch(developerPagesProvider);
     String label(AppTab t) => switch (t) {
       AppTab.project => l10n.navProject,
       AppTab.field => l10n.navField,
@@ -183,12 +186,13 @@ class TabsCard extends ConsumerWidget {
               runSpacing: 8,
               children: [
                 for (final t in AppTab.values)
-                  FilterChip(
-                    key: Key('settings.tabs.${t.name}'),
-                    label: Text(label(t)),
-                    selected: visible.contains(t),
-                    onSelected: (on) => controller.setVisible(t, on),
-                  ),
+                  if (devPages || t != AppTab.buck)
+                    FilterChip(
+                      key: Key('settings.tabs.${t.name}'),
+                      label: Text(label(t)),
+                      selected: visible.contains(t),
+                      onSelected: (on) => controller.setVisible(t, on),
+                    ),
               ],
             ),
             const SizedBox(height: 8),

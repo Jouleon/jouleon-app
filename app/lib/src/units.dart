@@ -9,17 +9,18 @@
 // German (in English `1,5` is rejected, because a comma may be a thousands separator there).
 import '../l10n/l10n.dart';
 
-const Map<String, double> _prefixFactor = {
-  'p': 1e-12,
-  'n': 1e-9,
-  'u': 1e-6,
-  'µ': 1e-6,
-  'μ': 1e-6, // Greek mu (U+03BC), often typed instead of the micro sign.
-  'm': 1e-3,
-  '': 1.0,
-  'k': 1e3,
-  'M': 1e6,
-  'G': 1e9,
+/// Decimal exponent of each SI prefix accepted in input.
+const Map<String, int> _prefixExponent = {
+  'p': -12,
+  'n': -9,
+  'u': -6,
+  'µ': -6,
+  'μ': -6, // Greek mu (U+03BC), often typed instead of the micro sign.
+  'm': -3,
+  '': 0,
+  'k': 3,
+  'M': 6,
+  'G': 9,
 };
 
 final RegExp _siNumber = RegExp(
@@ -44,9 +45,17 @@ double? _parse(String text, {required bool comma}) {
   final t = comma ? trimmed.replaceAll(',', '.') : trimmed;
   final match = _siNumber.firstMatch(t);
   if (match == null) return null;
-  final mantissa = double.tryParse(match.group(1)!);
-  if (mantissa == null) return null;
-  return mantissa * _prefixFactor[match.group(2)!]!;
+  final mantissa = match.group(1)!;
+  final prefixExponent = _prefixExponent[match.group(2)!]!;
+  if (prefixExponent == 0) return double.tryParse(mantissa);
+  // Shift the decimal exponent instead of multiplying by the prefix factor: `5µ` is read as
+  // the decimal 5e-6 and rounded once, so it gives exactly the double of `5e-6` (the product
+  // `5 * 1e-6` is one ulp off).
+  final e = mantissa.indexOf(RegExp('[eE]'));
+  final significand = e < 0 ? mantissa : mantissa.substring(0, e);
+  final exponent = e < 0 ? 0 : int.tryParse(mantissa.substring(e + 1));
+  if (exponent == null) return null;
+  return double.tryParse('${significand}e${exponent + prefixExponent}');
 }
 
 const List<(double, String)> _prefixes = [
@@ -145,18 +154,58 @@ String formatSiInput(double value, {bool prefix = true}) =>
 /// [formatSiInput] with a decimal point.
 String _inputText(double value, {required bool prefix}) {
   if (!value.isFinite || value == 0) return _plain(value);
-  if (prefix) {
-    final mag = value.abs();
-    final (factor, p) = _prefixes.firstWhere(
+  final mag = value.abs();
+  if (prefix && mag >= 1e-12 * (1 - 5e-13)) {
+    final (_, p) = _prefixes.firstWhere(
       (q) => mag >= q.$1 * (1 - 5e-13),
       orElse: () => _prefixes.last,
     );
-    // Round off the noise of the division, then keep the text only if it is lossless.
-    final scaled = double.parse((value / factor).toStringAsPrecision(15));
-    final candidate = '${_plain(scaled)}$p';
-    if (_parse(candidate, comma: false) == value) return candidate;
+    if (p.isNotEmpty) {
+      // Move the decimal point of the shortest round-trip digits of [value]: no arithmetic,
+      // so the text holds exactly the decimal that [_parse] reads back to [value].
+      final shift = _prefixExponent[p]!;
+      final scaled = _shiftDecimal(value, -shift);
+      final candidate = '$scaled$p';
+      if (scaled.length <= 12 && _parse(candidate, comma: false) == value) {
+        return candidate;
+      }
+    }
   }
   return _plain(value);
+}
+
+/// Plain decimal text (no exponent) of [v] times 10^[shift], built from the shortest
+/// round-trip digits of [v] by moving the decimal point, e.g. `_shiftDecimal(5e-6, 6)` gives
+/// `5`, `_shiftDecimal(4.7e-6, 6)` gives `4.7`.
+String _shiftDecimal(double v, int shift) {
+  final negative = v < 0;
+  var s = v.abs().toString();
+  var exponent = 0;
+  final e = s.indexOf('e');
+  if (e >= 0) {
+    exponent = int.parse(s.substring(e + 1));
+    s = s.substring(0, e);
+  }
+  final dot = s.indexOf('.');
+  final intPart = dot < 0 ? s : s.substring(0, dot);
+  final fracPart = dot < 0 ? '' : s.substring(dot + 1);
+  // value = 0.<digits> without the point, times 10^pointPos.
+  var digits = intPart + fracPart;
+  var pointPos = intPart.length + exponent + shift;
+  final lead = digits.length - digits.replaceFirst(RegExp('^0+'), '').length;
+  digits = digits.substring(lead);
+  pointPos -= lead;
+  digits = digits.replaceFirst(RegExp(r'0+$'), '');
+  if (digits.isEmpty) return '0';
+  String text;
+  if (pointPos <= 0) {
+    text = '0.${'0' * -pointPos}$digits';
+  } else if (pointPos >= digits.length) {
+    text = digits + '0' * (pointPos - digits.length);
+  } else {
+    text = '${digits.substring(0, pointPos)}.${digits.substring(pointPos)}';
+  }
+  return negative ? '-$text' : text;
 }
 
 /// Shortest round-trip text of [v] without a trailing `.0`.
