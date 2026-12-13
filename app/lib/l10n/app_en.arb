@@ -2076,5 +2076,16 @@
   "projectMenuUndo": "Undo",
   "projectMenuRedo": "Redo",
   "resultsRunDetailsTitle": "Calculation details",
-  "resultsRunDetailsSubtitle": "Mode, period, iterations, residuals, computing time"
+  "resultsRunDetailsSubtitle": "Mode, period, iterations, residuals, computing time",
+  "projectNewCancel": "Cancel",
+  "projectNewDescBuck": "Step-down converter with two MOSFETs, an inductor and an output capacitor.",
+  "projectNewDescHalfBridge": "DC-DC half bridge: a MOSFET leg with an inductor, synchronously rectified.",
+  "projectNewDescB6": "Three-phase inverter with sine PWM, an IGBT and a diode per position.",
+  "projectNewDescBoost": "Step-up converter, synchronous or with a diode as rectifier.",
+  "projectNewDescDab": "Two full bridges coupled by a transformer, single phase shift.",
+  "projectNewDescFullBridge": "Isolated phase-shifted full bridge with a rectifier.",
+  "projectNewDescFlyback": "Isolated converter with a coupled inductor and an RCD clamp.",
+  "projectNewDescPushPull": "Two switches on a centre-tapped transformer.",
+  "projectNewDescCllc": "Symmetric bidirectional resonant converter with two resonant tanks.",
+  "projectNewDescBidirectionalCll": "Bidirectional CLL resonant converter after Hillers, Christen and Biela (2012)."
 }

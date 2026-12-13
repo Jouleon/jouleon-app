@@ -651,4 +651,27 @@ void main() {
     await tester.pumpAndSettle();
     expect(state(tester).canUndo, isFalse);
   });
+
+  testWidgets(
+    'the new-project dialog shows template tiles and can be cancelled',
+    (tester) async {
+      await pumpApp(tester);
+      await shortcut(tester, LogicalKeyboardKey.keyN);
+      expect(find.byKey(const Key('dialog.new')), findsOneWidget);
+      // Each template tile has a picture and a short description.
+      expect(find.byKey(const Key('dialog.new.preview.buck')), findsOneWidget);
+      expect(
+        tester.widget<Text>(find.byKey(const Key('dialog.new.desc.buck'))).data,
+        contains('Tiefsetzsteller'),
+      );
+      expect(
+        tester.getSize(find.byKey(const Key('dialog.new.preview.buck'))).width,
+        greaterThan(200),
+      );
+      await tester.tap(find.byKey(const Key('dialog.new.cancel')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('dialog.new')), findsNothing);
+      expect(state(tester).project.study.topology, Topology.buck);
+    },
+  );
 }

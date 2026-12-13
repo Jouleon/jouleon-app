@@ -189,45 +189,63 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
         );
     final choice = await showDialog<Object>(
       context: context,
-      builder: (context) => SimpleDialog(
+      builder: (context) => AlertDialog(
         key: const Key('dialog.new'),
         title: Text(context.l10n.projectNewTitle),
-        children: [
-          ...newProjectTemplateOptions(context),
-          _DialogHeading(context.l10n.projectNewCircuitHeading),
-          // Web demo: own circuits need the schematic editor of the desktop app.
-          if (webDemo)
-            option(
-              _NewCircuit.empty,
-              'circuit',
-              context.l10n.webDemoDesktopOnly,
-              on: false,
-            )
-          else ...[
-            option(
-              _NewCircuit.empty,
-              'circuit',
-              context.l10n.projectNewEmptySchematic,
+        contentPadding: const EdgeInsets.only(top: 12, bottom: 8),
+        // Three tiles per row on a desktop window, fewer on narrow screens.
+        content: SizedBox(
+          width: 3 * templateTileWidth + 2 * 12 + 48,
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ...newProjectTemplateOptions(context),
+                _DialogHeading(context.l10n.projectNewCircuitHeading),
+                // Web demo: own circuits need the schematic editor of the desktop app.
+                if (webDemo)
+                  option(
+                    _NewCircuit.empty,
+                    'circuit',
+                    context.l10n.webDemoDesktopOnly,
+                    on: false,
+                  )
+                else ...[
+                  option(
+                    _NewCircuit.empty,
+                    'circuit',
+                    context.l10n.projectNewEmptySchematic,
+                  ),
+                  option(
+                    _NewCircuit.fromEditor,
+                    'fromEditor',
+                    editorHasDrawing
+                        ? context.l10n.projectNewFromEditor
+                        : context.l10n.projectNewFromEditorEmpty,
+                    on: editorHasDrawing,
+                  ),
+                  option(
+                    _NewCircuit.fromSchematicFile,
+                    'fromSchematicFile',
+                    context.l10n.projectNewFromSchematicFile,
+                  ),
+                  option(
+                    _NewCircuit.fromSpice,
+                    'fromSpice',
+                    context.l10n.projectNewFromSpice,
+                  ),
+                ],
+              ],
             ),
-            option(
-              _NewCircuit.fromEditor,
-              'fromEditor',
-              editorHasDrawing
-                  ? context.l10n.projectNewFromEditor
-                  : context.l10n.projectNewFromEditorEmpty,
-              on: editorHasDrawing,
-            ),
-            option(
-              _NewCircuit.fromSchematicFile,
-              'fromSchematicFile',
-              context.l10n.projectNewFromSchematicFile,
-            ),
-            option(
-              _NewCircuit.fromSpice,
-              'fromSpice',
-              context.l10n.projectNewFromSpice,
-            ),
-          ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            key: const Key('dialog.new.cancel'),
+            onPressed: () => Navigator.pop(context),
+            child: Text(context.l10n.projectNewCancel),
+          ),
         ],
       ),
     );

@@ -99,6 +99,11 @@ class SchematicPainter extends CustomPainter {
 
   double get s => view.scale;
 
+  /// Size factor of the marks drawn in screen px (wire width, dots, pin squares): 1 at the
+  /// editor's scales, smaller in a zoomed-out picture (a template preview), where full-size
+  /// dots and pins would cover the small symbols.
+  double get _mark => (s / 16).clamp(0.35, 1.0);
+
   @override
   void paint(Canvas canvas, Size size) {
     canvas.drawRect(Offset.zero & size, Paint()..color = colors.background);
@@ -150,12 +155,12 @@ class SchematicPainter extends CustomPainter {
               SchematicSeverity.warning => colors.warning,
               null => colors.wire,
             };
-      _polyline(canvas, w.points, c, 2);
+      _polyline(canvas, w.points, c, 2 * _mark);
     }
     for (final p in _dots(d)) {
       canvas.drawCircle(
         view.toScreen(p.x, p.y),
-        4,
+        4 * _mark,
         Paint()..color = colors.wire,
       );
     }
@@ -164,7 +169,7 @@ class SchematicPainter extends CustomPainter {
       if (sel.junctions.contains(i)) p = p + delta;
       canvas.drawCircle(
         view.toScreen(p.x, p.y),
-        4.5,
+        4.5 * _mark,
         Paint()
           ..color = sel.junctions.contains(i) ? colors.selected : colors.wire,
       );
@@ -398,7 +403,10 @@ class SchematicPainter extends CustomPainter {
     // Pins at the positions from Rust.
     for (final p in api.pins(sym)) {
       final o = view.toScreen(p.x, p.y);
-      canvas.drawRect(Rect.fromCenter(center: o, width: 4, height: 4), fill);
+      canvas.drawRect(
+        Rect.fromCenter(center: o, width: 4 * _mark, height: 4 * _mark),
+        fill,
+      );
     }
     // Name / net text next to the symbol (upright).
     final label = switch (sym.kind) {
