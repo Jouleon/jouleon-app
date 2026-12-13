@@ -10,6 +10,7 @@ import '../../platform_android.dart';
 import '../../rust/api.dart';
 import '../../rust/schematic.dart';
 import '../../units.dart';
+import '../../widgets/field_width.dart';
 import '../results/results_providers.dart';
 import '../results/results_view.dart' show RunProgressText;
 import '../results/waveform_panel.dart';
@@ -459,7 +460,13 @@ class SchematicRunPanel extends ConsumerWidget {
               ),
             ),
             SizedBox(
-              width: 150,
+              width: fieldWidthForLabel(
+                context,
+                transient
+                    ? context.l10n.schematicRunAveragingPeriod
+                    : context.l10n.schematicRunPeriod,
+                min: 150,
+              ),
               child: SiField(
                 key: const Key('schematic.run.period'),
                 label: transient
