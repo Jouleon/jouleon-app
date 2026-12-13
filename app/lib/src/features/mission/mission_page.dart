@@ -17,6 +17,7 @@ import '../../units.dart';
 import '../../widgets/line_plot.dart';
 import '../project/project_controller.dart';
 import '../project/project_edit.dart';
+import '../start/start_actions.dart';
 import '../studies/study_files.dart';
 import '../studies/study_run.dart';
 import '../studies/study_widgets.dart';
@@ -85,9 +86,12 @@ class MissionPage extends ConsumerWidget {
         const SizedBox(height: 4),
         Text(context.l10n.missionIntro),
         const SizedBox(height: 12),
-        if (profile == null)
+        if (profile == null) ...[
+          Text(context.l10n.missionEmptyText, key: const Key('mission.empty')),
+          const SizedBox(height: 12),
           Wrap(
             spacing: 12,
+            runSpacing: 8,
             children: [
               FilledButton.icon(
                 key: const Key('mission.create'),
@@ -103,9 +107,13 @@ class MissionPage extends ConsumerWidget {
                 icon: const Icon(Icons.upload_file),
                 label: Text(context.l10n.missionImportButton),
               ),
+              const OpenExampleButton(
+                key: Key('mission.openExample'),
+                exampleId: 'buck-drive-cycle',
+              ),
             ],
-          )
-        else ...[
+          ),
+        ] else ...[
           _ProfileEditor(
             profile: profile,
             onChanged: setProfile,

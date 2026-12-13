@@ -22,7 +22,9 @@ import '../project/inductor_form.dart' show acFactorSummary;
 import '../project/project_controller.dart';
 import '../project/project_edit.dart';
 import '../results/results_view.dart' show BalanceWarnings;
+import '../start/start_actions.dart';
 import '../studies/study_widgets.dart';
+import '../../widgets/empty_state.dart';
 import 'transformer_designer.dart';
 import '../../../l10n/l10n.dart';
 
@@ -281,19 +283,31 @@ class _MagneticsPageState extends ConsumerState<MagneticsPage> {
       children.add(const TransformerDesigner());
     } else if (buck == null) {
       children.add(
-        Text(context.l10n.magneticsNoBuck, key: const Key('magnetics.noBuck')),
+        EmptyState(
+          key: const Key('magnetics.noBuck'),
+          text: context.l10n.magneticsNoBuck,
+          actions: [
+            FilledButton.icon(
+              key: const Key('magnetics.newBuck'),
+              onPressed: () => startNewProject(ref, Topology.buck),
+              icon: const Icon(Icons.add),
+              label: Text(context.l10n.magneticsNewBuckButton),
+            ),
+            const OpenExampleButton(
+              key: Key('magnetics.openExample'),
+              exampleId: 'buck-inductor-design',
+            ),
+          ],
+        ),
       );
     } else if (ind == null || ind.design == null) {
       children.add(
-        Wrap(
-          spacing: 12,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            Text(
-              ind == null
-                  ? context.l10n.magneticsNoInductor
-                  : context.l10n.magneticsNoDesign,
-            ),
+        EmptyState(
+          key: const Key('magnetics.noDesign'),
+          text: ind == null
+              ? context.l10n.magneticsNoInductor
+              : context.l10n.magneticsNoDesign,
+          actions: [
             FilledButton.icon(
               key: const Key('magnetics.create'),
               onPressed: () => _setInductor(
@@ -303,6 +317,10 @@ class _MagneticsPageState extends ConsumerState<MagneticsPage> {
               ),
               icon: const Icon(Icons.add),
               label: Text(context.l10n.magneticsCreateButton),
+            ),
+            const OpenExampleButton(
+              key: Key('magnetics.openExample'),
+              exampleId: 'buck-inductor-design',
             ),
           ],
         ),

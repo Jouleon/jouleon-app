@@ -585,8 +585,8 @@
   "magneticsApplyConfirmTitle": "Apply candidate?",
   "magneticsTitle": "Magnetics: inductor design",
   "magneticsTitleTransformer": "Magnetics: transformer design",
-  "magneticsNoInductor": "The project has no inductor yet.",
-  "magneticsNoDesign": "The inductor has no design data yet.",
+  "magneticsNoInductor": "The inductor design sizes core, winding and air gap of the storage inductor and shows losses and temperature rise. The project has no inductor yet: start with “Create design” or open the example.",
+  "magneticsNoDesign": "The inductor design sizes core, winding and air gap of the storage inductor and shows losses and temperature rise. The inductor has no design data yet: start with “Create design” or open the example.",
   "magneticsCreateButton": "Create design",
   "magneticsEvaluateButton": "Evaluate",
   "magneticsOpenFieldButton": "R_ac from 2D field …",
@@ -645,7 +645,7 @@
   "magneticsResultTemperature": "Temperature",
   "magneticsResultLayers": "Layers × turns/layer",
   "magneticsResultFill": "Fill factor Cu / gross",
-  "magneticsNoBuck": "The inductor design is available for the storage inductor of a buck project. Create or open a buck under “Project”.",
+  "magneticsNoBuck": "The inductor design sizes core, winding and air gap of the storage inductor of a buck project; the open project is no buck. Create a new buck project or open the example with an EE-core design.",
   "magneticsAcSource": "F_R(f): {source}",
   "magneticsEvaluateFailed": "Evaluation failed: {error}",
   "magneticsProposalFailed": "Proposal failed: {error}",
@@ -2024,5 +2024,10 @@
   "startToolOptimizerText": "Vary parameters such as f_sw within bounds and find the point with the lowest losses.",
   "startToolPlotText": "View, measure and export the waveforms of the last simulation.",
   "startToolBuckText": "First prototype of the project page (developer page).",
-  "startToolMeasurementText": "What does a controller see of a signal? Sensor and ADC with sinc filter: resolution, noise and delay."
+  "startToolMeasurementText": "What does a controller see of a signal? Sensor and ADC with sinc filter: resolution, noise and delay.",
+  "startOpenExampleButton": "Open example",
+  "optimizerEmptyText": "The optimizer varies 1 to 4 parameters of the open project (e.g. f_sw) within bounds and looks for the point with the lowest total loss, the best efficiency or the lowest T_j. Create an optimization for this project, or open the example that optimizes the switching frequency of a buck.",
+  "magneticsNewBuckButton": "New buck project",
+  "missionEmptyText": "No load profile yet. Create one and fill in the table, import a CSV file, or open the example with a 10-minute drive cycle.",
+  "schematicEmptyHint": "Pick a part on the left (or press 1–7, G, L, P) and click into the canvas to place it. Press W to draw a wire, Esc to stop."
 }

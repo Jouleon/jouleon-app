@@ -190,6 +190,28 @@ void main() {
     await key(tester, LogicalKeyboardKey.escape);
   }
 
+  testWidgets('the empty canvas says how to start until a part is placed', (
+    tester,
+  ) async {
+    final c = await pumpEditor(tester);
+    expect(c.read(schematicProvider).doc.symbols, isEmpty);
+    expect(find.byKey(const Key('schematic.emptyHint')), findsOneWidget);
+    expect(
+      find.text(
+        'Links ein Bauteil wählen (oder Taste 1–7, G, L, P) und in die Fläche '
+        'klicken, um es zu platzieren. Mit W eine Leitung zeichnen, Esc beendet.',
+      ),
+      findsOneWidget,
+    );
+    await place(tester, 'resistor', 0, 0);
+    expect(c.read(schematicProvider).doc.symbols, hasLength(1));
+    expect(find.byKey(const Key('schematic.emptyHint')), findsNothing);
+    // Undo empties the drawing again: the hint comes back.
+    await key(tester, LogicalKeyboardKey.keyZ, ctrl: true);
+    expect(c.read(schematicProvider).doc.symbols, isEmpty);
+    expect(find.byKey(const Key('schematic.emptyHint')), findsOneWidget);
+  });
+
   testWidgets('place, rotate, wire, delete, undo/redo, copy/paste', (
     tester,
   ) async {

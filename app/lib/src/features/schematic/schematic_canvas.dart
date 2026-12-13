@@ -15,6 +15,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../l10n/l10n.dart';
 import '../../rust/schematic.dart';
 import 'schematic_api.dart';
 import 'schematic_controller.dart';
@@ -390,6 +391,10 @@ class SchematicCanvasState extends ConsumerState<SchematicCanvas> {
     LogicalKeyboardKey.keyP: SchematicSymbolKind.probe,
   };
 
+  /// Whether [doc] has nothing drawn: no part, wire or junction.
+  static bool _isEmpty(SchematicDto doc) =>
+      doc.symbols.isEmpty && doc.wires.isEmpty && doc.junctions.isEmpty;
+
   @override
   Widget build(BuildContext context) {
     final st = ref.watch(schematicProvider);
@@ -422,18 +427,46 @@ class SchematicCanvasState extends ConsumerState<SchematicCanvas> {
             }
           },
           child: ClipRect(
-            child: CustomPaint(
-              key: const Key('schematic.paint'),
-              painter: SchematicPainter(
-                state: st,
-                api: api,
-                view: view,
-                colors: colors,
-                dragDelta: _dragDelta,
-                rubberBand: _rubber,
-                readOnly: widget.readOnly,
-              ),
-              size: Size.infinite,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                CustomPaint(
+                  key: const Key('schematic.paint'),
+                  painter: SchematicPainter(
+                    state: st,
+                    api: api,
+                    view: view,
+                    colors: colors,
+                    dragDelta: _dragDelta,
+                    rubberBand: _rubber,
+                    readOnly: widget.readOnly,
+                  ),
+                  size: Size.infinite,
+                ),
+                // An empty drawing says how to start; gone with the first element.
+                if (!widget.readOnly && _isEmpty(st.doc))
+                  IgnorePointer(
+                    child: Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 420),
+                          child: Text(
+                            context.l10n.schematicEmptyHint,
+                            key: const Key('schematic.emptyHint'),
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context).textTheme.bodyLarge
+                                ?.copyWith(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                                ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
             ),
           ),
         ),

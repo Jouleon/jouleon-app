@@ -17,11 +17,13 @@ import '../../rust/api.dart';
 import '../../rust/optimizer.dart';
 import '../../rust/params.dart';
 import '../../units.dart';
+import '../../widgets/empty_state.dart';
 import '../project/project_controller.dart';
 import '../project/project_edit.dart';
 import '../studies/study_run.dart';
 import '../studies/study_widgets.dart';
 import '../sweep/sweep_model.dart';
+import '../start/start_actions.dart';
 import '../sweep/sweep_panel.dart';
 import 'surrogate_run.dart';
 import 'surrogate_view.dart';
@@ -164,14 +166,21 @@ class _OptimizerPageState extends ConsumerState<OptimizerPage> {
     ];
     if (s == null) {
       children.add(
-        Align(
-          alignment: Alignment.centerLeft,
-          child: FilledButton.icon(
-            key: const Key('optimizer.create'),
-            onPressed: () => _set(optimizerSettingsNew(fSw: _fSw(project))),
-            icon: const Icon(Icons.add),
-            label: Text(context.l10n.optimizerCreateButton),
-          ),
+        EmptyState(
+          key: const Key('optimizer.empty'),
+          text: context.l10n.optimizerEmptyText,
+          actions: [
+            FilledButton.icon(
+              key: const Key('optimizer.create'),
+              onPressed: () => _set(optimizerSettingsNew(fSw: _fSw(project))),
+              icon: const Icon(Icons.add),
+              label: Text(context.l10n.optimizerCreateButton),
+            ),
+            OpenExampleButton(
+              key: const Key('optimizer.openExample'),
+              exampleId: 'buck-optimizer',
+            ),
+          ],
         ),
       );
     } else {
