@@ -201,7 +201,8 @@ class LinePlot extends StatefulWidget {
   final PlotFormatter? xFormat;
   final PlotFormatter? yFormat;
 
-  /// Number of samples in the whole series, shown in the status line if given.
+  /// Number of samples in the whole series; the status line shows the counts only while a
+  /// series is drawn with fewer samples than this.
   final int? sampleCount;
 
   /// Whether to show the status line (sample counts, decimation time).
