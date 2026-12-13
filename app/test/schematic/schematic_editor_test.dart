@@ -388,6 +388,46 @@ void main() {
     expect(colors.wire, isNot(scheme.primary));
   });
 
+  testWidgets('invalid PWL points are marked and not applied', (tester) async {
+    final c = await pumpEditor(tester);
+    final ctl = c.read(schematicProvider.notifier);
+    ctl.startPlace(SchematicSymbolKind.voltageSource);
+    ctl.click(gp(0, 0), 0, 0);
+    ctl.escape();
+    ctl.select(const Selection(symbols: {0}));
+    ctl.setWaveform(0, SourceWaveformKind.pwl);
+    await tester.pumpAndSettle();
+    final field = find.byKey(const Key('schematic.prop.pwl'));
+    final before = c.read(schematicProvider).doc.symbols.single.pwlT.toList();
+    await tester.enterText(field, '0, 0; 1m');
+    await tester.pump();
+    expect(
+      find.descendant(
+        of: field,
+        matching: find.textContaining('nicht übernommen'),
+      ),
+      findsOneWidget,
+    );
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    expect(c.read(schematicProvider).doc.symbols.single.pwlT.toList(), before);
+    // Valid text clears the mark and is applied (decimal comma in German).
+    await tester.enterText(field, '0, 0; 1,5m, 5');
+    await tester.pump();
+    expect(
+      find.descendant(
+        of: field,
+        matching: find.textContaining('nicht übernommen'),
+      ),
+      findsNothing,
+    );
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    final s = c.read(schematicProvider).doc.symbols.single;
+    expect(s.pwlT.toList(), [0, 1.5e-3]);
+    expect(s.pwlV.toList(), [0, 5]);
+  });
+
   Future<void> tapGrid(WidgetTester tester, int x, int y) async {
     final canvas = find.byType(SchematicCanvas);
     final st = tester.state<SchematicCanvasState>(canvas);

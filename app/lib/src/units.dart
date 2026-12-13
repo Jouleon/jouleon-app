@@ -60,6 +60,33 @@ double? _parse(String text, {required bool comma}) {
   return double.tryParse('${significand}e${exponent + prefixExponent}');
 }
 
+/// Parses a list of number pairs such as the points of a piecewise-linear source:
+/// `0, 0; 1m, 5; 2m, 5` (pairs separated by `;` or a line break, the two numbers of a pair by
+/// a comma followed by a space, or by spaces; SI prefixes as in [parseSi]). Without spaces
+/// `1m,5` is read only in English, because a German comma is the decimal comma (`0,5m, 2`
+/// is 0.5 ms and 2). Returns `null` if any pair is not two numbers; an empty text is an
+/// empty list.
+List<(double, double)>? parseSiPairs(String text) {
+  final out = <(double, double)>[];
+  for (final raw in text.split(RegExp(r'[;\n]'))) {
+    final pair = raw.trim();
+    if (pair.isEmpty) continue;
+    var parts = pair.split(RegExp(r'\s*,\s+|\s+'));
+    if (parts.length == 1 && !isGerman) parts = pair.split(',');
+    if (parts.length != 2) return null;
+    final a = parseSi(parts[0]), b = parseSi(parts[1]);
+    if (a == null || b == null) return null;
+    out.add((a, b));
+  }
+  return out;
+}
+
+/// Writes number pairs as [parseSiPairs] reads them back exactly: `0, 0; 1m, 5`
+/// ([formatSiInput] for each number).
+String formatSiPairs(Iterable<(double, double)> pairs) =>
+    [for (final (a, b) in pairs) '${formatSiInput(a)}, ${formatSiInput(b)}']
+        .join('; ');
+
 const List<(double, String)> _prefixes = [
   (1e9, 'G'),
   (1e6, 'M'),

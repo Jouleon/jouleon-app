@@ -3903,5 +3903,7 @@
   "schematicToolJunction": "Verbindungspunkt",
   "@schematicToolJunction": {"description": "Schematic toolbar: label of the junction tool, which places a connection dot (tooltip names the key J)."},
   "schematicToolbarCut": "Ausschneiden (Strg+X)",
-  "@schematicToolbarCut": {"description": "Schematic toolbar and context menu: cut the selection."}
+  "@schematicToolbarCut": {"description": "Schematic toolbar and context menu: cut the selection."},
+  "schematicPwlError": "Keine gültige Punktliste – nicht übernommen. Form: „t, Wert; t, Wert“, z. B. „0, 0; 1m, 5“ (nach dem Komma ein Leerzeichen).",
+  "@schematicPwlError": {"description": "Schematic properties: error under the PWL points field (piecewise-linear source) when the text is not a list of time/value pairs; the text is not applied."}
 }

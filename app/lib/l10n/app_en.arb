@@ -2095,5 +2095,6 @@
   "schematicToolSelect": "Select",
   "schematicToolWire": "Wire",
   "schematicToolJunction": "Junction",
-  "schematicToolbarCut": "Cut (Ctrl+X)"
+  "schematicToolbarCut": "Cut (Ctrl+X)",
+  "schematicPwlError": "Not a valid list of points – not applied. Form: “t, value; t, value”, e.g. “0, 0; 1m, 5”."
 }

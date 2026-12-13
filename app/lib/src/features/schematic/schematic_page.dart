@@ -579,9 +579,7 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
               children: [
                 Icon(a.icon, size: 18),
                 const SizedBox(width: 12),
-                Flexible(
-                  child: Text(a.label, overflow: TextOverflow.ellipsis),
-                ),
+                Flexible(child: Text(a.label, overflow: TextOverflow.ellipsis)),
               ],
             ),
           ),
@@ -1047,25 +1045,24 @@ class _SymbolProperties extends ConsumerWidget {
             ),
         if (s.waveform == SourceWaveformKind.pwl) ...[
           const SizedBox(height: 8),
+          // Text that is not a list of pairs is marked and not applied.
           CommitTextField(
             key: const Key('schematic.prop.pwl'),
             label: context.l10n.schematicPwlLabel,
-            value: [
-              for (var k = 0; k < s.pwlT.length; k++)
-                '${formatSiInput(s.pwlT[k])}, ${formatSiInput(s.pwlV[k])}',
-            ].join('; '),
+            value: formatSiPairs([
+              for (var k = 0; k < s.pwlT.length; k++) (s.pwlT[k], s.pwlV[k]),
+            ]),
+            validator: (v) =>
+                parseSiPairs(v) == null ? context.l10n.schematicPwlError : null,
             onCommit: (v) {
-              final t = <double>[], y = <double>[];
-              for (final pair in v.split(';')) {
-                if (pair.trim().isEmpty) continue;
-                final parts = pair.split(',');
-                if (parts.length != 2) return;
-                final a = parseSi(parts[0]), b = parseSi(parts[1]);
-                if (a == null || b == null) return;
-                t.add(a);
-                y.add(b);
-              }
-              update(s.withPwl(t, y));
+              final pairs = parseSiPairs(v);
+              if (pairs == null) return;
+              update(
+                s.withPwl(
+                  [for (final p in pairs) p.$1],
+                  [for (final p in pairs) p.$2],
+                ),
+              );
             },
           ),
         ],
@@ -1093,11 +1090,16 @@ class CommitTextField extends StatefulWidget {
     required this.label,
     required this.value,
     required this.onCommit,
+    this.validator,
   });
 
   final String label;
   final String value;
   final void Function(String value) onCommit;
+
+  /// Checks the text while typing; returns the error shown under the field, or `null`. Text
+  /// with an error is not committed.
+  final String? Function(String text)? validator;
 
   @override
   State<CommitTextField> createState() => _CommitTextFieldState();
@@ -1120,6 +1122,7 @@ class _CommitTextFieldState extends State<CommitTextField> {
     super.didUpdateWidget(old);
     if (old.value != widget.value && !_focus.hasFocus) {
       _text.text = widget.value;
+      _error = null;
     }
   }
 
@@ -1130,15 +1133,31 @@ class _CommitTextFieldState extends State<CommitTextField> {
     super.dispose();
   }
 
+  String? _error;
+
   void _commit() {
+    if (_error != null) return;
     if (_text.text != widget.value) widget.onCommit(_text.text);
+  }
+
+  void _changed(String text) {
+    final check = widget.validator;
+    if (check == null) return;
+    final error = check(text);
+    if (error != _error) setState(() => _error = error);
   }
 
   @override
   Widget build(BuildContext context) => TextField(
     controller: _text,
     focusNode: _focus,
-    decoration: InputDecoration(labelText: widget.label, isDense: true),
+    decoration: InputDecoration(
+      labelText: widget.label,
+      isDense: true,
+      errorText: _error,
+      errorMaxLines: 3,
+    ),
+    onChanged: _changed,
     onSubmitted: (_) => _commit(),
   );
 }

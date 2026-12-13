@@ -61,4 +61,27 @@ void main() {
       expect(formatSiScaled(0.4998, 'W', scale), '0,4998 W');
     });
   });
+
+  group('parseSiPairs', () {
+    test('pairs with SI prefixes, decimal comma in German', () {
+      setActiveLanguageCode('de');
+      expect(parseSiPairs('0, 0; 1m, 5; 2,5m, 5'), [
+        (0.0, 0.0),
+        (1e-3, 5.0),
+        (2.5e-3, 5.0),
+      ]);
+      expect(parseSiPairs('0 0\n1m 5'), [(0.0, 0.0), (1e-3, 5.0)]);
+      expect(parseSiPairs(''), isEmpty);
+      // A German comma without a space is a decimal comma: not a pair.
+      expect(parseSiPairs('1,5'), isNull);
+      expect(parseSiPairs('0, 0; 1m'), isNull);
+      expect(parseSiPairs('0, x'), isNull);
+      final pairs = [(0.0, 0.0), (1.5e-3, 4.7)];
+      expect(parseSiPairs(formatSiPairs(pairs)), pairs);
+      setActiveLanguageCode('en');
+      expect(parseSiPairs('1m,5'), [(1e-3, 5.0)]);
+      expect(parseSiPairs(formatSiPairs(pairs)), pairs);
+      setActiveLanguageCode('de');
+    });
+  });
 }
