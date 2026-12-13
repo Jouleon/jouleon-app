@@ -5,7 +5,7 @@ switching and reverse-recovery losses of every semiconductor, inductor core and 
 junction and heat-sink temperatures, and 2D field solutions for conductors and lines. Everything
 runs on your computer; nothing needs an account or a network connection.
 
-This guide covers the desktop application 2.3 for Windows and Linux (the Android app shows the
+This guide covers the desktop application 2.15 for Windows and Linux (the Android app shows the
 same pages in a phone layout). The app is available in **German and English** (see
 [Language](#language)). This guide names controls by their English label in quotes.
 
@@ -177,7 +177,7 @@ assistant model needs a CPU with AVX2 (Intel from 2013, AMD from 2015) and 4 to 
 memory, depending on the model (see [Assistant and models](#11-assistant-and-models)).
 
 Android needs version 9 or newer (arm64, 32-bit ARM or x86-64). macOS and iOS will follow
-once the desktop application is finished (version 3.0, not yet scheduled).
+once the desktop application is finished (version 4.0, not yet scheduled).
 
 ---
 
