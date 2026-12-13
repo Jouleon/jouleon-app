@@ -398,6 +398,61 @@ void main() {
     expect(hs.pW, greaterThan(0));
   });
 
+  testWidgets('results are marked out of date after an edit and dropped when '
+      'another document is loaded', (tester) async {
+    final c = await pumpEditor(tester);
+    fs.files['/b.jsch.json'] = File(
+      '../crates/jouleon-io/tests/data/schematic_buck.jsch.json',
+    ).readAsStringSync();
+    fs.nextOpen = '/b.jsch.json';
+    await tester.tap(find.byKey(const Key('schematic.open')));
+    await tester.pumpAndSettle();
+    final run = c.read(schematicRunProvider.notifier);
+    run.set(
+      c
+          .read(schematicRunProvider)
+          .copyWith(analysis: SchematicAnalysis.periodicShooting, hMax: 0.1e-6),
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('schematic.run.start')));
+    final results = find.byKey(const Key('schematic.results'));
+    for (var i = 0; i < 300 && results.evaluate().isEmpty; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump();
+    }
+    expect(results, findsOneWidget);
+    final outdated = find.byKey(const Key('schematic.run.outdated'));
+    expect(outdated, findsNothing);
+
+    // An edit after the run: the results stay, with a note.
+    c.read(schematicProvider.notifier).setTitle('edited after the run');
+    await tester.pump();
+    expect(results, findsOneWidget);
+    expect(outdated, findsOneWidget);
+    // Undo restores the simulated state: the note goes away.
+    c.read(schematicProvider.notifier).undo();
+    await tester.pump();
+    expect(outdated, findsNothing);
+
+    // Another document: the old run's results are gone, the settings stay.
+    await tester.tap(find.byKey(const Key('schematic.new')));
+    await tester.pumpAndSettle();
+    if (find.byKey(const Key('schematic.unsaved')).evaluate().isNotEmpty) {
+      await tester.tap(find.byKey(const Key('schematic.unsaved.discard')));
+      await tester.pumpAndSettle();
+    }
+    expect(c.read(schematicProvider).doc.symbols, isEmpty);
+    expect(results, findsNothing);
+    expect(outdated, findsNothing);
+    final st = c.read(schematicRunProvider);
+    expect(st.phase, SchematicRunPhase.idle);
+    expect(st.result, isNull);
+    expect(st.analysis, SchematicAnalysis.periodicShooting);
+    expect(st.hMax, 0.1e-6);
+  });
+
   testWidgets('narrow window (Android): edit with touch, pinch to zoom', (
     tester,
   ) async {

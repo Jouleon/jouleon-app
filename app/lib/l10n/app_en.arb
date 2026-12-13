@@ -1387,6 +1387,7 @@
   "schematicRunStartButton": "Simulate",
   "schematicRunBlockedByErrors": "The schematic has errors (see Checks); simulation is blocked.",
   "schematicRunCancelled": "Cancelled.",
+  "schematicRunOutdated": "The results belong to an earlier state of the schematic. Simulate again.",
   "schematicRunSteps": "{steps} time steps",
   "schematicRunResidual": "Residual {residual}",
   "schematicRunComputeTime": "Computation time {time}",

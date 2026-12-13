@@ -2774,6 +2774,8 @@
   "@schematicRunBlockedByErrors": {"description": "UI text of the schematic area: The schematic has errors (see Checks); simulation is blocked."},
   "schematicRunCancelled": "Abgebrochen.",
   "@schematicRunCancelled": {"description": "UI text of the schematic area: Cancelled."},
+  "schematicRunOutdated": "Die Ergebnisse gehören zu einem früheren Stand des Schaltplans. Bitte erneut simulieren.",
+  "@schematicRunOutdated": {"description": "Schematic run panel: note shown when the schematic was edited after the last run"},
   "schematicRunSteps": "{steps} Zeitschritte",
   "@schematicRunSteps": {"description": "UI text of the schematic area: {steps} time steps", "placeholders": {"steps": {"type": "String"}}},
   "schematicRunResidual": "Residuum {residual}",
