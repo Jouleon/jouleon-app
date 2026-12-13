@@ -132,6 +132,34 @@ pub(crate) fn create_platform(
     ))
 }
 
+/// A session on the user's own, signed-in Claude Code CLI (issue #341: Claude subscription
+/// instead of an API key), reached through `generate`, which runs `claude -p` in Dart. The
+/// conversation goes to Anthropic, so the backend is not local and needs `cloud_consent`, like
+/// the API-key backend; full tool set and cloud limits ([`AssistantConfig::cloud`]).
+pub(crate) fn create_claude_code(
+    language: &str,
+    model: &str,
+    cloud_consent: bool,
+    generate: Box<jouleon_llm::prompted::GenerateFn>,
+) -> Result<Session, String> {
+    let language = Language::from_code(language)
+        .ok_or_else(|| format!("unsupported assistant language: {language}"))?;
+    if !cloud_consent {
+        return Err("the cloud assistant needs your consent (Settings → Assistant → Cloud)".into());
+    }
+    let model = model.trim();
+    let name = if model.is_empty() {
+        "cloud: Claude Code (subscription)".to_string()
+    } else {
+        format!("cloud: {model} (Claude Code, subscription)")
+    };
+    let backend = jouleon_llm::prompted::PromptedBackend::remote(name, generate);
+    Ok(Session::new(
+        Box::new(backend),
+        AssistantConfig::cloud(language),
+    ))
+}
+
 /// Runs `future` to completion on the current thread (the bridge's worker thread), parking it
 /// between polls. Used for the Dart callback of [`create_platform`]; no async runtime needed.
 pub(crate) fn block_on<F: std::future::Future>(future: F) -> F::Output {
@@ -388,6 +416,52 @@ mod tests {
         let last = events.last().unwrap();
         assert_eq!(last.kind, AssistantEventKind::Error);
         assert!(last.text.contains("AICore busy"), "{}", last.text);
+    }
+
+    /// Claude Code (issue #341): same Rust loop, but not local, full tool set, and only with
+    /// the cloud consent.
+    #[test]
+    fn claude_code_session_is_cloud_and_needs_consent() {
+        let generate =
+            |_: &jouleon_llm::prompted::PromptRequest| Ok("{\"answer\": \"Hallo.\"}".to_string());
+        let s = AssistantSession {
+            inner: create_claude_code("en", "claude-opus-5-5", true, Box::new(generate)).unwrap(),
+        };
+        assert!(!s.is_local());
+        assert_eq!(
+            s.backend_name(),
+            "cloud: claude-opus-5-5 (Claude Code, subscription)"
+        );
+        let events = send(&s, "Hi");
+        assert_eq!(events.last().unwrap().kind, AssistantEventKind::Answer);
+        assert_eq!(events.last().unwrap().text, "Hallo.");
+        match create_claude_code("en", "m", false, Box::new(generate)) {
+            Err(e) => assert!(e.contains("consent"), "{e}"),
+            Ok(_) => panic!("created without consent"),
+        }
+        assert!(create_claude_code("xx", "m", true, Box::new(generate)).is_err());
+    }
+
+    #[test]
+    fn claude_code_prompt_lists_the_full_tool_set() {
+        let seen = std::sync::Arc::new(std::sync::Mutex::new(String::new()));
+        let s2 = seen.clone();
+        let generate = move |r: &jouleon_llm::prompted::PromptRequest| {
+            *s2.lock().unwrap() = r.system.clone();
+            Ok("{\"answer\": \"ok\"}".to_string())
+        };
+        let s = AssistantSession {
+            inner: create_claude_code("en", "m", true, Box::new(generate)).unwrap(),
+        };
+        send(&s, "Hi");
+        let system = seen.lock().unwrap().clone();
+        // A tool of the full set that the compact set of small local models leaves out.
+        let full = jouleon_ai::assistant::ToolSet::Full.specs();
+        let extra = full
+            .iter()
+            .find(|t| !jouleon_ai::assistant::COMPACT_TOOLS.contains(&t.name))
+            .expect("full set has more tools than the compact set");
+        assert!(system.contains(extra.name), "{} missing", extra.name);
     }
 
     #[test]

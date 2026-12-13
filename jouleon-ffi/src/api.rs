@@ -3331,6 +3331,40 @@ pub fn assistant_create_platform(
     })
 }
 
+/// Creates an assistant session on the user's own, signed-in Claude Code CLI (issue #341:
+/// desktop access through the Claude subscription instead of an API key). `generate` runs
+/// `claude -p` in Dart; Jouleon never handles a Claude token. The conversation loop, the tools
+/// and the number guard stay in Rust (`jouleon_llm::prompted::PromptedBackend`). The session is
+/// not local (the CLI sends the conversation to Anthropic) and uses the full tool set.
+/// `model` (e.g. `"claude-opus-5-5"`) is shown in the backend name. Errors: unknown language,
+/// `cloud_consent` false.
+pub fn assistant_create_claude_code(
+    language: String,
+    model: String,
+    cloud_consent: bool,
+    generate: impl Fn(PlatformPromptDto) -> DartFnFuture<PlatformReplyDto> + Send + Sync + 'static,
+) -> Result<AssistantSession, String> {
+    let generate = move |r: &jouleon_llm::prompted::PromptRequest| {
+        let reply = crate::assistant::block_on(generate(PlatformPromptDto {
+            system: r.system.clone(),
+            prompt: r.prompt.clone(),
+            max_tokens: r.max_tokens,
+        }));
+        match reply.error {
+            Some(e) => Err(e),
+            None => Ok(reply.text),
+        }
+    };
+    Ok(AssistantSession {
+        inner: crate::assistant::create_claude_code(
+            &language,
+            &model,
+            cloud_consent,
+            Box::new(generate),
+        )?,
+    })
+}
+
 /// Answers one user message, streaming [`AssistantEventDto`]s; the stream ends after the
 /// `Answer`, `Error` or `Cancelled` event. One message at a time per session: a second call
 /// waits until the first one has finished. Runs on the bridge's worker thread.

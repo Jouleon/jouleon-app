@@ -11,6 +11,7 @@ import '../../units.dart';
 import 'assistant_controller.dart';
 import 'assistant_service.dart';
 import 'assistant_settings.dart';
+import 'claude_code.dart';
 import 'gemini_nano.dart';
 import 'model_download.dart';
 
@@ -112,7 +113,12 @@ class _AssistantSettingsCardState extends ConsumerState<AssistantSettingsCard> {
   late final TextEditingController _threads;
   late final TextEditingController _cloudModel;
   late final TextEditingController _apiKey;
+  late final TextEditingController _claudePath;
   bool _showKey = false;
+
+  /// Claude Code (desktop, subscription access): last status check and whether one runs.
+  ClaudeCodeStatus? _claudeStatus;
+  bool _claudeBusy = false;
 
   /// Gemini Nano (Android): last availability check, running check/download, last error.
   NanoStatus? _nanoStatus;
@@ -127,6 +133,7 @@ class _AssistantSettingsCardState extends ConsumerState<AssistantSettingsCard> {
     _threads = TextEditingController(text: '${s.nThreads}');
     _cloudModel = TextEditingController(text: s.cloudModel);
     _apiKey = TextEditingController(text: s.apiKey);
+    _claudePath = TextEditingController(text: s.claudeCodePath ?? '');
   }
 
   @override
@@ -135,6 +142,7 @@ class _AssistantSettingsCardState extends ConsumerState<AssistantSettingsCard> {
     _threads.dispose();
     _cloudModel.dispose();
     _apiKey.dispose();
+    _claudePath.dispose();
     super.dispose();
   }
 
@@ -175,6 +183,9 @@ class _AssistantSettingsCardState extends ConsumerState<AssistantSettingsCard> {
         sync(_cloudModel, next.cloudModel);
       }
       sync(_apiKey, next.apiKey);
+      if (_claudePath.text.trim() != (next.claudeCodePath ?? '')) {
+        sync(_claudePath, next.claudeCodePath ?? '');
+      }
     });
 
     final modeHint = switch (s.mode) {
@@ -446,6 +457,9 @@ class _AssistantSettingsCardState extends ConsumerState<AssistantSettingsCard> {
   List<Widget> _cloud(BuildContext context, AssistantSettings s) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
+    // The Claude subscription goes through Claude Code, which exists on desktop only.
+    final subscription =
+        isDesktopPlatform && s.cloudAccess == CloudAccess.subscription;
     return [
       const SizedBox(height: 16),
       Row(
@@ -484,31 +498,147 @@ class _AssistantSettingsCardState extends ConsumerState<AssistantSettingsCard> {
           ),
         ),
       ),
+      if (isDesktopPlatform) ...[
+        const SizedBox(height: 12),
+        Text(
+          l10n.assistantSettingsCloudAccessLabel,
+          style: theme.textTheme.labelLarge,
+        ),
+        const SizedBox(height: 4),
+        SegmentedButton<CloudAccess>(
+          key: const Key('assistant.cloudAccess'),
+          segments: [
+            ButtonSegment(
+              value: CloudAccess.apiKey,
+              label: Text(
+                l10n.assistantSettingsCloudAccessApiKey,
+                key: const Key('assistant.cloudAccess.apiKey'),
+              ),
+            ),
+            ButtonSegment(
+              value: CloudAccess.subscription,
+              label: Text(
+                l10n.assistantSettingsCloudAccessSubscription,
+                key: const Key('assistant.cloudAccess.subscription'),
+              ),
+            ),
+          ],
+          selected: {s.cloudAccess},
+          onSelectionChanged: (sel) {
+            setState(() => _claudeStatus = null);
+            _update(_s.copyWith(cloudAccess: sel.first));
+          },
+        ),
+      ],
+      if (subscription)
+        ..._subscription(context, s)
+      else ...[
+        const SizedBox(height: 12),
+        SizedBox(
+          width: 480,
+          child: TextField(
+            key: const Key('assistant.apiKey'),
+            controller: _apiKey,
+            obscureText: !_showKey,
+            autocorrect: false,
+            enableSuggestions: false,
+            decoration: InputDecoration(
+              labelText: l10n.assistantSettingsApiKeyLabel,
+              suffixIcon: IconButton(
+                icon: Icon(_showKey ? Icons.visibility_off : Icons.visibility),
+                onPressed: () => setState(() => _showKey = !_showKey),
+              ),
+            ),
+            onChanged: (v) => _update(_s.copyWith(apiKey: v.trim())),
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          l10n.assistantSettingsApiKeyNote,
+          key: const Key('assistant.apiKeyNote'),
+          style: theme.textTheme.bodySmall,
+        ),
+      ],
+    ];
+  }
+
+  /// Claude subscription (desktop): note, optional path to `claude`, Test connection.
+  List<Widget> _subscription(BuildContext context, AssistantSettings s) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final status = _claudeStatus;
+    Future<void> test() async {
+      setState(() => _claudeBusy = true);
+      final r = await ref
+          .read(claudeCodeProvider)
+          .checkStatus(_s.claudeCodePath);
+      if (!mounted) return;
+      setState(() {
+        _claudeStatus = r;
+        _claudeBusy = false;
+      });
+      // A failed connection with the old status can be retried now.
+      if (r.ready) ref.read(assistantProvider.notifier).reconnect().ignore();
+    }
+
+    return [
+      const SizedBox(height: 8),
+      Text(
+        l10n.assistantSettingsSubscriptionNote,
+        key: const Key('assistant.subscriptionNote'),
+        style: theme.textTheme.bodySmall,
+      ),
       const SizedBox(height: 12),
       SizedBox(
         width: 480,
         child: TextField(
-          key: const Key('assistant.apiKey'),
-          controller: _apiKey,
-          obscureText: !_showKey,
+          key: const Key('assistant.claudeCodePath'),
+          controller: _claudePath,
           autocorrect: false,
           enableSuggestions: false,
           decoration: InputDecoration(
-            labelText: l10n.assistantSettingsApiKeyLabel,
-            suffixIcon: IconButton(
-              icon: Icon(_showKey ? Icons.visibility_off : Icons.visibility),
-              onPressed: () => setState(() => _showKey = !_showKey),
-            ),
+            labelText: l10n.assistantSettingsClaudeCodePathLabel,
+            helperText: l10n.assistantSettingsClaudeCodePathHint,
           ),
-          onChanged: (v) => _update(_s.copyWith(apiKey: v.trim())),
+          onChanged: (v) {
+            setState(() => _claudeStatus = null);
+            _update(
+              _s.copyWith(
+                claudeCodePath: () => v.trim().isEmpty ? null : v.trim(),
+              ),
+            );
+          },
         ),
       ),
-      const SizedBox(height: 4),
-      Text(
-        l10n.assistantSettingsApiKeyNote,
-        key: const Key('assistant.apiKeyNote'),
-        style: theme.textTheme.bodySmall,
+      const SizedBox(height: 12),
+      Wrap(
+        spacing: 12,
+        runSpacing: 8,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          OutlinedButton(
+            key: const Key('assistant.claudeCodeTest'),
+            onPressed: _claudeBusy ? null : test,
+            child: Text(l10n.assistantSettingsClaudeCodeTestButton),
+          ),
+          if (_claudeBusy)
+            const SizedBox(
+              width: 24,
+              height: 24,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+        ],
       ),
+      if (status != null) ...[
+        const SizedBox(height: 8),
+        SelectableText(
+          status.message(l10n),
+          key: const Key('assistant.claudeCodeStatus'),
+          style: status.ready
+              ? null
+              : TextStyle(color: theme.colorScheme.error),
+        ),
+      ],
     ];
   }
 }
