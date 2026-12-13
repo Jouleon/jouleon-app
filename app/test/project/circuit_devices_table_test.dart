@@ -32,9 +32,9 @@ void main() {
           l10nApp(
             locale: locale,
             // The test font draws every glyph as a square of the font size, about 1.8 times
-            // as wide as the app's proportional font; scale it down to about real widths.
+            // as wide as a desktop sans font (DejaVu Sans about 0.6 em); scale it to about that.
             home: MediaQuery(
-              data: const MediaQueryData(textScaler: TextScaler.linear(0.55)),
+              data: const MediaQueryData(textScaler: TextScaler.linear(0.62)),
               child: Scaffold(
                 body: Align(
                   alignment: Alignment.topLeft,
