@@ -601,7 +601,11 @@ class SchematicPainter extends CustomPainter {
       pen,
     );
     final out = pins[0], ref = pins[1];
-    c.drawLine(Offset(out.x.toDouble(), out.y.toDouble()), const Offset(x1, 0), pen);
+    c.drawLine(
+      Offset(out.x.toDouble(), out.y.toDouble()),
+      const Offset(x1, 0),
+      pen,
+    );
     // The triangle's lower edge at x = ref.x.
     final edge = h * (x1 - ref.x) / (x1 - x0);
     c.drawLine(

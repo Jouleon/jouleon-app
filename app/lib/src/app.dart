@@ -259,7 +259,12 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     final topic = HelpTopic.values[index];
     // Other pages ask for a screen (e.g. the editor's "Go to project").
     ref.listen(navigationRequestProvider, (_, r) {
-      if (r != null) _select(r.screen == AppScreen.project ? 0 : 2);
+      if (r == null) return;
+      // Outside the desktop layout the assistant covers the screen.
+      if (!isExpanded(context)) {
+        ref.read(assistantProvider.notifier).setPanelOpen(false);
+      }
+      _select(r.tab.index);
     });
     // The assistant (rail button, phone destination, side panel, Ctrl+Shift+A) is only offered
     // when an AI backend is configured in the settings.
@@ -302,17 +307,18 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     );
 
     final allDestinations = [
-      (Icons.folder_open_outlined, 'nav.project', l10n.navProject),
-      (Icons.grid_on, 'nav.field', l10n.navField),
-      (Icons.schema_outlined, 'nav.schematic', l10n.navSchematic),
-      (Icons.radio_button_checked, 'nav.magnetics', l10n.navMagnetics),
-      (Icons.timeline, 'nav.mission', l10n.navMission),
-      (Icons.tune, 'nav.optimizer', l10n.navOptimizer),
-      (Icons.show_chart, 'nav.plot', l10n.navPlot),
-      (Icons.calculate_outlined, 'nav.buck', l10n.navBuck),
-      (Icons.sensors, 'nav.measurement', l10n.navMeasurement),
-      (Icons.settings_outlined, 'nav.settings', l10n.navSettings),
-    ].map((d) => (icon: d.$1, key: d.$2, label: d.$3)).toList();
+      for (final t in AppTab.values)
+        (
+          icon: appTabIcon(t),
+          key: 'nav.${t.name}',
+          label: appTabLabel(l10n, t),
+        ),
+      (
+        icon: Icons.settings_outlined,
+        key: 'nav.settings',
+        label: l10n.navSettings,
+      ),
+    ];
     final destinations = [for (final i in rail) allDestinations[i]];
 
     final Widget shell;

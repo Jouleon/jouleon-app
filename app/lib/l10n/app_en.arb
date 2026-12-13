@@ -2011,5 +2011,18 @@
   "assistantClaudeCodeStartFailed": "Could not start Claude Code ({path}): {reason}",
   "assistantClaudeCodeAuthError": "Claude Code is not signed in. Run `claude` in a terminal and use /login. ({reason})",
   "assistantClaudeCodeLimitError": "Your Claude plan's usage limit is reached. ({reason})",
-  "assistantClaudeCodeFailed": "Claude Code reported an error: {reason}"
+  "assistantClaudeCodeFailed": "Claude Code reported an error: {reason}",
+  "startToolsTitle": "More tools",
+  "startToolsIntro": "Pages that are switched off can be switched on here or under Settings › Tabs.",
+  "startToolEnableOpenButton": "Enable and open",
+  "startToolOpenButton": "Open",
+  "startToolProjectText": "Enter the operating point, parts and cooling, then calculate losses and temperatures.",
+  "startToolFieldText": "2D field calculation: inductance, eddy currents, capacitance, heat conduction and time responses of a cross-section.",
+  "startToolSchematicText": "Draw your own circuit, simulate it and turn it into a project.",
+  "startToolMagneticsText": "Design a storage inductor or a transformer: core, winding, air gap, losses and temperature rise.",
+  "startToolMissionText": "Run a load profile (time series of load current, voltage, ambient) and see T_j(t).",
+  "startToolOptimizerText": "Vary parameters such as f_sw within bounds and find the point with the lowest losses.",
+  "startToolPlotText": "View, measure and export the waveforms of the last simulation.",
+  "startToolBuckText": "First prototype of the project page (developer page).",
+  "startToolMeasurementText": "What does a controller see of a signal? Sensor and ADC with sinc filter: resolution, noise and delay."
 }
