@@ -11,6 +11,7 @@ import '../../messages.dart';
 import '../../rust/api.dart';
 import '../../rust/schematic.dart';
 import '../../units.dart';
+import '../../widgets/horizontal_scroll.dart';
 import '../schematic/schematic_api.dart';
 import '../schematic/schematic_fields.dart';
 import '../schematic/schematic_texts.dart';
@@ -292,9 +293,12 @@ class CircuitDevicesTable extends StatelessWidget {
           key: const Key('circuit.devices.summary'),
           style: theme.textTheme.bodySmall,
         ),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
+        HorizontalScroll(
           child: DataTable(
+            key: const Key('circuit.devices.table'),
+            // Tight spacing: all seven columns fit the results pane of a desktop window.
+            columnSpacing: 16,
+            horizontalMargin: 8,
             columns: [
               DataColumn(label: Text(context.l10n.projectDevicesColumnPart)),
               DataColumn(label: Text(context.l10n.projectDevicesColumnLibrary)),
@@ -321,7 +325,21 @@ class CircuitDevicesTable extends StatelessWidget {
                 DataRow(
                   cells: [
                     DataCell(Text(d.name)),
-                    DataCell(Text(d.libraryId)),
+                    // Long library ids are cut with an ellipsis (full id on hover), so
+                    // that the loss and T_j columns stay in view.
+                    DataCell(
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 200),
+                        child: Tooltip(
+                          message: d.libraryId,
+                          child: Text(
+                            d.libraryId,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ),
+                    ),
                     DataCell(Text(formatSi(d.conductionW, 'W'))),
                     DataCell(Text(formatSi(d.switchingW, 'W'))),
                     DataCell(Text(formatSi(d.reverseRecoveryW, 'W'))),
