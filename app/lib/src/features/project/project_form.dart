@@ -583,6 +583,7 @@ class ThermalEditor extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final th = ref.watch(projectProvider.select((s) => s.project.thermal));
+    final project = ref.watch(projectProvider.select((s) => s.project));
     final ctl = ref.read(projectProvider.notifier);
     final shared = th.kind == ThermalKind.sharedHeatsink;
     void edit(ThermalDto Function(ThermalDto) f) {
@@ -642,7 +643,10 @@ class ThermalEditor extends ConsumerWidget {
                 // The label (and meaning) changes with the kind, so re-create the field.
                 key: ValueKey('${th.kind.name}.$i'),
                 fieldKey: 'thermal.rTh.$i',
-                label: '${d.part_}: ${shared ? 'R_th,cs' : 'R_th,ca'}',
+                // Generic templates name the placement like their part pickers.
+                label:
+                    '${templatePartLabel(project, d.part_) ?? d.part_}: '
+                    '${shared ? 'R_th,cs' : 'R_th,ca'}',
                 unit: 'K/W',
                 value: d.rTh,
                 onChanged: (v) => edit((t) => t.withDeviceRTh(i, v)),

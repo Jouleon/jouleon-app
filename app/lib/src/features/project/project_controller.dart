@@ -464,11 +464,22 @@ class ProjectController extends Notifier<ProjectState> {
 
   /// Loads a bundled example from its `.jouleon` [json] as a new, unsaved project (no path,
   /// so "Save" asks where to write it); throws the Rust error text if it is invalid.
-  void openExample(String json) => state = _loaded(
-    projectFileFromJson(json: json),
-    null,
-    state.generation + 1,
-  );
+  ///
+  /// [name], if given, replaces the project name of the file (the example files are
+  /// English; the German interface names the project like the example's card).
+  void openExample(String json, {String? name}) {
+    final f = projectFileFromJson(json: json);
+    state = _loaded(
+      name == null
+          ? f
+          : ProjectFileDto(
+              project: f.project.copyWith(name: name),
+              simulation: f.simulation,
+            ),
+      null,
+      state.generation + 1,
+    );
+  }
 
   /// Serialises the project for saving; throws the Rust error text if that is not possible.
   ///

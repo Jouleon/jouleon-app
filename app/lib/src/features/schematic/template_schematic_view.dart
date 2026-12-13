@@ -10,6 +10,7 @@ import '../../error_log.dart';
 import '../../messages.dart';
 import '../../rust/schematic.dart';
 import '../project/project_controller.dart';
+import '../project/project_edit.dart' show topologyLabel;
 import 'schematic_canvas.dart';
 import 'schematic_controller.dart';
 import 'schematic_model.dart';
@@ -57,7 +58,11 @@ class TemplateSchematicView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final name = ref.watch(projectProvider.select((s) => s.project.name));
+    // The stored schematic's title is Rust's English template name ("Buck converter"); the
+    // hint names the template in the interface language instead.
+    final topology = ref.watch(
+      projectProvider.select((s) => s.project.study.topology),
+    );
     return Scaffold(
       body: Column(
         children: [
@@ -69,9 +74,7 @@ class TemplateSchematicView extends ConsumerWidget {
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Text(
-                  l10n.schematicTemplateReadOnlyHint(
-                    schematic.title.isEmpty ? name : schematic.title,
-                  ),
+                  l10n.schematicTemplateReadOnlyHint(topologyLabel(topology)),
                   key: const Key('schematic.template.hint'),
                 ),
                 FilledButton.icon(

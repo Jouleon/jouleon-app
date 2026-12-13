@@ -260,7 +260,11 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
   Future<void> openExample(ExampleProject example, String json) async {
     if (!await confirmDiscard()) return;
     try {
-      _ctl.openExample(json);
+      // The example files are English; in German the project takes the card's title.
+      _ctl.openExample(
+        json,
+        name: isGerman ? example.title(currentL10n) : null,
+      );
       _hideStart();
     } catch (e, st) {
       ErrorReporter.instance.reportFfi(e, st, 'example ${example.id}');

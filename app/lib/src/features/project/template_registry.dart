@@ -45,6 +45,24 @@ String templateRoleLabel(TemplateRoleDto role, [int index = 0]) {
   return '$name · ${templatePositionText(role.positions[index])}';
 }
 
+/// Label of the placement [partId] of a template study [p] as its part picker shows it
+/// ([templateRoleLabel], e.g. "Schalter (Primärseite)"); `null` if [p] is no generic
+/// template study or has no such placement.
+String? templatePartLabel(ProjectDto p, String partId) {
+  final tpl = p.study.template;
+  final info = templateInfoOf(p.study.topology);
+  if (tpl == null || info == null) return null;
+  for (final role in info.roles) {
+    final i = tpl.parts
+        .where((r) => r.role == role.key)
+        .expand((r) => r.parts)
+        .toList()
+        .indexOf(partId);
+    if (i >= 0) return templateRoleLabel(role, i);
+  }
+  return null;
+}
+
 /// The unit shown next to an input: the registry's SI unit, empty for dimensionless (`1`).
 String templateUnit(TemplateParameterDto p) => p.unit == '1' ? '' : p.unit;
 

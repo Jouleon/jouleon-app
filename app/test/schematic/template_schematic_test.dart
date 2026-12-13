@@ -70,6 +70,14 @@ void main() {
       final s = c.read(projectProvider).project.study.schematic;
       expect(s, isNotNull, reason: '$t');
       expect(find.byKey(const Key('schematic.template.hint')), findsOneWidget);
+      // The hint names the template in German, not with Rust's English schematic title.
+      expect(
+        tester
+            .widget<Text>(find.byKey(const Key('schematic.template.hint')))
+            .data,
+        allOf(contains('„${topologyLabel(t)}“'), isNot(contains(s!.title))),
+        reason: '$t',
+      );
       expect(find.byKey(const Key('schematic.template.edit')), findsOneWidget);
       final canvas = find.byType(SchematicCanvas);
       expect(canvas, findsOneWidget);
@@ -77,7 +85,7 @@ void main() {
       // The canvas shows the stored document (in the view's own scope), the editor's own
       // document is untouched.
       final inner = ProviderScope.containerOf(tester.element(canvas));
-      expect(sameDoc(inner.read(schematicProvider).doc, s!), isTrue);
+      expect(sameDoc(inner.read(schematicProvider).doc, s), isTrue);
       expect(c.read(schematicProvider).doc.symbols, isEmpty);
     }
   });
