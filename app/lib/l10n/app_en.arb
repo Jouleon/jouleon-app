@@ -1747,7 +1747,7 @@
   "plotColMax": "Max",
   "plotColPeakToPeak": "Peak-to-peak",
   "helpPlotDataHeading": "Data",
-  "helpPlotDataLine1": "Pick the source on the left: the last project calculation (switching/steady-state mode or own circuit), the last schematic editor run, the 2D field transient or the demo signal. Signals of one unit share a pane; all panes zoom together.",
+  "helpPlotDataLine1": "Pick the source on the left: the last project calculation (switching/steady-state mode or own circuit), the last schematic editor run, the 2D field transient or the last parameter sweep. Signals of one unit share a pane; all panes zoom together.",
   "helpPlotExprHeading": "Computed signals",
   "helpPlotExprLine1": "Expressions such as V(out) - V(out_n), V(out) / I(V_1) or I(V_1) * 10 give new signals; the Rust core computes them on every sample and derives the unit (V/A = Ω).",
   "helpPlotCursorHeading": "Cursors, notes, export",

@@ -485,17 +485,14 @@ inductance, the magnetizing inductance or the resonant capacitance, depending on
 parameter. Points that cannot be calculated are left as gaps and listed below the plots. The sweep
 always uses the analytical mode.
 
-The **Buck (demo)** page is a quick calculation of a synchronous buck with one library MOSFET,
-without a project file.
-
 ### Plot page
 
 The **Plot** page shows the waveforms of a run in larger plots with measurement tools, on desktop,
 tablet and phone.
 
 - **"Data".** The last project calculation (switching or steady-state mode, or an own
-  circuit), the last run of the schematic editor, the last 2D field transient run, or a demo
-  signal. Tick the signals to show; signals of one unit share a plot, and all plots zoom
+  circuit), the last run of the schematic editor, the last 2D field transient run, or the last
+  parameter sweep. Tick the signals to show; signals of one unit share a plot, and all plots zoom
   together (mouse wheel, dragging, double click shows everything).
 - **"Computed signals".** Type an expression and an optional name, then
   "Add signal". Examples: `V(out) - V(out_n)`, `V(out) / I(V_1)`, `I(V_1) * 10`,

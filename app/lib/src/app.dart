@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
+import 'developer_pages.dart';
 import 'error_log.dart';
 import 'features/assistant/assistant_controller.dart';
 import 'features/assistant/assistant_panel.dart';
@@ -243,9 +244,12 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     // The visible pages in rail order; the shown page stays offered even when it is hidden
     // (opened from another page), and the settings are always last.
     final visibleTabs = ref.watch(visibleTabsProvider);
+    // The "Buck (demo)" page is a developer page: a stored choice that still names it does
+    // not show it in a release build.
+    final devPages = ref.watch(developerPagesProvider);
     final shown = [
       for (final t in AppTab.values)
-        if (visibleTabs.contains(t)) t.index,
+        if (visibleTabs.contains(t) && (devPages || t != AppTab.buck)) t.index,
     ];
     final index = _index ?? (shown.isEmpty ? settingsIndex : shown.first);
     final rail = [
