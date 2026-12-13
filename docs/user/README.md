@@ -754,8 +754,14 @@ Turn it on under "Settings" → "Assistant":
   checksum check: Qwen2.5 1.5B Instruct (1.1 GB, 4 GiB RAM, start here), Phi-3 mini (2.4 GB,
   6 GiB) or Qwen2.5 7B Instruct (4.7 GB, 10 GiB, follows the tools more reliably but answers take
   minutes on a CPU). "Choose file …" uses any other GGUF file.
-- **"Cloud":** the Anthropic API with your own API key, only after you confirm the opt-in
-  dialog that lists what is sent (the conversation and the tool results; no project files).
+- **"Cloud":** Claude from Anthropic, only after you confirm the opt-in dialog that lists what
+  is sent (the conversation and the tool results; no project files). "How to reach Claude"
+  (desktop only) chooses **"API key"** (default: the Anthropic API with your own key) or
+  **"Claude subscription"**: Jouleon runs your own installed and signed-in Claude Code
+  (`claude`), and usage counts against your Claude plan. Jouleon never sees your sign-in.
+  "Test connection" shows whether Claude Code is found and signed in; "Path to claude" is only
+  needed if it is not found automatically. Details:
+  [Claude subscription](../assistant/README.md#claude-subscription-instead-of-an-api-key-desktop).
 
 Open the panel with the rail button or **Ctrl+Shift+A**. "Examples" offers example questions,
 "Cancel" stops an answer, "Tool calls" with

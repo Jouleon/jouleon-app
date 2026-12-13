@@ -45,6 +45,9 @@ Both are off until you turn them on in *Settings*.
    is stored only on your device. Anthropic processes this data under your own API account and
    its terms: https://www.anthropic.com/legal/privacy. You can withdraw consent in the app at any
    time ("Withdraw consent"), which deletes the stored key.
+   On desktop you can choose "Claude subscription" instead of an API key: the same data is then
+   passed to your own installed Claude Code program, which sends it to Anthropic under your
+   Claude plan and Anthropic's terms. Jouleon does not see, store or forward your Claude sign-in.
 
 ## Permissions (Android)
 

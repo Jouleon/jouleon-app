@@ -12,6 +12,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../l10n/l10n.dart';
 import '../../platform_android.dart';
+import 'claude_code.dart';
 import 'gemini_nano.dart';
 import '../project/project_io.dart' show jouleonConfigFile;
 
@@ -24,7 +25,8 @@ enum AssistantMode {
   /// Gemini Nano (AICore) or a GGUF model, see [AssistantSettings.localEngine].
   local,
 
-  /// The opt-in cloud backend (Anthropic API, the user's own key).
+  /// The opt-in cloud backend: the Anthropic API with the user's own key, or (desktop) the
+  /// user's Claude subscription through Claude Code, see [AssistantSettings.cloudAccess].
   cloud,
 }
 
@@ -46,6 +48,8 @@ class AssistantSettings {
     this.cloudConsent = false,
     this.localEngine = LocalEngine.geminiNano,
     this.nanoModel = NanoModel.stableFull,
+    this.cloudAccess = CloudAccess.apiKey,
+    this.claudeCodePath,
   });
 
   final AssistantMode mode;
@@ -74,6 +78,13 @@ class AssistantSettings {
   /// Android: the Gemini Nano model of [LocalEngine.geminiNano].
   final NanoModel nanoModel;
 
+  /// How the cloud backend reaches Claude: API key (default) or, on desktop, the Claude
+  /// subscription through the user's Claude Code CLI (issue #341).
+  final CloudAccess cloudAccess;
+
+  /// Explicit path of the `claude` executable; `null` = search (see [ClaudeCodeClient]).
+  final String? claudeCodePath;
+
   /// Language the assistant (and the features built on it, e.g. the datasheet import) uses:
   /// the language of the app, `de` or `en`. It is not stored.
   String get language => activeLanguageCode;
@@ -91,6 +102,8 @@ class AssistantSettings {
     bool? cloudConsent,
     LocalEngine? localEngine,
     NanoModel? nanoModel,
+    CloudAccess? cloudAccess,
+    String? Function()? claudeCodePath,
   }) => AssistantSettings(
     mode: mode ?? this.mode,
     modelPath: modelPath != null ? modelPath() : this.modelPath,
@@ -101,6 +114,10 @@ class AssistantSettings {
     cloudConsent: cloudConsent ?? this.cloudConsent,
     localEngine: localEngine ?? this.localEngine,
     nanoModel: nanoModel ?? this.nanoModel,
+    cloudAccess: cloudAccess ?? this.cloudAccess,
+    claudeCodePath: claudeCodePath != null
+        ? claudeCodePath()
+        : this.claudeCodePath,
   );
 
   /// `true` if [other] can keep the backend session of these settings (nothing that the
@@ -115,7 +132,9 @@ class AssistantSettings {
       apiKey == other.apiKey &&
       cloudConsent == other.cloudConsent &&
       localEngine == other.localEngine &&
-      nanoModel == other.nanoModel;
+      nanoModel == other.nanoModel &&
+      cloudAccess == other.cloudAccess &&
+      claudeCodePath == other.claudeCodePath;
 
   Map<String, Object?> toJson() => {
     'mode': mode.name,
@@ -127,6 +146,8 @@ class AssistantSettings {
     'cloud_consent': cloudConsent,
     'local_engine': localEngine.name,
     'nano_model': nanoModel.name,
+    'cloud_access': cloudAccess.jsonName,
+    'claude_code_path': claudeCodePath,
   };
 
   /// Reads [json]; unknown or broken entries fall back to the defaults. Cloud without the
@@ -158,6 +179,10 @@ class AssistantSettings {
               .firstOrNull ??
           LocalEngine.geminiNano,
       nanoModel: NanoModel.fromName(get<String>('nano_model')),
+      cloudAccess: CloudAccess.fromJson(json['cloud_access']),
+      claudeCodePath: (get<String>('claude_code_path') ?? '').trim().isEmpty
+          ? null
+          : get<String>('claude_code_path')!.trim(),
     );
   }
 }

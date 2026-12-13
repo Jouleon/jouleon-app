@@ -5,7 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../l10n/l10n.dart';
 import '../../rust/api.dart';
+import '../../platform.dart';
 import 'assistant_settings.dart';
+import 'claude_code.dart';
 import 'gemini_nano.dart';
 
 /// A running conversation with one backend.
@@ -47,10 +49,13 @@ abstract interface class AssistantService {
 
 /// [AssistantService] backed by `jouleon-ffi`.
 class RustAssistantService implements AssistantService {
-  const RustAssistantService({this.nano});
+  const RustAssistantService({this.nano, this.claudeCode});
 
   /// Gemini Nano client for the local assistant on Android; `null` = the platform channel.
   final GeminiNanoClient? nano;
+
+  /// Claude Code client for the cloud assistant through the Claude subscription (desktop).
+  final ClaudeCodeClient? claudeCode;
 
   @override
   Future<AssistantConnection> connect(AssistantSettings s) async {
@@ -67,6 +72,26 @@ class RustAssistantService implements AssistantService {
         generate: (request) => client.generate(model, request),
       );
       return _RustConnection(session);
+    }
+    // Claude Code exists on desktop only; Android always uses the API key (issue #341).
+    if (s.mode == AssistantMode.cloud &&
+        s.cloudAccess == CloudAccess.subscription &&
+        isDesktopPlatform) {
+      final client = claudeCode ?? ClaudeCodeClient();
+      final status = await client.checkStatus(s.claudeCodePath);
+      if (!status.ready) throw StateError(status.message(currentL10n));
+      final exe = status.executable!;
+      final session = await assistantCreateClaudeCode(
+        language: activeLanguageCode,
+        model: s.cloudModel,
+        cloudConsent: s.cloudAllowed,
+        generate: (request) => client.generate(
+          executable: exe,
+          model: s.cloudModel,
+          request: request,
+        ),
+      );
+      return _RustConnection(session, onCancel: client.cancel);
     }
     final session = await assistantCreate(
       config: AssistantConfigDto(
@@ -104,11 +129,15 @@ class RustAssistantService implements AssistantService {
 List<RecommendedModelDto> recommendedModels_() => recommendedModels();
 
 class _RustConnection implements AssistantConnection {
-  _RustConnection(this._session)
-    : isLocal = _session.isLocal,
+  _RustConnection(this._session, {void Function()? onCancel})
+    : _onCancel = onCancel, // ignore: prefer_initializing_formals
+      isLocal = _session.isLocal,
       backendName = _session.backendName;
 
   final AssistantSession _session;
+
+  /// Ends work outside Rust (the running `claude` process).
+  final void Function()? _onCancel;
 
   @override
   final bool isLocal;
@@ -121,7 +150,10 @@ class _RustConnection implements AssistantConnection {
       assistantSend(session: _session, text: text);
 
   @override
-  void cancel() => assistantCancel(session: _session);
+  void cancel() {
+    assistantCancel(session: _session);
+    _onCancel?.call();
+  }
 
   @override
   Future<void> reset() => assistantReset(session: _session);
@@ -133,10 +165,14 @@ class _RustConnection implements AssistantConnection {
   @override
   void dispose() {
     assistantCancel(session: _session);
+    _onCancel?.call();
     _session.dispose();
   }
 }
 
 final assistantServiceProvider = Provider<AssistantService>(
-  (ref) => RustAssistantService(nano: ref.watch(geminiNanoProvider)),
+  (ref) => RustAssistantService(
+    nano: ref.watch(geminiNanoProvider),
+    claudeCode: ref.watch(claudeCodeProvider),
+  ),
 );
