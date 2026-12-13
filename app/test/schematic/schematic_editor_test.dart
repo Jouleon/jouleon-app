@@ -147,6 +147,32 @@ void main() {
       final fontSize = p.text.style?.fontSize ?? 14;
       expect(p.size.height, lessThan(1.8 * fontSize * 0.62 + 4), reason: name);
     }
+    // The controlled sources have written-out names of two or more words: they may wrap
+    // between words, never inside one (the longest word fits the line), and keep their
+    // short symbol below.
+    for (final (name, symbol) in [
+      ('Spannungsgesteuerte Spannungsquelle', 'VCVS'),
+      ('Spannungsgesteuerte Stromquelle', 'VCCS'),
+    ]) {
+      final p = tester.renderObject<RenderParagraph>(
+        find.descendant(
+          of: find.byKey(const Key('schematic.palette')),
+          matching: find.text(name),
+        ),
+      );
+      expect(
+        p.computeMinIntrinsicWidth(double.infinity),
+        lessThanOrEqualTo(p.size.width),
+        reason: name,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('schematic.palette')),
+          matching: find.text(symbol),
+        ),
+        findsOneWidget,
+      );
+    }
   });
 
   Future<void> tapGrid(WidgetTester tester, int x, int y) async {

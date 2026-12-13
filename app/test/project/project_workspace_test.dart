@@ -352,7 +352,7 @@ void main() {
     expect(calculateEnabled(tester), isTrue);
     await mode('switching');
     expect(state(tester).simulation.cOut, isNull);
-    expect(cOutError(), 'Pflichtfeld in Modus 2 und 3');
+    expect(cOutError(), 'Pflichtfeld für „Schaltzyklus“ und „Eingeschwungen“');
     expect(calculateEnabled(tester), isFalse);
     expect(find.byKey(const Key('project.missingInputs')), findsOneWidget);
     // Ctrl+Enter does not start a run either.
@@ -365,7 +365,7 @@ void main() {
     expect(find.byKey(const Key('project.missingInputs')), findsNothing);
     // Emptied again: blocked again.
     await enter(tester, 'sim.cOut', '');
-    expect(cOutError(), 'Pflichtfeld in Modus 2 und 3');
+    expect(cOutError(), 'Pflichtfeld für „Schaltzyklus“ und „Eingeschwungen“');
     expect(calculateEnabled(tester), isFalse);
 
     // Analytic mode needs no C_out.

@@ -64,6 +64,39 @@ String? templatePartLabel(ProjectDto p, String partId) {
   return null;
 }
 
+/// Display name of a device class of a part placement.
+String deviceKindLabel(DeviceKind k) => switch (k) {
+  DeviceKind.mosfet => currentL10n.projectPartKindMosfet,
+  DeviceKind.igbt => currentL10n.projectPartKindIgbt,
+  DeviceKind.diode => currentL10n.projectPartKindDiode,
+};
+
+/// Written-out name of the part placement [partId] of [p], as the part pickers, the thermal
+/// inputs and the results name it: the role of a generic template ([templatePartLabel]), the
+/// role of the buck and the half bridge ("High-side switch"), the device and leg of the B6
+/// ("IGBT · Leg A upper"); `null` for an own circuit or an unknown id.
+String? partPlacementLabel(ProjectDto p, String partId) {
+  final generic = templatePartLabel(p, partId);
+  if (generic != null) return generic;
+  final info = templateInfoOf(p.study.topology);
+  if (info == null) return null;
+  for (final role in info.roles) {
+    // Buck and half bridge: the placement id is the role key (`high_side`).
+    if (role.positions.isEmpty && role.key == partId) {
+      return templateText(role.labelKey);
+    }
+  }
+  if (p.study.topology == Topology.b6) {
+    // B6: `<device>_<leg position>`, e.g. `igbt_a_upper`, `diode_c_lower`.
+    final m = RegExp(r'^(igbt|diode)_(.+)$').firstMatch(partId);
+    if (m != null) {
+      final kind = m[1] == 'igbt' ? DeviceKind.igbt : DeviceKind.diode;
+      return '${deviceKindLabel(kind)} · ${templatePositionText(m[2]!)}';
+    }
+  }
+  return null;
+}
+
 /// The unit shown next to an input: the registry's SI unit, empty for dimensionless (`1`).
 String templateUnit(TemplateParameterDto p) => p.unit == '1' ? '' : p.unit;
 

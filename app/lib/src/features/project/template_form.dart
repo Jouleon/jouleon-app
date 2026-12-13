@@ -13,13 +13,6 @@ import 'project_edit.dart';
 import 'project_form.dart';
 import 'template_registry.dart';
 
-/// Display name of a device class of a part placement.
-String deviceKindLabel(DeviceKind k) => switch (k) {
-  DeviceKind.mosfet => currentL10n.projectPartKindMosfet,
-  DeviceKind.igbt => currentL10n.projectPartKindIgbt,
-  DeviceKind.diode => currentL10n.projectPartKindDiode,
-};
-
 /// The operating-point inputs of the open template project.
 class TemplateOperatingPointForm extends ConsumerWidget {
   const TemplateOperatingPointForm({super.key});

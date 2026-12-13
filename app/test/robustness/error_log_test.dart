@@ -240,8 +240,8 @@ void main() {
       final deSections = dePages[topic]!.$2;
       expect(enSections.length, deSections.length);
       for (var i = 0; i < enSections.length; i++) {
-        if (enSections[i].heading != 'Transient (F5)') {
-          // Same in both languages: a proper name with a version tag.
+        if (enSections[i].heading != 'Transient') {
+          // Same in both languages: the word "Transient".
           expect(enSections[i].heading, isNot(deSections[i].heading));
         }
         expect(enSections[i].lines.length, deSections[i].lines.length);

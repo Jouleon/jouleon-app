@@ -141,7 +141,7 @@ void main() {
       const MissionPage(),
       project: example('buck-drive-cycle'),
     );
-    expect(find.text('Load profile (simulation mode 4)'), findsOneWidget);
+    expect(find.text('Load profile'), findsOneWidget);
     expect(find.text('Import CSV …'), findsWidgets);
     expect(find.text('Append row'), findsOneWidget);
     expect(find.text('Calculate profile'), findsOneWidget);
