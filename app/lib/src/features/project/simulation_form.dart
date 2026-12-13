@@ -26,6 +26,8 @@ class SimulationForm extends ConsumerWidget {
     final topology = ref.watch(
       projectProvider.select((s) => s.project.study.topology),
     );
+    final missing = ref.watch(projectProvider.select((s) => s.missingInputs));
+    final requiredInputs = requiredSimulationInputs(topology, sim.mode);
     final ctl = ref.read(projectProvider.notifier);
     void edit(SimulationDto Function(SimulationDto) f) =>
         ctl.updateSimulation(f(ref.read(projectProvider).simulation));
@@ -51,6 +53,9 @@ class SimulationForm extends ConsumerWidget {
       unit: unit,
       value: value,
       helper: helper ?? context.l10n.simulationOptionHelper,
+      missingError: missing.contains('sim.$key')
+          ? context.l10n.simulationRequiredError
+          : null,
       onChanged: (v) => edit((s) => set(s, v)),
       onCleared: () => edit((s) => set(s, null)),
     );
@@ -99,7 +104,9 @@ class SimulationForm extends ConsumerWidget {
                 'F',
                 sim.cOut,
                 (s, v) => s.copyWith(cOut: () => v),
-                helper: context.l10n.simulationCOutHelper,
+                helper: requiredInputs.contains('sim.cOut')
+                    ? context.l10n.simulationCOutHelper
+                    : null,
               ),
             if (circuit && topology == Topology.b6)
               option(

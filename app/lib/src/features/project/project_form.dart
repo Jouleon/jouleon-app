@@ -35,6 +35,7 @@ class SiField extends ConsumerStatefulWidget {
     this.onCleared,
     this.validator,
     this.tooltip,
+    this.missingError,
     super.key,
   });
 
@@ -62,6 +63,11 @@ class SiField extends ConsumerStatefulWidget {
 
   /// Hover text (meaning, unit, valid range); defaults to [fieldTooltip] of [fieldKey].
   final String? tooltip;
+
+  /// Error text shown while the field holds no number although one is required (e.g. C_out
+  /// in the switching modes); `null`: no such error. The parent decides (from the project
+  /// state) whether the value is missing.
+  final String? missingError;
 
   @override
   ConsumerState<SiField> createState() => _SiFieldState();
@@ -120,7 +126,7 @@ class _SiFieldState extends ConsumerState<SiField> {
     decoration: InputDecoration(
       labelText: widget.label,
       suffixText: widget.unit.isEmpty ? null : widget.unit,
-      errorText: _error,
+      errorText: _error ?? widget.missingError,
       helperText: widget.helper,
     ),
   );

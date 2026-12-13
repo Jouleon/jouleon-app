@@ -1201,6 +1201,8 @@
   "simulationCOutHelper": "Required in modes 2 and 3",
   "simulationFOutLabel": "f_out (fundamental frequency)",
   "simulationFOutHelper": "Required in modes 2 and 3; f_sw an integer multiple",
+  "simulationRequiredError": "Required in modes 2 and 3",
+  "projectMissingInputsHint": "Required simulation inputs are missing (see the fields marked in red).",
   "simulationAdvancedTitle": "Advanced solver options",
   "simulationRelTolLabel": "Relative tolerance (integration)",
   "simulationSsTolLabel": "Steady-state tolerance",

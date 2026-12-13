@@ -184,6 +184,12 @@ class _OptimizerPageState extends ConsumerState<OptimizerPage> {
         if (!st.canCalculate && st.validationError != null)
           ErrorText(
             context.l10n.optimizerIncompleteProject(st.validationError!),
+          )
+        else if (st.missingInputs.isNotEmpty)
+          ErrorText(
+            context.l10n.optimizerIncompleteProject(
+              context.l10n.projectMissingInputsHint,
+            ),
           ),
         Text(
           context.l10n.optimizerGridHeading,

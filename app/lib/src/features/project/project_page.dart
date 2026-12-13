@@ -433,6 +433,15 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
                     ),
                   ),
                 ),
+              if (s.validationError == null && s.missingInputs.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Text(
+                    context.l10n.projectMissingInputsHint,
+                    key: const Key('project.missingInputs'),
+                    style: TextStyle(color: theme.colorScheme.error),
+                  ),
+                ),
               FilledButton.icon(
                 key: const Key('project.calculate'),
                 onPressed: s.canCalculate ? calculate : null,

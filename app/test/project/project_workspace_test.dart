@@ -216,12 +216,8 @@ void main() {
     await enter(tester, 'sim.relTol', '1e-5');
     // Switching mode adds its own options; max periods must be an integer.
     await mode('switching');
-    // parseSi gives 100 · 1e-6 (one ulp off 1e-4).
-    expect(
-      state(tester).simulation.cOut,
-      closeTo(1e-4, 1e-18),
-      reason: 'kept across modes',
-    );
+    // parseSi reads `100µ` as the decimal 100e-6, exactly 1e-4.
+    expect(state(tester).simulation.cOut, 1e-4, reason: 'kept across modes');
     await tester.ensureVisible(adv);
     await tester.tap(adv);
     await tester.pumpAndSettle();
@@ -268,6 +264,62 @@ void main() {
     await tester.tap(find.byKey(const Key('run.cancel')));
     await tester.pump();
     expect(find.byKey(const Key('run.cancelled')), findsOneWidget);
+  });
+
+  testWidgets('an empty C_out blocks Calculate in modes 2 and 3 only', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    Future<void> mode(String name) async {
+      final f = find.byKey(Key('sim.mode.$name'));
+      await tester.ensureVisible(f);
+      await tester.tap(f);
+      await tester.pumpAndSettle();
+    }
+
+    String? cOutError() => tester
+        .widget<TextField>(find.byKey(const Key('project.sim.cOut')))
+        .decoration!
+        .errorText;
+
+    expect(calculateEnabled(tester), isTrue);
+    await mode('switching');
+    expect(state(tester).simulation.cOut, isNull);
+    expect(cOutError(), 'Pflichtfeld in Modus 2 und 3');
+    expect(calculateEnabled(tester), isFalse);
+    expect(find.byKey(const Key('project.missingInputs')), findsOneWidget);
+    // Ctrl+Enter does not start a run either.
+    await shortcut(tester, LogicalKeyboardKey.enter);
+    expect(state(tester).calculated, isNull);
+
+    await enter(tester, 'sim.cOut', '100µ');
+    expect(cOutError(), isNull);
+    expect(calculateEnabled(tester), isTrue);
+    expect(find.byKey(const Key('project.missingInputs')), findsNothing);
+    // Emptied again: blocked again.
+    await enter(tester, 'sim.cOut', '');
+    expect(cOutError(), 'Pflichtfeld in Modus 2 und 3');
+    expect(calculateEnabled(tester), isFalse);
+
+    // Analytic mode needs no C_out.
+    await mode('analytic');
+    expect(calculateEnabled(tester), isTrue);
+    await mode('shooting');
+    expect(calculateEnabled(tester), isFalse);
+
+    // Another project clears it.
+    await shortcut(tester, LogicalKeyboardKey.keyN);
+    final buck = find.byKey(const Key('dialog.new.buck'));
+    if (buck.evaluate().isEmpty) {
+      // The unsaved prompt first.
+      await tester.tap(find.byKey(const Key('dialog.unsaved.discard')));
+      await tester.pumpAndSettle();
+    }
+    await tester.ensureVisible(find.byKey(const Key('dialog.new.buck')));
+    await tester.tap(find.byKey(const Key('dialog.new.buck')));
+    await tester.pumpAndSettle();
+    expect(state(tester).simulation.mode, SimulationModeDto.analytic);
+    expect(calculateEnabled(tester), isTrue);
   });
 
   testWidgets('invalid input shows the error and disables Calculate', (

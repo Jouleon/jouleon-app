@@ -138,11 +138,49 @@ class ProjectState {
   /// Counts "Calculate" presses, so the results view re-evaluates each time.
   final int calculation;
 
+  /// Keys (`sim.cOut`, `sim.fOut`) of the empty simulation inputs that the chosen mode
+  /// needs ([requiredSimulationInputs]); the fields show them as errors.
+  Set<String> get missingInputs => missingSimulationInputs(file);
+
   /// Whether "Calculate" is enabled.
-  bool get canCalculate => validationError == null && fieldErrors.isEmpty;
+  bool get canCalculate =>
+      validationError == null && fieldErrors.isEmpty && missingInputs.isEmpty;
 
   /// File name of [path] without directories, or `null`.
   String? get fileName => path?.split(RegExp(r'[/\\]')).last;
+}
+
+/// Field keys of the simulation inputs that a study of [topology] needs in the switching and
+/// shooting modes (modes 2 and 3): the template mappings of `jouleon-io` (`evaluate.rs`,
+/// `evaluate/boost.rs`, function `required`) reject an empty one ("simulation.c_out (F) is
+/// required for the buck study in the switching / shooting modes"). The analytic mode needs
+/// none; push-pull and full bridge take a nominal C_out when it is empty. Form bookkeeping
+/// only: the values are checked by Rust.
+Set<String> requiredSimulationInputs(
+  Topology topology,
+  SimulationModeDto mode,
+) {
+  if (mode == SimulationModeDto.analytic) return const {};
+  return switch (topology) {
+    Topology.buck ||
+    Topology.halfBridge ||
+    Topology.flyback ||
+    Topology.boost => const {'sim.cOut'},
+    Topology.b6 => const {'sim.fOut'},
+    _ => const {},
+  };
+}
+
+/// The keys of [requiredSimulationInputs] whose value is empty in [file].
+Set<String> missingSimulationInputs(ProjectFileDto file) {
+  final sim = file.simulation;
+  return {
+    for (final k in requiredSimulationInputs(
+      file.project.study.topology,
+      sim.mode,
+    ))
+      if ((k == 'sim.cOut' ? sim.cOut : sim.fOut) == null) k,
+  };
 }
 
 final projectProvider = NotifierProvider<ProjectController, ProjectState>(
