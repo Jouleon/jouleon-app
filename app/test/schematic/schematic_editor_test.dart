@@ -4,6 +4,7 @@
 import 'dart:io';
 
 import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
@@ -107,6 +108,45 @@ void main() {
     expect(find.text('No errors.'), findsOneWidget);
     expect(find.byTooltip('Undo (Ctrl+Z)'), findsOneWidget);
     expect(find.text('Simulate'), findsOneWidget);
+  });
+
+  testWidgets('palette names are not broken inside a word', (tester) async {
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final container = ProviderContainer(
+      overrides: [schematicFileSystemProvider.overrideWithValue(FakeFiles())],
+    );
+    addTearDown(container.dispose);
+    container.read(projectProvider.notifier).newCircuit();
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: l10nApp(
+          // The test font draws each glyph as a square of the font size, about 1.8 times
+          // as wide as a desktop sans font (DejaVu Sans averages about 0.6 em); scale it to about that.
+          home: MediaQuery(
+            data: const MediaQueryData(
+              size: Size(1440, 900),
+              textScaler: TextScaler.linear(0.62),
+            ),
+            child: SchematicPage(),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    for (final name in ['Spannungsquelle', 'Induktivität', 'Kondensator']) {
+      final p = tester.renderObject<RenderParagraph>(
+        find.descendant(
+          of: find.byKey(const Key('schematic.palette')),
+          matching: find.text(name),
+        ),
+      );
+      // One line: a word that does not fit would be broken onto a second line.
+      final fontSize = p.text.style?.fontSize ?? 14;
+      expect(p.size.height, lessThan(1.8 * fontSize * 0.62 + 4), reason: name);
+    }
   });
 
   Future<void> tapGrid(WidgetTester tester, int x, int y) async {

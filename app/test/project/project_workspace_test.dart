@@ -1,5 +1,6 @@
 // Widget tests of the project workspace (P2-APP-03) with the real Rust library and an
 // in-memory file system. Needs the native library, see test/support/rust_library.dart.
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
@@ -121,6 +122,27 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('plot.source')), findsOneWidget);
     expect(find.byKey(const Key('plot.noData')), findsOneWidget);
+  });
+
+  testWidgets('segment labels of the form stay on one line', (tester) async {
+    await pumpApp(tester);
+    void oneLine(Finder f) {
+      final p = tester.renderObject<RenderParagraph>(f);
+      final fontSize = p.text.style?.fontSize ?? 14;
+      expect(p.size.height, lessThan(1.8 * fontSize), reason: '$f');
+    }
+
+    for (final m in ['analytic', 'switching', 'shooting']) {
+      final f = find.byKey(Key('sim.mode.$m'));
+      await tester.ensureVisible(f);
+      oneLine(f);
+    }
+    final shared = find.descendant(
+      of: find.byKey(const Key('thermal.kind')),
+      matching: find.text('Gemeinsamer Kühlkörper'),
+    );
+    await tester.ensureVisible(shared);
+    oneLine(shared);
   });
 
   testWidgets('shortcuts work after returning from another page', (

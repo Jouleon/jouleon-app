@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../rust/api.dart';
 import '../../units.dart';
+import '../../widgets/segment_label.dart';
 import '../../messages.dart';
 import '../help/field_help.dart';
 import 'circuit_parts.dart';
@@ -279,14 +280,16 @@ class _BuckRippleInputState extends ConsumerState<_BuckRippleInput> {
         const SizedBox(height: 8),
         SegmentedButton<bool>(
           key: const Key('buck.rippleMode'),
+          showSelectedIcon: false,
+          style: compactSegmentStyle,
           segments: [
             ButtonSegment(
               value: false,
-              label: Text(context.l10n.projectRippleByRipple),
+              label: SegmentLabel(context.l10n.projectRippleByRipple),
             ),
             ButtonSegment(
               value: true,
-              label: Text(context.l10n.projectRippleByInductance),
+              label: SegmentLabel(context.l10n.projectRippleByInductance),
             ),
           ],
           selected: {_byL},
@@ -592,15 +595,18 @@ class ThermalEditor extends ConsumerWidget {
       children: [
         SegmentedButton<ThermalKind>(
           key: const Key('thermal.kind'),
+          // Two segments in the 440 px form: one line each.
+          showSelectedIcon: false,
+          style: compactSegmentStyle,
           segments: [
             ButtonSegment(
               value: ThermalKind.perDevice,
-              label: Text(context.l10n.projectThermalPerDevice),
+              label: SegmentLabel(context.l10n.projectThermalPerDevice),
               icon: const Icon(Icons.view_module_outlined),
             ),
             ButtonSegment(
               value: ThermalKind.sharedHeatsink,
-              label: Text(context.l10n.projectThermalSharedHeatsink),
+              label: SegmentLabel(context.l10n.projectThermalSharedHeatsink),
               icon: const Icon(Icons.dehaze),
             ),
           ],
