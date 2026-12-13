@@ -1,7 +1,7 @@
 // Width of a text field that shows its label in full.
 import 'package:material_ui/material_ui.dart';
 
-/// Width in logical px of a dense outlined text field whose label [label] is to be shown in
+/// Width in logical px of a dense text field whose label [label] is to be shown in
 /// full (the label at the size of an empty field, plus the content padding), but at least
 /// [min]. A field narrower than its label cuts the label with an ellipsis ("Außendurchm…").
 double fieldWidthForLabel(
@@ -16,7 +16,7 @@ double fieldWidthForLabel(
     textScaler: MediaQuery.textScalerOf(context),
     maxLines: 1,
   )..layout();
-  // 12 px content padding on each side (dense outlined field) plus room for the cursor.
+  // Up to 12 px content padding on each side plus room for the cursor.
   final needed = painter.width + 2 * 12 + 8;
   painter.dispose();
   return needed > min ? needed.ceilToDouble() : min;

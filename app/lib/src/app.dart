@@ -56,17 +56,8 @@ class JouleonApp extends ConsumerWidget {
       builder: (context, child) => ActiveLanguage(child: child!),
       scaffoldMessengerKey: errors.messengerKey,
       navigatorKey: errors.navigatorKey,
-      theme: ThemeData(
-        colorSchemeSeed: Colors.deepOrange,
-        useMaterial3: true,
-        fontFamilyFallback: fontFamilyFallback,
-      ),
-      darkTheme: ThemeData(
-        colorSchemeSeed: Colors.deepOrange,
-        brightness: Brightness.dark,
-        useMaterial3: true,
-        fontFamilyFallback: fontFamilyFallback,
-      ),
+      theme: jouleonTheme(Brightness.light, fontFamilyFallback),
+      darkTheme: jouleonTheme(Brightness.dark, fontFamilyFallback),
       home: home ?? const HomeShell(),
     );
   }
@@ -515,3 +506,25 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     );
   }
 }
+
+/// The one input field style of the app: the underlined field of the project page, for text
+/// fields and for the menus with a text field ([DropdownMenu], which is outlined by default).
+/// Widgets do not set their own border.
+const InputDecorationTheme jouleonInputDecoration = InputDecorationTheme(
+  border: UnderlineInputBorder(),
+);
+
+/// Theme of the app in [brightness]; [fontFamilyFallback] as in [JouleonApp].
+ThemeData jouleonTheme(
+  Brightness brightness,
+  List<String>? fontFamilyFallback,
+) => ThemeData(
+  colorSchemeSeed: Colors.deepOrange,
+  brightness: brightness,
+  useMaterial3: true,
+  fontFamilyFallback: fontFamilyFallback,
+  inputDecorationTheme: jouleonInputDecoration,
+  dropdownMenuTheme: const DropdownMenuThemeData(
+    inputDecorationTheme: jouleonInputDecoration,
+  ),
+);

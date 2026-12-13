@@ -127,7 +127,6 @@ class _SiFieldState extends State<SiField> {
         labelText: widget.label,
         suffixText: widget.unit.isEmpty ? null : widget.unit,
         isDense: true,
-        border: const OutlineInputBorder(),
         errorText: _error ? context.l10n.studiesFieldNumberError : null,
       ),
       onChanged: (t) {

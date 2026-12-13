@@ -441,7 +441,6 @@ class _Inputs extends ConsumerWidget {
               decoration: InputDecoration(
                 labelText: l10n.measurementSincOrderLabel,
                 isDense: true,
-                border: const OutlineInputBorder(),
               ),
               items: [
                 for (var n = 0; n <= 5; n++)
