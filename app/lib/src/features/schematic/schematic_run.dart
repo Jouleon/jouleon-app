@@ -188,15 +188,27 @@ final projectCircuitRunProvider =
     );
 
 /// Whether the schematic editor shows its results large (canvas small).
-final schematicResultsLargeProvider = NotifierProvider<_ResultsLarge, bool>(
-  _ResultsLarge.new,
-);
+final schematicResultsLargeProvider =
+    NotifierProvider<SchematicResultsLarge, bool>(SchematicResultsLarge.new);
 
-class _ResultsLarge extends Notifier<bool> {
+class SchematicResultsLarge extends Notifier<bool> {
+  /// The user chose the split (toolbar button); runs do not change it any more.
+  bool _manual = false;
+
   @override
   bool build() => false;
 
-  void toggle() => state = !state;
+  /// The toolbar button: switches between large and small results.
+  void toggle() {
+    _manual = true;
+    state = !state;
+  }
+
+  /// A run finished: the results get the larger part of the page, so that the curves are
+  /// not cut, unless the user chose the split.
+  void enlargeAfterRun() {
+    if (!_manual) state = true;
+  }
 }
 
 class SchematicRunController extends Notifier<SchematicRunState> {

@@ -8,6 +8,10 @@
 // Touch (Android, touch screens): a tap acts like a left click (a double tap ends a wire); in
 // the select tool one finger on a part drags it, one finger elsewhere pans; in the other tools
 // one finger pans. Two fingers pinch to zoom and pan together.
+//
+// A right click (mouse) or a long press (finger) selects what lies there, unless it is
+// selected already, and opens the context menu of the page ([SchematicCanvas.onContextMenu]).
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
@@ -23,13 +27,22 @@ import 'schematic_model.dart';
 import 'schematic_painter.dart';
 
 class SchematicCanvas extends ConsumerStatefulWidget {
-  const SchematicCanvas({super.key, this.readOnly = false, this.onKey});
+  const SchematicCanvas({
+    super.key,
+    this.readOnly = false,
+    this.onKey,
+    this.onContextMenu,
+  });
 
   /// Pan and zoom only (mobile view).
   final bool readOnly;
 
   /// Extra key handling of the page (file shortcuts); returns `true` if handled.
   final bool Function(KeyEvent event)? onKey;
+
+  /// Opens the context menu at [globalPosition] (right click, long press); the selection is
+  /// already what the menu acts on.
+  final void Function(Offset globalPosition)? onContextMenu;
 
   @override
   ConsumerState<SchematicCanvas> createState() => SchematicCanvasState();
@@ -60,6 +73,10 @@ class SchematicCanvasState extends ConsumerState<SchematicCanvas> {
   /// Whether the current single pointer is a finger.
   bool _touch = false;
 
+  /// Long press of a finger: opens the context menu, the lift then does not click.
+  Timer? _longPress;
+  bool _longPressed = false;
+
   static const _dragSlop = 4.0;
 
   /// A finger wobbles more than a mouse before it means to drag.
@@ -67,6 +84,7 @@ class SchematicCanvasState extends ConsumerState<SchematicCanvas> {
 
   @override
   void dispose() {
+    _longPress?.cancel();
     focusNode.dispose();
     super.dispose();
   }
@@ -115,13 +133,41 @@ class SchematicCanvasState extends ConsumerState<SchematicCanvas> {
     );
   }
 
+  /// Selects what lies at [local] (keeps the selection if it is part of it) and opens the
+  /// context menu at [global].
+  void _contextMenu(Offset local, Offset global) {
+    final open = widget.onContextMenu;
+    if (open == null || widget.readOnly) return;
+    final st = ref.read(schematicProvider);
+    if (st.tool == SchematicTool.select) {
+      final (fx, fy) = view.toGrid(local);
+      final hit = _ctl.hitTest(fx, fy);
+      final inSel =
+          hit.symbols.every(st.selection.symbols.contains) &&
+          hit.wires.every(st.selection.wires.contains) &&
+          hit.junctions.every(st.selection.junctions.contains);
+      if (!hit.isEmpty && !inSel) _ctl.select(hit);
+    }
+    open(global);
+  }
+
   void _onDown(PointerDownEvent e) {
     focusNode.requestFocus();
+    _longPress?.cancel();
+    _longPressed = false;
     if (e.kind == PointerDeviceKind.touch) {
       _touches[e.pointer] = e.localPosition;
       if (_touches.length >= 2) {
         _startPinch();
         return;
+      }
+      if (!widget.readOnly && widget.onContextMenu != null) {
+        final local = e.localPosition, global = e.position;
+        _longPress = Timer(kLongPressTimeout, () {
+          if (!mounted || _dragging || _down == null) return;
+          _longPressed = true;
+          _contextMenu(local, global);
+        });
       }
     }
     _touch = e.kind == PointerDeviceKind.touch;
@@ -160,7 +206,9 @@ class SchematicCanvasState extends ConsumerState<SchematicCanvas> {
     final slop = _touch ? _touchSlop : _dragSlop;
     if (!_dragging && (e.localPosition - down).distance > slop) {
       _dragging = true;
+      _longPress?.cancel();
     }
+    if (_longPressed) return;
     if (_touch && !_dragging) return;
     // A finger pans unless it drags a part in the select tool.
     final fingerPan =
@@ -197,9 +245,19 @@ class SchematicCanvasState extends ConsumerState<SchematicCanvas> {
       if (_touches.isEmpty) _pinchCentre = null;
       return;
     }
+    _longPress?.cancel();
     final down = _down;
     _down = null;
     if (down == null) return;
+    if (_longPressed) {
+      _longPressed = false;
+      return;
+    }
+    // A right click that did not pan opens the context menu.
+    if (_buttons == kSecondaryButton && !_dragging) {
+      _contextMenu(e.localPosition, e.position);
+      return;
+    }
     if (widget.readOnly || _buttons != kPrimaryButton) return;
     // A finger that panned does not click.
     if (_touch &&
@@ -241,6 +299,7 @@ class SchematicCanvasState extends ConsumerState<SchematicCanvas> {
   }
 
   void _onCancel(PointerCancelEvent e) {
+    _longPress?.cancel();
     _touches.remove(e.pointer);
     if (_touches.isEmpty) _pinchCentre = null;
     _down = null;
@@ -268,6 +327,7 @@ class SchematicCanvasState extends ConsumerState<SchematicCanvas> {
 
   /// Second finger down: drop the single-finger action and start pinching.
   void _startPinch() {
+    _longPress?.cancel();
     _down = null;
     _dragging = false;
     _moveMode = false;

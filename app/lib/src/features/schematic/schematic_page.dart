@@ -234,6 +234,12 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
       schematicRunProvider.select((s) => s.settings),
       (_, settings) => link.syncEditorToProject(settings: settings),
     );
+    // A finished run enlarges the results (unless the user set the split).
+    ref.listen(schematicRunProvider.select((s) => s.phase), (prev, next) {
+      if (next == SchematicRunPhase.done && prev != SchematicRunPhase.done) {
+        ref.read(schematicResultsLargeProvider.notifier).enlargeAfterRun();
+      }
+    });
     if (!expanded) return _touchLayout(context, st, linked, template != null);
     return Scaffold(
       body: Column(
@@ -255,7 +261,11 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
                     children: [
                       Expanded(
                         flex: large ? 1 : 3,
-                        child: SchematicCanvas(key: canvasKey, onKey: _onKey),
+                        child: SchematicCanvas(
+                          key: canvasKey,
+                          onKey: _onKey,
+                          onContextMenu: _showContextMenu,
+                        ),
                       ),
                       const Divider(height: 1),
                       Expanded(
@@ -303,7 +313,11 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
           SizedBox(height: 48, child: _palette(st, horizontal: true)),
           const Divider(height: 1),
           Expanded(
-            child: SchematicCanvas(key: canvasKey, onKey: _onKey),
+            child: SchematicCanvas(
+              key: canvasKey,
+              onKey: _onKey,
+              onContextMenu: _showContextMenu,
+            ),
           ),
         ],
       ),
@@ -410,12 +424,180 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
     );
   }
 
+  /// Items of the File menu: documents, SPICE and the project.
+  List<Widget> _fileItems(BuildContext context, bool linked) {
+    final l10n = context.l10n;
+    MenuItemButton item(
+      String key,
+      IconData icon,
+      String label,
+      VoidCallback on, {
+      SingleActivator? shortcut,
+    }) => MenuItemButton(
+      key: Key('schematic.$key'),
+      leadingIcon: Icon(icon),
+      shortcut: shortcut,
+      onPressed: on,
+      child: Text(label),
+    );
+    return [
+      item(
+        'new',
+        Icons.note_add_outlined,
+        l10n.schematicMenuNew,
+        newDocument,
+        shortcut: const SingleActivator(LogicalKeyboardKey.keyN, control: true),
+      ),
+      item(
+        'open',
+        Icons.folder_open,
+        l10n.schematicMenuOpen,
+        open,
+        shortcut: const SingleActivator(LogicalKeyboardKey.keyO, control: true),
+      ),
+      item(
+        'save',
+        Icons.save_outlined,
+        linked ? l10n.schematicMenuSaveProject : l10n.schematicMenuSave,
+        () => save(),
+        shortcut: const SingleActivator(LogicalKeyboardKey.keyS, control: true),
+      ),
+      item(
+        'saveAs',
+        Icons.save_as_outlined,
+        linked ? l10n.schematicMenuSaveAsFile : l10n.schematicMenuSaveAs,
+        () => save(saveAs: true),
+        shortcut: const SingleActivator(
+          LogicalKeyboardKey.keyS,
+          control: true,
+          shift: true,
+        ),
+      ),
+      const Divider(height: 1),
+      item(
+        'importSpice',
+        Icons.input,
+        l10n.schematicToolbarImportSpice,
+        importSpice,
+      ),
+      item(
+        'exportSpice',
+        Icons.output,
+        l10n.schematicToolbarExportSpice,
+        exportSpice,
+      ),
+      if (!linked) ...[
+        const Divider(height: 1),
+        item(
+          'toProject',
+          Icons.drive_file_move_outline,
+          l10n.schematicToolbarToProject,
+          toProject,
+        ),
+      ],
+    ];
+  }
+
+  /// The selection actions of the toolbar and the context menu: label, icon, action (`null`
+  /// while it cannot act) and widget key suffix.
+  List<({String key, IconData icon, String label, VoidCallback? on})>
+  _selectionActions(BuildContext context, SchematicState st) {
+    final l10n = context.l10n;
+    final sel = !st.selection.isEmpty;
+    final placing = st.tool == SchematicTool.place;
+    return [
+      (
+        key: 'rotate',
+        icon: Icons.rotate_right,
+        label: l10n.schematicToolbarRotate,
+        on: sel || placing ? _ctl.rotate : null,
+      ),
+      (
+        key: 'mirror',
+        icon: Icons.flip,
+        label: l10n.schematicToolbarMirror,
+        on: sel || placing ? _ctl.mirror : null,
+      ),
+      (
+        key: 'delete',
+        icon: Icons.delete_outline,
+        label: l10n.schematicToolbarDelete,
+        on: sel ? _ctl.deleteSelection : null,
+      ),
+      (
+        key: 'cut',
+        icon: Icons.content_cut,
+        label: l10n.schematicToolbarCut,
+        on: sel ? _ctl.cut : null,
+      ),
+      (
+        key: 'copy',
+        icon: Icons.copy,
+        label: l10n.schematicToolbarCopy,
+        on: sel ? _ctl.copy : null,
+      ),
+      // Nothing to paste before something was copied.
+      (
+        key: 'paste',
+        icon: Icons.paste,
+        label: l10n.schematicToolbarPaste,
+        on: st.canPaste ? _ctl.paste : null,
+      ),
+    ];
+  }
+
+  /// Right click or long press on the canvas: the selection actions at [at] (global).
+  Future<void> _showContextMenu(Offset at) async {
+    final st = ref.read(schematicProvider);
+    final overlay = Overlay.of(context).context.findRenderObject() as RenderBox;
+    final local = overlay.globalToLocal(at);
+    final actions = [
+      ..._selectionActions(context, st),
+      (
+        key: 'selectAll',
+        icon: Icons.select_all,
+        label: context.l10n.schematicToolbarSelectAll,
+        on: st.doc.symbols.isEmpty && st.doc.wires.isEmpty
+            ? null
+            : _ctl.selectAll,
+      ),
+    ];
+    final chosen = await showMenu<VoidCallback>(
+      context: context,
+      position: RelativeRect.fromRect(
+        local & Size.zero,
+        Offset.zero & overlay.size,
+      ),
+      items: [
+        for (final a in actions)
+          PopupMenuItem<VoidCallback>(
+            key: Key('schematic.context.${a.key}'),
+            value: a.on,
+            enabled: a.on != null,
+            height: 36,
+            child: Row(
+              children: [
+                Icon(a.icon, size: 18),
+                const SizedBox(width: 12),
+                Flexible(
+                  child: Text(a.label, overflow: TextOverflow.ellipsis),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+    chosen?.call();
+    canvasKey.currentState?.focusNode.requestFocus();
+  }
+
   Widget _toolbar(
     BuildContext context,
     SchematicState st,
     bool linked, {
     bool touch = false,
   }) {
+    final l10n = context.l10n;
     Widget b(
       String key,
       IconData icon,
@@ -429,132 +611,98 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
       onPressed: on,
       icon: Icon(icon),
     );
-    final sel = !st.selection.isEmpty;
-    final files = <Widget>[
-      b(
-        'new',
-        Icons.note_add_outlined,
-        context.l10n.schematicToolbarNew,
-        newDocument,
+    // The drawing tools carry their name: a selected tool is a filled button.
+    Widget tool(
+      String key,
+      IconData icon,
+      String label,
+      String tip,
+      SchematicTool t,
+    ) {
+      final active = st.tool == t;
+      final child = Tooltip(
+        message: tip,
+        child: active
+            ? FilledButton.tonalIcon(
+                key: Key('schematic.tool.$key'),
+                onPressed: () => _ctl.setTool(t),
+                icon: Icon(icon, size: 18),
+                label: Text(label),
+              )
+            : TextButton.icon(
+                key: Key('schematic.tool.$key'),
+                onPressed: () => _ctl.setTool(t),
+                icon: Icon(icon, size: 18),
+                label: Text(label),
+              ),
+      );
+      return Padding(padding: const EdgeInsets.only(right: 4), child: child);
+    }
+
+    final file = MenuAnchor(
+      menuChildren: _fileItems(context, linked),
+      builder: (context, controller, _) => TextButton.icon(
+        key: const Key('schematic.file'),
+        onPressed: () =>
+            controller.isOpen ? controller.close() : controller.open(),
+        icon: const Icon(Icons.folder_outlined, size: 18),
+        label: Text(l10n.schematicMenuFile),
       ),
-      b('open', Icons.folder_open, context.l10n.schematicToolbarOpen, open),
-      b(
-        'save',
-        Icons.save_outlined,
-        linked
-            ? context.l10n.schematicToolbarSaveProject
-            : context.l10n.schematicToolbarSave,
-        () => save(),
-      ),
-      b(
-        'saveAs',
-        Icons.save_as_outlined,
-        linked
-            ? context.l10n.schematicToolbarSaveAsFile
-            : context.l10n.schematicToolbarSaveAs,
-        () => save(saveAs: true),
-      ),
-      b(
-        'importSpice',
-        Icons.file_download_outlined,
-        context.l10n.schematicToolbarImportSpice,
-        importSpice,
-      ),
-      b(
-        'exportSpice',
-        Icons.file_upload_outlined,
-        context.l10n.schematicToolbarExportSpice,
-        exportSpice,
-      ),
-      if (!linked)
-        b(
-          'toProject',
-          Icons.drive_file_move_outline,
-          context.l10n.schematicToolbarToProject,
-          toProject,
-        ),
-    ];
+    );
+    const divider = SizedBox(height: 24, child: VerticalDivider());
     final edit = <Widget>[
-      b(
-        'tool.select',
+      tool(
+        'select',
         Icons.near_me_outlined,
-        context.l10n.schematicToolbarSelect,
-        () => _ctl.setTool(SchematicTool.select),
-        active: st.tool == SchematicTool.select,
+        l10n.schematicToolSelect,
+        l10n.schematicToolbarSelect,
+        SchematicTool.select,
       ),
-      b(
-        'tool.wire',
-        Icons.timeline,
-        context.l10n.schematicToolbarWire,
-        () => _ctl.setTool(SchematicTool.wire),
-        active: st.tool == SchematicTool.wire,
+      tool(
+        'wire',
+        Icons.polyline,
+        l10n.schematicToolWire,
+        l10n.schematicToolbarWire,
+        SchematicTool.wire,
       ),
-      b(
-        'tool.junction',
-        Icons.circle,
-        context.l10n.schematicToolbarJunction,
-        () => _ctl.setTool(SchematicTool.junction),
-        active: st.tool == SchematicTool.junction,
+      tool(
+        'junction',
+        Icons.commit,
+        l10n.schematicToolJunction,
+        l10n.schematicToolbarJunction,
+        SchematicTool.junction,
       ),
       // Touch has no keyboard: Enter/Esc and Ctrl+A as buttons.
       if (touch) ...[
-        const SizedBox(height: 24, child: VerticalDivider()),
+        divider,
         b(
           'finishWire',
           Icons.check,
-          context.l10n.schematicToolbarFinishWire,
+          l10n.schematicToolbarFinishWire,
           st.tool == SchematicTool.wire ? _ctl.finishWire : null,
         ),
-        b(
-          'escape',
-          Icons.close,
-          context.l10n.schematicToolbarEscape,
-          _ctl.escape,
-        ),
+        b('escape', Icons.close, l10n.schematicToolbarEscape, _ctl.escape),
         b(
           'selectAll',
           Icons.select_all,
-          context.l10n.schematicToolbarSelectAll,
+          l10n.schematicToolbarSelectAll,
           _ctl.selectAll,
         ),
       ],
-      const SizedBox(height: 24, child: VerticalDivider()),
-      b(
-        'rotate',
-        Icons.rotate_right,
-        context.l10n.schematicToolbarRotate,
-        sel || st.tool == SchematicTool.place ? _ctl.rotate : null,
-      ),
-      b(
-        'mirror',
-        Icons.flip,
-        context.l10n.schematicToolbarMirror,
-        sel || st.tool == SchematicTool.place ? _ctl.mirror : null,
-      ),
-      b(
-        'delete',
-        Icons.delete_outline,
-        context.l10n.schematicToolbarDelete,
-        sel ? _ctl.deleteSelection : null,
-      ),
-      b(
-        'copy',
-        Icons.copy,
-        context.l10n.schematicToolbarCopy,
-        sel ? _ctl.copy : null,
-      ),
-      b('paste', Icons.paste, context.l10n.schematicToolbarPaste, _ctl.paste),
-      const SizedBox(height: 24, child: VerticalDivider()),
+      divider,
+      for (final a in _selectionActions(context, st))
+        b(a.key, a.icon, a.label, a.on),
+      divider,
       b(
         'undo',
         Icons.undo,
-        context.l10n.schematicToolbarUndo,
+        l10n.schematicToolbarUndo,
         st.canUndo ? _ctl.undo : null,
       ),
       b(
         'redo',
         Icons.redo,
-        context.l10n.schematicToolbarRedo,
+        l10n.schematicToolbarRedo,
         st.canRedo ? _ctl.redo : null,
       ),
       if (!touch)
@@ -564,22 +712,19 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
               ? Icons.close_fullscreen
               : Icons.open_in_full,
           ref.watch(schematicResultsLargeProvider)
-              ? context.l10n.schematicToolbarShrinkResults
-              : context.l10n.schematicToolbarEnlargeResults,
+              ? l10n.schematicToolbarShrinkResults
+              : l10n.schematicToolbarEnlargeResults,
           ref.read(schematicResultsLargeProvider.notifier).toggle,
           active: ref.watch(schematicResultsLargeProvider),
         ),
-      b('fit', Icons.fit_screen, context.l10n.schematicToolbarFit, () {
+      b('fit', Icons.fit_screen, l10n.schematicToolbarFit, () {
         final c = canvasKey.currentState;
         final size = c?.context.size;
         if (c != null && size != null) c.fit(size);
       }),
     ];
-    // Touch: tools and editing first (in reach), the file actions at the end.
-    const divider = SizedBox(height: 24, child: VerticalDivider());
-    final buttons = touch
-        ? [...edit, divider, ...files]
-        : [...files, divider, ...edit];
+    // Touch: tools and editing first (in reach), the File menu at the end.
+    final buttons = touch ? [...edit, divider, file] : [file, divider, ...edit];
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       child: touch

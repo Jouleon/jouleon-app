@@ -273,6 +273,121 @@ void main() {
     },
   );
 
+  testWidgets('file actions are in the File menu, tools are named, paste waits '
+      'for a copy', (tester) async {
+    final c = await pumpEditor(tester);
+    final toolbar = find.byKey(const Key('schematic.toolbar'));
+    for (final name in ['Auswählen', 'Leitung', 'Verbindungspunkt']) {
+      expect(
+        find.descendant(of: toolbar, matching: find.text(name)),
+        findsOneWidget,
+      );
+    }
+    // The file actions are not loose icons but items of the File menu.
+    expect(find.byKey(const Key('schematic.save')), findsNothing);
+    await tester.tap(find.byKey(const Key('schematic.file')));
+    await tester.pumpAndSettle();
+    for (final k in [
+      'new',
+      'open',
+      'save',
+      'saveAs',
+      'importSpice',
+      'exportSpice',
+      'toProject',
+    ]) {
+      expect(find.byKey(Key('schematic.$k')), findsOneWidget, reason: k);
+    }
+    expect(find.text('SPICE-Netzliste importieren…'), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+
+    bool enabled(String k) =>
+        tester.widget<IconButton>(find.byKey(Key('schematic.$k'))).onPressed !=
+        null;
+    expect(enabled('paste'), isFalse);
+    final ctl = c.read(schematicProvider.notifier);
+    ctl.startPlace(SchematicSymbolKind.resistor);
+    ctl.click(gp(0, 0), 0, 0);
+    ctl.escape();
+    ctl.select(const Selection(symbols: {0}));
+    await tester.pump();
+    expect(enabled('copy'), isTrue);
+    expect(enabled('paste'), isFalse);
+    ctl.copy();
+    await tester.pump();
+    expect(enabled('paste'), isTrue);
+  });
+
+  testWidgets(
+    'right click opens the context menu of the part under the pointer',
+    (tester) async {
+      final c = await pumpEditor(tester);
+      SchematicState st() => c.read(schematicProvider);
+      final ctl = c.read(schematicProvider.notifier);
+      ctl.startPlace(SchematicSymbolKind.resistor);
+      ctl.click(gp(0, 0), 0, 0);
+      ctl.escape();
+      ctl.select(const Selection());
+      await tester.pump();
+      final canvas = find.byType(SchematicCanvas);
+      final view = tester.state<SchematicCanvasState>(canvas);
+      await tester.tapAt(
+        tester.getTopLeft(canvas) + view.gridToLocal(gp(0, 0)),
+        buttons: kSecondaryButton,
+      );
+      await tester.pumpAndSettle();
+      // The part under the pointer is selected and the menu offers its actions.
+      expect(st().selection.symbols, {0});
+      expect(find.byKey(const Key('schematic.context.rotate')), findsOneWidget);
+      expect(find.byKey(const Key('schematic.context.delete')), findsOneWidget);
+      expect(
+        tester
+            .widget<PopupMenuItem<VoidCallback>>(
+              find.byKey(const Key('schematic.context.paste')),
+            )
+            .enabled,
+        isFalse,
+      );
+      await tester.tap(find.byKey(const Key('schematic.context.rotate')));
+      await tester.pumpAndSettle();
+      expect(st().doc.symbols.single.rotation, 90);
+    },
+  );
+
+  testWidgets('a finished run enlarges the results until the user sets the '
+      'split', (tester) async {
+    final c = await pumpEditor(tester);
+    final run = c.read(schematicRunProvider.notifier);
+    void finish() {
+      run.set(
+        c.read(schematicRunProvider).withRun(phase: SchematicRunPhase.running),
+      );
+      run.set(
+        c.read(schematicRunProvider).withRun(phase: SchematicRunPhase.done),
+      );
+    }
+
+    expect(c.read(schematicResultsLargeProvider), isFalse);
+    finish();
+    await tester.pump();
+    expect(c.read(schematicResultsLargeProvider), isTrue);
+    // The user makes the results small again: the next run keeps that.
+    await tester.tap(find.byKey(const Key('schematic.run.large')));
+    await tester.pump();
+    expect(c.read(schematicResultsLargeProvider), isFalse);
+    finish();
+    await tester.pump();
+    expect(c.read(schematicResultsLargeProvider), isFalse);
+  });
+
+  test('the selection is drawn in the theme primary colour', () {
+    final scheme = ColorScheme.fromSeed(seedColor: Colors.teal);
+    final colors = SchematicColors.of(scheme);
+    expect(colors.selected, scheme.primary);
+    expect(colors.wire, isNot(scheme.primary));
+  });
+
   Future<void> tapGrid(WidgetTester tester, int x, int y) async {
     final canvas = find.byType(SchematicCanvas);
     final st = tester.state<SchematicCanvasState>(canvas);
@@ -518,28 +633,38 @@ void main() {
     await drawDivider(tester);
     final drawn = c.read(schematicProvider).doc;
     fs.nextSave = '/x/divider.jsch.json';
+    await tester.tap(find.byKey(const Key('schematic.file')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('schematic.save')));
     await tester.pumpAndSettle();
     expect(fs.files['/x/divider.jsch.json'], contains('"format_version": 1'));
     expect(c.read(schematicProvider).dirty, isFalse);
 
+    await tester.tap(find.byKey(const Key('schematic.file')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('schematic.new')));
     await tester.pumpAndSettle();
     expect(c.read(schematicProvider).doc.symbols, isEmpty);
 
     fs.nextOpen = '/x/divider.jsch.json';
+    await tester.tap(find.byKey(const Key('schematic.file')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('schematic.open')));
     await tester.pumpAndSettle();
     expect(sameDoc(c.read(schematicProvider).doc, drawn), isTrue);
     expect(c.read(schematicProvider).path, '/x/divider.jsch.json');
 
     fs.nextSave = '/x/divider.cir';
+    await tester.tap(find.byKey(const Key('schematic.file')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('schematic.exportSpice')));
     await tester.pumpAndSettle();
     expect(fs.files['/x/divider.cir'], contains('R1'));
 
     // Unsaved changes are not dropped without asking.
     await place(tester, 'resistor', 10, 0);
+    await tester.tap(find.byKey(const Key('schematic.file')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('schematic.new')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('schematic.unsaved')), findsOneWidget);
@@ -557,6 +682,8 @@ void main() {
     ).readAsStringSync();
     fs.files['/b.jsch.json'] = json;
     fs.nextOpen = '/b.jsch.json';
+    await tester.tap(find.byKey(const Key('schematic.file')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('schematic.open')));
     await tester.pumpAndSettle();
     expect(c.read(schematicProvider).diagnostics, isEmpty);
@@ -605,6 +732,8 @@ void main() {
       '../crates/jouleon-io/tests/data/schematic_buck.jsch.json',
     ).readAsStringSync();
     fs.nextOpen = '/b.jsch.json';
+    await tester.tap(find.byKey(const Key('schematic.file')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('schematic.open')));
     await tester.pumpAndSettle();
     final run = c.read(schematicRunProvider.notifier);
@@ -637,6 +766,8 @@ void main() {
     expect(outdated, findsNothing);
 
     // Another document: the old run's results are gone, the settings stay.
+    await tester.tap(find.byKey(const Key('schematic.file')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('schematic.new')));
     await tester.pumpAndSettle();
     if (find.byKey(const Key('schematic.unsaved')).evaluate().isNotEmpty) {
@@ -690,6 +821,9 @@ void main() {
     await tester.tapAt(at(2, 2));
     await tester.pump(const Duration(milliseconds: 400));
     expect(st().doc.symbols.single.position, gp(2, 2));
+    // The tools carry their names now, so the tool row may need a scroll to Esc.
+    await tester.ensureVisible(find.byKey(const Key('schematic.escape')));
+    await tester.pump();
     await tester.tap(find.byKey(const Key('schematic.escape')));
     await tester.pump();
     expect(st().tool, SchematicTool.select);

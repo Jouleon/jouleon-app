@@ -34,9 +34,10 @@ class SchematicColors {
   factory SchematicColors.of(ColorScheme c) => SchematicColors(
     background: c.surface,
     grid: c.outlineVariant,
-    wire: c.primary,
+    // Neutral wires, so that the selection in the theme's primary colour stands out.
+    wire: c.onSurfaceVariant,
     symbol: c.onSurface,
-    selected: c.tertiary,
+    selected: c.primary,
     error: c.error,
     warning: Colors.orange.shade700,
     text: c.onSurfaceVariant,
@@ -162,7 +163,7 @@ class SchematicPainter extends CustomPainter {
               SchematicSeverity.warning => colors.warning,
               null => colors.wire,
             };
-      _polyline(canvas, w.points, c, 2 * _mark);
+      _polyline(canvas, w.points, c, (sel.wires.contains(i) ? 3 : 2) * _mark);
     }
     for (final p in _dots(d)) {
       canvas.drawCircle(
@@ -203,11 +204,13 @@ class SchematicPainter extends CustomPainter {
         final paint = Paint()
           ..color = c
           ..style = PaintingStyle.stroke
-          ..strokeWidth = selected ? 1.5 : 2;
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(b, const Radius.circular(4)),
-          paint,
-        );
+          ..strokeWidth = selected ? 2.5 : 2;
+        final box = RRect.fromRectAndRadius(b, const Radius.circular(4));
+        // A selected symbol gets a tinted box: well visible, the symbol stays readable.
+        if (selected) {
+          canvas.drawRRect(box, Paint()..color = c.withValues(alpha: 0.12));
+        }
+        canvas.drawRRect(box, paint);
         if (severity != null) {
           canvas.drawCircle(b.topRight, 6, Paint()..color = c);
           _text(canvas, '!', b.topRight - const Offset(2, 7), Colors.white, 11);

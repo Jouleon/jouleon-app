@@ -224,7 +224,11 @@ void main() {
       await tester.tap(find.byKey(const Key('project.circuit.edit')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('schematic.linked')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('schematic.file')));
+      await tester.pumpAndSettle();
       expect(find.byKey(const Key('schematic.toProject')), findsNothing);
+      await tester.tapAt(const Offset(5, 5));
+      await tester.pumpAndSettle();
       c.read(schematicProvider.notifier).setTitle('RC neu');
       await tester.pumpAndSettle();
       expect(
@@ -242,6 +246,8 @@ void main() {
 
       // "Speichern" in the editor saves the project (format v9, circuit study).
       fs.savePaths.add('/p/rc.jouleon');
+      await tester.tap(find.byKey(const Key('schematic.file')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('schematic.save')));
       await tester.pumpAndSettle();
       final saved = fs.files['/p/rc.jouleon']!;
@@ -441,6 +447,8 @@ void main() {
     await tester.tap(find.byKey(const Key('schematic.template.freeEditor')));
     await tester.pumpAndSettle();
     c.read(schematicProvider.notifier).load(schematicFromSpice(text: rcSpice));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('schematic.file')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('schematic.toProject')));
     await tester.pumpAndSettle();
