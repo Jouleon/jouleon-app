@@ -78,8 +78,8 @@
             }
           },
           "position": {
-            "x": 0,
-            "y": 4
+            "x": 8,
+            "y": 12
           },
           "rotation": 0,
           "mirror": false
@@ -117,8 +117,8 @@
             ]
           },
           "position": {
-            "x": 8,
-            "y": 4
+            "x": 18,
+            "y": 10
           },
           "rotation": 0,
           "mirror": false
@@ -138,8 +138,8 @@
             }
           },
           "position": {
-            "x": 4,
-            "y": 14
+            "x": 12,
+            "y": 4
           },
           "rotation": 0,
           "mirror": false,
@@ -160,8 +160,8 @@
             }
           },
           "position": {
-            "x": 8,
-            "y": 14
+            "x": 12,
+            "y": 20
           },
           "rotation": 0,
           "mirror": false,
@@ -176,10 +176,10 @@
             "v_f0": 0.0
           },
           "position": {
-            "x": 2,
-            "y": -6
+            "x": 4,
+            "y": 4
           },
-          "rotation": 180,
+          "rotation": 0,
           "mirror": false
         },
         {
@@ -191,8 +191,8 @@
             "v_f0": 0.0
           },
           "position": {
-            "x": 6,
-            "y": -6
+            "x": 4,
+            "y": 16
           },
           "rotation": 180,
           "mirror": false
@@ -208,8 +208,8 @@
             }
           },
           "position": {
-            "x": -2,
-            "y": -6
+            "x": 0,
+            "y": 10
           },
           "rotation": 0,
           "mirror": false
@@ -223,10 +223,10 @@
             "v_f0": 0.0
           },
           "position": {
-            "x": 14,
-            "y": 4
+            "x": 24,
+            "y": 18
           },
-          "rotation": 0,
+          "rotation": 270,
           "mirror": false,
           "part": "rectifier_a"
         },
@@ -239,10 +239,10 @@
             "v_f0": 0.0
           },
           "position": {
-            "x": 18,
-            "y": 4
+            "x": 24,
+            "y": 2
           },
-          "rotation": 0,
+          "rotation": 270,
           "mirror": false,
           "part": "rectifier_b"
         },
@@ -253,7 +253,7 @@
             "r": 4.71238898038469
           },
           "position": {
-            "x": 22,
+            "x": 30,
             "y": 4
           },
           "rotation": 0,
@@ -267,8 +267,8 @@
             "v0": 0.0
           },
           "position": {
-            "x": 26,
-            "y": 4
+            "x": 30,
+            "y": 10
           },
           "rotation": 0,
           "mirror": false
@@ -281,10 +281,10 @@
             "i0": 9.0
           },
           "position": {
-            "x": 30,
-            "y": 4
+            "x": 36,
+            "y": 2
           },
-          "rotation": 0,
+          "rotation": 270,
           "mirror": false
         },
         {
@@ -295,8 +295,8 @@
             "v0": 12.0
           },
           "position": {
-            "x": 34,
-            "y": 4
+            "x": 42,
+            "y": 7
           },
           "rotation": 0,
           "mirror": false
@@ -312,7 +312,112 @@
             }
           },
           "position": {
-            "x": 38,
+            "x": 46,
+            "y": 7
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "",
+          "kind": "ground",
+          "position": {
+            "x": 8,
+            "y": 14
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "",
+          "kind": "ground",
+          "position": {
+            "x": 12,
+            "y": 6
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "",
+          "kind": "ground",
+          "position": {
+            "x": 12,
+            "y": 22
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "",
+          "kind": "ground",
+          "position": {
+            "x": 0,
+            "y": 12
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "",
+          "kind": "net_label",
+          "params": {
+            "net": "in"
+          },
+          "position": {
+            "x": 12,
+            "y": 10
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "",
+          "kind": "net_label",
+          "params": {
+            "net": "da"
+          },
+          "position": {
+            "x": 8,
+            "y": 2
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "",
+          "kind": "net_label",
+          "params": {
+            "net": "db"
+          },
+          "position": {
+            "x": 8,
+            "y": 18
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "",
+          "kind": "net_label",
+          "params": {
+            "net": "cl"
+          },
+          "position": {
+            "x": 4,
+            "y": 10
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "",
+          "kind": "net_label",
+          "params": {
+            "net": "sb"
+          },
+          "position": {
+            "x": 20,
             "y": 4
           },
           "rotation": 0,
@@ -322,86 +427,11 @@
           "name": "",
           "kind": "net_label",
           "params": {
-            "net": "in"
+            "net": "sa"
           },
           "position": {
-            "x": 0,
-            "y": 2
-          },
-          "rotation": 0,
-          "mirror": false
-        },
-        {
-          "name": "",
-          "kind": "ground",
-          "position": {
-            "x": 0,
-            "y": 6
-          },
-          "rotation": 0,
-          "mirror": false
-        },
-        {
-          "name": "",
-          "kind": "net_label",
-          "params": {
-            "net": "da"
-          },
-          "position": {
-            "x": 6,
-            "y": 0
-          },
-          "rotation": 0,
-          "mirror": false
-        },
-        {
-          "name": "",
-          "kind": "net_label",
-          "params": {
-            "net": "in"
-          },
-          "position": {
-            "x": 6,
-            "y": 2
-          },
-          "rotation": 0,
-          "mirror": false
-        },
-        {
-          "name": "",
-          "kind": "net_label",
-          "params": {
-            "net": "in"
-          },
-          "position": {
-            "x": 6,
-            "y": 6
-          },
-          "rotation": 0,
-          "mirror": false
-        },
-        {
-          "name": "",
-          "kind": "net_label",
-          "params": {
-            "net": "db"
-          },
-          "position": {
-            "x": 6,
-            "y": 8
-          },
-          "rotation": 0,
-          "mirror": false
-        },
-        {
-          "name": "",
-          "kind": "net_label",
-          "params": {
-            "net": "sb"
-          },
-          "position": {
-            "x": 10,
-            "y": 0
+            "x": 20,
+            "y": 16
           },
           "rotation": 0,
           "mirror": false
@@ -413,8 +443,8 @@
             "net": "m"
           },
           "position": {
-            "x": 10,
-            "y": 2
+            "x": 23,
+            "y": 12
           },
           "rotation": 0,
           "mirror": false
@@ -423,210 +453,11 @@
           "name": "",
           "kind": "net_label",
           "params": {
-            "net": "m"
+            "net": "p"
           },
           "position": {
-            "x": 10,
-            "y": 6
-          },
-          "rotation": 0,
-          "mirror": false
-        },
-        {
-          "name": "",
-          "kind": "net_label",
-          "params": {
-            "net": "sa"
-          },
-          "position": {
-            "x": 10,
+            "x": 26,
             "y": 8
-          },
-          "rotation": 0,
-          "mirror": false
-        },
-        {
-          "name": "",
-          "kind": "net_label",
-          "params": {
-            "net": "da"
-          },
-          "position": {
-            "x": 4,
-            "y": 12
-          },
-          "rotation": 0,
-          "mirror": false
-        },
-        {
-          "name": "",
-          "kind": "ground",
-          "position": {
-            "x": 4,
-            "y": 16
-          },
-          "rotation": 0,
-          "mirror": false
-        },
-        {
-          "name": "",
-          "kind": "net_label",
-          "params": {
-            "net": "db"
-          },
-          "position": {
-            "x": 8,
-            "y": 12
-          },
-          "rotation": 0,
-          "mirror": false
-        },
-        {
-          "name": "",
-          "kind": "ground",
-          "position": {
-            "x": 8,
-            "y": 16
-          },
-          "rotation": 0,
-          "mirror": false
-        },
-        {
-          "name": "",
-          "kind": "net_label",
-          "params": {
-            "net": "da"
-          },
-          "position": {
-            "x": 2,
-            "y": -4
-          },
-          "rotation": 0,
-          "mirror": false
-        },
-        {
-          "name": "",
-          "kind": "net_label",
-          "params": {
-            "net": "cl"
-          },
-          "position": {
-            "x": 2,
-            "y": -8
-          },
-          "rotation": 0,
-          "mirror": false
-        },
-        {
-          "name": "",
-          "kind": "net_label",
-          "params": {
-            "net": "db"
-          },
-          "position": {
-            "x": 6,
-            "y": -4
-          },
-          "rotation": 0,
-          "mirror": false
-        },
-        {
-          "name": "",
-          "kind": "net_label",
-          "params": {
-            "net": "cl"
-          },
-          "position": {
-            "x": 6,
-            "y": -8
-          },
-          "rotation": 0,
-          "mirror": false
-        },
-        {
-          "name": "",
-          "kind": "net_label",
-          "params": {
-            "net": "cl"
-          },
-          "position": {
-            "x": -2,
-            "y": -8
-          },
-          "rotation": 0,
-          "mirror": false
-        },
-        {
-          "name": "",
-          "kind": "ground",
-          "position": {
-            "x": -2,
-            "y": -4
-          },
-          "rotation": 0,
-          "mirror": false
-        },
-        {
-          "name": "",
-          "kind": "net_label",
-          "params": {
-            "net": "sa"
-          },
-          "position": {
-            "x": 14,
-            "y": 2
-          },
-          "rotation": 0,
-          "mirror": false
-        },
-        {
-          "name": "",
-          "kind": "net_label",
-          "params": {
-            "net": "p"
-          },
-          "position": {
-            "x": 14,
-            "y": 6
-          },
-          "rotation": 0,
-          "mirror": false
-        },
-        {
-          "name": "",
-          "kind": "net_label",
-          "params": {
-            "net": "sb"
-          },
-          "position": {
-            "x": 18,
-            "y": 2
-          },
-          "rotation": 0,
-          "mirror": false
-        },
-        {
-          "name": "",
-          "kind": "net_label",
-          "params": {
-            "net": "p"
-          },
-          "position": {
-            "x": 18,
-            "y": 6
-          },
-          "rotation": 0,
-          "mirror": false
-        },
-        {
-          "name": "",
-          "kind": "net_label",
-          "params": {
-            "net": "p"
-          },
-          "position": {
-            "x": 22,
-            "y": 2
           },
           "rotation": 0,
           "mirror": false
@@ -638,47 +469,8 @@
             "net": "x"
           },
           "position": {
-            "x": 22,
-            "y": 6
-          },
-          "rotation": 0,
-          "mirror": false
-        },
-        {
-          "name": "",
-          "kind": "net_label",
-          "params": {
-            "net": "x"
-          },
-          "position": {
-            "x": 26,
-            "y": 2
-          },
-          "rotation": 0,
-          "mirror": false
-        },
-        {
-          "name": "",
-          "kind": "net_label",
-          "params": {
-            "net": "m"
-          },
-          "position": {
-            "x": 26,
-            "y": 6
-          },
-          "rotation": 0,
-          "mirror": false
-        },
-        {
-          "name": "",
-          "kind": "net_label",
-          "params": {
-            "net": "p"
-          },
-          "position": {
             "x": 30,
-            "y": 2
+            "y": 7
           },
           "rotation": 0,
           "mirror": false
@@ -690,67 +482,293 @@
             "net": "out"
           },
           "position": {
-            "x": 30,
-            "y": 6
-          },
-          "rotation": 0,
-          "mirror": false
-        },
-        {
-          "name": "",
-          "kind": "net_label",
-          "params": {
-            "net": "out"
-          },
-          "position": {
-            "x": 34,
+            "x": 40,
             "y": 2
-          },
-          "rotation": 0,
-          "mirror": false
-        },
-        {
-          "name": "",
-          "kind": "net_label",
-          "params": {
-            "net": "m"
-          },
-          "position": {
-            "x": 34,
-            "y": 6
-          },
-          "rotation": 0,
-          "mirror": false
-        },
-        {
-          "name": "",
-          "kind": "net_label",
-          "params": {
-            "net": "out"
-          },
-          "position": {
-            "x": 38,
-            "y": 2
-          },
-          "rotation": 0,
-          "mirror": false
-        },
-        {
-          "name": "",
-          "kind": "net_label",
-          "params": {
-            "net": "m"
-          },
-          "position": {
-            "x": 38,
-            "y": 6
           },
           "rotation": 0,
           "mirror": false
         }
       ],
-      "wires": [],
-      "junctions": []
+      "wires": [
+        {
+          "points": [
+            {
+              "x": 16,
+              "y": 8
+            },
+            {
+              "x": 16,
+              "y": 12
+            }
+          ]
+        },
+        {
+          "points": [
+            {
+              "x": 16,
+              "y": 10
+            },
+            {
+              "x": 8,
+              "y": 10
+            }
+          ]
+        },
+        {
+          "points": [
+            {
+              "x": 16,
+              "y": 6
+            },
+            {
+              "x": 16,
+              "y": 2
+            },
+            {
+              "x": 12,
+              "y": 2
+            }
+          ]
+        },
+        {
+          "points": [
+            {
+              "x": 12,
+              "y": 2
+            },
+            {
+              "x": 4,
+              "y": 2
+            }
+          ]
+        },
+        {
+          "points": [
+            {
+              "x": 16,
+              "y": 14
+            },
+            {
+              "x": 16,
+              "y": 18
+            },
+            {
+              "x": 12,
+              "y": 18
+            }
+          ]
+        },
+        {
+          "points": [
+            {
+              "x": 12,
+              "y": 18
+            },
+            {
+              "x": 4,
+              "y": 18
+            }
+          ]
+        },
+        {
+          "points": [
+            {
+              "x": 4,
+              "y": 6
+            },
+            {
+              "x": 4,
+              "y": 14
+            }
+          ]
+        },
+        {
+          "points": [
+            {
+              "x": 4,
+              "y": 8
+            },
+            {
+              "x": 0,
+              "y": 8
+            }
+          ]
+        },
+        {
+          "points": [
+            {
+              "x": 20,
+              "y": 8
+            },
+            {
+              "x": 20,
+              "y": 12
+            }
+          ]
+        },
+        {
+          "points": [
+            {
+              "x": 20,
+              "y": 12
+            },
+            {
+              "x": 46,
+              "y": 12
+            },
+            {
+              "x": 46,
+              "y": 9
+            }
+          ]
+        },
+        {
+          "points": [
+            {
+              "x": 42,
+              "y": 9
+            },
+            {
+              "x": 42,
+              "y": 12
+            }
+          ]
+        },
+        {
+          "points": [
+            {
+              "x": 20,
+              "y": 6
+            },
+            {
+              "x": 20,
+              "y": 2
+            },
+            {
+              "x": 22,
+              "y": 2
+            }
+          ]
+        },
+        {
+          "points": [
+            {
+              "x": 20,
+              "y": 14
+            },
+            {
+              "x": 20,
+              "y": 18
+            },
+            {
+              "x": 22,
+              "y": 18
+            }
+          ]
+        },
+        {
+          "points": [
+            {
+              "x": 26,
+              "y": 2
+            },
+            {
+              "x": 26,
+              "y": 18
+            }
+          ]
+        },
+        {
+          "points": [
+            {
+              "x": 26,
+              "y": 2
+            },
+            {
+              "x": 34,
+              "y": 2
+            }
+          ]
+        },
+        {
+          "points": [
+            {
+              "x": 30,
+              "y": 6
+            },
+            {
+              "x": 30,
+              "y": 8
+            }
+          ]
+        },
+        {
+          "points": [
+            {
+              "x": 38,
+              "y": 2
+            },
+            {
+              "x": 46,
+              "y": 2
+            },
+            {
+              "x": 46,
+              "y": 5
+            }
+          ]
+        },
+        {
+          "points": [
+            {
+              "x": 42,
+              "y": 2
+            },
+            {
+              "x": 42,
+              "y": 5
+            }
+          ]
+        }
+      ],
+      "junctions": [
+        {
+          "x": 16,
+          "y": 10
+        },
+        {
+          "x": 12,
+          "y": 2
+        },
+        {
+          "x": 12,
+          "y": 18
+        },
+        {
+          "x": 4,
+          "y": 8
+        },
+        {
+          "x": 26,
+          "y": 2
+        },
+        {
+          "x": 30,
+          "y": 2
+        },
+        {
+          "x": 30,
+          "y": 12
+        },
+        {
+          "x": 42,
+          "y": 2
+        },
+        {
+          "x": 42,
+          "y": 12
+        }
+      ]
     }
   },
   "simulation": {
