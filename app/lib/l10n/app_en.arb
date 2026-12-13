@@ -2071,5 +2071,8 @@
   "helpSettingsFirstStepsLine3": "3. “Assistant”: off at first; choose a local model or cloud access.",
   "helpSettingsFirstStepsLine4": "4. “User part library”: “Import datasheet …” adds your own parts; the MCP server lets an AI agent call the Jouleon tools.",
   "helpOpenInBrowserTooltip": "Open in the browser",
-  "helpOpenFailedCopied": "No browser could be opened – address copied"
+  "helpOpenFailedCopied": "No browser could be opened – address copied",
+  "projectMenuEdit": "Edit",
+  "projectMenuUndo": "Undo",
+  "projectMenuRedo": "Redo"
 }

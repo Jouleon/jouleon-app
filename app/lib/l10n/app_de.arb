@@ -3855,5 +3855,11 @@
   "helpOpenInBrowserTooltip": "Im Browser öffnen",
   "@helpOpenInBrowserTooltip": {"description": "Help page: tooltip of the user guide link."},
   "helpOpenFailedCopied": "Kein Browser zu öffnen – Adresse kopiert",
-  "@helpOpenFailedCopied": {"description": "Help page: snackbar when the user guide link could not be opened; the address was copied to the clipboard instead."}
+  "@helpOpenFailedCopied": {"description": "Help page: snackbar when the user guide link could not be opened; the address was copied to the clipboard instead."},
+  "projectMenuEdit": "Bearbeiten",
+  "@projectMenuEdit": {"description": "Project page: the Edit menu (undo, redo)."},
+  "projectMenuUndo": "Rückgängig",
+  "@projectMenuUndo": {"description": "Project page, Edit menu: undo the last change of the project inputs (Ctrl+Z)."},
+  "projectMenuRedo": "Wiederholen",
+  "@projectMenuRedo": {"description": "Project page, Edit menu: redo the last undone change (Ctrl+Shift+Z or Ctrl+Y)."}
 }

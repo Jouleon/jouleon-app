@@ -591,4 +591,64 @@ void main() {
     await tester.pumpAndSettle();
     expect(state(tester).project.study.buck!.l, isNull);
   });
+
+  testWidgets('Ctrl+Z undoes form edits, typing in one field is one step', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    final vIn0 = state(tester).project.study.buck!.vIn;
+    final fSw0 = state(tester).project.study.buck!.fSw;
+    // Two changes of the same field while it has the focus: one undo step.
+    await enter(tester, 'buck.vIn', '5');
+    await enter(tester, 'buck.vIn', '50');
+    await enter(tester, 'buck.fSw', '300k');
+    expect(state(tester).project.study.buck!.vIn, 50);
+    expect(state(tester).project.study.buck!.fSw, 300e3);
+    expect(state(tester).canUndo, isTrue);
+
+    await shortcut(tester, LogicalKeyboardKey.keyZ);
+    expect(state(tester).project.study.buck!.fSw, fSw0);
+    expect(state(tester).project.study.buck!.vIn, 50);
+    await shortcut(tester, LogicalKeyboardKey.keyZ);
+    expect(state(tester).project.study.buck!.vIn, vIn0);
+    expect(state(tester).canUndo, isFalse);
+    expect(state(tester).dirty, isFalse);
+    // The field shows the restored value.
+    expect(
+      tester
+          .widget<TextField>(find.byKey(const Key('project.buck.vIn')))
+          .controller!
+          .text,
+      isNot('50'),
+    );
+
+    // Redo with Ctrl+Shift+Z and Ctrl+Y.
+    await shortcut(tester, LogicalKeyboardKey.keyZ, shift: true);
+    expect(state(tester).project.study.buck!.vIn, 50);
+    await shortcut(tester, LogicalKeyboardKey.keyY);
+    expect(state(tester).project.study.buck!.fSw, 300e3);
+    expect(state(tester).canRedo, isFalse);
+
+    // Edit › Undo does the same.
+    await tester.tap(find.byKey(const Key('menu.edit')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('menu.undo')));
+    await tester.pumpAndSettle();
+    expect(state(tester).project.study.buck!.fSw, fSw0);
+  });
+
+  testWidgets('opening another project clears the undo history', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await enter(tester, 'buck.vIn', '50');
+    expect(state(tester).canUndo, isTrue);
+    await shortcut(tester, LogicalKeyboardKey.keyN);
+    await tester.tap(find.byKey(const Key('dialog.unsaved.discard')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('dialog.new.b6')));
+    await tester.tap(find.byKey(const Key('dialog.new.b6')));
+    await tester.pumpAndSettle();
+    expect(state(tester).canUndo, isFalse);
+  });
 }

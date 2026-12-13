@@ -42,6 +42,13 @@ const _saveAsKey = SingleActivator(
   control: true,
   shift: true,
 );
+const _undoKey = SingleActivator(LogicalKeyboardKey.keyZ, control: true);
+const _redoKey = SingleActivator(
+  LogicalKeyboardKey.keyZ,
+  control: true,
+  shift: true,
+);
+const _redoKeyY = SingleActivator(LogicalKeyboardKey.keyY, control: true);
 
 /// The start screen: create, open, edit and save a `.jouleon` project.
 class ProjectWorkspace extends ConsumerStatefulWidget {
@@ -78,6 +85,10 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
   /// Where this workspace registered its save / confirm actions for other pages.
   late final ProjectActions _actions;
 
+  /// Focus node under the shortcuts: [ProjectWorkspace.focusNode] or one of its own.
+  late final FocusNode _focus =
+      widget.focusNode ?? FocusNode(debugLabel: 'project workspace');
+
   @override
   void initState() {
     super.initState();
@@ -108,6 +119,7 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
     if (_actions.openExample == openBundledExample) {
       _actions.openExample = null;
     }
+    if (widget.focusNode == null) _focus.dispose();
     _lifecycle.dispose();
     _tabs.dispose();
     super.dispose();
@@ -322,6 +334,38 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
     _ctl.calculate();
   }
 
+  /// Edit › Undo (Ctrl+Z): the project state before the last edit. Typing in one field is
+  /// one step. The fields are re-created, so the focus goes back to the workspace (its
+  /// shortcuts keep working); a linked schematic editor shows the restored circuit.
+  void undo() => _history(_ctl.undo);
+
+  /// Edit › Redo (Ctrl+Shift+Z, Ctrl+Y).
+  void redo() => _history(_ctl.redo);
+
+  void _history(void Function() step) {
+    step();
+    ref.read(schematicProjectLinkProvider).syncProjectToEditor();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _focus.requestFocus();
+    });
+  }
+
+  /// Items of the Edit menu.
+  List<Widget> _editItems(ProjectState s) => [
+    MenuItemButton(
+      key: const Key('menu.undo'),
+      shortcut: _undoKey,
+      onPressed: s.canUndo ? undo : null,
+      child: Text(currentL10n.projectMenuUndo),
+    ),
+    MenuItemButton(
+      key: const Key('menu.redo'),
+      shortcut: _redoKey,
+      onPressed: s.canRedo ? redo : null,
+      child: Text(currentL10n.projectMenuRedo),
+    ),
+  ];
+
   /// File › Open (or a recent file when [path] is given).
   Future<void> open([String? path]) async {
     if (!await confirmDiscard()) return;
@@ -430,19 +474,29 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
     ),
   ];
 
-  Widget _fileMenu(List<String> recent) => MenuBar(
+  Widget _fileMenu(List<String> recent, ProjectState s) => MenuBar(
     children: [
       SubmenuButton(
         key: const Key('menu.file'),
         menuChildren: _fileItems(recent),
         child: Text(currentL10n.projectMenuFile),
       ),
+      SubmenuButton(
+        key: const Key('menu.edit'),
+        menuChildren: _editItems(s),
+        child: Text(currentL10n.projectMenuEdit),
+      ),
     ],
   );
 
-  /// The File menu as an app-bar button (narrow screens, no room for a menu bar).
-  Widget _fileMenuButton(List<String> recent) => MenuAnchor(
-    menuChildren: _fileItems(recent),
+  /// The File menu (with undo and redo) as an app-bar button (narrow screens, no room for a
+  /// menu bar).
+  Widget _fileMenuButton(List<String> recent, ProjectState s) => MenuAnchor(
+    menuChildren: [
+      ..._fileItems(recent),
+      const Divider(height: 1),
+      ..._editItems(s),
+    ],
     builder: (context, controller, _) => IconButton(
       key: const Key('menu.file'),
       tooltip: currentL10n.projectMenuFile,
@@ -541,7 +595,7 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
       body = Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(children: [_fileMenu(recent)]),
+          Row(children: [_fileMenu(recent, s)]),
           const Divider(height: 1),
           Expanded(
             child: Row(
@@ -582,11 +636,14 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
         _openKey: open,
         _saveKey: save,
         _saveAsKey: saveAs,
+        _undoKey: undo,
+        _redoKey: redo,
+        _redoKeyY: redo,
         const SingleActivator(LogicalKeyboardKey.enter, control: true):
             calculate,
       },
       child: Focus(
-        focusNode: widget.focusNode,
+        focusNode: _focus,
         autofocus: true,
         child: Scaffold(
           appBar: AppBar(
@@ -601,7 +658,7 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
               overflow: TextOverflow.ellipsis,
             ),
             actions: [
-              if (!wide) _fileMenuButton(recent),
+              if (!wide) _fileMenuButton(recent, s),
               ...widget.appBarActions,
             ],
             bottom: wide
