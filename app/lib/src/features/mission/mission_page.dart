@@ -18,6 +18,8 @@ import '../../widgets/line_plot.dart';
 import '../../widgets/segment_label.dart';
 import '../project/project_controller.dart';
 import '../project/project_edit.dart';
+import '../results/results_format.dart'
+    show inductorDeviceId, resultDeviceLabel;
 import '../start/start_actions.dart';
 import '../studies/study_files.dart';
 import '../studies/study_run.dart';
@@ -793,6 +795,8 @@ class _MissionResultsState extends ConsumerState<_MissionResults> {
     final theme = Theme.of(context);
     final r = run.result;
     final hasLifetime = r?.devices.any((d) => d.lifetime != null) ?? false;
+    final project = ref.watch(projectProvider.select((s) => s.project));
+    String label(String id) => resultDeviceLabel(project, id);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -846,9 +850,8 @@ class _MissionResultsState extends ConsumerState<_MissionResults> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      d.id == missionInductorId
-                          ? '${context.l10n.missionInductorDevice} (${d.id})'
-                          : d.id,
+                      label(d.id),
+                      key: Key('mission.deviceTitle.${d.id}'),
                       style: theme.textTheme.titleSmall,
                     ),
                     Text(
@@ -867,7 +870,7 @@ class _MissionResultsState extends ConsumerState<_MissionResults> {
           SizedBox(
             height: 260,
             child: _seriesPlot('mission.tjPlot', r, [
-              for (final d in r.devices) (d.id, d.tJ),
+              for (final d in r.devices) (label(d.id), d.tJ),
             ], formatCelsius),
           ),
           const SizedBox(height: 12),
@@ -875,7 +878,7 @@ class _MissionResultsState extends ConsumerState<_MissionResults> {
           SizedBox(
             height: 220,
             child: _seriesPlot('mission.lossPlot', r, [
-              for (final d in r.devices) (d.id, d.losses),
+              for (final d in r.devices) (label(d.id), d.losses),
             ], (v) => formatSi(v, 'W')),
           ),
           const SizedBox(height: 12),
@@ -883,7 +886,7 @@ class _MissionResultsState extends ConsumerState<_MissionResults> {
             context.l10n.missionRainflowHeading,
             style: theme.textTheme.titleSmall,
           ),
-          _RainflowTable(devices: r.devices),
+          _RainflowTable(devices: r.devices, label: label),
         ],
       ],
     );
@@ -919,7 +922,7 @@ class _MissionResultsState extends ConsumerState<_MissionResults> {
 }
 
 /// Device id of the buck inductor in the mission results (`jouleon_io::INDUCTOR_DEVICE`).
-const missionInductorId = 'inductor';
+const missionInductorId = inductorDeviceId;
 
 /// Lifetime of one device: damage per pass, life and passes, cycles outside the fit range.
 class _LifetimeLine extends StatelessWidget {
@@ -966,9 +969,12 @@ class _LifetimeLine extends StatelessWidget {
 }
 
 class _RainflowTable extends StatelessWidget {
-  const _RainflowTable({required this.devices});
+  const _RainflowTable({required this.devices, required this.label});
 
   final List<MissionDeviceDto> devices;
+
+  /// Readable name of a device id ([resultDeviceLabel]).
+  final String Function(String id) label;
 
   @override
   Widget build(BuildContext context) => Wrap(
@@ -984,12 +990,12 @@ class _RainflowTable extends StatelessWidget {
               Text(
                 d.cycleCount > BigInt.from(d.cycles.length)
                     ? context.l10n.missionRainflowSummaryCapped(
-                        d.id,
+                        label(d.id),
                         '${d.cycleCount}',
                         d.cycles.length,
                       )
                     : context.l10n.missionRainflowSummary(
-                        d.id,
+                        label(d.id),
                         '${d.cycleCount}',
                       ),
               ),

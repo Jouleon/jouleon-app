@@ -416,13 +416,8 @@ class PartDropdown extends ConsumerWidget {
   /// Default label: the written-out role and the device class ("High-side switch
   /// (MOSFET)"); the B6 name holds the class already ("IGBT · Leg A upper"); an own circuit
   /// shows the element name ("HS (MOSFET)").
-  String _label(WidgetRef ref) {
-    final project = ref.read(projectProvider).project;
-    final kind = deviceKindLabel(part.kind);
-    final role = partPlacementLabel(project, part.id);
-    if (role == null) return '${part.id} ($kind)';
-    return project.study.topology == Topology.b6 ? role : '$role ($kind)';
-  }
+  String _label(WidgetRef ref) =>
+      partDisplayLabel(ref.read(projectProvider).project, part.id);
 
   static void _use(
     BuildContext context,

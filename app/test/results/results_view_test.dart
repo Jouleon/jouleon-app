@@ -68,9 +68,9 @@ void main() {
     final table = find.byKey(const Key('results.table'));
     for (final t in [
       // One prefix per column: 0,85 W under 2,25 W (not 850 mW), 0 mW above 120 mW.
-      'High-Side', 'hs · example-a', '0,85 W', '1,5 W', '2,35 W', '61,0 °C',
+      'High-Side', 'MOSFET · example-a', '0,85 W', '1,5 W', '2,35 W', '61,0 °C',
       '49,8 %', // 2,35 / 4,72
-      'Low-Side', 'ls · example-b', '2,25 W', '120 mW', '2,37 W', '71,0 °C',
+      'Low-Side', 'MOSFET · example-b', '2,25 W', '120 mW', '2,37 W', '71,0 °C',
       '50,2 %', // 2,37 / 4,72
     ]) {
       expect(
@@ -79,6 +79,15 @@ void main() {
         reason: t,
       );
     }
+    // The internal placement ids (`hs`, `ls`) stay out of the table (#346): the sub-line
+    // shows the device class and the library part.
+    expect(
+      find.descendant(
+        of: table,
+        matching: find.textContaining(RegExp(r'\b(hs|ls)\b')),
+      ),
+      findsNothing,
+    );
     // Zero switching (low side) and zero recovery (high side), each with its column's prefix.
     expect(
       find.descendant(of: table, matching: find.text('0 W')),

@@ -1080,7 +1080,6 @@
   "reportSectionSweep": "Parameter sweep",
   "reportColumnQuantity": "Quantity",
   "reportColumnValue": "Value",
-  "reportColumnPosition": "Position",
   "reportColumnRole": "Role",
   "reportColumnType": "Type",
   "reportColumnLibraryPart": "Library part",

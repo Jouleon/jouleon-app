@@ -21,6 +21,7 @@ import '../../widgets/line_plot.dart';
 import '../../../l10n/l10n.dart';
 import '../../rust/optimizer.dart' show ProjectSweepDto;
 import '../project/project_controller.dart' show projectProvider;
+import '../results/results_format.dart' show resultDeviceLabel;
 import '../schematic/schematic_api.dart' show schematicApiProvider;
 import '../sweep/sweep_model.dart';
 import '../sweep/sweep_view.dart';
@@ -515,6 +516,7 @@ class _PlotPageState extends ConsumerState<PlotPage> {
                     )
               : null,
           plotHeight: 360,
+          deviceLabel: (id) => resultDeviceLabel(st.project, id),
         ),
       ],
     );

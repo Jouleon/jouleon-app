@@ -12,6 +12,7 @@ import '../sweep/sweep_panel.dart';
 import 'junction_temperature.dart';
 import 'results_format.dart';
 import '../project/project_edit.dart' show simulationModeLabel;
+import '../project/template_registry.dart' show deviceKindLabel;
 import 'results_providers.dart';
 import 'simulation_run.dart';
 import 'waveform_panel.dart';
@@ -494,8 +495,11 @@ class LossBalanceView extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(roleLabel(d.role)),
+                          // Device class and library part; the placement id is
+                          // internal and stays out of the table (#346).
                           Text(
-                            '${d.id} · ${d.libraryId}',
+                            '${deviceKindLabel(d.kind)} · ${d.libraryId}',
+                            key: Key('results.part.${d.id}'),
                             style: theme.textTheme.labelSmall,
                           ),
                         ],

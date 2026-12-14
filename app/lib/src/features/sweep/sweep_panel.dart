@@ -15,6 +15,7 @@ import '../../device_limits.dart';
 import '../../rust/optimizer.dart';
 import '../../units.dart';
 import '../project/project_controller.dart';
+import '../results/results_format.dart' show resultDeviceLabel;
 import '../schematic/schematic_api.dart';
 import '../studies/study_widgets.dart';
 import '../../../l10n/l10n.dart';
@@ -169,6 +170,7 @@ class SweepPanel extends ConsumerWidget {
             out: r.out,
             targets: [for (final a in r.sweep.axes) targetOf(a, targets)],
             selected: sweep.outputs,
+            deviceLabel: (id) => resultDeviceLabel(project, id),
             onSelect: (keys) =>
                 set(ProjectSweepDto(axes: sweep.axes, outputs: keys)),
           ),

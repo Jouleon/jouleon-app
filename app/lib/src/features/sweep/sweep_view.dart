@@ -24,6 +24,7 @@ class SweepResultView extends StatefulWidget {
     this.selected = const [],
     this.onSelect,
     this.plotHeight = 280,
+    this.deviceLabel,
   });
 
   final ProjectSweepOutput out;
@@ -33,6 +34,12 @@ class SweepResultView extends StatefulWidget {
   final List<String> selected;
   final ValueChanged<List<String>>? onSelect;
   final double plotHeight;
+
+  /// Readable name of a device id of the per-device outputs (`loss:<id>`, `t_j:<id>`);
+  /// `null`: the id.
+  final String Function(String id)? deviceLabel;
+
+  String outputLabel(String key) => sweepOutputLabel(key, device: deviceLabel);
 
   @override
   State<SweepResultView> createState() => _SweepResultViewState();
@@ -92,7 +99,7 @@ class _SweepResultViewState extends State<SweepResultView> {
             for (final o in out.outputs)
               FilterChip(
                 key: Key('sweep.output.${o.key}'),
-                label: Text(sweepOutputLabel(o.key)),
+                label: Text(widget.outputLabel(o.key)),
                 selected: selected.contains(o.key),
                 onSelected: widget.onSelect == null
                     ? null
@@ -148,7 +155,7 @@ class _SweepResultViewState extends State<SweepResultView> {
                     for (final i in order) _value(out.points[i], _output(key)),
                   ]);
                   return PlotSeries(
-                    label: sweepOutputLabel(key),
+                    label: widget.outputLabel(key),
                     color: plotPalette[color++ % plotPalette.length],
                     decimate: (lo, hi, _) => samplesInRange(x, y, lo, hi),
                   );
@@ -215,7 +222,7 @@ class _SweepResultViewState extends State<SweepResultView> {
             ),
           ],
         ),
-      Text(sweepOutputLabel(key), style: theme.textTheme.titleSmall),
+      Text(widget.outputLabel(key), style: theme.textTheme.titleSmall),
       SizedBox(
         height: widget.plotHeight + 80,
         child: Heatmap(

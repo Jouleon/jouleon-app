@@ -18,6 +18,23 @@ String formatPercent(double fraction) =>
 double displayShare(double part, double total) =>
     total > 0 ? part / total : double.nan;
 
+/// Device id of the buck inductor in the per-device results of the load profile and the
+/// sweep (`jouleon_io::INDUCTOR_DEVICE`).
+const inductorDeviceId = 'inductor';
+
+/// Readable name of the per-device result [id] of project [p] (load-profile results, sweep
+/// outputs `loss:<id>`): the part placement as the part pickers name it ([partDisplayLabel],
+/// e.g. "High-side switch (MOSFET)", "IGBT · Leg A upper"), "Inductor" for the buck inductor.
+/// An own circuit names its devices by their schematic part names, which stay as they are;
+/// so does an id the project does not have (a result of an earlier topology).
+String resultDeviceLabel(ProjectDto p, String id) {
+  if (p.study.topology == Topology.circuit) return id;
+  if (id == inductorDeviceId && !p.parts.any((x) => x.id == id)) {
+    return currentL10n.missionInductorDevice;
+  }
+  return partDisplayLabel(p, id);
+}
+
 final RegExp _b6Role = RegExp(r'^(igbt|diode)_([abc])_(upper|lower)$');
 
 /// Display name of a device role from Rust (`high_side`, `igbt_a_upper`, …).
