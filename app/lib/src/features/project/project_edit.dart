@@ -302,13 +302,31 @@ class StudyField {
 
   final String _label;
 
-  /// Symbol shown as label, e.g. `f_sw`; the few labels with words follow the language.
-  String get label => switch (key) {
-    'buck.iRipple' ||
-    'halfBridge.iRipple' => currentL10n.projectFieldRippleLabel,
-    'b6.iPeak' => currentL10n.projectFieldPhaseCurrentLabel,
-    'b6.m' => currentL10n.projectFieldModulationLabel,
-    _ => _label,
+  /// Label: the description and the symbol, as the template registry words it ("Input
+  /// voltage V_in"; registry label key `template.buck.v_in`), in the current language.
+  String get label => switch (_registryLabelKey(key)) {
+    null => _label,
+    final k => templateText(k),
+  };
+
+  /// Registry label key of the field [key] (`buck.vIn` → `template.buck.v_in`).
+  static String? _registryLabelKey(String key) => switch (key) {
+    'buck.vIn' => 'template.buck.v_in',
+    'buck.vOut' => 'template.buck.v_out',
+    'buck.iOut' => 'template.buck.i_out',
+    'buck.iRipple' => 'template.buck.i_ripple',
+    'buck.fSw' => 'template.buck.f_sw',
+    'halfBridge.vDc' => 'template.half_bridge.v_dc',
+    'halfBridge.vOut' => 'template.half_bridge.v_out',
+    'halfBridge.iLAvg' => 'template.half_bridge.i_l_avg',
+    'halfBridge.iRipple' => 'template.half_bridge.i_ripple',
+    'halfBridge.fSw' => 'template.half_bridge.f_sw',
+    'b6.vDc' => 'template.b6.v_dc',
+    'b6.iPeak' => 'template.b6.i_peak',
+    'b6.m' => 'template.b6.m',
+    'b6.cosPhi' => 'template.b6.cos_phi',
+    'b6.fSw' => 'template.b6.f_sw',
+    _ => null,
   };
 
   /// SI unit shown next to the field (empty for dimensionless).

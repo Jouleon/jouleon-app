@@ -1,17 +1,25 @@
-// Start page of the project workspace: open a bundled example, start a new project, and the
-// guided steps topology → parts → cooling → calculate → report.
+// Start page of the project workspace: open a bundled example, start a new project, the
+// guided steps topology → parts → cooling → calculate → report, and "More tools": the other
+// pages with one sentence each and a button that switches the page on and opens it.
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../l10n/l10n.dart';
+import '../schematic/schematic_project.dart' show navigationRequestProvider;
+import '../settings/tab_settings.dart';
 
 /// One bundled example project (`assets/examples/`, a copy of `examples/projects/`).
 class ExampleProject {
-  const ExampleProject({required this.id});
+  const ExampleProject({required this.id, this.page = AppTab.project});
 
   /// File name without extension, e.g. `buck-inductor`.
   final String id;
+
+  /// The page the example is about: opening it switches that page on (if it is off) and shows
+  /// it, e.g. the load profile for the drive-cycle example. [AppTab.project]: the example is
+  /// calculated right away (analytic mode) and its results are shown.
+  final AppTab page;
 
   /// Asset path of the `.jouleon` file.
   String get asset => 'assets/examples/$id.jouleon';
@@ -61,9 +69,9 @@ const exampleProjects = [
   ExampleProject(id: 'half-bridge'),
   ExampleProject(id: 'b6-heatsink'),
   ExampleProject(id: 'user-component'),
-  ExampleProject(id: 'buck-drive-cycle'),
-  ExampleProject(id: 'buck-optimizer'),
-  ExampleProject(id: 'buck-inductor-design'),
+  ExampleProject(id: 'buck-drive-cycle', page: AppTab.mission),
+  ExampleProject(id: 'buck-optimizer', page: AppTab.optimizer),
+  ExampleProject(id: 'buck-inductor-design', page: AppTab.magnetics),
   ExampleProject(id: 'boost-converter'),
   ExampleProject(id: 'dab-800v-400v'),
   ExampleProject(id: 'full-bridge-dc-dc'),
@@ -72,6 +80,35 @@ const exampleProjects = [
   ExampleProject(id: 'cllc-converter'),
   ExampleProject(id: 'bidirectional-cll'),
 ];
+
+/// The example with file name [id] (`buck-optimizer`); `null` if there is none.
+ExampleProject? exampleById(String id) =>
+    exampleProjects.where((e) => e.id == id).firstOrNull;
+
+/// The pages listed under "More tools": every page but the project (the start page is part of
+/// it) and the developer pages, in navigation order.
+const moreToolPages = [
+  AppTab.field,
+  AppTab.schematic,
+  AppTab.magnetics,
+  AppTab.mission,
+  AppTab.optimizer,
+  AppTab.plot,
+  AppTab.measurement,
+];
+
+/// One sentence on what page [tab] is for, in the language of [l].
+String appTabPurpose(AppLocalizations l, AppTab tab) => switch (tab) {
+  AppTab.project => l.startToolProjectText,
+  AppTab.field => l.startToolFieldText,
+  AppTab.schematic => l.startToolSchematicText,
+  AppTab.magnetics => l.startToolMagneticsText,
+  AppTab.mission => l.startToolMissionText,
+  AppTab.optimizer => l.startToolOptimizerText,
+  AppTab.plot => l.startToolPlotText,
+  AppTab.buck => l.startToolBuckText,
+  AppTab.measurement => l.startToolMeasurementText,
+};
 
 /// Reads the `.jouleon` text of an example; tests may override it.
 final exampleLoaderProvider = Provider<Future<String> Function(ExampleProject)>(
@@ -254,8 +291,55 @@ class _StartPanelState extends ConsumerState<StartPanel> {
               title: Text('${i + 1}. ${title(context.l10n)}'),
               subtitle: Text(text(context.l10n)),
             ),
+          const SizedBox(height: 24),
+          const MoreToolsSection(),
         ],
       ),
+    );
+  }
+}
+
+/// "More tools": each page of [moreToolPages] with its purpose and a button. A page that is
+/// switched off gets "Enable and open" (switches it on for good, like Settings › Tabs, and
+/// shows it); a page that is on gets "Open".
+class MoreToolsSection extends ConsumerWidget {
+  const MoreToolsSection({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
+    final theme = Theme.of(context);
+    final visible = ref.watch(visibleTabsProvider);
+    return Column(
+      key: const Key('start.tools'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(l.startToolsTitle, style: theme.textTheme.titleMedium),
+        const SizedBox(height: 4),
+        Text(l.startToolsIntro, style: theme.textTheme.bodySmall),
+        const SizedBox(height: 8),
+        for (final tab in moreToolPages)
+          ListTile(
+            key: Key('start.tool.${tab.name}'),
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(appTabIcon(tab)),
+            title: Text(appTabLabel(l, tab)),
+            subtitle: Text(appTabPurpose(l, tab)),
+            trailing: visible.contains(tab)
+                ? OutlinedButton(
+                    key: Key('start.tool.${tab.name}.open'),
+                    onPressed: () =>
+                        ref.read(navigationRequestProvider.notifier).show(tab),
+                    child: Text(l.startToolOpenButton),
+                  )
+                : FilledButton.tonal(
+                    key: Key('start.tool.${tab.name}.enable'),
+                    onPressed: () =>
+                        ref.read(navigationRequestProvider.notifier).open(tab),
+                    child: Text(l.startToolEnableOpenButton),
+                  ),
+          ),
+      ],
     );
   }
 }

@@ -5,6 +5,9 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart' show IconData, Icons;
+
+import '../../../l10n/l10n.dart';
 
 import '../project/project_io.dart' show jouleonConfigFile;
 
@@ -27,6 +30,32 @@ enum AppTab {
     for (final n in names) ...AppTab.values.where((t) => t.name == n),
   };
 }
+
+/// Name of page [tab] in the navigation, in the language of [l].
+String appTabLabel(AppLocalizations l, AppTab tab) => switch (tab) {
+  AppTab.project => l.navProject,
+  AppTab.field => l.navField,
+  AppTab.schematic => l.navSchematic,
+  AppTab.magnetics => l.navMagnetics,
+  AppTab.mission => l.navMission,
+  AppTab.optimizer => l.navOptimizer,
+  AppTab.plot => l.navPlot,
+  AppTab.buck => l.navBuck,
+  AppTab.measurement => l.navMeasurement,
+};
+
+/// Icon of page [tab] in the navigation.
+IconData appTabIcon(AppTab tab) => switch (tab) {
+  AppTab.project => Icons.folder_open_outlined,
+  AppTab.field => Icons.grid_on,
+  AppTab.schematic => Icons.schema_outlined,
+  AppTab.magnetics => Icons.radio_button_checked,
+  AppTab.mission => Icons.timeline,
+  AppTab.optimizer => Icons.tune,
+  AppTab.plot => Icons.show_chart,
+  AppTab.buck => Icons.calculate_outlined,
+  AppTab.measurement => Icons.sensors,
+};
 
 /// Pages shown on first start and after "Reset".
 const defaultVisibleTabs = {AppTab.project, AppTab.schematic, AppTab.plot};

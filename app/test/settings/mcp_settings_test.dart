@@ -5,6 +5,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jouleon/src/app.dart';
 import 'package:jouleon/src/features/mcp/mcp_controller.dart';
+import 'package:jouleon/src/features/settings/settings_page.dart';
 import 'package:jouleon/src/features/project/project_controller.dart';
 import 'package:jouleon/src/rust/api.dart';
 import 'package:jouleon/src/rust/frb_generated.dart';
@@ -91,6 +92,12 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('nav.settings')));
     await tester.pumpAndSettle();
+    // The MCP card is the last card of the settings: scroll it into view.
+    final card = find.byType(McpSettingsCard);
+    if (card.evaluate().isNotEmpty) {
+      await tester.ensureVisible(card);
+      await tester.pumpAndSettle();
+    }
     return ProviderScope.containerOf(tester.element(find.byType(HomeShell)));
   }
 

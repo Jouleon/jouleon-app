@@ -25,6 +25,14 @@ String kindName(SchematicSymbolKind k) => switch (k) {
   SchematicSymbolKind.probe => currentL10n.schematicKindProbe,
 };
 
+/// Short symbol shown as secondary text under the written-out name of a controlled source
+/// (`VCVS`, `VCCS`); `null` for the other kinds.
+String? kindSymbol(SchematicSymbolKind k) => switch (k) {
+  SchematicSymbolKind.vcvs => 'VCVS',
+  SchematicSymbolKind.vccs => 'VCCS',
+  _ => null,
+};
+
 /// Key of a symbol kind for widget keys (`schematic.palette.<key>`).
 String kindKey(SchematicSymbolKind k) =>
     k == SchematicSymbolKind.switch_ ? 'switch' : k.name;

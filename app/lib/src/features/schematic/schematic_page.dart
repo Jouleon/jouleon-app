@@ -245,8 +245,8 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Wide enough for the longest word of a symbol name ("Spannungsquelle").
-                SizedBox(width: 176, child: _palette(st)),
+                // Wide enough for the longest word of a symbol name ("Spannungsgesteuerte").
+                SizedBox(width: 208, child: _palette(st)),
                 const VerticalDivider(width: 1),
                 Expanded(
                   child: Column(
@@ -626,6 +626,10 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
             contentPadding: const EdgeInsets.symmetric(horizontal: 12),
             selected: st.tool == SchematicTool.place && st.placeKind == k,
             title: Text(kindName(k)),
+            subtitle: switch (kindSymbol(k)) {
+              null => null,
+              final s => Text(s),
+            },
             onTap: () {
               _ctl.startPlace(k);
               canvasKey.currentState?.focusNode.requestFocus();
@@ -783,6 +787,8 @@ class _SymbolProperties extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(kindName(s.kind), style: theme.textTheme.titleSmall),
+        if (kindSymbol(s.kind) case final symbol?)
+          Text(symbol, style: theme.textTheme.bodySmall),
         Text(
           context.l10n.schematicSymbolPosition(
             '${s.x}',

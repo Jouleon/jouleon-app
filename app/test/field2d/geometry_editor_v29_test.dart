@@ -447,7 +447,7 @@ void main() {
       await enter(tester, 'field.geo.boundary.1.x0', '-3,8m');
       await enter(tester, 'field.geo.boundary.1.x1', '3,8m');
       await enter(tester, 'field.geo.boundary.1.t', '70');
-      await pick(tester, 'geo.boundary.0.kind', 'Dirichlet A (F2/F3/F5)');
+      await pick(tester, 'geo.boundary.0.kind', 'Dirichlet A (magnetisch)');
       await settleCheck(tester);
       final bcs = lastModel(api)['boundary_conditions'] as List;
       expect(bcs, hasLength(3));
@@ -525,7 +525,7 @@ void main() {
       expect(find.text('+φ'), findsWidgets);
       // F3 cannot be picked.
       await tapKey(tester, 'geo.solveKind');
-      await tester.tap(find.text("Wirbelstrom R', L' (F3)").last);
+      await tester.tap(find.text("Wirbelstrom R', L'").last);
       await tester.pumpAndSettle();
       // The disabled item leaves the menu open; Escape closes it.
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
@@ -552,7 +552,7 @@ void main() {
 
     testWidgets('L(I): currents to Rust, table and plot', (tester) async {
       final api = await pumpGeometry(tester);
-      await pick(tester, 'geo.solveKind', 'Nichtlineare L(I) (F2, B-H)');
+      await pick(tester, 'geo.solveKind', 'Nichtlineare L(I) (B-H-Kurve)');
       await enter(tester, 'field.geo.curveMax', '20');
       await enter(tester, 'field.geo.curvePoints', '4');
       await tapKey(tester, 'geo.solve');
@@ -572,7 +572,7 @@ void main() {
       tester,
     ) async {
       final api = await pumpGeometry(tester);
-      await pick(tester, 'geo.solveKind', 'Wärmeleitung T (F6)');
+      await pick(tester, 'geo.solveKind', 'Wärmeleitung T');
       await pick(tester, 'geo.quantity', 'Wärmestromdichte |q|');
       await tapKey(tester, 'geo.solve');
       final (_, req) = api.solveRequests.single;
@@ -642,7 +642,7 @@ void main() {
       files.files['/tmp/m.msh'] = r'$MeshFormat ...';
       files.nextPath = '/tmp/m.msh';
       await tapKey(tester, 'gmsh.import');
-      await pick(tester, 'gmsh.mode', 'Wärmeleitung T (F6)');
+      await pick(tester, 'gmsh.mode', 'Wärmeleitung T');
       await enter(tester, 'field.gmsh.region.1.lambda', '4');
       await enter(tester, 'field.gmsh.region.1.q', '1M');
       await pick(tester, 'gmsh.boundary.4.role', 'Konvektion');
@@ -663,7 +663,7 @@ void main() {
       );
       expect(text(tester, 'gmsh.heat.0'), 'bottom: 3 W');
 
-      await pick(tester, 'gmsh.mode', 'Induktivität L (F2)');
+      await pick(tester, 'gmsh.mode', 'Induktivität L');
       await enter(tester, 'gmsh.region.2.coil', 'L1');
       await enter(tester, 'field.gmsh.region.2.turns', '30');
       await enter(tester, 'field.gmsh.region.1.muR', '2000');
@@ -692,16 +692,16 @@ void main() {
       await tester.pumpAndSettle();
       await tapKey(tester, 'geo.modelKind.axisymmetric');
       await settleCheck(tester);
-      await pick(tester, 'geo.solveKind', 'Nichtlineare L(I) (F2, B-H)');
+      await pick(tester, 'geo.solveKind', 'Nichtlineare L(I) (B-H-Kurve)');
       await tapKey(tester, 'geo.solve');
       await tapKey(tester, 'geo.transient.compute');
       files.files['/tmp/m.msh'] = r'$MeshFormat ...';
       files.nextPath = '/tmp/m.msh';
       await tapKey(tester, 'gmsh.import');
-      await pick(tester, 'gmsh.mode', 'Wärmeleitung T (F6)');
+      await pick(tester, 'gmsh.mode', 'Wärmeleitung T');
       await pick(tester, 'gmsh.boundary.4.role', 'Konvektion');
       await tapKey(tester, 'gmsh.solve');
-      await pick(tester, 'gmsh.mode', 'Induktivität L (F2)');
+      await pick(tester, 'gmsh.mode', 'Induktivität L');
       await enter(tester, 'gmsh.region.1.coil', 'L1');
       await tester.pumpAndSettle();
       expect(api.solveRequests, hasLength(1));

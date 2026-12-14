@@ -8,7 +8,9 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart'
     show PanicException;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jouleon/l10n/l10n.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jouleon/src/about.dart';
+import 'package:jouleon/src/crash_report.dart' show openExternalProvider;
 import 'package:jouleon/src/error_log.dart';
 import 'package:jouleon/src/features/help/help_page.dart';
 import 'package:material_ui/material_ui.dart';
@@ -182,7 +184,11 @@ void main() {
     addTearDown(tester.view.reset);
     setActiveLanguageCode('de');
     for (final topic in HelpTopic.values) {
-      await tester.pumpWidget(l10nApp(home: HelpPage(topic: topic)));
+      await tester.pumpWidget(
+        ProviderScope(
+          child: l10nApp(home: HelpPage(topic: topic)),
+        ),
+      );
       expect(find.byKey(const Key('help.doc')), findsOneWidget);
       for (final s in helpPages[topic]!.$2.where((s) => s.doc != null)) {
         expect(find.byKey(Key('help.doc${s.doc}')), findsWidgets);
@@ -206,7 +212,9 @@ void main() {
       }
     }
     await tester.pumpWidget(
-      l10nApp(home: const HelpPage(topic: HelpTopic.settings)),
+      ProviderScope(
+        child: l10nApp(home: const HelpPage(topic: HelpTopic.settings)),
+      ),
     );
     expect(find.text('Fehlerprotokoll, Version und Lizenzen'), findsOneWidget);
     expect(find.text('Hilfe: Einstellungen'), findsOneWidget);
@@ -215,15 +223,93 @@ void main() {
     expect(find.byKey(const Key('about.licenseHint')), findsOneWidget);
   });
 
+  testWidgets('every help page starts with numbered first steps', (
+    tester,
+  ) async {
+    for (final language in ['de', 'en']) {
+      final l = lookupAppLocalizations(Locale(language));
+      for (final topic in HelpTopic.values) {
+        final first = buildHelpPages(l)[topic]!.$2.first;
+        expect(first.heading, startsWith(l.helpFirstStepsHeading));
+        expect(first.lines.length, inInclusiveRange(3, 5), reason: '$topic');
+        for (final (i, line) in first.lines.indexed) {
+          expect(line, startsWith('${i + 1}. '), reason: '$topic');
+        }
+      }
+      // Where the hidden pages are switched on is said on the project and settings pages.
+      final pages = buildHelpPages(l);
+      String text(HelpTopic t) =>
+          pages[t]!.$2.expand((s) => [s.heading, ...s.lines]).join('\n');
+      expect(text(HelpTopic.project), contains(l.startToolsTitle));
+      expect(text(HelpTopic.project), contains(l.settingsTabsLabel));
+      expect(text(HelpTopic.settings), contains(l.settingsTabsLabel));
+    }
+  });
+
+  testWidgets('the user guide address is a link that opens the browser', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1400, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    setActiveLanguageCode('de');
+    final opened = <String>[];
+    var works = true;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          openExternalProvider.overrideWithValue((url) async {
+            opened.add(url);
+            return works;
+          }),
+        ],
+        child: l10nApp(home: const HelpPage(topic: HelpTopic.project)),
+      ),
+    );
+    await tester.tap(find.byKey(const Key('help.doc')));
+    await tester.pump();
+    expect(opened, [userGuideUrl]);
+    await tester.tap(find.byKey(const Key('help.doc#9-reports')));
+    await tester.pump();
+    expect(opened.last, '$userGuideUrl#9-reports');
+    // No browser: the address goes to the clipboard and a message says so.
+    String? clipboard;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          clipboard = (call.arguments as Map)['text'] as String;
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    works = false;
+    await tester.tap(find.byKey(const Key('help.doc')));
+    await tester.pumpAndSettle();
+    expect(clipboard, userGuideUrl);
+    expect(
+      find.text('Kein Browser zu öffnen – Adresse kopiert'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('the help pages are English in English', (tester) async {
     tester.view.physicalSize = const Size(1400, 2400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     setActiveLanguageCode('en');
     await tester.pumpWidget(
-      l10nApp(
-        locale: const Locale('en'),
-        home: const HelpPage(topic: HelpTopic.settings),
+      ProviderScope(
+        child: l10nApp(
+          locale: const Locale('en'),
+          home: const HelpPage(topic: HelpTopic.settings),
+        ),
       ),
     );
     expect(find.text('Help: Settings'), findsOneWidget);
@@ -240,8 +326,8 @@ void main() {
       final deSections = dePages[topic]!.$2;
       expect(enSections.length, deSections.length);
       for (var i = 0; i < enSections.length; i++) {
-        if (enSections[i].heading != 'Transient (F5)') {
-          // Same in both languages: a proper name with a version tag.
+        if (enSections[i].heading != 'Transient') {
+          // Same in both languages: the word "Transient".
           expect(enSections[i].heading, isNot(deSections[i].heading));
         }
         expect(enSections[i].lines.length, deSections[i].lines.length);

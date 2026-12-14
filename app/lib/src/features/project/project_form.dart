@@ -37,6 +37,8 @@ class SiField extends ConsumerStatefulWidget {
     this.validator,
     this.tooltip,
     this.missingError,
+    this.bounds,
+    this.rangeText,
     super.key,
   });
 
@@ -70,6 +72,15 @@ class SiField extends ConsumerStatefulWidget {
   /// state) whether the value is missing.
   final String? missingError;
 
+  /// Valid range, checked while typing: a value outside marks the field red and blocks
+  /// "Calculate" like a text that is no number. Defaults to the range of the field's help
+  /// ([fieldBounds] of [fieldKey]), the same data its tooltip shows.
+  final FieldBounds? bounds;
+
+  /// The valid range as text for the error ("Outside the valid range: > 0"); defaults to the
+  /// help's range text, or the text of [bounds].
+  final String? rangeText;
+
   @override
   ConsumerState<SiField> createState() => _SiFieldState();
 }
@@ -82,7 +93,38 @@ class _SiFieldState extends ConsumerState<SiField> {
   );
   String? _error;
 
+  /// The value the field started with is outside the valid range (e.g. from a file); shown
+  /// until the user edits the field.
+  bool _initialOutOfRange = false;
+
+  FieldBounds? get _bounds => widget.bounds ?? fieldBounds(widget.fieldKey);
+
+  String _rangeError() => context.l10n.projectFieldRangeError(
+    widget.rangeText ??
+        fieldHelp(widget.fieldKey)?.range ??
+        _bounds?.text ??
+        context.l10n.helpFieldRangeFinite,
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    final v = widget.value;
+    if (v != null && !(_bounds?.accepts(v) ?? true)) {
+      _initialOutOfRange = true;
+      // Blocks "Calculate" like a typed value outside the range (after this build).
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _initialOutOfRange) {
+          ref
+              .read(projectProvider.notifier)
+              .setFieldError(widget.fieldKey, true);
+        }
+      });
+    }
+  }
+
   void _changed(String text) {
+    _initialOutOfRange = false;
     if (widget.onCleared != null && text.trim().isEmpty) {
       setState(() => _error = null);
       ref.read(projectProvider.notifier).setFieldError(widget.fieldKey, false);
@@ -92,7 +134,8 @@ class _SiFieldState extends ConsumerState<SiField> {
     final v = parseSi(text);
     final error = v == null
         ? context.l10n.projectFieldNotANumberError
-        : widget.validator?.call(v);
+        : widget.validator?.call(v) ??
+              (_bounds?.accepts(v) ?? true ? null : _rangeError());
     setState(() => _error = error);
     ref
         .read(projectProvider.notifier)
@@ -127,7 +170,10 @@ class _SiFieldState extends ConsumerState<SiField> {
     decoration: InputDecoration(
       labelText: widget.label,
       suffixText: widget.unit.isEmpty ? null : widget.unit,
-      errorText: _error ?? widget.missingError,
+      errorText:
+          _error ??
+          (_initialOutOfRange ? _rangeError() : null) ??
+          widget.missingError,
       helperText: widget.helper,
     ),
   );
@@ -365,6 +411,17 @@ class PartDropdown extends ConsumerWidget {
   /// Field label; default: placement id and device class.
   final String? labelText;
 
+  /// Default label: the written-out role and the device class ("High-side switch
+  /// (MOSFET)"); the B6 name holds the class already ("IGBT · Leg A upper"); an own circuit
+  /// shows the element name ("HS (MOSFET)").
+  String _label(WidgetRef ref) {
+    final project = ref.read(projectProvider).project;
+    final kind = deviceKindLabel(part.kind);
+    final role = partPlacementLabel(project, part.id);
+    if (role == null) return '${part.id} ($kind)';
+    return project.study.topology == Topology.b6 ? role : '$role ($kind)';
+  }
+
   static void _use(
     BuildContext context,
     ProjectController ctl,
@@ -401,9 +458,7 @@ class PartDropdown extends ConsumerWidget {
           key: Key('part.${part.id}'),
           initialValue: part.libraryId,
           isExpanded: true,
-          decoration: InputDecoration(
-            labelText: labelText ?? '${part.id} (${part.kind.name})',
-          ),
+          decoration: InputDecoration(labelText: labelText ?? _label(ref)),
           items: [
             if (current == null)
               DropdownMenuItem(
@@ -631,7 +686,7 @@ class ThermalEditor extends ConsumerWidget {
         ),
         SiField(
           fieldKey: 'thermal.tAmbient',
-          label: 'T_amb',
+          label: context.l10n.projectThermalTAmbientLabel,
           unit: '°C',
           prefix: false,
           value: th.tAmbient,
@@ -646,16 +701,17 @@ class ThermalEditor extends ConsumerWidget {
             onChanged: (v) => edit((t) => t.withRSinkAmbient(v)),
           ),
         for (final (i, d) in th.devices.indexed)
-          LayoutBuilder(
-            builder: (context, box) {
+          Builder(
+            builder: (context) {
               final field = SiField(
                 // The label (and meaning) changes with the kind, so re-create the field.
                 key: ValueKey('${th.kind.name}.$i'),
                 fieldKey: 'thermal.rTh.$i',
                 // Generic templates name the placement like their part pickers.
-                label:
-                    '${templatePartLabel(project, d.part_) ?? d.part_}: '
-                    '${shared ? 'R_th,cs' : 'R_th,ca'}',
+                label: context.l10n.projectThermalRThLabel(
+                  partPlacementLabel(project, d.part_) ?? d.part_,
+                  shared ? 'R_th,cs' : 'R_th,ca',
+                ),
                 unit: 'K/W',
                 value: d.rTh,
                 onChanged: (v) => edit((t) => t.withDeviceRTh(i, v)),
@@ -666,23 +722,11 @@ class ThermalEditor extends ConsumerWidget {
                   jc.network.name,
                 ),
               }, style: Theme.of(context).textTheme.bodySmall);
-              // On phones the Z_th,jc source goes below the field.
-              if (box.maxWidth < 360) {
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [field, source],
-                );
-              }
-              return Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Expanded(child: field),
-                  const SizedBox(width: 12),
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: source,
-                  ),
-                ],
+              // The Z_th,jc source goes below the field, so the field keeps the full width
+              // for its written-out label.
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [field, source],
               );
             },
           ),

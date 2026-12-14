@@ -14,6 +14,7 @@ import 'project_io.dart';
 import '../schematic/schematic_api.dart';
 import '../schematic/schematic_controller.dart';
 import '../schematic/schematic_project.dart';
+import '../settings/tab_settings.dart' show AppTab;
 import '../start/start_panel.dart';
 import '../../error_log.dart';
 import '../../layout.dart';
@@ -88,7 +89,8 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
     // Other pages (the schematic editor) save the project and ask before replacing it.
     _actions = ref.read(projectActionsProvider)
       ..save = save
-      ..confirmDiscard = confirmDiscard;
+      ..confirmDiscard = confirmDiscard
+      ..openExample = openBundledExample;
     // Ask before the window closes with unsaved changes (desktop).
     _lifecycle = AppLifecycleListener(
       onExitRequested: () async => await confirmDiscard()
@@ -102,6 +104,9 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
     if (_actions.save == save) _actions.save = null;
     if (_actions.confirmDiscard == confirmDiscard) {
       _actions.confirmDiscard = null;
+    }
+    if (_actions.openExample == openBundledExample) {
+      _actions.openExample = null;
     }
     _lifecycle.dispose();
     _tabs.dispose();
@@ -256,7 +261,10 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
 
   void _hideStart() => ref.read(startVisibleProvider.notifier).hide();
 
-  /// "Open an example" of the start page: [json] becomes a new, unsaved project.
+  /// "Open an example" of the start page: [json] becomes a new, unsaved project. An example
+  /// in the analytic mode is calculated at once (closed-form formulas, fast), so its results
+  /// are there; one whose content is on another page ([ExampleProject.page], e.g. the
+  /// optimizer) switches that page on and shows it. Longer runs are never started here.
   Future<void> openExample(ExampleProject example, String json) async {
     if (!await confirmDiscard()) return;
     try {
@@ -274,7 +282,37 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
           localizedError(e),
         ),
       );
+      return;
     }
+    final s = ref.read(projectProvider);
+    if (s.simulation.mode == SimulationModeDto.analytic && s.canCalculate) {
+      _ctl.calculate();
+    }
+    final nav = ref.read(navigationRequestProvider.notifier);
+    if (example.page == AppTab.project) {
+      nav.show(AppTab.project);
+    } else {
+      nav.open(example.page);
+    }
+  }
+
+  /// Loads the bundled [example] and opens it ([openExample]); other pages call it through
+  /// [ProjectActions.openExample].
+  Future<void> openBundledExample(ExampleProject example) async {
+    final String json;
+    try {
+      json = await ref.read(exampleLoaderProvider)(example);
+    } catch (e, st) {
+      ErrorReporter.instance.reportFfi(e, st, 'example ${example.id}');
+      _snack(
+        currentL10n.projectExampleNotOpened(
+          example.title(currentL10n),
+          localizedError(e),
+        ),
+      );
+      return;
+    }
+    await openExample(example, json);
   }
 
   /// "Calculate" (button and Ctrl+Enter): shows the results instead of the start page.

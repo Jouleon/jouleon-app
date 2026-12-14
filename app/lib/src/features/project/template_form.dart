@@ -13,13 +13,6 @@ import 'project_edit.dart';
 import 'project_form.dart';
 import 'template_registry.dart';
 
-/// Display name of a device class of a part placement.
-String deviceKindLabel(DeviceKind k) => switch (k) {
-  DeviceKind.mosfet => currentL10n.projectPartKindMosfet,
-  DeviceKind.igbt => currentL10n.projectPartKindIgbt,
-  DeviceKind.diode => currentL10n.projectPartKindDiode,
-};
-
 /// The operating-point inputs of the open template project.
 class TemplateOperatingPointForm extends ConsumerWidget {
   const TemplateOperatingPointForm({super.key});
@@ -61,6 +54,9 @@ class TemplateOperatingPointForm extends ConsumerWidget {
               prefix: templateUnitTakesPrefix(p),
               value: tpl.valueOf(p.key),
               tooltip: _tooltip(context, p),
+              // The registry's range, the one the tooltip shows.
+              bounds: templateBounds(p),
+              rangeText: templateRangeText(p),
               onCleared: p.optional
                   ? () => edit((t) => t.withValue(p.key, null))
                   : null,

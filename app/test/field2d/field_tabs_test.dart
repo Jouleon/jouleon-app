@@ -108,7 +108,7 @@ void main() {
       await enter(tester, 'field.thermal.width', '12m');
       await enter(tester, 'field.thermal.h', '25');
       await enter(tester, 'field.thermal.tAmb', '-5');
-      await pick(tester, 'thermal.source', 'Aus Verlusten (Wirbelstrom F3)');
+      await pick(tester, 'thermal.source', 'Aus Verlusten (Wirbelstrom)');
       await enter(tester, 'field.thermal.frequency', '50k');
       await tapKey(tester, 'thermal.compute');
 
@@ -406,7 +406,7 @@ void main() {
         },
       ]);
 
-      await pick(tester, 'geo.solveKind', "Kapazität C' (F4)");
+      await pick(tester, 'geo.solveKind', "Kapazität C'");
       await tapKey(tester, 'geo.solve');
       final (json, req) = api.solveRequests.single;
       expect(req.kind, CustomSolveKind.electrostatic);

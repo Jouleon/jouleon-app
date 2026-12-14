@@ -202,6 +202,17 @@ Further examples (own part in the project, drive cycle, optimizer, inductor desi
 start page too. The files are in `examples/projects/` of the repository (one project per
 template, [README](../../examples/projects/README.md)).
 
+An example opens on the page it belongs to: the drive cycle on "Load profile", the optimizer
+example on "Optimizer", the inductor design on "Magnetics", all others on "Project". If that
+page is switched off under "Settings" → "Tabs", opening the example switches it on. Examples in
+analytic mode are calculated right away, so the loss balance is visible at once; examples in
+the switching or steady-state mode wait for "Calculate".
+
+**More tools.** Below the examples, "More tools" lists the pages that are not in the navigation
+yet (2D field, magnetics, load profile, optimizer, measurement chain) with one sentence on what
+each does. "Enable and open" switches the page on for good and opens it; a page that is already
+on shows "Open".
+
 Open an example ("Open an example") to see a complete project, or create your
 own:
 
@@ -218,10 +229,20 @@ own:
 **Entering numbers.** Every field takes SI units (V, A, Hz, Ω, H, F, K/W, m) with SI prefixes:
 `200k`, `4.7µ` or `4.7u`, `10m`, `1.5M`, `100n`. Temperatures are in °C. Hover over a field to see
 its meaning, unit and valid range. Invalid input turns the field red, the problem is listed at
-the top of the form, and "Calculate" stays disabled until it is fixed.
+the top of the form, and "Calculate" stays disabled until it is fixed. This includes values
+outside the valid range (for example a negative V_in or 0 turns): the field names the range
+right away, not only after "Calculate". Checks that relate two fields (for example V_out below
+V_in) still come from the calculation core after "Calculate".
 
 **Help.** The "?" button at the top of the navigation rail (or F1) opens the help page of the
-current screen.
+current screen. Every help page starts with "First steps" (a few numbered steps for that
+page) and ends with a link to the matching section of this guide, which opens in the browser
+(if no browser can be opened, the address is copied to the clipboard).
+
+**Empty pages.** A page without content says what it is for and offers the next step: the
+optimizer and the load profile offer to open their example, the magnetics page offers a new
+buck project or the inductor example, and the empty schematic canvas shows how to place a part
+(click a part in the palette, click into the canvas, W draws a wire).
 
 **Saving.** Ctrl+S saves, Ctrl+Shift+S saves under a new name, Ctrl+O opens. Projects are
 `.jouleon` files (JSON). "Recently opened" lists the last files. When you
@@ -234,8 +255,9 @@ plausible but do not come from a datasheet. Use them to learn the program, and u
 design decisions.
 
 **Tabs.** "Settings" → "Tabs" chooses which pages the navigation
-shows. Every page except the settings can be switched off. On first start only **Project**,
-**Schematic** and **Plot** are on; "Default" goes back to these three. The choice
+shows: one switch per page. Every page except the settings can be switched off. On first start only **Project**,
+**Schematic** and **Plot** are on; "Default" goes back to these three; "More tools" on the
+start page switches a page on as well. The choice
 applies immediately and is remembered. A hidden page that another page opens (for example
 "Go to project" in the schematic editor) is shown while it is open.
 
@@ -396,8 +418,9 @@ Under "Thermal" choose how the parts are cooled:
   R_th,cs, and the heat sink has one resistance to ambient, R_th,sa. All losses heat the sink.
 
 T_amb is the ambient temperature in °C. The junction-to-case path uses the part's thermal
-impedance Z_th,jc from the library ("Z_th,jc: library"); a project file can also carry its own
-Foster or Cauer network for a part, which the form then shows as "Z_th,jc: custom … network".
+impedance Z_th,jc from the library ("Junction-to-case Z_th: from the library"); a project file
+can also carry its own Foster or Cauer network for a part, which the form then shows as
+"Junction-to-case Z_th: own … network".
 
 The loss models depend on temperature (for example R_DS(on) rises with T_j). Jouleon therefore
 iterates losses and temperatures until they agree, and reports the junction temperature T_j of
@@ -492,7 +515,9 @@ tablet and phone.
 
 - **"Data".** The last project calculation (switching or steady-state mode, or an own
   circuit), the last run of the schematic editor, the last 2D field transient run, or the last
-  parameter sweep. Tick the signals to show; signals of one unit share a plot, and all plots zoom
+  parameter sweep. When the page opens, or when a new run finishes while the chosen source has
+  no data, the plot switches to the most recent run; a source you chose yourself stays chosen.
+  Sources without data are greyed out and marked "(no data)". Tick the signals to show; signals of one unit share a plot, and all plots zoom
   together (mouse wheel, dragging, double click shows everything).
 - **"Computed signals".** Type an expression and an optional name, then
   "Add signal". Examples: `V(out) - V(out_n)`, `V(out) / I(V_1)`, `I(V_1) * 10`,
@@ -542,6 +567,10 @@ Results: core and winding losses, winding temperature and the inductor's share o
 
 The page "Field 2D" solves two-dimensional field problems with the finite element method. Choose a
 template, enter its geometry and material, and press "Calculate field".
+
+This guide abbreviates the problem classes: F2 magnetostatics (inductance L), F3 eddy currents
+(R' and L' at f), F4 electrostatics (capacitance C'), F5 transient field calculation and F6 heat
+conduction. Since 2.16.0 the app names them in words only (for example "Heat conduction T").
 
 **Eddy-current templates** (at frequency f and current amplitude Î): "Round wire",
 "Tubular conductor", "Two-wire line" (proximity effect), "Foil winding" (in a core
@@ -959,7 +988,8 @@ scrolling tool row, a strip of symbols, the canvas, and the buttons "Plan", "Pro
   end on a pin or on another wire. Wires that only cross are not connected; a junction (J)
   connects them, a wire end on another wire (T-joint) always connects. Net labels with the same
   name are one net; "0" or "gnd" is ground. A probe shows the voltage of its net in the result.
-- **Controlled sources and amplifiers (since 2.14.1).** VCVS (gain in V/V), VCCS (g_m in S)
+- **Controlled sources and amplifiers (since 2.14.1).** "Voltage-controlled voltage source"
+  (VCVS, gain in V/V), "Voltage-controlled current source" (VCCS, g_m in S)
   and op-amp have four pins: the output pair and the control pair (op-amp: `out`, `ref`,
   `in_plus`, `in_minus`; the control pins are marked + and −). No current flows into the
   control pins, so their nets need a path to ground through other parts. The op-amp is ideal

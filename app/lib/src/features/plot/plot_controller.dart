@@ -158,6 +158,54 @@ final plotSourceStatusProvider = Provider.autoDispose
       }
     });
 
+/// Whether [status] has something to show: signals or a finished sweep.
+bool plotSourceHasData(PlotSourceStatus? status) =>
+    status != null &&
+    (status.phase == PlotSourcePhase.ready ||
+        status.phase == PlotSourcePhase.sweep);
+
+/// The plot sources in the order of their last run, the most recent first, and a counter of
+/// the runs ([version]); the plot page picks the newest source with data from it.
+typedef PlotSourceRecencyState = ({List<PlotSourceKind> order, int version});
+
+/// Order of the last runs of the plot sources. Created by the app shell at start, so it sees
+/// every run: a project calculation, a finished run of the schematic editor or the own
+/// circuit, a transient field run and a sweep. The plot page adds a source whose signals
+/// appear while it is shown (e.g. a project run in the switching mode that finishes later).
+final plotSourceRecencyProvider =
+    NotifierProvider<PlotSourceRecency, PlotSourceRecencyState>(
+      PlotSourceRecency.new,
+    );
+
+class PlotSourceRecency extends Notifier<PlotSourceRecencyState> {
+  @override
+  PlotSourceRecencyState build() {
+    ref.listen(
+      projectProvider.select((s) => s.calculation),
+      (_, _) => touch(PlotSourceKind.project),
+    );
+    ref.listen(projectCircuitRunProvider.select((s) => s.phase), (_, p) {
+      if (p == SchematicRunPhase.done) touch(PlotSourceKind.project);
+    });
+    ref.listen(schematicRunProvider.select((s) => s.phase), (_, p) {
+      if (p == SchematicRunPhase.done) touch(PlotSourceKind.schematic);
+    });
+    ref.listen(transientProvider.select((s) => s.result), (_, r) {
+      if (r != null) touch(PlotSourceKind.field);
+    });
+    ref.listen(projectSweepRunProvider.select((s) => s.result), (_, r) {
+      if (r != null) touch(PlotSourceKind.sweep);
+    });
+    return (order: const [], version: 0);
+  }
+
+  /// [kind] has just been calculated: it moves to the front.
+  void touch(PlotSourceKind kind) => state = (
+    order: [kind, ...state.order.where((k) => k != kind)],
+    version: state.version + 1,
+  );
+}
+
 /// A signal computed from an expression over the source's signals.
 class PlotExpression {
   const PlotExpression({
@@ -279,6 +327,17 @@ String? defaultPlotSignal(List<SignalInfo> signals) {
 class PlotController extends Notifier<PlotSettings> {
   @override
   PlotSettings build() => const PlotSettings();
+
+  /// [PlotSourceRecencyState.version] the plot page has last acted on.
+  int _seenRuns = 0;
+
+  /// Notes that the plot page has seen the runs up to [version]; `true` if there were new
+  /// ones since the last call.
+  bool markRunsSeen(int version) {
+    final fresh = version != _seenRuns;
+    _seenRuns = version;
+    return fresh;
+  }
 
   /// Shows [kind]; the signal selection and the cursors start fresh, computed signals and
   /// notes stay.

@@ -1,9 +1,11 @@
 // Help pages ("?"), one per screen of the navigation rail, in German and English.
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../l10n/l10n.dart';
 import '../../about.dart';
+import '../../crash_report.dart' show openExternalProvider;
 
 /// Screen a help page belongs to (same order as the navigation rail).
 enum HelpTopic {
@@ -49,6 +51,11 @@ Map<HelpTopic, (String, List<HelpSection>)> buildHelpPages(
           l.helpProjectStepsLine4,
           l.helpProjectStepsLine5,
         ],
+      ),
+      (
+        heading: l.helpProjectPagesHeading,
+        doc: null,
+        lines: [l.helpProjectPagesLine1],
       ),
       (
         heading: l.helpProjectInputsHeading,
@@ -98,6 +105,17 @@ Map<HelpTopic, (String, List<HelpSection>)> buildHelpPages(
   HelpTopic.field: (
     l.helpFieldTitle,
     [
+      (
+        heading: l.helpFirstStepsHeading,
+        doc: null,
+        lines: [
+          l.helpFieldFirstStepsLine1,
+          l.helpFieldFirstStepsLine2,
+          l.helpFieldFirstStepsLine3,
+          l.helpFieldFirstStepsLine4,
+          l.helpFieldFirstStepsLine5,
+        ],
+      ),
       (
         heading: l.helpFieldTemplatesHeading,
         doc: '#8-field-page-2d',
@@ -151,6 +169,17 @@ Map<HelpTopic, (String, List<HelpSection>)> buildHelpPages(
     l.helpSchematicTitle,
     [
       (
+        heading: l.helpFirstStepsHeading,
+        doc: null,
+        lines: [
+          l.helpSchematicFirstStepsLine1,
+          l.helpSchematicFirstStepsLine2,
+          l.helpSchematicFirstStepsLine3,
+          l.helpSchematicFirstStepsLine4,
+          l.helpSchematicFirstStepsLine5,
+        ],
+      ),
+      (
         heading: l.helpSchematicDrawHeading,
         doc: '#15-schematic-editor',
         lines: [
@@ -186,6 +215,16 @@ Map<HelpTopic, (String, List<HelpSection>)> buildHelpPages(
     l.helpMagneticsTitle,
     [
       (
+        heading: l.helpFirstStepsHeading,
+        doc: null,
+        lines: [
+          l.helpMagneticsFirstStepsLine1,
+          l.helpMagneticsFirstStepsLine2,
+          l.helpMagneticsFirstStepsLine3,
+          l.helpMagneticsFirstStepsLine4,
+        ],
+      ),
+      (
         heading: l.helpMagneticsInductorHeading,
         doc: '#16-magnetics-designer',
         lines: [
@@ -201,6 +240,16 @@ Map<HelpTopic, (String, List<HelpSection>)> buildHelpPages(
     l.helpMissionTitle,
     [
       (
+        heading: l.helpFirstStepsHeading,
+        doc: null,
+        lines: [
+          l.helpMissionFirstStepsLine1,
+          l.helpMissionFirstStepsLine2,
+          l.helpMissionFirstStepsLine3,
+          l.helpMissionFirstStepsLine4,
+        ],
+      ),
+      (
         heading: l.helpMissionMode4Heading,
         doc: '#17-load-profiles-mode-4',
         lines: [l.helpMissionMode4Line1, l.helpMissionMode4Line2],
@@ -210,6 +259,16 @@ Map<HelpTopic, (String, List<HelpSection>)> buildHelpPages(
   HelpTopic.optimizer: (
     l.helpOptimizerTitle,
     [
+      (
+        heading: l.helpFirstStepsHeading,
+        doc: null,
+        lines: [
+          l.helpOptimizerFirstStepsLine1,
+          l.helpOptimizerFirstStepsLine2,
+          l.helpOptimizerFirstStepsLine3,
+          l.helpOptimizerFirstStepsLine4,
+        ],
+      ),
       (
         heading: l.helpOptimizerParamsHeading,
         doc: '#18-optimizer',
@@ -224,6 +283,16 @@ Map<HelpTopic, (String, List<HelpSection>)> buildHelpPages(
   HelpTopic.plot: (
     l.helpPlotTitle,
     [
+      (
+        heading: l.helpFirstStepsHeading,
+        doc: null,
+        lines: [
+          l.helpPlotFirstStepsLine1,
+          l.helpPlotFirstStepsLine2,
+          l.helpPlotFirstStepsLine3,
+          l.helpPlotFirstStepsLine4,
+        ],
+      ),
       (heading: l.helpPlotDataHeading, doc: null, lines: [l.helpPlotDataLine1]),
       (heading: l.helpPlotExprHeading, doc: null, lines: [l.helpPlotExprLine1]),
       (
@@ -237,6 +306,15 @@ Map<HelpTopic, (String, List<HelpSection>)> buildHelpPages(
     l.helpBuckTitle,
     [
       (
+        heading: l.helpFirstStepsHeading,
+        doc: null,
+        lines: [
+          l.helpBuckFirstStepsLine1,
+          l.helpBuckFirstStepsLine2,
+          l.helpBuckFirstStepsLine3,
+        ],
+      ),
+      (
         heading: l.helpBuckQuickHeading,
         doc: null,
         lines: [l.helpBuckQuickLine1],
@@ -246,6 +324,15 @@ Map<HelpTopic, (String, List<HelpSection>)> buildHelpPages(
   HelpTopic.measurement: (
     l.helpMeasurementTitle,
     [
+      (
+        heading: l.helpFirstStepsHeading,
+        doc: null,
+        lines: [
+          l.helpMeasurementFirstStepsLine1,
+          l.helpMeasurementFirstStepsLine2,
+          l.helpMeasurementFirstStepsLine3,
+        ],
+      ),
       (
         heading: l.helpMeasurementChainHeading,
         doc: null,
@@ -260,6 +347,16 @@ Map<HelpTopic, (String, List<HelpSection>)> buildHelpPages(
   HelpTopic.settings: (
     l.helpSettingsTitle,
     [
+      (
+        heading: l.helpFirstStepsHeading,
+        doc: null,
+        lines: [
+          l.helpSettingsFirstStepsLine1,
+          l.helpSettingsFirstStepsLine2,
+          l.helpSettingsFirstStepsLine3,
+          l.helpSettingsFirstStepsLine4,
+        ],
+      ),
       (
         heading: l.helpSettingsMcpHeading,
         doc: '#12-mcp-server-for-ai-agents',
@@ -333,9 +430,10 @@ class HelpPage extends StatelessWidget {
   }
 }
 
-/// Address of the user guide, optionally at [anchor] (e.g. `#9-reports`), with a copy
-/// button. Jouleon opens no browser itself (no network access from the app).
-class _GuideLink extends StatelessWidget {
+/// Address of the user guide, optionally at [anchor] (e.g. `#9-reports`), as a link that
+/// opens the browser ([openExternalProvider]; web: a new tab), with a copy button. If no
+/// browser can be opened, the address is copied instead and a message says so.
+class _GuideLink extends ConsumerWidget {
   const _GuideLink({required this.anchor, this.label});
 
   final String anchor;
@@ -344,9 +442,30 @@ class _GuideLink extends StatelessWidget {
   final String? label;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final url = '$userGuideUrl$anchor';
-    final small = Theme.of(context).textTheme.bodySmall;
+    final theme = Theme.of(context);
+    final small = theme.textTheme.bodySmall;
+    final l10n = context.l10n;
+
+    Future<void> copy({required bool failed}) async {
+      await Clipboard.setData(ClipboardData(text: url));
+      if (context.mounted) {
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          SnackBar(
+            content: Text(
+              failed ? l10n.helpOpenFailedCopied : l10n.helpAddressCopied,
+            ),
+          ),
+        );
+      }
+    }
+
+    Future<void> open() async {
+      final ok = await ref.read(openExternalProvider)(url);
+      if (!ok) await copy(failed: true);
+    }
+
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
       child: Row(
@@ -358,24 +477,31 @@ class _GuideLink extends StatelessWidget {
             child: Wrap(
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Text('${label ?? context.l10n.helpGuideLabel}: ', style: small),
-                SelectableText(url, key: Key('help.doc$anchor'), style: small),
+                Text('${label ?? l10n.helpGuideLabel}: ', style: small),
+                Tooltip(
+                  message: l10n.helpOpenInBrowserTooltip,
+                  child: InkWell(
+                    key: Key('help.doc$anchor'),
+                    onTap: open,
+                    child: Text(
+                      url,
+                      style: small?.copyWith(
+                        color: theme.colorScheme.primary,
+                        decoration: TextDecoration.underline,
+                        decorationColor: theme.colorScheme.primary,
+                      ),
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
           IconButton(
-            tooltip: context.l10n.helpCopyAddressTooltip,
+            tooltip: l10n.helpCopyAddressTooltip,
             iconSize: 16,
             visualDensity: VisualDensity.compact,
             icon: const Icon(Icons.copy),
-            onPressed: () async {
-              await Clipboard.setData(ClipboardData(text: url));
-              if (context.mounted) {
-                ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-                  SnackBar(content: Text(context.l10n.helpAddressCopied)),
-                );
-              }
-            },
+            onPressed: () => copy(failed: false),
           ),
         ],
       ),

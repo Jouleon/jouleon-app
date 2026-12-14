@@ -220,7 +220,7 @@ void main() {
     testWidgets('F6 result has no probe and says so', (tester) async {
       final api = await pumpGeometry(tester);
       await tapKey(tester, 'geo.solveKind');
-      await tester.tap(find.text('Wärmeleitung T (F6)').last);
+      await tester.tap(find.text('Wärmeleitung T').last);
       await tester.pumpAndSettle();
       await tapKey(tester, 'geo.solve');
       expect(find.byKey(const Key('geo.probe.unsupported')), findsOneWidget);

@@ -10,24 +10,46 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../rust/api.dart';
 import '../../rust/schematic.dart';
 import '../project/project_controller.dart';
+import '../settings/tab_settings.dart';
+import '../start/start_panel.dart' show ExampleProject;
 import 'schematic_controller.dart';
 import 'schematic_run.dart';
 
 /// Screens of the app shell that other pages can ask to show.
 enum AppScreen { project, schematic }
 
-/// Last request to show a screen; the shell listens and switches. Each request is a new
-/// record, so asking for the same screen twice switches twice.
+/// A request to show the page [tab]; [seq] makes every request a new value, so asking for the
+/// same page twice switches twice (Riverpod drops a state equal to the previous one).
+typedef NavigationRequest = ({AppTab tab, int seq});
+
+/// Last request to show a page; the shell listens and switches.
 final navigationRequestProvider =
-    NotifierProvider<NavigationRequests, ({AppScreen screen})?>(
+    NotifierProvider<NavigationRequests, NavigationRequest?>(
       NavigationRequests.new,
     );
 
-class NavigationRequests extends Notifier<({AppScreen screen})?> {
-  @override
-  ({AppScreen screen})? build() => null;
+class NavigationRequests extends Notifier<NavigationRequest?> {
+  var _seq = 0;
 
-  void go(AppScreen screen) => state = (screen: screen);
+  @override
+  NavigationRequest? build() => null;
+
+  /// Shows [screen]. A page switched off in the settings is shown while it is open, without
+  /// switching it on.
+  void go(AppScreen screen) => show(switch (screen) {
+    AppScreen.project => AppTab.project,
+    AppScreen.schematic => AppTab.schematic,
+  });
+
+  /// Shows [tab] without changing which pages the navigation offers.
+  void show(AppTab tab) => state = (tab: tab, seq: ++_seq);
+
+  /// Switches [tab] on in the navigation (stored like the choice in Settings › Tabs) and shows
+  /// it: the start page's "More tools" and the examples whose content is on another page.
+  void open(AppTab tab) {
+    ref.read(visibleTabsProvider.notifier).setVisible(tab, true);
+    show(tab);
+  }
 }
 
 /// Workspace actions that other pages call (registered by the project workspace while it
@@ -38,6 +60,10 @@ class ProjectActions {
 
   /// `true` if the open project may be replaced (clean, saved or discarded).
   Future<bool> Function()? confirmDiscard;
+
+  /// Opens a bundled example as the project and shows the page its content belongs to
+  /// (`ExampleProject.page`), e.g. from the empty optimizer page.
+  Future<void> Function(ExampleProject example)? openExample;
 }
 
 final projectActionsProvider = Provider<ProjectActions>(

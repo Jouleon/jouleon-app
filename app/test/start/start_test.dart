@@ -8,7 +8,12 @@ import 'package:jouleon/l10n/l10n.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jouleon/src/app.dart';
 import 'package:jouleon/src/features/project/project_controller.dart';
+import 'package:jouleon/src/features/magnetics/magnetics_page.dart';
+import 'package:jouleon/src/features/mission/mission_page.dart';
+import 'package:jouleon/src/features/optimizer/optimizer_page.dart';
 import 'package:jouleon/src/features/project/project_io.dart';
+import 'package:jouleon/src/features/schematic/schematic_page.dart';
+import 'package:jouleon/src/features/settings/tab_settings.dart';
 import 'package:jouleon/src/features/start/start_panel.dart';
 import 'package:jouleon/src/rust/api.dart';
 import 'package:jouleon/src/rust/frb_generated.dart';
@@ -31,13 +36,16 @@ void main() {
     );
   });
 
-  Future<void> pumpApp(WidgetTester tester) async {
+  Future<void> pumpApp(WidgetTester tester, {Set<AppTab>? tabs}) async {
     tester.view.physicalSize = const Size(1600, 1100);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [recentFilesStoreProvider.overrideWithValue(_NoRecent())],
+        overrides: [
+          recentFilesStoreProvider.overrideWithValue(_NoRecent()),
+          if (tabs != null) initialVisibleTabsProvider.overrideWithValue(tabs),
+        ],
         child: const JouleonApp(),
       ),
     );
@@ -47,6 +55,41 @@ void main() {
   ProjectState state(WidgetTester tester) =>
       ProviderScope.containerOf(tester.element(find.byType(HomeShell)))
           .read(projectProvider);
+
+  Set<AppTab> visibleTabs(WidgetTester tester) =>
+      ProviderScope.containerOf(tester.element(find.byType(HomeShell)))
+          .read(visibleTabsProvider);
+
+  /// Pumps (in real time) until the project's results pane shows the total loss, at most 2 s.
+  Future<void> waitForResults(WidgetTester tester) async {
+    for (
+      var i = 0;
+      i < 100 && find.byKey(const Key('results.totalW')).evaluate().isEmpty;
+      i++
+    ) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump();
+    }
+    await tester.pump(const Duration(milliseconds: 500));
+  }
+
+  /// Waits (in real time) until the example card [id] has opened its project and its results
+  /// are calculated.
+  Future<void> openExample(WidgetTester tester, String id) async {
+    final title = exampleById(id)!.title(currentL10n);
+    await tester.ensureVisible(find.byKey(Key('start.example.$id')));
+    await tester.tap(find.byKey(Key('start.example.$id')));
+    for (var i = 0; i < 100 && state(tester).project.name != title; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 10)),
+      );
+      await tester.pump();
+    }
+    expect(state(tester).project.name, title);
+    await waitForResults(tester);
+  }
 
   test('bundled examples equal examples/projects/', () async {
     TestWidgetsFlutterBinding.ensureInitialized();
@@ -98,7 +141,8 @@ void main() {
       await tester.pump();
       if (state(tester).project.name == title) break;
     }
-    await tester.pumpAndSettle();
+    // The example is calculated at once: wait for its results (the spinner never settles).
+    await waitForResults(tester);
     final s = state(tester);
     expect(s.project.name, title);
     expect(s.path, isNull); // unsaved copy: "Speichern" asks for a path
@@ -123,6 +167,90 @@ void main() {
       tester.widget<Text>(find.byKey(const Key('results.totalW'))).data,
       '10,9 W',
     );
+  });
+
+  testWidgets('a project example is calculated at once and shows results', (
+    tester,
+  ) async {
+    await pumpApp(tester, tabs: defaultVisibleTabs);
+    await openExample(tester, 'buck-inductor');
+    expect(state(tester).calculated, isNotNull);
+    for (
+      var i = 0;
+      i < 100 && find.byKey(const Key('results.totalW')).evaluate().isEmpty;
+      i++
+    ) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump();
+    }
+    // Total loss 10.9017 W, the oracle of examples/projects/README.md, without "Calculate".
+    expect(
+      tester.widget<Text>(find.byKey(const Key('results.totalW'))).data,
+      '10,9 W',
+    );
+    // The project page stays; no other page was switched on.
+    expect(visibleTabs(tester), defaultVisibleTabs);
+  });
+
+  for (final (id, tab, page) in [
+    ('buck-optimizer', AppTab.optimizer, OptimizerPage),
+    ('buck-drive-cycle', AppTab.mission, MissionPage),
+    ('buck-inductor-design', AppTab.magnetics, MagneticsPage),
+  ]) {
+    testWidgets('example $id switches on and opens its page', (tester) async {
+      await pumpApp(tester, tabs: defaultVisibleTabs);
+      expect(find.byKey(Key('nav.${tab.name}')), findsNothing);
+      await openExample(tester, id);
+      expect(visibleTabs(tester), contains(tab));
+      expect(find.byType(page), findsOneWidget);
+      expect(find.byKey(Key('nav.${tab.name}')), findsOneWidget);
+      // Cheap analytic results wait on the project page.
+      expect(state(tester).calculated, isNotNull);
+    });
+  }
+
+  testWidgets('"More tools" lists the other pages and opens them', (
+    tester,
+  ) async {
+    await pumpApp(tester, tabs: defaultVisibleTabs);
+    expect(find.byKey(const Key('start.tools')), findsOneWidget);
+    // The developer page is never offered; the project is the page itself.
+    expect(find.byKey(const Key('start.tool.buck')), findsNothing);
+    expect(find.byKey(const Key('start.tool.project')), findsNothing);
+    // Already in the navigation: "Öffnen"; switched off: "Einschalten und öffnen".
+    expect(find.byKey(const Key('start.tool.schematic.open')), findsOneWidget);
+    expect(find.byKey(const Key('start.tool.plot.open')), findsOneWidget);
+    for (final t in [
+      AppTab.field,
+      AppTab.magnetics,
+      AppTab.mission,
+      AppTab.optimizer,
+      AppTab.measurement,
+    ]) {
+      expect(find.byKey(Key('start.tool.${t.name}.enable')), findsOneWidget);
+    }
+    expect(find.text('Einschalten und öffnen'), findsNWidgets(5));
+
+    final enable = find.byKey(const Key('start.tool.optimizer.enable'));
+    await tester.ensureVisible(enable);
+    await tester.tap(enable);
+    await tester.pumpAndSettle();
+    expect(visibleTabs(tester), contains(AppTab.optimizer));
+    expect(find.byType(OptimizerPage), findsOneWidget);
+    expect(find.byKey(const Key('nav.optimizer')), findsOneWidget);
+
+    // Back on the project page, the optimizer is offered with "Öffnen" now.
+    await tester.tap(find.byKey(const Key('nav.project')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('start.tool.optimizer.open')), findsOneWidget);
+    final open = find.byKey(const Key('start.tool.schematic.open'));
+    await tester.ensureVisible(open);
+    await tester.tap(open);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('nav.schematic')), findsOneWidget);
+    expect(find.byType(SchematicPage), findsOneWidget);
   });
 
   testWidgets('the start page and the guided steps are English in English', (

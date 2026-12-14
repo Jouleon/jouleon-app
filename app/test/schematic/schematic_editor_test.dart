@@ -147,6 +147,32 @@ void main() {
       final fontSize = p.text.style?.fontSize ?? 14;
       expect(p.size.height, lessThan(1.8 * fontSize * 0.62 + 4), reason: name);
     }
+    // The controlled sources have written-out names of two or more words: they may wrap
+    // between words, never inside one (the longest word fits the line), and keep their
+    // short symbol below.
+    for (final (name, symbol) in [
+      ('Spannungsgesteuerte Spannungsquelle', 'VCVS'),
+      ('Spannungsgesteuerte Stromquelle', 'VCCS'),
+    ]) {
+      final p = tester.renderObject<RenderParagraph>(
+        find.descendant(
+          of: find.byKey(const Key('schematic.palette')),
+          matching: find.text(name),
+        ),
+      );
+      expect(
+        p.computeMinIntrinsicWidth(double.infinity),
+        lessThanOrEqualTo(p.size.width),
+        reason: name,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('schematic.palette')),
+          matching: find.text(symbol),
+        ),
+        findsOneWidget,
+      );
+    }
   });
 
   Future<void> tapGrid(WidgetTester tester, int x, int y) async {
@@ -189,6 +215,28 @@ void main() {
     await tapGrid(tester, 6, 2);
     await key(tester, LogicalKeyboardKey.escape);
   }
+
+  testWidgets('the empty canvas says how to start until a part is placed', (
+    tester,
+  ) async {
+    final c = await pumpEditor(tester);
+    expect(c.read(schematicProvider).doc.symbols, isEmpty);
+    expect(find.byKey(const Key('schematic.emptyHint')), findsOneWidget);
+    expect(
+      find.text(
+        'Links ein Bauteil wählen (oder Taste 1–7, G, L, P) und in die Fläche '
+        'klicken, um es zu platzieren. Mit W eine Leitung zeichnen, Esc beendet.',
+      ),
+      findsOneWidget,
+    );
+    await place(tester, 'resistor', 0, 0);
+    expect(c.read(schematicProvider).doc.symbols, hasLength(1));
+    expect(find.byKey(const Key('schematic.emptyHint')), findsNothing);
+    // Undo empties the drawing again: the hint comes back.
+    await key(tester, LogicalKeyboardKey.keyZ, ctrl: true);
+    expect(c.read(schematicProvider).doc.symbols, isEmpty);
+    expect(find.byKey(const Key('schematic.emptyHint')), findsOneWidget);
+  });
 
   testWidgets('place, rotate, wire, delete, undo/redo, copy/paste', (
     tester,
