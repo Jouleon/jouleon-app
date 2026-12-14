@@ -660,48 +660,65 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
         const SingleActivator(LogicalKeyboardKey.enter, control: true):
             calculate,
       },
-      child: Focus(
-        focusNode: _focus,
-        autofocus: true,
-        child: Scaffold(
-          appBar: AppBar(
-            title: Text(
-              context.l10n.projectTitleLine(
-                s.dirty ? '• ' : '',
-                s.project.name,
-                s.fileName ?? context.l10n.projectTitleUnsaved,
+      child: Listener(
+        onPointerUp: (_) => _refocusAfterTap(),
+        child: Focus(
+          focusNode: _focus,
+          autofocus: true,
+          child: Scaffold(
+            appBar: AppBar(
+              title: Text(
+                context.l10n.projectTitleLine(
+                  s.dirty ? '• ' : '',
+                  s.project.name,
+                  s.fileName ?? context.l10n.projectTitleUnsaved,
+                ),
+                key: const Key('project.title'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
-              key: const Key('project.title'),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+              actions: [
+                if (!wide) _fileMenuButton(recent, s),
+                ...widget.appBarActions,
+              ],
+              bottom: wide
+                  ? null
+                  : TabBar(
+                      key: const Key('project.tabs'),
+                      controller: _tabs,
+                      tabs: [
+                        Tab(
+                          key: const Key('project.tab.input'),
+                          text: context.l10n.projectTabInput,
+                        ),
+                        Tab(
+                          key: const Key('project.tab.results'),
+                          text: ref.watch(startVisibleProvider)
+                              ? context.l10n.projectTabStart
+                              : context.l10n.projectTabResults,
+                        ),
+                      ],
+                    ),
             ),
-            actions: [
-              if (!wide) _fileMenuButton(recent, s),
-              ...widget.appBarActions,
-            ],
-            bottom: wide
-                ? null
-                : TabBar(
-                    key: const Key('project.tabs'),
-                    controller: _tabs,
-                    tabs: [
-                      Tab(
-                        key: const Key('project.tab.input'),
-                        text: context.l10n.projectTabInput,
-                      ),
-                      Tab(
-                        key: const Key('project.tab.results'),
-                        text: ref.watch(startVisibleProvider)
-                            ? context.l10n.projectTabStart
-                            : context.l10n.projectTabResults,
-                      ),
-                    ],
-                  ),
+            body: body,
           ),
-          body: body,
         ),
       ),
     );
+  }
+
+  /// Takes the keyboard focus back after a click on an empty part of the page.
+  ///
+  /// A click outside a text field removes the focus from the field and leaves
+  /// it on the enclosing scope, above [_focus], so Ctrl+Z, Ctrl+Enter and the
+  /// file shortcuts would stop working until the user clicks into a field.
+  void _refocusAfterTap() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _focus.hasFocus) return;
+      if (ModalRoute.of(context)?.isCurrent == false) return;
+      final primary = FocusManager.instance.primaryFocus;
+      if (primary == null || primary is FocusScopeNode) _focus.requestFocus();
+    });
   }
 }
 

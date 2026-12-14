@@ -637,6 +637,23 @@ void main() {
     expect(state(tester).project.study.buck!.fSw, fSw0);
   });
 
+  testWidgets('shortcuts still work after a click on an empty area', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    final vIn0 = state(tester).project.study.buck!.vIn;
+    await enter(tester, 'buck.vIn', '50');
+    // On desktop a click outside the text field drops the field's focus and
+    // leaves it on the enclosing scope (simulated by unfocus()); the click
+    // (here on the title) must give it back to the workspace so Ctrl+Z works.
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('project.title')));
+    await tester.pumpAndSettle();
+    await shortcut(tester, LogicalKeyboardKey.keyZ);
+    expect(state(tester).project.study.buck!.vIn, vIn0);
+  });
+
   testWidgets('opening another project clears the undo history', (
     tester,
   ) async {
