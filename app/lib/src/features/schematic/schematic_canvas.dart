@@ -83,10 +83,44 @@ class SchematicCanvasState extends ConsumerState<SchematicCanvas> {
   static const _touchSlop = 10.0;
 
   @override
+  void initState() {
+    super.initState();
+    // The editor canvas is built whenever the editor becomes visible (tab switch, "Open
+    // free schematic editor", the plan view of the touch layout): the part keys and
+    // shortcuts work at once, without a click into the drawing first (#347).
+    if (!widget.readOnly) focusSoon();
+  }
+
+  @override
   void dispose() {
     _longPress?.cancel();
     focusNode.dispose();
     super.dispose();
+  }
+
+  /// Gives the canvas the keyboard focus after this frame (part keys, W, Ctrl+Z, …).
+  /// Does nothing while the canvas is hidden (a page of the shell's [IndexedStack] that
+  /// is not shown), while a dialog or menu is open, or while a text field (e.g. of the
+  /// property panel) has the focus. [onlyIfLost]: only if no node has the focus any more
+  /// (a click outside a text field leaves it on the enclosing scope).
+  void focusSoon({bool onlyIfLost = false}) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || focusNode.hasFocus) return;
+      if (!Visibility.of(context)) return;
+      if (ModalRoute.of(context)?.isCurrent == false) return;
+      final primary = FocusManager.instance.primaryFocus;
+      if (onlyIfLost && primary != null && primary is! FocusScopeNode) return;
+      if (_isTextField(primary)) return;
+      focusNode.requestFocus();
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
+  static bool _isTextField(FocusNode? node) {
+    final c = node?.context;
+    if (c == null) return false;
+    return c.widget is EditableText ||
+        c.findAncestorWidgetOfExactType<EditableText>() != null;
   }
 
   SchematicController get _ctl => ref.read(schematicProvider.notifier);

@@ -245,11 +245,17 @@ bool _sameList(Float64List? a, Float64List? b) {
 // Outputs
 // ---------------------------------------------------------------------------------------------
 
-/// Display name of the output [key] (`loss:<device>` → `Verlust <device>`).
-String sweepOutputLabel(String key) {
+/// Display name of the output [key] (`loss:<device>` → `Verlust <device>`); [device] turns
+/// the device id of a per-device output into its readable name (default: the id).
+String sweepOutputLabel(String key, {String Function(String id)? device}) {
   final l = currentL10n;
-  if (key.startsWith('loss:')) return l.sweepOutputDeviceLoss(key.substring(5));
-  if (key.startsWith('t_j:')) return l.sweepOutputDeviceTj(key.substring(4));
+  final name = device ?? (String id) => id;
+  if (key.startsWith('loss:')) {
+    return l.sweepOutputDeviceLoss(name(key.substring(5)));
+  }
+  if (key.startsWith('t_j:')) {
+    return l.sweepOutputDeviceTj(name(key.substring(4)));
+  }
   if (key.startsWith('constraint:')) {
     return l.sweepOutputConstraint(key.substring(11));
   }

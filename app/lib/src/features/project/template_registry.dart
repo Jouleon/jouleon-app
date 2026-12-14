@@ -80,14 +80,44 @@ String? partPlacementLabel(ProjectDto p, String partId) {
   if (generic != null) return generic;
   final info = templateInfoOf(p.study.topology);
   if (info == null) return null;
+  // Buck and half bridge: the study names the part of each switch; a project file may use
+  // any placement id for it (`hs`), the app's own projects use the role key (`high_side`).
+  final (high, low) = switch (p.study) {
+    StudyDto(buck: final b?) => (b.highSide, b.lowSide),
+    StudyDto(halfBridge: final h?) => (h.highSide, h.lowSide),
+    _ => (null, null),
+  };
+  final roleKey = partId == high
+      ? 'high_side'
+      : partId == low
+      ? 'low_side'
+      : partId;
   for (final role in info.roles) {
-    // Buck and half bridge: the placement id is the role key (`high_side`).
-    if (role.positions.isEmpty && role.key == partId) {
+    if (role.positions.isEmpty && role.key == roleKey) {
       return templateText(role.labelKey);
     }
   }
   if (p.study.topology == Topology.b6) {
-    // B6: `<device>_<leg position>`, e.g. `igbt_a_upper`, `diode_c_lower`.
+    // B6: the study's six IGBTs and six diodes in leg position order, or (without a match)
+    // the app's placement ids `<device>_<leg position>`, e.g. `igbt_a_upper`.
+    const positions = [
+      'a_upper',
+      'a_lower',
+      'b_upper',
+      'b_lower',
+      'c_upper',
+      'c_lower',
+    ];
+    final b6 = p.study.b6;
+    for (final (kind, ids) in [
+      (DeviceKind.igbt, b6?.igbts ?? const <String>[]),
+      (DeviceKind.diode, b6?.diodes ?? const <String>[]),
+    ]) {
+      final i = ids.indexOf(partId);
+      if (i >= 0 && i < positions.length) {
+        return '${deviceKindLabel(kind)} · ${templatePositionText(positions[i])}';
+      }
+    }
     final m = RegExp(r'^(igbt|diode)_(.+)$').firstMatch(partId);
     if (m != null) {
       final kind = m[1] == 'igbt' ? DeviceKind.igbt : DeviceKind.diode;
@@ -95,6 +125,20 @@ String? partPlacementLabel(ProjectDto p, String partId) {
     }
   }
   return null;
+}
+
+/// Readable name of the device placement [partId] of [p] with its device class, as the part
+/// pickers and the load-profile results show it: the written-out role and the class
+/// ("High-side switch (MOSFET)"); the B6 name holds the class already ("IGBT · Leg A
+/// upper"); an own circuit shows the schematic part name ("HS (MOSFET)"). [partId] itself
+/// for an id that is no part of [p].
+String partDisplayLabel(ProjectDto p, String partId) {
+  final part = p.parts.where((x) => x.id == partId).firstOrNull;
+  final role = partPlacementLabel(p, partId);
+  if (part == null) return role ?? partId;
+  final kind = deviceKindLabel(part.kind);
+  if (role == null) return '$partId ($kind)';
+  return p.study.topology == Topology.b6 ? role : '$role ($kind)';
 }
 
 /// The unit shown next to an input: the registry's SI unit, empty for dimensionless (`1`).

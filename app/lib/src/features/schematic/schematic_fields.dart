@@ -1,6 +1,7 @@
 // Number input with SI prefixes for the schematic editor: shows the value with its unit,
-// accepts `200k`, `4.7µ`, `10m` (parsing in `units.dart`) and commits on Enter or when the
-// field loses focus.
+// accepts `200k`, `4.7µ`, `10m` (parsing in `units.dart`; lengths, areas and volumes in mm,
+// mm², mm³ without a prefix, see `inputUnit`) and commits on Enter or when the field loses
+// focus.
 import 'package:material_ui/material_ui.dart';
 
 import '../../units.dart';
@@ -19,7 +20,8 @@ class SiField extends StatefulWidget {
 
   final String label;
 
-  /// SI unit shown after the field; empty for dimensionless values.
+  /// SI unit of [value]; the field shows its [inputUnit] (`m²` as mm²); empty for
+  /// dimensionless values.
   final String unit;
 
   /// Value in the SI unit; `null` shows an empty field.
@@ -42,8 +44,9 @@ class _SiFieldState extends State<SiField> {
   final _focus = FocusNode();
   String? _error;
 
-  String _format(double? v) =>
-      v == null ? '' : formatSiInput(v, prefix: unitTakesPrefix(widget.unit));
+  String _format(double? v) => v == null
+      ? ''
+      : formatInput(v, widget.unit, prefix: unitTakesPrefix(widget.unit));
 
   @override
   void initState() {
@@ -76,7 +79,7 @@ class _SiFieldState extends State<SiField> {
       if (widget.value != null) widget.onCommit(null);
       return;
     }
-    final v = parseSi(t);
+    final v = parseInput(t, widget.unit);
     if (v == null || !v.isFinite) {
       setState(() => _error = context.l10n.schematicFieldNotANumberError);
       return;
@@ -93,7 +96,7 @@ class _SiFieldState extends State<SiField> {
       isDense: true,
       labelText: widget.label,
       hintText: widget.hint,
-      suffixText: widget.unit.isEmpty ? null : widget.unit,
+      suffixText: widget.unit.isEmpty ? null : inputUnit(widget.unit),
       errorText: _error,
     ),
     onSubmitted: (_) => _commit(),

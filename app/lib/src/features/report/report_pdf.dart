@@ -121,7 +121,6 @@ Future<Uint8List> buildReportPdf(
         _heading(currentL10n.reportSectionParts),
         _table(
           [
-            currentL10n.reportColumnPosition,
             currentL10n.reportColumnRole,
             currentL10n.reportColumnType,
             currentL10n.reportColumnLibraryPart,
@@ -282,7 +281,7 @@ List<List<String>> _inputRows(ProjectDto p) {
               ),
       ],
     ],
-    ..._thermalRows(t),
+    ..._thermalRows(p, t),
   ];
 }
 
@@ -315,8 +314,11 @@ List<List<String>> _templateInputRows(ProjectDto p) {
   ];
 }
 
-List<List<String>> _thermalRows(ThermalDto t) {
+/// Cooling rows of [t], the devices named like the part pickers name them
+/// ([partPlacementLabel]; the placement id for an own circuit).
+List<List<String>> _thermalRows(ProjectDto p, ThermalDto t) {
   final shared = t.kind == ThermalKind.sharedHeatsink;
+  String name(String id) => partPlacementLabel(p, id) ?? id;
   return [
     [
       currentL10n.reportRowCooling,
@@ -328,9 +330,12 @@ List<List<String>> _thermalRows(ThermalDto t) {
     if (t.rSinkAmbient case final r?)
       [currentL10n.reportRowSinkResistance, formatSi(r, 'K/W')],
     for (final d in t.devices) ...[
-      ['${d.part_}: ${shared ? 'R_th,cs' : 'R_th,ca'}', formatSi(d.rTh, 'K/W')],
       [
-        '${d.part_}: Z_th,jc',
+        '${name(d.part_)}: ${shared ? 'R_th,cs' : 'R_th,ca'}',
+        formatSi(d.rTh, 'K/W'),
+      ],
+      [
+        '${name(d.part_)}: Z_th,jc',
         switch (d.junctionCase) {
           null => currentL10n.reportZthFromLibrary,
           final jc => switch (jc.network) {
@@ -374,6 +379,9 @@ String _kindLabel(DeviceKind k) => switch (k) {
   return (lib, origin);
 }
 
+/// One row per part placement: its role as the part pickers name it ([partPlacementLabel],
+/// else the role of the loss balance), class, library part and origin. The placement id is
+/// internal and stays out of the report (#346).
 List<List<String>> _partRows(ReportData data) {
   final roles = {for (final d in data.balance.devices) d.id: roleLabel(d.role)};
   return [
@@ -381,8 +389,9 @@ List<List<String>> _partRows(ReportData data) {
       () {
         final (lib, origin) = _partSource(part, data.components);
         return [
-          part.id,
-          roles[part.id] ?? '–',
+          partPlacementLabel(data.project, part.id) ??
+              roles[part.id] ??
+              part.id,
           _kindLabel(part.kind),
           lib,
           origin,
@@ -429,7 +438,7 @@ pw.Widget _balanceTable(LossBalance b) => _table(
   [
     for (final d in b.devices)
       [
-        '${roleLabel(d.role)} (${d.id})',
+        '${roleLabel(d.role)} (${d.libraryId})',
         _w(d.conductionW),
         _w(d.switchingW),
         _w(d.reverseRecoveryW),
@@ -802,7 +811,7 @@ Future<Uint8List> buildCircuitReportPdf(
             _table(
               [currentL10n.reportColumnQuantity, currentL10n.reportColumnValue],
               c.junctionTemperature == null
-                  ? _thermalRows(p.thermal)
+                  ? _thermalRows(p, p.thermal)
                   : [
                       [
                         currentL10n.reportJunctionTemperatureFixed,

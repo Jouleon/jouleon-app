@@ -25,6 +25,9 @@ void main() {
       expect(t, contains('Gültiger Bereich: '), reason: k);
     }
     expect(fieldTooltip('buck.fSw'), contains('Einheit: Hz'));
+    // Areas and volumes name the unit they are typed in (#348).
+    expect(fieldTooltip('inductor.aE'), contains('Einheit: mm²'));
+    expect(fieldTooltip('inductor.vE'), contains('Einheit: mm³'));
   });
 
   test('the tooltips are English in English', () {

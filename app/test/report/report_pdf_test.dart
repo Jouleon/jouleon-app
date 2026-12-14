@@ -1,15 +1,18 @@
-// PDF report built from fixed Rust results (no Rust): the text of the PDF must hold every
-// input value, the loss balance with units and the example-part marker. Expected text is
-// written out by hand.
+// PDF report built from fixed Rust results: the text of the PDF must hold every input value,
+// the loss balance with units and the example-part marker. Expected text is written out by
+// hand. Rust is loaded only for the template registry (the device role names).
 import 'package:jouleon/l10n/l10n.dart';
+import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jouleon/src/features/project/project_edit.dart';
 import 'package:jouleon/src/features/report/report_data.dart';
 import 'package:jouleon/src/features/report/report_pdf.dart';
 import 'package:jouleon/src/features/results/results_format.dart';
 import 'package:jouleon/src/rust/api.dart';
+import 'package:jouleon/src/rust/frb_generated.dart';
 
 import '../results/fixtures.dart';
+import '../support/rust_library.dart';
 import 'pdf_text.dart';
 
 const components = [
@@ -53,6 +56,12 @@ void expectAll(String text, List<String> parts) {
 }
 
 void main() {
+  // The role names of the part placements come from the template registry of Rust.
+  setUpAll(() async {
+    await RustLib.init(
+      externalLibrary: ExternalLibrary.open(rustLibraryPath()),
+    );
+  });
   // The report follows the interface language; the tests read German text.
   setUp(() => setActiveLanguageCode('de'));
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -69,14 +78,14 @@ void main() {
       'ΔI_L (Spitze-Spitze) 4 A',
       'f_sw 200 kHz',
       'T_amb 40,0 °C',
-      'hs: R_th,ca 10 K/W',
-      'ls: R_th,ca 10 K/W',
+      'Oberer Schalter: R_th,ca 10 K/W',
+      'Unterer Schalter: R_th,ca 10 K/W',
       'Je Bauteil',
       // Loss balance.
       'Gesamtverluste 4,72 W',
       'Wirkungsgrad –',
-      'High-Side (hs) 850 mW 1,5 W 0 W 2,35 W 61,0 °C 49,8 %',
-      'Low-Side (ls) 2,25 W 0 W 120 mW 2,37 W 71,0 °C 50,2 %',
+      'High-Side (example-a) 850 mW 1,5 W 0 W 2,35 W 61,0 °C 49,8 %',
+      'Low-Side (example-b) 2,25 W 0 W 120 mW 2,37 W 71,0 °C 50,2 %',
       'Summe 4,72 W',
       // Bar chart legend.
       'Reverse Recovery',
@@ -97,12 +106,17 @@ void main() {
       'Cooling Per part',
       'T_amb 40.0 °C',
       'Total losses 4.72 W',
-      'High side (hs) 850 mW 1.5 W 0 W 2.35 W 61.0 °C 49.8 %',
+      'High side (example-a) 850 mW 1.5 W 0 W 2.35 W 61.0 °C 49.8 %',
       'Sum 4.72 W',
       'Reverse recovery',
       'Example part – not a real datasheet',
+      // Parts and cooling name the placements by their role, not by their ids (#346).
+      'High-side switch MOSFET example-a',
+      'Low-side switch: R_th,ca 10 K/W',
     ]);
     expect(text, isNot(contains('Verlustbericht')));
+    expect(text, isNot(contains('(hs)')));
+    expect(text, isNot(contains('hs:')));
   });
 
   test('example parts are marked as not a real datasheet', () async {
@@ -184,7 +198,7 @@ void main() {
       'Gemeinsamer Kühlkörper',
       'T_amb 25,0 °C',
       'R_th,sa (Kühlkörper → Umgebung) 1,5 K/W',
-      'hs: R_th,cs 500 mK/W',
+      'Oberer Schalter: R_th,cs 500 mK/W',
       'Kühlkörper T_sink 32,1 °C',
       'Wirkungsgrad 98,1 %',
     ]);

@@ -15,6 +15,7 @@ import '../../device_limits.dart';
 import '../../rust/optimizer.dart';
 import '../../units.dart';
 import '../project/project_controller.dart';
+import '../results/results_format.dart' show resultDeviceLabel;
 import '../schematic/schematic_api.dart';
 import '../studies/study_widgets.dart';
 import '../../../l10n/l10n.dart';
@@ -169,6 +170,7 @@ class SweepPanel extends ConsumerWidget {
             out: r.out,
             targets: [for (final a in r.sweep.axes) targetOf(a, targets)],
             selected: sweep.outputs,
+            deviceLabel: (id) => resultDeviceLabel(project, id),
             onSelect: (keys) =>
                 set(ProjectSweepDto(axes: sweep.axes, outputs: keys)),
           ),
@@ -399,7 +401,8 @@ class _ValuesFieldState extends State<_ValuesField> {
   bool _error = false;
 
   String _text(Float64List v) =>
-      [for (final x in v) formatSiInput(x, prefix: widget.prefix)].join('; ');
+      [for (final x in v) formatInput(x, widget.unit, prefix: widget.prefix)]
+          .join('; ');
 
   @override
   void dispose() {
@@ -412,7 +415,7 @@ class _ValuesFieldState extends State<_ValuesField> {
         .split(isGerman ? RegExp(r'[;\s]+') : RegExp(r'[;,\s]+'))
         .where((s) => s.isNotEmpty)
         .toList();
-    final v = [for (final p in parts) parseSi(p)];
+    final v = [for (final p in parts) parseInput(p, widget.unit)];
     final ok = v.isNotEmpty && v.every((x) => x != null);
     setState(() => _error = !ok);
     if (ok) widget.onChanged(Float64List.fromList([for (final x in v) x!]));
@@ -426,7 +429,7 @@ class _ValuesFieldState extends State<_ValuesField> {
       decoration: InputDecoration(
         labelText: context.l10n.sweepValuesLabel,
         helperText: context.l10n.sweepValuesHelp,
-        suffixText: widget.unit.isEmpty ? null : widget.unit,
+        suffixText: widget.unit.isEmpty ? null : inputUnit(widget.unit),
         isDense: true,
         errorText: _error ? context.l10n.studiesFieldNumberError : null,
       ),

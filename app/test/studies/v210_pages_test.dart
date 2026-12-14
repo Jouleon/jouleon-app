@@ -440,6 +440,17 @@ void main() {
       expect(out.devices.last.id, missionInductorId);
       expect(out.devices.last.lifetime, isNull);
       expect(find.byKey(const Key('mission.device.inductor')), findsOneWidget);
+      // Readable device names instead of the placement ids (#346), in the titles, the plot
+      // legends and the rainflow summaries.
+      expect(text(tester, 'mission.deviceTitle.inductor'), 'Drossel');
+      expect(
+        text(tester, 'mission.deviceTitle.${out.devices.first.id}'),
+        'Oberer Schalter (MOSFET)',
+      );
+      expect(find.textContaining('high_side'), findsNothing);
+      expect(find.textContaining('low_side'), findsNothing);
+      expect(find.textContaining('(inductor)'), findsNothing);
+      expect(find.text('Oberer Schalter (MOSFET)'), findsWidgets);
       expect(
         find.byKey(const Key('mission.lifetime.none.inductor')),
         findsOneWidget,

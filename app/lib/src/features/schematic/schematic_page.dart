@@ -77,6 +77,7 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
   Future<void> newDocument() async {
     if (!await _confirmDiscard()) return;
     _ctl.newDocument();
+    canvasKey.currentState?.focusSoon();
   }
 
   Future<void> open() async {
@@ -87,6 +88,7 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
       final d = _api.fromJson(await _fs.read(path));
       _ctl.load(d, path: path);
       _fitSoon();
+      canvasKey.currentState?.focusSoon();
     } catch (e, st) {
       _error(e, st, 'open schematic');
     }
@@ -149,6 +151,7 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
       _ctl.load(d, dirty: true);
       _ctl.setMessage(currentL10n.schematicSpiceImported);
       _fitSoon();
+      canvasKey.currentState?.focusSoon();
     } catch (e, st) {
       _error(e, st, 'import SPICE');
     }
@@ -240,61 +243,73 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
         ref.read(schematicResultsLargeProvider.notifier).enlargeAfterRun();
       }
     });
-    if (!expanded) return _touchLayout(context, st, linked, template != null);
-    return Scaffold(
-      body: Column(
-        children: [
-          _toolbar(context, st, linked),
-          const Divider(height: 1),
-          if (linked) _linkedBanner(context),
-          if (template != null) _templateBanner(context),
-          Expanded(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // Wide enough for the symbol picture, the longest word of a symbol name
-                // ("Spannungsgesteuerte") and the shortcut key.
-                SizedBox(width: 272, child: _palette(st)),
-                const VerticalDivider(width: 1),
-                Expanded(
-                  child: Column(
-                    children: [
-                      Expanded(
-                        flex: large ? 1 : 3,
-                        child: SchematicCanvas(
-                          key: canvasKey,
-                          onKey: _onKey,
-                          onContextMenu: _showContextMenu,
+    if (!expanded) {
+      return _refocusOnTap(_touchLayout(context, st, linked, template != null));
+    }
+    return _refocusOnTap(
+      Scaffold(
+        body: Column(
+          children: [
+            _toolbar(context, st, linked),
+            const Divider(height: 1),
+            if (linked) _linkedBanner(context),
+            if (template != null) _templateBanner(context),
+            Expanded(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Wide enough for the symbol picture, the longest word of a symbol name
+                  // ("Spannungsgesteuerte") and the shortcut key.
+                  SizedBox(width: 272, child: _palette(st)),
+                  const VerticalDivider(width: 1),
+                  Expanded(
+                    child: Column(
+                      children: [
+                        Expanded(
+                          flex: large ? 1 : 3,
+                          child: SchematicCanvas(
+                            key: canvasKey,
+                            onKey: _onKey,
+                            onContextMenu: _showContextMenu,
+                          ),
                         ),
-                      ),
-                      const Divider(height: 1),
-                      Expanded(
-                        flex: large ? 4 : 2,
-                        child: SingleChildScrollView(
-                          padding: const EdgeInsets.all(12),
-                          child: const SchematicRunPanel(),
+                        const Divider(height: 1),
+                        Expanded(
+                          flex: large ? 4 : 2,
+                          child: SingleChildScrollView(
+                            padding: const EdgeInsets.all(12),
+                            child: const SchematicRunPanel(),
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-                const VerticalDivider(width: 1),
-                SizedBox(
-                  width: 300,
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.all(12),
-                    child: SchematicProperties(onSelectSymbol: (_) {}),
+                  const VerticalDivider(width: 1),
+                  SizedBox(
+                    width: 300,
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.all(12),
+                      child: SchematicProperties(onSelectSymbol: (_) {}),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-          const Divider(height: 1),
-          _status(context, st),
-        ],
+            const Divider(height: 1),
+            _status(context, st),
+          ],
+        ),
       ),
     );
   }
+
+  /// A click on an empty area of the editor (outside a text field) drops the focus of a
+  /// property field and leaves it on the enclosing scope: give it back to the canvas, so
+  /// the part keys and Ctrl+Z keep working (as the project page does, #345, #347).
+  Widget _refocusOnTap(Widget child) => Listener(
+    onPointerUp: (_) => canvasKey.currentState?.focusSoon(onlyIfLost: true),
+    child: child,
+  );
 
   /// Which part of the touch layout fills the screen below the tool row.
   _TouchView _view = _TouchView.plan;
