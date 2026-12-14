@@ -38,6 +38,15 @@ void main() {
       expect(formatSi(-3e-6, 'A'), '-3 µA');
     });
 
+    test('areas and volumes in mm² and mm³, never with a prefix', () {
+      // A_e of a 27 x 14 x 11 mm toroid: 68.98 mm² = 68.98e-6 m², not "68.98 µm²".
+      expect(formatSi(68.98e-6, 'm²'), '68.98 mm²');
+      expect(formatSi(4.1e-6, 'm³'), '4100 mm³');
+      expect(formatSi(2.5, 'm²'), '2.5 m²');
+      // Units that only contain m² keep their prefixes.
+      expect(formatSi(3e6, 'A/m²'), '3 MA/m²');
+    });
+
     test('celsius', () {
       expect(formatCelsius(85.26), '85.3 °C');
     });

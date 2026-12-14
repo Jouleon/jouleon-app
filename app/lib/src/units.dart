@@ -170,9 +170,21 @@ String formatLifetime(double seconds) {
 
 /// Formats an SI [value] in [unit] with an engineering prefix and [digits] significant digits,
 /// e.g. `formatSi(0.85, 'W')` gives `850 mW`, `formatSi(2e5, 'Hz')` gives `200 kHz`.
+///
+/// Areas (`m²`) and volumes (`m³`) take no prefix, because a prefix would apply to the
+/// metre before squaring (68.98e-6 m² is 68.98 mm², not 68.98 µm²): below 1 m² or 1 m³ they
+/// are written in mm² or mm³, e.g. `formatSi(68.98e-6, 'm²')` gives `68.98 mm²`.
 String formatSi(double value, String unit, {int digits = 4}) {
   if (value.isNaN || value.isInfinite) return '$value $unit';
   if (value == 0) return '0 $unit';
+  if (unit == 'm²' || unit == 'm³') {
+    final square = unit == 'm²';
+    if (value.abs() >= 1) {
+      return '${_decimal(_significant(value, digits))} $unit';
+    }
+    final mm = value * (square ? 1e6 : 1e9);
+    return '${_decimal(_significant(mm, digits))} ${square ? 'mm²' : 'mm³'}';
+  }
   final mag = value.abs();
   final (factor, prefix) = _prefixes.firstWhere(
     (p) => mag >= p.$1 * (1 - 5e-13),
