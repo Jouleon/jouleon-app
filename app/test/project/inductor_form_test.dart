@@ -86,7 +86,28 @@ void main() {
       tester.widget<Text>(find.byKey(const Key('inductor.acFactor'))).data,
       'F_R(f): keiner (F_R = 1)',
     );
-    await tester.enterText(find.byKey(const Key('project.inductor.vE')), '4µ');
+    // A_e and V_e are typed in mm² and mm³ without a prefix (#348); stored in m² and m³.
+    String fieldText(String key) => tester
+        .widget<TextField>(find.byKey(Key('project.inductor.$key')))
+        .controller!
+        .text;
+    String suffix(String key) => tester
+        .widget<TextField>(find.byKey(Key('project.inductor.$key')))
+        .decoration!
+        .suffixText!;
+    expect((suffix('aE'), suffix('vE')), ('mm²', 'mm³'));
+    expect(fieldText('aE'), formatInput(def.aE, 'm²'));
+    expect(fieldText('aE'), isNot(contains('µ')));
+    await tester.enterText(
+      find.byKey(const Key('project.inductor.aE')),
+      '68,98',
+    );
+    await tester.pump();
+    expect(inductor()!.aE, 68.98e-6);
+    await tester.enterText(
+      find.byKey(const Key('project.inductor.vE')),
+      '4000',
+    );
     await tester.enterText(
       find.byKey(const Key('project.inductor.turns')),
       '12',
@@ -96,7 +117,7 @@ void main() {
       '5m',
     );
     await tester.pump();
-    expect(inductor()!.vE, closeTo(4e-6, 1e-21));
+    expect(inductor()!.vE, 4e-6);
     expect(inductor()!.turns, 12);
     expect(inductor()!.winding.rDc20, closeTo(5e-3, 1e-18));
     expect(container.read(projectProvider).validationError, isNull);

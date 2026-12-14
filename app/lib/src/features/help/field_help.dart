@@ -249,5 +249,10 @@ FieldBounds? fieldBounds(String key) => fieldHelp(key)?.bounds;
 /// Tooltip text of input [key]: meaning, unit and valid range; `null` if unknown.
 String? fieldTooltip(String key) => switch (fieldHelp(key)) {
   null => null,
-  final h => currentL10n.helpFieldTooltip(h.meaning, h.unit, h.range),
+  // The unit the field is typed in (an area in mm², see `inputUnit`).
+  final h => currentL10n.helpFieldTooltip(
+    h.meaning,
+    inputUnit(h.unit),
+    h.range,
+  ),
 };

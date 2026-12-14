@@ -122,4 +122,40 @@ void main() {
       }
     });
   });
+
+  group('areas in mm², volumes in mm³', () {
+    test('an area field shows and reads mm², a volume field mm³', () {
+      setActiveLanguageCode('en');
+      expect(inputUnit('m²'), 'mm²');
+      expect(inputUnit('m³'), 'mm³');
+      // W/m³ is no volume: it keeps its unit and prefixes.
+      expect(inputUnit('W/m³'), 'W/m³');
+      expect(formatInput(132e3, 'W/m³'), '132k');
+      // A_e of a 27 x 14 x 11 mm toroid: 68.98 mm² = 68.98e-6 m², not "68.98µ" m².
+      expect(formatInput(68.98e-6, 'm²'), '68.98');
+      expect(parseInput('68.98', 'm²'), 68.98e-6);
+      expect(formatInput(4100e-9, 'm³'), '4100');
+      expect(parseInput('4100', 'm³'), 4100e-9);
+      expect(parseInput('4100', 'm³'), 4.1e-6);
+      expect(formatInput(83e-6, 'm²'), '83');
+      expect(formatInput(6.142e-6, 'm³'), '6142');
+      expect(formatInput(1.5, 'm²'), '1500000');
+      // No SI prefix on these fields.
+      expect(parseInput('68.98µ', 'm²'), isNull);
+      expect(parseInput('4k', 'm³'), isNull);
+      for (final v in [68.98e-6, 50e-6, 83e-6, 1e-12, 0.1, 2.5, 1.234567e-7]) {
+        expect(parseInput(formatInput(v, 'm²'), 'm²'), v, reason: '$v m²');
+        expect(parseInput(formatInput(v, 'm³'), 'm³'), v, reason: '$v m³');
+      }
+      setActiveLanguageCode('de');
+      expect(formatInput(68.98e-6, 'm²'), '68,98');
+      expect(parseInput('68,98', 'm²'), 68.98e-6);
+      expect(formatInput(6.142e-6, 'm³'), '6142');
+      expect(parseInput('4,1e3', 'm³'), 4.1e-6);
+      for (final v in [68.98e-6, 6.142e-6, 3e-6]) {
+        expect(parseInput(formatInput(v, 'm²'), 'm²'), v, reason: '$v m²');
+        expect(parseInput(formatInput(v, 'm³'), 'm³'), v, reason: '$v m³');
+      }
+    });
+  });
 }

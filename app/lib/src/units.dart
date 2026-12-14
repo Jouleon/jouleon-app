@@ -60,33 +60,51 @@ double? _parse(String text, {required bool comma}) {
   return double.tryParse('${significand}e${exponent + prefixExponent}');
 }
 
+/// Decimal shift from the SI unit to the millimetre unit an input field shows: lengths in
+/// mm (10³), areas in mm² (10⁶), volumes in mm³ (10⁹). Other units are typed as they are.
+const Map<String, (String, int)> _mmInput = {
+  'm': ('mm', 3),
+  'm²': ('mm²', 6),
+  'm³': ('mm³', 9),
+};
+
 /// The unit an input field for values in the SI [unit] shows and reads: lengths (`m`) are
-/// typed in millimetres (`1.5` for 1.5 mm instead of `1.5m` m), every other unit as it is.
-/// The value behind the field stays in the SI unit.
-String inputUnit(String unit) => unit == 'm' ? 'mm' : unit;
+/// typed in millimetres (`1.5` for 1.5 mm instead of `1.5m` m), areas (`m²`) in mm² and
+/// volumes (`m³`) in mm³ (a prefix would apply to the metre before squaring: `68.98µ` m²
+/// would read as µm²), every other unit as it is. The value behind the field stays in the
+/// SI unit.
+String inputUnit(String unit) => _mmInput[unit]?.$1 ?? unit;
 
 /// Editable text of the SI [value] (in [unit]) in the field's [inputUnit], which
-/// [parseInput] reads back to exactly [value]: `1.5` for 1.5e-3 m, `200k` for 200 kHz.
-/// [prefix] as in [formatSiInput]; a length in mm takes no prefix.
+/// [parseInput] reads back to exactly [value]: `1.5` for 1.5e-3 m, `68.98` for
+/// 68.98e-6 m², `200k` for 200 kHz. [prefix] as in [formatSiInput]; a length, area or
+/// volume in mm, mm² or mm³ takes no prefix.
 String formatInput(double value, String unit, {bool prefix = true}) {
-  if (unit != 'm') return formatSiInput(value, prefix: prefix);
+  final mm = _mmInput[unit];
+  if (mm == null) return formatSiInput(value, prefix: prefix);
+  final shift = mm.$2;
   if (!value.isFinite || value == 0) return _decimal(_plain(value));
-  final mm = _shiftDecimal(value, 3);
-  if (mm.length <= 14 && _parseMm(mm) == value) return _decimal(mm);
-  return _decimal(_plain(value * 1e3));
+  final text = _shiftDecimal(value, shift);
+  if (text.length <= 14 && _parseShifted(text, shift) == value) {
+    return _decimal(text);
+  }
+  return _decimal(_plain(value * math.pow(10, shift)));
 }
 
 /// Reads field text in the [inputUnit] of [unit] as an SI value: a length in mm (`1,5` →
-/// 0.0015 m; no SI prefix), any other unit with [parseSi]. `null` if it is not a number.
+/// 0.0015 m), an area in mm² (`68,98` → 68.98e-6 m²), a volume in mm³ (no SI prefix for
+/// these), any other unit with [parseSi]. `null` if it is not a number.
 double? parseInput(String text, String unit) {
-  if (unit != 'm') return parseSi(text);
+  final mm = _mmInput[unit];
+  if (mm == null) return parseSi(text);
   final t = text.trim();
-  return _parseMm(isGerman ? t.replaceAll(',', '.') : t);
+  return _parseShifted(isGerman ? t.replaceAll(',', '.') : t, mm.$2);
 }
 
-/// [text] (decimal point) in mm as a length in m, rounded once like [parseSi]: `1.5` gives
-/// exactly the double of `1.5e-3`.
-double? _parseMm(String text) {
+/// [text] (decimal point) times 10^-[shift], rounded once like [parseSi]: the decimal
+/// exponent is shifted instead of dividing, so `1.5` in mm gives exactly the double of
+/// `1.5e-3` and `68.98` in mm² exactly the double of `68.98e-6`.
+double? _parseShifted(String text, int shift) {
   final match = RegExp(r'^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$')
       .firstMatch(text);
   if (match == null) return null;
@@ -94,13 +112,13 @@ double? _parseMm(String text) {
   final significand = e < 0 ? text : text.substring(0, e);
   final exponent = e < 0 ? 0 : int.tryParse(text.substring(e + 1));
   if (exponent == null) return null;
-  return double.tryParse('${significand}e${exponent - 3}');
+  return double.tryParse('${significand}e${exponent - shift}');
 }
 
 /// Parses a list of number pairs such as the points of a piecewise-linear source:
 /// `0, 0; 1m, 5; 2m, 5` (pairs separated by `;` or a line break, the two numbers of a pair by
 /// a comma followed by a space, or by spaces; each number as [parseInput] reads it in
-/// [unit], so SI prefixes, or millimetres for lengths). Without spaces
+/// [unit], so SI prefixes, or millimetres for lengths, areas and volumes). Without spaces
 /// `1m,5` is read only in English, because a German comma is the decimal comma (`0,5m, 2`
 /// is 0.5 ms and 2). Returns `null` if any pair is not two numbers; an empty text is an
 /// empty list.

@@ -20,7 +20,9 @@ import '../sweep/sweep_model.dart';
 import '../sweep/sweep_panel.dart';
 import '../../../l10n/l10n.dart';
 
-/// Text field for one SI number. Accepts SI prefixes (`200k`, `4.7µ`) and shows the unit.
+/// Text field for one SI number. Accepts SI prefixes (`200k`, `4.7µ`) and shows the unit;
+/// lengths, areas and volumes are typed in mm, mm² and mm³ without a prefix ([inputUnit]),
+/// the value stays in the SI unit.
 ///
 /// The text is initialised from [value] once; the parent re-creates the field (via the
 /// project generation and form revision key) when another document is loaded or an edit is
@@ -47,7 +49,7 @@ class SiField extends ConsumerStatefulWidget {
   final String fieldKey;
   final String label;
 
-  /// SI unit shown as suffix.
+  /// SI unit of [value]; the field shows and reads its [inputUnit] (`m²` as mm²).
   final String unit;
 
   /// Initial value in [unit]; `null` gives an empty field.
@@ -90,7 +92,7 @@ class _SiFieldState extends ConsumerState<SiField> {
   late final _controller = TextEditingController(
     text: widget.value == null
         ? ''
-        : formatSiInput(widget.value!, prefix: widget.prefix),
+        : formatInput(widget.value!, widget.unit, prefix: widget.prefix),
   );
   String? _error;
 
@@ -132,7 +134,7 @@ class _SiFieldState extends ConsumerState<SiField> {
       widget.onCleared!();
       return;
     }
-    final v = parseSi(text);
+    final v = parseInput(text, widget.unit);
     final error = v == null
         ? context.l10n.projectFieldNotANumberError
         : widget.validator?.call(v) ??
@@ -170,7 +172,7 @@ class _SiFieldState extends ConsumerState<SiField> {
     keyboardType: const TextInputType.numberWithOptions(decimal: true),
     decoration: InputDecoration(
       labelText: widget.label,
-      suffixText: widget.unit.isEmpty ? null : widget.unit,
+      suffixText: widget.unit.isEmpty ? null : inputUnit(widget.unit),
       errorText:
           _error ??
           (_initialOutOfRange ? _rangeError() : null) ??
