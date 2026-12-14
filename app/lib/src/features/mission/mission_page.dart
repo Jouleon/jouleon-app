@@ -15,6 +15,7 @@ import '../../rust/mission.dart';
 import '../../rust/params.dart';
 import '../../units.dart';
 import '../../widgets/line_plot.dart';
+import '../../widgets/segment_label.dart';
 import '../project/project_controller.dart';
 import '../project/project_edit.dart';
 import '../start/start_actions.dart';
@@ -558,7 +559,7 @@ class _ProfileTable extends StatelessWidget {
       width: _cell,
       child: Row(
         children: [
-          Flexible(child: Text(t, style: theme.textTheme.labelLarge)),
+          Flexible(child: WordSafeLabel(t, style: theme.textTheme.labelLarge)),
           ?action,
         ],
       ),
