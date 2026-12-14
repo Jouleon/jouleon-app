@@ -549,7 +549,7 @@ class _ProfileTable extends StatelessWidget {
   final Map<ProjectParameterDto, ParameterInfo> infos;
   final ValueChanged<LoadProfileDto?> onChanged;
 
-  static const _cell = 140.0;
+  static const _cell = 170.0;
 
   @override
   Widget build(BuildContext context) {
