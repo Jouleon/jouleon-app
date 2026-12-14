@@ -4,6 +4,8 @@
 // `projectFileToJson`, `projectFileFromJson`); this controller only keeps their results.
 // The project inputs and the simulation section (mode, solver options; format v4) are kept
 // separately, so the editors stay simple, and are saved together.
+import 'package:flutter/widgets.dart'
+    show EditableTextState, FocusManager, FocusNode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../rust/api.dart';
@@ -102,6 +104,9 @@ class ProjectState {
     required this.fieldErrors,
     required this.calculated,
     required this.calculation,
+    this.formRevision = 0,
+    this.canUndo = false,
+    this.canRedo = false,
   });
 
   /// The project as currently edited.
@@ -137,6 +142,15 @@ class ProjectState {
 
   /// Counts "Calculate" presses, so the results view re-evaluates each time.
   final int calculation;
+
+  /// Bumped by undo and redo: the form re-creates its fields, so their text shows the restored
+  /// values. Unlike [generation] the document stays the same (a linked schematic editor stays
+  /// linked).
+  final int formRevision;
+
+  /// Whether [ProjectController.undo] / [ProjectController.redo] have a step to apply.
+  final bool canUndo;
+  final bool canRedo;
 
   /// Keys (`sim.cOut`, `sim.fOut`) of the empty simulation inputs that the chosen mode
   /// needs ([requiredSimulationInputs]); the fields show them as errors.
@@ -224,11 +238,13 @@ class ProjectController extends Notifier<ProjectState> {
   ProjectState _loaded(ProjectFileDto file, String? path, int generation) {
     final f = withTemplateSchematic(file);
     _lastRSinkAmbient = f.project.thermal.rSinkAmbient ?? _lastRSinkAmbient;
+    final json = projectFileToJson(file: f);
+    _clearHistory(json);
     return ProjectState(
       project: f.project,
       simulation: f.simulation,
       path: path,
-      savedJson: projectFileToJson(file: f),
+      savedJson: json,
       generation: generation,
       dirty: false,
       validationError: _validate(f),
@@ -244,14 +260,6 @@ class ProjectController extends Notifier<ProjectState> {
       return null;
     } catch (e) {
       return localizedError(e);
-    }
-  }
-
-  bool _differs(ProjectFileDto f) {
-    try {
-      return projectFileToJson(file: f) != state.savedJson;
-    } catch (_) {
-      return true; // Not serialisable, so certainly not the saved state.
     }
   }
 
@@ -548,18 +556,24 @@ class ProjectController extends Notifier<ProjectState> {
 
   /// Records that [json] was written to [path] (the project without unused embedded
   /// components, as [toJson] wrote it).
-  void markSaved(String path, String json) => state = ProjectState(
-    project: _withoutUnused(state.project),
-    simulation: state.simulation,
-    path: path,
-    savedJson: json,
-    generation: state.generation,
-    dirty: false,
-    validationError: state.validationError,
-    fieldErrors: state.fieldErrors,
-    calculated: state.calculated,
-    calculation: state.calculation,
-  );
+  void markSaved(String path, String json) {
+    _json = json;
+    state = ProjectState(
+      project: _withoutUnused(state.project),
+      simulation: state.simulation,
+      path: path,
+      savedJson: json,
+      generation: state.generation,
+      dirty: false,
+      validationError: state.validationError,
+      fieldErrors: state.fieldErrors,
+      calculated: state.calculated,
+      calculation: state.calculation,
+      formRevision: state.formRevision,
+      canUndo: state.canUndo,
+      canRedo: state.canRedo,
+    );
+  }
 
   static ProjectDto _withoutUnused(ProjectDto p) {
     try {
@@ -586,19 +600,114 @@ class ProjectController extends Notifier<ProjectState> {
     final f = withTemplateSchematic(
       ProjectFileDto(project: edited, simulation: editedSim),
     );
+    final json = _jsonOf(f);
+    _record(json);
+    _set(f, json, fieldErrors: state.fieldErrors);
+  }
+
+  // -------------------------------------------------------------------------------------------
+  // Undo and redo of edits (Ctrl+Z, Ctrl+Shift+Z / Ctrl+Y of the project page)
+
+  /// Largest number of undo steps kept.
+  static const maxUndo = 200;
+
+  /// Earlier and undone states of the project inputs and the simulation section, each with
+  /// its `projectFileToJson` text (`null` if it cannot be serialised).
+  final List<_Snapshot> _undo = [];
+  final List<_Snapshot> _redo = [];
+
+  /// `projectFileToJson` text of the current state, to tell an edit that changes nothing.
+  String? _json;
+
+  /// The text field that made the last edit and its text then: further typing in the same
+  /// field joins that undo step.
+  _Typing? _lastTyping;
+
+  void _clearHistory(String? json) {
+    _undo.clear();
+    _redo.clear();
+    _json = json;
+    _lastTyping = null;
+  }
+
+  static String? _jsonOf(ProjectFileDto f) {
+    try {
+      return projectFileToJson(file: f);
+    } catch (_) {
+      return null; // Not serialisable: compared as "changed".
+    }
+  }
+
+  /// Puts the current state on the undo stack before an edit to the state of [json], unless
+  /// the edit changes nothing or continues the typing in one text field.
+  void _record(String? json) {
+    if (json != null && json == _json) return;
+    final typing = _Typing.current();
+    final last = _lastTyping;
+    final continues =
+        typing != null &&
+        last != null &&
+        identical(typing.node, last.node) &&
+        typing.text != last.text &&
+        _redo.isEmpty &&
+        _undo.isNotEmpty;
+    _lastTyping = typing;
+    if (continues) return;
+    _undo.add(_Snapshot(state.project, state.simulation, _json));
+    if (_undo.length > maxUndo) _undo.removeAt(0);
+    _redo.clear();
+  }
+
+  /// Applies [f] (already laid out by [withTemplateSchematic]) with its text [json].
+  void _set(
+    ProjectFileDto f,
+    String? json, {
+    required Set<String> fieldErrors,
+    int? formRevision,
+  }) {
     final (p, sim) = (f.project, f.simulation);
     _lastRSinkAmbient = p.thermal.rSinkAmbient ?? _lastRSinkAmbient;
+    _json = json;
     state = ProjectState(
       project: p,
       simulation: sim,
       path: state.path,
       savedJson: state.savedJson,
       generation: state.generation,
-      dirty: _differs(f),
+      dirty: json == null || json != state.savedJson,
       validationError: _validate(f),
-      fieldErrors: state.fieldErrors,
+      fieldErrors: fieldErrors,
       calculated: state.calculated,
       calculation: state.calculation,
+      formRevision: formRevision ?? state.formRevision,
+      canUndo: _undo.isNotEmpty,
+      canRedo: _redo.isNotEmpty,
+    );
+  }
+
+  /// Ctrl+Z: goes back to the state before the last edit (typing in one field is one step).
+  /// The form fields are re-created with the restored values; field errors are cleared,
+  /// because the text they were about is gone.
+  void undo() {
+    if (_undo.isEmpty) return;
+    _redo.add(_Snapshot(state.project, state.simulation, _json));
+    _restore(_undo.removeLast());
+  }
+
+  /// Ctrl+Shift+Z / Ctrl+Y: applies the last undone edit again.
+  void redo() {
+    if (_redo.isEmpty) return;
+    _undo.add(_Snapshot(state.project, state.simulation, _json));
+    _restore(_redo.removeLast());
+  }
+
+  void _restore(_Snapshot s) {
+    _lastTyping = null;
+    _set(
+      ProjectFileDto(project: s.project, simulation: s.simulation),
+      s.json,
+      fieldErrors: const {},
+      formRevision: state.formRevision + 1,
     );
   }
 
@@ -646,6 +755,9 @@ class ProjectController extends Notifier<ProjectState> {
       fieldErrors: errors,
       calculated: state.calculated,
       calculation: state.calculation,
+      formRevision: state.formRevision,
+      canUndo: state.canUndo,
+      canRedo: state.canRedo,
     );
   }
 
@@ -671,6 +783,43 @@ class ProjectController extends Notifier<ProjectState> {
       fieldErrors: state.fieldErrors,
       calculated: state.file,
       calculation: state.calculation + 1,
+      formRevision: state.formRevision,
+      canUndo: state.canUndo,
+      canRedo: state.canRedo,
     );
+  }
+}
+
+/// One state of the undo history.
+class _Snapshot {
+  const _Snapshot(this.project, this.simulation, this.json);
+
+  final ProjectDto project;
+  final SimulationDto simulation;
+
+  /// `projectFileToJson` of the state, `null` if it cannot be serialised.
+  final String? json;
+}
+
+/// The text field that has the keyboard focus and its text, `null` if the focus is not in a
+/// text field. Successive edits from one field while its text changes are one undo step.
+class _Typing {
+  const _Typing(this.node, this.text);
+
+  final FocusNode node;
+  final String text;
+
+  static _Typing? current() {
+    final FocusNode? node;
+    try {
+      node = FocusManager.instance.primaryFocus;
+    } catch (_) {
+      return null; // No widgets binding (a controller test without widgets).
+    }
+    final context = node?.context;
+    if (node == null || context == null || !context.mounted) return null;
+    final field = context.findAncestorStateOfType<EditableTextState>();
+    if (field == null) return null;
+    return _Typing(node, field.textEditingValue.text);
   }
 }

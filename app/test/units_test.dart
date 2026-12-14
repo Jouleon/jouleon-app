@@ -38,8 +38,88 @@ void main() {
       expect(formatSi(-3e-6, 'A'), '-3 µA');
     });
 
+    test('areas and volumes in mm² and mm³, never with a prefix', () {
+      // A_e of a 27 x 14 x 11 mm toroid: 68.98 mm² = 68.98e-6 m², not "68.98 µm²".
+      expect(formatSi(68.98e-6, 'm²'), '68.98 mm²');
+      expect(formatSi(4.1e-6, 'm³'), '4100 mm³');
+      expect(formatSi(2.5, 'm²'), '2.5 m²');
+      // Units that only contain m² keep their prefixes.
+      expect(formatSi(3e6, 'A/m²'), '3 MA/m²');
+    });
+
     test('celsius', () {
       expect(formatCelsius(85.26), '85.3 °C');
+    });
+  });
+
+  group('formatSiScaled', () {
+    test('one prefix for a column, chosen from its largest value', () {
+      setActiveLanguageCode('en');
+      final scale = siScaleFor([0.4998, 7.526, 0.0123, double.nan]);
+      expect(scale.prefix, '');
+      expect(formatSiScaled(7.526, 'W', scale), '7.526 W');
+      expect(formatSiScaled(0.4998, 'W', scale), '0.4998 W');
+      expect(formatSiScaled(0.0123, 'W', scale), '0.0123 W');
+      expect(formatSiScaled(0, 'W', scale), '0 W');
+      final milli = siScaleFor([0.5, 0.02]);
+      expect(milli.prefix, 'm');
+      expect(formatSiScaled(0.02, 'W', milli), '20 mW');
+      expect(formatSiScaled(0.5, 'W', milli), '500 mW');
+      expect(siScaleFor([0, 0]).prefix, '');
+      setActiveLanguageCode('de');
+      expect(formatSiScaled(0.4998, 'W', scale), '0,4998 W');
+    });
+  });
+
+  group('parseSiPairs', () {
+    test('pairs with SI prefixes, decimal comma in German', () {
+      setActiveLanguageCode('de');
+      expect(parseSiPairs('0, 0; 1m, 5; 2,5m, 5'), [
+        (0.0, 0.0),
+        (1e-3, 5.0),
+        (2.5e-3, 5.0),
+      ]);
+      expect(parseSiPairs('0 0\n1m 5'), [(0.0, 0.0), (1e-3, 5.0)]);
+      expect(parseSiPairs(''), isEmpty);
+      // A German comma without a space is a decimal comma: not a pair.
+      expect(parseSiPairs('1,5'), isNull);
+      expect(parseSiPairs('0, 0; 1m'), isNull);
+      expect(parseSiPairs('0, x'), isNull);
+      final pairs = [(0.0, 0.0), (1.5e-3, 4.7)];
+      expect(parseSiPairs(formatSiPairs(pairs)), pairs);
+      setActiveLanguageCode('en');
+      expect(parseSiPairs('1m,5'), [(1e-3, 5.0)]);
+      expect(parseSiPairs(formatSiPairs(pairs)), pairs);
+      setActiveLanguageCode('de');
+    });
+  });
+
+  group('lengths in mm', () {
+    test('a length field shows and reads mm, the value stays in m', () {
+      setActiveLanguageCode('en');
+      expect(inputUnit('m'), 'mm');
+      expect(inputUnit('Hz'), 'Hz');
+      expect(formatInput(0.5e-3, 'm'), '0.5');
+      expect(formatInput(20e-6, 'm'), '0.02');
+      expect(formatInput(1.6e-3, 'm'), '1.6');
+      expect(formatInput(0.03, 'm'), '30');
+      expect(parseInput('1', 'm'), 1e-3);
+      expect(parseInput('1.5', 'm'), 1.5e-3);
+      expect(parseInput('-3.8', 'm'), -3.8e-3);
+      // No SI prefix on a mm field ("1m" would be ambiguous).
+      expect(parseInput('1m', 'm'), isNull);
+      // Other units keep their SI prefixes.
+      expect(formatInput(200e3, 'Hz'), '200k');
+      expect(parseInput('200k', 'Hz'), 200e3);
+      for (final v in [0.5e-3, 1.6e-3, 20e-6, 0.1e-3, 12.7e-3, 1e-9, 2.5]) {
+        expect(parseInput(formatInput(v, 'm'), 'm'), v, reason: '$v');
+      }
+      setActiveLanguageCode('de');
+      expect(formatInput(0.5e-3, 'm'), '0,5');
+      expect(parseInput('0,5', 'm'), 0.5e-3);
+      for (final v in [0.5e-3, 1.6e-3, 20e-6, 12.7e-3]) {
+        expect(parseInput(formatInput(v, 'm'), 'm'), v, reason: '$v');
+      }
     });
   });
 }

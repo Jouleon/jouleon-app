@@ -7,6 +7,8 @@
 // writes a decimal comma (`1,235 W`), English a decimal point (`1.235 W`). SI prefixes and unit
 // symbols are the same in both. Input accepts a point in every language and a comma only in
 // German (in English `1,5` is rejected, because a comma may be a thousands separator there).
+import 'dart:math' as math;
+
 import '../l10n/l10n.dart';
 
 /// Decimal exponent of each SI prefix accepted in input.
@@ -58,6 +60,72 @@ double? _parse(String text, {required bool comma}) {
   return double.tryParse('${significand}e${exponent + prefixExponent}');
 }
 
+/// The unit an input field for values in the SI [unit] shows and reads: lengths (`m`) are
+/// typed in millimetres (`1.5` for 1.5 mm instead of `1.5m` m), every other unit as it is.
+/// The value behind the field stays in the SI unit.
+String inputUnit(String unit) => unit == 'm' ? 'mm' : unit;
+
+/// Editable text of the SI [value] (in [unit]) in the field's [inputUnit], which
+/// [parseInput] reads back to exactly [value]: `1.5` for 1.5e-3 m, `200k` for 200 kHz.
+/// [prefix] as in [formatSiInput]; a length in mm takes no prefix.
+String formatInput(double value, String unit, {bool prefix = true}) {
+  if (unit != 'm') return formatSiInput(value, prefix: prefix);
+  if (!value.isFinite || value == 0) return _decimal(_plain(value));
+  final mm = _shiftDecimal(value, 3);
+  if (mm.length <= 14 && _parseMm(mm) == value) return _decimal(mm);
+  return _decimal(_plain(value * 1e3));
+}
+
+/// Reads field text in the [inputUnit] of [unit] as an SI value: a length in mm (`1,5` →
+/// 0.0015 m; no SI prefix), any other unit with [parseSi]. `null` if it is not a number.
+double? parseInput(String text, String unit) {
+  if (unit != 'm') return parseSi(text);
+  final t = text.trim();
+  return _parseMm(isGerman ? t.replaceAll(',', '.') : t);
+}
+
+/// [text] (decimal point) in mm as a length in m, rounded once like [parseSi]: `1.5` gives
+/// exactly the double of `1.5e-3`.
+double? _parseMm(String text) {
+  final match = RegExp(r'^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$')
+      .firstMatch(text);
+  if (match == null) return null;
+  final e = text.indexOf(RegExp('[eE]'));
+  final significand = e < 0 ? text : text.substring(0, e);
+  final exponent = e < 0 ? 0 : int.tryParse(text.substring(e + 1));
+  if (exponent == null) return null;
+  return double.tryParse('${significand}e${exponent - 3}');
+}
+
+/// Parses a list of number pairs such as the points of a piecewise-linear source:
+/// `0, 0; 1m, 5; 2m, 5` (pairs separated by `;` or a line break, the two numbers of a pair by
+/// a comma followed by a space, or by spaces; each number as [parseInput] reads it in
+/// [unit], so SI prefixes, or millimetres for lengths). Without spaces
+/// `1m,5` is read only in English, because a German comma is the decimal comma (`0,5m, 2`
+/// is 0.5 ms and 2). Returns `null` if any pair is not two numbers; an empty text is an
+/// empty list.
+List<(double, double)>? parseSiPairs(String text, {String unit = ''}) {
+  final out = <(double, double)>[];
+  for (final raw in text.split(RegExp(r'[;\n]'))) {
+    final pair = raw.trim();
+    if (pair.isEmpty) continue;
+    var parts = pair.split(RegExp(r'\s*,\s+|\s+'));
+    if (parts.length == 1 && !isGerman) parts = pair.split(',');
+    if (parts.length != 2) return null;
+    final a = parseInput(parts[0], unit), b = parseInput(parts[1], unit);
+    if (a == null || b == null || !a.isFinite || !b.isFinite) return null;
+    out.add((a, b));
+  }
+  return out;
+}
+
+/// Writes number pairs as [parseSiPairs] reads them back exactly: `0, 0; 1m, 5`
+/// ([formatInput] in [unit] for each number, so lengths in mm).
+String formatSiPairs(Iterable<(double, double)> pairs, {String unit = ''}) => [
+  for (final (a, b) in pairs)
+    '${formatInput(a, unit)}, ${formatInput(b, unit)}',
+].join('; ');
+
 const List<(double, String)> _prefixes = [
   (1e9, 'G'),
   (1e6, 'M'),
@@ -102,9 +170,21 @@ String formatLifetime(double seconds) {
 
 /// Formats an SI [value] in [unit] with an engineering prefix and [digits] significant digits,
 /// e.g. `formatSi(0.85, 'W')` gives `850 mW`, `formatSi(2e5, 'Hz')` gives `200 kHz`.
+///
+/// Areas (`m²`) and volumes (`m³`) take no prefix, because a prefix would apply to the
+/// metre before squaring (68.98e-6 m² is 68.98 mm², not 68.98 µm²): below 1 m² or 1 m³ they
+/// are written in mm² or mm³, e.g. `formatSi(68.98e-6, 'm²')` gives `68.98 mm²`.
 String formatSi(double value, String unit, {int digits = 4}) {
   if (value.isNaN || value.isInfinite) return '$value $unit';
   if (value == 0) return '0 $unit';
+  if (unit == 'm²' || unit == 'm³') {
+    final square = unit == 'm²';
+    if (value.abs() >= 1) {
+      return '${_decimal(_significant(value, digits))} $unit';
+    }
+    final mm = value * (square ? 1e6 : 1e9);
+    return '${_decimal(_significant(mm, digits))} ${square ? 'mm²' : 'mm³'}';
+  }
   final mag = value.abs();
   final (factor, prefix) = _prefixes.firstWhere(
     (p) => mag >= p.$1 * (1 - 5e-13),
@@ -112,6 +192,55 @@ String formatSi(double value, String unit, {int digits = 4}) {
   );
   final scaled = value / factor;
   return '${_decimal(_significant(scaled, digits))} $prefix$unit';
+}
+
+/// One SI prefix for a group of values (a table column): [factor] is the prefix's power of
+/// ten, [prefix] its symbol (`m`, `k`, empty for none).
+typedef SiScale = ({double factor, String prefix});
+
+/// The prefix that [formatSi] would choose for the largest magnitude of [values] (NaN and
+/// infinite values are ignored); no prefix if every value is zero. Write the group with
+/// [formatSiScaled], so a column reads `7.526 W` and `0.4998 W`, not `7.526 W` and
+/// `499.8 mW`.
+SiScale siScaleFor(Iterable<double> values) {
+  var mag = 0.0;
+  for (final v in values) {
+    if (v.isFinite && v.abs() > mag) mag = v.abs();
+  }
+  if (mag == 0) return (factor: 1.0, prefix: '');
+  final (factor, prefix) = _prefixes.firstWhere(
+    (p) => mag >= p.$1 * (1 - 5e-13),
+    orElse: () => _prefixes.last,
+  );
+  return (factor: factor, prefix: prefix);
+}
+
+/// Formats an SI [value] in [unit] with the prefix of [scale] ([siScaleFor] of its group)
+/// and [digits] significant digits, at most [digits] + 2 decimals (a value far below the
+/// group's largest one may read `0`), e.g. `formatSiScaled(0.4998, 'W', (factor: 1,
+/// prefix: ''))` gives `0.4998 W`.
+String formatSiScaled(
+  double value,
+  String unit,
+  SiScale scale, {
+  int digits = 4,
+}) {
+  if (value.isNaN || value.isInfinite) return '$value $unit';
+  if (value == 0) return '0 ${scale.prefix}$unit';
+  final scaled = value / scale.factor;
+  final mag = scaled.abs();
+  // Decimals for [digits] significant digits of this value, not of the largest one.
+  final lead = mag >= 1 ? mag.floor().toString().length : 0;
+  final below = mag >= 1 ? 0 : -(math.log(mag) / math.ln10).floor() - 1;
+  final decimals = (digits - lead + below).clamp(0, digits + 2);
+  var text = scaled.toStringAsFixed(decimals);
+  if (text.contains('.')) {
+    text = text
+        .replaceFirst(RegExp(r'0+$'), '')
+        .replaceFirst(RegExp(r'\.$'), '');
+  }
+  if (text == '-0') text = '0';
+  return '${_decimal(text)} ${scale.prefix}$unit';
 }
 
 /// Formats a complex SI value (a peak phasor) as `re ± j·|im|` in [unit], both parts with an

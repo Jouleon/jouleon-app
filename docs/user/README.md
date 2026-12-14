@@ -218,7 +218,8 @@ own:
 
 1. **Topology:** "File" → "New…" and choose a template. The dialog groups
    them: "Non-isolated", "Isolated", "Resonant" and
-   "Inverter"; see [section 3](#3-topologies) for every template.
+   "Inverter"; every template is a tile with its schematic and one sentence on what it is
+   for (see [section 3](#3-topologies)). "Cancel" or Esc closes the dialog.
 2. **"Operating point":** enter voltages, currents and the switching frequency.
 3. **"Parts":** choose a library part for every position.
 4. **"Thermal":** thermal resistances per part or a shared heat sink.
@@ -233,6 +234,15 @@ the top of the form, and "Calculate" stays disabled until it is fixed. This incl
 outside the valid range (for example a negative V_in or 0 turns): the field names the range
 right away, not only after "Calculate". Checks that relate two fields (for example V_out below
 V_in) still come from the calculation core after "Calculate".
+
+**Lengths in mm (since 2.17.0).** Length fields on the field, magnetics and load-profile
+pages (radius, gap, thickness, coordinates, bond-wire diameter) show and take millimetres
+without a prefix (`0.5` is 0.5 mm, the field shows the unit "mm"). The files and the
+calculation still use metres.
+
+**Undo (since 2.17.0).** Ctrl+Z undoes the last change in the project form, Ctrl+Shift+Z or
+Ctrl+Y redoes it; the "Edit" menu has the same entries. Typing in one field, without other
+changes in between, counts as one step. Opening or creating a project clears the history.
 
 **Help.** The "?" button at the top of the navigation rail (or F1) opens the help page of the
 current screen. Every help page starts with "First steps" (a few numbered steps for that
@@ -454,7 +464,8 @@ iteration). "Cancel" stops the calculation. When it has finished, the pane shows
 - the loss balance with an extra column comparing every part with the analytical result,
 - **waveforms of one period** ("Waveforms (one period)"), for example the inductor current
   I(L), with zoom and pan,
-- the solver statistics (period T, Newton / period / thermal iterations, energy residual).
+- the solver statistics (period T, Newton / period / thermal iterations, energy residual),
+  below the losses in the collapsed section "Calculation details" (since 2.17.0).
 
 **What the controller sees (measurement chain).** In the app the page "Measurement chain"
 (since 2.14.1; switch it on under "Settings" → tabs) runs a generated test signal (DC,
@@ -492,7 +503,8 @@ After "Calculate" the results pane shows:
   sink, **T_sink**.
 - A stacked bar chart and a table per part: "Conduction", "Switching",
   "Recovery", "Total", junction temperature T_j and share of the
-  total ("Share").
+  total ("Share"). Each loss column uses one SI prefix, chosen from its largest value
+  (`0.4998 W` above `7.526 W` instead of `499.8 mW`), so the values line up.
 - The inductor losses (buck with inductor, section 7).
 
 **"Validity notes".** Jouleon always calculates, but it tells you when a
@@ -576,7 +588,10 @@ conduction. Since 2.16.0 the app names them in words only (for example "Heat con
 "Tubular conductor", "Two-wire line" (proximity effect), "Foil winding" (in a core
 window) and "Busbar". The map shows current density |J|, loss
 density p, flux density |B| or the vector potential A_z, with field lines (lines of constant A_z,
-"Field lines" on/off).
+"Field lines" on/off). Field lines are on by default for the flux density and the vector
+potential and off over the current and loss density, which they would cover. The first
+current-density or loss-density map is zoomed to the conductors (with a margin), not to the
+whole return-conductor space; double-click or `0` shows everything.
 
 **Electrostatic templates** (at voltage U): "Coaxial line" and "Microstrip". The results are the capacitance per length C', and for the microstrip also
 ε_eff and Z0; the coaxial map shows |E| or the potential φ with equipotential lines. The
@@ -984,7 +999,8 @@ scrolling tool row, a strip of symbols, the canvas, and the buttons "Plan", "Pro
 
 - **Drawing.** Choose a symbol in the palette or by key (1 R, 2 C, 3 L, 4 voltage source,
   5 current source, 6 MOSFET, 7 diode, G ground, L net label, P probe) and click into the
-  canvas. R rotates by 90°, M mirrors. Wires (W) run horizontally and vertically on the grid and
+  canvas. The palette shows the symbol and its key next to each entry. The drawing shows the
+  main value of every part below its name (for example `1 kΩ`, `10 µH`, `48 V`). R rotates by 90°, M mirrors. Wires (W) run horizontally and vertically on the grid and
   end on a pin or on another wire. Wires that only cross are not connected; a junction (J)
   connects them, a wire end on another wire (T-joint) always connects. Net labels with the same
   name are one net; "0" or "gnd" is ground. A probe shows the voltage of its net in the result.
@@ -997,6 +1013,9 @@ scrolling tool row, a strip of symbols, the canvas, and the buttons "Plan", "Pro
   limits of the amplifier models are described under "Amplifiers and controlled sources in
   netlists".
 - **Editing.** Click selects, Shift+click adds, a drag from empty space selects by rectangle.
+  The selection is drawn in the accent colour. A right click (long press on touch) opens a
+  menu with rotate, mirror, delete, cut, copy, paste and select all; "Paste" is only enabled
+  after something was copied.
   Delete, Ctrl+C/X/V, Ctrl+Z/Ctrl+Y (undo/redo), arrow keys move by one grid step. Right or middle
   mouse button pans, the wheel zooms, F fits the plan. Values in the property panel accept SI
   prefixes (1k, 4.7µ, 10m); the file stores SI units.
@@ -1015,7 +1034,10 @@ scrolling tool row, a strip of symbols, the canvas, and the buttons "Plan", "Pro
   SPICE export a winding becomes R, leakage L and magnetizing L, coupled by `K` cards; the
   import reads these cards back into one transformer (core data is not written to SPICE).
 - **"Checks".** Floating pins, a missing ground, shorted voltage sources, duplicate
-  names and invalid values are listed and marked red at the symbol.
+  names and invalid values are listed and marked red at the symbol. While you draw, pins that
+  are not connected yet are only marked with a small ring and counted neutrally in the status
+  line ("open connections"); the full list appears when you press "Simulate", and a run with
+  errors is still refused.
 - **"Simulate".** "Transient" runs from 0 to the end time, optionally from the DC
   operating point; "Steady state" finds the periodic steady state. F5 starts a run, which can
   be cancelled. The probe waveforms appear in the plot, below it the average power of every
@@ -1023,9 +1045,14 @@ scrolling tool row, a strip of symbols, the canvas, and the buttons "Plan", "Pro
 - **Plot.** The wheel or a two-finger trackpad swipe zooms the time axis, dragging or a
   horizontal swipe pans; the buttons +, − and the frame icon at the top left of the plot zoom
   and show everything (also keys +, −, 0, double click). The toolbar button with the arrows makes
-  the results area large.
-- **Files.** Schematics are saved as `*.jsch.json`. SPICE netlists can be imported (the symbols
-  are placed automatically) and exported.
+  the results area large. After a run the results area grows by itself; once you change the
+  size yourself, it stays as you set it.
+- **Files.** The "File" menu of the toolbar has New, Open, Save, Save as, SPICE import and
+  export and "Use as project". Schematics are saved as `*.jsch.json`. SPICE netlists can be
+  imported (the symbols are placed automatically) and exported.
+- **PWL sources.** The points of a piecewise-linear source are entered as `t, value` pairs
+  separated by `;` or new lines (SI prefixes allowed, e.g. `0, 0; 1µ, 5`). Invalid text turns
+  the field red with a message and is not applied.
 
 ### Own circuit as a project (since 2.1)
 
@@ -1034,7 +1061,7 @@ A project can hold your own schematic instead of a converter template (project t
 
 - **Create.** File › New offers, below the templates, an empty schematic, "Use the circuit from the
   schematic editor" (the drawing and the run settings of the editor), and a
-  schematic file (`*.jsch.json`) or a SPICE netlist. In the editor, the toolbar button "Use as
+  schematic file (`*.jsch.json`) or a SPICE netlist. In the editor, "File" › "Use as
   project" does the same as the second option.
 - **Edit.** "Edit in the schematic editor" on the project page opens the project's schematic
   in the editor. A bar at the top shows that the editor is linked to the project: every change
@@ -1094,9 +1121,11 @@ step with the current junction temperature.
 - **Profile.** A table of time (s) and project parameters (load current, ambient temperature,
   switching frequency, …), step or linear interpolation and a repeat count. CSV import and export
   use `;` as separator and the header `time [s];load_current [A];…` (SI unit in brackets).
+  The plot below the table has one pane with its own axis per unit (load current in A,
+  ambient temperature in °C, …); zoom and pan move all panes together.
 - **"Calculate profile"** shows T_j(t) and P(t) of every semiconductor, T_j,max/T_j,min, the energy
   and a rainflow table of the temperature cycles ΔT_j (ASTM E1049-85), the input for lifetime
-  estimates. The run is cancellable.
+  estimates. The run is cancellable; when it finishes, the page scrolls to the results.
 - The thermal model is the project's thermal setup; a shared heat sink can be given a heat
   capacity. The buck inductor is not part of the mode 4 simulation yet.
 

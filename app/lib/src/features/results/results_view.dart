@@ -122,8 +122,9 @@ class _AnalyticBalance extends ConsumerWidget {
   }
 }
 
-/// Balance of a switching / shooting run: progress with cancel, solver statistics, the
-/// balance with an analytic comparison column, and the waveforms.
+/// Balance of a switching / shooting run: progress with cancel, the balance with an analytic
+/// comparison column, the solver statistics (collapsed "Calculation details") and the
+/// waveforms.
 class ModeResults extends ConsumerWidget {
   const ModeResults({super.key, required this.file});
 
@@ -206,8 +207,7 @@ class ModeResults extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        RunStatsView(run: run),
-        const SizedBox(height: 16),
+        // Losses and efficiency first; the solver statistics are a collapsed section below.
         LossBalanceView(
           balance: run.balance,
           comparison: s.analytic,
@@ -219,6 +219,24 @@ class ModeResults extends ConsumerWidget {
             key: const Key('results.analyticError'),
             style: theme.textTheme.bodySmall,
           ),
+        const SizedBox(height: 12),
+        ExpansionTile(
+          key: const Key('run.details'),
+          tilePadding: EdgeInsets.zero,
+          childrenPadding: const EdgeInsets.only(bottom: 8),
+          expandedAlignment: Alignment.centerLeft,
+          shape: const Border(),
+          collapsedShape: const Border(),
+          title: Text(
+            context.l10n.resultsRunDetailsTitle,
+            style: theme.textTheme.titleMedium,
+          ),
+          subtitle: Text(
+            context.l10n.resultsRunDetailsSubtitle,
+            style: theme.textTheme.bodySmall,
+          ),
+          children: [RunStatsView(run: run)],
+        ),
         const SizedBox(height: 24),
         Text(
           context.l10n.resultsWaveformsTitle,
@@ -382,6 +400,23 @@ class LossBalanceView extends StatelessWidget {
       ],
     );
     String w(double v) => formatSi(v, 'W');
+    // One prefix per column of the table, chosen from the column's largest value, so the
+    // rows compare at a glance ("0.4998 W" under "7.526 W", not "499.8 mW").
+    final devices = b.devices;
+    final conductionScale = siScaleFor(devices.map((d) => d.conductionW));
+    final switchingScale = siScaleFor(devices.map((d) => d.switchingW));
+    final recoveryScale = siScaleFor(devices.map((d) => d.reverseRecoveryW));
+    final totalScale = siScaleFor([
+      ...devices.map((d) => d.totalW),
+      ?b.clampW,
+      b.totalW,
+    ]);
+    final cmpScale = siScaleFor([
+      for (final d in devices) ?cmpTotal(d.id),
+      ?cmp?.clampW,
+      ?cmp?.totalW,
+    ]);
+    String wIn(double v, SiScale scale) => formatSiScaled(v, 'W', scale);
     final head = theme.textTheme.labelLarge;
     DataCell num(String text, [String? key]) => DataCell(
       Align(
@@ -466,14 +501,14 @@ class LossBalanceView extends StatelessWidget {
                         ],
                       ),
                     ),
-                    num(w(d.conductionW)),
-                    num(w(d.switchingW)),
-                    num(w(d.reverseRecoveryW)),
-                    num(w(d.totalW)),
+                    num(wIn(d.conductionW, conductionScale)),
+                    num(wIn(d.switchingW, switchingScale)),
+                    num(wIn(d.reverseRecoveryW, recoveryScale)),
+                    num(wIn(d.totalW, totalScale)),
                     if (cmp != null)
                       num(switch (cmpTotal(d.id)) {
                         null => '–',
-                        final v => w(v),
+                        final v => wIn(v, cmpScale),
                       }, 'results.compare.${d.id}'),
                     DataCell(
                       Align(
@@ -498,10 +533,10 @@ class LossBalanceView extends StatelessWidget {
                     const DataCell(SizedBox()),
                     const DataCell(SizedBox()),
                     const DataCell(SizedBox()),
-                    num(w(b.clampW!), 'results.clamp.total'),
+                    num(wIn(b.clampW!, totalScale), 'results.clamp.total'),
                     if (cmp != null)
                       num(
-                        cmp.clampW == null ? '–' : w(cmp.clampW!),
+                        cmp.clampW == null ? '–' : wIn(cmp.clampW!, cmpScale),
                         'results.compare.clamp',
                       ),
                     const DataCell(SizedBox()),
@@ -514,8 +549,9 @@ class LossBalanceView extends StatelessWidget {
                   const DataCell(SizedBox()),
                   const DataCell(SizedBox()),
                   const DataCell(SizedBox()),
-                  num(w(b.totalW), 'results.table.total'),
-                  if (cmp != null) num(w(cmp.totalW), 'results.compare.total'),
+                  num(wIn(b.totalW, totalScale), 'results.table.total'),
+                  if (cmp != null)
+                    num(wIn(cmp.totalW, cmpScale), 'results.compare.total'),
                   const DataCell(SizedBox()),
                   const DataCell(SizedBox()),
                 ],

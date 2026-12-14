@@ -120,6 +120,24 @@ class SchematicProjectLink {
     ref.read(navigationRequestProvider.notifier).go(AppScreen.project);
   }
 
+  /// Shows the linked project's circuit and run settings in the editor after the project
+  /// changed them without the editor (undo / redo on the project page): the circuit becomes
+  /// an undoable edit of the editor. Does nothing when the editor is not linked or already
+  /// shows them.
+  void syncProjectToEditor() {
+    if (!ref.read(schematicLinkedProvider)) return;
+    final c = ref.read(projectProvider).project.study.circuit;
+    if (c == null) return;
+    final editor = ref.read(schematicProvider.notifier);
+    if (!identical(ref.read(schematicProvider).doc, c.schematic)) {
+      editor.commit(c.schematic);
+    }
+    final run = ref.read(schematicRunProvider);
+    if (run.settings != c.analysis) {
+      ref.read(schematicRunProvider.notifier).set(run.withSettings(c.analysis));
+    }
+  }
+
   /// Writes an editor change into the linked project: the schematic [doc] or the run
   /// [settings]. Does nothing when the editor is not linked.
   void syncEditorToProject({SchematicDto? doc, SchematicSimDto? settings}) {

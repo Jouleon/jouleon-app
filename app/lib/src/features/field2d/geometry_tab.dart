@@ -78,7 +78,7 @@ class _OptionalNumberState extends State<_OptionalNumber> {
   late final _c = TextEditingController(
     text: widget.value == null
         ? ''
-        : formatSiInput(widget.value!, prefix: widget.prefix),
+        : formatInput(widget.value!, widget.unit, prefix: widget.prefix),
   );
   String? _error;
 
@@ -90,7 +90,7 @@ class _OptionalNumberState extends State<_OptionalNumber> {
 
   void _changed(String text) {
     final t = text.trim();
-    final v = t.isEmpty ? null : parseSi(t);
+    final v = t.isEmpty ? null : parseInput(t, widget.unit);
     final err = t.isNotEmpty && (v == null || !v.isFinite)
         ? context.l10n.field2dInputNotANumber
         : null;
@@ -106,7 +106,7 @@ class _OptionalNumberState extends State<_OptionalNumber> {
     onChanged: _changed,
     decoration: InputDecoration(
       labelText: widget.label,
-      suffixText: widget.unit.isEmpty ? null : widget.unit,
+      suffixText: widget.unit.isEmpty ? null : inputUnit(widget.unit),
       hintText: context.l10n.field2dGeoDefaultHint,
       errorText: _error,
       isDense: true,
@@ -147,22 +147,18 @@ class _TextInputState extends State<_TextInput> {
   );
 }
 
-/// Polygon vertices as text `x, y; x, y; …` (m, SI prefixes allowed).
+/// Polygon vertices as text `x, y; x, y; …` in mm ([formatSiPairs] of lengths).
 String formatVertices(List<List<double>> v) =>
-    v.map((p) => '${formatSiInput(p[0])}, ${formatSiInput(p[1])}').join('; ');
+    formatSiPairs([for (final p in v) (p[0], p[1])], unit: 'm');
 
-/// Parses [formatVertices] text; `null` if malformed.
+/// Parses [formatVertices] text (mm) to vertices in m; `null` if malformed.
 List<List<double>>? parseVertices(String text) {
-  final out = <List<double>>[];
-  for (final part in text.split(';')) {
-    if (part.trim().isEmpty) continue;
-    final xy = part.split(',');
-    if (xy.length != 2) return null;
-    final x = parseSi(xy[0].trim()), y = parseSi(xy[1].trim());
-    if (x == null || y == null || !x.isFinite || !y.isFinite) return null;
-    out.add([x, y]);
-  }
-  return out;
+  final pairs = parseSiPairs(text, unit: 'm');
+  return pairs == null
+      ? null
+      : [
+          for (final (x, y) in pairs) [x, y],
+        ];
 }
 
 class _VerticesInput extends StatefulWidget {
@@ -210,7 +206,7 @@ class _VerticesInputState extends State<_VerticesInput> {
     },
     decoration: InputDecoration(
       labelText: context.l10n.field2dGeoVerticesLabel,
-      suffixText: 'm',
+      suffixText: inputUnit('m'),
       errorText: _error,
       isDense: true,
     ),
@@ -555,6 +551,8 @@ class _ConductorCard extends ConsumerWidget {
         padding: const EdgeInsets.all(8),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
+          // Room between the rows, so a label does not touch the field above.
+          spacing: 12,
           children: [
             Row(
               children: [
@@ -700,6 +698,8 @@ class _MaterialCard extends ConsumerWidget {
         padding: const EdgeInsets.all(8),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
+          // Room between the rows, so a label does not touch the field above.
+          spacing: 12,
           children: [
             Row(
               children: [
@@ -722,6 +722,7 @@ class _MaterialCard extends ConsumerWidget {
             ),
             Wrap(
               spacing: 8,
+              runSpacing: 16,
               children: [
                 prop(
                   'sigma',
@@ -956,6 +957,8 @@ class _ShapeCard extends ConsumerWidget {
           padding: const EdgeInsets.all(8),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
+            // Room between the rows, so a label does not touch the field above.
+            spacing: 12,
             children: [
               Row(
                 children: [
@@ -980,6 +983,7 @@ class _ShapeCard extends ConsumerWidget {
               switch (shape.kind) {
                 GeoShapeKind.rectangle => Wrap(
                   spacing: 8,
+                  runSpacing: 16,
                   children: [
                     for (final (i, n) in const ['x0', 'y0', 'x1', 'y1'].indexed)
                       coord(
@@ -992,6 +996,7 @@ class _ShapeCard extends ConsumerWidget {
                 ),
                 GeoShapeKind.circle => Wrap(
                   spacing: 8,
+                  runSpacing: 16,
                   children: [
                     coord(
                       'cx',
@@ -2402,7 +2407,7 @@ class _GmshRegionRow extends ConsumerWidget {
       child: Wrap(
         key: Key(k),
         spacing: 12,
-        runSpacing: 4,
+        runSpacing: 16,
         crossAxisAlignment: WrapCrossAlignment.end,
         children: [
           SizedBox(
@@ -2567,7 +2572,7 @@ class _GmshBoundaryRow extends ConsumerWidget {
       padding: const EdgeInsets.symmetric(vertical: 2),
       child: Wrap(
         spacing: 12,
-        runSpacing: 4,
+        runSpacing: 16,
         crossAxisAlignment: WrapCrossAlignment.end,
         children: [
           SizedBox(width: 180, child: label),
@@ -2730,6 +2735,8 @@ class _BoundaryCard extends ConsumerWidget {
         padding: const EdgeInsets.all(8),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
+          // Room between the rows, so a label does not touch the field above.
+          spacing: 12,
           children: [
             Row(
               children: [
@@ -2822,6 +2829,7 @@ class _BoundaryCard extends ConsumerWidget {
             if (b.onSegment)
               Wrap(
                 spacing: 8,
+                runSpacing: 16,
                 children: [
                   number(
                     'x0',
@@ -2855,6 +2863,7 @@ class _BoundaryCard extends ConsumerWidget {
               ),
             Wrap(
               spacing: 8,
+              runSpacing: 16,
               children: [
                 if (b.kind == GeoBoundaryKind.dirichlet)
                   number(

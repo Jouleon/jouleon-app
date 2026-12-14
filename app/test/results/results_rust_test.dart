@@ -174,6 +174,9 @@ Future<void> main() async {
       tester.widget<Text>(find.byKey(const Key('results.totalW'))).data,
       formatSi(expected.balance.totalW, 'W'),
     );
+    await tester.ensureVisible(find.byKey(const Key('run.details')));
+    await tester.tap(find.byKey(const Key('run.details')));
+    await tester.pump(const Duration(seconds: 1));
     expect(
       tester.widget<Text>(find.byKey(const Key('run.mode'))).data,
       'Eingeschwungen',

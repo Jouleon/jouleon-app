@@ -42,6 +42,13 @@ const _saveAsKey = SingleActivator(
   control: true,
   shift: true,
 );
+const _undoKey = SingleActivator(LogicalKeyboardKey.keyZ, control: true);
+const _redoKey = SingleActivator(
+  LogicalKeyboardKey.keyZ,
+  control: true,
+  shift: true,
+);
+const _redoKeyY = SingleActivator(LogicalKeyboardKey.keyY, control: true);
 
 /// The start screen: create, open, edit and save a `.jouleon` project.
 class ProjectWorkspace extends ConsumerStatefulWidget {
@@ -78,6 +85,10 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
   /// Where this workspace registered its save / confirm actions for other pages.
   late final ProjectActions _actions;
 
+  /// Focus node under the shortcuts: [ProjectWorkspace.focusNode] or one of its own.
+  late final FocusNode _focus =
+      widget.focusNode ?? FocusNode(debugLabel: 'project workspace');
+
   @override
   void initState() {
     super.initState();
@@ -108,6 +119,7 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
     if (_actions.openExample == openBundledExample) {
       _actions.openExample = null;
     }
+    if (widget.focusNode == null) _focus.dispose();
     _lifecycle.dispose();
     _tabs.dispose();
     super.dispose();
@@ -177,45 +189,63 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
         );
     final choice = await showDialog<Object>(
       context: context,
-      builder: (context) => SimpleDialog(
+      builder: (context) => AlertDialog(
         key: const Key('dialog.new'),
         title: Text(context.l10n.projectNewTitle),
-        children: [
-          ...newProjectTemplateOptions(context),
-          _DialogHeading(context.l10n.projectNewCircuitHeading),
-          // Web demo: own circuits need the schematic editor of the desktop app.
-          if (webDemo)
-            option(
-              _NewCircuit.empty,
-              'circuit',
-              context.l10n.webDemoDesktopOnly,
-              on: false,
-            )
-          else ...[
-            option(
-              _NewCircuit.empty,
-              'circuit',
-              context.l10n.projectNewEmptySchematic,
+        contentPadding: const EdgeInsets.only(top: 12, bottom: 8),
+        // Three tiles per row on a desktop window, fewer on narrow screens.
+        content: SizedBox(
+          width: 3 * templateTileWidth + 2 * 12 + 48,
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ...newProjectTemplateOptions(context),
+                _DialogHeading(context.l10n.projectNewCircuitHeading),
+                // Web demo: own circuits need the schematic editor of the desktop app.
+                if (webDemo)
+                  option(
+                    _NewCircuit.empty,
+                    'circuit',
+                    context.l10n.webDemoDesktopOnly,
+                    on: false,
+                  )
+                else ...[
+                  option(
+                    _NewCircuit.empty,
+                    'circuit',
+                    context.l10n.projectNewEmptySchematic,
+                  ),
+                  option(
+                    _NewCircuit.fromEditor,
+                    'fromEditor',
+                    editorHasDrawing
+                        ? context.l10n.projectNewFromEditor
+                        : context.l10n.projectNewFromEditorEmpty,
+                    on: editorHasDrawing,
+                  ),
+                  option(
+                    _NewCircuit.fromSchematicFile,
+                    'fromSchematicFile',
+                    context.l10n.projectNewFromSchematicFile,
+                  ),
+                  option(
+                    _NewCircuit.fromSpice,
+                    'fromSpice',
+                    context.l10n.projectNewFromSpice,
+                  ),
+                ],
+              ],
             ),
-            option(
-              _NewCircuit.fromEditor,
-              'fromEditor',
-              editorHasDrawing
-                  ? context.l10n.projectNewFromEditor
-                  : context.l10n.projectNewFromEditorEmpty,
-              on: editorHasDrawing,
-            ),
-            option(
-              _NewCircuit.fromSchematicFile,
-              'fromSchematicFile',
-              context.l10n.projectNewFromSchematicFile,
-            ),
-            option(
-              _NewCircuit.fromSpice,
-              'fromSpice',
-              context.l10n.projectNewFromSpice,
-            ),
-          ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            key: const Key('dialog.new.cancel'),
+            onPressed: () => Navigator.pop(context),
+            child: Text(context.l10n.projectNewCancel),
+          ),
         ],
       ),
     );
@@ -321,6 +351,38 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
     _hideStart();
     _ctl.calculate();
   }
+
+  /// Edit › Undo (Ctrl+Z): the project state before the last edit. Typing in one field is
+  /// one step. The fields are re-created, so the focus goes back to the workspace (its
+  /// shortcuts keep working); a linked schematic editor shows the restored circuit.
+  void undo() => _history(_ctl.undo);
+
+  /// Edit › Redo (Ctrl+Shift+Z, Ctrl+Y).
+  void redo() => _history(_ctl.redo);
+
+  void _history(void Function() step) {
+    step();
+    ref.read(schematicProjectLinkProvider).syncProjectToEditor();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _focus.requestFocus();
+    });
+  }
+
+  /// Items of the Edit menu.
+  List<Widget> _editItems(ProjectState s) => [
+    MenuItemButton(
+      key: const Key('menu.undo'),
+      shortcut: _undoKey,
+      onPressed: s.canUndo ? undo : null,
+      child: Text(currentL10n.projectMenuUndo),
+    ),
+    MenuItemButton(
+      key: const Key('menu.redo'),
+      shortcut: _redoKey,
+      onPressed: s.canRedo ? redo : null,
+      child: Text(currentL10n.projectMenuRedo),
+    ),
+  ];
 
   /// File › Open (or a recent file when [path] is given).
   Future<void> open([String? path]) async {
@@ -430,19 +492,29 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
     ),
   ];
 
-  Widget _fileMenu(List<String> recent) => MenuBar(
+  Widget _fileMenu(List<String> recent, ProjectState s) => MenuBar(
     children: [
       SubmenuButton(
         key: const Key('menu.file'),
         menuChildren: _fileItems(recent),
         child: Text(currentL10n.projectMenuFile),
       ),
+      SubmenuButton(
+        key: const Key('menu.edit'),
+        menuChildren: _editItems(s),
+        child: Text(currentL10n.projectMenuEdit),
+      ),
     ],
   );
 
-  /// The File menu as an app-bar button (narrow screens, no room for a menu bar).
-  Widget _fileMenuButton(List<String> recent) => MenuAnchor(
-    menuChildren: _fileItems(recent),
+  /// The File menu (with undo and redo) as an app-bar button (narrow screens, no room for a
+  /// menu bar).
+  Widget _fileMenuButton(List<String> recent, ProjectState s) => MenuAnchor(
+    menuChildren: [
+      ..._fileItems(recent),
+      const Divider(height: 1),
+      ..._editItems(s),
+    ],
     builder: (context, controller, _) => IconButton(
       key: const Key('menu.file'),
       tooltip: currentL10n.projectMenuFile,
@@ -541,7 +613,7 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
       body = Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(children: [_fileMenu(recent)]),
+          Row(children: [_fileMenu(recent, s)]),
           const Divider(height: 1),
           Expanded(
             child: Row(
@@ -582,51 +654,71 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
         _openKey: open,
         _saveKey: save,
         _saveAsKey: saveAs,
+        _undoKey: undo,
+        _redoKey: redo,
+        _redoKeyY: redo,
         const SingleActivator(LogicalKeyboardKey.enter, control: true):
             calculate,
       },
-      child: Focus(
-        focusNode: widget.focusNode,
-        autofocus: true,
-        child: Scaffold(
-          appBar: AppBar(
-            title: Text(
-              context.l10n.projectTitleLine(
-                s.dirty ? '• ' : '',
-                s.project.name,
-                s.fileName ?? context.l10n.projectTitleUnsaved,
+      child: Listener(
+        onPointerUp: (_) => _refocusAfterTap(),
+        child: Focus(
+          focusNode: _focus,
+          autofocus: true,
+          child: Scaffold(
+            appBar: AppBar(
+              title: Text(
+                context.l10n.projectTitleLine(
+                  s.dirty ? '• ' : '',
+                  s.project.name,
+                  s.fileName ?? context.l10n.projectTitleUnsaved,
+                ),
+                key: const Key('project.title'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
-              key: const Key('project.title'),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+              actions: [
+                if (!wide) _fileMenuButton(recent, s),
+                ...widget.appBarActions,
+              ],
+              bottom: wide
+                  ? null
+                  : TabBar(
+                      key: const Key('project.tabs'),
+                      controller: _tabs,
+                      tabs: [
+                        Tab(
+                          key: const Key('project.tab.input'),
+                          text: context.l10n.projectTabInput,
+                        ),
+                        Tab(
+                          key: const Key('project.tab.results'),
+                          text: ref.watch(startVisibleProvider)
+                              ? context.l10n.projectTabStart
+                              : context.l10n.projectTabResults,
+                        ),
+                      ],
+                    ),
             ),
-            actions: [
-              if (!wide) _fileMenuButton(recent),
-              ...widget.appBarActions,
-            ],
-            bottom: wide
-                ? null
-                : TabBar(
-                    key: const Key('project.tabs'),
-                    controller: _tabs,
-                    tabs: [
-                      Tab(
-                        key: const Key('project.tab.input'),
-                        text: context.l10n.projectTabInput,
-                      ),
-                      Tab(
-                        key: const Key('project.tab.results'),
-                        text: ref.watch(startVisibleProvider)
-                            ? context.l10n.projectTabStart
-                            : context.l10n.projectTabResults,
-                      ),
-                    ],
-                  ),
+            body: body,
           ),
-          body: body,
         ),
       ),
     );
+  }
+
+  /// Takes the keyboard focus back after a click on an empty part of the page.
+  ///
+  /// A click outside a text field removes the focus from the field and leaves
+  /// it on the enclosing scope, above [_focus], so Ctrl+Z, Ctrl+Enter and the
+  /// file shortcuts would stop working until the user clicks into a field.
+  void _refocusAfterTap() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _focus.hasFocus) return;
+      if (ModalRoute.of(context)?.isCurrent == false) return;
+      final primary = FocusManager.instance.primaryFocus;
+      if (primary == null || primary is FocusScopeNode) _focus.requestFocus();
+    });
   }
 }
 

@@ -73,9 +73,9 @@ void main() {
         final entry = find.byKey(Key('dialog.new.${info.topology.name}'));
         await scrollTo(tester, entry);
         expect(entry, findsOneWidget, reason: info.key);
-        final option = tester.widget<SimpleDialogOption>(entry);
+        final option = tester.widget<InkWell>(entry);
         // The registry decides which templates can be calculated.
-        expect(option.onPressed != null, info.implemented, reason: info.key);
+        expect(option.onTap != null, info.implemented, reason: info.key);
         expect(
           find.descendant(
             of: entry,
@@ -312,7 +312,7 @@ void main() {
       await tester.pumpAndSettle();
       final entry = find.byKey(const Key('dialog.new.cllc'));
       expect(entry, findsOneWidget);
-      expect(tester.widget<SimpleDialogOption>(entry).onPressed, isNull);
+      expect(tester.widget<InkWell>(entry).onTap, isNull);
       expect(
         find.descendant(
           of: entry,

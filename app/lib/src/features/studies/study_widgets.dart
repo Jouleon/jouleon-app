@@ -93,7 +93,7 @@ class _SiFieldState extends State<SiField> {
   bool _error = false;
 
   String _text(double? v) =>
-      v == null ? '' : formatSiInput(v, prefix: widget.prefix);
+      v == null ? '' : formatInput(v, widget.unit, prefix: widget.prefix);
 
   @override
   void initState() {
@@ -105,7 +105,7 @@ class _SiFieldState extends State<SiField> {
   void didUpdateWidget(SiField old) {
     super.didUpdateWidget(old);
     // Follow outside changes (load, apply) unless the text already means this value.
-    if (widget.value != parseSi(_c.text) &&
+    if (widget.value != parseInput(_c.text, widget.unit) &&
         !(widget.value == null && _c.text.trim().isEmpty)) {
       _c.text = _text(widget.value);
       _error = false;
@@ -125,13 +125,13 @@ class _SiFieldState extends State<SiField> {
       controller: _c,
       decoration: InputDecoration(
         labelText: widget.label,
-        suffixText: widget.unit.isEmpty ? null : widget.unit,
+        // Lengths are typed in mm ([inputUnit]); the value stays in m.
+        suffixText: widget.unit.isEmpty ? null : inputUnit(widget.unit),
         isDense: true,
-        border: const OutlineInputBorder(),
         errorText: _error ? context.l10n.studiesFieldNumberError : null,
       ),
       onChanged: (t) {
-        final v = parseSi(t);
+        final v = parseInput(t, widget.unit);
         final empty = t.trim().isEmpty;
         setState(() => _error = v == null && !(empty && widget.optional));
         widget.onChanged(v);

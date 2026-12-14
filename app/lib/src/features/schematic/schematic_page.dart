@@ -22,6 +22,7 @@ import 'schematic_canvas.dart';
 import 'schematic_controller.dart';
 import 'schematic_fields.dart';
 import 'schematic_model.dart';
+import 'schematic_preview.dart';
 import 'schematic_project.dart';
 import 'schematic_run.dart';
 import 'schematic_texts.dart';
@@ -190,7 +191,7 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
     final ctrl = hw.isControlPressed || hw.isMetaPressed;
     final k = e.logicalKey;
     if (k == LogicalKeyboardKey.f5) {
-      ref.read(schematicRunProvider.notifier).start();
+      simulateSchematic(ref);
       return true;
     }
     if (!ctrl) return false;
@@ -233,6 +234,12 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
       schematicRunProvider.select((s) => s.settings),
       (_, settings) => link.syncEditorToProject(settings: settings),
     );
+    // A finished run enlarges the results (unless the user set the split).
+    ref.listen(schematicRunProvider.select((s) => s.phase), (prev, next) {
+      if (next == SchematicRunPhase.done && prev != SchematicRunPhase.done) {
+        ref.read(schematicResultsLargeProvider.notifier).enlargeAfterRun();
+      }
+    });
     if (!expanded) return _touchLayout(context, st, linked, template != null);
     return Scaffold(
       body: Column(
@@ -245,15 +252,20 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Wide enough for the longest word of a symbol name ("Spannungsgesteuerte").
-                SizedBox(width: 208, child: _palette(st)),
+                // Wide enough for the symbol picture, the longest word of a symbol name
+                // ("Spannungsgesteuerte") and the shortcut key.
+                SizedBox(width: 272, child: _palette(st)),
                 const VerticalDivider(width: 1),
                 Expanded(
                   child: Column(
                     children: [
                       Expanded(
                         flex: large ? 1 : 3,
-                        child: SchematicCanvas(key: canvasKey, onKey: _onKey),
+                        child: SchematicCanvas(
+                          key: canvasKey,
+                          onKey: _onKey,
+                          onContextMenu: _showContextMenu,
+                        ),
                       ),
                       const Divider(height: 1),
                       Expanded(
@@ -301,7 +313,11 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
           SizedBox(height: 48, child: _palette(st, horizontal: true)),
           const Divider(height: 1),
           Expanded(
-            child: SchematicCanvas(key: canvasKey, onKey: _onKey),
+            child: SchematicCanvas(
+              key: canvasKey,
+              onKey: _onKey,
+              onContextMenu: _showContextMenu,
+            ),
           ),
         ],
       ),
@@ -408,12 +424,178 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
     );
   }
 
+  /// Items of the File menu: documents, SPICE and the project.
+  List<Widget> _fileItems(BuildContext context, bool linked) {
+    final l10n = context.l10n;
+    MenuItemButton item(
+      String key,
+      IconData icon,
+      String label,
+      VoidCallback on, {
+      SingleActivator? shortcut,
+    }) => MenuItemButton(
+      key: Key('schematic.$key'),
+      leadingIcon: Icon(icon),
+      shortcut: shortcut,
+      onPressed: on,
+      child: Text(label),
+    );
+    return [
+      item(
+        'new',
+        Icons.note_add_outlined,
+        l10n.schematicMenuNew,
+        newDocument,
+        shortcut: const SingleActivator(LogicalKeyboardKey.keyN, control: true),
+      ),
+      item(
+        'open',
+        Icons.folder_open,
+        l10n.schematicMenuOpen,
+        open,
+        shortcut: const SingleActivator(LogicalKeyboardKey.keyO, control: true),
+      ),
+      item(
+        'save',
+        Icons.save_outlined,
+        linked ? l10n.schematicMenuSaveProject : l10n.schematicMenuSave,
+        () => save(),
+        shortcut: const SingleActivator(LogicalKeyboardKey.keyS, control: true),
+      ),
+      item(
+        'saveAs',
+        Icons.save_as_outlined,
+        linked ? l10n.schematicMenuSaveAsFile : l10n.schematicMenuSaveAs,
+        () => save(saveAs: true),
+        shortcut: const SingleActivator(
+          LogicalKeyboardKey.keyS,
+          control: true,
+          shift: true,
+        ),
+      ),
+      const Divider(height: 1),
+      item(
+        'importSpice',
+        Icons.input,
+        l10n.schematicToolbarImportSpice,
+        importSpice,
+      ),
+      item(
+        'exportSpice',
+        Icons.output,
+        l10n.schematicToolbarExportSpice,
+        exportSpice,
+      ),
+      if (!linked) ...[
+        const Divider(height: 1),
+        item(
+          'toProject',
+          Icons.drive_file_move_outline,
+          l10n.schematicToolbarToProject,
+          toProject,
+        ),
+      ],
+    ];
+  }
+
+  /// The selection actions of the toolbar and the context menu: label, icon, action (`null`
+  /// while it cannot act) and widget key suffix.
+  List<({String key, IconData icon, String label, VoidCallback? on})>
+  _selectionActions(BuildContext context, SchematicState st) {
+    final l10n = context.l10n;
+    final sel = !st.selection.isEmpty;
+    final placing = st.tool == SchematicTool.place;
+    return [
+      (
+        key: 'rotate',
+        icon: Icons.rotate_right,
+        label: l10n.schematicToolbarRotate,
+        on: sel || placing ? _ctl.rotate : null,
+      ),
+      (
+        key: 'mirror',
+        icon: Icons.flip,
+        label: l10n.schematicToolbarMirror,
+        on: sel || placing ? _ctl.mirror : null,
+      ),
+      (
+        key: 'delete',
+        icon: Icons.delete_outline,
+        label: l10n.schematicToolbarDelete,
+        on: sel ? _ctl.deleteSelection : null,
+      ),
+      (
+        key: 'cut',
+        icon: Icons.content_cut,
+        label: l10n.schematicToolbarCut,
+        on: sel ? _ctl.cut : null,
+      ),
+      (
+        key: 'copy',
+        icon: Icons.copy,
+        label: l10n.schematicToolbarCopy,
+        on: sel ? _ctl.copy : null,
+      ),
+      // Nothing to paste before something was copied.
+      (
+        key: 'paste',
+        icon: Icons.paste,
+        label: l10n.schematicToolbarPaste,
+        on: st.canPaste ? _ctl.paste : null,
+      ),
+    ];
+  }
+
+  /// Right click or long press on the canvas: the selection actions at [at] (global).
+  Future<void> _showContextMenu(Offset at) async {
+    final st = ref.read(schematicProvider);
+    final overlay = Overlay.of(context).context.findRenderObject() as RenderBox;
+    final local = overlay.globalToLocal(at);
+    final actions = [
+      ..._selectionActions(context, st),
+      (
+        key: 'selectAll',
+        icon: Icons.select_all,
+        label: context.l10n.schematicToolbarSelectAll,
+        on: st.doc.symbols.isEmpty && st.doc.wires.isEmpty
+            ? null
+            : _ctl.selectAll,
+      ),
+    ];
+    final chosen = await showMenu<VoidCallback>(
+      context: context,
+      position: RelativeRect.fromRect(
+        local & Size.zero,
+        Offset.zero & overlay.size,
+      ),
+      items: [
+        for (final a in actions)
+          PopupMenuItem<VoidCallback>(
+            key: Key('schematic.context.${a.key}'),
+            value: a.on,
+            enabled: a.on != null,
+            height: 36,
+            child: Row(
+              children: [
+                Icon(a.icon, size: 18),
+                const SizedBox(width: 12),
+                Flexible(child: Text(a.label, overflow: TextOverflow.ellipsis)),
+              ],
+            ),
+          ),
+      ],
+    );
+    chosen?.call();
+    canvasKey.currentState?.focusNode.requestFocus();
+  }
+
   Widget _toolbar(
     BuildContext context,
     SchematicState st,
     bool linked, {
     bool touch = false,
   }) {
+    final l10n = context.l10n;
     Widget b(
       String key,
       IconData icon,
@@ -427,132 +609,98 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
       onPressed: on,
       icon: Icon(icon),
     );
-    final sel = !st.selection.isEmpty;
-    final files = <Widget>[
-      b(
-        'new',
-        Icons.note_add_outlined,
-        context.l10n.schematicToolbarNew,
-        newDocument,
+    // The drawing tools carry their name: a selected tool is a filled button.
+    Widget tool(
+      String key,
+      IconData icon,
+      String label,
+      String tip,
+      SchematicTool t,
+    ) {
+      final active = st.tool == t;
+      final child = Tooltip(
+        message: tip,
+        child: active
+            ? FilledButton.tonalIcon(
+                key: Key('schematic.tool.$key'),
+                onPressed: () => _ctl.setTool(t),
+                icon: Icon(icon, size: 18),
+                label: Text(label),
+              )
+            : TextButton.icon(
+                key: Key('schematic.tool.$key'),
+                onPressed: () => _ctl.setTool(t),
+                icon: Icon(icon, size: 18),
+                label: Text(label),
+              ),
+      );
+      return Padding(padding: const EdgeInsets.only(right: 4), child: child);
+    }
+
+    final file = MenuAnchor(
+      menuChildren: _fileItems(context, linked),
+      builder: (context, controller, _) => TextButton.icon(
+        key: const Key('schematic.file'),
+        onPressed: () =>
+            controller.isOpen ? controller.close() : controller.open(),
+        icon: const Icon(Icons.folder_outlined, size: 18),
+        label: Text(l10n.schematicMenuFile),
       ),
-      b('open', Icons.folder_open, context.l10n.schematicToolbarOpen, open),
-      b(
-        'save',
-        Icons.save_outlined,
-        linked
-            ? context.l10n.schematicToolbarSaveProject
-            : context.l10n.schematicToolbarSave,
-        () => save(),
-      ),
-      b(
-        'saveAs',
-        Icons.save_as_outlined,
-        linked
-            ? context.l10n.schematicToolbarSaveAsFile
-            : context.l10n.schematicToolbarSaveAs,
-        () => save(saveAs: true),
-      ),
-      b(
-        'importSpice',
-        Icons.file_download_outlined,
-        context.l10n.schematicToolbarImportSpice,
-        importSpice,
-      ),
-      b(
-        'exportSpice',
-        Icons.file_upload_outlined,
-        context.l10n.schematicToolbarExportSpice,
-        exportSpice,
-      ),
-      if (!linked)
-        b(
-          'toProject',
-          Icons.drive_file_move_outline,
-          context.l10n.schematicToolbarToProject,
-          toProject,
-        ),
-    ];
+    );
+    const divider = SizedBox(height: 24, child: VerticalDivider());
     final edit = <Widget>[
-      b(
-        'tool.select',
+      tool(
+        'select',
         Icons.near_me_outlined,
-        context.l10n.schematicToolbarSelect,
-        () => _ctl.setTool(SchematicTool.select),
-        active: st.tool == SchematicTool.select,
+        l10n.schematicToolSelect,
+        l10n.schematicToolbarSelect,
+        SchematicTool.select,
       ),
-      b(
-        'tool.wire',
-        Icons.timeline,
-        context.l10n.schematicToolbarWire,
-        () => _ctl.setTool(SchematicTool.wire),
-        active: st.tool == SchematicTool.wire,
+      tool(
+        'wire',
+        Icons.polyline,
+        l10n.schematicToolWire,
+        l10n.schematicToolbarWire,
+        SchematicTool.wire,
       ),
-      b(
-        'tool.junction',
-        Icons.circle,
-        context.l10n.schematicToolbarJunction,
-        () => _ctl.setTool(SchematicTool.junction),
-        active: st.tool == SchematicTool.junction,
+      tool(
+        'junction',
+        Icons.commit,
+        l10n.schematicToolJunction,
+        l10n.schematicToolbarJunction,
+        SchematicTool.junction,
       ),
       // Touch has no keyboard: Enter/Esc and Ctrl+A as buttons.
       if (touch) ...[
-        const SizedBox(height: 24, child: VerticalDivider()),
+        divider,
         b(
           'finishWire',
           Icons.check,
-          context.l10n.schematicToolbarFinishWire,
+          l10n.schematicToolbarFinishWire,
           st.tool == SchematicTool.wire ? _ctl.finishWire : null,
         ),
-        b(
-          'escape',
-          Icons.close,
-          context.l10n.schematicToolbarEscape,
-          _ctl.escape,
-        ),
+        b('escape', Icons.close, l10n.schematicToolbarEscape, _ctl.escape),
         b(
           'selectAll',
           Icons.select_all,
-          context.l10n.schematicToolbarSelectAll,
+          l10n.schematicToolbarSelectAll,
           _ctl.selectAll,
         ),
       ],
-      const SizedBox(height: 24, child: VerticalDivider()),
-      b(
-        'rotate',
-        Icons.rotate_right,
-        context.l10n.schematicToolbarRotate,
-        sel || st.tool == SchematicTool.place ? _ctl.rotate : null,
-      ),
-      b(
-        'mirror',
-        Icons.flip,
-        context.l10n.schematicToolbarMirror,
-        sel || st.tool == SchematicTool.place ? _ctl.mirror : null,
-      ),
-      b(
-        'delete',
-        Icons.delete_outline,
-        context.l10n.schematicToolbarDelete,
-        sel ? _ctl.deleteSelection : null,
-      ),
-      b(
-        'copy',
-        Icons.copy,
-        context.l10n.schematicToolbarCopy,
-        sel ? _ctl.copy : null,
-      ),
-      b('paste', Icons.paste, context.l10n.schematicToolbarPaste, _ctl.paste),
-      const SizedBox(height: 24, child: VerticalDivider()),
+      divider,
+      for (final a in _selectionActions(context, st))
+        b(a.key, a.icon, a.label, a.on),
+      divider,
       b(
         'undo',
         Icons.undo,
-        context.l10n.schematicToolbarUndo,
+        l10n.schematicToolbarUndo,
         st.canUndo ? _ctl.undo : null,
       ),
       b(
         'redo',
         Icons.redo,
-        context.l10n.schematicToolbarRedo,
+        l10n.schematicToolbarRedo,
         st.canRedo ? _ctl.redo : null,
       ),
       if (!touch)
@@ -562,22 +710,19 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
               ? Icons.close_fullscreen
               : Icons.open_in_full,
           ref.watch(schematicResultsLargeProvider)
-              ? context.l10n.schematicToolbarShrinkResults
-              : context.l10n.schematicToolbarEnlargeResults,
+              ? l10n.schematicToolbarShrinkResults
+              : l10n.schematicToolbarEnlargeResults,
           ref.read(schematicResultsLargeProvider.notifier).toggle,
           active: ref.watch(schematicResultsLargeProvider),
         ),
-      b('fit', Icons.fit_screen, context.l10n.schematicToolbarFit, () {
+      b('fit', Icons.fit_screen, l10n.schematicToolbarFit, () {
         final c = canvasKey.currentState;
         final size = c?.context.size;
         if (c != null && size != null) c.fit(size);
       }),
     ];
-    // Touch: tools and editing first (in reach), the file actions at the end.
-    const divider = SizedBox(height: 24, child: VerticalDivider());
-    final buttons = touch
-        ? [...edit, divider, ...files]
-        : [...files, divider, ...edit];
+    // Touch: tools and editing first (in reach), the File menu at the end.
+    final buttons = touch ? [...edit, divider, file] : [file, divider, ...edit];
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       child: touch
@@ -607,6 +752,7 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
               padding: const EdgeInsets.only(right: 6),
               child: ChoiceChip(
                 key: Key('schematic.palette.${kindKey(k)}'),
+                avatar: SchematicSymbolIcon(kind: k, size: 20),
                 label: Text(kindName(k)),
                 selected: st.tool == SchematicTool.place && st.placeKind == k,
                 onSelected: (_) => _ctl.startPlace(k),
@@ -615,6 +761,7 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
         ],
       );
     }
+    final theme = Theme.of(context);
     return ListView(
       key: const Key('schematic.palette'),
       padding: const EdgeInsets.symmetric(vertical: 8),
@@ -624,11 +771,31 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
             key: Key('schematic.palette.${kindKey(k)}'),
             dense: true,
             contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+            horizontalTitleGap: 8,
+            minLeadingWidth: 32,
             selected: st.tool == SchematicTool.place && st.placeKind == k,
+            // The symbol as it is drawn, and the key that places it.
+            leading: SchematicSymbolIcon(kind: k),
             title: Text(kindName(k)),
             subtitle: switch (kindSymbol(k)) {
               null => null,
               final s => Text(s),
+            },
+            trailing: switch (placeShortcutLabel(k)) {
+              null => null,
+              final key => Container(
+                key: Key('schematic.palette.${kindKey(k)}.shortcut'),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                decoration: BoxDecoration(
+                  border: Border.all(color: theme.colorScheme.outlineVariant),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: Text(
+                  key,
+                  style: theme.textTheme.labelSmall,
+                  semanticsLabel: context.l10n.schematicPaletteShortcut(key),
+                ),
+              ),
             },
             onTap: () {
               _ctl.startPlace(k);
@@ -652,10 +819,13 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
   }
 
   Widget _status(BuildContext context, SchematicState st) {
-    final errors = st.diagnostics
+    // While drawing, missing connections are counted apart (neutral), not as errors.
+    final shown = st.shownDiagnostics;
+    final errors = shown
         .where((d) => d.severity == SchematicSeverity.error)
         .length;
-    final warnings = st.diagnostics.length - errors;
+    final warnings = shown.length - errors;
+    final open = st.quietCount;
     final cur = st.cursor;
     final tool = switch (st.tool) {
       SchematicTool.select => context.l10n.schematicStatusSelect,
@@ -676,6 +846,15 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
               overflow: TextOverflow.ellipsis,
             ),
           ),
+          if (open > 0)
+            Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: Text(
+                context.l10n.schematicStatusOpen(open),
+                key: const Key('schematic.status.open'),
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ),
           Flexible(
             child: Text(
               context.l10n.schematicStatusCounts(
@@ -687,6 +866,7 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
                 warnings,
                 cur == null ? '' : ' · (${cur.x}, ${cur.y})',
               ),
+              key: const Key('schematic.status.counts'),
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.bodySmall,
             ),
@@ -737,32 +917,38 @@ class SchematicProperties extends ConsumerWidget {
           style: theme.textTheme.titleSmall,
         ),
         const SizedBox(height: 4),
-        if (st.diagnostics.isEmpty)
+        if (st.shownDiagnostics.isEmpty && st.quietCount == 0)
           Text(
             context.l10n.schematicChecksOk,
             key: const Key('schematic.diagnostics.ok'),
-          )
-        else
-          for (final (k, d) in st.diagnostics.indexed)
-            ListTile(
-              key: Key('schematic.diagnostic.$k'),
-              dense: true,
-              contentPadding: EdgeInsets.zero,
-              leading: Icon(
-                d.severity == SchematicSeverity.error
-                    ? Icons.error_outline
-                    : Icons.warning_amber,
-                color: d.severity == SchematicSeverity.error
-                    ? theme.colorScheme.error
-                    : Colors.orange.shade700,
-              ),
-              title: Text(localizedDiagnostic(d.message)),
-              onTap: d.symbol == null
-                  ? (d.wire == null
-                        ? null
-                        : () => ctl.select(Selection(wires: {d.wire!})))
-                  : () => ctl.select(Selection(symbols: {d.symbol!})),
+          ),
+        // While drawing, missing connections are one neutral line; "Simulate" lists them.
+        if (st.quietCount > 0)
+          Text(
+            context.l10n.schematicChecksOpen(st.quietCount),
+            key: const Key('schematic.diagnostics.open'),
+            style: theme.textTheme.bodySmall,
+          ),
+        for (final (k, d) in st.shownDiagnostics.indexed)
+          ListTile(
+            key: Key('schematic.diagnostic.$k'),
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(
+              d.severity == SchematicSeverity.error
+                  ? Icons.error_outline
+                  : Icons.warning_amber,
+              color: d.severity == SchematicSeverity.error
+                  ? theme.colorScheme.error
+                  : Colors.orange.shade700,
             ),
+            title: Text(localizedDiagnostic(d.message)),
+            onTap: d.symbol == null
+                ? (d.wire == null
+                      ? null
+                      : () => ctl.select(Selection(wires: {d.wire!})))
+                : () => ctl.select(Selection(symbols: {d.symbol!})),
+          ),
       ],
     );
   }
@@ -859,25 +1045,24 @@ class _SymbolProperties extends ConsumerWidget {
             ),
         if (s.waveform == SourceWaveformKind.pwl) ...[
           const SizedBox(height: 8),
+          // Text that is not a list of pairs is marked and not applied.
           CommitTextField(
             key: const Key('schematic.prop.pwl'),
             label: context.l10n.schematicPwlLabel,
-            value: [
-              for (var k = 0; k < s.pwlT.length; k++)
-                '${formatSiInput(s.pwlT[k])}, ${formatSiInput(s.pwlV[k])}',
-            ].join('; '),
+            value: formatSiPairs([
+              for (var k = 0; k < s.pwlT.length; k++) (s.pwlT[k], s.pwlV[k]),
+            ]),
+            validator: (v) =>
+                parseSiPairs(v) == null ? context.l10n.schematicPwlError : null,
             onCommit: (v) {
-              final t = <double>[], y = <double>[];
-              for (final pair in v.split(';')) {
-                if (pair.trim().isEmpty) continue;
-                final parts = pair.split(',');
-                if (parts.length != 2) return;
-                final a = parseSi(parts[0]), b = parseSi(parts[1]);
-                if (a == null || b == null) return;
-                t.add(a);
-                y.add(b);
-              }
-              update(s.withPwl(t, y));
+              final pairs = parseSiPairs(v);
+              if (pairs == null) return;
+              update(
+                s.withPwl(
+                  [for (final p in pairs) p.$1],
+                  [for (final p in pairs) p.$2],
+                ),
+              );
             },
           ),
         ],
@@ -905,11 +1090,16 @@ class CommitTextField extends StatefulWidget {
     required this.label,
     required this.value,
     required this.onCommit,
+    this.validator,
   });
 
   final String label;
   final String value;
   final void Function(String value) onCommit;
+
+  /// Checks the text while typing; returns the error shown under the field, or `null`. Text
+  /// with an error is not committed.
+  final String? Function(String text)? validator;
 
   @override
   State<CommitTextField> createState() => _CommitTextFieldState();
@@ -932,6 +1122,7 @@ class _CommitTextFieldState extends State<CommitTextField> {
     super.didUpdateWidget(old);
     if (old.value != widget.value && !_focus.hasFocus) {
       _text.text = widget.value;
+      _error = null;
     }
   }
 
@@ -942,15 +1133,31 @@ class _CommitTextFieldState extends State<CommitTextField> {
     super.dispose();
   }
 
+  String? _error;
+
   void _commit() {
+    if (_error != null) return;
     if (_text.text != widget.value) widget.onCommit(_text.text);
+  }
+
+  void _changed(String text) {
+    final check = widget.validator;
+    if (check == null) return;
+    final error = check(text);
+    if (error != _error) setState(() => _error = error);
   }
 
   @override
   Widget build(BuildContext context) => TextField(
     controller: _text,
     focusNode: _focus,
-    decoration: InputDecoration(labelText: widget.label, isDense: true),
+    decoration: InputDecoration(
+      labelText: widget.label,
+      isDense: true,
+      errorText: _error,
+      errorMaxLines: 3,
+    ),
+    onChanged: _changed,
     onSubmitted: (_) => _commit(),
   );
 }

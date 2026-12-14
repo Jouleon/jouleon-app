@@ -518,6 +518,26 @@ String _germanSymbolLabels(String message) =>
 
 /// Display text of a schematic diagnostic in the interface language ([germanDiagnostic] in
 /// German, Rust's English text otherwise).
+/// Schematic diagnostics that only say that the drawing is not connected yet: an open pin, an
+/// open wire end, a loose junction, a net label or probe on nothing, no ground or no path to
+/// ground (`jouleon-io` `schematic::netlist`, English message forms).
+final List<RegExp> _openConnectionForms = [
+  RegExp(r': pin \S+ is not connected to any other part'),
+  RegExp(r'^wire \d+: open end at '),
+  RegExp(r'^junction at .+ is on no wire or pin$'),
+  RegExp(r'^the schematic has no ground symbol'),
+  RegExp(r': this part of the circuit has no path to ground$'),
+  RegExp(r': net ".*" connects no part$'),
+  RegExp(r': the ground symbol connects no part$'),
+  RegExp(r': the probe is on no net of the circuit$'),
+];
+
+/// `true` if the schematic diagnostic [message] (`SchematicDiagnosticDto.message`) is about
+/// a connection that is still missing. The editor shows these quietly while the user draws
+/// and in full when the user simulates.
+bool isOpenConnectionDiagnostic(String message) =>
+    _openConnectionForms.any((re) => re.hasMatch(message));
+
 String localizedDiagnostic(String message) =>
     isGerman ? germanDiagnostic(message) : message;
 

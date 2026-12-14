@@ -1,5 +1,6 @@
 // The converter templates of the "new project" dialog: grouped as the registry of Rust groups
-// them (non-isolated, isolated, resonant, inverter), each with a picture of its schematic.
+// them (non-isolated, isolated, resonant, inverter), each a tile with a picture of its
+// schematic, its name and a short description.
 // Which templates exist, their groups and whether they are calculated come from the registry
 // (`template_registry()`); the pictures are the schematics Rust lays out for a new project.
 import 'package:material_ui/material_ui.dart';
@@ -41,7 +42,26 @@ class _GroupHeading extends StatelessWidget {
   );
 }
 
-/// The entries of every template group; choosing one pops the dialog with its [Topology].
+/// Short description of template [t] under its picture, `null` for none.
+String? templateDescription(AppLocalizations l, Topology t) => switch (t) {
+  Topology.buck => l.projectNewDescBuck,
+  Topology.halfBridge => l.projectNewDescHalfBridge,
+  Topology.b6 => l.projectNewDescB6,
+  Topology.boost => l.projectNewDescBoost,
+  Topology.dab => l.projectNewDescDab,
+  Topology.fullBridge => l.projectNewDescFullBridge,
+  Topology.flyback => l.projectNewDescFlyback,
+  Topology.pushPull => l.projectNewDescPushPull,
+  Topology.cllc => l.projectNewDescCllc,
+  Topology.bidirectionalCll => l.projectNewDescBidirectionalCll,
+  Topology.circuit => null,
+};
+
+/// Width of a template tile in logical px.
+const double templateTileWidth = 260;
+
+/// The entries of every template group: a heading and a wrap of tiles (picture of the
+/// schematic, name, short description); choosing one pops the dialog with its [Topology].
 /// [entries] and [previewOf] default to the registry and the Rust layouts; tests pass others
 /// to show a template that is not calculated or has no layout.
 List<Widget> newProjectTemplateOptions(
@@ -51,59 +71,101 @@ List<Widget> newProjectTemplateOptions(
 }) {
   final all = entries ?? templateRegistryEntries;
   final layoutOf = previewOf ?? templatePreviewSchematic;
-  final theme = Theme.of(context);
   final out = <Widget>[];
   for (final group in TemplateGroupDto.values) {
     final infos = all.where((i) => i.group == group);
     if (infos.isEmpty) continue;
     out.add(_GroupHeading(group, templateText(infos.first.groupLabelKey)));
-    for (final info in infos) {
-      final name = templateText(info.labelKey);
-      final preview = layoutOf(info.topology);
-      out.add(
-        SimpleDialogOption(
-          key: Key('dialog.new.${info.topology.name}'),
-          onPressed: info.implemented
-              ? () => Navigator.pop(context, info.topology)
-              : null,
-          child: Row(
-            children: [
-              Container(
-                width: 112,
-                height: 64,
-                decoration: BoxDecoration(
-                  border: Border.all(color: theme.colorScheme.outlineVariant),
-                  borderRadius: BorderRadius.circular(4),
-                ),
-                child: preview == null
-                    ? Icon(
-                        Icons.developer_board_outlined,
-                        color: theme.disabledColor,
-                      )
-                    : Padding(
-                        padding: const EdgeInsets.all(2),
-                        child: SchematicPreview(
-                          key: Key('dialog.new.preview.${info.topology.name}'),
-                          schematic: preview,
-                        ),
-                      ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  info.implemented
-                      ? name
-                      : context.l10n.projectNewNotAvailable(name),
-                  style: info.implemented
-                      ? null
-                      : TextStyle(color: theme.disabledColor),
-                ),
-              ),
-            ],
-          ),
+    out.add(
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24),
+        child: Wrap(
+          spacing: 12,
+          runSpacing: 12,
+          children: [
+            for (final info in infos)
+              _TemplateTile(info: info, preview: layoutOf(info.topology)),
+          ],
         ),
-      );
-    }
+      ),
+    );
   }
   return out;
+}
+
+/// One template of the dialog: picture, name and description; disabled while the template
+/// is not calculated.
+class _TemplateTile extends StatelessWidget {
+  const _TemplateTile({required this.info, required this.preview});
+
+  final TemplateInfoDto info;
+  final SchematicDto? preview;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final name = templateText(info.labelKey);
+    final description = templateDescription(context.l10n, info.topology);
+    final on = info.implemented;
+    final muted = on ? null : TextStyle(color: theme.disabledColor);
+    return SizedBox(
+      width: templateTileWidth,
+      child: Card(
+        margin: EdgeInsets.zero,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          key: Key('dialog.new.${info.topology.name}'),
+          onTap: on ? () => Navigator.pop(context, info.topology) : null,
+          child: Padding(
+            padding: const EdgeInsets.all(8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  height: 140,
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.surface,
+                    border: Border.all(color: theme.colorScheme.outlineVariant),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: preview == null
+                      ? Center(
+                          child: Icon(
+                            Icons.developer_board_outlined,
+                            size: 40,
+                            color: theme.disabledColor,
+                          ),
+                        )
+                      : Padding(
+                          padding: const EdgeInsets.all(4),
+                          child: SchematicPreview(
+                            key: Key(
+                              'dialog.new.preview.${info.topology.name}',
+                            ),
+                            schematic: preview!,
+                          ),
+                        ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  on ? name : context.l10n.projectNewNotAvailable(name),
+                  style: theme.textTheme.titleSmall?.merge(muted),
+                ),
+                if (description != null) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    description,
+                    key: Key('dialog.new.desc.${info.topology.name}'),
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall?.merge(muted),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

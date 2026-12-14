@@ -15,6 +15,7 @@ import '../../rust/schematic.dart';
 import 'schematic_api.dart';
 import 'schematic_controller.dart';
 import 'schematic_model.dart';
+import 'schematic_texts.dart';
 
 /// Colours of the drawing, from the theme.
 class SchematicColors {
@@ -33,9 +34,10 @@ class SchematicColors {
   factory SchematicColors.of(ColorScheme c) => SchematicColors(
     background: c.surface,
     grid: c.outlineVariant,
-    wire: c.primary,
+    // Neutral wires, so that the selection in the theme's primary colour stands out.
+    wire: c.onSurfaceVariant,
     symbol: c.onSurface,
-    selected: c.tertiary,
+    selected: c.primary,
     error: c.error,
     warning: Colors.orange.shade700,
     text: c.onSurfaceVariant,
@@ -80,6 +82,7 @@ class SchematicPainter extends CustomPainter {
     this.rubberBand,
     this.readOnly = false,
     this.labels = true,
+    this.grid = true,
   });
 
   final SchematicState state;
@@ -97,12 +100,20 @@ class SchematicPainter extends CustomPainter {
   /// Draw the symbol names and net labels (off in small previews).
   final bool labels;
 
+  /// Draw the grid dots (off for a palette icon).
+  final bool grid;
+
   double get s => view.scale;
+
+  /// Size factor of the marks drawn in screen px (wire width, dots, pin squares): 1 at the
+  /// editor's scales, smaller in a zoomed-out picture (a template preview), where full-size
+  /// dots and pins would cover the small symbols.
+  double get _mark => (s / 16).clamp(0.35, 1.0);
 
   @override
   void paint(Canvas canvas, Size size) {
     canvas.drawRect(Offset.zero & size, Paint()..color = colors.background);
-    _grid(canvas, size);
+    if (grid) _grid(canvas, size);
     final d = state.doc;
     final sel = state.selection;
     final delta = dragDelta ?? gp(0, 0);
@@ -137,8 +148,10 @@ class SchematicPainter extends CustomPainter {
       }
     }
 
+    // Missing connections while the user draws are marked quietly below, not in red.
+    final shown = state.shownDiagnostics;
     final wireErr = {
-      for (final x in state.diagnostics)
+      for (final x in shown)
         if (x.wire != null) x.wire!: x.severity,
     };
     for (var i = 0; i < d.wires.length; i++) {
@@ -150,12 +163,12 @@ class SchematicPainter extends CustomPainter {
               SchematicSeverity.warning => colors.warning,
               null => colors.wire,
             };
-      _polyline(canvas, w.points, c, 2);
+      _polyline(canvas, w.points, c, (sel.wires.contains(i) ? 3 : 2) * _mark);
     }
     for (final p in _dots(d)) {
       canvas.drawCircle(
         view.toScreen(p.x, p.y),
-        4,
+        4 * _mark,
         Paint()..color = colors.wire,
       );
     }
@@ -164,7 +177,7 @@ class SchematicPainter extends CustomPainter {
       if (sel.junctions.contains(i)) p = p + delta;
       canvas.drawCircle(
         view.toScreen(p.x, p.y),
-        4.5,
+        4.5 * _mark,
         Paint()
           ..color = sel.junctions.contains(i) ? colors.selected : colors.wire,
       );
@@ -191,11 +204,13 @@ class SchematicPainter extends CustomPainter {
         final paint = Paint()
           ..color = c
           ..style = PaintingStyle.stroke
-          ..strokeWidth = selected ? 1.5 : 2;
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(b, const Radius.circular(4)),
-          paint,
-        );
+          ..strokeWidth = selected ? 2.5 : 2;
+        final box = RRect.fromRectAndRadius(b, const Radius.circular(4));
+        // A selected symbol gets a tinted box: well visible, the symbol stays readable.
+        if (selected) {
+          canvas.drawRRect(box, Paint()..color = c.withValues(alpha: 0.12));
+        }
+        canvas.drawRRect(box, paint);
         if (severity != null) {
           canvas.drawCircle(b.topRight, 6, Paint()..color = c);
           _text(canvas, '!', b.topRight - const Offset(2, 7), Colors.white, 11);
@@ -203,8 +218,22 @@ class SchematicPainter extends CustomPainter {
       }
     }
 
-    // Diagnostic markers that are not at a symbol (e.g. open wire ends).
+    // Missing connections while drawing: a small neutral ring at the open pin or wire end.
     for (final x in state.diagnostics) {
+      final at = x.at;
+      if (at == null || !state.isQuiet(x)) continue;
+      canvas.drawCircle(
+        view.toScreen(at.x, at.y),
+        4 * _mark,
+        Paint()
+          ..color = colors.text
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.2,
+      );
+    }
+
+    // Diagnostic markers that are not at a symbol (e.g. open wire ends).
+    for (final x in shown) {
       final at = x.at;
       if (at == null || x.symbol != null) continue;
       canvas.drawCircle(
@@ -398,7 +427,10 @@ class SchematicPainter extends CustomPainter {
     // Pins at the positions from Rust.
     for (final p in api.pins(sym)) {
       final o = view.toScreen(p.x, p.y);
-      canvas.drawRect(Rect.fromCenter(center: o, width: 4, height: 4), fill);
+      canvas.drawRect(
+        Rect.fromCenter(center: o, width: 4 * _mark, height: 4 * _mark),
+        fill,
+      );
     }
     // Name / net text next to the symbol (upright).
     final label = switch (sym.kind) {
@@ -423,7 +455,7 @@ class SchematicPainter extends CustomPainter {
           12,
         );
       } else {
-        _nameLabel(canvas, sym, label, color);
+        _nameLabel(canvas, sym, label, symbolValueText(sym, api), color);
       }
     }
   }
@@ -435,13 +467,15 @@ class SchematicPainter extends CustomPainter {
   /// Gap between a symbol body and its name, in grid units.
   static const _labelGap = 0.3;
 
-  /// The symbol name outside the body: to the right of a vertical symbol (pins above each
-  /// other), centred above a horizontal one (pins side by side), so the text overlaps neither
-  /// the body nor the wires that leave the pins.
+  /// The symbol name and below it its main [value] (`1 kΩ`, [symbolValueText]) outside the
+  /// body: to the right of a vertical symbol (pins above each other), centred above a
+  /// horizontal one (pins side by side), so the text overlaps neither the body nor the wires
+  /// that leave the pins.
   void _nameLabel(
     Canvas canvas,
     SchematicSymbolDto sym,
     String label,
+    String? value,
     Color color,
   ) {
     final pins = api.pins(sym);
@@ -452,14 +486,22 @@ class SchematicPainter extends CustomPainter {
       t = math.min(t, p.y.toDouble());
       b = math.max(b, p.y.toDouble());
     }
+    final horizontal = r - l > b - t;
     final tp = TextPainter(
       text: TextSpan(
         text: label,
         style: TextStyle(color: color, fontSize: 12),
+        children: [
+          if (value != null)
+            TextSpan(
+              text: '\n$value',
+              style: TextStyle(color: colors.text, fontSize: 11),
+            ),
+        ],
       ),
+      textAlign: horizontal ? TextAlign.center : TextAlign.left,
       textDirection: TextDirection.ltr,
     )..layout();
-    final horizontal = r - l > b - t;
     final Offset at;
     if (horizontal) {
       final top = view.toScreen(

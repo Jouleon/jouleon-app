@@ -23,7 +23,8 @@ import '../../../l10n/l10n.dart';
 /// Text field for one SI number. Accepts SI prefixes (`200k`, `4.7µ`) and shows the unit.
 ///
 /// The text is initialised from [value] once; the parent re-creates the field (via the
-/// project generation key) when another document is loaded.
+/// project generation and form revision key) when another document is loaded or an edit is
+/// undone.
 class SiField extends ConsumerStatefulWidget {
   const SiField({
     required this.fieldKey,
@@ -195,8 +196,9 @@ class ProjectForm extends ConsumerWidget {
     );
 
     return Column(
-      // Re-create all fields (and their text) when another document is loaded.
-      key: ValueKey(s.generation),
+      // Re-create all fields (and their text) when another document is loaded or an edit
+      // is undone or redone.
+      key: ValueKey((s.generation, s.formRevision)),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         TextFormField(

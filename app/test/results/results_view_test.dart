@@ -67,7 +67,8 @@ void main() {
     // DataRow keys are not widgets; find the cells through the row text instead.
     final table = find.byKey(const Key('results.table'));
     for (final t in [
-      'High-Side', 'hs · example-a', '850 mW', '1,5 W', '2,35 W', '61,0 °C',
+      // One prefix per column: 0,85 W under 2,25 W (not 850 mW), 0 mW above 120 mW.
+      'High-Side', 'hs · example-a', '0,85 W', '1,5 W', '2,35 W', '61,0 °C',
       '49,8 %', // 2,35 / 4,72
       'Low-Side', 'ls · example-b', '2,25 W', '120 mW', '2,37 W', '71,0 °C',
       '50,2 %', // 2,37 / 4,72
@@ -78,10 +79,14 @@ void main() {
         reason: t,
       );
     }
-    // Zero switching (low side) and zero recovery (high side).
+    // Zero switching (low side) and zero recovery (high side), each with its column's prefix.
     expect(
       find.descendant(of: table, matching: find.text('0 W')),
-      findsNWidgets(2),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: table, matching: find.text('0 mW')),
+      findsOneWidget,
     );
   });
 

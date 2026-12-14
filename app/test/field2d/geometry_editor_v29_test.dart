@@ -444,8 +444,8 @@ void main() {
       await pick(tester, 'geo.boundary.1.kind', 'Feste Temperatur');
       await tester.tap(find.text('Strecke').last);
       await tester.pumpAndSettle();
-      await enter(tester, 'field.geo.boundary.1.x0', '-3,8m');
-      await enter(tester, 'field.geo.boundary.1.x1', '3,8m');
+      await enter(tester, 'field.geo.boundary.1.x0', '-3,8'); // mm
+      await enter(tester, 'field.geo.boundary.1.x1', '3,8');
       await enter(tester, 'field.geo.boundary.1.t', '70');
       await pick(tester, 'geo.boundary.0.kind', 'Dirichlet A (magnetisch)');
       await settleCheck(tester);

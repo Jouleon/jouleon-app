@@ -63,8 +63,14 @@ void main() {
   ) async {
     final api = await pumpPage(tester);
     expect(find.byKey(const Key('field.empty')), findsOneWidget);
-    // Defaults of the round wire, edited with SI prefixes.
-    await tester.enterText(find.byKey(const Key('field.radius')), '0.8m');
+    // Lengths are shown and typed in mm; the value goes to Rust in m.
+    final radius = tester.widget<TextField>(
+      find.byKey(const Key('field.radius')),
+    );
+    expect(radius.controller!.text, '0,5');
+    expect(radius.decoration!.suffixText, 'mm');
+    // Defaults of the round wire, edited with SI prefixes; lengths in mm.
+    await tester.enterText(find.byKey(const Key('field.radius')), '0,8');
     await tester.enterText(find.byKey(const Key('field.frequency')), '50k');
     await tester.pump();
     await tester.tap(find.byKey(const Key('field.compute')));
@@ -88,13 +94,14 @@ void main() {
       text(tester, 'field.info'),
       contains('32 Dreiecke angezeigt (128 gerechnet)'),
     );
-    // Flux lines from Rust are drawn and can be switched off.
+    // Flux lines from Rust are not preselected over the current density (they would hide
+    // it) and can be switched on.
     FieldMapViewState view() =>
         tester.state<FieldMapViewState>(find.byKey(const Key('field.view')));
-    expect(view().widget.isoLines, hasLength(2));
+    expect(view().widget.isoLines, isEmpty);
     await tester.tap(find.byKey(const Key('field.isoLines')));
     await tester.pumpAndSettle();
-    expect(view().widget.isoLines, isEmpty);
+    expect(view().widget.isoLines, hasLength(2));
 
     // An invalid input disables the calculation.
     await tester.enterText(find.byKey(const Key('field.radius')), 'abc');

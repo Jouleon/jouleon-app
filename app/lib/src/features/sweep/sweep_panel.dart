@@ -428,7 +428,6 @@ class _ValuesFieldState extends State<_ValuesField> {
         helperText: context.l10n.sweepValuesHelp,
         suffixText: widget.unit.isEmpty ? null : widget.unit,
         isDense: true,
-        border: const OutlineInputBorder(),
         errorText: _error ? context.l10n.studiesFieldNumberError : null,
       ),
       onChanged: _parse,

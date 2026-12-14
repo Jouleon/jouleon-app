@@ -23,6 +23,7 @@ import 'package:jouleon/src/rust/mission.dart';
 import 'package:jouleon/src/rust/optimizer.dart';
 import 'package:jouleon/src/rust/params.dart';
 import 'package:jouleon/src/units.dart';
+import 'package:jouleon/src/widgets/line_plot.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/rust_library.dart';
@@ -136,6 +137,55 @@ void main() {
       }
       expect(find.byKey(const Key('mission.tjPlot')), findsOneWidget);
       expect(find.byKey(const Key('mission.lossPlot')), findsOneWidget);
+    });
+
+    testWidgets('one axis per unit; the results scroll into view after a run', (
+      tester,
+    ) async {
+      final c = await pump(
+        tester,
+        const MissionPage(),
+        project: example('buck-drive-cycle'),
+      );
+      // Load current (A) and ambient temperature (°C) each get their own pane and y axis.
+      expect(find.byKey(const Key('mission.profilePlot.A')), findsOneWidget);
+      expect(find.byKey(const Key('mission.profilePlot.°C')), findsOneWidget);
+      final current = tester.widget<LinePlot>(
+        find.byKey(const Key('mission.profilePlot.A')),
+      );
+      expect(current.series.single.label, contains('[A]'));
+      expect(current.yFormat!(20), '20 A');
+      final ambient = tester.widget<LinePlot>(
+        find.byKey(const Key('mission.profilePlot.°C')),
+      );
+      expect(ambient.series.single.label, contains('[°C]'));
+      expect(ambient.yFormat!(25), '25,0 °C');
+
+      // A desktop window: the results start below the visible area.
+      tester.view.physicalSize = const Size(1440, 900);
+      await tester.pumpAndSettle();
+      final scrollable = find
+          .descendant(
+            of: find.byKey(const Key('mission.page')),
+            matching: find.byType(Scrollable),
+          )
+          .first;
+      final scroll = tester.state<ScrollableState>(scrollable);
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('mission.run')),
+        200,
+        scrollable: scrollable,
+      );
+      await tester.pumpAndSettle();
+      final before = scroll.position.pixels;
+      await tester.tap(find.byKey(const Key('mission.run')));
+      await tester.pump();
+      await waitFor(tester, () => !c.read(missionRunProvider).running);
+      await tester.pumpAndSettle();
+      expect(scroll.position.pixels, greaterThan(before));
+      final id = c.read(missionRunProvider).result!.devices.first.id;
+      final top = tester.getTopLeft(find.byKey(Key('mission.tjMax.$id'))).dy;
+      expect(top, inInclusiveRange(0, 900));
     });
 
     testWidgets('new profile, row edits and CSV import/export', (tester) async {

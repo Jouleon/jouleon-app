@@ -66,12 +66,13 @@ class FieldNumberField extends ConsumerStatefulWidget {
 
 class _FieldNumberFieldState extends ConsumerState<FieldNumberField> {
   late final _controller = TextEditingController(
-    text: formatSiInput(widget.value, prefix: widget.prefix),
+    text: formatInput(widget.value, widget.unit, prefix: widget.prefix),
   );
   String? _error;
 
   void _changed(String text) {
-    final v = parseSi(text);
+    // Lengths are typed in mm ([inputUnit]); the value stays in m.
+    final v = parseInput(text, widget.unit);
     final String? error;
     if (v == null || !v.isFinite) {
       error = context.l10n.field2dInputNotANumber;
@@ -105,7 +106,7 @@ class _FieldNumberFieldState extends ConsumerState<FieldNumberField> {
     keyboardType: const TextInputType.numberWithOptions(decimal: true),
     decoration: InputDecoration(
       labelText: widget.label,
-      suffixText: widget.unit.isEmpty ? null : widget.unit,
+      suffixText: widget.unit.isEmpty ? null : inputUnit(widget.unit),
       errorText: _error,
       isDense: true,
     ),
@@ -525,6 +526,7 @@ class _FieldImage extends ConsumerWidget {
               isoLines: s.showIsoLines ? s.isoLines : const [],
               markers: markers,
               onPoint: onPoint,
+              focus: s.focus,
             ),
           ),
           if (s.template == FieldTemplate.microstrip)

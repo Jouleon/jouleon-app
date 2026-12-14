@@ -685,10 +685,14 @@ class FieldMapPanel extends StatefulWidget {
     this.keyPrefix = 'field',
     this.markers = const [],
     this.onPoint,
+    this.focus,
   });
 
   final FieldMapDto map;
   final Field3dKind kind;
+
+  /// Part of the map the 2D image shows first ([FieldMapView.focus]).
+  final Rect? focus;
   final ColorScale scale;
 
   /// Contour lines of the 2D image.
@@ -813,6 +817,7 @@ class _FieldMapPanelState extends State<FieldMapPanel> {
                   isoLines: widget.isoLines,
                   markers: widget.markers,
                   onPoint: widget.onPoint,
+                  focus: widget.focus,
                 ),
         ),
         if (_threeD)
