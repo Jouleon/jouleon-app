@@ -381,8 +381,8 @@ pub(crate) fn transient(
 /// Runs the field device `dev` (with its observer for `steps` steps) under the excitation
 /// `drive`: prescribed currents ([`jouleon_fem2d::transient::drive`]) or the voltage step
 /// through a series resistor (`Circuit::transient_coupled`), and copies the waveforms.
-/// Runs `dev` with `drive`; `ring_name` names the closed ring of a mesh region (axisymmetric
-/// models), whose current becomes an extra signal `I(<name>)`.
+/// `ring_name` names the closed ring of a mesh region (axisymmetric models), whose current
+/// becomes an extra signal `I(<name>)`.
 fn run_device(
     mut dev: FieldCircuitDevice<'_>,
     drive: &TransientDriveDto,
