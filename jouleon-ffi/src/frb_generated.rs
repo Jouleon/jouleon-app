@@ -8161,16 +8161,16 @@ impl SseDecode for crate::api::InductanceCurveDto {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_coil = <String>::sse_decode(deserializer);
         let mut var_currentA = <Vec<f64>>::sse_decode(deserializer);
-        let mut var_fluxLinkageWb = <Vec<f64>>::sse_decode(deserializer);
-        let mut var_lApparentH = <Vec<f64>>::sse_decode(deserializer);
-        let mut var_lDifferentialH = <Vec<f64>>::sse_decode(deserializer);
+        let mut var_fluxLinkageWbPerM = <Vec<f64>>::sse_decode(deserializer);
+        let mut var_lApparentHPerM = <Vec<f64>>::sse_decode(deserializer);
+        let mut var_lDifferentialHPerM = <Vec<f64>>::sse_decode(deserializer);
         let mut var_newtonIterations = <u32>::sse_decode(deserializer);
         return crate::api::InductanceCurveDto {
             coil: var_coil,
             current_a: var_currentA,
-            flux_linkage_wb: var_fluxLinkageWb,
-            l_apparent_h: var_lApparentH,
-            l_differential_h: var_lDifferentialH,
+            flux_linkage_wb_per_m: var_fluxLinkageWbPerM,
+            l_apparent_h_per_m: var_lApparentHPerM,
+            l_differential_h_per_m: var_lDifferentialHPerM,
             newton_iterations: var_newtonIterations,
         };
     }
@@ -14237,9 +14237,9 @@ impl flutter_rust_bridge::IntoDart for crate::api::InductanceCurveDto {
         [
             self.coil.into_into_dart().into_dart(),
             self.current_a.into_into_dart().into_dart(),
-            self.flux_linkage_wb.into_into_dart().into_dart(),
-            self.l_apparent_h.into_into_dart().into_dart(),
-            self.l_differential_h.into_into_dart().into_dart(),
+            self.flux_linkage_wb_per_m.into_into_dart().into_dart(),
+            self.l_apparent_h_per_m.into_into_dart().into_dart(),
+            self.l_differential_h_per_m.into_into_dart().into_dart(),
             self.newton_iterations.into_into_dart().into_dart(),
         ]
         .into_dart()
@@ -18443,9 +18443,9 @@ impl SseEncode for crate::api::InductanceCurveDto {
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <String>::sse_encode(self.coil, serializer);
         <Vec<f64>>::sse_encode(self.current_a, serializer);
-        <Vec<f64>>::sse_encode(self.flux_linkage_wb, serializer);
-        <Vec<f64>>::sse_encode(self.l_apparent_h, serializer);
-        <Vec<f64>>::sse_encode(self.l_differential_h, serializer);
+        <Vec<f64>>::sse_encode(self.flux_linkage_wb_per_m, serializer);
+        <Vec<f64>>::sse_encode(self.l_apparent_h_per_m, serializer);
+        <Vec<f64>>::sse_encode(self.l_differential_h_per_m, serializer);
         <u32>::sse_encode(self.newton_iterations, serializer);
     }
 }

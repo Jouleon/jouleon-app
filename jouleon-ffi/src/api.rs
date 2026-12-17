@@ -2772,19 +2772,20 @@ pub struct CustomSolveDto {
 }
 
 /// L(I) table of one coil from the non-linear F2 (`jouleon_fem2d::nonlinear::InductanceCurve`).
-/// Planar models: per unit length (Wb/m, H/m); axisymmetric: whole body (Wb, H).
+/// Planar models: per unit length (Wb/m, H/m); axisymmetric: whole body (Wb, H), like the other
+/// `*_per_m` fields of [`CustomSolveResultDto`].
 #[derive(Debug, Clone, PartialEq)]
 pub struct InductanceCurveDto {
     /// Coil name.
     pub coil: String,
     /// Coil current in A, one per point.
     pub current_a: Vec<f64>,
-    /// Flux linkage Ψ in Wb/m (planar) or Wb (axisymmetric).
-    pub flux_linkage_wb: Vec<f64>,
-    /// Apparent (secant) inductance Ψ/I in H/m or H.
-    pub l_apparent_h: Vec<f64>,
-    /// Differential inductance dΨ/dI in H/m or H.
-    pub l_differential_h: Vec<f64>,
+    /// Flux linkage Ψ' in Wb/m (planar) or Ψ in Wb (axisymmetric).
+    pub flux_linkage_wb_per_m: Vec<f64>,
+    /// Apparent (secant) inductance Ψ/I in H/m (planar) or H (axisymmetric).
+    pub l_apparent_h_per_m: Vec<f64>,
+    /// Differential inductance dΨ/dI in H/m (planar) or H (axisymmetric).
+    pub l_differential_h_per_m: Vec<f64>,
     /// Newton iterations of the whole table, count.
     pub newton_iterations: u32,
 }

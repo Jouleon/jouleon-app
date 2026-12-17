@@ -7911,9 +7911,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     return InductanceCurveDto(
       coil: dco_decode_String(arr[0]),
       currentA: dco_decode_list_prim_f_64_strict(arr[1]),
-      fluxLinkageWb: dco_decode_list_prim_f_64_strict(arr[2]),
-      lApparentH: dco_decode_list_prim_f_64_strict(arr[3]),
-      lDifferentialH: dco_decode_list_prim_f_64_strict(arr[4]),
+      fluxLinkageWbPerM: dco_decode_list_prim_f_64_strict(arr[2]),
+      lApparentHPerM: dco_decode_list_prim_f_64_strict(arr[3]),
+      lDifferentialHPerM: dco_decode_list_prim_f_64_strict(arr[4]),
       newtonIterations: dco_decode_u_32(arr[5]),
     );
   }
@@ -12714,16 +12714,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_coil = sse_decode_String(deserializer);
     var var_currentA = sse_decode_list_prim_f_64_strict(deserializer);
-    var var_fluxLinkageWb = sse_decode_list_prim_f_64_strict(deserializer);
-    var var_lApparentH = sse_decode_list_prim_f_64_strict(deserializer);
-    var var_lDifferentialH = sse_decode_list_prim_f_64_strict(deserializer);
+    var var_fluxLinkageWbPerM = sse_decode_list_prim_f_64_strict(deserializer);
+    var var_lApparentHPerM = sse_decode_list_prim_f_64_strict(deserializer);
+    var var_lDifferentialHPerM = sse_decode_list_prim_f_64_strict(deserializer);
     var var_newtonIterations = sse_decode_u_32(deserializer);
     return InductanceCurveDto(
       coil: var_coil,
       currentA: var_currentA,
-      fluxLinkageWb: var_fluxLinkageWb,
-      lApparentH: var_lApparentH,
-      lDifferentialH: var_lDifferentialH,
+      fluxLinkageWbPerM: var_fluxLinkageWbPerM,
+      lApparentHPerM: var_lApparentHPerM,
+      lDifferentialHPerM: var_lDifferentialHPerM,
       newtonIterations: var_newtonIterations,
     );
   }
@@ -18466,9 +18466,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.coil, serializer);
     sse_encode_list_prim_f_64_strict(self.currentA, serializer);
-    sse_encode_list_prim_f_64_strict(self.fluxLinkageWb, serializer);
-    sse_encode_list_prim_f_64_strict(self.lApparentH, serializer);
-    sse_encode_list_prim_f_64_strict(self.lDifferentialH, serializer);
+    sse_encode_list_prim_f_64_strict(self.fluxLinkageWbPerM, serializer);
+    sse_encode_list_prim_f_64_strict(self.lApparentHPerM, serializer);
+    sse_encode_list_prim_f_64_strict(self.lDifferentialHPerM, serializer);
     sse_encode_u_32(self.newtonIterations, serializer);
   }
 

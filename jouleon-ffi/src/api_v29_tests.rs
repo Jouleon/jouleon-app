@@ -122,7 +122,7 @@ fn inductance_curve_of_a_vacuum_line_is_the_linear_l() {
     let c = &r.inductance_curves[0];
     assert_eq!(c.coil, "loop");
     assert_eq!(c.current_a, vec![1.0, 50.0]);
-    for (&ld, &la) in c.l_differential_h.iter().zip(&c.l_apparent_h) {
+    for (&ld, &la) in c.l_differential_h_per_m.iter().zip(&c.l_apparent_h_per_m) {
         assert!((ld - l).abs() <= 1e-6 * l, "{ld} vs {l}");
         assert!((la - l).abs() <= 1e-6 * l, "{la} vs {l}");
     }
@@ -568,4 +568,52 @@ fn gmsh_magnetostatics_passes_the_inductance_through() {
     )
     .unwrap_err();
     assert!(e.contains("coil"), "{e}");
+}
+
+#[test]
+fn custom_transient_of_an_axisymmetric_ring_adds_its_current_as_a_signal() {
+    // AXI_LOOP with a copper ring that is in no coil: a closed ring (issue #293).
+    let model = AXI_LOOP.replace(
+        r#""radius": 0.002 }
+  ],"#,
+        r#""radius": 0.002 },
+    { "name": "ring", "material": "cu", "type": "circle", "center": [0.03, 0.0], "radius": 0.002 }
+  ],"#,
+    );
+    assert!(model.contains("\"ring\""));
+    let r = field2d_custom_transient_controlled(
+        model.clone(),
+        None,
+        0.0,
+        step(3.0),
+        limits(),
+        &FieldControl::new(),
+    )
+    .unwrap();
+    let signals = r.signals();
+    assert_eq!(signals.len(), 5);
+    assert_eq!(signals[4].name, "I(ring)");
+    assert_eq!(signals[4].unit, "A");
+    assert_eq!(signals[4].kind, SignalKind::ElementCurrent);
+    // Same run on the core: the last ring current passes through unchanged.
+    let b = built(&model);
+    let tr = b
+        .transient_axisymmetric(&[("loop".to_string(), 0.0)])
+        .unwrap();
+    let mut dev = jouleon_fem2d::transient::FieldCircuitDevice::new_axisymmetric(
+        &tr.problem(b.mesh()),
+        &tr.bh,
+        0.0,
+    )
+    .unwrap();
+    let rec = jouleon_fem2d::transient::drive(&mut dev, 1e-6, &[vec![3.0], vec![3.0]]).unwrap();
+    let want = *rec.ring_currents_a[0].last().unwrap();
+    let got = *r
+        .decimate(4, 0.0, r.t_end(), 1000)
+        .unwrap()
+        .y
+        .last()
+        .unwrap();
+    assert!(want < 0.0, "Lenz: the ring opposes the step, {want}");
+    assert!((got - want).abs() <= 1e-9 * want.abs(), "{got} vs {want}");
 }
