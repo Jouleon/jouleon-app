@@ -8,8 +8,8 @@ use crate::optimizer::*;
 use crate::params::*;
 use crate::schematic::*;
 
-const OPTIMIZER: &str = include_str!("../../../examples/projects/buck-optimizer.jouleon");
-const V12_CIRCUIT: &str = include_str!("../../jouleon-io/tests/data/v12_circuit_sweep.jouleon");
+const OPTIMIZER: &str = include_str!("../tests/shared/examples/projects/buck-optimizer.jouleon");
+const V12_CIRCUIT: &str = include_str!("../tests/shared/jouleon-io/data/v12_circuit_sweep.jouleon");
 
 fn grid_axis(p: ProjectParameterDto, lower: f64, upper: f64, points: u32) -> SweepAxisDto {
     SweepAxisDto {

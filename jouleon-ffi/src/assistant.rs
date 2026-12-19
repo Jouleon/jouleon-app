@@ -601,7 +601,7 @@ mod tests {
         // The project the app passes: the format-7 example with an embedded component, as
         // `project_file_to_json` writes it.
         let file = api::project_file_from_json(
-            include_str!("../../../examples/projects/user-component.jouleon").into(),
+            include_str!("../tests/shared/examples/projects/user-component.jouleon").into(),
         )
         .unwrap();
         let json = api::project_file_to_json(file.clone()).unwrap();

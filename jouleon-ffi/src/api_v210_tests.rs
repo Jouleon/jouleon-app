@@ -13,8 +13,9 @@ use jouleon_core::mission::LifetimeModel;
 use jouleon_io::{CoreMaterial, ProjectDocument, Study};
 
 const INDUCTOR_DESIGN: &str =
-    include_str!("../../../examples/projects/buck-inductor-design.jouleon");
-const DRIVE_CYCLE: &str = include_str!("../../../examples/projects/buck-drive-cycle.jouleon");
+    include_str!("../tests/shared/examples/projects/buck-inductor-design.jouleon");
+const DRIVE_CYCLE: &str =
+    include_str!("../tests/shared/examples/projects/buck-drive-cycle.jouleon");
 
 /// The inductor-design example with every v12 key set: transformer, hysteresis, lifetime,
 /// μ(H) roll-off, c_T in the design, c_th, and a load profile so that the mission has an

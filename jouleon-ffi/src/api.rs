@@ -3724,7 +3724,7 @@ mod tests {
     }
 
     const V4_BUCK_SWITCHING: &str =
-        include_str!("../../jouleon-io/tests/data/v4_buck_switching.jouleon");
+        include_str!("../tests/shared/jouleon-io/data/v4_buck_switching.jouleon");
 
     /// The buck example of `jouleon-io` (format 4) in mode shooting, as the app passes it.
     fn buck_shooting() -> ProjectFileDto {

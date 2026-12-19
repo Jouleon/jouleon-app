@@ -10,7 +10,7 @@ use crate::api::*;
 use crate::optimizer::*;
 use crate::params::*;
 
-const OPTIMIZER: &str = include_str!("../../../examples/projects/buck-optimizer.jouleon");
+const OPTIMIZER: &str = include_str!("../tests/shared/examples/projects/buck-optimizer.jouleon");
 
 /// The direct `jouleon-io` run with the options the ffi builds from `model` and `max_rounds`.
 fn io_run(

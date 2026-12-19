@@ -9,11 +9,12 @@ use crate::mission::*;
 use crate::optimizer::*;
 use crate::params::*;
 
-const DRIVE_CYCLE: &str = include_str!("../../../examples/projects/buck-drive-cycle.jouleon");
-const OPTIMIZER: &str = include_str!("../../../examples/projects/buck-optimizer.jouleon");
+const DRIVE_CYCLE: &str =
+    include_str!("../tests/shared/examples/projects/buck-drive-cycle.jouleon");
+const OPTIMIZER: &str = include_str!("../tests/shared/examples/projects/buck-optimizer.jouleon");
 const INDUCTOR_DESIGN: &str =
-    include_str!("../../../examples/projects/buck-inductor-design.jouleon");
-const GOLDEN_V8: &str = include_str!("../../jouleon-io/tests/golden/v8.jouleon");
+    include_str!("../tests/shared/examples/projects/buck-inductor-design.jouleon");
+const GOLDEN_V8: &str = include_str!("../tests/shared/jouleon-io/golden/v8.jouleon");
 
 fn canonical(json: &str) -> String {
     jouleon_io::ProjectDocument::from_json(json)
