@@ -61,7 +61,7 @@ Jouleon is an engineering tool and is not directed at children.
 
 ## Contact
 
-Questions about this policy: open an issue at https://github.com/lki1354/Jouleon/issues or use
+Questions about this policy: open an issue at https://github.com/jouleon/jouleon/issues or use
 the contact e-mail address of the Jouleon entry in Google Play.
 
 ## Changes

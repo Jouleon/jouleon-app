@@ -23,7 +23,7 @@ enum HelpTopic {
 
 /// Online address of the user guide (`docs/user/README.md` of the Jouleon repository).
 const userGuideUrl =
-    'https://github.com/lki1354/Jouleon/blob/main/docs/user/README.md';
+    'https://github.com/jouleon/jouleon/blob/main/docs/user/README.md';
 
 /// One section of a help page: heading, paragraphs (lines starting with "• " are list
 /// items) and the anchor of the matching section of the user guide (`docs/user/README.md`).
