@@ -53,6 +53,8 @@ android {
 
 apply from: "../cargokit/gradle/plugin.gradle"
 cargokit {
-    manifestDir = "../../../crates/jouleon-ffi"
+    // The path of jouleon-ffi below the repository root is kept in one place for all platforms
+    // (../ffi_crate_path); "../../../" leads from this folder to the repository root.
+    manifestDir = "../../../" + file("../ffi_crate_path").text.trim()
     libname = "jouleon_ffi"
 }
