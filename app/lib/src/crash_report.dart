@@ -20,7 +20,7 @@ import 'platform_android.dart';
 import 'web/browser_file.dart' show openInNewTab;
 
 /// Repository that collects bug reports (owner/name on github.com).
-const issueRepository = 'lki1354/jouleon';
+const issueRepository = 'jouleon/jouleon';
 
 /// Issue form in `.github/ISSUE_TEMPLATE/` that [issueUrl] fills in.
 const issueTemplate = 'bug_report.yml';

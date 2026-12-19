@@ -37,7 +37,7 @@ The same topics are summarised in the app: the "?" button at the top of the navi
 
 ## 1. Install
 
-Download the files from the [GitHub release](https://github.com/lki1354/Jouleon/releases) of the
+Download the files from the [GitHub release](https://github.com/jouleon/jouleon/releases) of the
 version you want, and download `SHA256SUMS` from the same release to check them.
 
 ### Check the download
@@ -972,7 +972,7 @@ again.
 a tool result. Treat them as unverified and check the tool calls of the answer.
 
 **Reporting a problem.** Open an issue on
-[GitHub](https://github.com/lki1354/Jouleon/issues) with the Jouleon version (shown in the PDF
+[GitHub](https://github.com/jouleon/jouleon/issues) with the Jouleon version (shown in the PDF
 report), the operating system, what you did and the full error message. Attach the `.jouleon`
 project file if you can share it.
 

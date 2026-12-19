@@ -21,7 +21,7 @@ import 'browser_file.dart';
 final webDemoProvider = Provider<bool>((ref) => false);
 
 /// Download URL of the desktop app, linked from the demo's banner.
-const desktopAppDownloadUrl = 'https://github.com/lki1354/Jouleon/releases';
+const desktopAppDownloadUrl = 'https://github.com/jouleon/jouleon/releases';
 
 /// Cross-simulator benchmark report of this release, linked from the demo's banner. Relative to
 /// the site's base href; the release workflow writes the page (scripts/web/add_benchmark.py),

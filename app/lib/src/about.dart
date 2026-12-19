@@ -37,7 +37,7 @@ This program is distributed in the hope that it will be useful, but WITHOUT ANY 
 without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
 
 The source code, the full licence text (LICENSE) and the terms of the additional permission and
-of the commercial licence (LICENSING.md) are at https://github.com/lki1354/Jouleon.
+of the commercial licence (LICENSING.md) are at https://github.com/jouleon/jouleon.
 The name "Jouleon" and its logos are not covered by this licence (TRADEMARKS.md).''';
 
 bool _registered = false;
