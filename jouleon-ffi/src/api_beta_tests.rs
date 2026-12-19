@@ -8,7 +8,7 @@ use std::sync::Arc;
 use crate::api::*;
 
 const V6_L_FIT: &str =
-    include_str!("../../jouleon-io/tests/data/v6_buck_inductance_fit_range.jouleon");
+    include_str!("../tests/shared/jouleon-io/data/v6_buck_inductance_fit_range.jouleon");
 
 #[test]
 fn v6_file_round_trips_with_l_fit_range_and_warnings() {

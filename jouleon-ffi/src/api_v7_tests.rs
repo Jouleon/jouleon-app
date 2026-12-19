@@ -4,7 +4,8 @@
 
 use crate::api::*;
 
-const USER_COMPONENT: &str = include_str!("../../../examples/projects/user-component.jouleon");
+const USER_COMPONENT: &str =
+    include_str!("../tests/shared/examples/projects/user-component.jouleon");
 
 /// Id of the component embedded in `examples/projects/user-component.jouleon`.
 const EMBEDDED_ID: &str = "example-user-si-100v";

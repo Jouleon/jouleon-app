@@ -4,11 +4,12 @@
 
 use crate::api::*;
 
-const V5_TABLE: &str = include_str!("../../jouleon-io/tests/data/v5_buck_inductor_table.jouleon");
+const V5_TABLE: &str =
+    include_str!("../tests/shared/jouleon-io/data/v5_buck_inductor_table.jouleon");
 const V5_SHOOTING: &str =
-    include_str!("../../jouleon-io/tests/data/v5_buck_inductor_shooting.jouleon");
+    include_str!("../tests/shared/jouleon-io/data/v5_buck_inductor_shooting.jouleon");
 const V5_HEATSINK: &str =
-    include_str!("../../jouleon-io/tests/data/v5_buck_inductor_heatsink.jouleon");
+    include_str!("../tests/shared/jouleon-io/data/v5_buck_inductor_heatsink.jouleon");
 
 #[test]
 fn v5_files_round_trip_with_the_inductor() {

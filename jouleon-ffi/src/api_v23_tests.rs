@@ -4,8 +4,8 @@
 
 use crate::api::*;
 
-const V11_DAB: &str = include_str!("../../jouleon-io/tests/data/v11_dab.jouleon");
-const V11_BUCK: &str = include_str!("../../jouleon-io/tests/data/v11_buck_schematic.jouleon");
+const V11_DAB: &str = include_str!("../tests/shared/jouleon-io/data/v11_dab.jouleon");
+const V11_BUCK: &str = include_str!("../tests/shared/jouleon-io/data/v11_buck_schematic.jouleon");
 
 #[test]
 fn registry_lists_every_template_topology() {

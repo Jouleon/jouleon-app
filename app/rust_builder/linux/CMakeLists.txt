@@ -9,7 +9,12 @@ set(PROJECT_NAME "rust_lib_jouleon")
 project(${PROJECT_NAME} LANGUAGES CXX)
 
 include("../cargokit/cmake/cargokit.cmake")
-apply_cargokit(${PROJECT_NAME} ../../../crates/jouleon-ffi jouleon_ffi "")
+# The path of the Rust crate jouleon-ffi below the repository root is kept in one place for all
+# platforms: app/rust_builder/ffi_crate_path. The prefix leads from this folder to the
+# repository root.
+file(READ "${CMAKE_CURRENT_SOURCE_DIR}/../ffi_crate_path" JOULEON_FFI_CRATE)
+string(STRIP "${JOULEON_FFI_CRATE}" JOULEON_FFI_CRATE)
+apply_cargokit(${PROJECT_NAME} ../../../${JOULEON_FFI_CRATE} jouleon_ffi "")
 target_link_libraries(${BINARY_NAME} PRIVATE "${${PROJECT_NAME}_cargokit_lib}")
 
 # List of absolute paths to libraries that should be bundled with the plugin.

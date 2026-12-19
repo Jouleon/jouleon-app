@@ -6,12 +6,13 @@
 use super::*;
 use crate::api::*;
 
-const V3_BUCK: &str = include_str!("../../../jouleon-io/tests/data/v3_buck.jouleon");
-const V3_HB: &str = include_str!("../../../jouleon-io/tests/data/v3_half_bridge.jouleon");
-const V3_B6: &str = include_str!("../../../jouleon-io/tests/data/v3_b6_shared_heatsink.jouleon");
+const V3_BUCK: &str = include_str!("../../tests/shared/jouleon-io/data/v3_buck.jouleon");
+const V3_HB: &str = include_str!("../../tests/shared/jouleon-io/data/v3_half_bridge.jouleon");
+const V3_B6: &str =
+    include_str!("../../tests/shared/jouleon-io/data/v3_b6_shared_heatsink.jouleon");
 const V2_SHARED: &str =
-    include_str!("../../../jouleon-io/tests/data/v2_buck_shared_heatsink.jouleon");
-const V1_BUCK: &str = include_str!("../../../jouleon-io/tests/data/v1_buck.jouleon");
+    include_str!("../../tests/shared/jouleon-io/data/v2_buck_shared_heatsink.jouleon");
+const V1_BUCK: &str = include_str!("../../tests/shared/jouleon-io/data/v1_buck.jouleon");
 
 fn examples() -> Vec<(Topology, Project)> {
     [

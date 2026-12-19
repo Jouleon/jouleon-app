@@ -6,6 +6,9 @@ edition.workspace = true
 license.workspace = true
 repository.workspace = true
 rust-version.workspace = true
+readme = "README.md"
+keywords = ["flutter", "ffi", "flutter-rust-bridge", "power-electronics", "simulation"]
+categories = ["api-bindings", "gui"]
 
 [lib]
 crate-type = ["cdylib", "staticlib", "rlib"]
@@ -20,7 +23,7 @@ jouleon-io = { workspace = true, features = ["surrogate"] }
 # CheckRole). Workspace crate, pure Rust, builds for Android and wasm32.
 jouleon-surrogate = { workspace = true }
 # 2D field templates of the "Feld 2D" page (P5-APP-02): field maps, R_ac(f), capacitance.
-jouleon-fem2d = { path = "../jouleon-fem2d" }
+jouleon-fem2d = { workspace = true }
 # Runtime of the Dart bridge; must match the version in app/pubspec.yaml and the codegen. MIT OR Apache-2.0.
 flutter_rust_bridge = "=2.13.0"
 # Built-in assistant (P6-APP-01): conversation loop, tool calls and number guard.

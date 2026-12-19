@@ -1819,7 +1819,7 @@ mod tests {
     use jouleon_core::circuit::{PeriodicMode, PeriodicOptions, SwitchingOptions};
     use jouleon_core::losses::MosfetParams;
 
-    const BUCK: &str = include_str!("../../jouleon-io/tests/data/schematic_buck.jsch.json");
+    const BUCK: &str = include_str!("../tests/shared/jouleon-io/data/schematic_buck.jsch.json");
 
     #[test]
     fn nets_map_the_io_extraction() {
