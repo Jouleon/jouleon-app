@@ -3489,7 +3489,8 @@ class HalfBridgeStudyDto {
 }
 
 /// L(I) table of one coil from the non-linear F2 (`jouleon_fem2d::nonlinear::InductanceCurve`).
-/// Planar models: per unit length (Wb/m, H/m); axisymmetric: whole body (Wb, H).
+/// Planar models: per unit length (Wb/m, H/m); axisymmetric: whole body (Wb, H), like the other
+/// `*_per_m` fields of [`CustomSolveResultDto`].
 class InductanceCurveDto {
   /// Coil name.
   final String coil;
@@ -3497,14 +3498,14 @@ class InductanceCurveDto {
   /// Coil current in A, one per point.
   final Float64List currentA;
 
-  /// Flux linkage Ψ in Wb/m (planar) or Wb (axisymmetric).
-  final Float64List fluxLinkageWb;
+  /// Flux linkage Ψ' in Wb/m (planar) or Ψ in Wb (axisymmetric).
+  final Float64List fluxLinkageWbPerM;
 
-  /// Apparent (secant) inductance Ψ/I in H/m or H.
-  final Float64List lApparentH;
+  /// Apparent (secant) inductance Ψ/I in H/m (planar) or H (axisymmetric).
+  final Float64List lApparentHPerM;
 
-  /// Differential inductance dΨ/dI in H/m or H.
-  final Float64List lDifferentialH;
+  /// Differential inductance dΨ/dI in H/m (planar) or H (axisymmetric).
+  final Float64List lDifferentialHPerM;
 
   /// Newton iterations of the whole table, count.
   final int newtonIterations;
@@ -3512,9 +3513,9 @@ class InductanceCurveDto {
   const InductanceCurveDto({
     required this.coil,
     required this.currentA,
-    required this.fluxLinkageWb,
-    required this.lApparentH,
-    required this.lDifferentialH,
+    required this.fluxLinkageWbPerM,
+    required this.lApparentHPerM,
+    required this.lDifferentialHPerM,
     required this.newtonIterations,
   });
 
@@ -3522,9 +3523,9 @@ class InductanceCurveDto {
   int get hashCode =>
       coil.hashCode ^
       currentA.hashCode ^
-      fluxLinkageWb.hashCode ^
-      lApparentH.hashCode ^
-      lDifferentialH.hashCode ^
+      fluxLinkageWbPerM.hashCode ^
+      lApparentHPerM.hashCode ^
+      lDifferentialHPerM.hashCode ^
       newtonIterations.hashCode;
 
   @override
@@ -3534,9 +3535,9 @@ class InductanceCurveDto {
           runtimeType == other.runtimeType &&
           coil == other.coil &&
           currentA == other.currentA &&
-          fluxLinkageWb == other.fluxLinkageWb &&
-          lApparentH == other.lApparentH &&
-          lDifferentialH == other.lDifferentialH &&
+          fluxLinkageWbPerM == other.fluxLinkageWbPerM &&
+          lApparentHPerM == other.lApparentHPerM &&
+          lDifferentialHPerM == other.lDifferentialHPerM &&
           newtonIterations == other.newtonIterations;
 }
 

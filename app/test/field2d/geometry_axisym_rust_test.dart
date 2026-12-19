@@ -193,7 +193,7 @@ void main() {
     final c = r.inductanceCurves.single;
     expect(c.coil, 'loop');
     expect(c.currentA, [1.0, 2.0]);
-    for (final l in c.lApparentH) {
+    for (final l in c.lApparentHPerM) {
       expect(l, closeTo(linear.lHPerM.single, 1e-3 * linear.lHPerM.single));
     }
   });

@@ -1809,9 +1809,9 @@ class _InductanceCurveView extends StatelessWidget {
                 TableRow(
                   children: [
                     cell(formatSi(x[i], 'A')),
-                    cell(formatSi(c.fluxLinkageWb[i], psiUnit)),
-                    cell(formatSi(c.lApparentH[i], lUnit)),
-                    cell(formatSi(c.lDifferentialH[i], lUnit)),
+                    cell(formatSi(c.fluxLinkageWbPerM[i], psiUnit)),
+                    cell(formatSi(c.lApparentHPerM[i], lUnit)),
+                    cell(formatSi(c.lDifferentialHPerM[i], lUnit)),
                   ],
                 ),
             ],
@@ -1822,8 +1822,8 @@ class _InductanceCurveView extends StatelessWidget {
             height: 220,
             child: LinePlot(
               series: [
-                series('L_app', c.lApparentH),
-                series('L_diff', c.lDifferentialH),
+                series('L_app', c.lApparentHPerM),
+                series('L_diff', c.lDifferentialHPerM),
               ],
               xStart: x.first,
               xEnd: x.last,

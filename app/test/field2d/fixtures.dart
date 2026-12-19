@@ -272,13 +272,13 @@ class FakeFieldApi extends FieldApi {
           InductanceCurveDto(
             coil: 'Spule',
             currentA: solve.bhCurrents,
-            fluxLinkageWb: Float64List.fromList([
+            fluxLinkageWbPerM: Float64List.fromList([
               for (final i in solve.bhCurrents) 1e-6 * i,
             ]),
-            lApparentH: Float64List.fromList([
+            lApparentHPerM: Float64List.fromList([
               for (final _ in solve.bhCurrents) 1e-6,
             ]),
-            lDifferentialH: Float64List.fromList([
+            lDifferentialHPerM: Float64List.fromList([
               for (final _ in solve.bhCurrents) 0.5e-6,
             ]),
             newtonIterations: 12,

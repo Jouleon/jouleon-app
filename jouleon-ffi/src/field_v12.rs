@@ -375,16 +375,19 @@ pub(crate) fn transient(
     let mut observer = |p| state.observe(p);
     let dev = FieldCircuitDevice::with_observer(&problem, 0.0, &mut observer, steps)
         .map_err(fem_error)?;
-    run_device(dev, drive, steps)
+    run_device(dev, drive, steps, &|r| format!("region {}", r.0))
 }
 
 /// Runs the field device `dev` (with its observer for `steps` steps) under the excitation
 /// `drive`: prescribed currents ([`jouleon_fem2d::transient::drive`]) or the voltage step
 /// through a series resistor (`Circuit::transient_coupled`), and copies the waveforms.
+/// `ring_name` names the closed ring of a mesh region (axisymmetric models), whose current
+/// becomes an extra signal `I(<name>)`.
 fn run_device(
     mut dev: FieldCircuitDevice<'_>,
     drive: &TransientDriveDto,
     steps: usize,
+    ring_name: &dyn Fn(jouleon_fem2d::RegionId) -> String,
 ) -> Result<FieldTransientRun, String> {
     let h = drive.h;
     let set = |o: Option<f64>| o.is_some();
@@ -477,14 +480,25 @@ fn run_device(
         unit: unit.into(),
         kind,
     };
+    let mut signals = vec![
+        signal("i(t)", "A", SignalKind::PortCurrent),
+        signal("v(t)", "V", SignalKind::PortVoltage),
+        signal("P(t)", "W", SignalKind::Power),
+        signal("W_mag(t)", "J", SignalKind::Energy),
+    ];
+    let mut data = vec![i, v, rec.p_ohm_w, rec.w_mag_j];
+    // Closed rings of an axisymmetric model: current along +φ in A.
+    for (r, ir) in rec.ring_regions.iter().zip(rec.ring_currents_a) {
+        signals.push(signal(
+            &format!("I({})", ring_name(*r)),
+            "A",
+            SignalKind::ElementCurrent,
+        ));
+        data.push(ir);
+    }
     Ok(FieldTransientRun {
-        signals: vec![
-            signal("i(t)", "A", SignalKind::PortCurrent),
-            signal("v(t)", "V", SignalKind::PortVoltage),
-            signal("P(t)", "W", SignalKind::Power),
-            signal("W_mag(t)", "J", SignalKind::Energy),
-        ],
-        data: vec![i, v, rec.p_ohm_w, rec.w_mag_j],
+        signals,
+        data,
         times: rec.times_s,
         summary,
     })
@@ -836,9 +850,13 @@ pub(crate) fn custom_solve(
                     .map(|(coil, c)| InductanceCurveDto {
                         coil,
                         current_a: c.points.iter().map(|p| p.current_a).collect(),
-                        flux_linkage_wb: c.points.iter().map(|p| p.flux_linkage_wb_per_m).collect(),
-                        l_apparent_h: c.points.iter().map(|p| p.l_apparent_h_per_m).collect(),
-                        l_differential_h: c
+                        flux_linkage_wb_per_m: c
+                            .points
+                            .iter()
+                            .map(|p| p.flux_linkage_wb_per_m)
+                            .collect(),
+                        l_apparent_h_per_m: c.points.iter().map(|p| p.l_apparent_h_per_m).collect(),
+                        l_differential_h_per_m: c
                             .points
                             .iter()
                             .map(|p| p.l_differential_h_per_m)
@@ -956,7 +974,13 @@ pub(crate) fn custom_transient(
     }
     .map_err(fem_error)?
     .observe(&mut observer, steps);
-    run_device(dev, drive, steps)
+    let ring_name = |r: jouleon_fem2d::RegionId| {
+        b.shape_regions()
+            .iter()
+            .find(|(_, id)| *id == Some(r))
+            .map_or_else(|| format!("region {}", r.0), |(n, _)| n.clone())
+    };
+    run_device(dev, drive, steps, &ring_name)
 }
 
 /// DXF import: [`crate::api::field2d_dxf_import`].
