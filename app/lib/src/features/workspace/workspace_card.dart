@@ -351,7 +351,8 @@ class _WorkspaceCardState extends ConsumerState<WorkspaceCard> {
               onPressed: _working ? null : () => _signInToken(st?.remoteUrl),
               child: Text(l.workspaceSignInToken),
             ),
-            if (githubOAuthClientId.isNotEmpty)
+            // Device-flow tokens are GitHub tokens: only for remotes on github.com.
+            if (githubOAuthClientId.isNotEmpty && host == 'github.com')
               OutlinedButton(
                 key: const Key('workspace.signInGitHub'),
                 onPressed: _working ? null : _signInGitHub,

@@ -236,7 +236,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(tokens.tokens['github.com']?.token, 'secret-token');
     expect(store.stored!.toJson().toString(), isNot(contains('secret')));
-    // The GitHub button stays hidden while the OAuth client id is empty.
+    // "Sign in with GitHub" (device flow) is offered only for a remote on github.com; this new
+    // workspace has no remote yet.
     expect(find.byKey(const Key('workspace.signInGitHub')), findsNothing);
   });
 

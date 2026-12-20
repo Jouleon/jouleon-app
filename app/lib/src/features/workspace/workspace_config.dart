@@ -10,10 +10,10 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../../rust/api.dart';
 import '../project/project_io.dart' show jouleonConfigFile;
 
-/// Public client id of the OAuth app for "Sign in with GitHub" (device flow). Empty until the
-/// OAuth app is registered (plan §9, decision 3); the GitHub button is hidden while it is empty.
-/// A client id is public (no secret), so it may live in the code.
-const githubOAuthClientId = '';
+/// Public client id of the OAuth app "Jouleon" of the GitHub organisation jouleon, for "Sign in
+/// with GitHub" (device flow; plan §9, decision 3). A client id is public (the app has no
+/// client secret), so it lives in the code. The GitHub button is hidden when it is empty.
+const githubOAuthClientId = 'Ov23li1Uxqwk0POrbIkW';
 
 /// When the app syncs.
 enum SyncMode {
