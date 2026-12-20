@@ -1,0 +1,71 @@
+# Git tag vX.Y.Z for every new app version on main (multi-repo split R5, jouleon/jouleon#324).
+#
+# The version of this repo is the product version: `version:` in app/pubspec.yaml, equal to the
+# workspace version of jouleon-ffi in Cargo.toml (scripts/package/version.sh checks both). When a
+# push to main carries a version that has no tag yet, this workflow tags that commit vX.Y.Z and
+# tells the umbrella repo jouleon/jouleon, which pins the tag under [workspace.metadata.pins] and
+# builds the release packages (Windows, Linux, Android, web) from it (bump.yml and release.yml
+# there). No GitHub release here: releases are published by the umbrella repo.
+name: Tag
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tag-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    name: Tag the app version
+    if: github.repository_owner == 'jouleon' || github.repository_owner == 'Jouleon'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      created: ${{ steps.tag.outputs.created }}
+      version: ${{ steps.tag.outputs.version }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - id: tag
+        run: |
+          version=$(scripts/package/version.sh)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if git ls-remote --exit-code --tags origin "refs/tags/v$version" >/dev/null; then
+            echo "Tag v$version exists; nothing to do."
+            echo "created=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "v$version" -m "jouleon-app $version"
+          git push origin "v$version"
+          echo "created=true" >> "$GITHUB_OUTPUT"
+          echo "Tagged v$version on $GITHUB_SHA."
+
+  notify:
+    name: Notify the umbrella repo
+    needs: tag
+    if: needs.tag.outputs.created == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      # Needs the secret JOULEON_DISPATCH_TOKEN (fine-grained, jouleon/jouleon: Contents
+      # read and write); without it the umbrella's weekly bump run picks the tag up.
+      - name: repository_dispatch to jouleon/jouleon
+        env:
+          TOKEN: ${{ secrets.JOULEON_DISPATCH_TOKEN }}
+          VERSION: ${{ needs.tag.outputs.version }}
+        run: |
+          if [[ -z "$TOKEN" ]]; then
+            echo "JOULEON_DISPATCH_TOKEN not set; the umbrella's scheduled bump run will pick the tag up."
+            exit 0
+          fi
+          payload=$(jq -nc --arg repo "${GITHUB_REPOSITORY#*/}" --arg v "$VERSION" \
+            '{event_type: "crate-released", client_payload: {repo: $repo, releases: [{package_name: "jouleon-app", version: $v, tag: ("v" + $v)}]}}')
+          curl -fsS -X POST -H "Authorization: Bearer $TOKEN" -H "Accept: application/vnd.github+json" \
+            https://api.github.com/repos/jouleon/jouleon/dispatches -d "$payload"

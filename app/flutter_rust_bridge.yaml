@@ -1,4 +1,4 @@
 # Configuration for flutter_rust_bridge_codegen (run from app/).
 rust_input: crate::api,crate::field_probe,crate::schematic,crate::params,crate::mission,crate::optimizer,crate::magnetics,crate::transformer,crate::measurement
-rust_root: ../crates/jouleon-ffi/
+rust_root: ../jouleon-ffi/
 dart_output: lib/src/rust

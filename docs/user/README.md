@@ -199,8 +199,8 @@ When Jouleon starts, the project page ("Project") shows the welcome panel ("Welc
 | "Bidirectional CLL converter 450 V ↔ 36 V" | resonant converter for battery charging, 102 kHz, n = 12.5; the direction can be switched |
 
 Further examples (own part in the project, drive cycle, optimizer, inductor design) are on the
-start page too. The files are in `examples/projects/` of the repository (one project per
-template, [README](../../examples/projects/README.md)).
+start page too. The files are in `examples/projects/` of the repository [jouleon/jouleon](https://github.com/jouleon/jouleon) (one project per
+template, [README](https://github.com/jouleon/jouleon/blob/main/examples/projects/README.md)).
 
 An example opens on the page it belongs to: the drive cycle on "Load profile", the optimizer
 example on "Optimizer", the inductor design on "Magnetics", all others on "Project". If that
@@ -405,7 +405,7 @@ It is accurate near the series resonance and can be off by tens of percent far f
 because the power between two fixed DC voltages is very sensitive to the tank there. A gain the
 tank cannot deliver (no FHA operating point) is reported as an error. Use "Steady state" or
 "Switching cycle" for the exact circuit. Those modes contain a small numerical snubber across the
-receiving bridge (see the [release notes](../releases/v2.3.0.md#known-limitations)); the
+receiving bridge (see the [release notes](https://github.com/jouleon/jouleon/blob/main/docs/releases/v2.3.0.md#known-limitations)); the
 power can be a few percent above the snubber-free value (about 7 % for the tank of the example
 CLLC at 162 kHz, above its 150 kHz resonance, a sensitive point; smaller below resonance).
 
@@ -753,7 +753,7 @@ confirmed. With the assistant on, "Complete with assistant" adds values the mode
 unconfirmed. "Save to library" stores the part with the datasheet name, revision and
 page as the source of every value. IDs `example-*` are reserved for the generic example parts.
 
-Step-by-step description: [docs/assistant/README.md, "Datasheet import"](../assistant/README.md#datasheet-import).
+Step-by-step description: [docs/assistant/README.md, "Datasheet import"](https://github.com/jouleon/jouleon/blob/main/docs/assistant/README.md#datasheet-import).
 
 ### Using your own parts in a project
 
@@ -802,15 +802,15 @@ Turn it on under "Settings" → "Assistant":
   (`claude`), and usage counts against your Claude plan. Jouleon never sees your sign-in.
   "Test connection" shows whether Claude Code is found and signed in; "Path to claude" is only
   needed if it is not found automatically. Details:
-  [Claude subscription](../assistant/README.md#claude-subscription-instead-of-an-api-key-desktop).
+  [Claude subscription](https://github.com/jouleon/jouleon/blob/main/docs/assistant/README.md#claude-subscription-instead-of-an-api-key-desktop).
 
 Open the panel with the rail button or **Ctrl+Shift+A**. "Examples" offers example questions,
 "Cancel" stops an answer, "Tool calls" with
 arguments and results so you can check the inputs the model chose.
 
 Small local models still make mistakes (wrong tool, missing arguments); check the tool calls.
-Details, the model comparison and the privacy notes: [docs/assistant/README.md](../assistant/README.md)
-and [docs/assistant/model-eval.md](../assistant/model-eval.md).
+Details, the model comparison and the privacy notes: [docs/assistant/README.md](https://github.com/jouleon/jouleon/blob/main/docs/assistant/README.md)
+and [docs/assistant/model-eval.md](https://github.com/jouleon/jouleon/blob/main/docs/assistant/model-eval.md).
 
 **The assistant knows the open project.** Every question is sent together with the project that
 is open in the "Project" page, as it is at that moment (including unsaved changes and the parts
@@ -840,7 +840,7 @@ claude mcp add --transport http jouleon http://127.0.0.1:<port>/mcp \
 variable `JOULEON_MCP_TOKEN` sets one, `--no-token` turns the check off (loopback addresses only).
 
 The command-line program `jouleon` (`jouleon mcp`) offers the same tools over stdio; see
-[examples/README.md](../../examples/README.md).
+[examples/README.md](https://github.com/jouleon/jouleon/blob/main/examples/README.md).
 
 **Converter tools (since 2.3).** Besides `buck_losses`, `half_bridge_losses` and `b6_losses` the
 assistant, the MCP server, the Python package and the command line have mode-1 tools for the
@@ -1150,7 +1150,7 @@ run itself has evaluated, and the model's predictions are shown next to the comp
 as estimates. Available on the optimizer page (below), on the command line (`jouleon optimize
 --surrogate [--surrogate-model rbf|mlp] [--max-rounds N] project.jouleon`), for the assistant
 with the full tool set and over MCP (`optimize_design` with `surrogate: true`). Method and
-limits: [surrogate.md](../surrogate.md).
+limits: [surrogate.md](https://github.com/jouleon/jouleon/blob/main/docs/surrogate.md).
 
 On the optimizer page (desktop and Android):
 

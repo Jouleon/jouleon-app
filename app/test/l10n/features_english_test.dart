@@ -29,7 +29,7 @@ import '../support/l10n.dart';
 import '../support/rust_library.dart';
 
 String example(String name) =>
-    File('../examples/projects/$name.jouleon').readAsStringSync();
+    File('assets/examples/$name.jouleon').readAsStringSync();
 
 void main() {
   setUpAll(() async {

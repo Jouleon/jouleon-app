@@ -6,6 +6,10 @@ edition.workspace = true
 license.workspace = true
 repository.workspace = true
 rust-version.workspace = true
+homepage.workspace = true
+# The bridge ships inside the app; it is not published as a crate (Cargokit builds it during
+# `flutter build`).
+publish = false
 readme = "README.md"
 keywords = ["flutter", "ffi", "flutter-rust-bridge", "power-electronics", "simulation"]
 categories = ["api-bindings", "gui"]

@@ -24,9 +24,9 @@ dependencies:
   flutter_riverpod: ^3.5.0
   # Native open/save dialogs for `.jouleon` project files (desktop). BSD-3-Clause.
   file_selector: ^1.1.0
-  # Bridge to the Rust core (crates/jouleon-ffi). Keep in sync with the Rust crate version.
+  # Bridge to the Rust core (jouleon-ffi). Keep in sync with the Rust crate version.
   flutter_rust_bridge: 2.13.0
-  # Cargokit build glue that compiles crates/jouleon-ffi for each platform
+  # Cargokit build glue that compiles jouleon-ffi for each platform
   # (created by `flutter_rust_bridge_codegen integrate`, see README).
   rust_lib_jouleon:
     path: rust_builder
@@ -64,6 +64,6 @@ flutter:
     # Licence notices of linked third-party native code (llama.cpp, MIT), see
     # assets/licenses/README.md.
     - assets/licenses/
-    # Example projects of the start screen (copies of examples/projects/, kept equal by
-    # test/start/examples_test.dart).
+    # Example projects of the start screen (copies of examples/projects/ of the umbrella repo
+    # jouleon/jouleon, kept equal by scripts/test-data.sh there).
     - assets/examples/

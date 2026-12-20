@@ -1,7 +1,7 @@
 // Widget tests of the datasheet import with a fake bridge (no Rust): PDF → candidate table
 // with provenance → confirm / enter values → save into the user library. The fake mimics the
 // library's rule that nothing is saved before every required value is confirmed; the real
-// rules are tested in Rust (crates/jouleon-ffi/src/datasheet.rs).
+// rules are tested in Rust (jouleon-ffi/src/datasheet.rs).
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the web demo (v2.5.0) into app/build/web: the Rust core (crates/jouleon-ffi) as threaded
+# Builds the web demo (v2.5.0) into app/build/web: the Rust core (jouleon-ffi) as threaded
 # WebAssembly through flutter_rust_bridge, then the Flutter web app (lib/main_web.dart) with the
 # dart2wasm compiler and a JavaScript fallback. The result is a static site: no server code, and
 # every asset (CanvasKit, fonts, icons) is served from the site itself.
@@ -16,7 +16,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
-# Pinned nightly for reproducible builds; bump together with the CI job (ci.yml, "web").
+# Pinned nightly for reproducible builds; bump together with the CI job (ci.yml, "wasm").
 nightly="${JOULEON_WEB_NIGHTLY:-nightly-2026-12-01}"
 base_href="/"
 skip_rust=0
@@ -33,7 +33,7 @@ app="$PWD/app"
 if [[ $skip_rust -eq 0 ]]; then
   echo "== Rust core -> WebAssembly ($nightly)"
   (cd "$app" && flutter_rust_bridge_codegen build-web --release \
-    --rust-root ../crates/jouleon-ffi --output "$app/web" \
+    --rust-root ../jouleon-ffi --output "$app/web" \
     --wasm-pack-rustup-toolchain "$nightly")
 fi
 [[ -f "$app/web/pkg/jouleon_ffi_bg.wasm" ]] || {

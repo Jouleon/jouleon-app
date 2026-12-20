@@ -1,6 +1,6 @@
 // Widget test of LinePlot with a fake decimator (no Rust): checks that the widget asks for the
 // visible range at one column per physical pixel, and that pan, zoom and reset change the view
-// as expected. The decimation itself is tested in Rust (crates/jouleon-ffi/src/decimate.rs).
+// as expected. The decimation itself is tested in Rust (jouleon-ffi/src/decimate.rs).
 import 'dart:typed_data';
 
 import 'package:flutter/gestures.dart';

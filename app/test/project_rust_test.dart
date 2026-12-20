@@ -1,4 +1,4 @@
-// Project API (P2-FFI-01) through the real Rust library (crates/jouleon-ffi).
+// Project API (P2-FFI-01) through the real Rust library (jouleon-ffi).
 //
 // Needs the native library built first, see test/support/rust_library.dart.
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';

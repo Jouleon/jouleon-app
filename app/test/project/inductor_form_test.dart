@@ -156,7 +156,7 @@ void main() {
   ) async {
     await pumpForm(tester);
     const path =
-        '../crates/jouleon-ffi/tests/shared/jouleon-io/data/v5_buck_inductor_table.jouleon';
+        '../jouleon-ffi/tests/shared/jouleon-io/data/v5_buck_inductor_table.jouleon';
     final json = File(path).readAsStringSync();
     container.read(projectProvider.notifier).open(json, path);
     await tester.pump();
@@ -189,7 +189,7 @@ void main() {
     tester,
   ) async {
     const path =
-        '../crates/jouleon-ffi/tests/shared/jouleon-io/data/v5_buck_inductor_table.jouleon';
+        '../jouleon-ffi/tests/shared/jouleon-io/data/v5_buck_inductor_table.jouleon';
     final file = projectFileFromJson(json: File(path).readAsStringSync());
     final expected = (await tester.runAsync(
       () => projectEvaluate(project: file.project),
@@ -225,7 +225,7 @@ void main() {
   ) async {
     await pumpForm(tester);
     const path =
-        '../crates/jouleon-ffi/tests/shared/jouleon-io/data/v6_buck_inductance_fit_range.jouleon';
+        '../jouleon-ffi/tests/shared/jouleon-io/data/v6_buck_inductance_fit_range.jouleon';
     container
         .read(projectProvider.notifier)
         .open(File(path).readAsStringSync(), path);

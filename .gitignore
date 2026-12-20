@@ -1,0 +1,9 @@
+/target
+**/*.rs.bk
+# Flutter
+app/.dart_tool/
+app/build/
+app/.flutter-plugins*
+# Python (scripts/web)
+__pycache__/
+.venv/

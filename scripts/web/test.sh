@@ -37,9 +37,9 @@ for _ in $(seq 50); do
 done
 
 cargo run -q -p jouleon-ffi --example web_reference -- \
-  examples/projects/buck-inductor.jouleon \
-  examples/projects/half-bridge.jouleon \
-  examples/projects/b6-heatsink.jouleon >"$out/native.json"
+  app/assets/examples/buck-inductor.jouleon \
+  app/assets/examples/half-bridge.jouleon \
+  app/assets/examples/b6-heatsink.jouleon >"$out/native.json"
 for browser in ${JOULEON_WEB_BROWSERS:-chromium}; do
   node scripts/web/e2e.js "http://127.0.0.1:$port$base" "$out" "$browser"
   python3 scripts/web/compare.py "$out/web-$browser.json" "$out/native.json"

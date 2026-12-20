@@ -147,8 +147,7 @@ void main() {
     c
         .read(projectProvider.notifier)
         .open(
-          File('../examples/projects/user-component.jouleon')
-              .readAsStringSync(),
+          File('assets/examples/user-component.jouleon').readAsStringSync(),
           '/p/user-component.jouleon',
         );
     await tester.pumpAndSettle();

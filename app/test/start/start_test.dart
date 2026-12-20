@@ -91,9 +91,11 @@ void main() {
     await waitForResults(tester);
   }
 
-  test('bundled examples equal examples/projects/', () async {
+  // assets/examples/ holds copies of examples/projects/ of the umbrella repo jouleon/jouleon;
+  // scripts/test-data.sh there checks that they are equal (multi-repo split R5, #324).
+  test('bundled examples are the files of assets/examples/', () async {
     TestWidgetsFlutterBinding.ensureInitialized();
-    final files = Directory('../examples/projects')
+    final files = Directory('assets/examples')
         .listSync()
         .whereType<File>()
         .where((f) => f.path.endsWith('.jouleon'))
@@ -103,8 +105,8 @@ void main() {
     for (final e in exampleProjects) {
       expect(
         await rootBundle.loadString(e.asset),
-        File('../examples/projects/${e.id}.jouleon').readAsStringSync(),
-        reason: '${e.asset} is a stale copy',
+        File('assets/examples/${e.id}.jouleon').readAsStringSync(),
+        reason: '${e.asset} is not the bundled file',
       );
     }
   });
@@ -311,7 +313,7 @@ void main() {
     ('bidirectional-cll', Topology.bidirectionalCll),
   ]) {
     test('example $id opens and calculates', () async {
-      final json = File('../examples/projects/$id.jouleon').readAsStringSync();
+      final json = File('assets/examples/$id.jouleon').readAsStringSync();
       final file = projectFileFromJson(json: json);
       expect(file.project.study.topology, topology);
       expect(file.project.study.schematic, isNotNull);

@@ -33,10 +33,10 @@ android {
     }
 
     // Upload key for Google Play (Play App Signing holds the app signing key), see
-    // docs/releasing.md. Read from the environment (CI: secrets written by release.yml) or from
-    // android/key.properties (local, git-ignored). Without one, release builds are signed with
-    // the debug key, so a local `flutter build apk` still installs; such builds are not for
-    // the Play Store.
+    // docs/releasing.md of the umbrella repo jouleon/jouleon. Read from the environment (CI:
+    // secrets written by its release.yml) or from android/key.properties (local, git-ignored).
+    // Without one, release builds are signed with the debug key, so a local `flutter build apk`
+    // still installs; such builds are not for the Play Store.
     val upload = uploadKey(rootProject.file("key.properties"))
     signingConfigs {
         if (upload != null) {
