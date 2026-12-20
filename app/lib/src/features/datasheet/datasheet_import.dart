@@ -17,6 +17,8 @@ import '../../rust/api.dart';
 import '../../units.dart';
 import '../assistant/assistant_controller.dart';
 import '../assistant/assistant_settings.dart';
+import '../workspace/sync_controller.dart';
+import '../workspace/vcs_service.dart';
 import '../../../l10n/l10n.dart';
 
 // ------------------------------------------------------------------------------------------
@@ -152,9 +154,39 @@ class FileUserLibraryStore implements UserLibraryStore {
   }
 }
 
-final userLibraryStoreProvider = Provider<UserLibraryStore>(
-  (ref) => const FileUserLibraryStore(),
-);
+/// The workspace's own library (`library/parts/*.json`, one record per file) as a library
+/// file text (Git support G4). Saving writes the record files and, in automatic mode, commits
+/// them ([SyncController.afterSave]).
+class WorkspaceUserLibraryStore implements UserLibraryStore {
+  const WorkspaceUserLibraryStore(this.root, this.vcs, this.onSaved);
+
+  final String root;
+  final VcsService vcs;
+  final Future<void> Function(String path) onSaved;
+
+  @override
+  String? get location => '$root${Platform.pathSeparator}library';
+
+  @override
+  Future<String?> load() => vcs.libraryLoad(root);
+
+  @override
+  Future<void> save(String json) async {
+    await vcs.librarySave(root, json);
+    await onSaved('$root${Platform.pathSeparator}library');
+  }
+}
+
+/// The user library: `user_library.json`, or with an active Git workspace its record files.
+final userLibraryStoreProvider = Provider<UserLibraryStore>((ref) {
+  final root = ref.watch(activeWorkspaceRootProvider);
+  if (root == null) return const FileUserLibraryStore();
+  return WorkspaceUserLibraryStore(
+    root,
+    ref.read(vcsServiceProvider),
+    (path) => ref.read(syncProvider.notifier).afterSave(path),
+  );
+});
 
 /// A picked PDF.
 typedef PickedPdf = ({String name, List<int> bytes, String? path});
@@ -190,7 +222,7 @@ class UserLibraryController extends AsyncNotifier<UserLibraryState> {
   @override
   Future<UserLibraryState> build() async {
     try {
-      final json = await ref.read(userLibraryStoreProvider).load();
+      final json = await ref.watch(userLibraryStoreProvider).load();
       return _parse(json);
     } catch (e) {
       return UserLibraryState(error: e.toString());

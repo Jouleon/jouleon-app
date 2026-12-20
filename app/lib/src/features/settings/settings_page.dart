@@ -1,6 +1,7 @@
 // Settings screen: the interface language (V23-APP-01), the MCP server hosted by the app
 // (P3-APP-06, desktop only), the built-in assistant (P6-APP-01), the user library with the
 // datasheet import and the pages shown in the navigation (2.13.1).
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -12,6 +13,7 @@ import '../../platform.dart';
 import '../assistant/assistant_settings_card.dart';
 import '../datasheet/datasheet_import.dart';
 import '../mcp/mcp_controller.dart';
+import '../workspace/workspace_card.dart';
 import 'language_settings.dart';
 import 'tab_settings.dart';
 
@@ -46,6 +48,11 @@ class SettingsPage extends StatelessWidget {
               const SizedBox(height: 16),
               const UserLibraryCard(),
               const SizedBox(height: 16),
+              // Git workspace (sync, versions, branches); the web demo has no Git.
+              if (!kIsWeb) ...[
+                const WorkspaceCard(),
+                const SizedBox(height: 16),
+              ],
               if (isDesktopPlatform)
                 const McpSettingsCard()
               else

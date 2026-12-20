@@ -29,6 +29,7 @@ Contents:
 16. [Magnetics designer](#16-magnetics-designer)
 17. [Load profiles (mode 4)](#17-load-profiles-mode-4)
 18. [Optimizer](#18-optimizer)
+19. [Sync and versions with Git](#19-sync-and-versions-with-git)
 
 The same topics are summarised in the app: the "?" button at the top of the navigation rail (or
 **F1**) opens the help of the current page, with a link to the matching section of this guide.
@@ -911,6 +912,9 @@ Limits of the amplifier models:
 | Downloaded models (`models/`), own part library (`user_library.json`) | `%LOCALAPPDATA%\jouleon` | `~/.local/share/jouleon` (or `$XDG_DATA_HOME/jouleon`) | app-private storage |
 | Error log (`logs/jouleon.log`, older entries in `jouleon.log.1` … `.3`) | `%LOCALAPPDATA%\jouleon\logs` | `~/.local/share/jouleon/logs` (or `$XDG_DATA_HOME/jouleon/logs`) | app-private storage, `logs/` |
 | Projects | where you save them (`.jouleon`) | where you save them (`.jouleon`) | where you save them with the file dialog |
+| Git workspace (section 19; default folder, or the folder you chose) | `%LOCALAPPDATA%\jouleon\workspaces\<name>` | `~/.local/share/jouleon/workspaces/<name>` | app-private storage, `workspaces/<name>` |
+| Active workspace and sync settings (`workspace.json`) | `%APPDATA%\jouleon` | `~/.config/jouleon` | app-private storage, `config/` |
+| Git sign-in (tokens) | Windows Credential Manager | Secret Service (GNOME Keyring, KWallet) | Android Keystore |
 
 Uninstalling keeps these folders on Windows and Linux; on Android uninstalling deletes the
 app-private storage (settings, models, own library, log), but not your saved projects. To reset Jouleon, close it and delete the settings folder; to
@@ -1169,3 +1173,188 @@ On the optimizer page (desktop and Android):
 - **"Apply best point …"** applies the best kernel point after you confirm the
   changes. An estimate is never applied.
 
+---
+
+## 19. Sync and versions with Git
+
+Since 3.0 your projects and your own part library can live in a **workspace**: an ordinary Git
+repository on your device. Jouleon commits when you save, syncs with a Git host (GitHub, GitLab,
+Gitea, your own server) or with a folder on a network drive, and merges changes from other
+devices **by meaning**: different parts, studies or parameters merge without asking; only a
+value changed differently on both sides is a conflict. There is no Jouleon server, and the app
+works offline: commits wait and go out later. The workspace is optional; without one Jouleon
+works as before. Desktop (Windows, Linux) and Android; the web demo has no Git.
+
+What is in a workspace: `projects/<name>.jouleon` (one file per project), `library/parts/`
+(one file per part of your own library) and `jouleon-workspace.json`. Results are never
+committed; they are recalculated after a sync. File layout:
+[project-format.md, "Git workspaces"](https://github.com/jouleon/jouleon/blob/main/docs/project-format.md#git-workspaces).
+
+### Create, clone or connect a workspace
+
+"Settings" → **"Workspace (Git)"**:
+
+1. Enter **"Name (author)"** and **"E-mail (author)"**; they go into every commit.
+2. Choose the sync mode, **"Automatic"** or **"Manual"** (below).
+3. Then one of:
+   - **"Create workspace"**: a new, empty workspace with the name you enter. Your current own
+     part library is copied into it (one file per part) as the second commit.
+   - **"Clone"**: an existing workspace from its "Remote URL (https or folder)", e.g. the one
+     you created on your other device.
+   - **"Open existing folder"** (desktop): a workspace that is already on this computer.
+
+   On the desktop "Choose the folder" asks where the workspace goes; otherwise it goes to
+   `workspaces/<name>` in Jouleon's data folder (on Android always there, section 13).
+4. A new workspace has no remote yet. Create an **empty** repository on your Git host (or an
+   empty folder on a network drive), paste its address into "Remote URL (https or folder)" and
+   press **"Connect"**. Jouleon pushes the workspace there.
+
+While a workspace is active, **File › Save** of a new project writes it to
+`projects/<name>.jouleon` in the workspace, and **File › "Workspace projects…"** lists the
+workspace's projects (also on Android, where the file dialog cannot reach the app's folder).
+Parts you save with the datasheet import go to the workspace's library. **"Disconnect"** makes
+Jouleon forget the workspace; its folder stays on the disk.
+
+### Sign-in
+
+A remote on a Git host needs a sign-in to push (and to clone a private repository); a remote in
+a folder needs none ("Local remote: no sign-in needed."). The card shows "Signed in at
+github.com." or "Not signed in at …".
+
+- **"Sign in with a token"**: for any host. Enter the host (e.g. `gitlab.com`), optionally your
+  user name, and a **personal access token** with read and write access to the repository
+  (GitHub: fine-grained token with "Contents: read and write", or a classic token with the
+  `repo` scope).
+- **"Sign in with GitHub"** (remotes on github.com): Jouleon shows a code; press "Open page",
+  enter the code on github.com and allow access. You never type your password into Jouleon.
+- **"Sign out"** removes the sign-in of that host.
+
+The token is kept only in the operating system's key store (table in section 13), never in the
+workspace or in Jouleon's settings files.
+
+To **clone a private repository on a device that has no sign-in yet**, just press "Clone":
+when the host asks for a sign-in, Jouleon opens "Sign in with GitHub" (github.com) or the token
+dialog (other hosts) and then clones.
+
+### Automatic and manual sync
+
+- **"Automatic"** (default): every save is a commit with a generated message (for example
+  "Buck 48→12 V: f_sw 200 kHz → 250 kHz"); Jouleon syncs when it starts, before a workspace
+  project opens and a few seconds after the last save. "Sync now" syncs at once.
+- **"Manual"**: nothing is committed by itself. The workspace screen lists your local changes;
+  write a "Commit message" and press **"Commit and sync"**.
+
+A sync commits open changes, fetches, merges by meaning and pushes. If a project that is open
+changes through a sync, Jouleon shows its new state.
+
+### Status in the app bar
+
+With an active workspace the app bar shows the sync status and the branch, e.g. "Synced · main":
+
+| Status | Meaning |
+|--------|---------|
+| "Syncing" | a sync is running |
+| "Synced" | everything is committed and on the remote |
+| "Changes pending" | uncommitted changes or commits not pushed yet |
+| "Offline" | the remote cannot be reached; commits stay local and go out later |
+| "Sign-in needed" | the remote asks for a sign-in ("Settings" → "Workspace (Git)") |
+| "Conflict" | a merge waits for your choices |
+| "Sync failed" | another error; the workspace screen shows it |
+
+Tap the status to open the **workspace screen** (also "Open workspace" on the settings card); with
+a conflict it opens the conflict dialog. The screen has the tabs "Changes", "Branches",
+"History", "Versions" and "Team library". "Changes" shows the branch, the remote, how many
+commits wait to be pushed and pulled, and the local changes; **"Discard changes"** throws away
+all uncommitted changes after a question.
+
+### Conflicts
+
+When the same value was changed differently on two devices (or two branches), **"Resolve
+conflicts"** lists each such value with "Common state", "Mine" and "Theirs" (with units). Choose
+per value, or for all values with **"All mine"** / **"All theirs"**, or per file:
+
+- **"My file"** / **"Their file"**: keep one version of the whole file;
+- **"Both as copies"**: keep yours and add theirs next to it (a project as
+  `<name>-theirs.jouleon` named "… (theirs)", a part with the id `<id>-theirs`).
+
+"Apply" merges with your choices. Some files can only be chosen as a whole (the dialog says
+why). Cancelling changes nothing on disk; the conflict waits until you resolve it.
+
+### Release a version
+
+Tab **"Versions"**, choose "Project" (the open project) or "Library", then **"Release
+version"**: the dialog suggests the next version numbers after "Last version: …", takes a
+"Version number (X.Y.Z)" and "Release notes", and shows the tag it creates:
+`project/<name>/vX.Y.Z` for a project, `library/vX.Y.Z` for the library. The tag is pushed to
+the remote; offline it stays local ("… created locally but not pushed") and goes out with a later
+sync. A version is never changed afterwards; release a new one instead.
+
+### Versions list and compare
+
+The "Versions" tab lists the released versions of the project or the library with their date
+and release notes.
+
+- **"View read-only"** (projects) shows a version's values as "Version X.Y.Z (read-only)";
+  **"Open as new project"** opens it as an unsaved project, which you can calculate or save
+  under a new name.
+- **"Compare"** chooses "From" and "To" (a version or "Current state") and shows every changed
+  value with "Before" and "After" (files added or removed are marked). Results are not
+  compared there: open the versions and calculate to compare losses and temperatures.
+
+### Team library
+
+A team library is a workspace of its own whose library your team releases with tags
+(`library/vX.Y.Z`). Tab **"Team library"** → **"Pin library"**: a "Short name", its "Remote URL"
+and the "Tag (e.g. library/v1.0.0)". Its parts then appear in the part pickers next to your own
+(read-only; your own part wins if the ids are equal), and every device that syncs the workspace
+uses the same pinned version. When the team releases a newer tag, the entry shows "Newer version
+available: …" and **"Update"** moves the pin; "Edit" and "Remove" change or drop it. Offline the
+cached copy is used.
+
+### Branches
+
+Tab **"Branches"**: **"New branch"** creates a branch from the current state; each branch is
+marked "Local only", "Also on the remote" or "Only on the remote".
+
+- **"Switch"** changes to another branch. With uncommitted changes Jouleon first asks to commit
+  or discard them.
+- **"Merge into …"** merges another branch into the current one, by meaning, with the same
+  conflict dialog as a sync.
+- **"Delete"** deletes the local branch only; merged or pushed commits stay.
+- **"Open pull request"** opens the compare page of GitHub, GitLab or Gitea in the browser, so
+  the team can review the branch there. Other remotes have no such page.
+
+Rebase, cherry-pick and force-push are not in the app on purpose; the workspace is a normal Git
+repository, so you can use any Git tool on it.
+
+### History and restore
+
+Tab **"History"**: the commits of the "Whole workspace", of the "Open project" or of one part,
+each with author, time and the readable changes ("study.operating_point.f_sw: 200 kHz →
+250 kHz"). **"Restore this state"** sets a file back to its state at that commit as a **new**
+commit; the history stays.
+
+### Command-line Git
+
+The workspace's `.gitattributes` names Jouleon's merge for project, library and manifest files.
+If you also merge with the `git` command line, register it once per clone, with the command-line
+program `jouleon` on the `PATH` (built from the
+[umbrella repository](https://github.com/jouleon/jouleon) with
+`cargo build --release -p jouleon-cli`):
+
+```bash
+git config merge.jouleon.name "Jouleon merge by meaning"
+git config merge.jouleon.driver "jouleon merge %O %A %B --path %P"
+```
+
+A true conflict leaves your file unchanged and Git marks it as conflicted. `jouleon diff
+old.jouleon new.jouleon` prints the readable changes between two files.
+
+### Android and the web demo
+
+- **Android:** sync runs only while Jouleon is open (on start, when a project opens, after a
+  save, or with "Sync now"); there is no background sync. The workspace lives in the app's own
+  storage; open its projects with File › "Workspace projects…". Uninstalling the app deletes
+  this folder, so sync before you uninstall.
+- **Web demo:** no Git and no workspace (the browser has no file system); use download and
+  upload of `.jouleon` files.

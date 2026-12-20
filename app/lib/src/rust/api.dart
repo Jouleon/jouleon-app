@@ -15,7 +15,7 @@ import 'schematic.dart';
 import 'transformer.dart';
 
 // These functions are ignored because they are not marked as `pub`: `check_map_args`, `datasheet`, `from_samples`, `series`, `signal`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// Version of the Rust core.
 String coreVersion() => RustLib.instance.api.crateApiCoreVersion();
@@ -697,6 +697,302 @@ List<ComponentInfo> userLibraryComponents({required String userLibraryJson}) =>
     RustLib.instance.api.crateApiUserLibraryComponents(
       userLibraryJson: userLibraryJson,
     );
+
+/// `true` where Git workspaces work (desktop and Android), `false` in the web demo.
+bool vcsAvailable() => RustLib.instance.api.crateApiVcsAvailable();
+
+/// Creates a workspace in the folder `root` (created if missing; must not hold a repository):
+/// manifest named `name`, `.gitignore`, `.gitattributes` and a first commit by `author`.
+Future<VcsStatusDto> vcsInit({
+  required String root,
+  required String name,
+  required VcsAuthorDto author,
+}) => RustLib.instance.api.crateApiVcsInit(
+  root: root,
+  name: name,
+  author: author,
+);
+
+/// Clones the workspace at `url` (https or a local folder) into the empty or missing folder
+/// `root`.
+Future<VcsStatusDto> vcsClone({
+  required String url,
+  required String root,
+  VcsCredentialsDto? credentials,
+}) => RustLib.instance.api.crateApiVcsClone(
+  url: url,
+  root: root,
+  credentials: credentials,
+);
+
+/// Branch, head, remote, ahead/behind and uncommitted changes of the workspace at `root`.
+/// Errors with `[not_a_workspace]` if `root` is none.
+Future<VcsStatusDto> vcsStatus({required String root}) =>
+    RustLib.instance.api.crateApiVcsStatus(root: root);
+
+/// Sets the remote of the workspace (credentials in the URL are dropped).
+Future<VcsStatusDto> vcsSetRemote({
+  required String root,
+  required String url,
+}) => RustLib.instance.api.crateApiVcsSetRemote(root: root, url: url);
+
+/// A commit message for the uncommitted changes, made from the readable changes: one line per
+/// file, e.g. `Buck 48→12 V: f_sw 200 kHz → 250 kHz`. Empty if nothing changed.
+Future<String> vcsCommitMessage({required String root}) =>
+    RustLib.instance.api.crateApiVcsCommitMessage(root: root);
+
+/// Commits every change of the working tree; the new commit id, `None` if nothing changed.
+Future<String?> vcsCommitAll({
+  required String root,
+  required String message,
+  required VcsAuthorDto author,
+}) => RustLib.instance.api.crateApiVcsCommitAll(
+  root: root,
+  message: message,
+  author: author,
+);
+
+/// Fetches and merges the remote's current branch by meaning. The working tree must be clean.
+/// On conflicts nothing changes: call again with the user's `resolutions`.
+Future<VcsPullOutcomeDto> vcsPull({
+  required String root,
+  VcsCredentialsDto? credentials,
+  required VcsAuthorDto author,
+  required VcsResolutionsDto resolutions,
+}) => RustLib.instance.api.crateApiVcsPull(
+  root: root,
+  credentials: credentials,
+  author: author,
+  resolutions: resolutions,
+);
+
+/// Pushes the current branch. `[not_fast_forward]`: pull first.
+Future<VcsPushOutcomeDto> vcsPush({
+  required String root,
+  VcsCredentialsDto? credentials,
+}) =>
+    RustLib.instance.api.crateApiVcsPush(root: root, credentials: credentials);
+
+/// Drops every uncommitted change (files go back to the last commit, new files are removed).
+Future<VcsStatusDto> vcsDiscardChanges({required String root}) =>
+    RustLib.instance.api.crateApiVcsDiscardChanges(root: root);
+
+/// Local branches and the remote's branches that have no local one yet, sorted by name.
+Future<List<VcsBranchDto>> vcsBranches({required String root}) =>
+    RustLib.instance.api.crateApiVcsBranches(root: root);
+
+/// Creates branch `name` at the current commit (does not switch).
+Future<void> vcsCreateBranch({required String root, required String name}) =>
+    RustLib.instance.api.crateApiVcsCreateBranch(root: root, name: name);
+
+/// Switches to branch `name`. The working tree must be clean (`[uncommitted]`).
+Future<VcsStatusDto> vcsSwitchBranch({
+  required String root,
+  required String name,
+}) => RustLib.instance.api.crateApiVcsSwitchBranch(root: root, name: name);
+
+/// Deletes the local branch `name` (not the current one).
+Future<void> vcsDeleteBranch({required String root, required String name}) =>
+    RustLib.instance.api.crateApiVcsDeleteBranch(root: root, name: name);
+
+/// Merges branch `name` into the current branch by meaning, like [`vcs_pull`].
+Future<VcsPullOutcomeDto> vcsMergeBranch({
+  required String root,
+  required String name,
+  required VcsAuthorDto author,
+  required VcsResolutionsDto resolutions,
+}) => RustLib.instance.api.crateApiVcsMergeBranch(
+  root: root,
+  name: name,
+  author: author,
+  resolutions: resolutions,
+);
+
+/// The host's page for a pull/merge request from `branch` into `base` (GitHub, GitLab, Gitea
+/// style hosts); `None` for other remotes.
+Future<String?> vcsPullRequestUrl({
+  required String root,
+  required String branch,
+  required String base,
+}) => RustLib.instance.api.crateApiVcsPullRequestUrl(
+  root: root,
+  branch: branch,
+  base: base,
+);
+
+/// Tag prefix of the released versions of the workspace file `path` (relative):
+/// `project/<slug>/` for `projects/<slug>.jouleon`, `library/` for the library (any path below
+/// `library/` or an empty path).
+String vcsReleasePrefix({required String path}) =>
+    RustLib.instance.api.crateApiVcsReleasePrefix(path: path);
+
+/// Tags whose name starts with `prefix` (`""`: all), newest first.
+Future<List<VcsTagDto>> vcsTags({
+  required String root,
+  required String prefix,
+}) => RustLib.instance.api.crateApiVcsTags(root: root, prefix: prefix);
+
+/// SemVer suggestions from the highest `<prefix>vX.Y.Z` tag.
+Future<VcsVersionSuggestionDto> vcsNextVersions({
+  required String root,
+  required String prefix,
+}) => RustLib.instance.api.crateApiVcsNextVersions(root: root, prefix: prefix);
+
+/// Releases a version: annotated tag `<prefix>v<version>` (`version` = `X.Y.Z`) at the current
+/// commit with `notes`, pushed if the workspace has a remote. Uncommitted changes are not part
+/// of the release (commit first).
+Future<VcsReleaseDto> vcsRelease({
+  required String root,
+  required String prefix,
+  required String version,
+  required String notes,
+  required VcsAuthorDto author,
+  VcsCredentialsDto? credentials,
+}) => RustLib.instance.api.crateApiVcsRelease(
+  root: root,
+  prefix: prefix,
+  version: version,
+  notes: notes,
+  author: author,
+  credentials: credentials,
+);
+
+/// History of the current branch, newest first, at most `limit` commits; with `path`, only
+/// commits that changed that file, each with its readable changes.
+Future<List<VcsCommitChangesDto>> vcsHistory({
+  required String root,
+  String? path,
+  required int limit,
+}) => RustLib.instance.api.crateApiVcsHistory(
+  root: root,
+  path: path,
+  limit: limit,
+);
+
+/// Files that differ from revision `from` to revision `to` (`None`: the working tree),
+/// optionally only `path`, with readable changes. Revisions: branch, tag or commit id.
+Future<List<VcsFileDiffDto>> vcsDiff({
+  required String root,
+  required String from,
+  String? to,
+  String? path,
+}) => RustLib.instance.api.crateApiVcsDiff(
+  root: root,
+  from: from,
+  to: to,
+  path: path,
+);
+
+/// The text of `path` at revision `rev`, `None` if it did not exist there.
+Future<String?> vcsFileAt({
+  required String root,
+  required String rev,
+  required String path,
+}) => RustLib.instance.api.crateApiVcsFileAt(root: root, rev: rev, path: path);
+
+/// Every value of a project, library or manifest file as a readable row (path and value with
+/// unit in [`VcsFileChangeDto::new`]), for the read-only view of a released version.
+List<VcsFileChangeDto> vcsValues({required String json}) =>
+    RustLib.instance.api.crateApiVcsValues(json: json);
+
+/// Restores `path` to its state at `rev` as a new commit (history is never rewritten); the new
+/// commit id, `None` if the file was already in that state.
+Future<String?> vcsRestore({
+  required String root,
+  required String rev,
+  required String path,
+  required VcsAuthorDto author,
+}) => RustLib.instance.api.crateApiVcsRestore(
+  root: root,
+  rev: rev,
+  path: path,
+  author: author,
+);
+
+/// Absolute path for saving the project `name` in the workspace: `projects/<slug>.jouleon`, or
+/// `projects/<slug>-2.jouleon` … if that file exists. `current` (the project's file) is kept
+/// if it is already in the workspace's project folder.
+String vcsProjectPath({
+  required String root,
+  required String name,
+  String? current,
+}) => RustLib.instance.api.crateApiVcsProjectPath(
+  root: root,
+  name: name,
+  current: current,
+);
+
+/// `path` relative to the workspace `root` (`/` separated), `None` if it is outside.
+String? vcsRelativePath({required String root, required String path}) =>
+    RustLib.instance.api.crateApiVcsRelativePath(root: root, path: path);
+
+/// Workspace path of the record file of library part `id` (`library/parts/<file name>`).
+String vcsLibraryRecordPath({required String id}) =>
+    RustLib.instance.api.crateApiVcsLibraryRecordPath(id: id);
+
+/// The workspace's own library (`library/parts/*.json`) as one library file text
+/// (`write_library` format), `None` if it has no parts.
+Future<String?> vcsLibraryLoad({required String root}) =>
+    RustLib.instance.api.crateApiVcsLibraryLoad(root: root);
+
+/// Writes the library file text `library_json` as record files to `library/parts/`: changed
+/// records are rewritten, removed ones deleted, unchanged files left alone.
+Future<void> vcsLibrarySave({
+  required String root,
+  required String libraryJson,
+}) => RustLib.instance.api.crateApiVcsLibrarySave(
+  root: root,
+  libraryJson: libraryJson,
+);
+
+/// The manifest of the workspace.
+Future<VcsManifestDto> vcsManifest({required String root}) =>
+    RustLib.instance.api.crateApiVcsManifest(root: root);
+
+/// Adds the pinned library `library` to the manifest, or replaces the one with its name (e.g.
+/// a new tag). Not committed.
+Future<VcsManifestDto> vcsPinLibrary({
+  required String root,
+  required VcsPinnedLibraryDto library_,
+}) =>
+    RustLib.instance.api.crateApiVcsPinLibrary(root: root, library_: library_);
+
+/// Removes the pinned library `name` from the manifest. Not committed.
+Future<VcsManifestDto> vcsUnpinLibrary({
+  required String root,
+  required String name,
+}) => RustLib.instance.api.crateApiVcsUnpinLibrary(root: root, name: name);
+
+/// The parts of the pinned library `name` at its tag (clone or fetch below
+/// `.jouleon-cache/libraries/`, offline the cached copy) and a newer tag on its remote.
+Future<VcsTeamLibraryDto> vcsTeamLibrary({
+  required String root,
+  required String name,
+  VcsCredentialsDto? credentials,
+}) => RustLib.instance.api.crateApiVcsTeamLibrary(
+  root: root,
+  name: name,
+  credentials: credentials,
+);
+
+/// Joins library file texts for the part pickers: `own` first, then `others`; a record whose id
+/// an earlier library already has is left out. `None` if all are empty.
+String? vcsJoinLibraries({String? own, required List<String> others}) =>
+    RustLib.instance.api.crateApiVcsJoinLibraries(own: own, others: others);
+
+/// Starts a GitHub device sign-in for the OAuth app `client_id` (scope `repo`).
+Future<VcsDeviceCodeDto> vcsDeviceStart({required String clientId}) =>
+    RustLib.instance.api.crateApiVcsDeviceStart(clientId: clientId);
+
+/// Asks GitHub once whether the device sign-in `device_code` is done. Wait the interval
+/// between calls.
+Future<VcsDevicePollDto> vcsDevicePoll({
+  required String clientId,
+  required String deviceCode,
+}) => RustLib.instance.api.crateApiVcsDevicePoll(
+  clientId: clientId,
+  deviceCode: deviceCode,
+);
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<AssistantSession>>
 abstract class AssistantSession implements RustOpaqueInterface {
@@ -5889,6 +6185,880 @@ class UnverifiedNumberDto {
           value == other.value &&
           start == other.start &&
           end == other.end;
+}
+
+/// Author of commits and tags.
+class VcsAuthorDto {
+  /// Display name.
+  final String name;
+
+  /// E-mail address (may be a no-reply address).
+  final String email;
+
+  const VcsAuthorDto({required this.name, required this.email});
+
+  @override
+  int get hashCode => name.hashCode ^ email.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is VcsAuthorDto &&
+          runtimeType == other.runtimeType &&
+          name == other.name &&
+          email == other.email;
+}
+
+/// A branch.
+class VcsBranchDto {
+  /// Short name, e.g. `main`.
+  final String name;
+
+  /// `true` for the checked-out branch.
+  final bool current;
+
+  /// `true` if the branch exists on the remote.
+  final bool hasUpstream;
+
+  /// `true` if only the remote has it (switching to it creates the local branch).
+  final bool remoteOnly;
+
+  const VcsBranchDto({
+    required this.name,
+    required this.current,
+    required this.hasUpstream,
+    required this.remoteOnly,
+  });
+
+  @override
+  int get hashCode =>
+      name.hashCode ^
+      current.hashCode ^
+      hasUpstream.hashCode ^
+      remoteOnly.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is VcsBranchDto &&
+          runtimeType == other.runtimeType &&
+          name == other.name &&
+          current == other.current &&
+          hasUpstream == other.hasUpstream &&
+          remoteOnly == other.remoteOnly;
+}
+
+/// How a file differs.
+enum VcsChangeStatusDto {
+  /// New file.
+  added,
+
+  /// Changed content.
+  modified,
+
+  /// Removed file.
+  deleted,
+}
+
+/// A commit with its changed files (against its first parent).
+class VcsCommitChangesDto {
+  /// The commit.
+  final VcsCommitDto commit;
+
+  /// Its changed files with readable changes.
+  final List<VcsFileDiffDto> files;
+
+  const VcsCommitChangesDto({required this.commit, required this.files});
+
+  @override
+  int get hashCode => commit.hashCode ^ files.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is VcsCommitChangesDto &&
+          runtimeType == other.runtimeType &&
+          commit == other.commit &&
+          files == other.files;
+}
+
+/// One commit.
+class VcsCommitDto {
+  /// Full id (hex).
+  final String id;
+
+  /// First line of the message.
+  final String summary;
+
+  /// Whole message.
+  final String message;
+
+  /// Author name.
+  final String author;
+
+  /// Author e-mail.
+  final String email;
+
+  /// Author time in s since the Unix epoch (UTC).
+  final PlatformInt64 time;
+
+  /// Parent ids; two for a merge.
+  final List<String> parents;
+
+  const VcsCommitDto({
+    required this.id,
+    required this.summary,
+    required this.message,
+    required this.author,
+    required this.email,
+    required this.time,
+    required this.parents,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      summary.hashCode ^
+      message.hashCode ^
+      author.hashCode ^
+      email.hashCode ^
+      time.hashCode ^
+      parents.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is VcsCommitDto &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          summary == other.summary &&
+          message == other.message &&
+          author == other.author &&
+          email == other.email &&
+          time == other.time &&
+          parents == other.parents;
+}
+
+/// A file that needs the user's decision.
+class VcsConflictFileDto {
+  /// Path in the workspace.
+  final String path;
+
+  /// Display name: project name or library part id from the file, else the path.
+  final String title;
+
+  /// Conflicting values (resolvable one by one); empty when only a whole-file choice works.
+  final List<VcsValueConflictDto> values;
+
+  /// Why the file cannot merge value by value, `None` when [`Self::values`] lists them.
+  final String? reason;
+
+  /// The local side removed the file.
+  final bool removedHere;
+
+  /// The incoming side removed the file.
+  final bool removedThere;
+
+  const VcsConflictFileDto({
+    required this.path,
+    required this.title,
+    required this.values,
+    this.reason,
+    required this.removedHere,
+    required this.removedThere,
+  });
+
+  @override
+  int get hashCode =>
+      path.hashCode ^
+      title.hashCode ^
+      values.hashCode ^
+      reason.hashCode ^
+      removedHere.hashCode ^
+      removedThere.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is VcsConflictFileDto &&
+          runtimeType == other.runtimeType &&
+          path == other.path &&
+          title == other.title &&
+          values == other.values &&
+          reason == other.reason &&
+          removedHere == other.removedHere &&
+          removedThere == other.removedThere;
+}
+
+/// Credentials for an https remote: user name and token (personal access token or OAuth
+/// token), sent as HTTP basic authentication. Kept in the operating system's key store by the
+/// app; never written to a workspace, a log or an error text.
+class VcsCredentialsDto {
+  /// User name; for GitHub tokens any name works (`x-access-token`).
+  final String username;
+
+  /// The token.
+  final String token;
+
+  const VcsCredentialsDto({required this.username, required this.token});
+
+  @override
+  int get hashCode => username.hashCode ^ token.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is VcsCredentialsDto &&
+          runtimeType == other.runtimeType &&
+          username == other.username &&
+          token == other.token;
+}
+
+/// A started GitHub device sign-in.
+class VcsDeviceCodeDto {
+  /// Secret code of this sign-in, passed back to [`vcs_device_poll`]; never shown.
+  final String deviceCode;
+
+  /// Code the user types on the verification page.
+  final String userCode;
+
+  /// Page where the user enters the code.
+  final String verificationUri;
+
+  /// Lifetime of the codes in s.
+  final int expiresIn;
+
+  /// Smallest wait between two polls in s.
+  final int interval;
+
+  const VcsDeviceCodeDto({
+    required this.deviceCode,
+    required this.userCode,
+    required this.verificationUri,
+    required this.expiresIn,
+    required this.interval,
+  });
+
+  @override
+  int get hashCode =>
+      deviceCode.hashCode ^
+      userCode.hashCode ^
+      verificationUri.hashCode ^
+      expiresIn.hashCode ^
+      interval.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is VcsDeviceCodeDto &&
+          runtimeType == other.runtimeType &&
+          deviceCode == other.deviceCode &&
+          userCode == other.userCode &&
+          verificationUri == other.verificationUri &&
+          expiresIn == other.expiresIn &&
+          interval == other.interval;
+}
+
+/// Answer of [`vcs_device_poll`].
+class VcsDevicePollDto {
+  /// The state.
+  final VcsDeviceStateDto state;
+
+  /// New poll interval in s for `SlowDown`.
+  final int? interval;
+
+  /// The credentials for `Token`.
+  final VcsCredentialsDto? credentials;
+
+  const VcsDevicePollDto({
+    required this.state,
+    this.interval,
+    this.credentials,
+  });
+
+  @override
+  int get hashCode => state.hashCode ^ interval.hashCode ^ credentials.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is VcsDevicePollDto &&
+          runtimeType == other.runtimeType &&
+          state == other.state &&
+          interval == other.interval &&
+          credentials == other.credentials;
+}
+
+/// State of a device sign-in.
+enum VcsDeviceStateDto {
+  /// The user has not entered the code yet.
+  pending,
+
+  /// Polled too fast; wait [`VcsDevicePollDto::interval`] s.
+  slowDown,
+
+  /// Signed in; [`VcsDevicePollDto::credentials`] holds the token.
+  token,
+
+  /// The user declined.
+  denied,
+
+  /// The codes expired.
+  expired,
+}
+
+/// One readable change of a value: path in the file and the values with SI prefix and unit
+/// (`jouleon_io::workspace::diff_files`).
+class VcsFileChangeDto {
+  /// Location in the file, e.g. `study.operating_point.f_sw`.
+  final String path;
+
+  /// The value before, e.g. `200 kHz`; `None` if it was added.
+  final String? old;
+
+  /// The value after; `None` if it was removed.
+  final String? new_;
+
+  const VcsFileChangeDto({required this.path, this.old, this.new_});
+
+  @override
+  int get hashCode => path.hashCode ^ old.hashCode ^ new_.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is VcsFileChangeDto &&
+          runtimeType == other.runtimeType &&
+          path == other.path &&
+          old == other.old &&
+          new_ == other.new_;
+}
+
+/// Choice for a whole conflicting file.
+enum VcsFileChoiceDto {
+  /// Keep the local version.
+  ours,
+
+  /// Take the incoming version.
+  theirs,
+
+  /// Keep the local version and add the incoming one as a copy (`<name>-theirs`).
+  both,
+}
+
+/// A file that differs between two revisions.
+class VcsFileDiffDto {
+  /// Path in the workspace.
+  final String path;
+
+  /// Added, modified or deleted.
+  final VcsChangeStatusDto status;
+
+  /// Readable changes (empty for added or deleted files and for files that are not project,
+  /// library or manifest files).
+  final List<VcsFileChangeDto> changes;
+
+  const VcsFileDiffDto({
+    required this.path,
+    required this.status,
+    required this.changes,
+  });
+
+  @override
+  int get hashCode => path.hashCode ^ status.hashCode ^ changes.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is VcsFileDiffDto &&
+          runtimeType == other.runtimeType &&
+          path == other.path &&
+          status == other.status &&
+          changes == other.changes;
+}
+
+/// The choice for one whole file.
+class VcsFileResolutionDto {
+  /// File path in the workspace.
+  final String file;
+
+  /// The choice.
+  final VcsFileChoiceDto choice;
+
+  const VcsFileResolutionDto({required this.file, required this.choice});
+
+  @override
+  int get hashCode => file.hashCode ^ choice.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is VcsFileResolutionDto &&
+          runtimeType == other.runtimeType &&
+          file == other.file &&
+          choice == other.choice;
+}
+
+/// An uncommitted change of the working tree.
+class VcsFileStatusDto {
+  /// Path relative to the workspace root, `/` separated.
+  final String path;
+
+  /// What changed.
+  final VcsChangeStatusDto status;
+
+  const VcsFileStatusDto({required this.path, required this.status});
+
+  @override
+  int get hashCode => path.hashCode ^ status.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is VcsFileStatusDto &&
+          runtimeType == other.runtimeType &&
+          path == other.path &&
+          status == other.status;
+}
+
+/// The workspace manifest.
+class VcsManifestDto {
+  /// Display name.
+  final String name;
+
+  /// Pinned team libraries.
+  final List<VcsPinnedLibraryDto> libraries;
+
+  const VcsManifestDto({required this.name, required this.libraries});
+
+  @override
+  int get hashCode => name.hashCode ^ libraries.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is VcsManifestDto &&
+          runtimeType == other.runtimeType &&
+          name == other.name &&
+          libraries == other.libraries;
+}
+
+/// A library workspace pinned at a tag in the manifest.
+class VcsPinnedLibraryDto {
+  /// Short name (letters, digits, `-`, `_`, `.`), unique in the manifest.
+  final String name;
+
+  /// Clone URL (https or a local folder).
+  final String url;
+
+  /// The pinned tag, e.g. `library/v1.3.0`.
+  final String tag;
+
+  const VcsPinnedLibraryDto({
+    required this.name,
+    required this.url,
+    required this.tag,
+  });
+
+  @override
+  int get hashCode => name.hashCode ^ url.hashCode ^ tag.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is VcsPinnedLibraryDto &&
+          runtimeType == other.runtimeType &&
+          name == other.name &&
+          url == other.url &&
+          tag == other.tag;
+}
+
+/// What a pull or a branch merge did.
+enum VcsPullKindDto {
+  /// Nothing new.
+  upToDate,
+
+  /// The branch moved forward to the incoming commit.
+  fastForward,
+
+  /// A merge commit joined both sides.
+  merged,
+
+  /// Nothing changed; the conflicts need the user's choices.
+  conflicts,
+}
+
+/// Result of [`vcs_pull`] and [`vcs_merge_branch`].
+class VcsPullOutcomeDto {
+  /// What happened.
+  final VcsPullKindDto kind;
+
+  /// The new head for `FastForward` and `Merged`.
+  final String? head;
+
+  /// The conflicts for `Conflicts`, else empty.
+  final List<VcsConflictFileDto> conflicts;
+
+  const VcsPullOutcomeDto({
+    required this.kind,
+    this.head,
+    required this.conflicts,
+  });
+
+  @override
+  int get hashCode => kind.hashCode ^ head.hashCode ^ conflicts.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is VcsPullOutcomeDto &&
+          runtimeType == other.runtimeType &&
+          kind == other.kind &&
+          head == other.head &&
+          conflicts == other.conflicts;
+}
+
+/// Result of [`vcs_push`].
+class VcsPushOutcomeDto {
+  /// `false` if the remote already had the commit.
+  final bool pushed;
+
+  /// The pushed branch.
+  final String? branch;
+
+  const VcsPushOutcomeDto({required this.pushed, this.branch});
+
+  @override
+  int get hashCode => pushed.hashCode ^ branch.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is VcsPushOutcomeDto &&
+          runtimeType == other.runtimeType &&
+          pushed == other.pushed &&
+          branch == other.branch;
+}
+
+/// Result of [`vcs_release`].
+class VcsReleaseDto {
+  /// The created tag.
+  final String tag;
+
+  /// `true` if the tag reached the remote.
+  final bool pushed;
+
+  /// Why the push failed (error text with code), `None` if pushed or without a remote.
+  final String? pushError;
+
+  const VcsReleaseDto({
+    required this.tag,
+    required this.pushed,
+    this.pushError,
+  });
+
+  @override
+  int get hashCode => tag.hashCode ^ pushed.hashCode ^ pushError.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is VcsReleaseDto &&
+          runtimeType == other.runtimeType &&
+          tag == other.tag &&
+          pushed == other.pushed &&
+          pushError == other.pushError;
+}
+
+/// The user's choices for a merge (empty: none yet).
+class VcsResolutionsDto {
+  /// Sides per conflicting value.
+  final List<VcsValueResolutionDto> values;
+
+  /// Choices per whole file (win over `values` of the same file).
+  final List<VcsFileResolutionDto> files;
+
+  const VcsResolutionsDto({required this.values, required this.files});
+
+  static Future<VcsResolutionsDto> default_() =>
+      RustLib.instance.api.crateApiVcsResolutionsDtoDefault();
+
+  @override
+  int get hashCode => values.hashCode ^ files.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is VcsResolutionsDto &&
+          runtimeType == other.runtimeType &&
+          values == other.values &&
+          files == other.files;
+}
+
+/// One side of a conflicting value.
+enum VcsSideDto {
+  /// The local value ("mine").
+  ours,
+
+  /// The incoming value ("theirs").
+  theirs,
+}
+
+/// State of a workspace.
+class VcsStatusDto {
+  /// Workspace folder (absolute).
+  final String root;
+
+  /// Display name from the manifest.
+  final String name;
+
+  /// Current branch, `None` for a detached HEAD.
+  final String? branch;
+
+  /// Current commit (hex), `None` before the first commit.
+  final String? head;
+
+  /// Remote URL without credentials, `None` without a remote.
+  final String? remoteUrl;
+
+  /// `true` if the remote-tracking branch of the current branch exists.
+  final bool hasUpstream;
+
+  /// Local commits the remote lacks.
+  final int ahead;
+
+  /// Remote commits the local branch lacks (as of the last fetch).
+  final int behind;
+
+  /// Uncommitted changes, sorted by path.
+  final List<VcsFileStatusDto> changes;
+
+  const VcsStatusDto({
+    required this.root,
+    required this.name,
+    this.branch,
+    this.head,
+    this.remoteUrl,
+    required this.hasUpstream,
+    required this.ahead,
+    required this.behind,
+    required this.changes,
+  });
+
+  @override
+  int get hashCode =>
+      root.hashCode ^
+      name.hashCode ^
+      branch.hashCode ^
+      head.hashCode ^
+      remoteUrl.hashCode ^
+      hasUpstream.hashCode ^
+      ahead.hashCode ^
+      behind.hashCode ^
+      changes.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is VcsStatusDto &&
+          runtimeType == other.runtimeType &&
+          root == other.root &&
+          name == other.name &&
+          branch == other.branch &&
+          head == other.head &&
+          remoteUrl == other.remoteUrl &&
+          hasUpstream == other.hasUpstream &&
+          ahead == other.ahead &&
+          behind == other.behind &&
+          changes == other.changes;
+}
+
+/// A tag (a released version).
+class VcsTagDto {
+  /// Tag name, e.g. `project/buck/v1.0.0`.
+  final String name;
+
+  /// The version part, e.g. `1.0.0`; `None` if the name does not end in `vX.Y.Z`.
+  final String? version;
+
+  /// Commit id (hex).
+  final String commit;
+
+  /// Release notes.
+  final String message;
+
+  /// Tag time in s since the Unix epoch (UTC).
+  final PlatformInt64 time;
+
+  const VcsTagDto({
+    required this.name,
+    this.version,
+    required this.commit,
+    required this.message,
+    required this.time,
+  });
+
+  @override
+  int get hashCode =>
+      name.hashCode ^
+      version.hashCode ^
+      commit.hashCode ^
+      message.hashCode ^
+      time.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is VcsTagDto &&
+          runtimeType == other.runtimeType &&
+          name == other.name &&
+          version == other.version &&
+          commit == other.commit &&
+          message == other.message &&
+          time == other.time;
+}
+
+/// The parts of a pinned team library at its tag (read-only).
+class VcsTeamLibraryDto {
+  /// The pin.
+  final VcsPinnedLibraryDto pin;
+
+  /// Library file text (`write_library` format) of the parts at the pinned tag; `None` if
+  /// the tag has no parts.
+  final String? libraryJson;
+
+  /// Highest `library/vX.Y.Z` tag on the remote above the pinned one, `None` if the pin is
+  /// the newest (or the remote could not be reached).
+  final String? newerTag;
+
+  /// `true` if the remote could not be reached and the cached copy was used.
+  final bool offline;
+
+  const VcsTeamLibraryDto({
+    required this.pin,
+    this.libraryJson,
+    this.newerTag,
+    required this.offline,
+  });
+
+  @override
+  int get hashCode =>
+      pin.hashCode ^
+      libraryJson.hashCode ^
+      newerTag.hashCode ^
+      offline.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is VcsTeamLibraryDto &&
+          runtimeType == other.runtimeType &&
+          pin == other.pin &&
+          libraryJson == other.libraryJson &&
+          newerTag == other.newerTag &&
+          offline == other.offline;
+}
+
+/// A value changed differently on both sides of a merge.
+class VcsValueConflictDto {
+  /// Location in the file; also the key of its resolution.
+  final String path;
+
+  /// Common ancestor's value with unit; `None` if both sides added it.
+  final String? base;
+
+  /// Local value ("mine"); `None` if removed locally.
+  final String? ours;
+
+  /// Incoming value ("theirs"); `None` if removed on the other side.
+  final String? theirs;
+
+  const VcsValueConflictDto({
+    required this.path,
+    this.base,
+    this.ours,
+    this.theirs,
+  });
+
+  @override
+  int get hashCode =>
+      path.hashCode ^ base.hashCode ^ ours.hashCode ^ theirs.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is VcsValueConflictDto &&
+          runtimeType == other.runtimeType &&
+          path == other.path &&
+          base == other.base &&
+          ours == other.ours &&
+          theirs == other.theirs;
+}
+
+/// The side chosen for one conflicting value.
+class VcsValueResolutionDto {
+  /// File path in the workspace.
+  final String file;
+
+  /// Value path ([`VcsValueConflictDto::path`]).
+  final String path;
+
+  /// The chosen side.
+  final VcsSideDto side;
+
+  const VcsValueResolutionDto({
+    required this.file,
+    required this.path,
+    required this.side,
+  });
+
+  @override
+  int get hashCode => file.hashCode ^ path.hashCode ^ side.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is VcsValueResolutionDto &&
+          runtimeType == other.runtimeType &&
+          file == other.file &&
+          path == other.path &&
+          side == other.side;
+}
+
+/// SemVer suggestions for the next release of a project or the library.
+class VcsVersionSuggestionDto {
+  /// The highest released version, `None` before the first release.
+  final String? last;
+
+  /// Next patch version (`1.2.4` after `1.2.3`; `1.0.0` before the first release).
+  final String patch;
+
+  /// Next minor version (`1.3.0`; `1.0.0` before the first release).
+  final String minor;
+
+  /// Next major version (`2.0.0`; `1.0.0` before the first release).
+  final String major;
+
+  const VcsVersionSuggestionDto({
+    this.last,
+    required this.patch,
+    required this.minor,
+    required this.major,
+  });
+
+  @override
+  int get hashCode =>
+      last.hashCode ^ patch.hashCode ^ minor.hashCode ^ major.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is VcsVersionSuggestionDto &&
+          runtimeType == other.runtimeType &&
+          last == other.last &&
+          patch == other.patch &&
+          minor == other.minor &&
+          major == other.major;
 }
 
 /// Winding resistance R(f, T) = R_dc,20 · (1 + α_T·(T − 20 °C)) · F_R(f) (mirrors

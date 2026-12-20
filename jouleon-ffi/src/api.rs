@@ -3681,6 +3681,671 @@ pub fn user_library_components(user_library_json: String) -> Result<Vec<Componen
     ))
 }
 
+// ---------------------------------------------------------------------------------------------
+// Git workspace (Git support G4/G5, jouleon/jouleon#355 and #356)
+//
+// A workspace is a Git repository with the layout of `jouleon_io::workspace` (projects,
+// library record files, manifest). The work is done by `jouleon-vcs` (`src/vcs.rs` maps the
+// data); every function opens the workspace at `root` again, so the bridge keeps no state.
+// The functions without `sync` run on a worker thread of the bridge, never on the UI thread.
+// Errors are texts that start with a code in brackets (`[network]`, `[auth]`, `[no_remote]`,
+// `[not_fast_forward]`, `[rejected]`, `[uncommitted]`, `[conflicts]`, `[invalid]`,
+// `[not_a_workspace]`, `[git]`, `[io]`, `[protocol]`, `[unavailable]`), so the app can tell
+// "offline" from "sign in" without parsing the message. The web demo has no Git: every call
+// fails with `[unavailable]` there and [`vcs_available`] is `false`. Credentials are never
+// written to disk, into a workspace or into an error text.
+
+/// Runs `$call` (a `Result<_, String>`) where Git is available; in the web demo (`wasm32`) the
+/// arguments are dropped and the call fails with `[unavailable]`.
+macro_rules! git_only {
+    ($call:expr; $($arg:ident),*) => {{
+        #[cfg(not(target_arch = "wasm32"))]
+        return $call;
+        #[cfg(target_arch = "wasm32")]
+        {
+            $(let _ = &$arg;)*
+            return Err("[unavailable] Git is not available in the web demo".to_string());
+        }
+    }};
+}
+
+/// Credentials for an https remote: user name and token (personal access token or OAuth
+/// token), sent as HTTP basic authentication. Kept in the operating system's key store by the
+/// app; never written to a workspace, a log or an error text.
+#[derive(Clone, PartialEq)]
+pub struct VcsCredentialsDto {
+    /// User name; for GitHub tokens any name works (`x-access-token`).
+    pub username: String,
+    /// The token.
+    pub token: String,
+}
+
+impl std::fmt::Debug for VcsCredentialsDto {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("VcsCredentialsDto")
+            .field("username", &self.username)
+            .field("token", &"<redacted>")
+            .finish()
+    }
+}
+
+/// Author of commits and tags.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VcsAuthorDto {
+    /// Display name.
+    pub name: String,
+    /// E-mail address (may be a no-reply address).
+    pub email: String,
+}
+
+/// How a file differs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum VcsChangeStatusDto {
+    /// New file.
+    Added,
+    /// Changed content.
+    Modified,
+    /// Removed file.
+    Deleted,
+}
+
+/// An uncommitted change of the working tree.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VcsFileStatusDto {
+    /// Path relative to the workspace root, `/` separated.
+    pub path: String,
+    /// What changed.
+    pub status: VcsChangeStatusDto,
+}
+
+/// State of a workspace.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VcsStatusDto {
+    /// Workspace folder (absolute).
+    pub root: String,
+    /// Display name from the manifest.
+    pub name: String,
+    /// Current branch, `None` for a detached HEAD.
+    pub branch: Option<String>,
+    /// Current commit (hex), `None` before the first commit.
+    pub head: Option<String>,
+    /// Remote URL without credentials, `None` without a remote.
+    pub remote_url: Option<String>,
+    /// `true` if the remote-tracking branch of the current branch exists.
+    pub has_upstream: bool,
+    /// Local commits the remote lacks.
+    pub ahead: u32,
+    /// Remote commits the local branch lacks (as of the last fetch).
+    pub behind: u32,
+    /// Uncommitted changes, sorted by path.
+    pub changes: Vec<VcsFileStatusDto>,
+}
+
+/// One readable change of a value: path in the file and the values with SI prefix and unit
+/// (`jouleon_io::workspace::diff_files`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VcsFileChangeDto {
+    /// Location in the file, e.g. `study.operating_point.f_sw`.
+    pub path: String,
+    /// The value before, e.g. `200 kHz`; `None` if it was added.
+    pub old: Option<String>,
+    /// The value after; `None` if it was removed.
+    pub new: Option<String>,
+}
+
+/// A file that differs between two revisions.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VcsFileDiffDto {
+    /// Path in the workspace.
+    pub path: String,
+    /// Added, modified or deleted.
+    pub status: VcsChangeStatusDto,
+    /// Readable changes (empty for added or deleted files and for files that are not project,
+    /// library or manifest files).
+    pub changes: Vec<VcsFileChangeDto>,
+}
+
+/// One commit.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VcsCommitDto {
+    /// Full id (hex).
+    pub id: String,
+    /// First line of the message.
+    pub summary: String,
+    /// Whole message.
+    pub message: String,
+    /// Author name.
+    pub author: String,
+    /// Author e-mail.
+    pub email: String,
+    /// Author time in s since the Unix epoch (UTC).
+    pub time: i64,
+    /// Parent ids; two for a merge.
+    pub parents: Vec<String>,
+}
+
+/// A commit with its changed files (against its first parent).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VcsCommitChangesDto {
+    /// The commit.
+    pub commit: VcsCommitDto,
+    /// Its changed files with readable changes.
+    pub files: Vec<VcsFileDiffDto>,
+}
+
+/// A branch.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VcsBranchDto {
+    /// Short name, e.g. `main`.
+    pub name: String,
+    /// `true` for the checked-out branch.
+    pub current: bool,
+    /// `true` if the branch exists on the remote.
+    pub has_upstream: bool,
+    /// `true` if only the remote has it (switching to it creates the local branch).
+    pub remote_only: bool,
+}
+
+/// A tag (a released version).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VcsTagDto {
+    /// Tag name, e.g. `project/buck/v1.0.0`.
+    pub name: String,
+    /// The version part, e.g. `1.0.0`; `None` if the name does not end in `vX.Y.Z`.
+    pub version: Option<String>,
+    /// Commit id (hex).
+    pub commit: String,
+    /// Release notes.
+    pub message: String,
+    /// Tag time in s since the Unix epoch (UTC).
+    pub time: i64,
+}
+
+/// SemVer suggestions for the next release of a project or the library.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VcsVersionSuggestionDto {
+    /// The highest released version, `None` before the first release.
+    pub last: Option<String>,
+    /// Next patch version (`1.2.4` after `1.2.3`; `1.0.0` before the first release).
+    pub patch: String,
+    /// Next minor version (`1.3.0`; `1.0.0` before the first release).
+    pub minor: String,
+    /// Next major version (`2.0.0`; `1.0.0` before the first release).
+    pub major: String,
+}
+
+/// Result of [`vcs_release`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VcsReleaseDto {
+    /// The created tag.
+    pub tag: String,
+    /// `true` if the tag reached the remote.
+    pub pushed: bool,
+    /// Why the push failed (error text with code), `None` if pushed or without a remote.
+    pub push_error: Option<String>,
+}
+
+/// A value changed differently on both sides of a merge.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VcsValueConflictDto {
+    /// Location in the file; also the key of its resolution.
+    pub path: String,
+    /// Common ancestor's value with unit; `None` if both sides added it.
+    pub base: Option<String>,
+    /// Local value ("mine"); `None` if removed locally.
+    pub ours: Option<String>,
+    /// Incoming value ("theirs"); `None` if removed on the other side.
+    pub theirs: Option<String>,
+}
+
+/// A file that needs the user's decision.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VcsConflictFileDto {
+    /// Path in the workspace.
+    pub path: String,
+    /// Display name: project name or library part id from the file, else the path.
+    pub title: String,
+    /// Conflicting values (resolvable one by one); empty when only a whole-file choice works.
+    pub values: Vec<VcsValueConflictDto>,
+    /// Why the file cannot merge value by value, `None` when [`Self::values`] lists them.
+    pub reason: Option<String>,
+    /// The local side removed the file.
+    pub removed_here: bool,
+    /// The incoming side removed the file.
+    pub removed_there: bool,
+}
+
+/// What a pull or a branch merge did.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum VcsPullKindDto {
+    /// Nothing new.
+    UpToDate,
+    /// The branch moved forward to the incoming commit.
+    FastForward,
+    /// A merge commit joined both sides.
+    Merged,
+    /// Nothing changed; the conflicts need the user's choices.
+    Conflicts,
+}
+
+/// Result of [`vcs_pull`] and [`vcs_merge_branch`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VcsPullOutcomeDto {
+    /// What happened.
+    pub kind: VcsPullKindDto,
+    /// The new head for `FastForward` and `Merged`.
+    pub head: Option<String>,
+    /// The conflicts for `Conflicts`, else empty.
+    pub conflicts: Vec<VcsConflictFileDto>,
+}
+
+/// One side of a conflicting value.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum VcsSideDto {
+    /// The local value ("mine").
+    Ours,
+    /// The incoming value ("theirs").
+    Theirs,
+}
+
+/// Choice for a whole conflicting file.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum VcsFileChoiceDto {
+    /// Keep the local version.
+    Ours,
+    /// Take the incoming version.
+    Theirs,
+    /// Keep the local version and add the incoming one as a copy (`<name>-theirs`).
+    Both,
+}
+
+/// The side chosen for one conflicting value.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VcsValueResolutionDto {
+    /// File path in the workspace.
+    pub file: String,
+    /// Value path ([`VcsValueConflictDto::path`]).
+    pub path: String,
+    /// The chosen side.
+    pub side: VcsSideDto,
+}
+
+/// The choice for one whole file.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VcsFileResolutionDto {
+    /// File path in the workspace.
+    pub file: String,
+    /// The choice.
+    pub choice: VcsFileChoiceDto,
+}
+
+/// The user's choices for a merge (empty: none yet).
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct VcsResolutionsDto {
+    /// Sides per conflicting value.
+    pub values: Vec<VcsValueResolutionDto>,
+    /// Choices per whole file (win over `values` of the same file).
+    pub files: Vec<VcsFileResolutionDto>,
+}
+
+/// Result of [`vcs_push`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VcsPushOutcomeDto {
+    /// `false` if the remote already had the commit.
+    pub pushed: bool,
+    /// The pushed branch.
+    pub branch: Option<String>,
+}
+
+/// A library workspace pinned at a tag in the manifest.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VcsPinnedLibraryDto {
+    /// Short name (letters, digits, `-`, `_`, `.`), unique in the manifest.
+    pub name: String,
+    /// Clone URL (https or a local folder).
+    pub url: String,
+    /// The pinned tag, e.g. `library/v1.3.0`.
+    pub tag: String,
+}
+
+/// The workspace manifest.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VcsManifestDto {
+    /// Display name.
+    pub name: String,
+    /// Pinned team libraries.
+    pub libraries: Vec<VcsPinnedLibraryDto>,
+}
+
+/// The parts of a pinned team library at its tag (read-only).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VcsTeamLibraryDto {
+    /// The pin.
+    pub pin: VcsPinnedLibraryDto,
+    /// Library file text (`write_library` format) of the parts at the pinned tag; `None` if
+    /// the tag has no parts.
+    pub library_json: Option<String>,
+    /// Highest `library/vX.Y.Z` tag on the remote above the pinned one, `None` if the pin is
+    /// the newest (or the remote could not be reached).
+    pub newer_tag: Option<String>,
+    /// `true` if the remote could not be reached and the cached copy was used.
+    pub offline: bool,
+}
+
+/// A started GitHub device sign-in.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VcsDeviceCodeDto {
+    /// Secret code of this sign-in, passed back to [`vcs_device_poll`]; never shown.
+    pub device_code: String,
+    /// Code the user types on the verification page.
+    pub user_code: String,
+    /// Page where the user enters the code.
+    pub verification_uri: String,
+    /// Lifetime of the codes in s.
+    pub expires_in: u32,
+    /// Smallest wait between two polls in s.
+    pub interval: u32,
+}
+
+/// State of a device sign-in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum VcsDeviceStateDto {
+    /// The user has not entered the code yet.
+    Pending,
+    /// Polled too fast; wait [`VcsDevicePollDto::interval`] s.
+    SlowDown,
+    /// Signed in; [`VcsDevicePollDto::credentials`] holds the token.
+    Token,
+    /// The user declined.
+    Denied,
+    /// The codes expired.
+    Expired,
+}
+
+/// Answer of [`vcs_device_poll`].
+#[derive(Debug, Clone, PartialEq)]
+pub struct VcsDevicePollDto {
+    /// The state.
+    pub state: VcsDeviceStateDto,
+    /// New poll interval in s for `SlowDown`.
+    pub interval: Option<u32>,
+    /// The credentials for `Token`.
+    pub credentials: Option<VcsCredentialsDto>,
+}
+
+/// `true` where Git workspaces work (desktop and Android), `false` in the web demo.
+#[flutter_rust_bridge::frb(sync)]
+pub fn vcs_available() -> bool {
+    cfg!(not(target_arch = "wasm32"))
+}
+
+/// Creates a workspace in the folder `root` (created if missing; must not hold a repository):
+/// manifest named `name`, `.gitignore`, `.gitattributes` and a first commit by `author`.
+pub fn vcs_init(root: String, name: String, author: VcsAuthorDto) -> Result<VcsStatusDto, String> {
+    git_only!(crate::vcs::init(&root, &name, &author); root, name, author)
+}
+
+/// Clones the workspace at `url` (https or a local folder) into the empty or missing folder
+/// `root`.
+pub fn vcs_clone(
+    url: String,
+    root: String,
+    credentials: Option<VcsCredentialsDto>,
+) -> Result<VcsStatusDto, String> {
+    git_only!(crate::vcs::clone(&url, &root, credentials.as_ref()); url, root, credentials)
+}
+
+/// Branch, head, remote, ahead/behind and uncommitted changes of the workspace at `root`.
+/// Errors with `[not_a_workspace]` if `root` is none.
+pub fn vcs_status(root: String) -> Result<VcsStatusDto, String> {
+    git_only!(crate::vcs::status(&root); root)
+}
+
+/// Sets the remote of the workspace (credentials in the URL are dropped).
+pub fn vcs_set_remote(root: String, url: String) -> Result<VcsStatusDto, String> {
+    git_only!(crate::vcs::set_remote(&root, &url); root, url)
+}
+
+/// A commit message for the uncommitted changes, made from the readable changes: one line per
+/// file, e.g. `Buck 48→12 V: f_sw 200 kHz → 250 kHz`. Empty if nothing changed.
+pub fn vcs_commit_message(root: String) -> Result<String, String> {
+    git_only!(crate::vcs::commit_message(&root); root)
+}
+
+/// Commits every change of the working tree; the new commit id, `None` if nothing changed.
+pub fn vcs_commit_all(
+    root: String,
+    message: String,
+    author: VcsAuthorDto,
+) -> Result<Option<String>, String> {
+    git_only!(crate::vcs::commit_all(&root, &message, &author); root, message, author)
+}
+
+/// Fetches and merges the remote's current branch by meaning. The working tree must be clean.
+/// On conflicts nothing changes: call again with the user's `resolutions`.
+pub fn vcs_pull(
+    root: String,
+    credentials: Option<VcsCredentialsDto>,
+    author: VcsAuthorDto,
+    resolutions: VcsResolutionsDto,
+) -> Result<VcsPullOutcomeDto, String> {
+    git_only!(crate::vcs::pull(&root, credentials.as_ref(), &author, &resolutions);
+        root, credentials, author, resolutions)
+}
+
+/// Pushes the current branch. `[not_fast_forward]`: pull first.
+pub fn vcs_push(
+    root: String,
+    credentials: Option<VcsCredentialsDto>,
+) -> Result<VcsPushOutcomeDto, String> {
+    git_only!(crate::vcs::push(&root, credentials.as_ref()); root, credentials)
+}
+
+/// Drops every uncommitted change (files go back to the last commit, new files are removed).
+pub fn vcs_discard_changes(root: String) -> Result<VcsStatusDto, String> {
+    git_only!(crate::vcs::discard_changes(&root); root)
+}
+
+/// Local branches and the remote's branches that have no local one yet, sorted by name.
+pub fn vcs_branches(root: String) -> Result<Vec<VcsBranchDto>, String> {
+    git_only!(crate::vcs::branches(&root); root)
+}
+
+/// Creates branch `name` at the current commit (does not switch).
+pub fn vcs_create_branch(root: String, name: String) -> Result<(), String> {
+    git_only!(crate::vcs::create_branch(&root, &name); root, name)
+}
+
+/// Switches to branch `name`. The working tree must be clean (`[uncommitted]`).
+pub fn vcs_switch_branch(root: String, name: String) -> Result<VcsStatusDto, String> {
+    git_only!(crate::vcs::switch_branch(&root, &name); root, name)
+}
+
+/// Deletes the local branch `name` (not the current one).
+pub fn vcs_delete_branch(root: String, name: String) -> Result<(), String> {
+    git_only!(crate::vcs::delete_branch(&root, &name); root, name)
+}
+
+/// Merges branch `name` into the current branch by meaning, like [`vcs_pull`].
+pub fn vcs_merge_branch(
+    root: String,
+    name: String,
+    author: VcsAuthorDto,
+    resolutions: VcsResolutionsDto,
+) -> Result<VcsPullOutcomeDto, String> {
+    git_only!(crate::vcs::merge_branch(&root, &name, &author, &resolutions);
+        root, name, author, resolutions)
+}
+
+/// The host's page for a pull/merge request from `branch` into `base` (GitHub, GitLab, Gitea
+/// style hosts); `None` for other remotes.
+pub fn vcs_pull_request_url(
+    root: String,
+    branch: String,
+    base: String,
+) -> Result<Option<String>, String> {
+    git_only!(crate::vcs::pull_request_url(&root, &branch, &base); root, branch, base)
+}
+
+/// Tag prefix of the released versions of the workspace file `path` (relative):
+/// `project/<slug>/` for `projects/<slug>.jouleon`, `library/` for the library (any path below
+/// `library/` or an empty path).
+#[flutter_rust_bridge::frb(sync)]
+pub fn vcs_release_prefix(path: String) -> String {
+    crate::vcs::release_prefix(&path)
+}
+
+/// Tags whose name starts with `prefix` (`""`: all), newest first.
+pub fn vcs_tags(root: String, prefix: String) -> Result<Vec<VcsTagDto>, String> {
+    git_only!(crate::vcs::tags(&root, &prefix); root, prefix)
+}
+
+/// SemVer suggestions from the highest `<prefix>vX.Y.Z` tag.
+pub fn vcs_next_versions(root: String, prefix: String) -> Result<VcsVersionSuggestionDto, String> {
+    git_only!(crate::vcs::next_versions(&root, &prefix); root, prefix)
+}
+
+/// Releases a version: annotated tag `<prefix>v<version>` (`version` = `X.Y.Z`) at the current
+/// commit with `notes`, pushed if the workspace has a remote. Uncommitted changes are not part
+/// of the release (commit first).
+pub fn vcs_release(
+    root: String,
+    prefix: String,
+    version: String,
+    notes: String,
+    author: VcsAuthorDto,
+    credentials: Option<VcsCredentialsDto>,
+) -> Result<VcsReleaseDto, String> {
+    git_only!(crate::vcs::release(&root, &prefix, &version, &notes, &author, credentials.as_ref());
+        root, prefix, version, notes, author, credentials)
+}
+
+/// History of the current branch, newest first, at most `limit` commits; with `path`, only
+/// commits that changed that file, each with its readable changes.
+pub fn vcs_history(
+    root: String,
+    path: Option<String>,
+    limit: u32,
+) -> Result<Vec<VcsCommitChangesDto>, String> {
+    git_only!(crate::vcs::history(&root, path.as_deref(), limit); root, path, limit)
+}
+
+/// Files that differ from revision `from` to revision `to` (`None`: the working tree),
+/// optionally only `path`, with readable changes. Revisions: branch, tag or commit id.
+pub fn vcs_diff(
+    root: String,
+    from: String,
+    to: Option<String>,
+    path: Option<String>,
+) -> Result<Vec<VcsFileDiffDto>, String> {
+    git_only!(crate::vcs::diff(&root, &from, to.as_deref(), path.as_deref()); root, from, to, path)
+}
+
+/// The text of `path` at revision `rev`, `None` if it did not exist there.
+pub fn vcs_file_at(root: String, rev: String, path: String) -> Result<Option<String>, String> {
+    git_only!(crate::vcs::file_at(&root, &rev, &path); root, rev, path)
+}
+
+/// Every value of a project, library or manifest file as a readable row (path and value with
+/// unit in [`VcsFileChangeDto::new`]), for the read-only view of a released version.
+#[flutter_rust_bridge::frb(sync)]
+pub fn vcs_values(json: String) -> Result<Vec<VcsFileChangeDto>, String> {
+    crate::vcs::values(&json)
+}
+
+/// Restores `path` to its state at `rev` as a new commit (history is never rewritten); the new
+/// commit id, `None` if the file was already in that state.
+pub fn vcs_restore(
+    root: String,
+    rev: String,
+    path: String,
+    author: VcsAuthorDto,
+) -> Result<Option<String>, String> {
+    git_only!(crate::vcs::restore(&root, &rev, &path, &author); root, rev, path, author)
+}
+
+/// Absolute path for saving the project `name` in the workspace: `projects/<slug>.jouleon`, or
+/// `projects/<slug>-2.jouleon` … if that file exists. `current` (the project's file) is kept
+/// if it is already in the workspace's project folder.
+#[flutter_rust_bridge::frb(sync)]
+pub fn vcs_project_path(root: String, name: String, current: Option<String>) -> String {
+    crate::vcs::project_path(&root, &name, current.as_deref())
+}
+
+/// `path` relative to the workspace `root` (`/` separated), `None` if it is outside.
+#[flutter_rust_bridge::frb(sync)]
+pub fn vcs_relative_path(root: String, path: String) -> Option<String> {
+    crate::vcs::relative_path(&root, &path)
+}
+
+/// Workspace path of the record file of library part `id` (`library/parts/<file name>`).
+#[flutter_rust_bridge::frb(sync)]
+pub fn vcs_library_record_path(id: String) -> String {
+    jouleon_io::workspace::library_record_path(&id)
+}
+
+/// The workspace's own library (`library/parts/*.json`) as one library file text
+/// (`write_library` format), `None` if it has no parts.
+pub fn vcs_library_load(root: String) -> Result<Option<String>, String> {
+    git_only!(crate::vcs::library_load(&root); root)
+}
+
+/// Writes the library file text `library_json` as record files to `library/parts/`: changed
+/// records are rewritten, removed ones deleted, unchanged files left alone.
+pub fn vcs_library_save(root: String, library_json: String) -> Result<(), String> {
+    git_only!(crate::vcs::library_save(&root, &library_json); root, library_json)
+}
+
+/// The manifest of the workspace.
+pub fn vcs_manifest(root: String) -> Result<VcsManifestDto, String> {
+    git_only!(crate::vcs::manifest(&root); root)
+}
+
+/// Adds the pinned library `library` to the manifest, or replaces the one with its name (e.g.
+/// a new tag). Not committed.
+pub fn vcs_pin_library(
+    root: String,
+    library: VcsPinnedLibraryDto,
+) -> Result<VcsManifestDto, String> {
+    git_only!(crate::vcs::pin_library(&root, &library); root, library)
+}
+
+/// Removes the pinned library `name` from the manifest. Not committed.
+pub fn vcs_unpin_library(root: String, name: String) -> Result<VcsManifestDto, String> {
+    git_only!(crate::vcs::unpin_library(&root, &name); root, name)
+}
+
+/// The parts of the pinned library `name` at its tag (clone or fetch below
+/// `.jouleon-cache/libraries/`, offline the cached copy) and a newer tag on its remote.
+pub fn vcs_team_library(
+    root: String,
+    name: String,
+    credentials: Option<VcsCredentialsDto>,
+) -> Result<VcsTeamLibraryDto, String> {
+    git_only!(crate::vcs::team_library(&root, &name, credentials.as_ref()); root, name, credentials)
+}
+
+/// Joins library file texts for the part pickers: `own` first, then `others`; a record whose id
+/// an earlier library already has is left out. `None` if all are empty.
+#[flutter_rust_bridge::frb(sync)]
+pub fn vcs_join_libraries(
+    own: Option<String>,
+    others: Vec<String>,
+) -> Result<Option<String>, String> {
+    crate::vcs::join_libraries(own.as_deref(), &others)
+}
+
+/// Starts a GitHub device sign-in for the OAuth app `client_id` (scope `repo`).
+pub fn vcs_device_start(client_id: String) -> Result<VcsDeviceCodeDto, String> {
+    git_only!(crate::vcs::device_start(&client_id); client_id)
+}
+
+/// Asks GitHub once whether the device sign-in `device_code` is done. Wait the interval
+/// between calls.
+pub fn vcs_device_poll(client_id: String, device_code: String) -> Result<VcsDevicePollDto, String> {
+    git_only!(crate::vcs::device_poll(&client_id, &device_code); client_id, device_code)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

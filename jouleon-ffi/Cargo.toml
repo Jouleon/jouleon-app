@@ -53,6 +53,9 @@ jouleon-llm = { workspace = true }
 # Not in the web demo (no sockets in the browser).
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 jouleon-mcp = { workspace = true }
+# Git workspaces: sync, branches and released versions (Git support G4/G5, jouleon/jouleon#355,
+# #356). Pure Rust (gix, ureq with rustls). Not in the web demo: the browser has no file system.
+jouleon-vcs = { workspace = true }
 
 [target.'cfg(target_os = "android")'.dependencies]
 jouleon-llm = { workspace = true, features = ["local", "cloud", "android-static-stdcxx"] }
