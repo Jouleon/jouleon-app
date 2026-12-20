@@ -68,7 +68,7 @@ fn bob() -> VcsAuthorDto {
 }
 
 fn bare(dir: &str) -> String {
-    gix::init_bare(dir).unwrap();
+    jouleon_vcs::Workspace::init_bare_remote(Path::new(dir)).unwrap();
     dir.to_string()
 }
 
@@ -97,9 +97,11 @@ fn project_text(root: &str) -> String {
     std::fs::read_to_string(existing_project(root).unwrap()).unwrap()
 }
 
-/// Device A with the project pushed to a new bare remote, and its clone B.
+/// Device A with the project pushed to a new bare remote, and its clone B. The remote is a
+/// new empty folder: `vcs_set_remote` creates the bare repository there.
 fn two_devices(t: &Tmp) -> (String, String) {
-    let remote = bare(&t.path("remote.git"));
+    let remote = t.path("share/remote.git");
+    std::fs::create_dir_all(&remote).unwrap();
     let a = t.path("a");
     vcs_init(a.clone(), "Team".into(), ada()).unwrap();
     let msg = save_and_commit(&a, &buck(&[]), &ada());

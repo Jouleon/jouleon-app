@@ -378,7 +378,21 @@ mod native {
 
     pub(crate) fn set_remote(root: &str, url: &str) -> R<VcsStatusDto> {
         let mut w = open(root)?;
-        w.set_remote(url.trim()).map_err(e)?;
+        let url = url.trim();
+        // An existing empty folder (e.g. on a network drive) becomes a new bare repository, so
+        // it can serve as the remote. A missing folder is not created: it may be a drive that
+        // is not mounted, and the push then reports it as offline.
+        if !url.contains("://") && !url.is_empty() {
+            let dir = std::path::Path::new(url);
+            let empty = dir.is_dir()
+                && std::fs::read_dir(dir)
+                    .map(|mut d| d.next().is_none())
+                    .unwrap_or(false);
+            if empty {
+                Workspace::init_bare_remote(dir).map_err(e)?;
+            }
+        }
+        w.set_remote(url).map_err(e)?;
         status_of(&w)
     }
 
@@ -565,27 +579,7 @@ mod native {
 
     pub(crate) fn discard_changes(root: &str) -> R<VcsStatusDto> {
         let w = open(root)?;
-        let s = w.status().map_err(e)?;
-        for c in &s.changes {
-            let target = w.root().join(&c.path);
-            let committed = match &s.head {
-                Some(h) => w.file_at(h, &c.path).map_err(e)?,
-                None => None,
-            };
-            match committed {
-                Some(text) => {
-                    if let Some(dir) = target.parent() {
-                        std::fs::create_dir_all(dir).map_err(io)?;
-                    }
-                    std::fs::write(&target, text).map_err(io)?;
-                }
-                None => {
-                    if target.is_file() {
-                        std::fs::remove_file(&target).map_err(io)?;
-                    }
-                }
-            }
-        }
+        w.discard_changes(None).map_err(e)?;
         status_of(&w)
     }
 
@@ -883,9 +877,6 @@ mod native {
         write_manifest(&w, &m)
     }
 
-    /// Most commits walked to find the record files of a library tag.
-    const LIBRARY_HISTORY: usize = 100_000;
-
     pub(crate) fn team_library(
         root: &str,
         name: &str,
@@ -921,19 +912,11 @@ mod native {
             }
             Workspace::clone_from(&pin.url, &cache, creds.as_ref()).map_err(e)?
         };
-        // Every record file ever touched up to the tag, then its text at the tag. A file
-        // present at the tag was added in some commit of its history (against that commit's
-        // first parent), so the union of the changed paths covers it.
-        let mut paths = std::collections::BTreeSet::new();
-        for commit in lib.log_rev(&pin.tag, None, LIBRARY_HISTORY).map_err(e)? {
-            for f in lib.changes(&commit.id).map_err(e)?.files {
-                if f.path.starts_with(&format!("{}/", ws::LIBRARY_PARTS_DIR)) {
-                    paths.insert(f.path);
-                }
-            }
-        }
         let mut files = Vec::new();
-        for p in paths {
+        for p in lib
+            .files_at(&pin.tag, &format!("{}/", ws::LIBRARY_PARTS_DIR))
+            .map_err(e)?
+        {
             if let Some(text) = lib.file_at(&pin.tag, &p).map_err(e)? {
                 files.push((p, text));
             }

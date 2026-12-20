@@ -57,11 +57,6 @@ jouleon-mcp = { workspace = true }
 # #356). Pure Rust (gix, ureq with rustls). Not in the web demo: the browser has no file system.
 jouleon-vcs = { workspace = true }
 
-[target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
-# Bare repositories as local remotes in the Git bridge tests (src/vcs_tests.rs); the same gix
-# version jouleon-vcs links, so no new crate. MIT OR Apache-2.0.
-gix = { version = "0.91", default-features = false, features = ["sha1"] }
-
 [target.'cfg(target_os = "android")'.dependencies]
 jouleon-llm = { workspace = true, features = ["local", "cloud", "android-static-stdcxx"] }
 

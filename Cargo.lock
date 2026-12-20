@@ -2960,7 +2960,6 @@ name = "jouleon-ffi"
 version = "2.17.1"
 dependencies = [
  "flutter_rust_bridge",
- "gix",
  "jouleon-ai",
  "jouleon-core",
  "jouleon-fem2d",
