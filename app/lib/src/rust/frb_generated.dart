@@ -78,7 +78,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => -1291462851;
+  int get rustContentHash => 1046105935;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -762,6 +762,174 @@ abstract class RustLibApi extends BaseApi {
   List<ComponentInfo> crateApiUserLibraryComponents({
     required String userLibraryJson,
   });
+
+  bool crateApiVcsAvailable();
+
+  Future<List<VcsBranchDto>> crateApiVcsBranches({required String root});
+
+  Future<VcsStatusDto> crateApiVcsClone({
+    required String url,
+    required String root,
+    VcsCredentialsDto? credentials,
+  });
+
+  Future<String?> crateApiVcsCommitAll({
+    required String root,
+    required String message,
+    required VcsAuthorDto author,
+  });
+
+  Future<String> crateApiVcsCommitMessage({required String root});
+
+  Future<void> crateApiVcsCreateBranch({
+    required String root,
+    required String name,
+  });
+
+  Future<void> crateApiVcsDeleteBranch({
+    required String root,
+    required String name,
+  });
+
+  Future<VcsDevicePollDto> crateApiVcsDevicePoll({
+    required String clientId,
+    required String deviceCode,
+  });
+
+  Future<VcsDeviceCodeDto> crateApiVcsDeviceStart({required String clientId});
+
+  Future<List<VcsFileDiffDto>> crateApiVcsDiff({
+    required String root,
+    required String from,
+    String? to,
+    String? path,
+  });
+
+  Future<VcsStatusDto> crateApiVcsDiscardChanges({required String root});
+
+  Future<String?> crateApiVcsFileAt({
+    required String root,
+    required String rev,
+    required String path,
+  });
+
+  Future<List<VcsCommitChangesDto>> crateApiVcsHistory({
+    required String root,
+    String? path,
+    required int limit,
+  });
+
+  Future<VcsStatusDto> crateApiVcsInit({
+    required String root,
+    required String name,
+    required VcsAuthorDto author,
+  });
+
+  String? crateApiVcsJoinLibraries({String? own, required List<String> others});
+
+  Future<String?> crateApiVcsLibraryLoad({required String root});
+
+  String crateApiVcsLibraryRecordPath({required String id});
+
+  Future<void> crateApiVcsLibrarySave({
+    required String root,
+    required String libraryJson,
+  });
+
+  Future<VcsManifestDto> crateApiVcsManifest({required String root});
+
+  Future<VcsPullOutcomeDto> crateApiVcsMergeBranch({
+    required String root,
+    required String name,
+    required VcsAuthorDto author,
+    required VcsResolutionsDto resolutions,
+  });
+
+  Future<VcsVersionSuggestionDto> crateApiVcsNextVersions({
+    required String root,
+    required String prefix,
+  });
+
+  Future<VcsManifestDto> crateApiVcsPinLibrary({
+    required String root,
+    required VcsPinnedLibraryDto library_,
+  });
+
+  String crateApiVcsProjectPath({
+    required String root,
+    required String name,
+    String? current,
+  });
+
+  Future<VcsPullOutcomeDto> crateApiVcsPull({
+    required String root,
+    VcsCredentialsDto? credentials,
+    required VcsAuthorDto author,
+    required VcsResolutionsDto resolutions,
+  });
+
+  Future<String?> crateApiVcsPullRequestUrl({
+    required String root,
+    required String branch,
+    required String base,
+  });
+
+  Future<VcsPushOutcomeDto> crateApiVcsPush({
+    required String root,
+    VcsCredentialsDto? credentials,
+  });
+
+  String? crateApiVcsRelativePath({required String root, required String path});
+
+  Future<VcsReleaseDto> crateApiVcsRelease({
+    required String root,
+    required String prefix,
+    required String version,
+    required String notes,
+    required VcsAuthorDto author,
+    VcsCredentialsDto? credentials,
+  });
+
+  String crateApiVcsReleasePrefix({required String path});
+
+  Future<VcsResolutionsDto> crateApiVcsResolutionsDtoDefault();
+
+  Future<String?> crateApiVcsRestore({
+    required String root,
+    required String rev,
+    required String path,
+    required VcsAuthorDto author,
+  });
+
+  Future<VcsStatusDto> crateApiVcsSetRemote({
+    required String root,
+    required String url,
+  });
+
+  Future<VcsStatusDto> crateApiVcsStatus({required String root});
+
+  Future<VcsStatusDto> crateApiVcsSwitchBranch({
+    required String root,
+    required String name,
+  });
+
+  Future<List<VcsTagDto>> crateApiVcsTags({
+    required String root,
+    required String prefix,
+  });
+
+  Future<VcsTeamLibraryDto> crateApiVcsTeamLibrary({
+    required String root,
+    required String name,
+    VcsCredentialsDto? credentials,
+  });
+
+  Future<VcsManifestDto> crateApiVcsUnpinLibrary({
+    required String root,
+    required String name,
+  });
+
+  List<VcsFileChangeDto> crateApiVcsValues({required String json});
 
   RustArcIncrementStrongCountFnType
   get rust_arc_increment_strong_count_AssistantSession;
@@ -6091,6 +6259,1278 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         argNames: ["userLibraryJson"],
       );
 
+  @override
+  bool crateApiVcsAvailable() {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          return pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 159,
+          )!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_bool,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiVcsAvailableConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiVcsAvailableConstMeta =>
+      const TaskConstMeta(debugName: "vcs_available", argNames: []);
+
+  @override
+  Future<List<VcsBranchDto>> crateApiVcsBranches({required String root}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(root, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 160,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_vcs_branch_dto,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiVcsBranchesConstMeta,
+        argValues: [root],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiVcsBranchesConstMeta =>
+      const TaskConstMeta(debugName: "vcs_branches", argNames: ["root"]);
+
+  @override
+  Future<VcsStatusDto> crateApiVcsClone({
+    required String url,
+    required String root,
+    VcsCredentialsDto? credentials,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(url, serializer);
+          sse_encode_String(root, serializer);
+          sse_encode_opt_box_autoadd_vcs_credentials_dto(
+            credentials,
+            serializer,
+          );
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 161,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_vcs_status_dto,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiVcsCloneConstMeta,
+        argValues: [url, root, credentials],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiVcsCloneConstMeta => const TaskConstMeta(
+    debugName: "vcs_clone",
+    argNames: ["url", "root", "credentials"],
+  );
+
+  @override
+  Future<String?> crateApiVcsCommitAll({
+    required String root,
+    required String message,
+    required VcsAuthorDto author,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(root, serializer);
+          sse_encode_String(message, serializer);
+          sse_encode_box_autoadd_vcs_author_dto(author, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 162,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_opt_String,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiVcsCommitAllConstMeta,
+        argValues: [root, message, author],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiVcsCommitAllConstMeta => const TaskConstMeta(
+    debugName: "vcs_commit_all",
+    argNames: ["root", "message", "author"],
+  );
+
+  @override
+  Future<String> crateApiVcsCommitMessage({required String root}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(root, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 163,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiVcsCommitMessageConstMeta,
+        argValues: [root],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiVcsCommitMessageConstMeta =>
+      const TaskConstMeta(debugName: "vcs_commit_message", argNames: ["root"]);
+
+  @override
+  Future<void> crateApiVcsCreateBranch({
+    required String root,
+    required String name,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(root, serializer);
+          sse_encode_String(name, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 164,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiVcsCreateBranchConstMeta,
+        argValues: [root, name],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiVcsCreateBranchConstMeta => const TaskConstMeta(
+    debugName: "vcs_create_branch",
+    argNames: ["root", "name"],
+  );
+
+  @override
+  Future<void> crateApiVcsDeleteBranch({
+    required String root,
+    required String name,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(root, serializer);
+          sse_encode_String(name, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 165,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiVcsDeleteBranchConstMeta,
+        argValues: [root, name],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiVcsDeleteBranchConstMeta => const TaskConstMeta(
+    debugName: "vcs_delete_branch",
+    argNames: ["root", "name"],
+  );
+
+  @override
+  Future<VcsDevicePollDto> crateApiVcsDevicePoll({
+    required String clientId,
+    required String deviceCode,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(clientId, serializer);
+          sse_encode_String(deviceCode, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 166,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_vcs_device_poll_dto,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiVcsDevicePollConstMeta,
+        argValues: [clientId, deviceCode],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiVcsDevicePollConstMeta => const TaskConstMeta(
+    debugName: "vcs_device_poll",
+    argNames: ["clientId", "deviceCode"],
+  );
+
+  @override
+  Future<VcsDeviceCodeDto> crateApiVcsDeviceStart({required String clientId}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(clientId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 167,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_vcs_device_code_dto,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiVcsDeviceStartConstMeta,
+        argValues: [clientId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiVcsDeviceStartConstMeta => const TaskConstMeta(
+    debugName: "vcs_device_start",
+    argNames: ["clientId"],
+  );
+
+  @override
+  Future<List<VcsFileDiffDto>> crateApiVcsDiff({
+    required String root,
+    required String from,
+    String? to,
+    String? path,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(root, serializer);
+          sse_encode_String(from, serializer);
+          sse_encode_opt_String(to, serializer);
+          sse_encode_opt_String(path, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 168,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_vcs_file_diff_dto,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiVcsDiffConstMeta,
+        argValues: [root, from, to, path],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiVcsDiffConstMeta => const TaskConstMeta(
+    debugName: "vcs_diff",
+    argNames: ["root", "from", "to", "path"],
+  );
+
+  @override
+  Future<VcsStatusDto> crateApiVcsDiscardChanges({required String root}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(root, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 169,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_vcs_status_dto,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiVcsDiscardChangesConstMeta,
+        argValues: [root],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiVcsDiscardChangesConstMeta =>
+      const TaskConstMeta(debugName: "vcs_discard_changes", argNames: ["root"]);
+
+  @override
+  Future<String?> crateApiVcsFileAt({
+    required String root,
+    required String rev,
+    required String path,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(root, serializer);
+          sse_encode_String(rev, serializer);
+          sse_encode_String(path, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 170,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_opt_String,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiVcsFileAtConstMeta,
+        argValues: [root, rev, path],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiVcsFileAtConstMeta => const TaskConstMeta(
+    debugName: "vcs_file_at",
+    argNames: ["root", "rev", "path"],
+  );
+
+  @override
+  Future<List<VcsCommitChangesDto>> crateApiVcsHistory({
+    required String root,
+    String? path,
+    required int limit,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(root, serializer);
+          sse_encode_opt_String(path, serializer);
+          sse_encode_u_32(limit, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 171,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_vcs_commit_changes_dto,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiVcsHistoryConstMeta,
+        argValues: [root, path, limit],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiVcsHistoryConstMeta => const TaskConstMeta(
+    debugName: "vcs_history",
+    argNames: ["root", "path", "limit"],
+  );
+
+  @override
+  Future<VcsStatusDto> crateApiVcsInit({
+    required String root,
+    required String name,
+    required VcsAuthorDto author,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(root, serializer);
+          sse_encode_String(name, serializer);
+          sse_encode_box_autoadd_vcs_author_dto(author, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 172,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_vcs_status_dto,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiVcsInitConstMeta,
+        argValues: [root, name, author],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiVcsInitConstMeta => const TaskConstMeta(
+    debugName: "vcs_init",
+    argNames: ["root", "name", "author"],
+  );
+
+  @override
+  String? crateApiVcsJoinLibraries({
+    String? own,
+    required List<String> others,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_opt_String(own, serializer);
+          sse_encode_list_String(others, serializer);
+          return pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 173,
+          )!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_opt_String,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiVcsJoinLibrariesConstMeta,
+        argValues: [own, others],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiVcsJoinLibrariesConstMeta => const TaskConstMeta(
+    debugName: "vcs_join_libraries",
+    argNames: ["own", "others"],
+  );
+
+  @override
+  Future<String?> crateApiVcsLibraryLoad({required String root}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(root, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 174,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_opt_String,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiVcsLibraryLoadConstMeta,
+        argValues: [root],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiVcsLibraryLoadConstMeta =>
+      const TaskConstMeta(debugName: "vcs_library_load", argNames: ["root"]);
+
+  @override
+  String crateApiVcsLibraryRecordPath({required String id}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(id, serializer);
+          return pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 175,
+          )!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiVcsLibraryRecordPathConstMeta,
+        argValues: [id],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiVcsLibraryRecordPathConstMeta =>
+      const TaskConstMeta(
+        debugName: "vcs_library_record_path",
+        argNames: ["id"],
+      );
+
+  @override
+  Future<void> crateApiVcsLibrarySave({
+    required String root,
+    required String libraryJson,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(root, serializer);
+          sse_encode_String(libraryJson, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 176,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiVcsLibrarySaveConstMeta,
+        argValues: [root, libraryJson],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiVcsLibrarySaveConstMeta => const TaskConstMeta(
+    debugName: "vcs_library_save",
+    argNames: ["root", "libraryJson"],
+  );
+
+  @override
+  Future<VcsManifestDto> crateApiVcsManifest({required String root}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(root, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 177,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_vcs_manifest_dto,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiVcsManifestConstMeta,
+        argValues: [root],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiVcsManifestConstMeta =>
+      const TaskConstMeta(debugName: "vcs_manifest", argNames: ["root"]);
+
+  @override
+  Future<VcsPullOutcomeDto> crateApiVcsMergeBranch({
+    required String root,
+    required String name,
+    required VcsAuthorDto author,
+    required VcsResolutionsDto resolutions,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(root, serializer);
+          sse_encode_String(name, serializer);
+          sse_encode_box_autoadd_vcs_author_dto(author, serializer);
+          sse_encode_box_autoadd_vcs_resolutions_dto(resolutions, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 178,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_vcs_pull_outcome_dto,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiVcsMergeBranchConstMeta,
+        argValues: [root, name, author, resolutions],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiVcsMergeBranchConstMeta => const TaskConstMeta(
+    debugName: "vcs_merge_branch",
+    argNames: ["root", "name", "author", "resolutions"],
+  );
+
+  @override
+  Future<VcsVersionSuggestionDto> crateApiVcsNextVersions({
+    required String root,
+    required String prefix,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(root, serializer);
+          sse_encode_String(prefix, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 179,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_vcs_version_suggestion_dto,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiVcsNextVersionsConstMeta,
+        argValues: [root, prefix],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiVcsNextVersionsConstMeta => const TaskConstMeta(
+    debugName: "vcs_next_versions",
+    argNames: ["root", "prefix"],
+  );
+
+  @override
+  Future<VcsManifestDto> crateApiVcsPinLibrary({
+    required String root,
+    required VcsPinnedLibraryDto library_,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(root, serializer);
+          sse_encode_box_autoadd_vcs_pinned_library_dto(library_, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 180,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_vcs_manifest_dto,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiVcsPinLibraryConstMeta,
+        argValues: [root, library_],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiVcsPinLibraryConstMeta => const TaskConstMeta(
+    debugName: "vcs_pin_library",
+    argNames: ["root", "library_"],
+  );
+
+  @override
+  String crateApiVcsProjectPath({
+    required String root,
+    required String name,
+    String? current,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(root, serializer);
+          sse_encode_String(name, serializer);
+          sse_encode_opt_String(current, serializer);
+          return pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 181,
+          )!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiVcsProjectPathConstMeta,
+        argValues: [root, name, current],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiVcsProjectPathConstMeta => const TaskConstMeta(
+    debugName: "vcs_project_path",
+    argNames: ["root", "name", "current"],
+  );
+
+  @override
+  Future<VcsPullOutcomeDto> crateApiVcsPull({
+    required String root,
+    VcsCredentialsDto? credentials,
+    required VcsAuthorDto author,
+    required VcsResolutionsDto resolutions,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(root, serializer);
+          sse_encode_opt_box_autoadd_vcs_credentials_dto(
+            credentials,
+            serializer,
+          );
+          sse_encode_box_autoadd_vcs_author_dto(author, serializer);
+          sse_encode_box_autoadd_vcs_resolutions_dto(resolutions, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 182,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_vcs_pull_outcome_dto,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiVcsPullConstMeta,
+        argValues: [root, credentials, author, resolutions],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiVcsPullConstMeta => const TaskConstMeta(
+    debugName: "vcs_pull",
+    argNames: ["root", "credentials", "author", "resolutions"],
+  );
+
+  @override
+  Future<String?> crateApiVcsPullRequestUrl({
+    required String root,
+    required String branch,
+    required String base,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(root, serializer);
+          sse_encode_String(branch, serializer);
+          sse_encode_String(base, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 183,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_opt_String,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiVcsPullRequestUrlConstMeta,
+        argValues: [root, branch, base],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiVcsPullRequestUrlConstMeta => const TaskConstMeta(
+    debugName: "vcs_pull_request_url",
+    argNames: ["root", "branch", "base"],
+  );
+
+  @override
+  Future<VcsPushOutcomeDto> crateApiVcsPush({
+    required String root,
+    VcsCredentialsDto? credentials,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(root, serializer);
+          sse_encode_opt_box_autoadd_vcs_credentials_dto(
+            credentials,
+            serializer,
+          );
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 184,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_vcs_push_outcome_dto,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiVcsPushConstMeta,
+        argValues: [root, credentials],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiVcsPushConstMeta => const TaskConstMeta(
+    debugName: "vcs_push",
+    argNames: ["root", "credentials"],
+  );
+
+  @override
+  String? crateApiVcsRelativePath({
+    required String root,
+    required String path,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(root, serializer);
+          sse_encode_String(path, serializer);
+          return pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 185,
+          )!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_opt_String,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiVcsRelativePathConstMeta,
+        argValues: [root, path],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiVcsRelativePathConstMeta => const TaskConstMeta(
+    debugName: "vcs_relative_path",
+    argNames: ["root", "path"],
+  );
+
+  @override
+  Future<VcsReleaseDto> crateApiVcsRelease({
+    required String root,
+    required String prefix,
+    required String version,
+    required String notes,
+    required VcsAuthorDto author,
+    VcsCredentialsDto? credentials,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(root, serializer);
+          sse_encode_String(prefix, serializer);
+          sse_encode_String(version, serializer);
+          sse_encode_String(notes, serializer);
+          sse_encode_box_autoadd_vcs_author_dto(author, serializer);
+          sse_encode_opt_box_autoadd_vcs_credentials_dto(
+            credentials,
+            serializer,
+          );
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 186,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_vcs_release_dto,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiVcsReleaseConstMeta,
+        argValues: [root, prefix, version, notes, author, credentials],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiVcsReleaseConstMeta => const TaskConstMeta(
+    debugName: "vcs_release",
+    argNames: ["root", "prefix", "version", "notes", "author", "credentials"],
+  );
+
+  @override
+  String crateApiVcsReleasePrefix({required String path}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(path, serializer);
+          return pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 187,
+          )!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiVcsReleasePrefixConstMeta,
+        argValues: [path],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiVcsReleasePrefixConstMeta =>
+      const TaskConstMeta(debugName: "vcs_release_prefix", argNames: ["path"]);
+
+  @override
+  Future<VcsResolutionsDto> crateApiVcsResolutionsDtoDefault() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 188,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_vcs_resolutions_dto,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiVcsResolutionsDtoDefaultConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiVcsResolutionsDtoDefaultConstMeta =>
+      const TaskConstMeta(
+        debugName: "vcs_resolutions_dto_default",
+        argNames: [],
+      );
+
+  @override
+  Future<String?> crateApiVcsRestore({
+    required String root,
+    required String rev,
+    required String path,
+    required VcsAuthorDto author,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(root, serializer);
+          sse_encode_String(rev, serializer);
+          sse_encode_String(path, serializer);
+          sse_encode_box_autoadd_vcs_author_dto(author, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 189,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_opt_String,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiVcsRestoreConstMeta,
+        argValues: [root, rev, path, author],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiVcsRestoreConstMeta => const TaskConstMeta(
+    debugName: "vcs_restore",
+    argNames: ["root", "rev", "path", "author"],
+  );
+
+  @override
+  Future<VcsStatusDto> crateApiVcsSetRemote({
+    required String root,
+    required String url,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(root, serializer);
+          sse_encode_String(url, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 190,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_vcs_status_dto,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiVcsSetRemoteConstMeta,
+        argValues: [root, url],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiVcsSetRemoteConstMeta => const TaskConstMeta(
+    debugName: "vcs_set_remote",
+    argNames: ["root", "url"],
+  );
+
+  @override
+  Future<VcsStatusDto> crateApiVcsStatus({required String root}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(root, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 191,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_vcs_status_dto,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiVcsStatusConstMeta,
+        argValues: [root],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiVcsStatusConstMeta =>
+      const TaskConstMeta(debugName: "vcs_status", argNames: ["root"]);
+
+  @override
+  Future<VcsStatusDto> crateApiVcsSwitchBranch({
+    required String root,
+    required String name,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(root, serializer);
+          sse_encode_String(name, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 192,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_vcs_status_dto,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiVcsSwitchBranchConstMeta,
+        argValues: [root, name],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiVcsSwitchBranchConstMeta => const TaskConstMeta(
+    debugName: "vcs_switch_branch",
+    argNames: ["root", "name"],
+  );
+
+  @override
+  Future<List<VcsTagDto>> crateApiVcsTags({
+    required String root,
+    required String prefix,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(root, serializer);
+          sse_encode_String(prefix, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 193,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_vcs_tag_dto,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiVcsTagsConstMeta,
+        argValues: [root, prefix],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiVcsTagsConstMeta =>
+      const TaskConstMeta(debugName: "vcs_tags", argNames: ["root", "prefix"]);
+
+  @override
+  Future<VcsTeamLibraryDto> crateApiVcsTeamLibrary({
+    required String root,
+    required String name,
+    VcsCredentialsDto? credentials,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(root, serializer);
+          sse_encode_String(name, serializer);
+          sse_encode_opt_box_autoadd_vcs_credentials_dto(
+            credentials,
+            serializer,
+          );
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 194,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_vcs_team_library_dto,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiVcsTeamLibraryConstMeta,
+        argValues: [root, name, credentials],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiVcsTeamLibraryConstMeta => const TaskConstMeta(
+    debugName: "vcs_team_library",
+    argNames: ["root", "name", "credentials"],
+  );
+
+  @override
+  Future<VcsManifestDto> crateApiVcsUnpinLibrary({
+    required String root,
+    required String name,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(root, serializer);
+          sse_encode_String(name, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 195,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_vcs_manifest_dto,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiVcsUnpinLibraryConstMeta,
+        argValues: [root, name],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiVcsUnpinLibraryConstMeta => const TaskConstMeta(
+    debugName: "vcs_unpin_library",
+    argNames: ["root", "name"],
+  );
+
+  @override
+  List<VcsFileChangeDto> crateApiVcsValues({required String json}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(json, serializer);
+          return pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 196,
+          )!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_vcs_file_change_dto,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiVcsValuesConstMeta,
+        argValues: [json],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiVcsValuesConstMeta =>
+      const TaskConstMeta(debugName: "vcs_values", argNames: ["json"]);
+
   Future<void> Function(int, dynamic)
   encode_DartFn_Inputs_platform_prompt_dto_Output_platform_reply_dto_AnyhowException(
     FutureOr<PlatformReplyDto> Function(PlatformPromptDto) raw,
@@ -6926,6 +8366,32 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   BigInt dco_decode_box_autoadd_u_64(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_u_64(raw);
+  }
+
+  @protected
+  VcsAuthorDto dco_decode_box_autoadd_vcs_author_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_vcs_author_dto(raw);
+  }
+
+  @protected
+  VcsCredentialsDto dco_decode_box_autoadd_vcs_credentials_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_vcs_credentials_dto(raw);
+  }
+
+  @protected
+  VcsPinnedLibraryDto dco_decode_box_autoadd_vcs_pinned_library_dto(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_vcs_pinned_library_dto(raw);
+  }
+
+  @protected
+  VcsResolutionsDto dco_decode_box_autoadd_vcs_resolutions_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_vcs_resolutions_dto(raw);
   }
 
   @protected
@@ -7903,6 +9369,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  PlatformInt64 dco_decode_i_64(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dcoDecodeI64(raw);
+  }
+
+  @protected
   InductanceCurveDto dco_decode_inductance_curve_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -8620,6 +10092,94 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<VcsBranchDto> dco_decode_list_vcs_branch_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_vcs_branch_dto).toList();
+  }
+
+  @protected
+  List<VcsCommitChangesDto> dco_decode_list_vcs_commit_changes_dto(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>)
+        .map(dco_decode_vcs_commit_changes_dto)
+        .toList();
+  }
+
+  @protected
+  List<VcsConflictFileDto> dco_decode_list_vcs_conflict_file_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>)
+        .map(dco_decode_vcs_conflict_file_dto)
+        .toList();
+  }
+
+  @protected
+  List<VcsFileChangeDto> dco_decode_list_vcs_file_change_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_vcs_file_change_dto).toList();
+  }
+
+  @protected
+  List<VcsFileDiffDto> dco_decode_list_vcs_file_diff_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_vcs_file_diff_dto).toList();
+  }
+
+  @protected
+  List<VcsFileResolutionDto> dco_decode_list_vcs_file_resolution_dto(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>)
+        .map(dco_decode_vcs_file_resolution_dto)
+        .toList();
+  }
+
+  @protected
+  List<VcsFileStatusDto> dco_decode_list_vcs_file_status_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_vcs_file_status_dto).toList();
+  }
+
+  @protected
+  List<VcsPinnedLibraryDto> dco_decode_list_vcs_pinned_library_dto(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>)
+        .map(dco_decode_vcs_pinned_library_dto)
+        .toList();
+  }
+
+  @protected
+  List<VcsTagDto> dco_decode_list_vcs_tag_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_vcs_tag_dto).toList();
+  }
+
+  @protected
+  List<VcsValueConflictDto> dco_decode_list_vcs_value_conflict_dto(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>)
+        .map(dco_decode_vcs_value_conflict_dto)
+        .toList();
+  }
+
+  @protected
+  List<VcsValueResolutionDto> dco_decode_list_vcs_value_resolution_dto(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>)
+        .map(dco_decode_vcs_value_resolution_dto)
+        .toList();
+  }
+
+  @protected
   List<WindingSectionDto> dco_decode_list_winding_section_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_winding_section_dto).toList();
@@ -9252,6 +10812,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   BigInt? dco_decode_opt_box_autoadd_u_64(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_u_64(raw);
+  }
+
+  @protected
+  VcsCredentialsDto? dco_decode_opt_box_autoadd_vcs_credentials_dto(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_vcs_credentials_dto(raw);
   }
 
   @protected
@@ -10601,6 +12169,361 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  VcsAuthorDto dco_decode_vcs_author_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return VcsAuthorDto(
+      name: dco_decode_String(arr[0]),
+      email: dco_decode_String(arr[1]),
+    );
+  }
+
+  @protected
+  VcsBranchDto dco_decode_vcs_branch_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return VcsBranchDto(
+      name: dco_decode_String(arr[0]),
+      current: dco_decode_bool(arr[1]),
+      hasUpstream: dco_decode_bool(arr[2]),
+      remoteOnly: dco_decode_bool(arr[3]),
+    );
+  }
+
+  @protected
+  VcsChangeStatusDto dco_decode_vcs_change_status_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return VcsChangeStatusDto.values[raw as int];
+  }
+
+  @protected
+  VcsCommitChangesDto dco_decode_vcs_commit_changes_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return VcsCommitChangesDto(
+      commit: dco_decode_vcs_commit_dto(arr[0]),
+      files: dco_decode_list_vcs_file_diff_dto(arr[1]),
+    );
+  }
+
+  @protected
+  VcsCommitDto dco_decode_vcs_commit_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 7)
+      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
+    return VcsCommitDto(
+      id: dco_decode_String(arr[0]),
+      summary: dco_decode_String(arr[1]),
+      message: dco_decode_String(arr[2]),
+      author: dco_decode_String(arr[3]),
+      email: dco_decode_String(arr[4]),
+      time: dco_decode_i_64(arr[5]),
+      parents: dco_decode_list_String(arr[6]),
+    );
+  }
+
+  @protected
+  VcsConflictFileDto dco_decode_vcs_conflict_file_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    return VcsConflictFileDto(
+      path: dco_decode_String(arr[0]),
+      title: dco_decode_String(arr[1]),
+      values: dco_decode_list_vcs_value_conflict_dto(arr[2]),
+      reason: dco_decode_opt_String(arr[3]),
+      removedHere: dco_decode_bool(arr[4]),
+      removedThere: dco_decode_bool(arr[5]),
+    );
+  }
+
+  @protected
+  VcsCredentialsDto dco_decode_vcs_credentials_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return VcsCredentialsDto(
+      username: dco_decode_String(arr[0]),
+      token: dco_decode_String(arr[1]),
+    );
+  }
+
+  @protected
+  VcsDeviceCodeDto dco_decode_vcs_device_code_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    return VcsDeviceCodeDto(
+      deviceCode: dco_decode_String(arr[0]),
+      userCode: dco_decode_String(arr[1]),
+      verificationUri: dco_decode_String(arr[2]),
+      expiresIn: dco_decode_u_32(arr[3]),
+      interval: dco_decode_u_32(arr[4]),
+    );
+  }
+
+  @protected
+  VcsDevicePollDto dco_decode_vcs_device_poll_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return VcsDevicePollDto(
+      state: dco_decode_vcs_device_state_dto(arr[0]),
+      interval: dco_decode_opt_box_autoadd_u_32(arr[1]),
+      credentials: dco_decode_opt_box_autoadd_vcs_credentials_dto(arr[2]),
+    );
+  }
+
+  @protected
+  VcsDeviceStateDto dco_decode_vcs_device_state_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return VcsDeviceStateDto.values[raw as int];
+  }
+
+  @protected
+  VcsFileChangeDto dco_decode_vcs_file_change_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return VcsFileChangeDto(
+      path: dco_decode_String(arr[0]),
+      old: dco_decode_opt_String(arr[1]),
+      new_: dco_decode_opt_String(arr[2]),
+    );
+  }
+
+  @protected
+  VcsFileChoiceDto dco_decode_vcs_file_choice_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return VcsFileChoiceDto.values[raw as int];
+  }
+
+  @protected
+  VcsFileDiffDto dco_decode_vcs_file_diff_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return VcsFileDiffDto(
+      path: dco_decode_String(arr[0]),
+      status: dco_decode_vcs_change_status_dto(arr[1]),
+      changes: dco_decode_list_vcs_file_change_dto(arr[2]),
+    );
+  }
+
+  @protected
+  VcsFileResolutionDto dco_decode_vcs_file_resolution_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return VcsFileResolutionDto(
+      file: dco_decode_String(arr[0]),
+      choice: dco_decode_vcs_file_choice_dto(arr[1]),
+    );
+  }
+
+  @protected
+  VcsFileStatusDto dco_decode_vcs_file_status_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return VcsFileStatusDto(
+      path: dco_decode_String(arr[0]),
+      status: dco_decode_vcs_change_status_dto(arr[1]),
+    );
+  }
+
+  @protected
+  VcsManifestDto dco_decode_vcs_manifest_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return VcsManifestDto(
+      name: dco_decode_String(arr[0]),
+      libraries: dco_decode_list_vcs_pinned_library_dto(arr[1]),
+    );
+  }
+
+  @protected
+  VcsPinnedLibraryDto dco_decode_vcs_pinned_library_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return VcsPinnedLibraryDto(
+      name: dco_decode_String(arr[0]),
+      url: dco_decode_String(arr[1]),
+      tag: dco_decode_String(arr[2]),
+    );
+  }
+
+  @protected
+  VcsPullKindDto dco_decode_vcs_pull_kind_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return VcsPullKindDto.values[raw as int];
+  }
+
+  @protected
+  VcsPullOutcomeDto dco_decode_vcs_pull_outcome_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return VcsPullOutcomeDto(
+      kind: dco_decode_vcs_pull_kind_dto(arr[0]),
+      head: dco_decode_opt_String(arr[1]),
+      conflicts: dco_decode_list_vcs_conflict_file_dto(arr[2]),
+    );
+  }
+
+  @protected
+  VcsPushOutcomeDto dco_decode_vcs_push_outcome_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return VcsPushOutcomeDto(
+      pushed: dco_decode_bool(arr[0]),
+      branch: dco_decode_opt_String(arr[1]),
+    );
+  }
+
+  @protected
+  VcsReleaseDto dco_decode_vcs_release_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return VcsReleaseDto(
+      tag: dco_decode_String(arr[0]),
+      pushed: dco_decode_bool(arr[1]),
+      pushError: dco_decode_opt_String(arr[2]),
+    );
+  }
+
+  @protected
+  VcsResolutionsDto dco_decode_vcs_resolutions_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return VcsResolutionsDto(
+      values: dco_decode_list_vcs_value_resolution_dto(arr[0]),
+      files: dco_decode_list_vcs_file_resolution_dto(arr[1]),
+    );
+  }
+
+  @protected
+  VcsSideDto dco_decode_vcs_side_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return VcsSideDto.values[raw as int];
+  }
+
+  @protected
+  VcsStatusDto dco_decode_vcs_status_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 9)
+      throw Exception('unexpected arr length: expect 9 but see ${arr.length}');
+    return VcsStatusDto(
+      root: dco_decode_String(arr[0]),
+      name: dco_decode_String(arr[1]),
+      branch: dco_decode_opt_String(arr[2]),
+      head: dco_decode_opt_String(arr[3]),
+      remoteUrl: dco_decode_opt_String(arr[4]),
+      hasUpstream: dco_decode_bool(arr[5]),
+      ahead: dco_decode_u_32(arr[6]),
+      behind: dco_decode_u_32(arr[7]),
+      changes: dco_decode_list_vcs_file_status_dto(arr[8]),
+    );
+  }
+
+  @protected
+  VcsTagDto dco_decode_vcs_tag_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    return VcsTagDto(
+      name: dco_decode_String(arr[0]),
+      version: dco_decode_opt_String(arr[1]),
+      commit: dco_decode_String(arr[2]),
+      message: dco_decode_String(arr[3]),
+      time: dco_decode_i_64(arr[4]),
+    );
+  }
+
+  @protected
+  VcsTeamLibraryDto dco_decode_vcs_team_library_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return VcsTeamLibraryDto(
+      pin: dco_decode_vcs_pinned_library_dto(arr[0]),
+      libraryJson: dco_decode_opt_String(arr[1]),
+      newerTag: dco_decode_opt_String(arr[2]),
+      offline: dco_decode_bool(arr[3]),
+    );
+  }
+
+  @protected
+  VcsValueConflictDto dco_decode_vcs_value_conflict_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return VcsValueConflictDto(
+      path: dco_decode_String(arr[0]),
+      base: dco_decode_opt_String(arr[1]),
+      ours: dco_decode_opt_String(arr[2]),
+      theirs: dco_decode_opt_String(arr[3]),
+    );
+  }
+
+  @protected
+  VcsValueResolutionDto dco_decode_vcs_value_resolution_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return VcsValueResolutionDto(
+      file: dco_decode_String(arr[0]),
+      path: dco_decode_String(arr[1]),
+      side: dco_decode_vcs_side_dto(arr[2]),
+    );
+  }
+
+  @protected
+  VcsVersionSuggestionDto dco_decode_vcs_version_suggestion_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return VcsVersionSuggestionDto(
+      last: dco_decode_opt_String(arr[0]),
+      patch: dco_decode_String(arr[1]),
+      minor: dco_decode_String(arr[2]),
+      major: dco_decode_String(arr[3]),
+    );
+  }
+
+  @protected
   WindingDto dco_decode_winding_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -11549,6 +13472,38 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   BigInt sse_decode_box_autoadd_u_64(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_u_64(deserializer));
+  }
+
+  @protected
+  VcsAuthorDto sse_decode_box_autoadd_vcs_author_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_vcs_author_dto(deserializer));
+  }
+
+  @protected
+  VcsCredentialsDto sse_decode_box_autoadd_vcs_credentials_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_vcs_credentials_dto(deserializer));
+  }
+
+  @protected
+  VcsPinnedLibraryDto sse_decode_box_autoadd_vcs_pinned_library_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_vcs_pinned_library_dto(deserializer));
+  }
+
+  @protected
+  VcsResolutionsDto sse_decode_box_autoadd_vcs_resolutions_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_vcs_resolutions_dto(deserializer));
   }
 
   @protected
@@ -12705,6 +14660,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   int sse_decode_i_32(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return deserializer.buffer.getInt32();
+  }
+
+  @protected
+  PlatformInt64 sse_decode_i_64(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getPlatformInt64();
   }
 
   @protected
@@ -13946,6 +15907,158 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<VcsBranchDto> sse_decode_list_vcs_branch_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <VcsBranchDto>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_vcs_branch_dto(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<VcsCommitChangesDto> sse_decode_list_vcs_commit_changes_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <VcsCommitChangesDto>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_vcs_commit_changes_dto(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<VcsConflictFileDto> sse_decode_list_vcs_conflict_file_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <VcsConflictFileDto>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_vcs_conflict_file_dto(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<VcsFileChangeDto> sse_decode_list_vcs_file_change_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <VcsFileChangeDto>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_vcs_file_change_dto(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<VcsFileDiffDto> sse_decode_list_vcs_file_diff_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <VcsFileDiffDto>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_vcs_file_diff_dto(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<VcsFileResolutionDto> sse_decode_list_vcs_file_resolution_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <VcsFileResolutionDto>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_vcs_file_resolution_dto(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<VcsFileStatusDto> sse_decode_list_vcs_file_status_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <VcsFileStatusDto>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_vcs_file_status_dto(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<VcsPinnedLibraryDto> sse_decode_list_vcs_pinned_library_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <VcsPinnedLibraryDto>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_vcs_pinned_library_dto(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<VcsTagDto> sse_decode_list_vcs_tag_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <VcsTagDto>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_vcs_tag_dto(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<VcsValueConflictDto> sse_decode_list_vcs_value_conflict_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <VcsValueConflictDto>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_vcs_value_conflict_dto(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<VcsValueResolutionDto> sse_decode_list_vcs_value_resolution_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <VcsValueResolutionDto>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_vcs_value_resolution_dto(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
   List<WindingSectionDto> sse_decode_list_winding_section_dto(
     SseDeserializer deserializer,
   ) {
@@ -14912,6 +17025,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
     if (sse_decode_bool(deserializer)) {
       return (sse_decode_box_autoadd_u_64(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  VcsCredentialsDto? sse_decode_opt_box_autoadd_vcs_credentials_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_vcs_credentials_dto(deserializer));
     } else {
       return null;
     }
@@ -16563,6 +18689,387 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  VcsAuthorDto sse_decode_vcs_author_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_name = sse_decode_String(deserializer);
+    var var_email = sse_decode_String(deserializer);
+    return VcsAuthorDto(name: var_name, email: var_email);
+  }
+
+  @protected
+  VcsBranchDto sse_decode_vcs_branch_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_name = sse_decode_String(deserializer);
+    var var_current = sse_decode_bool(deserializer);
+    var var_hasUpstream = sse_decode_bool(deserializer);
+    var var_remoteOnly = sse_decode_bool(deserializer);
+    return VcsBranchDto(
+      name: var_name,
+      current: var_current,
+      hasUpstream: var_hasUpstream,
+      remoteOnly: var_remoteOnly,
+    );
+  }
+
+  @protected
+  VcsChangeStatusDto sse_decode_vcs_change_status_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return VcsChangeStatusDto.values[inner];
+  }
+
+  @protected
+  VcsCommitChangesDto sse_decode_vcs_commit_changes_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_commit = sse_decode_vcs_commit_dto(deserializer);
+    var var_files = sse_decode_list_vcs_file_diff_dto(deserializer);
+    return VcsCommitChangesDto(commit: var_commit, files: var_files);
+  }
+
+  @protected
+  VcsCommitDto sse_decode_vcs_commit_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_id = sse_decode_String(deserializer);
+    var var_summary = sse_decode_String(deserializer);
+    var var_message = sse_decode_String(deserializer);
+    var var_author = sse_decode_String(deserializer);
+    var var_email = sse_decode_String(deserializer);
+    var var_time = sse_decode_i_64(deserializer);
+    var var_parents = sse_decode_list_String(deserializer);
+    return VcsCommitDto(
+      id: var_id,
+      summary: var_summary,
+      message: var_message,
+      author: var_author,
+      email: var_email,
+      time: var_time,
+      parents: var_parents,
+    );
+  }
+
+  @protected
+  VcsConflictFileDto sse_decode_vcs_conflict_file_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_path = sse_decode_String(deserializer);
+    var var_title = sse_decode_String(deserializer);
+    var var_values = sse_decode_list_vcs_value_conflict_dto(deserializer);
+    var var_reason = sse_decode_opt_String(deserializer);
+    var var_removedHere = sse_decode_bool(deserializer);
+    var var_removedThere = sse_decode_bool(deserializer);
+    return VcsConflictFileDto(
+      path: var_path,
+      title: var_title,
+      values: var_values,
+      reason: var_reason,
+      removedHere: var_removedHere,
+      removedThere: var_removedThere,
+    );
+  }
+
+  @protected
+  VcsCredentialsDto sse_decode_vcs_credentials_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_username = sse_decode_String(deserializer);
+    var var_token = sse_decode_String(deserializer);
+    return VcsCredentialsDto(username: var_username, token: var_token);
+  }
+
+  @protected
+  VcsDeviceCodeDto sse_decode_vcs_device_code_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_deviceCode = sse_decode_String(deserializer);
+    var var_userCode = sse_decode_String(deserializer);
+    var var_verificationUri = sse_decode_String(deserializer);
+    var var_expiresIn = sse_decode_u_32(deserializer);
+    var var_interval = sse_decode_u_32(deserializer);
+    return VcsDeviceCodeDto(
+      deviceCode: var_deviceCode,
+      userCode: var_userCode,
+      verificationUri: var_verificationUri,
+      expiresIn: var_expiresIn,
+      interval: var_interval,
+    );
+  }
+
+  @protected
+  VcsDevicePollDto sse_decode_vcs_device_poll_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_state = sse_decode_vcs_device_state_dto(deserializer);
+    var var_interval = sse_decode_opt_box_autoadd_u_32(deserializer);
+    var var_credentials = sse_decode_opt_box_autoadd_vcs_credentials_dto(
+      deserializer,
+    );
+    return VcsDevicePollDto(
+      state: var_state,
+      interval: var_interval,
+      credentials: var_credentials,
+    );
+  }
+
+  @protected
+  VcsDeviceStateDto sse_decode_vcs_device_state_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return VcsDeviceStateDto.values[inner];
+  }
+
+  @protected
+  VcsFileChangeDto sse_decode_vcs_file_change_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_path = sse_decode_String(deserializer);
+    var var_old = sse_decode_opt_String(deserializer);
+    var var_new_ = sse_decode_opt_String(deserializer);
+    return VcsFileChangeDto(path: var_path, old: var_old, new_: var_new_);
+  }
+
+  @protected
+  VcsFileChoiceDto sse_decode_vcs_file_choice_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return VcsFileChoiceDto.values[inner];
+  }
+
+  @protected
+  VcsFileDiffDto sse_decode_vcs_file_diff_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_path = sse_decode_String(deserializer);
+    var var_status = sse_decode_vcs_change_status_dto(deserializer);
+    var var_changes = sse_decode_list_vcs_file_change_dto(deserializer);
+    return VcsFileDiffDto(
+      path: var_path,
+      status: var_status,
+      changes: var_changes,
+    );
+  }
+
+  @protected
+  VcsFileResolutionDto sse_decode_vcs_file_resolution_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_file = sse_decode_String(deserializer);
+    var var_choice = sse_decode_vcs_file_choice_dto(deserializer);
+    return VcsFileResolutionDto(file: var_file, choice: var_choice);
+  }
+
+  @protected
+  VcsFileStatusDto sse_decode_vcs_file_status_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_path = sse_decode_String(deserializer);
+    var var_status = sse_decode_vcs_change_status_dto(deserializer);
+    return VcsFileStatusDto(path: var_path, status: var_status);
+  }
+
+  @protected
+  VcsManifestDto sse_decode_vcs_manifest_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_name = sse_decode_String(deserializer);
+    var var_libraries = sse_decode_list_vcs_pinned_library_dto(deserializer);
+    return VcsManifestDto(name: var_name, libraries: var_libraries);
+  }
+
+  @protected
+  VcsPinnedLibraryDto sse_decode_vcs_pinned_library_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_name = sse_decode_String(deserializer);
+    var var_url = sse_decode_String(deserializer);
+    var var_tag = sse_decode_String(deserializer);
+    return VcsPinnedLibraryDto(name: var_name, url: var_url, tag: var_tag);
+  }
+
+  @protected
+  VcsPullKindDto sse_decode_vcs_pull_kind_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return VcsPullKindDto.values[inner];
+  }
+
+  @protected
+  VcsPullOutcomeDto sse_decode_vcs_pull_outcome_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_kind = sse_decode_vcs_pull_kind_dto(deserializer);
+    var var_head = sse_decode_opt_String(deserializer);
+    var var_conflicts = sse_decode_list_vcs_conflict_file_dto(deserializer);
+    return VcsPullOutcomeDto(
+      kind: var_kind,
+      head: var_head,
+      conflicts: var_conflicts,
+    );
+  }
+
+  @protected
+  VcsPushOutcomeDto sse_decode_vcs_push_outcome_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_pushed = sse_decode_bool(deserializer);
+    var var_branch = sse_decode_opt_String(deserializer);
+    return VcsPushOutcomeDto(pushed: var_pushed, branch: var_branch);
+  }
+
+  @protected
+  VcsReleaseDto sse_decode_vcs_release_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_tag = sse_decode_String(deserializer);
+    var var_pushed = sse_decode_bool(deserializer);
+    var var_pushError = sse_decode_opt_String(deserializer);
+    return VcsReleaseDto(
+      tag: var_tag,
+      pushed: var_pushed,
+      pushError: var_pushError,
+    );
+  }
+
+  @protected
+  VcsResolutionsDto sse_decode_vcs_resolutions_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_values = sse_decode_list_vcs_value_resolution_dto(deserializer);
+    var var_files = sse_decode_list_vcs_file_resolution_dto(deserializer);
+    return VcsResolutionsDto(values: var_values, files: var_files);
+  }
+
+  @protected
+  VcsSideDto sse_decode_vcs_side_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return VcsSideDto.values[inner];
+  }
+
+  @protected
+  VcsStatusDto sse_decode_vcs_status_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_root = sse_decode_String(deserializer);
+    var var_name = sse_decode_String(deserializer);
+    var var_branch = sse_decode_opt_String(deserializer);
+    var var_head = sse_decode_opt_String(deserializer);
+    var var_remoteUrl = sse_decode_opt_String(deserializer);
+    var var_hasUpstream = sse_decode_bool(deserializer);
+    var var_ahead = sse_decode_u_32(deserializer);
+    var var_behind = sse_decode_u_32(deserializer);
+    var var_changes = sse_decode_list_vcs_file_status_dto(deserializer);
+    return VcsStatusDto(
+      root: var_root,
+      name: var_name,
+      branch: var_branch,
+      head: var_head,
+      remoteUrl: var_remoteUrl,
+      hasUpstream: var_hasUpstream,
+      ahead: var_ahead,
+      behind: var_behind,
+      changes: var_changes,
+    );
+  }
+
+  @protected
+  VcsTagDto sse_decode_vcs_tag_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_name = sse_decode_String(deserializer);
+    var var_version = sse_decode_opt_String(deserializer);
+    var var_commit = sse_decode_String(deserializer);
+    var var_message = sse_decode_String(deserializer);
+    var var_time = sse_decode_i_64(deserializer);
+    return VcsTagDto(
+      name: var_name,
+      version: var_version,
+      commit: var_commit,
+      message: var_message,
+      time: var_time,
+    );
+  }
+
+  @protected
+  VcsTeamLibraryDto sse_decode_vcs_team_library_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_pin = sse_decode_vcs_pinned_library_dto(deserializer);
+    var var_libraryJson = sse_decode_opt_String(deserializer);
+    var var_newerTag = sse_decode_opt_String(deserializer);
+    var var_offline = sse_decode_bool(deserializer);
+    return VcsTeamLibraryDto(
+      pin: var_pin,
+      libraryJson: var_libraryJson,
+      newerTag: var_newerTag,
+      offline: var_offline,
+    );
+  }
+
+  @protected
+  VcsValueConflictDto sse_decode_vcs_value_conflict_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_path = sse_decode_String(deserializer);
+    var var_base = sse_decode_opt_String(deserializer);
+    var var_ours = sse_decode_opt_String(deserializer);
+    var var_theirs = sse_decode_opt_String(deserializer);
+    return VcsValueConflictDto(
+      path: var_path,
+      base: var_base,
+      ours: var_ours,
+      theirs: var_theirs,
+    );
+  }
+
+  @protected
+  VcsValueResolutionDto sse_decode_vcs_value_resolution_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_file = sse_decode_String(deserializer);
+    var var_path = sse_decode_String(deserializer);
+    var var_side = sse_decode_vcs_side_dto(deserializer);
+    return VcsValueResolutionDto(
+      file: var_file,
+      path: var_path,
+      side: var_side,
+    );
+  }
+
+  @protected
+  VcsVersionSuggestionDto sse_decode_vcs_version_suggestion_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_last = sse_decode_opt_String(deserializer);
+    var var_patch = sse_decode_String(deserializer);
+    var var_minor = sse_decode_String(deserializer);
+    var var_major = sse_decode_String(deserializer);
+    return VcsVersionSuggestionDto(
+      last: var_last,
+      patch: var_patch,
+      minor: var_minor,
+      major: var_major,
+    );
+  }
+
+  @protected
   WindingDto sse_decode_winding_dto(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_rDc20 = sse_decode_f_64(deserializer);
@@ -17602,6 +20109,42 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_vcs_author_dto(
+    VcsAuthorDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_vcs_author_dto(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_vcs_credentials_dto(
+    VcsCredentialsDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_vcs_credentials_dto(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_vcs_pinned_library_dto(
+    VcsPinnedLibraryDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_vcs_pinned_library_dto(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_vcs_resolutions_dto(
+    VcsResolutionsDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_vcs_resolutions_dto(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_window_stats_dto(
     WindowStatsDto self,
     SseSerializer serializer,
@@ -18456,6 +20999,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   void sse_encode_i_32(int self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     serializer.buffer.putInt32(self);
+  }
+
+  @protected
+  void sse_encode_i_64(PlatformInt64 self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putPlatformInt64(self);
   }
 
   @protected
@@ -19516,6 +22065,138 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_list_vcs_branch_dto(
+    List<VcsBranchDto> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_vcs_branch_dto(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_vcs_commit_changes_dto(
+    List<VcsCommitChangesDto> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_vcs_commit_changes_dto(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_vcs_conflict_file_dto(
+    List<VcsConflictFileDto> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_vcs_conflict_file_dto(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_vcs_file_change_dto(
+    List<VcsFileChangeDto> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_vcs_file_change_dto(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_vcs_file_diff_dto(
+    List<VcsFileDiffDto> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_vcs_file_diff_dto(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_vcs_file_resolution_dto(
+    List<VcsFileResolutionDto> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_vcs_file_resolution_dto(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_vcs_file_status_dto(
+    List<VcsFileStatusDto> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_vcs_file_status_dto(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_vcs_pinned_library_dto(
+    List<VcsPinnedLibraryDto> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_vcs_pinned_library_dto(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_vcs_tag_dto(
+    List<VcsTagDto> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_vcs_tag_dto(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_vcs_value_conflict_dto(
+    List<VcsValueConflictDto> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_vcs_value_conflict_dto(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_vcs_value_resolution_dto(
+    List<VcsValueResolutionDto> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_vcs_value_resolution_dto(item, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_list_winding_section_dto(
     List<WindingSectionDto> self,
     SseSerializer serializer,
@@ -20320,6 +23001,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self != null, serializer);
     if (self != null) {
       sse_encode_box_autoadd_u_64(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_vcs_credentials_dto(
+    VcsCredentialsDto? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_vcs_credentials_dto(self, serializer);
     }
   }
 
@@ -21583,6 +24277,313 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   void sse_encode_usize(BigInt self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     serializer.buffer.putBigUint64(self);
+  }
+
+  @protected
+  void sse_encode_vcs_author_dto(VcsAuthorDto self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.name, serializer);
+    sse_encode_String(self.email, serializer);
+  }
+
+  @protected
+  void sse_encode_vcs_branch_dto(VcsBranchDto self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.name, serializer);
+    sse_encode_bool(self.current, serializer);
+    sse_encode_bool(self.hasUpstream, serializer);
+    sse_encode_bool(self.remoteOnly, serializer);
+  }
+
+  @protected
+  void sse_encode_vcs_change_status_dto(
+    VcsChangeStatusDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_vcs_commit_changes_dto(
+    VcsCommitChangesDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_vcs_commit_dto(self.commit, serializer);
+    sse_encode_list_vcs_file_diff_dto(self.files, serializer);
+  }
+
+  @protected
+  void sse_encode_vcs_commit_dto(VcsCommitDto self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.id, serializer);
+    sse_encode_String(self.summary, serializer);
+    sse_encode_String(self.message, serializer);
+    sse_encode_String(self.author, serializer);
+    sse_encode_String(self.email, serializer);
+    sse_encode_i_64(self.time, serializer);
+    sse_encode_list_String(self.parents, serializer);
+  }
+
+  @protected
+  void sse_encode_vcs_conflict_file_dto(
+    VcsConflictFileDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.path, serializer);
+    sse_encode_String(self.title, serializer);
+    sse_encode_list_vcs_value_conflict_dto(self.values, serializer);
+    sse_encode_opt_String(self.reason, serializer);
+    sse_encode_bool(self.removedHere, serializer);
+    sse_encode_bool(self.removedThere, serializer);
+  }
+
+  @protected
+  void sse_encode_vcs_credentials_dto(
+    VcsCredentialsDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.username, serializer);
+    sse_encode_String(self.token, serializer);
+  }
+
+  @protected
+  void sse_encode_vcs_device_code_dto(
+    VcsDeviceCodeDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.deviceCode, serializer);
+    sse_encode_String(self.userCode, serializer);
+    sse_encode_String(self.verificationUri, serializer);
+    sse_encode_u_32(self.expiresIn, serializer);
+    sse_encode_u_32(self.interval, serializer);
+  }
+
+  @protected
+  void sse_encode_vcs_device_poll_dto(
+    VcsDevicePollDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_vcs_device_state_dto(self.state, serializer);
+    sse_encode_opt_box_autoadd_u_32(self.interval, serializer);
+    sse_encode_opt_box_autoadd_vcs_credentials_dto(
+      self.credentials,
+      serializer,
+    );
+  }
+
+  @protected
+  void sse_encode_vcs_device_state_dto(
+    VcsDeviceStateDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_vcs_file_change_dto(
+    VcsFileChangeDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.path, serializer);
+    sse_encode_opt_String(self.old, serializer);
+    sse_encode_opt_String(self.new_, serializer);
+  }
+
+  @protected
+  void sse_encode_vcs_file_choice_dto(
+    VcsFileChoiceDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_vcs_file_diff_dto(
+    VcsFileDiffDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.path, serializer);
+    sse_encode_vcs_change_status_dto(self.status, serializer);
+    sse_encode_list_vcs_file_change_dto(self.changes, serializer);
+  }
+
+  @protected
+  void sse_encode_vcs_file_resolution_dto(
+    VcsFileResolutionDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.file, serializer);
+    sse_encode_vcs_file_choice_dto(self.choice, serializer);
+  }
+
+  @protected
+  void sse_encode_vcs_file_status_dto(
+    VcsFileStatusDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.path, serializer);
+    sse_encode_vcs_change_status_dto(self.status, serializer);
+  }
+
+  @protected
+  void sse_encode_vcs_manifest_dto(
+    VcsManifestDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.name, serializer);
+    sse_encode_list_vcs_pinned_library_dto(self.libraries, serializer);
+  }
+
+  @protected
+  void sse_encode_vcs_pinned_library_dto(
+    VcsPinnedLibraryDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.name, serializer);
+    sse_encode_String(self.url, serializer);
+    sse_encode_String(self.tag, serializer);
+  }
+
+  @protected
+  void sse_encode_vcs_pull_kind_dto(
+    VcsPullKindDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_vcs_pull_outcome_dto(
+    VcsPullOutcomeDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_vcs_pull_kind_dto(self.kind, serializer);
+    sse_encode_opt_String(self.head, serializer);
+    sse_encode_list_vcs_conflict_file_dto(self.conflicts, serializer);
+  }
+
+  @protected
+  void sse_encode_vcs_push_outcome_dto(
+    VcsPushOutcomeDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_bool(self.pushed, serializer);
+    sse_encode_opt_String(self.branch, serializer);
+  }
+
+  @protected
+  void sse_encode_vcs_release_dto(
+    VcsReleaseDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.tag, serializer);
+    sse_encode_bool(self.pushed, serializer);
+    sse_encode_opt_String(self.pushError, serializer);
+  }
+
+  @protected
+  void sse_encode_vcs_resolutions_dto(
+    VcsResolutionsDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_list_vcs_value_resolution_dto(self.values, serializer);
+    sse_encode_list_vcs_file_resolution_dto(self.files, serializer);
+  }
+
+  @protected
+  void sse_encode_vcs_side_dto(VcsSideDto self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_vcs_status_dto(VcsStatusDto self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.root, serializer);
+    sse_encode_String(self.name, serializer);
+    sse_encode_opt_String(self.branch, serializer);
+    sse_encode_opt_String(self.head, serializer);
+    sse_encode_opt_String(self.remoteUrl, serializer);
+    sse_encode_bool(self.hasUpstream, serializer);
+    sse_encode_u_32(self.ahead, serializer);
+    sse_encode_u_32(self.behind, serializer);
+    sse_encode_list_vcs_file_status_dto(self.changes, serializer);
+  }
+
+  @protected
+  void sse_encode_vcs_tag_dto(VcsTagDto self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.name, serializer);
+    sse_encode_opt_String(self.version, serializer);
+    sse_encode_String(self.commit, serializer);
+    sse_encode_String(self.message, serializer);
+    sse_encode_i_64(self.time, serializer);
+  }
+
+  @protected
+  void sse_encode_vcs_team_library_dto(
+    VcsTeamLibraryDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_vcs_pinned_library_dto(self.pin, serializer);
+    sse_encode_opt_String(self.libraryJson, serializer);
+    sse_encode_opt_String(self.newerTag, serializer);
+    sse_encode_bool(self.offline, serializer);
+  }
+
+  @protected
+  void sse_encode_vcs_value_conflict_dto(
+    VcsValueConflictDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.path, serializer);
+    sse_encode_opt_String(self.base, serializer);
+    sse_encode_opt_String(self.ours, serializer);
+    sse_encode_opt_String(self.theirs, serializer);
+  }
+
+  @protected
+  void sse_encode_vcs_value_resolution_dto(
+    VcsValueResolutionDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.file, serializer);
+    sse_encode_String(self.path, serializer);
+    sse_encode_vcs_side_dto(self.side, serializer);
+  }
+
+  @protected
+  void sse_encode_vcs_version_suggestion_dto(
+    VcsVersionSuggestionDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_opt_String(self.last, serializer);
+    sse_encode_String(self.patch, serializer);
+    sse_encode_String(self.minor, serializer);
+    sse_encode_String(self.major, serializer);
   }
 
   @protected

@@ -451,6 +451,20 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BigInt dco_decode_box_autoadd_u_64(dynamic raw);
 
   @protected
+  VcsAuthorDto dco_decode_box_autoadd_vcs_author_dto(dynamic raw);
+
+  @protected
+  VcsCredentialsDto dco_decode_box_autoadd_vcs_credentials_dto(dynamic raw);
+
+  @protected
+  VcsPinnedLibraryDto dco_decode_box_autoadd_vcs_pinned_library_dto(
+    dynamic raw,
+  );
+
+  @protected
+  VcsResolutionsDto dco_decode_box_autoadd_vcs_resolutions_dto(dynamic raw);
+
+  @protected
   WindowStatsDto dco_decode_box_autoadd_window_stats_dto(dynamic raw);
 
   @protected
@@ -662,6 +676,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   int dco_decode_i_32(dynamic raw);
+
+  @protected
+  PlatformInt64 dco_decode_i_64(dynamic raw);
 
   @protected
   InductanceCurveDto dco_decode_inductance_curve_dto(dynamic raw);
@@ -963,6 +980,43 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<UnverifiedNumberDto> dco_decode_list_unverified_number_dto(dynamic raw);
 
   @protected
+  List<VcsBranchDto> dco_decode_list_vcs_branch_dto(dynamic raw);
+
+  @protected
+  List<VcsCommitChangesDto> dco_decode_list_vcs_commit_changes_dto(dynamic raw);
+
+  @protected
+  List<VcsConflictFileDto> dco_decode_list_vcs_conflict_file_dto(dynamic raw);
+
+  @protected
+  List<VcsFileChangeDto> dco_decode_list_vcs_file_change_dto(dynamic raw);
+
+  @protected
+  List<VcsFileDiffDto> dco_decode_list_vcs_file_diff_dto(dynamic raw);
+
+  @protected
+  List<VcsFileResolutionDto> dco_decode_list_vcs_file_resolution_dto(
+    dynamic raw,
+  );
+
+  @protected
+  List<VcsFileStatusDto> dco_decode_list_vcs_file_status_dto(dynamic raw);
+
+  @protected
+  List<VcsPinnedLibraryDto> dco_decode_list_vcs_pinned_library_dto(dynamic raw);
+
+  @protected
+  List<VcsTagDto> dco_decode_list_vcs_tag_dto(dynamic raw);
+
+  @protected
+  List<VcsValueConflictDto> dco_decode_list_vcs_value_conflict_dto(dynamic raw);
+
+  @protected
+  List<VcsValueResolutionDto> dco_decode_list_vcs_value_resolution_dto(
+    dynamic raw,
+  );
+
+  @protected
   List<WindingSectionDto> dco_decode_list_winding_section_dto(dynamic raw);
 
   @protected
@@ -1175,6 +1229,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   BigInt? dco_decode_opt_box_autoadd_u_64(dynamic raw);
+
+  @protected
+  VcsCredentialsDto? dco_decode_opt_box_autoadd_vcs_credentials_dto(
+    dynamic raw,
+  );
 
   @protected
   WindowStatsDto? dco_decode_opt_box_autoadd_window_stats_dto(dynamic raw);
@@ -1504,6 +1563,93 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   BigInt dco_decode_usize(dynamic raw);
+
+  @protected
+  VcsAuthorDto dco_decode_vcs_author_dto(dynamic raw);
+
+  @protected
+  VcsBranchDto dco_decode_vcs_branch_dto(dynamic raw);
+
+  @protected
+  VcsChangeStatusDto dco_decode_vcs_change_status_dto(dynamic raw);
+
+  @protected
+  VcsCommitChangesDto dco_decode_vcs_commit_changes_dto(dynamic raw);
+
+  @protected
+  VcsCommitDto dco_decode_vcs_commit_dto(dynamic raw);
+
+  @protected
+  VcsConflictFileDto dco_decode_vcs_conflict_file_dto(dynamic raw);
+
+  @protected
+  VcsCredentialsDto dco_decode_vcs_credentials_dto(dynamic raw);
+
+  @protected
+  VcsDeviceCodeDto dco_decode_vcs_device_code_dto(dynamic raw);
+
+  @protected
+  VcsDevicePollDto dco_decode_vcs_device_poll_dto(dynamic raw);
+
+  @protected
+  VcsDeviceStateDto dco_decode_vcs_device_state_dto(dynamic raw);
+
+  @protected
+  VcsFileChangeDto dco_decode_vcs_file_change_dto(dynamic raw);
+
+  @protected
+  VcsFileChoiceDto dco_decode_vcs_file_choice_dto(dynamic raw);
+
+  @protected
+  VcsFileDiffDto dco_decode_vcs_file_diff_dto(dynamic raw);
+
+  @protected
+  VcsFileResolutionDto dco_decode_vcs_file_resolution_dto(dynamic raw);
+
+  @protected
+  VcsFileStatusDto dco_decode_vcs_file_status_dto(dynamic raw);
+
+  @protected
+  VcsManifestDto dco_decode_vcs_manifest_dto(dynamic raw);
+
+  @protected
+  VcsPinnedLibraryDto dco_decode_vcs_pinned_library_dto(dynamic raw);
+
+  @protected
+  VcsPullKindDto dco_decode_vcs_pull_kind_dto(dynamic raw);
+
+  @protected
+  VcsPullOutcomeDto dco_decode_vcs_pull_outcome_dto(dynamic raw);
+
+  @protected
+  VcsPushOutcomeDto dco_decode_vcs_push_outcome_dto(dynamic raw);
+
+  @protected
+  VcsReleaseDto dco_decode_vcs_release_dto(dynamic raw);
+
+  @protected
+  VcsResolutionsDto dco_decode_vcs_resolutions_dto(dynamic raw);
+
+  @protected
+  VcsSideDto dco_decode_vcs_side_dto(dynamic raw);
+
+  @protected
+  VcsStatusDto dco_decode_vcs_status_dto(dynamic raw);
+
+  @protected
+  VcsTagDto dco_decode_vcs_tag_dto(dynamic raw);
+
+  @protected
+  VcsTeamLibraryDto dco_decode_vcs_team_library_dto(dynamic raw);
+
+  @protected
+  VcsValueConflictDto dco_decode_vcs_value_conflict_dto(dynamic raw);
+
+  @protected
+  VcsValueResolutionDto dco_decode_vcs_value_resolution_dto(dynamic raw);
+
+  @protected
+  VcsVersionSuggestionDto dco_decode_vcs_version_suggestion_dto(dynamic raw);
 
   @protected
   WindingDto dco_decode_winding_dto(dynamic raw);
@@ -1983,6 +2129,26 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BigInt sse_decode_box_autoadd_u_64(SseDeserializer deserializer);
 
   @protected
+  VcsAuthorDto sse_decode_box_autoadd_vcs_author_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  VcsCredentialsDto sse_decode_box_autoadd_vcs_credentials_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  VcsPinnedLibraryDto sse_decode_box_autoadd_vcs_pinned_library_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  VcsResolutionsDto sse_decode_box_autoadd_vcs_resolutions_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   WindowStatsDto sse_decode_box_autoadd_window_stats_dto(
     SseDeserializer deserializer,
   );
@@ -2240,6 +2406,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   int sse_decode_i_32(SseDeserializer deserializer);
+
+  @protected
+  PlatformInt64 sse_decode_i_64(SseDeserializer deserializer);
 
   @protected
   InductanceCurveDto sse_decode_inductance_curve_dto(
@@ -2639,6 +2808,59 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<VcsBranchDto> sse_decode_list_vcs_branch_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<VcsCommitChangesDto> sse_decode_list_vcs_commit_changes_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<VcsConflictFileDto> sse_decode_list_vcs_conflict_file_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<VcsFileChangeDto> sse_decode_list_vcs_file_change_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<VcsFileDiffDto> sse_decode_list_vcs_file_diff_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<VcsFileResolutionDto> sse_decode_list_vcs_file_resolution_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<VcsFileStatusDto> sse_decode_list_vcs_file_status_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<VcsPinnedLibraryDto> sse_decode_list_vcs_pinned_library_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<VcsTagDto> sse_decode_list_vcs_tag_dto(SseDeserializer deserializer);
+
+  @protected
+  List<VcsValueConflictDto> sse_decode_list_vcs_value_conflict_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<VcsValueResolutionDto> sse_decode_list_vcs_value_resolution_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<WindingSectionDto> sse_decode_list_winding_section_dto(
     SseDeserializer deserializer,
   );
@@ -2905,6 +3127,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   BigInt? sse_decode_opt_box_autoadd_u_64(SseDeserializer deserializer);
+
+  @protected
+  VcsCredentialsDto? sse_decode_opt_box_autoadd_vcs_credentials_dto(
+    SseDeserializer deserializer,
+  );
 
   @protected
   WindowStatsDto? sse_decode_opt_box_autoadd_window_stats_dto(
@@ -3344,6 +3571,121 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   BigInt sse_decode_usize(SseDeserializer deserializer);
+
+  @protected
+  VcsAuthorDto sse_decode_vcs_author_dto(SseDeserializer deserializer);
+
+  @protected
+  VcsBranchDto sse_decode_vcs_branch_dto(SseDeserializer deserializer);
+
+  @protected
+  VcsChangeStatusDto sse_decode_vcs_change_status_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  VcsCommitChangesDto sse_decode_vcs_commit_changes_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  VcsCommitDto sse_decode_vcs_commit_dto(SseDeserializer deserializer);
+
+  @protected
+  VcsConflictFileDto sse_decode_vcs_conflict_file_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  VcsCredentialsDto sse_decode_vcs_credentials_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  VcsDeviceCodeDto sse_decode_vcs_device_code_dto(SseDeserializer deserializer);
+
+  @protected
+  VcsDevicePollDto sse_decode_vcs_device_poll_dto(SseDeserializer deserializer);
+
+  @protected
+  VcsDeviceStateDto sse_decode_vcs_device_state_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  VcsFileChangeDto sse_decode_vcs_file_change_dto(SseDeserializer deserializer);
+
+  @protected
+  VcsFileChoiceDto sse_decode_vcs_file_choice_dto(SseDeserializer deserializer);
+
+  @protected
+  VcsFileDiffDto sse_decode_vcs_file_diff_dto(SseDeserializer deserializer);
+
+  @protected
+  VcsFileResolutionDto sse_decode_vcs_file_resolution_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  VcsFileStatusDto sse_decode_vcs_file_status_dto(SseDeserializer deserializer);
+
+  @protected
+  VcsManifestDto sse_decode_vcs_manifest_dto(SseDeserializer deserializer);
+
+  @protected
+  VcsPinnedLibraryDto sse_decode_vcs_pinned_library_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  VcsPullKindDto sse_decode_vcs_pull_kind_dto(SseDeserializer deserializer);
+
+  @protected
+  VcsPullOutcomeDto sse_decode_vcs_pull_outcome_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  VcsPushOutcomeDto sse_decode_vcs_push_outcome_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  VcsReleaseDto sse_decode_vcs_release_dto(SseDeserializer deserializer);
+
+  @protected
+  VcsResolutionsDto sse_decode_vcs_resolutions_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  VcsSideDto sse_decode_vcs_side_dto(SseDeserializer deserializer);
+
+  @protected
+  VcsStatusDto sse_decode_vcs_status_dto(SseDeserializer deserializer);
+
+  @protected
+  VcsTagDto sse_decode_vcs_tag_dto(SseDeserializer deserializer);
+
+  @protected
+  VcsTeamLibraryDto sse_decode_vcs_team_library_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  VcsValueConflictDto sse_decode_vcs_value_conflict_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  VcsValueResolutionDto sse_decode_vcs_value_resolution_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  VcsVersionSuggestionDto sse_decode_vcs_version_suggestion_dto(
+    SseDeserializer deserializer,
+  );
 
   @protected
   WindingDto sse_decode_winding_dto(SseDeserializer deserializer);
@@ -3935,6 +4277,30 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_u_64(BigInt self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_vcs_author_dto(
+    VcsAuthorDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_vcs_credentials_dto(
+    VcsCredentialsDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_vcs_pinned_library_dto(
+    VcsPinnedLibraryDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_vcs_resolutions_dto(
+    VcsResolutionsDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_window_stats_dto(
     WindowStatsDto self,
     SseSerializer serializer,
@@ -4293,6 +4659,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_i_32(int self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_i_64(PlatformInt64 self, SseSerializer serializer);
 
   @protected
   void sse_encode_inductance_curve_dto(
@@ -4805,6 +5174,72 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_vcs_branch_dto(
+    List<VcsBranchDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_vcs_commit_changes_dto(
+    List<VcsCommitChangesDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_vcs_conflict_file_dto(
+    List<VcsConflictFileDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_vcs_file_change_dto(
+    List<VcsFileChangeDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_vcs_file_diff_dto(
+    List<VcsFileDiffDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_vcs_file_resolution_dto(
+    List<VcsFileResolutionDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_vcs_file_status_dto(
+    List<VcsFileStatusDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_vcs_pinned_library_dto(
+    List<VcsPinnedLibraryDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_vcs_tag_dto(
+    List<VcsTagDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_vcs_value_conflict_dto(
+    List<VcsValueConflictDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_vcs_value_resolution_dto(
+    List<VcsValueResolutionDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_winding_section_dto(
     List<WindingSectionDto> self,
     SseSerializer serializer,
@@ -5131,6 +5566,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_opt_box_autoadd_u_64(BigInt? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_vcs_credentials_dto(
+    VcsCredentialsDto? self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_opt_box_autoadd_window_stats_dto(
@@ -5707,6 +6148,159 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_usize(BigInt self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_vcs_author_dto(VcsAuthorDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_vcs_branch_dto(VcsBranchDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_vcs_change_status_dto(
+    VcsChangeStatusDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_vcs_commit_changes_dto(
+    VcsCommitChangesDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_vcs_commit_dto(VcsCommitDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_vcs_conflict_file_dto(
+    VcsConflictFileDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_vcs_credentials_dto(
+    VcsCredentialsDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_vcs_device_code_dto(
+    VcsDeviceCodeDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_vcs_device_poll_dto(
+    VcsDevicePollDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_vcs_device_state_dto(
+    VcsDeviceStateDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_vcs_file_change_dto(
+    VcsFileChangeDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_vcs_file_choice_dto(
+    VcsFileChoiceDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_vcs_file_diff_dto(
+    VcsFileDiffDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_vcs_file_resolution_dto(
+    VcsFileResolutionDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_vcs_file_status_dto(
+    VcsFileStatusDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_vcs_manifest_dto(
+    VcsManifestDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_vcs_pinned_library_dto(
+    VcsPinnedLibraryDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_vcs_pull_kind_dto(
+    VcsPullKindDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_vcs_pull_outcome_dto(
+    VcsPullOutcomeDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_vcs_push_outcome_dto(
+    VcsPushOutcomeDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_vcs_release_dto(VcsReleaseDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_vcs_resolutions_dto(
+    VcsResolutionsDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_vcs_side_dto(VcsSideDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_vcs_status_dto(VcsStatusDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_vcs_tag_dto(VcsTagDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_vcs_team_library_dto(
+    VcsTeamLibraryDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_vcs_value_conflict_dto(
+    VcsValueConflictDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_vcs_value_resolution_dto(
+    VcsValueResolutionDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_vcs_version_suggestion_dto(
+    VcsVersionSuggestionDto self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_winding_dto(WindingDto self, SseSerializer serializer);
