@@ -7,6 +7,9 @@
 //! The functions in [`native`] need `jouleon-vcs`, which the web demo (`wasm32`) does not link;
 //! the name helpers at the top build everywhere.
 
+// Most name helpers serve only the Git functions, which the web demo does not have.
+#![cfg_attr(target_arch = "wasm32", allow(dead_code))]
+
 use crate::api::{VcsFileChangeDto, VcsVersionSuggestionDto};
 use jouleon_io::workspace::{self as ws, WorkspaceFileKind};
 use jouleon_library::merge::{JsonPath, PathSegment, ID_KEYS};

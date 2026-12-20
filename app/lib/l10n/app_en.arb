@@ -2186,7 +2186,7 @@
   "workspaceHistoryPart": "Part {id}",
   "workspaceHistoryEmpty": "No commits yet.",
   "workspaceCommitByline": "{author}, {time}",
-  "workspaceChangeValue": "{path}: {old} → {new}",
+  "workspaceChangeValue": "{path}: {before} → {after}",
   "workspaceChangeAdded": "{path}: added ({value})",
   "workspaceChangeRemoved": "{path}: removed ({value})",
   "workspaceRestoreTitle": "Restore this state?",
