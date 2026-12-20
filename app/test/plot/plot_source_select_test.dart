@@ -51,7 +51,7 @@ void main() {
   /// Loads the buck fixture into the editor and runs it (periodic steady state) to the end.
   Future<void> runSchematic(WidgetTester tester, ProviderContainer c) async {
     final json = File(
-      '../crates/jouleon-io/tests/data/schematic_buck.jsch.json',
+      '../crates/jouleon-ffi/tests/shared/jouleon-io/data/schematic_buck.jsch.json',
     ).readAsStringSync();
     c
         .read(schematicProvider.notifier)

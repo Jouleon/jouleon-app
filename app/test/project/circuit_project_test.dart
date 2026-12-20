@@ -279,7 +279,7 @@ void main() {
     (tester) async {
       final c = await pumpApp(tester);
       final buck = schematicFromJson(
-        json: File('../crates/jouleon-io/tests/data/schematic_buck.jsch.json')
+        json: File('../crates/jouleon-ffi/tests/shared/jouleon-io/data/schematic_buck.jsch.json')
             .readAsStringSync(),
       );
       c.read(schematicProvider.notifier).load(buck);
