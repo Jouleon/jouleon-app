@@ -76,6 +76,33 @@ class FakeVcs implements VcsService {
     return current;
   }
 
+  /// Remotes that answer like a private repository without credentials.
+  bool cloneNeedsAuth = false;
+
+  @override
+  Future<VcsStatusDto> clone(
+    String url,
+    String root,
+    VcsCredentialsDto? creds,
+  ) async {
+    if (cloneNeedsAuth && creds == null) {
+      throw '[auth] sign-in required for $url';
+    }
+    calls.add('clone $url $root ${creds?.username}');
+    current = VcsStatusDto(
+      root: root,
+      name: 'team',
+      branch: 'main',
+      head: '1',
+      remoteUrl: url,
+      hasUpstream: true,
+      ahead: 0,
+      behind: 0,
+      changes: const [],
+    );
+    return current;
+  }
+
   @override
   Future<VcsStatusDto> status(String root) async => current;
 
@@ -239,6 +266,49 @@ void main() {
     // "Sign in with GitHub" (device flow) is offered only for a remote on github.com; this new
     // workspace has no remote yet.
     expect(find.byKey(const Key('workspace.signInGitHub')), findsNothing);
+  });
+
+  testWidgets('cloning a private repository asks for a sign-in and retries', (
+    tester,
+  ) async {
+    final vcs = FakeVcs()..cloneNeedsAuth = true;
+    final store = MemoryConfigStore();
+    final tokens = MemoryTokenStore();
+    final c = _container(vcs, store, tokens);
+    addTearDown(c.dispose);
+    await tester.pumpWidget(_app(c, const WorkspaceCard()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('workspace.clone')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('dialog.workspace.text')),
+      'https://gitlab.com/acme/team.git',
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('dialog.workspace.ok')));
+    // The card shows a progress indicator while it works, so pump instead of settling.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+
+    // The clone answered "sign-in required": the token dialog for the host opens.
+    expect(find.byKey(const Key('dialog.token')), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('dialog.token.user')), 'ada');
+    await tester.enterText(
+      find.byKey(const Key('dialog.token.token')),
+      'secret-token',
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('dialog.token.ok')));
+    await tester.pumpAndSettle();
+
+    expect(tokens.tokens['gitlab.com']?.token, 'secret-token');
+    expect(
+      vcs.calls,
+      contains('clone https://gitlab.com/acme/team.git /ws/team ada'),
+    );
+    expect(find.byKey(const Key('workspace.error')), findsNothing);
+    expect(store.stored?.root, '/ws/team');
   });
 
   testWidgets('status chip shows pending changes, the branch and conflicts', (

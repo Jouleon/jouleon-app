@@ -151,11 +151,40 @@ class _WorkspaceCardState extends ConsumerState<WorkspaceCard> {
         ? await _folder(name)
         : ref.read(defaultWorkspaceFolderProvider)(name);
     if (root == null) return;
-    await _busy(
-      () => ref
-          .read(syncProvider.notifier)
-          .cloneFrom(url: url, root: root, settings: _draft),
+    Future<void> run() => ref
+        .read(syncProvider.notifier)
+        .cloneFrom(url: url, root: root, settings: _draft);
+    await _busy(() async {
+      try {
+        await run();
+      } on Object catch (e) {
+        // A private repository on a new device: sign in for its host, then clone again.
+        final f = e is VcsFailure ? e : VcsFailure.of(e);
+        final host = remoteHost(url);
+        if (!f.authNeeded || host == null || !mounted) rethrow;
+        final creds = await _askCredentials(host);
+        if (creds == null) rethrow;
+        await ref.read(tokenStoreProvider).write(host.toLowerCase(), creds);
+        await run();
+      }
+    });
+  }
+
+  /// Asks for credentials for [host]: the GitHub device flow for github.com (when the OAuth
+  /// client id is set), a token otherwise. `null` when the user cancels.
+  Future<VcsCredentialsDto?> _askCredentials(String host) async {
+    if (host == 'github.com' && githubOAuthClientId.isNotEmpty) {
+      return showDialog<VcsCredentialsDto>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => const DeviceFlowDialog(clientId: githubOAuthClientId),
+      );
+    }
+    final r = await showDialog<(String, VcsCredentialsDto)>(
+      context: context,
+      builder: (_) => TokenDialog(host: host),
     );
+    return r?.$2;
   }
 
   Future<void> _openExisting() async {

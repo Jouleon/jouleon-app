@@ -1232,9 +1232,9 @@ github.com." or "Not signed in at …".
 The token is kept only in the operating system's key store (table in section 13), never in the
 workspace or in Jouleon's settings files.
 
-To **clone a private repository on a device that has no sign-in yet**, the sign-in buttons appear
-only once a workspace is active: create a temporary workspace, use "Sign in with a token" for
-the host, press "Disconnect", then "Clone".
+To **clone a private repository on a device that has no sign-in yet**, just press "Clone":
+when the host asks for a sign-in, Jouleon opens "Sign in with GitHub" (github.com) or the token
+dialog (other hosts) and then clones.
 
 ### Automatic and manual sync
 
