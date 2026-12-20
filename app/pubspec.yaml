@@ -19,7 +19,7 @@ dependencies:
     sdk: flutter
   intl: ^0.20.2
   # Material widgets; `package:flutter/material.dart` is deprecated since Flutter 3.47. BSD-3-Clause.
-  material_ui: ^1.11.1
+  material_ui: ^1.14.0
   # State management (choice recorded in app/AGENTS.md). MIT.
   flutter_riverpod: ^3.5.0
   # Native open/save dialogs for `.jouleon` project files (desktop). BSD-3-Clause.
@@ -34,7 +34,7 @@ dependencies:
   pdf: ^3.13.1
   # Download of the recommended local assistant models (P6-APP-01), streamed to disk with
   # progress. Pure Dart, BSD-3-Clause (dart.dev team); already in the lock file through pdf.
-  http: ^1.6.0
+  http: ^1.7.0
   # SHA-256 check of the downloaded model files (P6-APP-01). Pure Dart, BSD-3-Clause (dart.dev
   # team); already in the lock file through pdf / archive.
   crypto: ^3.0.7
