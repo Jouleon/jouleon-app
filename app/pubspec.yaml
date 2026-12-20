@@ -43,8 +43,9 @@ dependencies:
   web: ^1.1.0
   # Git sign-in tokens (Git support G4): stored only in the operating system's key store
   # (Windows Credential Manager, Secret Service/libsecret on Linux, Android Keystore), never in a
-  # workspace or a settings file. BSD-3-Clause. The Linux build needs libsecret-1-dev.
-  flutter_secure_storage: ^9.2.4
+  # workspace or a settings file. BSD-3-Clause. The Linux build needs libsecret-1-dev. Version 10 or
+  # later: its web part uses package:web, so the web demo still compiles with dart2wasm.
+  flutter_secure_storage: ^11.2.0
 
 dev_dependencies:
   flutter_test:
