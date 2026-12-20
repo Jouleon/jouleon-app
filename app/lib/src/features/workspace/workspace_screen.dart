@@ -1,0 +1,1475 @@
+// The workspace screen (Git support G4/G5): local changes and sync, branches, history with
+// readable changes, released versions (release, read-only view, compare) and the pinned team
+// libraries. Opened from the sync status in the app bar and from the settings. All values and
+// change texts come from Rust (jouleon_io::workspace); nothing is calculated here.
+import 'dart:io';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../l10n/l10n.dart';
+import '../../crash_report.dart' show openExternalProvider;
+import '../../rust/api.dart';
+import '../datasheet/datasheet_import.dart' show userLibraryProvider;
+import '../project/project_controller.dart';
+import '../schematic/schematic_project.dart' show projectActionsProvider;
+import 'sync_controller.dart';
+import 'sync_status_chip.dart';
+import 'vcs_service.dart';
+import 'workspace_config.dart';
+
+/// Text of a failure for a snack bar.
+String vcsErrorText(Object e) =>
+    e is VcsFailure ? e.message : VcsFailure.of(e).message;
+
+void _snack(BuildContext context, String text) {
+  if (!context.mounted) return;
+  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+}
+
+String _time(BuildContext context, Object seconds) =>
+    DateFormat.yMd(Localizations.localeOf(context).toLanguageTag())
+        .add_Hm()
+        .format(vcsTime(seconds));
+
+/// Workspace-relative path of the open project, `null` if it is not in the workspace.
+String? openProjectPath(WidgetRef ref) {
+  final root = ref.read(activeWorkspaceRootProvider);
+  final path = ref.read(projectProvider).path;
+  if (root == null || path == null) return null;
+  return ref.read(vcsServiceProvider).relativePath(root, path);
+}
+
+/// Reloads the open project from disk after its file changed under it (branch switch,
+/// restore, pull); a project that is gone, or one with unsaved edits, stays open as it is.
+Future<void> reloadOpenProject(WidgetRef ref) async {
+  if (ref.read(projectProvider).dirty) return;
+  final path = ref.read(projectProvider).path;
+  final root = ref.read(activeWorkspaceRootProvider);
+  if (path == null || root == null) return;
+  if (ref.read(vcsServiceProvider).relativePath(root, path) == null) return;
+  final f = File(path);
+  if (!await f.exists()) return;
+  final text = await f.readAsString();
+  if (text != ref.read(projectProvider).savedJson) {
+    ref.read(projectProvider.notifier).open(text, path);
+  }
+}
+
+class WorkspaceScreen extends ConsumerWidget {
+  const WorkspaceScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
+    final s = ref.watch(syncProvider);
+    if (!s.active) {
+      return Scaffold(
+        appBar: AppBar(title: Text(l.workspaceScreenTitle)),
+        body: Center(child: Text(l.workspaceNone)),
+      );
+    }
+    return DefaultTabController(
+      length: 5,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(s.status?.name ?? l.workspaceScreenTitle),
+          actions: const [SyncStatusChip()],
+          bottom: TabBar(
+            isScrollable: true,
+            tabs: [
+              Tab(
+                key: const Key('workspace.tab.changes'),
+                text: l.workspaceTabChanges,
+              ),
+              Tab(
+                key: const Key('workspace.tab.branches'),
+                text: l.workspaceTabBranches,
+              ),
+              Tab(
+                key: const Key('workspace.tab.history'),
+                text: l.workspaceTabHistory,
+              ),
+              Tab(
+                key: const Key('workspace.tab.versions'),
+                text: l.workspaceTabVersions,
+              ),
+              Tab(
+                key: const Key('workspace.tab.library'),
+                text: l.workspaceTabLibrary,
+              ),
+            ],
+          ),
+        ),
+        body: const TabBarView(
+          children: [
+            ChangesTab(),
+            BranchesTab(),
+            HistoryTab(),
+            VersionsTab(),
+            TeamLibraryTab(),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Changes and sync
+
+class ChangesTab extends ConsumerStatefulWidget {
+  const ChangesTab({super.key});
+
+  @override
+  ConsumerState<ChangesTab> createState() => _ChangesTabState();
+}
+
+class _ChangesTabState extends ConsumerState<ChangesTab> {
+  final _message = TextEditingController();
+  String? _suggested;
+
+  @override
+  void initState() {
+    super.initState();
+    _suggest();
+  }
+
+  @override
+  void dispose() {
+    _message.dispose();
+    super.dispose();
+  }
+
+  Future<void> _suggest() async {
+    final root = ref.read(activeWorkspaceRootProvider);
+    if (root == null) return;
+    try {
+      final m = await ref.read(vcsServiceProvider).commitMessage(root);
+      if (!mounted) return;
+      setState(() {
+        if (_message.text.isEmpty || _message.text == _suggested) {
+          _message.text = m;
+        }
+        _suggested = m;
+      });
+    } catch (_) {
+      // The status line shows the problem.
+    }
+  }
+
+  Future<void> _sync() async {
+    await ref.read(syncProvider.notifier).sync(message: _message.text);
+    if (!mounted) return;
+    _message.clear();
+    await reloadOpenProject(ref);
+    if (mounted && ref.read(syncProvider).conflicts.isNotEmpty) {
+      await resolveConflicts(context, ref);
+      await reloadOpenProject(ref);
+    }
+    await _suggest();
+  }
+
+  Future<void> _discard() async {
+    final l = context.l10n;
+    final ok = await _confirm(
+      context,
+      l.workspaceDiscardTitle,
+      l.workspaceDiscardMessage,
+      l.workspaceDiscardConfirm,
+    );
+    if (!ok) return;
+    try {
+      await ref.read(syncProvider.notifier).discardChanges();
+      await reloadOpenProject(ref);
+      await _suggest();
+    } catch (e) {
+      if (mounted) _snack(context, vcsErrorText(e));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final s = ref.watch(syncProvider);
+    final st = s.status;
+    final manual = s.config?.mode == SyncMode.manual;
+    final changes = st?.changes ?? const <VcsFileStatusDto>[];
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        if (st != null) ...[
+          Text(
+            l.workspaceStatusLine(
+              st.branch ?? '-',
+              st.remoteUrl ?? l.workspaceNoRemote,
+              st.ahead,
+              st.behind,
+            ),
+            key: const Key('workspace.statusLine'),
+          ),
+          const SizedBox(height: 8),
+        ],
+        if (s.error != null)
+          Text(
+            s.error!,
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          ),
+        if (s.offline) Text(l.workspaceOfflineHint),
+        if (s.authNeeded) Text(l.workspaceSignInHint),
+        const SizedBox(height: 8),
+        Text(
+          changes.isEmpty ? l.workspaceNoChanges : l.workspaceChangesTitle,
+          style: Theme.of(context).textTheme.titleSmall,
+        ),
+        for (final c in changes)
+          ListTile(
+            dense: true,
+            leading: Icon(switch (c.status) {
+              VcsChangeStatusDto.added => Icons.add,
+              VcsChangeStatusDto.modified => Icons.edit_outlined,
+              VcsChangeStatusDto.deleted => Icons.remove,
+            }),
+            title: Text(c.path),
+          ),
+        const SizedBox(height: 8),
+        if (manual)
+          TextField(
+            key: const Key('workspace.commitMessage'),
+            controller: _message,
+            minLines: 1,
+            maxLines: 4,
+            decoration: InputDecoration(
+              labelText: l.workspaceCommitMessageLabel,
+            ),
+          ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            FilledButton.icon(
+              key: const Key('workspace.sync'),
+              onPressed: s.busy ? null : _sync,
+              icon: const Icon(Icons.sync),
+              label: Text(manual ? l.workspaceSyncManual : l.workspaceSyncNow),
+            ),
+            if (s.conflicts.isNotEmpty)
+              OutlinedButton(
+                key: const Key('workspace.resolve'),
+                onPressed: () async {
+                  await resolveConflicts(context, ref);
+                  await reloadOpenProject(ref);
+                },
+                child: Text(l.workspaceResolveButton),
+              ),
+            if (changes.isNotEmpty)
+              TextButton(
+                key: const Key('workspace.discard'),
+                onPressed: s.busy ? null : _discard,
+                child: Text(l.workspaceDiscardButton),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+Future<bool> _confirm(
+  BuildContext context,
+  String title,
+  String message,
+  String confirm,
+) async {
+  final l = context.l10n;
+  return await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(title),
+          content: Text(message),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(l.workspaceCancel),
+            ),
+            FilledButton(
+              key: const Key('dialog.confirm'),
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(confirm),
+            ),
+          ],
+        ),
+      ) ??
+      false;
+}
+
+Future<String?> _askText(
+  BuildContext context, {
+  required String title,
+  required String label,
+  String initial = '',
+  required String confirm,
+  int maxLines = 1,
+}) async {
+  final c = TextEditingController(text: initial);
+  final l = context.l10n;
+  final r = await showDialog<String>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(title),
+      content: TextField(
+        key: const Key('dialog.text'),
+        controller: c,
+        autofocus: true,
+        maxLines: maxLines,
+        decoration: InputDecoration(labelText: label),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l.workspaceCancel),
+        ),
+        FilledButton(
+          key: const Key('dialog.text.ok'),
+          onPressed: () => Navigator.pop(context, c.text.trim()),
+          child: Text(confirm),
+        ),
+      ],
+    ),
+  );
+  c.dispose();
+  return (r == null || r.isEmpty) ? null : r;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Branches
+
+enum _Pending { commit, discard }
+
+class BranchesTab extends ConsumerStatefulWidget {
+  const BranchesTab({super.key});
+
+  @override
+  ConsumerState<BranchesTab> createState() => _BranchesTabState();
+}
+
+class _BranchesTabState extends ConsumerState<BranchesTab> {
+  late Future<List<VcsBranchDto>> _branches = _load();
+
+  Future<List<VcsBranchDto>> _load() async {
+    final root = ref.read(activeWorkspaceRootProvider);
+    return root == null
+        ? const []
+        : ref.read(vcsServiceProvider).branches(root);
+  }
+
+  void _reload() => setState(() => _branches = _load());
+
+  Future<void> _do(Future<void> Function() f) async {
+    try {
+      await f();
+    } catch (e) {
+      if (mounted) _snack(context, vcsErrorText(e));
+    }
+    if (mounted) _reload();
+  }
+
+  /// Commits or discards the open changes first (asks); `false` if cancelled.
+  Future<bool> _clean() async {
+    final l = context.l10n;
+    final dirtyEditor = ref.read(projectProvider).dirty;
+    final changes = ref.read(syncProvider).status?.changes ?? const [];
+    if (!dirtyEditor && changes.isEmpty) return true;
+    final choice = await showDialog<_Pending>(
+      context: context,
+      builder: (context) => AlertDialog(
+        key: const Key('dialog.branchUnsaved'),
+        title: Text(l.workspaceBranchUnsavedTitle),
+        content: Text(l.workspaceBranchUnsavedMessage),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(l.workspaceCancel),
+          ),
+          TextButton(
+            key: const Key('dialog.branchUnsaved.discard'),
+            onPressed: () => Navigator.pop(context, _Pending.discard),
+            child: Text(l.workspaceDiscardConfirm),
+          ),
+          FilledButton(
+            key: const Key('dialog.branchUnsaved.commit'),
+            onPressed: () => Navigator.pop(context, _Pending.commit),
+            child: Text(l.workspaceCommitButton),
+          ),
+        ],
+      ),
+    );
+    final sync = ref.read(syncProvider.notifier);
+    switch (choice) {
+      case _Pending.commit:
+        if (dirtyEditor) {
+          final save = ref.read(projectActionsProvider).save;
+          if (save != null && !await save()) return false;
+        }
+        await sync.commitNow();
+        return true;
+      case _Pending.discard:
+        await sync.discardChanges();
+        return true;
+      case null:
+        return false;
+    }
+  }
+
+  Future<void> _switch(String name) => _do(() async {
+    if (!await _clean()) return;
+    await ref.read(syncProvider.notifier).switchBranch(name);
+    // The editor's unsaved edits were discarded or saved; show the branch's state.
+    final path = ref.read(projectProvider).path;
+    if (path != null && await File(path).exists()) {
+      ref
+          .read(projectProvider.notifier)
+          .open(await File(path).readAsString(), path);
+    }
+  });
+
+  Future<void> _create() async {
+    final l = context.l10n;
+    final name = await _askText(
+      context,
+      title: l.workspaceBranchNewTitle,
+      label: l.workspaceBranchNameLabel,
+      confirm: l.workspaceBranchCreate,
+    );
+    if (name == null) return;
+    await _do(() async {
+      await ref
+          .read(syncProvider.notifier)
+          .run(
+            (root, _) => ref.read(vcsServiceProvider).createBranch(root, name),
+          );
+    });
+    if (mounted) await _switch(name);
+  }
+
+  Future<void> _merge(String name) => _do(() async {
+    final o = await ref.read(syncProvider.notifier).mergeBranch(name);
+    if (!mounted) return;
+    if (o.kind == VcsPullKindDto.conflicts) {
+      await resolveConflicts(context, ref);
+    }
+    await reloadOpenProject(ref);
+  });
+
+  Future<void> _delete(String name) async {
+    final l = context.l10n;
+    if (!await _confirm(
+      context,
+      l.workspaceBranchDeleteTitle(name),
+      l.workspaceBranchDeleteMessage,
+      l.workspaceBranchDelete,
+    )) {
+      return;
+    }
+    await _do(
+      () => ref
+          .read(syncProvider.notifier)
+          .run(
+            (root, _) => ref.read(vcsServiceProvider).deleteBranch(root, name),
+          ),
+    );
+  }
+
+  Future<void> _pullRequest(String name, String base) => _do(() async {
+    final root = ref.read(activeWorkspaceRootProvider)!;
+    final url = await ref
+        .read(vcsServiceProvider)
+        .pullRequestUrl(root, name, base);
+    if (url == null) {
+      if (mounted) _snack(context, context.l10n.workspacePullRequestNone);
+      return;
+    }
+    await ref.read(openExternalProvider)(url);
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final current = ref.watch(syncProvider.select((s) => s.status?.branch));
+    return FutureBuilder<List<VcsBranchDto>>(
+      future: _branches,
+      builder: (context, snap) {
+        if (snap.hasError) {
+          return Center(child: Text(vcsErrorText(snap.error!)));
+        }
+        final list = snap.data;
+        if (list == null) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        return ListView(
+          padding: const EdgeInsets.all(8),
+          children: [
+            Align(
+              alignment: Alignment.centerLeft,
+              child: FilledButton.icon(
+                key: const Key('workspace.branch.new'),
+                onPressed: _create,
+                icon: const Icon(Icons.add),
+                label: Text(l.workspaceBranchNewTitle),
+              ),
+            ),
+            for (final b in list)
+              ListTile(
+                key: Key('workspace.branch.${b.name}'),
+                leading: Icon(b.current ? Icons.check : Icons.call_split),
+                title: Text(b.name),
+                subtitle: Text(
+                  b.remoteOnly
+                      ? l.workspaceBranchRemoteOnly
+                      : b.hasUpstream
+                      ? l.workspaceBranchOnRemote
+                      : l.workspaceBranchLocal,
+                ),
+                trailing: b.current
+                    ? null
+                    : PopupMenuButton<String>(
+                        key: Key('workspace.branch.${b.name}.menu'),
+                        onSelected: (a) => switch (a) {
+                          'switch' => _switch(b.name),
+                          'merge' => _merge(b.name),
+                          'delete' => _delete(b.name),
+                          _ => _pullRequest(b.name, current ?? 'main'),
+                        },
+                        itemBuilder: (_) => [
+                          PopupMenuItem(
+                            value: 'switch',
+                            child: Text(l.workspaceBranchSwitch),
+                          ),
+                          if (!b.remoteOnly)
+                            PopupMenuItem(
+                              value: 'merge',
+                              child: Text(
+                                l.workspaceBranchMerge(current ?? '-'),
+                              ),
+                            ),
+                          if (!b.remoteOnly)
+                            PopupMenuItem(
+                              value: 'delete',
+                              child: Text(l.workspaceBranchDelete),
+                            ),
+                          PopupMenuItem(
+                            value: 'pr',
+                            child: Text(l.workspacePullRequest),
+                          ),
+                        ],
+                      ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// History
+
+/// Readable changes of one file as lines (`f_sw: 200 kHz → 250 kHz`).
+Widget changeList(BuildContext context, List<VcsFileChangeDto> changes) {
+  final l = context.l10n;
+  return Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      for (final c in changes)
+        Text(switch ((c.old, c.new_)) {
+          (final String o, final String n) => l.workspaceChangeValue(
+            c.path,
+            o,
+            n,
+          ),
+          (null, final String n) => l.workspaceChangeAdded(c.path, n),
+          (final String o, null) => l.workspaceChangeRemoved(c.path, o),
+          _ => c.path,
+        }),
+    ],
+  );
+}
+
+class HistoryTab extends ConsumerStatefulWidget {
+  const HistoryTab({super.key});
+
+  @override
+  ConsumerState<HistoryTab> createState() => _HistoryTabState();
+}
+
+class _HistoryTabState extends ConsumerState<HistoryTab> {
+  /// `null`: the whole workspace; else a workspace file.
+  String? _path;
+  late Future<List<VcsCommitChangesDto>> _log = _load();
+
+  Future<List<VcsCommitChangesDto>> _load() async {
+    final root = ref.read(activeWorkspaceRootProvider);
+    if (root == null) return const [];
+    return ref.read(vcsServiceProvider).history(root, _path, 200);
+  }
+
+  void _scope(String? p) => setState(() {
+    _path = p;
+    _log = _load();
+  });
+
+  Future<void> _restore(VcsCommitChangesDto c) async {
+    final l = context.l10n;
+    final path = _path;
+    if (path == null) return;
+    if (!await _confirm(
+      context,
+      l.workspaceRestoreTitle,
+      l.workspaceRestoreMessage(path, c.commit.summary),
+      l.workspaceRestoreConfirm,
+    )) {
+      return;
+    }
+    try {
+      await ref
+          .read(syncProvider.notifier)
+          .run(
+            (root, cfg) => ref
+                .read(vcsServiceProvider)
+                .restore(root, c.commit.id, path, cfg.author),
+          );
+      await reloadOpenProject(ref);
+      _scope(path);
+    } catch (e) {
+      if (mounted) _snack(context, vcsErrorText(e));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final project = openProjectPath(ref);
+    final vcs = ref.read(vcsServiceProvider);
+    final parts = ref.watch(userLibraryProvider).value?.components ?? const [];
+    final scopes = <String?, String>{
+      null: l.workspaceHistoryAll,
+      if (project != null) project: l.workspaceHistoryProject,
+      for (final p in parts)
+        vcs.libraryRecordPath(p.id): l.workspaceHistoryPart(p.id),
+    };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(8),
+          child: DropdownButton<String?>(
+            key: const Key('workspace.history.scope'),
+            isExpanded: true,
+            value: scopes.containsKey(_path) ? _path : null,
+            items: [
+              for (final e in scopes.entries)
+                DropdownMenuItem(value: e.key, child: Text(e.value)),
+            ],
+            onChanged: _scope,
+          ),
+        ),
+        Expanded(
+          child: FutureBuilder<List<VcsCommitChangesDto>>(
+            future: _log,
+            builder: (context, snap) {
+              if (snap.hasError) {
+                return Center(child: Text(vcsErrorText(snap.error!)));
+              }
+              final list = snap.data;
+              if (list == null) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              if (list.isEmpty) {
+                return Center(child: Text(l.workspaceHistoryEmpty));
+              }
+              return ListView.builder(
+                itemCount: list.length,
+                itemBuilder: (context, i) {
+                  final c = list[i];
+                  return ExpansionTile(
+                    key: Key('workspace.commit.$i'),
+                    title: Text(c.commit.summary),
+                    subtitle: Text(
+                      l.workspaceCommitByline(
+                        c.commit.author,
+                        _time(context, c.commit.time),
+                      ),
+                    ),
+                    childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                    expandedCrossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (final f in c.files) ...[
+                        Text(
+                          f.path,
+                          style: Theme.of(context).textTheme.labelLarge,
+                        ),
+                        changeList(context, f.changes),
+                      ],
+                      if (_path != null && i > 0)
+                        TextButton(
+                          key: Key('workspace.commit.$i.restore'),
+                          onPressed: () => _restore(c),
+                          child: Text(l.workspaceRestoreConfirm),
+                        ),
+                    ],
+                  );
+                },
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Versions
+
+class VersionsTab extends ConsumerStatefulWidget {
+  const VersionsTab({super.key});
+
+  @override
+  ConsumerState<VersionsTab> createState() => _VersionsTabState();
+}
+
+class _VersionsTabState extends ConsumerState<VersionsTab> {
+  /// Released file: the open project's path, or `null` for the library.
+  late String? _path = openProjectPath(ref);
+  late Future<List<VcsTagDto>> _tags = _load();
+
+  String get _prefix => ref.read(vcsServiceProvider).releasePrefix(_path ?? '');
+
+  Future<List<VcsTagDto>> _load() async {
+    final root = ref.read(activeWorkspaceRootProvider);
+    if (root == null) return const [];
+    return ref.read(vcsServiceProvider).tags(root, _prefix);
+  }
+
+  void _reload() => setState(() => _tags = _load());
+
+  Future<void> _release() async {
+    final root = ref.read(activeWorkspaceRootProvider);
+    if (root == null) return;
+    final vcs = ref.read(vcsServiceProvider);
+    try {
+      final s = await vcs.nextVersions(root, _prefix);
+      if (!mounted) return;
+      final r = await showDialog<(String, String)>(
+        context: context,
+        builder: (_) => ReleaseDialog(suggestion: s, prefix: _prefix),
+      );
+      if (r == null) return;
+      final rel = await ref
+          .read(syncProvider.notifier)
+          .release(_prefix, r.$1, r.$2);
+      if (!mounted) return;
+      _snack(
+        context,
+        rel.pushed || rel.pushError == null
+            ? context.l10n.workspaceReleaseDone(rel.tag)
+            : context.l10n.workspaceReleaseNotPushed(
+                rel.tag,
+                VcsFailure.of(rel.pushError!).message,
+              ),
+      );
+      _reload();
+    } catch (e) {
+      if (mounted) _snack(context, vcsErrorText(e));
+    }
+  }
+
+  /// File of the released thing in the workspace (the library has many: none).
+  String? get _file => _path;
+
+  Future<void> _view(VcsTagDto t) async {
+    final root = ref.read(activeWorkspaceRootProvider);
+    final file = _file;
+    if (root == null || file == null) return;
+    try {
+      final text = await ref
+          .read(vcsServiceProvider)
+          .fileAt(root, t.name, file);
+      if (!mounted || text == null) return;
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) =>
+              ReadOnlyVersionPage(title: t.version ?? t.name, json: text),
+        ),
+      );
+    } catch (e) {
+      if (mounted) _snack(context, vcsErrorText(e));
+    }
+  }
+
+  Future<void> _compare(List<VcsTagDto> tags) async {
+    final r = await showDialog<(String, String?)>(
+      context: context,
+      builder: (_) => CompareDialog(tags: tags),
+    );
+    if (r == null || !mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => CompareVersionsPage(from: r.$1, to: r.$2, path: _file),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final project = openProjectPath(ref);
+    return FutureBuilder<List<VcsTagDto>>(
+      future: _tags,
+      builder: (context, snap) {
+        final tags = snap.data;
+        return ListView(
+          padding: const EdgeInsets.all(8),
+          children: [
+            SegmentedButton<bool>(
+              key: const Key('workspace.versions.scope'),
+              showSelectedIcon: false,
+              segments: [
+                ButtonSegment(
+                  value: true,
+                  enabled: project != null,
+                  label: Text(l.workspaceVersionsProject),
+                ),
+                ButtonSegment(
+                  value: false,
+                  label: Text(l.workspaceVersionsLibrary),
+                ),
+              ],
+              selected: {_path != null},
+              onSelectionChanged: (s) {
+                _path = s.first ? project : null;
+                _reload();
+              },
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                FilledButton.icon(
+                  key: const Key('workspace.release'),
+                  onPressed: _release,
+                  icon: const Icon(Icons.sell_outlined),
+                  label: Text(l.workspaceReleaseButton),
+                ),
+                if (tags != null && tags.isNotEmpty)
+                  OutlinedButton.icon(
+                    key: const Key('workspace.compare'),
+                    onPressed: () => _compare(tags),
+                    icon: const Icon(Icons.compare_arrows),
+                    label: Text(l.workspaceCompareButton),
+                  ),
+              ],
+            ),
+            if (snap.hasError) Text(vcsErrorText(snap.error!)),
+            if (tags == null && !snap.hasError)
+              const Center(child: CircularProgressIndicator()),
+            if (tags != null && tags.isEmpty) Text(l.workspaceVersionsEmpty),
+            for (final t in tags ?? const <VcsTagDto>[])
+              ListTile(
+                key: Key('workspace.version.${t.name}'),
+                leading: const Icon(Icons.sell_outlined),
+                title: Text(t.version ?? t.name),
+                subtitle: Text(
+                  [
+                    _time(context, t.time),
+                    if (t.message.isNotEmpty) t.message,
+                  ].join('\n'),
+                ),
+                trailing: _file == null
+                    ? null
+                    : IconButton(
+                        tooltip: l.workspaceVersionView,
+                        icon: const Icon(Icons.visibility_outlined),
+                        onPressed: () => _view(t),
+                      ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// Version number (SemVer suggestion from the last tag) and release notes.
+class ReleaseDialog extends StatefulWidget {
+  const ReleaseDialog({
+    required this.suggestion,
+    required this.prefix,
+    super.key,
+  });
+
+  final VcsVersionSuggestionDto suggestion;
+  final String prefix;
+
+  @override
+  State<ReleaseDialog> createState() => _ReleaseDialogState();
+}
+
+class _ReleaseDialogState extends State<ReleaseDialog> {
+  late final _version = TextEditingController(text: widget.suggestion.minor);
+  final _notes = TextEditingController();
+
+  @override
+  void dispose() {
+    _version.dispose();
+    _notes.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final s = widget.suggestion;
+    return AlertDialog(
+      key: const Key('dialog.release'),
+      title: Text(l.workspaceReleaseTitle),
+      content: SizedBox(
+        width: 480,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                s.last == null
+                    ? l.workspaceReleaseFirst
+                    : l.workspaceReleaseLast(s.last!),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                children: [
+                  for (final v in {s.patch, s.minor, s.major})
+                    ActionChip(
+                      label: Text(v),
+                      onPressed: () => setState(() => _version.text = v),
+                    ),
+                ],
+              ),
+              TextField(
+                key: const Key('dialog.release.version'),
+                controller: _version,
+                decoration: InputDecoration(
+                  labelText: l.workspaceReleaseVersionLabel,
+                  helperText: l.workspaceReleaseTag(
+                    '${widget.prefix}v${_version.text}',
+                  ),
+                ),
+                onChanged: (_) => setState(() {}),
+              ),
+              TextField(
+                key: const Key('dialog.release.notes'),
+                controller: _notes,
+                minLines: 2,
+                maxLines: 6,
+                decoration: InputDecoration(
+                  labelText: l.workspaceReleaseNotesLabel,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l.workspaceCancel),
+        ),
+        FilledButton(
+          key: const Key('dialog.release.ok'),
+          onPressed: RegExp(r'^\d+\.\d+\.\d+$').hasMatch(_version.text.trim())
+              ? () =>
+                    Navigator.pop(context, (_version.text.trim(), _notes.text))
+              : null,
+          child: Text(l.workspaceReleaseButton),
+        ),
+      ],
+    );
+  }
+}
+
+/// Picks two versions to compare; `to` = `null` is the current state.
+class CompareDialog extends StatefulWidget {
+  const CompareDialog({required this.tags, super.key});
+
+  final List<VcsTagDto> tags;
+
+  @override
+  State<CompareDialog> createState() => _CompareDialogState();
+}
+
+class _CompareDialogState extends State<CompareDialog> {
+  late String _from = widget.tags.length > 1
+      ? widget.tags[1].name
+      : widget.tags.first.name;
+  late String? _to = widget.tags.length > 1 ? widget.tags.first.name : null;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    String label(VcsTagDto t) => t.version ?? t.name;
+    return AlertDialog(
+      key: const Key('dialog.compare'),
+      title: Text(l.workspaceCompareButton),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          DropdownButtonFormField<String>(
+            key: const Key('dialog.compare.from'),
+            initialValue: _from,
+            isExpanded: true,
+            decoration: InputDecoration(labelText: l.workspaceCompareFrom),
+            items: [
+              for (final t in widget.tags)
+                DropdownMenuItem(value: t.name, child: Text(label(t))),
+            ],
+            onChanged: (v) => setState(() => _from = v ?? _from),
+          ),
+          DropdownButtonFormField<String?>(
+            key: const Key('dialog.compare.to'),
+            initialValue: _to,
+            isExpanded: true,
+            decoration: InputDecoration(labelText: l.workspaceCompareTo),
+            items: [
+              DropdownMenuItem(
+                value: null,
+                child: Text(l.workspaceCompareCurrent),
+              ),
+              for (final t in widget.tags)
+                DropdownMenuItem(value: t.name, child: Text(label(t))),
+            ],
+            onChanged: (v) => setState(() => _to = v),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l.workspaceCancel),
+        ),
+        FilledButton(
+          key: const Key('dialog.compare.ok'),
+          onPressed: () => Navigator.pop(context, (_from, _to)),
+          child: Text(l.workspaceCompareButton),
+        ),
+      ],
+    );
+  }
+}
+
+/// Parameter table of two versions with the changed values: path, before and after. Results
+/// are not compared side by side here (they would need a recalculation of both versions).
+class CompareVersionsPage extends ConsumerWidget {
+  const CompareVersionsPage({
+    required this.from,
+    this.to,
+    this.path,
+    super.key,
+  });
+
+  final String from;
+  final String? to;
+  final String? path;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
+    final root = ref.read(activeWorkspaceRootProvider);
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(
+          l.workspaceCompareTitle(from, to ?? l.workspaceCompareCurrent),
+        ),
+      ),
+      body: root == null
+          ? const SizedBox.shrink()
+          : FutureBuilder<List<VcsFileDiffDto>>(
+              future: ref.read(vcsServiceProvider).diff(root, from, to, path),
+              builder: (context, snap) {
+                if (snap.hasError) {
+                  return Center(child: Text(vcsErrorText(snap.error!)));
+                }
+                final files = snap.data;
+                if (files == null) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                if (files.isEmpty) {
+                  return Center(child: Text(l.workspaceCompareSame));
+                }
+                return ListView(
+                  padding: const EdgeInsets.all(8),
+                  children: [
+                    for (final f in files) ...[
+                      Text(
+                        f.path,
+                        style: Theme.of(context).textTheme.titleSmall,
+                      ),
+                      if (f.changes.isEmpty)
+                        Text(switch (f.status) {
+                          VcsChangeStatusDto.added => l.workspaceFileAdded,
+                          VcsChangeStatusDto.deleted => l.workspaceFileDeleted,
+                          VcsChangeStatusDto.modified =>
+                            l.workspaceFileModified,
+                        }),
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: DataTable(
+                          key: Key('compare.table.${f.path}'),
+                          columns: [
+                            DataColumn(label: Text(l.workspaceCompareValue)),
+                            DataColumn(label: Text(l.workspaceCompareBefore)),
+                            DataColumn(label: Text(l.workspaceCompareAfter)),
+                          ],
+                          rows: [
+                            for (final c in f.changes)
+                              DataRow(
+                                color: WidgetStatePropertyAll(
+                                  Theme.of(context)
+                                      .colorScheme
+                                      .tertiaryContainer,
+                                ),
+                                cells: [
+                                  DataCell(Text(c.path)),
+                                  DataCell(Text(c.old ?? '–')),
+                                  DataCell(Text(c.new_ ?? '–')),
+                                ],
+                              ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                    ],
+                    Text(l.workspaceCompareResultsHint),
+                  ],
+                );
+              },
+            ),
+    );
+  }
+}
+
+/// A released version read-only: every value of the file with its unit; "Open as new project"
+/// loads it into the editor as an unsaved copy.
+class ReadOnlyVersionPage extends ConsumerWidget {
+  const ReadOnlyVersionPage({
+    required this.title,
+    required this.json,
+    super.key,
+  });
+
+  final String title;
+  final String json;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
+    List<VcsFileChangeDto> rows;
+    String? error;
+    try {
+      rows = ref.read(vcsServiceProvider).values(json);
+    } catch (e) {
+      rows = const [];
+      error = vcsErrorText(e);
+    }
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(l.workspaceVersionReadOnly(title)),
+        actions: [
+          TextButton(
+            key: const Key('version.openCopy'),
+            onPressed: () async {
+              final confirm = ref.read(projectActionsProvider).confirmDiscard;
+              if (confirm != null && !await confirm()) return;
+              ref.read(projectProvider.notifier).openExample(json);
+              if (context.mounted) {
+                Navigator.of(context).popUntil((r) => r.isFirst);
+              }
+            },
+            child: Text(l.workspaceVersionOpenCopy),
+          ),
+        ],
+      ),
+      body: error != null
+          ? Center(child: Text(error))
+          : ListView.builder(
+              itemCount: rows.length,
+              itemBuilder: (context, i) => ListTile(
+                dense: true,
+                title: Text(rows[i].path),
+                trailing: Text(rows[i].new_ ?? ''),
+              ),
+            ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Team libraries
+
+class TeamLibraryTab extends ConsumerWidget {
+  const TeamLibraryTab({super.key});
+
+  Future<void> _pin(
+    BuildContext context,
+    WidgetRef ref, [
+    VcsPinnedLibraryDto? old,
+  ]) async {
+    final r = await showDialog<VcsPinnedLibraryDto>(
+      context: context,
+      builder: (_) => PinLibraryDialog(initial: old),
+    );
+    if (r == null || !context.mounted) return;
+    await _change(
+      context,
+      ref,
+      (root) => ref.read(vcsServiceProvider).pinLibrary(root, r),
+    );
+  }
+
+  Future<void> _change(
+    BuildContext context,
+    WidgetRef ref,
+    Future<VcsManifestDto> Function(String root) f,
+  ) async {
+    final sync = ref.read(syncProvider.notifier);
+    try {
+      await sync.run((root, _) => f(root));
+      // The manifest is a workspace file: automatic mode commits it like a save.
+      final root = ref.read(activeWorkspaceRootProvider);
+      if (root != null) {
+        await sync.afterSave(
+          '$root${Platform.pathSeparator}jouleon-workspace.json',
+        );
+      }
+      ref.invalidate(teamLibrariesProvider);
+    } catch (e) {
+      if (context.mounted) _snack(context, vcsErrorText(e));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
+    final libs = ref.watch(teamLibrariesProvider);
+    return ListView(
+      padding: const EdgeInsets.all(8),
+      children: [
+        Text(l.workspaceTeamHint),
+        const SizedBox(height: 8),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: FilledButton.icon(
+            key: const Key('workspace.team.pin'),
+            onPressed: () => _pin(context, ref),
+            icon: const Icon(Icons.add_link),
+            label: Text(l.workspaceTeamPin),
+          ),
+        ),
+        ...libs.when(
+          loading: () => [const Center(child: CircularProgressIndicator())],
+          error: (e, _) => [Text(vcsErrorText(e))],
+          data: (list) => [
+            if (list.isEmpty) Text(l.workspaceTeamEmpty),
+            for (final t in list)
+              Card(
+                key: Key('workspace.team.${t.pin.name}'),
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l.workspaceTeamTitle(t.pin.name, t.pin.tag),
+                        style: Theme.of(context).textTheme.titleSmall,
+                      ),
+                      Text(
+                        t.pin.url,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                      if (t.offline) Text(l.workspaceTeamOffline),
+                      if (t.newerTag != null)
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(l.workspaceTeamNewer(t.newerTag!)),
+                            ),
+                            TextButton(
+                              key: Key('workspace.team.${t.pin.name}.update'),
+                              onPressed: () => _change(
+                                context,
+                                ref,
+                                (root) => ref
+                                    .read(vcsServiceProvider)
+                                    .pinLibrary(
+                                      root,
+                                      VcsPinnedLibraryDto(
+                                        name: t.pin.name,
+                                        url: t.pin.url,
+                                        tag: t.newerTag!,
+                                      ),
+                                    ),
+                              ),
+                              child: Text(l.workspaceTeamUpdate),
+                            ),
+                          ],
+                        ),
+                      _TeamParts(json: t.libraryJson),
+                      Wrap(
+                        spacing: 8,
+                        children: [
+                          TextButton(
+                            onPressed: () => _pin(context, ref, t.pin),
+                            child: Text(l.workspaceTeamEdit),
+                          ),
+                          TextButton(
+                            onPressed: () => _change(
+                              context,
+                              ref,
+                              (root) => ref
+                                  .read(vcsServiceProvider)
+                                  .unpinLibrary(root, t.pin.name),
+                            ),
+                            child: Text(l.workspaceTeamRemove),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// The read-only parts of a team library.
+class _TeamParts extends StatelessWidget {
+  const _TeamParts({required this.json});
+
+  final String? json;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final text = json;
+    if (text == null) return Text(l.workspaceTeamNoParts);
+    List<ComponentInfo> parts;
+    try {
+      parts = userLibraryComponents(userLibraryJson: text);
+    } catch (e) {
+      return Text(vcsErrorText(e));
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(l.workspaceTeamParts(parts.length)),
+        for (final p in parts)
+          ListTile(
+            dense: true,
+            leading: const Icon(Icons.lock_outline, size: 18),
+            title: Text(p.id),
+            subtitle: Text(p.description),
+          ),
+      ],
+    );
+  }
+}
+
+/// Name, URL and tag of a pinned library.
+class PinLibraryDialog extends StatefulWidget {
+  const PinLibraryDialog({this.initial, super.key});
+
+  final VcsPinnedLibraryDto? initial;
+
+  @override
+  State<PinLibraryDialog> createState() => _PinLibraryDialogState();
+}
+
+class _PinLibraryDialogState extends State<PinLibraryDialog> {
+  late final _name = TextEditingController(text: widget.initial?.name ?? '');
+  late final _url = TextEditingController(text: widget.initial?.url ?? '');
+  late final _tag = TextEditingController(
+    text: widget.initial?.tag ?? 'library/v1.0.0',
+  );
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _url.dispose();
+    _tag.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final ok =
+        RegExp(r'^[A-Za-z0-9_\-][A-Za-z0-9_.\-]*$')
+            .hasMatch(_name.text.trim()) &&
+        _url.text.trim().isNotEmpty &&
+        _tag.text.trim().isNotEmpty;
+    return AlertDialog(
+      key: const Key('dialog.pin'),
+      title: Text(l.workspaceTeamPin),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            key: const Key('dialog.pin.name'),
+            controller: _name,
+            enabled: widget.initial == null,
+            decoration: InputDecoration(labelText: l.workspaceTeamNameLabel),
+            onChanged: (_) => setState(() {}),
+          ),
+          TextField(
+            key: const Key('dialog.pin.url'),
+            controller: _url,
+            decoration: InputDecoration(labelText: l.workspaceRemoteLabel),
+            onChanged: (_) => setState(() {}),
+          ),
+          TextField(
+            key: const Key('dialog.pin.tag'),
+            controller: _tag,
+            decoration: InputDecoration(labelText: l.workspaceTeamTagLabel),
+            onChanged: (_) => setState(() {}),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l.workspaceCancel),
+        ),
+        FilledButton(
+          key: const Key('dialog.pin.ok'),
+          onPressed: ok
+              ? () => Navigator.pop(
+                  context,
+                  VcsPinnedLibraryDto(
+                    name: _name.text.trim(),
+                    url: _url.text.trim(),
+                    tag: _tag.text.trim(),
+                  ),
+                )
+              : null,
+          child: Text(l.workspaceTeamPinConfirm),
+        ),
+      ],
+    );
+  }
+}

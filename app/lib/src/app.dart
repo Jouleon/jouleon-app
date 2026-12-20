@@ -24,6 +24,7 @@ import 'features/schematic/schematic_project.dart';
 import 'features/settings/language_settings.dart';
 import 'features/settings/settings_page.dart';
 import 'features/settings/tab_settings.dart';
+import 'features/workspace/sync_status_chip.dart';
 import 'layout.dart';
 import 'rust/api.dart';
 
@@ -351,6 +352,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
             : AppBar(
                 title: Text(helpPages[topic]!.$1),
                 actions: [
+                  const SyncStatusChip(),
                   const McpStatusIndicator(),
                   HelpButton(topic: topic),
                 ],

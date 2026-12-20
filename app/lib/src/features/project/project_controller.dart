@@ -13,6 +13,8 @@ import '../../rust/optimizer.dart';
 import '../../rust/schematic.dart';
 import '../datasheet/datasheet_import.dart';
 import '../schematic/schematic_model.dart';
+import '../workspace/sync_controller.dart';
+import '../workspace/vcs_service.dart';
 import 'project_edit.dart';
 import '../../messages.dart';
 import '../../../l10n/l10n.dart';
@@ -24,9 +26,25 @@ final libraryComponentsProvider = Provider<List<ComponentInfo>>(
 
 /// Text of the user library file (`user_library.json`, datasheet import); `null` while it
 /// loads, when there is none, or when it is broken (its error is shown on the datasheet page).
+///
+/// With an active Git workspace the parts of its pinned team libraries (read-only, at their
+/// tags) are joined in after the own records (`vcs_join_libraries`; an own record wins on the
+/// same id).
 final userLibraryJsonProvider = Provider<String?>((ref) {
   final lib = ref.watch(userLibraryProvider).value;
-  return lib == null || lib.error != null ? null : lib.json;
+  final own = lib == null || lib.error != null ? null : lib.json;
+  final team = [
+    for (final t
+        in ref.watch(teamLibrariesProvider).value ??
+            const <VcsTeamLibraryDto>[])
+      if (t.libraryJson != null) t.libraryJson!,
+  ];
+  if (team.isEmpty) return own;
+  try {
+    return ref.read(vcsServiceProvider).joinLibraries(own, team);
+  } catch (_) {
+    return own;
+  }
 });
 
 /// Every component a placement of the open project may use (`project_part_choices`): the

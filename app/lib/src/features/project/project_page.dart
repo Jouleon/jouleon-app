@@ -1,4 +1,6 @@
 // Project workspace: File menu and shortcuts, parameter editor, results pane.
+import 'dart:async' show unawaited;
+import 'dart:io' show Directory, File, Platform;
 import 'dart:ui' show AppExitResponse;
 
 import 'package:flutter/services.dart';
@@ -16,6 +18,10 @@ import '../schematic/schematic_controller.dart';
 import '../schematic/schematic_project.dart';
 import '../settings/tab_settings.dart' show AppTab;
 import '../start/start_panel.dart';
+import '../workspace/sync_controller.dart';
+import '../workspace/sync_status_chip.dart';
+import '../workspace/vcs_service.dart';
+import '../workspace/workspace_screen.dart' show reloadOpenProject;
 import '../../error_log.dart';
 import '../../layout.dart';
 import '../../web/web_services.dart' show webDemoProvider;
@@ -390,6 +396,8 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
     final fromRecent = path != null;
     path ??= await _fs.pickOpenPath();
     if (path == null) return;
+    // Automatic sync: pull first, so the newest state of a workspace project opens.
+    await ref.read(syncProvider.notifier).beforeOpen(path);
     String? text;
     try {
       text = await _fs.read(path);
@@ -410,10 +418,53 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
     }
   }
 
+  /// File › Workspace projects: the projects of the Git workspace (also on Android, where
+  /// the file picker cannot reach the app's workspace folder).
+  Future<void> _openFromWorkspace() async {
+    final root = ref.read(activeWorkspaceRootProvider);
+    if (root == null) return;
+    final dir = Directory('$root${Platform.pathSeparator}projects');
+    final files = <String>[
+      if (await dir.exists())
+        await for (final e in dir.list())
+          if (e is File && e.path.endsWith('.$projectExtension')) e.path,
+    ]..sort();
+    if (!mounted) return;
+    final path = await showDialog<String>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        key: const Key('dialog.workspaceProjects'),
+        title: Text(context.l10n.workspaceProjectsMenu),
+        children: [
+          if (files.isEmpty)
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(context.l10n.workspaceProjectsEmpty),
+            ),
+          for (final f in files)
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(context, f),
+              child: Text(f.split(Platform.pathSeparator).last),
+            ),
+        ],
+      ),
+    );
+    if (path != null) await open(path);
+  }
+
   /// File › Save; asks for a path if the project has none. `true` if written.
   Future<bool> save() async {
     final path = ref.read(projectProvider).path;
-    return path == null ? saveAs() : _writeTo(path);
+    if (path != null) return _writeTo(path);
+    // With a Git workspace a new project goes to its `projects/<slug>.jouleon`.
+    final root = ref.read(activeWorkspaceRootProvider);
+    if (root != null) {
+      final name = ref.read(projectProvider).project.name;
+      return _writeTo(
+        ref.read(vcsServiceProvider).projectPath(root, name, null),
+      );
+    }
+    return saveAs();
   }
 
   /// File › Save as. `true` if written.
@@ -437,6 +488,8 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
       await _fs.write(path, json);
       _ctl.markSaved(path, json);
       await ref.read(recentFilesProvider.notifier).add(path);
+      // A workspace file: commit (automatic mode) and push a few seconds later.
+      unawaited(ref.read(syncProvider.notifier).afterSave(path));
       return true;
     } catch (e, st) {
       ErrorReporter.instance.reportFfi(e, st, 'save to $path');
@@ -473,6 +526,12 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
       ],
       child: Text(currentL10n.projectMenuRecent),
     ),
+    if (ref.read(activeWorkspaceRootProvider) != null)
+      MenuItemButton(
+        key: const Key('menu.workspaceProjects'),
+        onPressed: _openFromWorkspace,
+        child: Text(currentL10n.workspaceProjectsMenu),
+      ),
     MenuItemButton(
       key: const Key('menu.start'),
       onPressed: ref.read(startVisibleProvider.notifier).show,
@@ -599,6 +658,10 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
     // the results, starting a project (new, open, example) shows the input.
     final wide = isExpanded(context);
     final compact = isCompact(context);
+    // A sync (pull, merge, branch switch) moved the workspace: show the file's new state.
+    ref.listen(syncProvider.select((s) => s.status?.head), (prev, next) {
+      if (prev != null && prev != next) reloadOpenProject(ref);
+    });
     if (!wide) {
       ref.listen(projectProvider.select((s) => s.calculation), (_, _) {
         _tabs.index = 1;
@@ -678,6 +741,7 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
                 overflow: TextOverflow.ellipsis,
               ),
               actions: [
+                const SyncStatusChip(),
                 if (!wide) _fileMenuButton(recent, s),
                 ...widget.appBarActions,
               ],

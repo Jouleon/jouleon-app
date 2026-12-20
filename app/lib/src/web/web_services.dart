@@ -14,6 +14,7 @@ import '../features/project/project_io.dart';
 import '../features/plot/plot_export.dart';
 import '../features/report/report_export.dart';
 import '../features/settings/language_settings.dart';
+import '../features/workspace/workspace_config.dart';
 import 'browser_file.dart';
 
 /// `true` in the web demo: the pages hide what needs the desktop app (own circuits from files,
@@ -170,6 +171,10 @@ List<Override> webDemoOverrides({
   recentFilesStoreProvider.overrideWithValue(MemoryRecentFilesStore()),
   languageStoreProvider.overrideWithValue(MemoryLanguageStore()),
   userLibraryStoreProvider.overrideWithValue(const EmptyUserLibraryStore()),
+  // No Git in the browser: never a workspace.
+  workspaceConfigStoreProvider.overrideWithValue(
+    const NoWorkspaceConfigStore(),
+  ),
   reportApiProvider.overrideWithValue(BrowserReportApi(download: download)),
   plotExportApiProvider.overrideWithValue(
     BrowserPlotExportApi(download: download),
