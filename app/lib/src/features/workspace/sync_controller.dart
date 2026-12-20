@@ -392,24 +392,22 @@ class SyncController extends Notifier<SyncState> {
       if (s.remoteUrl != null) {
         await _setStatus(s);
         final creds = await _creds();
-        {
-          final o = await _vcs.pull(
-            root,
-            creds,
-            config.author,
-            const VcsResolutionsDto(values: [], files: []),
+        final o = await _vcs.pull(
+          root,
+          creds,
+          config.author,
+          const VcsResolutionsDto(values: [], files: []),
+        );
+        if (o.kind == VcsPullKindDto.conflicts) {
+          state = state.copyWith(
+            busy: false,
+            offline: false,
+            authNeeded: false,
+            conflicts: o.conflicts,
+            conflictSource: const ConflictSource.pull(),
           );
-          if (o.kind == VcsPullKindDto.conflicts) {
-            state = state.copyWith(
-              busy: false,
-              offline: false,
-              authNeeded: false,
-              conflicts: o.conflicts,
-              conflictSource: const ConflictSource.pull(),
-            );
-            await _setStatus(await _vcs.status(root));
-            return;
-          }
+          await _setStatus(await _vcs.status(root));
+          return;
         }
         s = await _vcs.status(root);
         if (s.ahead > 0 || !s.hasUpstream) await _push(root, creds);

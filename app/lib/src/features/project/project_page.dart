@@ -460,9 +460,13 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
     final root = ref.read(activeWorkspaceRootProvider);
     if (root != null) {
       final name = ref.read(projectProvider).project.name;
-      return _writeTo(
-        ref.read(vcsServiceProvider).projectPath(root, name, null),
-      );
+      final target = ref.read(vcsServiceProvider).projectPath(root, name, null);
+      try {
+        await File(target).parent.create(recursive: true);
+      } catch (_) {
+        // _writeTo reports the failed write.
+      }
+      return _writeTo(target);
     }
     return saveAs();
   }
