@@ -12,7 +12,8 @@ glue (`rust_builder/`) and the generated Dart bindings (`lib/src/rust/`) are com
 
 - Flutter SDK (stable) >= 3.47 (tested with 3.50.1); the app uses `package:material_ui`.
 - Rust (stable). Cargokit builds `jouleon-ffi` during `flutter build` / `flutter run`.
-- Linux desktop: `clang cmake ninja-build pkg-config libgtk-3-dev` (Flutter's Linux setup also
+- Linux desktop: `clang cmake ninja-build pkg-config libgtk-3-dev libsecret-1-dev` (libsecret for the token store of
+  Git workspaces, `flutter_secure_storage`) (Flutter's Linux setup also
   lists `liblzma-dev libstdc++-12-dev`).
 - Mobile: Android NDK / Xcode.
 - Bridge code generator, same version as `flutter_rust_bridge` in `pubspec.yaml` and

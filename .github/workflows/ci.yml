@@ -73,7 +73,7 @@ jobs:
           channel: stable
           cache: true
       - name: Linux desktop toolchain
-        run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev
+        run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libsecret-1-dev
       # app/pubspec.yaml and the Cargo.toml workspace version are the same product version.
       - name: Versions agree
         run: scripts/package/version.sh
