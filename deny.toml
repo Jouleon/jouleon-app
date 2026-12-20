@@ -41,6 +41,7 @@ exceptions = [
     { crate = "jouleon-mcp", allow = ["AGPL-3.0-or-later"] },
     { crate = "jouleon-py", allow = ["AGPL-3.0-or-later"] },
     { crate = "jouleon-surrogate", allow = ["AGPL-3.0-or-later"] },
+    { crate = "jouleon-vcs", allow = ["AGPL-3.0-or-later"] },
 ]
 
 [advisories]
