@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Installs the build and test tools of the web demo (v2.5.0) for scripts/web/build.sh and
-# scripts/web/test.sh; used by CI (ci.yml `web`, release.yml `web`) and locally. Skips what is
+# scripts/web/test.sh; used by CI (ci.yml `wasm`, release.yml `web` of the umbrella repo) and locally. Skips what is
 # already there in the right version.
 #
 #   scripts/web/setup.sh            Rust nightly, wasm-pack, wasm-bindgen-cli, frb codegen

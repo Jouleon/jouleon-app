@@ -1,0 +1,185 @@
+# CI of jouleon-app (multi-repo split R5, jouleon/jouleon#324): the Rust bridge jouleon-ffi through
+# the shared workflows of jouleon/jouleon-ci (moving major tag v1), the Flutter app, the Android
+# app and the web demo with their own jobs (moved here from the umbrella repo's ci.yml).
+#
+# Pull requests run only the Linux jobs; pushes to main, manual runs and PRs labelled `ci:full`
+# also run Windows and the Android app build (Windows minutes cost a multiple of Linux minutes).
+# macOS and iOS are switched off (Lukas, 2026-11-30): Apple support comes back once the desktop
+# application is finished. The Apple sources (app/macos, app/ios, podspecs) stay in the tree.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    # `labeled` lets the `ci:full` label start a full run on a PR.
+    types: [opened, synchronize, reopened, labeled]
+  workflow_dispatch:
+
+# Read-only token: no job writes to the repository.
+permissions:
+  contents: read
+
+# A newer push to the same PR cancels the running jobs (saves Actions minutes).
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+  # llama.cpp (jouleon-llm `local`, linked by jouleon-ffi on desktop) is built by llama-cpp-sys-2
+  # with CMake as RelWithDebInfo in debug builds: about 1.3 GB per build tree, which bloats the
+  # rust-cache entries. Release (same -O level, no debug info) keeps the cache small. Release
+  # builds (`flutter build`, release workflow of the umbrella) use Release anyway.
+  LLAMA_LIB_PROFILE: Release
+
+jobs:
+  # fmt, German-text check (scripts/check-l10n.sh), clippy -D warnings and the Rust tests of
+  # jouleon-ffi. jouleon-ffi enables jouleon-llm's `local,cloud` backends on desktop targets, so
+  # the build compiles llama.cpp.
+  rust:
+    uses: jouleon/jouleon-ci/.github/workflows/rust.yml@v1
+    with:
+      # Windows only on main, manual runs and PRs labelled ci:full.
+      os: ${{ (github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'ci:full')) && '["ubuntu-latest","windows-latest"]' || '["ubuntu-latest"]' }}
+      pre-test: bash scripts/check-l10n.sh
+
+  # Type-checks the Flutter bridge crate for Android (llama.cpp with the NDK toolchain). The web
+  # target is checked and built in the job `wasm`.
+  mobile-targets:
+    uses: jouleon/jouleon-ci/.github/workflows/targets.yml@v1
+    with:
+      targets: '["aarch64-linux-android"]'
+      packages: -p jouleon-ffi
+
+  flutter:
+    name: Flutter app (analyze, test, build linux)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: stable
+      # Second entry: Cargokit's own target dir of `flutter build linux` (release), so the
+      # release build of jouleon-ffi and llama.cpp is cached too instead of rebuilt on every run.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: |
+            . -> target
+            . -> app/build/linux/x64/release/plugins/rust_lib_jouleon/cargokit_build
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          flutter-version: 3.50.1
+          channel: stable
+          cache: true
+      - name: Linux desktop toolchain
+        run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev
+      # app/pubspec.yaml and the Cargo.toml workspace version are the same product version.
+      - name: Versions agree
+        run: scripts/package/version.sh
+      # test/buck_rust_test.dart loads target/debug/libjouleon_ffi.so.
+      - run: cargo build -p jouleon-ffi
+      - working-directory: app
+        run: flutter pub get
+      - working-directory: app
+        run: flutter analyze
+      - working-directory: app
+        run: flutter test
+      - working-directory: app
+        run: flutter build linux
+      # The committed bridge code must match api.rs.
+      - name: Bridge bindings are up to date
+        run: |
+          cargo install flutter_rust_bridge_codegen --version 2.13.0 --locked
+          cd app && flutter_rust_bridge_codegen generate
+          git diff --exit-code
+
+  android-app:
+    name: Android app (flutter build apk, arm64)
+    # Full CI only (main, manual runs, PRs labelled `ci:full`), like Windows: the signed AAB/APK
+    # come from the release workflow of the umbrella repo jouleon/jouleon; this job catches
+    # Gradle, Cargokit and NDK breakage on main.
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'ci:full')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: stable
+          targets: aarch64-linux-android
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: . -> app/build/rust_lib_jouleon/build
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          flutter-version: 3.50.1
+          channel: stable
+          cache: true
+      - name: Host toolchain for bindgen
+        run: sudo apt-get update && sudo apt-get install -y clang
+      - working-directory: app
+        run: flutter pub get
+      - working-directory: app
+        run: flutter build apk --release --target-platform android-arm64
+      - run: scripts/package/check-android.sh app/build/app/outputs/flutter-apk/app-release.apk arm64-v8a
+
+  # Also builds and tests the web demo (v2.5.0).
+  wasm:
+    name: WASM build check (wasm32-unknown-unknown)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: stable
+          targets: wasm32-unknown-unknown
+      # Caches ~/.cargo/bin too, so the tools of scripts/web/setup.sh are installed once.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+      # The bridge crate builds for the web demo (v2.5.0) without llama.cpp and the MCP server.
+      - run: cargo check --target wasm32-unknown-unknown -p jouleon-ffi
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          flutter-version: 3.50.1
+          channel: stable
+          cache: true
+      # Pinned nightly (threaded WASM needs -Z build-std), wasm-pack, wasm-bindgen-cli, frb
+      # codegen, Playwright with Chromium and Firefox.
+      - name: Web toolchain
+        run: |
+          PW_DIR="$RUNNER_TEMP/playwright" scripts/web/setup.sh --browser
+          echo "NODE_PATH=$RUNNER_TEMP/playwright/node_modules" >> "$GITHUB_ENV"
+      - name: Build the web demo
+        run: scripts/web/build.sh
+      # Self test (example projects = native build to 4 significant digits, 20-point sweep < 5 s),
+      # UI calculate/sweep/PDF download, cross-origin isolation, no foreign request.
+      - name: Browser test (Chromium, Firefox)
+        env:
+          JOULEON_WEB_BROWSERS: chromium firefox
+        run: scripts/web/test.sh app/build/web-test
+      # As on GitHub Pages: no COOP/COEP headers, coi-serviceworker.js isolates the page.
+      - name: Browser test without isolation headers (Chromium)
+        env:
+          JOULEON_WEB_PAGES: "1"
+          JOULEON_WEB_PORT: "8138"
+        run: scripts/web/test.sh app/build/web-test-pages
+      - if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: web-test
+          path: |
+            app/build/web-test
+            app/build/web-test-pages
+          if-no-files-found: ignore
+
+  msrv:
+    uses: jouleon/jouleon-ci/.github/workflows/msrv.yml@v1
+    with:
+      # rust-version = "1.95" (burn 0.22 in jouleon-surrogate declares 1.95).
+      toolchain: "1.95"
+
+  deny:
+    uses: jouleon/jouleon-ci/.github/workflows/deny.yml@v1

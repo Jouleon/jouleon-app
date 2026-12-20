@@ -26,7 +26,7 @@ import 'language_switch_test.dart' show FakeLanguageStore;
 final desktop = TargetPlatformVariant.only(TargetPlatform.linux);
 
 String example(String name) =>
-    File('../examples/projects/$name.jouleon').readAsStringSync();
+    File('assets/examples/$name.jouleon').readAsStringSync();
 
 /// Navigation rail keys of the pages, in the order of the rail.
 const railPages = <String, String>{

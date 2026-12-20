@@ -1,0 +1,47 @@
+# Bug report form. The app's "Report on GitHub" button (app/lib/src/crash_report.dart of the repo
+# jouleon/jouleon-app) opens https://github.com/<repo>/issues/new?template=bug_report.yml and
+# fills the fields `version`, `platform` and `details` through query parameters of the same name;
+# keep the ids in sync. jouleon-app tests a copy (app/test/shared/bug_report.yml, checked by
+# scripts/test-data.sh).
+name: Bug report / crash
+description: Something went wrong or Jouleon closed unexpectedly.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! If you came from the app, version, platform and details are already
+        filled in. Please check them before submitting: they may contain file names from your log.
+        Attach the full log file (`logs/jouleon.log` in the data folder, or "Share log" in
+        "About Jouleon" on Android) if you can.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, what happened instead?
+      placeholder: "I opened the buck template, started a transient run and the app closed."
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Jouleon version
+      placeholder: "2.17.1"
+  - type: input
+    id: platform
+    attributes:
+      label: Platform
+      description: Operating system and version (and device for Android).
+      placeholder: "android 16 / Pixel 10 Pro, windows 11, linux, web"
+  - type: textarea
+    id: details
+    attributes:
+      label: Error details / log excerpt
+      description: Filled in by the app. You can also paste or attach the log here.
+      render: text
+  - type: textarea
+    id: project
+    attributes:
+      label: Project file (optional)
+      description: If the problem depends on a project, attach the .jouleon file or describe it.

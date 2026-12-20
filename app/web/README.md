@@ -10,5 +10,5 @@ Files of the Flutter web build (`scripts/web/build.sh`). Entry point: `lib/main_
   threaded WebAssembly build of the Rust core needs.
 - `flutter_bootstrap.js`: loader template without Flutter's own service worker (it would
   replace coi-serviceworker.js at the same scope and the page would reload in a loop).
-- `pkg/`: the WebAssembly build of `crates/jouleon-ffi` (`flutter_rust_bridge_codegen
+- `pkg/`: the WebAssembly build of `jouleon-ffi` (`flutter_rust_bridge_codegen
   build-web`); generated, not committed.

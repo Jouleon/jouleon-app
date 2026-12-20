@@ -1,7 +1,7 @@
 # Web demo (v2.5.0)
 
 The web demo runs the Jouleon project page in the browser, without installation. The Rust core
-(`crates/jouleon-ffi` with `jouleon-core`, `jouleon-library`, `jouleon-io`, `jouleon-fem2d`,
+(`jouleon-ffi` with `jouleon-core`, `jouleon-library`, `jouleon-io`, `jouleon-fem2d`,
 `jouleon-ai`) is compiled to WebAssembly and called through the same `flutter_rust_bridge` API as
 on desktop, so every number comes from the same code. User guide:
 [docs/user/README.md](user/README.md#web-demo-no-installation).
@@ -22,7 +22,7 @@ desktop entry point `app/lib/main.dart` is unchanged.
 
 On `wasm32` the bridge crate has no assistant backend (no llama.cpp, no HTTPS client) and no MCP
 server (no sockets); those API functions return an error there
-(`crates/jouleon-ffi/src/assistant.rs`, `mcp_host.rs`). The app does not offer them in the demo.
+(`jouleon-ffi/src/assistant.rs`, `mcp_host.rs`). The app does not offer them in the demo.
 
 ## Why the page needs a service worker
 
@@ -89,7 +89,8 @@ in Chromium and Firefox, and once more in Chromium without the headers (GitHub P
 
 ## Publishing
 
-`release.yml` job `web` builds the demo for `/<repository>/`, tests it and attaches
+The release workflow of the umbrella repo [jouleon/jouleon](https://github.com/jouleon/jouleon)
+(`release.yml`, job `web`) builds the demo from the pinned tag of this repo for `/<repository>/`, tests it and attaches
 `jouleon-<version>-web.zip`. On a `v*` tag the job `pages` force-pushes the site as a single
 commit to the branch `gh-pages`. One-time setup by the repository owner: *Settings › Pages ›
 Build and deployment › Source: Deploy from a branch*, branch `gh-pages`, folder `/ (root)`. The
@@ -98,12 +99,12 @@ needs a paid GitHub plan; for a public repository it is free.
 
 The site also holds the page `benchmark/`, linked from the banner: on a release tag the
 cross-simulator benchmark report of that release (job `xsim`, see
-[benchmarks/xsim/README.md](../benchmarks/xsim/README.md)), otherwise a placeholder written by
+[benchmarks/xsim/README.md](https://github.com/jouleon/jouleon/blob/main/benchmarks/xsim/README.md)), otherwise a placeholder written by
 `scripts/web/build.sh` (`scripts/web/add_benchmark.py`). It is then at
 `https://jouleon.github.io/jouleon/benchmark/`.
 
 To publish the web zip of an existing release again without a rebuild, run the workflow
-*Pages* (`pages.yml`) by hand with the tag, e.g. `v2.5.0`.
+*Pages* (`pages.yml` in the umbrella repo) by hand with the tag, e.g. `v2.5.0`.
 
 To host the zip elsewhere: unpack it below `/Jouleon/` on any static web server, or change
 `<base href="/Jouleon/">` in `index.html` to the path you use. HTTPS (or localhost) is required

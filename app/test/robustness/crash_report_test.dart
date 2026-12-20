@@ -96,9 +96,11 @@ void main() {
     );
   });
 
+  // test/shared/bug_report.yml is a copy of .github/ISSUE_TEMPLATE/bug_report.yml of the
+  // umbrella repo jouleon/jouleon ([issueRepository]); scripts/test-data.sh there keeps it equal.
   test('the issue form has the fields the app fills in', () {
-    final form = File('../.github/ISSUE_TEMPLATE/$issueTemplate')
-        .readAsStringSync();
+    expect(issueTemplate, 'bug_report.yml');
+    final form = File('test/shared/$issueTemplate').readAsStringSync();
     for (final id in ['version', 'platform', 'details']) {
       expect(form, contains('id: $id'), reason: id);
     }

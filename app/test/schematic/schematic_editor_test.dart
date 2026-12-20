@@ -718,7 +718,7 @@ void main() {
   ) async {
     final c = await pumpEditor(tester);
     final json = File(
-      '../crates/jouleon-ffi/tests/shared/jouleon-io/data/schematic_buck.jsch.json',
+      '../jouleon-ffi/tests/shared/jouleon-io/data/schematic_buck.jsch.json',
     ).readAsStringSync();
     fs.files['/b.jsch.json'] = json;
     fs.nextOpen = '/b.jsch.json';
@@ -769,7 +769,7 @@ void main() {
       'another document is loaded', (tester) async {
     final c = await pumpEditor(tester);
     fs.files['/b.jsch.json'] = File(
-      '../crates/jouleon-ffi/tests/shared/jouleon-io/data/schematic_buck.jsch.json',
+      '../jouleon-ffi/tests/shared/jouleon-io/data/schematic_buck.jsch.json',
     ).readAsStringSync();
     fs.nextOpen = '/b.jsch.json';
     await tester.tap(find.byKey(const Key('schematic.file')));

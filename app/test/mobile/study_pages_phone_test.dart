@@ -25,7 +25,7 @@ import '../support/rust_library.dart';
 import 'mobile_layout_test.dart' show scrollThrough, setScreen;
 
 String example(String name) =>
-    File('../examples/projects/$name.jouleon').readAsStringSync();
+    File('assets/examples/$name.jouleon').readAsStringSync();
 
 const phone = Size(360, 640);
 

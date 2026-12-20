@@ -1,4 +1,4 @@
-// End-to-end widget test against the real Rust library (crates/jouleon-ffi).
+// End-to-end widget test against the real Rust library (jouleon-ffi).
 //
 // Needs the native library built first, see test/support/rust_library.dart.
 import 'package:flutter_riverpod/flutter_riverpod.dart';

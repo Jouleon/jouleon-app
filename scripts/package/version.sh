@@ -6,7 +6,8 @@
 #                                         prints 0.1.0; exits 1 on a mismatch
 #
 # The app version has a single source: `version:` in app/pubspec.yaml (Flutter writes it into
-# the Linux, Windows and macOS builds). A release tag must agree with it.
+# the Linux, Windows and macOS builds). The workspace version of jouleon-ffi in Cargo.toml must
+# be the same (the product version, multi-repo split R5), and a release tag must agree with it.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
@@ -15,6 +16,12 @@ pubspec=$(sed -n 's/^version:[[:space:]]*\([^[:space:]#]*\).*/\1/p' app/pubspec.
 pubspec=${pubspec%%+*}
 if [[ -z "$pubspec" ]]; then
   echo "version.sh: no version in app/pubspec.yaml" >&2
+  exit 1
+fi
+
+cargo=$(sed -n '/^\[workspace.package\]/,/^\[/s/^version[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' Cargo.toml)
+if [[ "$cargo" != "$pubspec" ]]; then
+  echo "version.sh: Cargo.toml workspace version $cargo does not match app/pubspec.yaml version $pubspec" >&2
   exit 1
 fi
 

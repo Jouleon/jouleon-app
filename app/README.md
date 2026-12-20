@@ -3,7 +3,7 @@
 Desktop first (Windows, Linux); Android, macOS and iOS later from the same code. The Apple
 platform folders stay in the tree but are not built or tested until the Apple milestone (v4.0.0).
 The app contains no physics. All calculations run in the Rust core through
-`flutter_rust_bridge` (crate `crates/jouleon-ffi`).
+`flutter_rust_bridge` (crate `jouleon-ffi`).
 
 The platform folders (`linux/`, `windows/`, `macos/`, `android/`, `ios/`), the Cargokit build
 glue (`rust_builder/`) and the generated Dart bindings (`lib/src/rust/`) are committed.
@@ -11,12 +11,12 @@ glue (`rust_builder/`) and the generated Dart bindings (`lib/src/rust/`) are com
 ## Requirements
 
 - Flutter SDK (stable) >= 3.47 (tested with 3.50.1); the app uses `package:material_ui`.
-- Rust (stable). Cargokit builds `crates/jouleon-ffi` during `flutter build` / `flutter run`.
+- Rust (stable). Cargokit builds `jouleon-ffi` during `flutter build` / `flutter run`.
 - Linux desktop: `clang cmake ninja-build pkg-config libgtk-3-dev` (Flutter's Linux setup also
   lists `liblzma-dev libstdc++-12-dev`).
 - Mobile: Android NDK / Xcode.
 - Bridge code generator, same version as `flutter_rust_bridge` in `pubspec.yaml` and
-  `crates/jouleon-ffi/Cargo.toml`:
+  `jouleon-ffi/Cargo.toml`:
   `cargo install flutter_rust_bridge_codegen --version 2.13.0 --locked`
 
 ## Run
@@ -46,8 +46,8 @@ or the path in `JOULEON_FFI_LIB`). The other tests run without Rust.
 wheel, `+`/`-`, arrow keys, double click or `0` for the whole range). It never holds the full
 series: on every view change it asks a callback for the samples of the visible range at one
 column per physical pixel. The plot screen backs that callback with an opaque Rust `Waveform`
-(`crates/jouleon-ffi/src/api.rs`), whose `decimate` keeps the min and max sample per column
-(`crates/jouleon-ffi/src/decimate.rs`), so at most `2 · width` samples cross the bridge.
+(`jouleon-ffi/src/api.rs`), whose `decimate` keeps the min and max sample per column
+(`jouleon-ffi/src/decimate.rs`), so at most `2 · width` samples cross the bridge.
 
 Frame timing in a real app run (profile mode; on a headless Linux box wrap it in
 `xvfb-run -a`, which renders in software, so its raster times are not representative):
@@ -61,7 +61,7 @@ flutter drive --profile -d linux \
 ## Field page ("Field 2D")
 
 `lib/src/features/field2d/` solves a `jouleon-fem2d` template in Rust (`field2d_eddy_field_map`,
-`field2d_rac_sweep`, `field2d_electrostatic` in `crates/jouleon-ffi/src/api.rs`) and shows the
+`field2d_rac_sweep`, `field2d_electrostatic` in `jouleon-ffi/src/api.rs`) and shows the
 field map with `lib/src/widgets/field_map_view.dart`: one `drawVertices` call for all triangles
 (colour per triangle from `lib/src/widgets/colormap.dart`, viridis, linear or log), hairline
 region outlines from Rust, legend with the unit, mouse-wheel zoom, drag to pan, double click
@@ -82,7 +82,7 @@ flutter drive --profile -d linux \
 `lib/src/features/assistant/` is the built-in assistant (P6-APP-01): a side panel (rail button or
 Ctrl+Shift+A) with streamed answers, a collapsible tool-call trace per answer and the numbers the
 guard of `jouleon-ai` could not trace to a tool result highlighted. Every number comes from the
-shared tools in Rust (`assistant_create` / `assistant_send` in `crates/jouleon-ffi/src/api.rs`).
+shared tools in Rust (`assistant_create` / `assistant_send` in `jouleon-ffi/src/api.rs`).
 
 Settings → Assistant: **off** (default, nothing is loaded), **local model** (a `.gguf` file run by
 llama.cpp, or a recommended model downloaded into `<data dir>/models` with a SHA-256 check of
@@ -102,12 +102,12 @@ and saves the record into `<data dir>/user_library.json` only after every stored
 confirmed or entered (`datasheet_save_to_library`). With the assistant on, "Complete with
 assistant" adds the values it proposes through the `propose_component` tool, unconfirmed.
 
-## After changing `crates/jouleon-ffi/src/api.rs`
+## After changing `jouleon-ffi/src/api.rs`
 
 ```bash
 cd app
 flutter_rust_bridge_codegen generate
 ```
 
-Commit the changed files in `lib/src/rust/` and `crates/jouleon-ffi/src/frb_generated.rs`
+Commit the changed files in `lib/src/rust/` and `jouleon-ffi/src/frb_generated.rs`
 together with `api.rs`.

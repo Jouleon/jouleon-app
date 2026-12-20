@@ -2,7 +2,7 @@
 
 Everything needed for the Play Console entry of Jouleon. The texts are ready to paste; the steps
 that only the account owner (Lukas) can do are marked **(Lukas)**. Build and signing:
-[docs/releasing.md, section 6](../../releasing.md#6-android-google-play).
+[docs/releasing.md, section 6](https://github.com/jouleon/jouleon/blob/main/docs/releasing.md#6-android-google-play).
 
 | File | Content |
 |------|---------|
@@ -20,7 +20,7 @@ that only the account owner (Lukas) can do are marked **(Lukas)**. Build and sig
 | Price | Free, no in-app purchases, no ads |
 | Minimum Android | 9 (API 28); target API 36 |
 | ABIs | arm64-v8a, armeabi-v7a, x86_64 |
-| Privacy policy | Public URL needed: the repository is private, so publish [docs/privacy.md](../privacy.md) as a **public GitHub Gist** (or any public page) and enter its URL |
+| Privacy policy | Public URL needed: the repository is private, so publish [docs/privacy.md](../../privacy.md) as a **public GitHub Gist** (or any public page) and enter its URL |
 | Contact e-mail | required by Play, shown publicly **(Lukas)** |
 
 ## Graphics (Lukas, or an agent on request)
@@ -37,7 +37,7 @@ that only the account owner (Lukas) can do are marked **(Lukas)**. Build and sig
    https://play.google.com/console/signup.
 2. **(Lukas)** Create the app in the Play Console (name "Jouleon", app, free) and fill in
    *App content* with [data-safety.md](data-safety.md) and the store listing texts.
-3. **(Lukas)** Create the upload key and the four GitHub secrets (docs/releasing.md, section 6),
+3. **(Lukas)** Create the upload key and the four GitHub secrets ([docs/releasing.md of the umbrella repo](https://github.com/jouleon/jouleon/blob/main/docs/releasing.md#6-android-google-play), section 6),
    then run *Actions → Release → Run workflow* on `main`. Download the artifact
    `jouleon-1.1.0-android` and upload `jouleon-1.1.0-android.aab` to *Testing → Closed testing*
    (new track, e.g. "Beta"). On the first upload accept **Play App Signing** (Google keeps the

@@ -30,7 +30,7 @@ import '../support/rust_library.dart';
 import '../support/l10n.dart';
 
 String example(String name) =>
-    File('../examples/projects/$name.jouleon').readAsStringSync();
+    File('assets/examples/$name.jouleon').readAsStringSync();
 
 class FakeCsv implements StudyFileSystem {
   final files = <String, String>{};

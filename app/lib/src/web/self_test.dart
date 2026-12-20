@@ -1,7 +1,7 @@
 // Self test of the web demo (v2.5.0): with `?selftest` in the URL, the demo evaluates bundled
 // example projects through the WebAssembly core and prints the numbers as one console line
 // `JOULEON_SELFTEST {json}`. `scripts/web/e2e.js` reads it and `scripts/web/compare.py` checks
-// it against the native build (`crates/jouleon-ffi/examples/web_reference.rs`, same JSON
+// it against the native build (`jouleon-ffi/examples/web_reference.rs`, same JSON
 // shape). Normal visitors never run it.
 import 'dart:convert';
 

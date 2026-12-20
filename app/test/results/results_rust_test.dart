@@ -140,7 +140,7 @@ Future<void> main() async {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final json = File(
-      '../crates/jouleon-ffi/tests/shared/jouleon-io/data/v4_buck_switching.jouleon',
+      '../jouleon-ffi/tests/shared/jouleon-io/data/v4_buck_switching.jouleon',
     ).readAsStringSync();
     final read = projectFileFromJson(json: json);
     final file = ProjectFileDto(

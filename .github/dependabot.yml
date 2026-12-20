@@ -1,0 +1,36 @@
+# Dependabot version updates (from jouleon-ci templates/dependabot.yml).
+# Weekly and grouped, so few PRs reach CI. Security updates come separately (repo-settings.sh).
+version: 2
+updates:
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    # Pinned to the Dart package and the codegen of the same version (bump by hand).
+    ignore:
+      - dependency-name: flutter_rust_bridge
+    groups:
+      cargo:
+        patterns: ["*"]
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
+  # Dart packages of the Flutter app (app/pubspec.yaml). flutter_rust_bridge is pinned to the
+  # exact version of the Rust crate and the codegen; bump all three together by hand.
+  - package-ecosystem: pub
+    directory: /app
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 2
+    ignore:
+      - dependency-name: flutter_rust_bridge
+    groups:
+      pub:
+        patterns: ["*"]
+        update-types: [minor, patch]

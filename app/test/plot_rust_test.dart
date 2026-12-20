@@ -1,4 +1,4 @@
-// Plot screen against the real Rust library (crates/jouleon-ffi): decimation of the
+// Plot screen against the real Rust library (jouleon-ffi): decimation of the
 // 100 000-sample demo waveform through the bridge, the plot screen, and timing figures.
 //
 // Needs the native library built first, see test/support/rust_library.dart. Timing numbers are

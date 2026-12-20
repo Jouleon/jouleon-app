@@ -36,7 +36,7 @@ class _Library implements UserLibraryStore {
 }
 
 /// The example project with an embedded component (examples/projects/).
-final _example = File('../examples/projects/user-component.jouleon')
+final _example = File('assets/examples/user-component.jouleon')
     .readAsStringSync();
 
 const _userId = 'example-user-si-100v';
