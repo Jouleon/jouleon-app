@@ -841,7 +841,11 @@ class ProjectController extends Notifier<ProjectState> {
   /// changes nothing) if the project is not a buck study or a read-only version.
   bool applyAcFactor(AcFactorDto ac) {
     final b = state.project.study.buck;
-    if (b == null || state.readOnly) return false;
+    if (state.readOnly) {
+      _refuseEdit();
+      return false;
+    }
+    if (b == null) return false;
     final ind = b.inductor ?? inductorNew();
     clearFieldErrors('inductor.');
     setInductor(ind.withAcFactor(ac));

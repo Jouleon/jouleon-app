@@ -303,7 +303,7 @@ mod native {
         format!("[io] {err}")
     }
 
-    /// Held by every call that writes refs or files, so two callers in this process (the app and
+    /// Held by every call that writes refs or files of an open workspace, so two callers in this process (the app and
     /// the Android background sync, which has a Flutter engine of its own) never do so at the
     /// same time, whatever happens to their engines. Never taken twice by one call.
     static WRITING: Mutex<()> = Mutex::new(());
@@ -1007,6 +1007,34 @@ mod native {
             interval,
             credentials,
         })
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+        use std::sync::mpsc;
+        use std::time::Duration;
+
+        /// A writing call waits while another one (e.g. of the background sync) runs.
+        #[test]
+        fn a_writing_call_waits_for_the_running_one() {
+            let running = exclusive();
+            let (tx, rx) = mpsc::channel();
+            let second = std::thread::spawn(move || {
+                let author = VcsAuthorDto {
+                    name: "Ada".into(),
+                    email: "ada@example.com".into(),
+                };
+                // Refused for its empty message, but only once it is its turn.
+                tx.send(commit_all("", "", &author)).unwrap();
+            });
+            let early = rx.recv_timeout(Duration::from_millis(300));
+            assert!(matches!(early, Err(mpsc::RecvTimeoutError::Timeout)));
+            drop(running);
+            let late = rx.recv_timeout(Duration::from_secs(30)).unwrap();
+            assert!(late.unwrap_err().starts_with("[invalid]"));
+            second.join().unwrap();
+        }
     }
 }
 

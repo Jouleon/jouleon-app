@@ -163,6 +163,12 @@ void main() {
     expect(fs.files, {'/w/projects/buck.jouleon': json});
     expect(state(tester).readOnly, isTrue);
 
+    // An edit from another page (here: the assistant's proposal) is refused with a message.
+    ctl.applyFile(projectFileNew(topology: Topology.halfBridge));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('project.readOnly.refused')), findsOneWidget);
+    expect(state(tester).project.study.topology, Topology.buck);
+
     await tester.tap(find.byKey(const Key('project.readOnly.back')));
     await tester.pumpAndSettle();
     expect(state(tester).readOnly, isFalse);
