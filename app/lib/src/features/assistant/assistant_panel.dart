@@ -404,7 +404,30 @@ class _TurnView extends StatelessWidget {
           const SizedBox(height: 8),
           if (turn.tools.isNotEmpty)
             _ToolTraceView(tools: turn.tools, index: index),
-          if (turn.answer.isNotEmpty) _AnswerText(turn: turn, index: index),
+          // Selectable (mouse drag, long press on Android) and copyable as a whole.
+          if (turn.answer.isNotEmpty)
+            SelectionArea(
+              child: _AnswerText(turn: turn, index: index),
+            ),
+          if (turn.answer.isNotEmpty && turn.status != TurnStatus.running)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                key: Key('assistant.copy.$index'),
+                icon: const Icon(Icons.copy, size: 16),
+                label: Text(context.l10n.assistantPanelCopyAnswer),
+                onPressed: () async {
+                  await Clipboard.setData(ClipboardData(text: turn.answer));
+                  if (context.mounted) {
+                    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+                      SnackBar(
+                        content: Text(context.l10n.assistantPanelAnswerCopied),
+                      ),
+                    );
+                  }
+                },
+              ),
+            ),
           if (turn.status == TurnStatus.running && turn.answer.isEmpty)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 8),

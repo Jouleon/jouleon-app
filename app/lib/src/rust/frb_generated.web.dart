@@ -21,6 +21,7 @@ import 'optimizer.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated_web.dart';
 
 import 'params.dart';
+import 'passives.dart';
 import 'schematic.dart';
 import 'transformer.dart';
 

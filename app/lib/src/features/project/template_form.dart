@@ -10,6 +10,7 @@ import '../../rust/api.dart';
 import '../../../l10n/l10n.dart';
 import 'project_controller.dart';
 import 'project_edit.dart';
+import 'lc_calculator.dart';
 import 'project_form.dart';
 import 'template_registry.dart';
 
@@ -46,25 +47,53 @@ class TemplateOperatingPointForm extends ConsumerWidget {
               selected: tpl.choiceOf(p.key) ?? p.defaultChoice,
               onChanged: (c) => edit((t) => t.withChoice(p.key, c)),
             )
+          else if (p.unit == 'H' || p.unit == 'F')
+            withLcCalculator(
+              _field(info, p, tpl, edit),
+              LcCalculatorButton(
+                fieldKey: '${info.key}.${p.key}',
+                unit: p.unit,
+                label: templateText(p.labelKey),
+                // The ripple mode sizes the filter inductor (buck L, flyback L_m) only.
+                ripple:
+                    p.key == 'l' || (info.key == 'flyback' && p.key == 'l_m')
+                    ? lcRippleContextOf(ref.read(projectProvider).project)
+                    : null,
+                onApply: (v) {
+                  edit((t) => t.withValue(p.key, v));
+                  ctl.refreshForm();
+                },
+              ),
+            )
           else
-            SiField(
-              fieldKey: '${info.key}.${p.key}',
-              label: templateText(p.labelKey),
-              unit: templateUnit(p),
-              prefix: templateUnitTakesPrefix(p),
-              value: tpl.valueOf(p.key),
-              tooltip: _tooltip(context, p),
-              // The registry's range, the one the tooltip shows.
-              bounds: templateBounds(p),
-              rangeText: templateRangeText(p),
-              onCleared: p.optional
-                  ? () => edit((t) => t.withValue(p.key, null))
-                  : null,
-              onChanged: (v) => edit((t) => t.withValue(p.key, v)),
-            ),
+            _field(info, p, tpl, edit),
       ],
     );
   }
+
+  /// The number input of the numeric parameter [p].
+  Widget _field(
+    TemplateInfoDto info,
+    TemplateParameterDto p,
+    TemplateStudyDto tpl,
+    void Function(TemplateStudyDto Function(TemplateStudyDto)) edit,
+  ) => Builder(
+    builder: (context) => SiField(
+      fieldKey: '${info.key}.${p.key}',
+      label: templateText(p.labelKey),
+      unit: templateUnit(p),
+      prefix: templateUnitTakesPrefix(p),
+      value: tpl.valueOf(p.key),
+      tooltip: _tooltip(context, p),
+      // The registry's range, the one the tooltip shows.
+      bounds: templateBounds(p),
+      rangeText: templateRangeText(p),
+      onCleared: p.optional
+          ? () => edit((t) => t.withValue(p.key, null))
+          : null,
+      onChanged: (v) => edit((t) => t.withValue(p.key, v)),
+    ),
+  );
 
   /// Hover text: the label, and the valid range where the registry states one.
   static String _tooltip(BuildContext context, TemplateParameterDto p) {

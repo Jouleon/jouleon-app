@@ -20,6 +20,7 @@ pub mod measurement;
 pub mod mission;
 pub mod optimizer;
 pub mod params;
+pub mod passives;
 mod plot;
 mod run;
 pub mod schematic;
