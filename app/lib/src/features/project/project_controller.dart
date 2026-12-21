@@ -703,6 +703,15 @@ class ProjectController extends Notifier<ProjectState> {
     );
   }
 
+  /// Re-creates the form fields with the current values, after an edit made outside them
+  /// (a value applied from the L/C calculator); the edit itself is an undo step already.
+  void refreshForm() => _set(
+    ProjectFileDto(project: state.project, simulation: state.simulation),
+    _json,
+    fieldErrors: state.fieldErrors,
+    formRevision: state.formRevision + 1,
+  );
+
   /// Ctrl+Z: goes back to the state before the last edit (typing in one field is one step).
   /// The form fields are re-created with the restored values; field errors are cleared,
   /// because the text they were about is gone.

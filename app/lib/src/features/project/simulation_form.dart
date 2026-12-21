@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../rust/api.dart';
 import '../../widgets/segment_label.dart';
 import 'project_controller.dart';
+import 'lc_calculator.dart';
 import 'project_edit.dart';
 import 'project_form.dart';
 import 'template_registry.dart';
@@ -102,15 +103,28 @@ class SimulationForm extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (circuit && topology != Topology.b6)
-              option(
-                'cOut',
-                context.l10n.simulationCOutLabel,
-                'F',
-                sim.cOut,
-                (s, v) => s.copyWith(cOut: () => v),
-                helper: requiredInputs.contains('sim.cOut')
-                    ? context.l10n.simulationCOutHelper
-                    : null,
+              withLcCalculator(
+                option(
+                  'cOut',
+                  context.l10n.simulationCOutLabel,
+                  'F',
+                  sim.cOut,
+                  (s, v) => s.copyWith(cOut: () => v),
+                  helper: requiredInputs.contains('sim.cOut')
+                      ? context.l10n.simulationCOutHelper
+                      : null,
+                ),
+                LcCalculatorButton(
+                  fieldKey: 'sim.cOut',
+                  unit: 'F',
+                  label: context.l10n.simulationCOutLabel,
+                  ripple: lcRippleContextOf(ref.read(projectProvider).project),
+                  onApply: (v) {
+                    edit((s) => s.copyWith(cOut: () => v));
+                    ctl.clearFieldErrors('sim.cOut');
+                    ctl.refreshForm();
+                  },
+                ),
               ),
             if (circuit && topology == Topology.b6)
               option(

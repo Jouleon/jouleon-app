@@ -574,6 +574,23 @@ Verlustbilanz"). Inputs:
 
 Results: core and winding losses, winding temperature and the inductor's share of the total.
 
+### L/C calculator
+
+The calculator button next to an inductance or capacitance field (buck L, flyback L_m, leakage
+and resonant L and C of the templates, C_out of the simulation section) computes the value
+instead of typing it:
+
+- **"From component data":** a winding on a core with an air gap (A_e, l_e, μ_r, total gap l_g,
+  turns N), A_L value and turns, round wire, wire pair, coaxial line, PCB trace above a ground
+  plane, or a plate / MLCC capacitor (area, dielectric thickness, ε_r, layers).
+- **"From current ripple"** (buck L, flyback L_m) and **"From voltage ripple"** (C_out): the
+  inductance for a peak-to-peak ripple ΔI, or the output capacitance for a ripple ΔV, at the
+  project's operating point (ideal components). The inductance at the CCM/DCM boundary is shown
+  too.
+
+"Apply" writes the value into the field. The numbers come from the same tools the assistant
+uses (`lc_from_parameters`, `converter_filter_design`).
+
 ---
 
 ## 8. Field page (2D)
@@ -807,7 +824,13 @@ Turn it on under "Settings" → "Assistant":
 
 Open the panel with the rail button or **Ctrl+Shift+A**. "Examples" offers example questions,
 "Cancel" stops an answer, "Tool calls" with
-arguments and results so you can check the inputs the model chose.
+arguments and results so you can check the inputs the model chose. Answers can be selected
+(drag with the mouse, long press on a phone), and "Copy answer" under a finished answer copies it
+whole.
+
+The assistant can also size passives: "Which inductance does a buck from 48 V to 12 V at 20 A
+and 200 kHz need for 30 % ripple?" or "L of 20 turns on a core with A_L = 250 nH?" go to the
+tools `converter_filter_design` and `lc_from_parameters`, also with Gemini Nano on Android.
 
 Small local models still make mistakes (wrong tool, missing arguments); check the tool calls.
 Details, the model comparison and the privacy notes: [docs/assistant/README.md](https://github.com/jouleon/jouleon/blob/main/docs/assistant/README.md)

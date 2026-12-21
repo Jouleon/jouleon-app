@@ -2,6 +2,7 @@
 // tool-call trace, highlighted unverified numbers, cancel, clear, badges, connect errors.
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jouleon/l10n/l10n.dart';
@@ -191,6 +192,51 @@ void main() {
     expect(find.byKey(const Key('assistant.trace.0.0.args')), findsOneWidget);
     expect(find.textContaining('"v_in": 48'), findsOneWidget);
     expect(find.textContaining('"total_w": 7.5'), findsOneWidget);
+  });
+
+  testWidgets('a finished answer is selectable and copied by its button', (
+    tester,
+  ) async {
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map)['text'] as String?;
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    final service = FakeAssistantService();
+    final conn = service.connection;
+    await pumpPanel(tester, service: service, stored: local);
+    await tester.enterText(find.byKey(const Key('assistant.input')), 'L?');
+    await tester.tap(find.byKey(const Key('assistant.send')));
+    await tester.pump();
+    conn.push(ev(AssistantEventKind.token, text: 'L = 11'));
+    await tester.pump();
+    // No copy button while the answer streams.
+    expect(find.byKey(const Key('assistant.copy.0')), findsNothing);
+    const answer = 'L = 11,25 µH (lc_from_parameters).';
+    conn.push(ev(AssistantEventKind.answer, text: answer));
+    await tester.pumpAndSettle();
+    expect(
+      find.ancestor(
+        of: find.byKey(const Key('assistant.answer.0')),
+        matching: find.byType(SelectionArea),
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const Key('assistant.copy.0')));
+    await tester.pump();
+    expect(copied, answer);
+    expect(find.text('Antwort in die Zwischenablage kopiert.'), findsOneWidget);
   });
 
   testWidgets('cancel ends the turn; clear empties the chat and the backend', (

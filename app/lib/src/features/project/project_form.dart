@@ -12,6 +12,7 @@ import 'circuit_parts.dart';
 import 'circuit_project.dart';
 import 'project_controller.dart';
 import 'inductor_form.dart';
+import 'lc_calculator.dart';
 import 'project_edit.dart';
 import 'simulation_form.dart';
 import 'template_form.dart';
@@ -364,16 +365,30 @@ class _BuckRippleInputState extends ConsumerState<_BuckRippleInput> {
             onChanged: (v) => _edit((b) => b.copyWith(iRipple: v)),
           )
         else ...[
-          SiField(
-            key: const ValueKey('buck.l'),
-            fieldKey: 'buck.l',
-            label: context.l10n.projectRippleInductanceLabel,
-            unit: 'H',
-            value: b.l,
-            validator: (v) => v > 0 && v.isFinite
-                ? null
-                : context.l10n.projectFieldPositiveError,
-            onChanged: (v) => _edit((b) => b.copyWith(l: () => v)),
+          withLcCalculator(
+            SiField(
+              key: const ValueKey('buck.l'),
+              fieldKey: 'buck.l',
+              label: context.l10n.projectRippleInductanceLabel,
+              unit: 'H',
+              value: b.l,
+              validator: (v) => v > 0 && v.isFinite
+                  ? null
+                  : context.l10n.projectFieldPositiveError,
+              onChanged: (v) => _edit((b) => b.copyWith(l: () => v)),
+            ),
+            LcCalculatorButton(
+              fieldKey: 'buck.l',
+              unit: 'H',
+              label: context.l10n.projectRippleInductanceLabel,
+              ripple: lcRippleContextOf(p),
+              onApply: (v) {
+                _edit((b) => b.copyWith(l: () => v));
+                final ctl = ref.read(projectProvider.notifier);
+                ctl.clearFieldErrors('buck.l');
+                ctl.refreshForm();
+              },
+            ),
           ),
           Padding(
             padding: const EdgeInsets.only(top: 6),
