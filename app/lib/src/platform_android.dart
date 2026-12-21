@@ -69,6 +69,16 @@ class AndroidPlatform {
     }
   }
 
+  /// Schedules the background sync of the Git workspace (SyncWorker.kt).
+  static Future<void> startBackgroundSync() async {
+    if (available) await _channel.invokeMethod<void>('startSync');
+  }
+
+  /// Cancels the background sync; completes when a running one has ended.
+  static Future<void> stopBackgroundSync() async {
+    if (available) await _channel.invokeMethod<void>('stopSync');
+  }
+
   /// Opens the share sheet for [bytes] as a file [name] ([mimeType]); [title] heads the sheet.
   /// The file is written to `cacheDir/share` (replacing an older one of that name) and served
   /// read-only by ShareProvider.kt.

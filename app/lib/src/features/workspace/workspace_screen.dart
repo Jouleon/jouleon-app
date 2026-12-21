@@ -14,6 +14,9 @@ import '../../rust/api.dart';
 import '../datasheet/datasheet_import.dart' show userLibraryProvider;
 import '../project/project_controller.dart';
 import '../schematic/schematic_project.dart' show projectActionsProvider;
+import 'compare_results.dart';
+import 'github_api.dart';
+import 'github_publish.dart';
 import 'sync_controller.dart';
 import 'sync_status_chip.dart';
 import 'vcs_service.dart';
@@ -365,7 +368,9 @@ class _BranchesTabState extends ConsumerState<BranchesTab> {
         : ref.read(vcsServiceProvider).branches(root);
   }
 
-  void _reload() => setState(() => _branches = _load());
+  void _reload() => setState(() {
+    _branches = _load();
+  });
 
   Future<void> _do(Future<void> Function() f) async {
     try {
@@ -482,13 +487,43 @@ class _BranchesTabState extends ConsumerState<BranchesTab> {
     );
   }
 
+  /// Pull request from branch [name] into [base]: on GitHub with a stored sign-in it is
+  /// created directly (title and text asked first), elsewhere the host's compare page opens.
   Future<void> _pullRequest(String name, String base) => _do(() async {
+    final l = context.l10n;
+    final repo = gitHubRepoOf(ref.read(syncProvider).status?.remoteUrl);
+    final creds = repo == null
+        ? null
+        : await ref.read(syncProvider.notifier).credentials();
+    if (repo != null && creds != null) {
+      if (!mounted) return;
+      final r = await showDialog<PullRequestText>(
+        context: context,
+        builder: (_) => PullRequestDialog(branch: name, base: base),
+      );
+      if (r == null) return;
+      if (r.create) {
+        final url = await ref
+            .read(gitHubApiProvider)
+            .createPullRequest(
+              repo: repo,
+              token: creds.token,
+              head: name,
+              base: base,
+              title: r.title,
+              body: r.body,
+            );
+        if (mounted) _snack(context, l.workspacePullRequestCreated);
+        await ref.read(openExternalProvider)(url);
+        return;
+      }
+    }
     final root = ref.read(activeWorkspaceRootProvider)!;
     final url = await ref
         .read(vcsServiceProvider)
         .pullRequestUrl(root, name, base);
     if (url == null) {
-      if (mounted) _snack(context, context.l10n.workspacePullRequestNone);
+      if (mounted) _snack(context, l.workspacePullRequestNone);
       return;
     }
     await ref.read(openExternalProvider)(url);
@@ -753,7 +788,9 @@ class _VersionsTabState extends ConsumerState<VersionsTab> {
     return ref.read(vcsServiceProvider).tags(root, _prefix);
   }
 
-  void _reload() => setState(() => _tags = _load());
+  void _reload() => setState(() {
+    _tags = _load();
+  });
 
   Future<void> _release() async {
     final root = ref.read(activeWorkspaceRootProvider);
@@ -762,24 +799,68 @@ class _VersionsTabState extends ConsumerState<VersionsTab> {
     try {
       final s = await vcs.nextVersions(root, _prefix);
       if (!mounted) return;
-      final r = await showDialog<(String, String)>(
+      final path = _path;
+      final repo = gitHubRepoOf(ref.read(syncProvider).status?.remoteUrl);
+      final creds = repo == null
+          ? null
+          : await ref.read(syncProvider.notifier).credentials();
+      if (!mounted) return;
+      final r = await showDialog<ReleaseChoice>(
         context: context,
-        builder: (_) => ReleaseDialog(suggestion: s, prefix: _prefix),
+        builder: (_) => ReleaseDialog(
+          suggestion: s,
+          prefix: _prefix,
+          gitHub: creds != null,
+          withReport:
+              path != null &&
+              ref.read(projectProvider).project.study.topology !=
+                  Topology.circuit,
+        ),
       );
       if (r == null) return;
       final rel = await ref
           .read(syncProvider.notifier)
-          .release(_prefix, r.$1, r.$2);
+          .release(_prefix, r.version, r.notes);
       if (!mounted) return;
+      final l = context.l10n;
       _snack(
         context,
         rel.pushed || rel.pushError == null
-            ? context.l10n.workspaceReleaseDone(rel.tag)
-            : context.l10n.workspaceReleaseNotPushed(
+            ? l.workspaceReleaseDone(rel.tag)
+            : l.workspaceReleaseNotPushed(
                 rel.tag,
                 VcsFailure.of(rel.pushError!).message,
               ),
       );
+      // Only for a tag that reached GitHub (see publishGitHubRelease).
+      if (r.publish && rel.pushed && repo != null && creds != null) {
+        final open = ref.read(openExternalProvider);
+        try {
+          final p = await publishGitHubRelease(
+            ref,
+            repo: repo,
+            token: creds.token,
+            root: root,
+            tag: rel.tag,
+            version: r.version,
+            notes: r.notes,
+            path: path,
+          );
+          if (p.attachError != null && mounted) {
+            _snack(
+              context,
+              l.workspaceReleaseAttachFailed(vcsErrorText(p.attachError!)),
+            );
+          }
+          await open(p.url);
+        } catch (e) {
+          // The version itself is released and pushed; only the page on GitHub is missing.
+          if (mounted) {
+            _snack(context, l.workspaceReleasePublishFailed(vcsErrorText(e)));
+          }
+        }
+        if (!mounted) return;
+      }
       _reload();
     } catch (e) {
       if (mounted) _snack(context, vcsErrorText(e));
@@ -789,6 +870,8 @@ class _VersionsTabState extends ConsumerState<VersionsTab> {
   /// File of the released thing in the workspace (the library has many: none).
   String? get _file => _path;
 
+  /// Opens version [t] of the project in the editor, read-only (it can be calculated; "Edit
+  /// as copy" there makes it editable).
   Future<void> _view(VcsTagDto t) async {
     final root = ref.read(activeWorkspaceRootProvider);
     final file = _file;
@@ -798,12 +881,16 @@ class _VersionsTabState extends ConsumerState<VersionsTab> {
           .read(vcsServiceProvider)
           .fileAt(root, t.name, file);
       if (!mounted || text == null) return;
-      await Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) =>
-              ReadOnlyVersionPage(title: t.version ?? t.name, json: text),
-        ),
-      );
+      final confirm = ref.read(projectActionsProvider).confirmDiscard;
+      if (confirm != null && !await confirm()) return;
+      ref
+          .read(projectProvider.notifier)
+          .openVersion(
+            text,
+            t.version ?? t.name,
+            origin: ref.read(projectProvider).path,
+          );
+      if (mounted) Navigator.of(context).popUntil((r) => r.isFirst);
     } catch (e) {
       if (mounted) _snack(context, vcsErrorText(e));
     }
@@ -903,22 +990,121 @@ class _VersionsTabState extends ConsumerState<VersionsTab> {
   }
 }
 
+/// Answer of [PullRequestDialog]: create it on GitHub with [title] and [body], or (`create`
+/// = `false`) open the compare page in the browser instead.
+typedef PullRequestText = ({bool create, String title, String body});
+
+/// Title and description of a pull request from [branch] into [base].
+class PullRequestDialog extends StatefulWidget {
+  const PullRequestDialog({
+    required this.branch,
+    required this.base,
+    super.key,
+  });
+
+  final String branch;
+  final String base;
+
+  @override
+  State<PullRequestDialog> createState() => _PullRequestDialogState();
+}
+
+class _PullRequestDialogState extends State<PullRequestDialog> {
+  late final _title = TextEditingController(text: widget.branch);
+  final _body = TextEditingController();
+
+  @override
+  void dispose() {
+    _title.dispose();
+    _body.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    PullRequestText answer(bool create) =>
+        (create: create, title: _title.text.trim(), body: _body.text.trim());
+    return AlertDialog(
+      key: const Key('dialog.pullRequest'),
+      title: Text(l.workspacePullRequestTitle(widget.branch, widget.base)),
+      content: SizedBox(
+        width: 480,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextField(
+                key: const Key('dialog.pullRequest.title'),
+                controller: _title,
+                decoration: InputDecoration(
+                  labelText: l.workspacePullRequestTitleLabel,
+                ),
+                onChanged: (_) => setState(() {}),
+              ),
+              TextField(
+                key: const Key('dialog.pullRequest.body'),
+                controller: _body,
+                minLines: 2,
+                maxLines: 6,
+                decoration: InputDecoration(
+                  labelText: l.workspacePullRequestBodyLabel,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l.workspaceCancel),
+        ),
+        TextButton(
+          key: const Key('dialog.pullRequest.browser'),
+          onPressed: () => Navigator.pop(context, answer(false)),
+          child: Text(l.workspacePullRequestBrowser),
+        ),
+        FilledButton(
+          key: const Key('dialog.pullRequest.create'),
+          onPressed: _title.text.trim().isEmpty
+              ? null
+              : () => Navigator.pop(context, answer(true)),
+          child: Text(l.workspacePullRequestCreate),
+        ),
+      ],
+    );
+  }
+}
+
+/// Answer of [ReleaseDialog]; `publish`: also create a GitHub release.
+typedef ReleaseChoice = ({String version, String notes, bool publish});
+
 /// Version number (SemVer suggestion from the last tag) and release notes.
+///
+/// With [gitHub] (the remote is on GitHub and a sign-in is stored) a box offers a GitHub
+/// release for the tag, for a project with the PDF report ([withReport]).
 class ReleaseDialog extends StatefulWidget {
   const ReleaseDialog({
     required this.suggestion,
     required this.prefix,
+    this.gitHub = false,
+    this.withReport = false,
     super.key,
   });
 
   final VcsVersionSuggestionDto suggestion;
   final String prefix;
+  final bool gitHub;
+  final bool withReport;
 
   @override
   State<ReleaseDialog> createState() => _ReleaseDialogState();
 }
 
 class _ReleaseDialogState extends State<ReleaseDialog> {
+  late bool _publish = widget.gitHub;
   late final _version = TextEditingController(text: widget.suggestion.minor);
   final _notes = TextEditingController();
 
@@ -979,6 +1165,20 @@ class _ReleaseDialogState extends State<ReleaseDialog> {
                   labelText: l.workspaceReleaseNotesLabel,
                 ),
               ),
+              if (widget.gitHub)
+                CheckboxListTile(
+                  key: const Key('dialog.release.publish'),
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  value: _publish,
+                  onChanged: (v) => setState(() => _publish = v ?? false),
+                  title: Text(l.workspaceReleasePublish),
+                  subtitle: Text(
+                    widget.withReport
+                        ? l.workspaceReleasePublishReport
+                        : l.workspaceReleasePublishNotes,
+                  ),
+                ),
             ],
           ),
         ),
@@ -991,8 +1191,11 @@ class _ReleaseDialogState extends State<ReleaseDialog> {
         FilledButton(
           key: const Key('dialog.release.ok'),
           onPressed: RegExp(r'^\d+\.\d+\.\d+$').hasMatch(_version.text.trim())
-              ? () =>
-                    Navigator.pop(context, (_version.text.trim(), _notes.text))
+              ? () => Navigator.pop(context, (
+                  version: _version.text.trim(),
+                  notes: _notes.text,
+                  publish: _publish,
+                ))
               : null,
           child: Text(l.workspaceReleaseButton),
         ),
@@ -1152,7 +1355,19 @@ class CompareVersionsPage extends ConsumerWidget {
                       ),
                       const SizedBox(height: 16),
                     ],
-                    Text(l.workspaceCompareResultsHint),
+                    if (path != null) ...[
+                      Text(
+                        l.compareResultsTitle,
+                        style: Theme.of(context).textTheme.titleSmall,
+                      ),
+                      const SizedBox(height: 8),
+                      _ResultsOfVersions(
+                        root: root,
+                        from: from,
+                        to: to,
+                        path: path!,
+                      ),
+                    ],
                   ],
                 );
               },
@@ -1161,59 +1376,54 @@ class CompareVersionsPage extends ConsumerWidget {
   }
 }
 
-/// A released version read-only: every value of the file with its unit; "Open as new project"
-/// loads it into the editor as an unsaved copy.
-class ReadOnlyVersionPage extends ConsumerWidget {
-  const ReadOnlyVersionPage({
-    required this.title,
-    required this.json,
-    super.key,
+/// Loads the project file [path] at [from] and at [to] (`null`: the working tree) and hands
+/// both to [ResultsComparison].
+class _ResultsOfVersions extends ConsumerStatefulWidget {
+  const _ResultsOfVersions({
+    required this.root,
+    required this.from,
+    required this.to,
+    required this.path,
   });
 
-  final String title;
-  final String json;
+  final String root;
+  final String from;
+  final String? to;
+  final String path;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l = context.l10n;
-    List<VcsFileChangeDto> rows;
-    String? error;
-    try {
-      rows = ref.read(vcsServiceProvider).values(json);
-    } catch (e) {
-      rows = const [];
-      error = vcsErrorText(e);
-    }
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(l.workspaceVersionReadOnly(title)),
-        actions: [
-          TextButton(
-            key: const Key('version.openCopy'),
-            onPressed: () async {
-              final confirm = ref.read(projectActionsProvider).confirmDiscard;
-              if (confirm != null && !await confirm()) return;
-              ref.read(projectProvider.notifier).openExample(json);
-              if (context.mounted) {
-                Navigator.of(context).popUntil((r) => r.isFirst);
-              }
-            },
-            child: Text(l.workspaceVersionOpenCopy),
-          ),
-        ],
-      ),
-      body: error != null
-          ? Center(child: Text(error))
-          : ListView.builder(
-              itemCount: rows.length,
-              itemBuilder: (context, i) => ListTile(
-                dense: true,
-                title: Text(rows[i].path),
-                trailing: Text(rows[i].new_ ?? ''),
-              ),
-            ),
-    );
+  ConsumerState<_ResultsOfVersions> createState() => _ResultsOfVersionsState();
+}
+
+class _ResultsOfVersionsState extends ConsumerState<_ResultsOfVersions> {
+  late final Future<(String?, String?)> _files = _load();
+
+  Future<(String?, String?)> _load() async {
+    final vcs = ref.read(vcsServiceProvider);
+    final w = widget;
+    final before = await vcs.fileAt(w.root, w.from, w.path);
+    final to = w.to;
+    final after = to != null
+        ? await vcs.fileAt(w.root, to, w.path)
+        : await File('${w.root}${Platform.pathSeparator}${w.path}')
+              .readAsString();
+    return (before, after);
   }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<(String?, String?)>(
+    future: _files,
+    builder: (context, snap) {
+      if (snap.hasError) return Text(vcsErrorText(snap.error!));
+      final files = snap.data;
+      if (files == null) return const SizedBox.shrink();
+      final (before, after) = files;
+      if (before == null || after == null) {
+        return Text(context.l10n.compareResultsMissing);
+      }
+      return ResultsComparison(before: before, after: after);
+    },
+  );
 }
 
 // ---------------------------------------------------------------------------------------------

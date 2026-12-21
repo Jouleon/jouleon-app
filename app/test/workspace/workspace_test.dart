@@ -13,180 +13,7 @@ import 'package:jouleon/src/rust/api.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/l10n.dart';
-
-const _root = '/ws/team';
-const _remote = 'https://github.com/acme/team.git';
-
-VcsStatusDto _status({
-  List<VcsFileStatusDto> changes = const [],
-  String? remote = _remote,
-  int ahead = 0,
-}) => VcsStatusDto(
-  root: _root,
-  name: 'Team',
-  branch: 'main',
-  head: 'abc$ahead${changes.length}',
-  remoteUrl: remote,
-  hasUpstream: true,
-  ahead: ahead,
-  behind: 0,
-  changes: changes,
-);
-
-const _conflict = VcsConflictFileDto(
-  path: 'projects/buck.jouleon',
-  title: 'Buck',
-  values: [
-    VcsValueConflictDto(
-      path: 'study.operating_point.f_sw',
-      base: '200 kHz',
-      ours: '300 kHz',
-      theirs: '250 kHz',
-    ),
-  ],
-  removedHere: false,
-  removedThere: false,
-);
-
-/// Records the calls; the workspace is a counter of commits.
-class FakeVcs implements VcsService {
-  final calls = <String>[];
-  VcsStatusDto current = _status();
-  String message = '';
-  List<VcsConflictFileDto> pullConflicts = const [];
-  final resolutions = <VcsResolutionsDto>[];
-
-  @override
-  Future<VcsStatusDto> init(
-    String root,
-    String name,
-    VcsAuthorDto author,
-  ) async {
-    calls.add('init $root $name ${author.name}');
-    current = VcsStatusDto(
-      root: root,
-      name: name,
-      branch: 'main',
-      head: '1',
-      hasUpstream: false,
-      ahead: 0,
-      behind: 0,
-      changes: const [],
-    );
-    return current;
-  }
-
-  /// Remotes that answer like a private repository without credentials.
-  bool cloneNeedsAuth = false;
-
-  @override
-  Future<VcsStatusDto> clone(
-    String url,
-    String root,
-    VcsCredentialsDto? creds,
-  ) async {
-    if (cloneNeedsAuth && creds == null) {
-      throw '[auth] sign-in required for $url';
-    }
-    calls.add('clone $url $root ${creds?.username}');
-    current = VcsStatusDto(
-      root: root,
-      name: 'team',
-      branch: 'main',
-      head: '1',
-      remoteUrl: url,
-      hasUpstream: true,
-      ahead: 0,
-      behind: 0,
-      changes: const [],
-    );
-    return current;
-  }
-
-  @override
-  Future<VcsStatusDto> status(String root) async => current;
-
-  @override
-  Future<String> commitMessage(String root) async => message;
-
-  @override
-  Future<String?> commitAll(
-    String root,
-    String message,
-    VcsAuthorDto author,
-  ) async {
-    calls.add('commit $message');
-    current = _status(ahead: current.ahead + 1);
-    return 'c';
-  }
-
-  @override
-  Future<VcsPullOutcomeDto> pull(
-    String root,
-    VcsCredentialsDto? creds,
-    VcsAuthorDto author,
-    VcsResolutionsDto res,
-  ) async {
-    calls.add('pull');
-    final none = res.values.isEmpty && res.files.isEmpty;
-    if (!none) resolutions.add(res);
-    if (pullConflicts.isNotEmpty && none) {
-      return VcsPullOutcomeDto(
-        kind: VcsPullKindDto.conflicts,
-        conflicts: pullConflicts,
-      );
-    }
-    return const VcsPullOutcomeDto(
-      kind: VcsPullKindDto.upToDate,
-      conflicts: [],
-    );
-  }
-
-  @override
-  Future<VcsPushOutcomeDto> push(String root, VcsCredentialsDto? creds) async {
-    calls.add('push ${creds?.token == null ? 'anonymous' : 'signed in'}');
-    current = _status();
-    return const VcsPushOutcomeDto(pushed: true, branch: 'main');
-  }
-
-  @override
-  String? relativePath(String root, String path) =>
-      path.startsWith('$root/') ? path.substring(root.length + 1) : null;
-
-  @override
-  Future<void> librarySave(String root, String json) async =>
-      calls.add('library');
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) =>
-      throw UnimplementedError(invocation.memberName.toString());
-}
-
-class MemoryConfigStore implements WorkspaceConfigStore {
-  MemoryConfigStore([this.stored]);
-
-  WorkspaceConfig? stored;
-
-  @override
-  Future<WorkspaceConfig?> load() async => stored;
-
-  @override
-  Future<void> save(WorkspaceConfig? config) async => stored = config;
-}
-
-class MemoryTokenStore implements TokenStore {
-  final tokens = <String, VcsCredentialsDto>{};
-
-  @override
-  Future<VcsCredentialsDto?> read(String host) async => tokens[host];
-
-  @override
-  Future<void> write(String host, VcsCredentialsDto c) async =>
-      tokens[host] = c;
-
-  @override
-  Future<void> delete(String host) async => tokens.remove(host);
-}
+import 'fakes.dart';
 
 ProviderContainer _container(
   FakeVcs vcs,
@@ -315,7 +142,7 @@ void main() {
     tester,
   ) async {
     final vcs = FakeVcs()
-      ..current = _status(
+      ..current = fakeStatus(
         changes: const [
           VcsFileStatusDto(
             path: 'projects/buck.jouleon',
@@ -324,7 +151,7 @@ void main() {
         ],
       );
     final store = MemoryConfigStore(
-      const WorkspaceConfig(root: _root, mode: SyncMode.manual),
+      const WorkspaceConfig(root: fakeRoot, mode: SyncMode.manual),
     );
     final c = _container(vcs, store, MemoryTokenStore());
     addTearDown(c.dispose);
@@ -333,7 +160,7 @@ void main() {
     expect(find.text('Änderungen offen · main'), findsOneWidget);
 
     // A pull with a conflict: the chip turns into "Konflikt" and opens the dialog.
-    vcs.pullConflicts = const [_conflict];
+    vcs.pullConflicts = const [fakeConflict];
     await c.read(syncProvider.notifier).sync(message: 'mine');
     await tester.pumpAndSettle();
     expect(vcs.calls, contains('commit mine'));
@@ -367,7 +194,7 @@ void main() {
           builder: (context) => TextButton(
             onPressed: () async =>
                 result = await showConflictDialog(context, const [
-                  _conflict,
+                  fakeConflict,
                   VcsConflictFileDto(
                     path: 'notes.txt',
                     title: 'notes.txt',
@@ -410,7 +237,7 @@ void main() {
     tester,
   ) async {
     final vcs = FakeVcs()..message = 'Buck: f_sw 200 kHz → 250 kHz';
-    final store = MemoryConfigStore(const WorkspaceConfig(root: _root));
+    final store = MemoryConfigStore(const WorkspaceConfig(root: fakeRoot));
     final tokens = MemoryTokenStore()
       ..tokens['github.com'] = const VcsCredentialsDto(
         username: '',
@@ -428,7 +255,7 @@ void main() {
     expect(vcs.calls, isEmpty);
     await c
         .read(syncProvider.notifier)
-        .afterSave('$_root/projects/buck.jouleon');
+        .afterSave('$fakeRoot/projects/buck.jouleon');
     expect(vcs.calls, ['commit Buck: f_sw 200 kHz → 250 kHz']);
     await tester.pump(const Duration(milliseconds: 50));
     await tester.pumpAndSettle();
@@ -447,7 +274,7 @@ void main() {
     final c = _container(
       FakeVcs(),
       MemoryConfigStore(
-        const WorkspaceConfig(root: _root, mode: SyncMode.manual),
+        const WorkspaceConfig(root: fakeRoot, mode: SyncMode.manual),
       ),
       MemoryTokenStore(),
     );

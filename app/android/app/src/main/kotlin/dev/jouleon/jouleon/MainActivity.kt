@@ -84,6 +84,12 @@ class MainActivity : FlutterActivity() {
                 RunService.stop(this)
                 result.success(null)
             }
+            // Background sync of the Git workspace while the app is not on screen.
+            "startSync" -> {
+                SyncWorker.start(applicationContext)
+                result.success(null)
+            }
+            "stopSync" -> SyncWorker.stop(applicationContext) { result.success(null) }
             "sdkInt" -> result.success(Build.VERSION.SDK_INT)
             "deviceInfo" -> {
                 // Memory and cores for the run limits of the app (lib/src/device_limits.dart).

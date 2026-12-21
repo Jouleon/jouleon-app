@@ -137,6 +137,48 @@ void main() {
     expect(vIn.decoration!.helperText, isNull);
   });
 
+  testWidgets('a released version is locked until it is edited as a copy', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    final json = projectFileToJson(
+      file: projectFileNew(topology: Topology.buck),
+    );
+    fs.files['/w/projects/buck.jouleon'] = json;
+    final ctl = ProviderScope.containerOf(
+      tester.element(find.byType(HomeShell)),
+    ).read(projectProvider.notifier);
+    ctl.openVersion(json, '1.0.0', origin: '/w/projects/buck.jouleon');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('project.readOnly')), findsOneWidget);
+    expect(title(tester), endsWith('Version 1.0.0 (nur lesen)'));
+    expect(calculateEnabled(tester), isTrue);
+
+    // Neither a tap nor the keyboard reaches a field, and "Save" writes nothing.
+    final vIn = find.byKey(const Key('project.buck.vIn'));
+    await tester.tap(vIn, warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(tester.testTextInput.hasAnyClients, isFalse);
+    await shortcut(tester, LogicalKeyboardKey.keyS);
+    expect(fs.files, {'/w/projects/buck.jouleon': json});
+    expect(state(tester).readOnly, isTrue);
+
+    await tester.tap(find.byKey(const Key('project.readOnly.back')));
+    await tester.pumpAndSettle();
+    expect(state(tester).readOnly, isFalse);
+    expect(state(tester).path, '/w/projects/buck.jouleon');
+
+    ctl.openVersion(json, '1.0.0');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('project.readOnly.back')), findsNothing);
+    await tester.tap(find.byKey(const Key('project.editCopy')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('project.readOnly')), findsNothing);
+    await enter(tester, 'buck.vIn', '36');
+    expect(state(tester).project.study.buck!.vIn, 36);
+    expect(state(tester).path, isNull);
+  });
+
   testWidgets('segment labels of the form stay on one line', (tester) async {
     await pumpApp(tester);
     void oneLine(Finder f) {

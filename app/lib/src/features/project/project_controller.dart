@@ -125,6 +125,8 @@ class ProjectState {
     this.formRevision = 0,
     this.canUndo = false,
     this.canRedo = false,
+    this.readOnlyVersion,
+    this.readOnlyOrigin,
   });
 
   /// The project as currently edited.
@@ -169,6 +171,17 @@ class ProjectState {
   /// Whether [ProjectController.undo] / [ProjectController.redo] have a step to apply.
   final bool canUndo;
   final bool canRedo;
+
+  /// Display name of the released version shown read-only (the tag's version, e.g. `1.2.0`,
+  /// or the tag name), or `null` for an editable project. A read-only project takes no edits
+  /// ([ProjectController.editCopy] makes it an unsaved editable copy) but can be calculated.
+  final String? readOnlyVersion;
+
+  /// File of the project whose version is shown read-only, to go back to its current state.
+  final String? readOnlyOrigin;
+
+  /// Whether the project is a released version shown read-only.
+  bool get readOnly => readOnlyVersion != null;
 
   /// Keys (`sim.cOut`, `sim.fOut`) of the empty simulation inputs that the chosen mode
   /// needs ([requiredSimulationInputs]); the fields show them as errors.
@@ -507,6 +520,49 @@ class ProjectController extends Notifier<ProjectState> {
     );
   }
 
+  /// Loads the released version [version] (display name, see [ProjectState.readOnlyVersion]) of a project from its `.jouleon`
+  /// [json] read-only: no path, no edits, "Calculate" works. Throws the Rust error text if the
+  /// file is invalid. [origin] is the project's own file ([ProjectState.readOnlyOrigin]).
+  void openVersion(String json, String version, {String? origin}) {
+    final s = _loaded(
+      projectFileFromJson(json: json),
+      null,
+      state.generation + 1,
+    );
+    state = ProjectState(
+      project: s.project,
+      simulation: s.simulation,
+      path: null,
+      savedJson: s.savedJson,
+      generation: s.generation,
+      dirty: false,
+      validationError: s.validationError,
+      fieldErrors: const {},
+      calculated: null,
+      calculation: 0,
+      readOnlyVersion: version,
+      readOnlyOrigin: origin,
+    );
+  }
+
+  /// Turns a read-only version into an editable, unsaved copy (no path, so "Save" asks where
+  /// to write it). Does nothing for an editable project.
+  void editCopy() {
+    if (!state.readOnly) return;
+    state = ProjectState(
+      project: state.project,
+      simulation: state.simulation,
+      path: null,
+      savedJson: '',
+      generation: state.generation + 1,
+      dirty: true,
+      validationError: state.validationError,
+      fieldErrors: const {},
+      calculated: state.calculated,
+      calculation: state.calculation,
+    );
+  }
+
   /// Serialises the project for saving; throws the Rust error text if that is not possible.
   ///
   /// Embedded components that no placement uses any more are left out
@@ -683,6 +739,8 @@ class ProjectController extends Notifier<ProjectState> {
     required Set<String> fieldErrors,
     int? formRevision,
   }) {
+    // A released version shown read-only takes no edits (the form does not take input either).
+    if (state.readOnly) return;
     final (p, sim) = (f.project, f.simulation);
     _lastRSinkAmbient = p.thermal.rSinkAmbient ?? _lastRSinkAmbient;
     _json = json;
@@ -785,6 +843,8 @@ class ProjectController extends Notifier<ProjectState> {
       formRevision: state.formRevision,
       canUndo: state.canUndo,
       canRedo: state.canRedo,
+      readOnlyVersion: state.readOnlyVersion,
+      readOnlyOrigin: state.readOnlyOrigin,
     );
   }
 
@@ -813,6 +873,8 @@ class ProjectController extends Notifier<ProjectState> {
       formRevision: state.formRevision,
       canUndo: state.canUndo,
       canRedo: state.canRedo,
+      readOnlyVersion: state.readOnlyVersion,
+      readOnlyOrigin: state.readOnlyOrigin,
     );
   }
 }

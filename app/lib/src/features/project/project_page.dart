@@ -454,6 +454,12 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
 
   /// File › Save; asks for a path if the project has none. `true` if written.
   Future<bool> save() async {
+    // A released version stays as it was released: saving it would overwrite the project's
+    // file with the old state. "Edit as copy" first, or "Save as".
+    if (ref.read(projectProvider).readOnly) {
+      _snack(currentL10n.projectReadOnlySave);
+      return false;
+    }
     final path = ref.read(projectProvider).path;
     if (path != null) return _writeTo(path);
     // With a Git workspace a new project goes to its `projects/<slug>.jouleon`.
@@ -602,6 +608,45 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (s.readOnly)
+                Card(
+                  key: const Key('project.readOnly'),
+                  color: theme.colorScheme.secondaryContainer,
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          context.l10n.projectReadOnlyHint(s.readOnlyVersion!),
+                          style: TextStyle(
+                            color: theme.colorScheme.onSecondaryContainer,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Wrap(
+                          alignment: WrapAlignment.end,
+                          spacing: 8,
+                          children: [
+                            if (s.readOnlyOrigin != null)
+                              TextButton.icon(
+                                key: const Key('project.readOnly.back'),
+                                onPressed: () => open(s.readOnlyOrigin),
+                                icon: const Icon(Icons.arrow_back),
+                                label: Text(context.l10n.projectReadOnlyBack),
+                              ),
+                            TextButton.icon(
+                              key: const Key('project.editCopy'),
+                              onPressed: _ctl.editCopy,
+                              icon: const Icon(Icons.edit_outlined),
+                              label: Text(context.l10n.projectReadOnlyEditCopy),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               if (s.validationError != null)
                 Card(
                   color: theme.colorScheme.errorContainer,
@@ -639,10 +684,19 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
             ],
           ),
         ),
-        const Expanded(
+        Expanded(
           child: SingleChildScrollView(
-            padding: EdgeInsets.fromLTRB(16, 0, 16, 16),
-            child: ProjectForm(),
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            // A released version takes no input; the form still scrolls (the scroll view
+            // above the absorbing subtree gets the drags) and "Calculate" works.
+            child: ExcludeFocus(
+              excluding: s.readOnly,
+              child: AbsorbPointer(
+                key: const Key('project.form.lock'),
+                absorbing: s.readOnly,
+                child: const ProjectForm(),
+              ),
+            ),
           ),
         ),
       ],
@@ -738,7 +792,11 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
                 context.l10n.projectTitleLine(
                   s.dirty ? '• ' : '',
                   s.project.name,
-                  s.fileName ?? context.l10n.projectTitleUnsaved,
+                  s.readOnlyVersion == null
+                      ? s.fileName ?? context.l10n.projectTitleUnsaved
+                      : context.l10n.workspaceVersionReadOnly(
+                          s.readOnlyVersion!,
+                        ),
                 ),
                 key: const Key('project.title'),
                 maxLines: 1,

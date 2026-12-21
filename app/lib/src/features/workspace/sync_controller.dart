@@ -4,9 +4,13 @@
 // (worker threads of the bridge); this controller only decides when to call what.
 import 'dart:async';
 
+import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../error_log.dart';
 import '../../rust/api.dart';
+import '../project/project_controller.dart' show projectProvider;
+import 'background_sync.dart';
 import 'vcs_service.dart';
 import 'workspace_config.dart';
 
@@ -150,11 +154,62 @@ class SyncController extends Notifier<SyncState> {
   @override
   SyncState build() {
     ref.onDispose(() => _pushTimer?.cancel());
+    if (ref.read(backgroundSyncProvider).available) {
+      final lifecycle = AppLifecycleListener(
+        onHide: () => unawaited(appHidden()),
+        onShow: () => unawaited(appShown()),
+      );
+      ref.onDispose(lifecycle.dispose);
+    }
     Future.microtask(_load);
     return const SyncState();
   }
 
+  /// The app left the screen: hands the sync over to the background work (Android, automatic
+  /// mode). With unsaved edits in the editor it does not: a pull would change the file under
+  /// them, and the next save would undo the pulled changes.
+  Future<void> appHidden() => _serial(() async {
+    final config = state.config;
+    if (config == null ||
+        config.mode != SyncMode.automatic ||
+        !config.background ||
+        state.conflicts.isNotEmpty ||
+        state.status?.remoteUrl == null ||
+        ref.read(projectProvider).dirty) {
+      return;
+    }
+    // The background work pushes; a push of this engine must not run beside it.
+    _pushTimer?.cancel();
+    await _background(ref.read(backgroundSyncProvider).start);
+  });
+
+  /// The app is on screen again: ends the background work, then shows what it did.
+  Future<void> appShown() async {
+    await _serial(() => _background(ref.read(backgroundSyncProvider).stop));
+    if (!ref.mounted || state.config == null) return;
+    await refresh();
+    final s = state.status;
+    if (state.config?.mode == SyncMode.automatic &&
+        s != null &&
+        s.changes.isEmpty &&
+        s.ahead > 0) {
+      _schedulePush();
+    }
+  }
+
+  /// Runs a call to the background work; without it the app still syncs on screen.
+  Future<void> _background(Future<void> Function() f) async {
+    try {
+      await f();
+    } catch (e, st) {
+      ErrorReporter.instance.report(e, st, where: 'background sync');
+    }
+  }
+
   Future<void> _load() async {
+    // Work of an earlier run of the app may still be scheduled or running.
+    await _serial(() => _background(ref.read(backgroundSyncProvider).stop));
+    if (!ref.mounted) return;
     final config = await ref.read(workspaceConfigStoreProvider).load();
     if (!ref.mounted) return;
     state = state.copyWith(config: config, loaded: true);
@@ -237,6 +292,7 @@ class SyncController extends Notifier<SyncState> {
       authorName: settings.authorName,
       authorEmail: settings.authorEmail,
       mode: settings.mode,
+      background: settings.background,
     );
     final status = await _vcs.init(root, name, config.author);
     if (userLibraryJson != null && userLibraryJson.trim().isNotEmpty) {
@@ -264,6 +320,7 @@ class SyncController extends Notifier<SyncState> {
         authorName: settings.authorName,
         authorEmail: settings.authorEmail,
         mode: settings.mode,
+        background: settings.background,
       ),
       status,
     );
@@ -278,6 +335,7 @@ class SyncController extends Notifier<SyncState> {
         authorName: settings.authorName,
         authorEmail: settings.authorEmail,
         mode: settings.mode,
+        background: settings.background,
       ),
       status,
     );

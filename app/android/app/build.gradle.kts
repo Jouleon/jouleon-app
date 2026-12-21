@@ -79,6 +79,8 @@ dependencies {
     // Rust core; an exception to AGENTS.md rule 8 that Lukas asked for. Needs minSdk 26.
     implementation("com.google.mlkit:genai-prompt:1.0.0-beta4")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
+    // Background sync of the Git workspace (SyncWorker.kt). AndroidX, Apache-2.0.
+    implementation("androidx.work:work-runtime:2.11.2")
 }
 
 /**
