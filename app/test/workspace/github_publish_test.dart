@@ -193,7 +193,7 @@ void main() {
     await tester.tap(find.byKey(const Key('workspace.release')));
     await tester.pumpAndSettle();
     final box = find.byKey(const Key('dialog.release.publish'));
-    if (!publish && box.evaluate().isNotEmpty) await tester.tap(box);
+    if (publish && box.evaluate().isNotEmpty) await tester.tap(box);
     await tester.pump();
     await tester.tap(find.byKey(const Key('dialog.release.ok')));
     await tester.pumpAndSettle();

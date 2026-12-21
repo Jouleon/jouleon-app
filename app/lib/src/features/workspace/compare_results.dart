@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../l10n/l10n.dart';
 import '../../messages.dart' show localizedError;
+import '../../platform_android.dart' show BackgroundRuns;
 import '../../rust/api.dart';
 import '../../units.dart';
 import '../results/results_format.dart';
@@ -102,6 +103,28 @@ typedef _Compared = ({List<ResultRow>? rows, bool circuit});
 
 class _ResultsComparisonState extends ConsumerState<ResultsComparison> {
   Future<_Compared>? _future;
+  RunHandle? _running;
+  bool _closed = false;
+
+  @override
+  void dispose() {
+    _closed = true;
+    _running?.cancel();
+    super.dispose();
+  }
+
+  /// Calculates [file]; only the loss balance is kept, the waveforms are freed.
+  Future<LossBalance> _balance(ResultsApi api, ProjectFileDto file) async {
+    if (_closed) throw StateError('closed');
+    final run = _running = api.start(file);
+    try {
+      final out = await BackgroundRuns.guard(run.result);
+      out.waveforms?.dispose();
+      return out.run.balance;
+    } finally {
+      _running = null;
+    }
+  }
 
   Future<_Compared> _run() async {
     final fa = projectFileFromJson(json: widget.before);
@@ -112,15 +135,10 @@ class _ResultsComparisonState extends ConsumerState<ResultsComparison> {
     }
     final api = ref.read(resultsApiProvider);
     // One after the other: a switching-mode run already uses the whole core.
-    final ra = await api.start(fa).result;
-    final rb = await api.start(fb).result;
+    final ba = await _balance(api, fa);
+    final bb = await _balance(api, fb);
     return (
-      rows: compareBalances(
-        fa.project,
-        ra.run.balance,
-        fb.project,
-        rb.run.balance,
-      ),
+      rows: compareBalances(fa.project, ba, fb.project, bb),
       circuit: false,
     );
   }
@@ -135,7 +153,9 @@ class _ResultsComparisonState extends ConsumerState<ResultsComparison> {
         alignment: AlignmentDirectional.centerStart,
         child: OutlinedButton.icon(
           key: const Key('compare.results.run'),
-          onPressed: () => setState(() => _future = _run()),
+          onPressed: () => setState(() {
+            _future = _run();
+          }),
           icon: const Icon(Icons.play_arrow),
           label: Text(l.compareResultsButton),
         ),

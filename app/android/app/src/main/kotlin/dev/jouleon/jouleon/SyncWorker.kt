@@ -25,13 +25,16 @@ import kotlinx.coroutines.withTimeoutOrNull
  * no Git logic; it starts the engine, answers its questions and ends with it.
  *
  * App and worker live in one process and must not use the repository at the same time:
- * [stop] blocks new runs and reports back only when a running one has ended. All state of the
+ * [stop] blocks new runs and reports back when a running one has ended. All state of the
  * companion is used on the main thread only.
  */
 class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
-    // NonCancellable: a cancelled run still ends its current Git call, so the repository is
-    // never left behind a killed engine; Dart asks "stopped" before every step.
+    // NonCancellable: a cancelled run still ends its current Git call; Dart asks "stopped"
+    // before every step. A call that takes longer than MAX_RUN_MS (or an engine that never
+    // answers) does not hold up the app: the engine is destroyed, so no further step follows,
+    // and the write lock in jouleon-ffi (vcs.rs) keeps the app's calls behind the one that is
+    // still running.
     override suspend fun doWork(): Result = withContext(NonCancellable + Dispatchers.Main) {
         if (blocked || running || isStopped) return@withContext Result.success()
         running = true

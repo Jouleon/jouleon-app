@@ -2,18 +2,69 @@
 // of two versions are shown side by side.
 //
 // The controller tests call the real Rust library (see test/support/rust_library.dart).
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jouleon/l10n/l10n.dart';
 import 'package:jouleon/src/features/project/project_controller.dart';
 import 'package:jouleon/src/features/project/project_edit.dart';
+import 'package:jouleon/src/features/results/results_providers.dart';
 import 'package:jouleon/src/features/workspace/compare_results.dart';
 import 'package:jouleon/src/rust/api.dart';
 import 'package:jouleon/src/rust/frb_generated.dart';
 
+import 'package:material_ui/material_ui.dart';
+
 import '../results/fixtures.dart';
+import '../support/l10n.dart';
 import '../support/rust_library.dart';
+
+class _Waveforms implements WaveformSource {
+  bool disposed = false;
+
+  @override
+  void dispose() => disposed = true;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => null;
+}
+
+/// A run that ends when the test says so.
+class _Run implements RunHandle {
+  final _done = Completer<RunOutput>();
+  final waveforms = _Waveforms();
+  bool cancelled = false;
+
+  void finish() => _done.complete((
+    run: const SimulationRun(
+      balance: buckBalance,
+      mode: SimulationModeDto.analytic,
+    ),
+    waveforms: waveforms,
+  ));
+
+  @override
+  Future<RunOutput> get result => _done.future;
+
+  @override
+  void cancel() => cancelled = true;
+
+  @override
+  RunProgress? get progress => null;
+}
+
+class _SlowResults extends ResultsApi {
+  final runs = <_Run>[];
+
+  @override
+  RunHandle start(ProjectFileDto file) {
+    final r = _Run();
+    runs.add(r);
+    return r;
+  }
+}
 
 void main() {
   setUpAll(() async {
@@ -54,6 +105,30 @@ void main() {
       expect(s.readOnly, isTrue, reason: 'calculating keeps the version');
     });
 
+    test('an edit from outside the form leaves no undo step', () {
+      final ctl = c.read(projectProvider.notifier);
+      ctl.openVersion(json, '1.0.0');
+      ctl.applyFile(projectFileNew(topology: Topology.halfBridge));
+      expect(
+        ctl.applyAcFactor(
+          AcFactorDto(
+            kind: AcFactorKind.none,
+            frequencies: Float64List(0),
+            factors: Float64List(0),
+          ),
+        ),
+        isFalse,
+      );
+      ctl.editCopy();
+      ctl.update(
+        c.read(projectProvider).project.copyWith(name: 'first real edit'),
+      );
+      ctl.undo();
+      final s = c.read(projectProvider);
+      expect(s.project.study.topology, Topology.buck);
+      expect(s.canUndo, isFalse);
+    });
+
     test('"Edit as copy" makes an unsaved editable project', () {
       final ctl = c.read(projectProvider.notifier);
       ctl.openVersion(json, '1.0.0');
@@ -74,6 +149,32 @@ void main() {
       ctl.newProject(Topology.buck);
       expect(c.read(projectProvider).readOnly, isFalse);
     });
+  });
+
+  testWidgets('leaving the comparison cancels its run and frees waveforms', (
+    tester,
+  ) async {
+    final api = _SlowResults();
+    final json = projectFileToJson(
+      file: projectFileNew(topology: Topology.buck),
+    );
+    Widget app(Widget child) => ProviderScope(
+      overrides: [resultsApiProvider.overrideWithValue(api)],
+      child: l10nApp(home: Scaffold(body: child)),
+    );
+    await tester.pumpWidget(app(ResultsComparison(before: json, after: json)));
+    await tester.tap(find.byKey(const Key('compare.results.run')));
+    await tester.pump();
+    api.runs.single.finish();
+    await tester.pump();
+    await tester.pump();
+    expect(api.runs, hasLength(2), reason: 'the second version runs now');
+    expect(api.runs.first.waveforms.disposed, isTrue);
+    expect(api.runs.last.cancelled, isFalse);
+    await tester.pumpWidget(app(const SizedBox()));
+    expect(api.runs.last.cancelled, isTrue);
+    api.runs.last.finish();
+    await tester.pump();
   });
 
   group('compareBalances', () {

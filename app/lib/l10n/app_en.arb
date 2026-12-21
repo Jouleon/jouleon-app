@@ -2318,5 +2318,8 @@
   "workspaceReleaseAttachFailed": "Release created, but files are missing: {error}",
   "projectReadOnlyBack": "Back to current state",
   "workspaceBackground": "Sync in the background",
-  "workspaceBackgroundHint": "About every hour while the app is not open and there is a network. Android decides when. Conflicts wait until the app is opened."
+  "workspaceBackgroundHint": "About every hour while the app is not open and there is a network. Android decides when. Conflicts wait until the app is opened.",
+  "projectReadOnlyEdit": "Released version, read-only: the change was not applied. To change it, choose \"Edit as copy\".",
+  "workspaceGitHubUnreachable": "GitHub cannot be reached.",
+  "workspaceGitHubMoved": "The repository was renamed or moved. Update the remote URL in the settings."
 }

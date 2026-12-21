@@ -50,7 +50,7 @@ download from Hugging Face sends no user data.
 
 The optional Git workspace (since 3.0) sends projects, the own part library and the author name
 and e-mail address the user entered to a Git host the user chose and signed in to, also from the
-background sync (WorkManager, about hourly, can be switched off). The developer receives
+background sync (WorkManager, about hourly, off by default). The developer receives
 nothing. Before the next store upload, check in the Play Console whether this user-initiated
 transfer has to be declared (name, e-mail address, files and docs).
 

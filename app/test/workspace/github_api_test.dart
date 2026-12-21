@@ -122,6 +122,22 @@ void main() {
     );
   });
 
+  test('a moved repository is told apart from a refusal', () async {
+    GitHubApi answering(int status) => GitHubApi(
+      MockClient((r) async => http.Response('{"message": "m"}', status)),
+    );
+    for (final (status, kind) in [
+      (307, GitHubFailureKind.moved),
+      (403, GitHubFailureKind.refused),
+    ]) {
+      await expectLater(
+        answering(status)
+            .createRelease(repo: _repo, token: _token, tag: 't', name: 'n'),
+        throwsA(isA<GitHubFailure>().having((f) => f.kind, 'kind', kind)),
+      );
+    }
+  });
+
   test('creates a release and attaches a file to it', () async {
     final sent = <http.Request>[];
     final api = GitHubApi(
@@ -167,7 +183,7 @@ void main() {
     expect(up.bodyBytes, [1, 2, 255]);
   });
 
-  test('the token is only sent to GitHub and never part of an error', () async {
+  test('no token in a network error, no upload to a foreign host', () async {
     final hosts = <String>[];
     final api = GitHubApi(
       MockClient((r) async {

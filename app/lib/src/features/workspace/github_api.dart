@@ -43,6 +43,18 @@ GitHubRepo? gitHubRepoOf(String? remoteUrl) {
   return GitHubRepo(parts[0], name);
 }
 
+/// Why a GitHub call failed; the screen has a text for the first two.
+enum GitHubFailureKind {
+  /// No connection.
+  unreachable,
+
+  /// The repository was renamed or transferred: the remote URL is out of date.
+  moved,
+
+  /// GitHub said no; [GitHubFailure.message] tells why.
+  refused,
+}
+
 /// A failed GitHub call: [message] is GitHub's own message (no token, no headers).
 class GitHubFailure implements Exception {
   const GitHubFailure(this.status, this.message);
@@ -50,6 +62,12 @@ class GitHubFailure implements Exception {
   /// HTTP status code; 0 when GitHub could not be reached.
   final int status;
   final String message;
+
+  GitHubFailureKind get kind => switch (status) {
+    0 => GitHubFailureKind.unreachable,
+    301 || 302 || 307 || 308 => GitHubFailureKind.moved,
+    _ => GitHubFailureKind.refused,
+  };
 
   @override
   String toString() => status == 0 ? message : 'GitHub $status: $message';
@@ -88,7 +106,7 @@ class GitHubApi {
     try {
       r = await call;
     } catch (e) {
-      throw GitHubFailure(0, 'GitHub is not reachable ($e)');
+      throw GitHubFailure(0, '$e');
     }
     final Object? body = r.body.isEmpty ? null : _decode(r.body);
     if (r.statusCode >= 200 && r.statusCode < 300) {
@@ -197,7 +215,7 @@ class GitHubApi {
   }) async {
     final url = Uri.parse(release.uploadUrl);
     if (url.scheme != 'https' || url.host != 'uploads.github.com') {
-      throw GitHubFailure(0, 'unexpected upload address ${url.host}');
+      throw GitHubFailure(400, 'upload_url: ${url.host}');
     }
     await _json(
       _client.post(

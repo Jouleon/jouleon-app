@@ -4349,5 +4349,11 @@
   "workspaceBackground": "Im Hintergrund synchronisieren",
   "@workspaceBackground": {"description": "Switch in the workspace settings (Android)."},
   "workspaceBackgroundHint": "Etwa stündlich, solange die App nicht geöffnet ist und Netz da ist. Android bestimmt den Zeitpunkt. Konflikte warten bis zum nächsten Öffnen.",
-  "@workspaceBackgroundHint": {"description": "Explains the background sync switch."}
+  "@workspaceBackgroundHint": {"description": "Explains the background sync switch."},
+  "projectReadOnlyEdit": "Freigegebene Version, nur lesen: Die Änderung wurde nicht übernommen. Zum Ändern „Als Kopie bearbeiten“ wählen.",
+  "@projectReadOnlyEdit": {"description": "Snack bar: an edit from outside the locked form on a read-only version."},
+  "workspaceGitHubUnreachable": "GitHub ist nicht erreichbar.",
+  "@workspaceGitHubUnreachable": {"description": "Error of a GitHub call: no connection."},
+  "workspaceGitHubMoved": "Das Repository wurde umbenannt oder verschoben. Die Remote-URL in den Einstellungen anpassen.",
+  "@workspaceGitHubMoved": {"description": "Error of a GitHub call: GitHub redirects to another address."}
 }

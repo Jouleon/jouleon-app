@@ -34,7 +34,7 @@ by the system (Google Play services), not by Jouleon.
 
 ## Optional features that use the network
 
-All are off until you turn them on in *Settings*.
+All are off until you set them up in *Settings*.
 
 1. **Downloading an assistant model.** When you start a download, Jouleon fetches the model file
    from Hugging Face (`huggingface.co`). Only the file request is sent (as with any download,
@@ -52,18 +52,20 @@ All are off until you turn them on in *Settings*.
 3. **Git workspace.** If you connect a workspace to a Git host or server of your choice (for
    example GitHub), Jouleon sends your projects, your own part library and the author name and
    e-mail address you entered to that host, and fetches changes from it. In automatic mode this
-   also happens by itself after a save and, on Android, about every hour in the background while
-   the app is not open; you can switch the background sync off or choose the manual mode. On
+   also happens by itself after a save; if you turn on "Sync in the background" (Android, off
+   by default), also about every hour while the app is not open. In manual mode nothing is sent
+   until you press the button. On
    GitHub, Jouleon also creates pull requests and releases (with the project file and the PDF
    report) when you ask for them. Who can read the data depends on your repository; the host's
    own privacy policy applies. The sign-in token is stored only in the key store of your
-   operating system and sent only to that host. "Sign out" deletes it.
+   operating system and sent only to that host (for GitHub also to its programming interface at
+   `api.github.com` and `uploads.github.com`). "Sign out" deletes it.
 
 ## Permissions (Android)
 
 - **Internet** and **network state:** only for the optional features above.
 - **Run at startup** and **wake lock:** used by Android's WorkManager to run the background sync
-  of a Git workspace; without a connected workspace nothing is scheduled.
+  of a Git workspace; nothing is scheduled until you turn it on.
 - **Foreground service:** keeps a running calculation alive for a short time when you switch to
   another app; it shows a notification while it runs.
 

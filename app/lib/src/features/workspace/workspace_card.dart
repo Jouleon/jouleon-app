@@ -53,7 +53,7 @@ class _WorkspaceCardState extends ConsumerState<WorkspaceCard> {
   final _email = TextEditingController();
   final _remote = TextEditingController();
   SyncMode _mode = SyncMode.automatic;
-  bool _background = true;
+  bool _background = false;
   bool _working = false;
   String? _error;
   String? _shownRoot;

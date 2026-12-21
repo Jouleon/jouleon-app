@@ -178,14 +178,20 @@ class SyncController extends Notifier<SyncState> {
         ref.read(projectProvider).dirty) {
       return;
     }
-    // The background work pushes; a push of this engine must not run beside it.
+    // Send waiting commits now, while the process is still alive: Android may start the
+    // background work much later. A push of this engine must not run beside it.
     _pushTimer?.cancel();
+    final s = state.status;
+    if (s != null && (s.ahead > 0 || !s.hasUpstream)) {
+      await _sync(null);
+      if (!ref.mounted || state.conflicts.isNotEmpty) return;
+    }
     await _background(ref.read(backgroundSyncProvider).start);
   });
 
   /// The app is on screen again: ends the background work, then shows what it did.
   Future<void> appShown() async {
-    await _serial(() => _background(ref.read(backgroundSyncProvider).stop));
+    await _takeOver();
     if (!ref.mounted || state.config == null) return;
     await refresh();
     final s = state.status;
@@ -197,6 +203,14 @@ class SyncController extends Notifier<SyncState> {
     }
   }
 
+  /// Ends the background work before this engine's next Git call; shown as "Syncing", because
+  /// a running one may still have to end.
+  Future<void> _takeOver() => _serial(() async {
+    if (state.active) state = state.copyWith(busy: true);
+    await _background(ref.read(backgroundSyncProvider).stop);
+    if (ref.mounted) state = state.copyWith(busy: false);
+  });
+
   /// Runs a call to the background work; without it the app still syncs on screen.
   Future<void> _background(Future<void> Function() f) async {
     try {
@@ -207,13 +221,12 @@ class SyncController extends Notifier<SyncState> {
   }
 
   Future<void> _load() async {
-    // Work of an earlier run of the app may still be scheduled or running.
-    await _serial(() => _background(ref.read(backgroundSyncProvider).stop));
-    if (!ref.mounted) return;
     final config = await ref.read(workspaceConfigStoreProvider).load();
     if (!ref.mounted) return;
     state = state.copyWith(config: config, loaded: true);
-    if (config == null) return;
+    // Work of an earlier run of the app may still be scheduled or running.
+    await _takeOver();
+    if (!ref.mounted || config == null) return;
     await refresh();
     // Automatic mode: pull (and push waiting commits) on app start.
     if (config.mode == SyncMode.automatic) await sync();

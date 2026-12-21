@@ -31,7 +31,7 @@ class WorkspaceConfig {
     this.authorName = '',
     this.authorEmail = '',
     this.mode = SyncMode.automatic,
-    this.background = true,
+    this.background = false,
   });
 
   /// Workspace folder (absolute).
@@ -44,6 +44,7 @@ class WorkspaceConfig {
   final SyncMode mode;
 
   /// Android, automatic mode: also sync while the app is not on screen (background_sync.dart).
+  /// Off until the user turns it on.
   final bool background;
 
   VcsAuthorDto get author => VcsAuthorDto(
@@ -87,7 +88,7 @@ class WorkspaceConfig {
       mode: data['mode'] == SyncMode.manual.name
           ? SyncMode.manual
           : SyncMode.automatic,
-      background: data['background'] != false,
+      background: data['background'] == true,
     );
   }
 }

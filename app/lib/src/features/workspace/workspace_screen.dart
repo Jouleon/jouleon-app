@@ -23,8 +23,15 @@ import 'vcs_service.dart';
 import 'workspace_config.dart';
 
 /// Text of a failure for a snack bar.
-String vcsErrorText(Object e) =>
-    e is VcsFailure ? e.message : VcsFailure.of(e).message;
+String vcsErrorText(Object e) => switch (e) {
+  VcsFailure() => e.message,
+  GitHubFailure() => switch (e.kind) {
+    GitHubFailureKind.unreachable => currentL10n.workspaceGitHubUnreachable,
+    GitHubFailureKind.moved => currentL10n.workspaceGitHubMoved,
+    GitHubFailureKind.refused => '$e',
+  },
+  _ => VcsFailure.of(e).message,
+};
 
 void _snack(BuildContext context, String text) {
   if (!context.mounted) return;
@@ -1104,7 +1111,7 @@ class ReleaseDialog extends StatefulWidget {
 }
 
 class _ReleaseDialogState extends State<ReleaseDialog> {
-  late bool _publish = widget.gitHub;
+  bool _publish = false;
   late final _version = TextEditingController(text: widget.suggestion.minor);
   final _notes = TextEditingController();
 

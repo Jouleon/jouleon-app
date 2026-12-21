@@ -4,10 +4,13 @@
 // `projectFileToJson`, `projectFileFromJson`); this controller only keeps their results.
 // The project inputs and the simulation section (mode, solver options; format v4) are kept
 // separately, so the editors stay simple, and are saved together.
-import 'package:flutter/widgets.dart'
-    show EditableTextState, FocusManager, FocusNode;
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'dart:async' show scheduleMicrotask;
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart'
+    show EditableTextState, FocusManager, FocusNode, Key, SnackBar, Text;
+
+import '../../error_log.dart' show ErrorReporter;
 import '../../rust/api.dart';
 import '../../rust/optimizer.dart';
 import '../../rust/schematic.dart';
@@ -657,6 +660,23 @@ class ProjectController extends Notifier<ProjectState> {
     }
   }
 
+  /// Tells the user why an edit from outside the locked form (assistant, optimizer, schematic
+  /// editor, field page) had no effect on a released version.
+  static void _refuseEdit() {
+    final messenger = ErrorReporter.instance.messengerKey.currentState;
+    if (messenger == null) return;
+    scheduleMicrotask(
+      () => messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            key: const Key('project.readOnly.refused'),
+            content: Text(currentL10n.projectReadOnlyEdit),
+          ),
+        ),
+    );
+  }
+
   /// Applies an edit of the project inputs.
   void update(ProjectDto p) => _edit(p, state.simulation);
 
@@ -675,6 +695,10 @@ class ProjectController extends Notifier<ProjectState> {
       ProjectFileDto(project: edited, simulation: editedSim),
     );
     final json = _jsonOf(f);
+    if (state.readOnly) {
+      if (json != _json) _refuseEdit();
+      return;
+    }
     _record(json);
     _set(f, json, fieldErrors: state.fieldErrors);
   }
@@ -814,10 +838,10 @@ class ProjectController extends Notifier<ProjectState> {
 
   /// "Apply to project" of the field page: writes [ac] as F_R(f) of the buck inductor,
   /// adding the default inductor (`inductor_new`) if the study has none. Returns `false` (and
-  /// changes nothing) if the project is not a buck study.
+  /// changes nothing) if the project is not a buck study or a read-only version.
   bool applyAcFactor(AcFactorDto ac) {
     final b = state.project.study.buck;
-    if (b == null) return false;
+    if (b == null || state.readOnly) return false;
     final ind = b.inductor ?? inductorNew();
     clearFieldErrors('inductor.');
     setInductor(ind.withAcFactor(ac));

@@ -1313,7 +1313,7 @@ the remote; offline it stays local ("… created locally but not pushed") and go
 sync. A version is never changed afterwards; release a new one instead.
 
 With a remote on github.com and a stored sign-in the dialog also offers **"Create a release on
-GitHub"** (on by default; clear the box to release the tag only): Jouleon creates the GitHub
+GitHub"** (off by default): Jouleon creates the GitHub
 release for the pushed tag with your notes, attaches the project file and, except for own
 circuits, the PDF report of that version, and opens its page. Everyone who can see the
 repository can see the release. If the tag could not be pushed, no GitHub release is made.
@@ -1387,7 +1387,7 @@ old.jouleon new.jouleon` prints the readable changes between two files.
 ### Android and the web demo
 
 - **Android:** besides the syncs while Jouleon is open, **"Sync in the background"** (automatic
-  mode, on by default) fetches and pushes about every hour while the app is not on the screen, if
+  mode, off by default) fetches and pushes about every hour while the app is not on the screen, if
   there is a network and the battery is not low. Android decides the exact time and may delay it.
   It never commits open changes and never decides a conflict; both wait until you open the app,
   and with unsaved edits in the editor it does not run. The workspace lives in the app's own
