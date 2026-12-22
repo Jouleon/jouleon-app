@@ -22,10 +22,13 @@ import '../features/workspace/sync_status_chip.dart';
 import '../layout.dart';
 import '../platform_android.dart' show displayPath;
 import '../rust/api.dart';
+import 'app_actions.dart';
 import 'app_view.dart';
 import 'app_view_builder.dart';
 import 'conversation.dart';
+import 'conversation_store.dart';
 import 'conversation_view.dart';
+import 'saved_conversations.dart';
 import 'side_panel.dart';
 import 'side_tabs.dart';
 
@@ -66,15 +69,25 @@ class _AssistantShellState extends ConsumerState<AssistantShell> {
 
   SideTabs get _tabs => ref.read(sideTabsProvider.notifier);
 
+  late final AppActions _appActions;
+
   @override
   void initState() {
     super.initState();
+    // The assistant and commands can operate the app while their cards have a place. Later,
+    // because a provider must not change while the widgets are built.
+    _appActions = ref.read(appActionsProvider.notifier);
+    Future.microtask(() {
+      if (mounted) _appActions.setAvailable(true);
+    });
     // Created now, so it sees every run the plot page may show later.
     ref.read(plotSourceRecencyProvider);
   }
 
   @override
   void dispose() {
+    final actions = _appActions;
+    Future.microtask(() => actions.setAvailable(false));
     _focus.dispose();
     _input.dispose();
     super.dispose();
@@ -278,7 +291,7 @@ class _Grip extends StatelessWidget {
   );
 }
 
-/// New project, open, recent projects; at the bottom sync state, MCP state, help and settings.
+/// New project, open, recent projects, saved conversations; at the bottom sync state, MCP state, help and settings.
 class _Sidebar extends ConsumerWidget {
   const _Sidebar({required this.collapsed, required this.onToggle});
 
@@ -295,6 +308,14 @@ class _Sidebar extends ConsumerWidget {
     final host = ViewHost.maybeOf(context)!;
     final recent = ref.watch(recentFilesProvider).value ?? const [];
     final current = ref.watch(projectProvider.select((s) => s.path));
+    final chats = ref.watch(savedConversationsProvider);
+    // Which one is shown.
+    ref.watch(conversationProvider);
+    final shown = ref.read(conversationProvider.notifier).id;
+    Widget heading(String text) => Padding(
+      padding: const EdgeInsets.fromLTRB(12, 16, 12, 4),
+      child: Text(text, style: theme.textTheme.labelMedium),
+    );
 
     Widget item(
       String key,
@@ -355,18 +376,11 @@ class _Sidebar extends ConsumerWidget {
           if (collapsed)
             const Spacer()
           else ...[
-            if (recent.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 16, 12, 4),
-                child: Text(
-                  l.projectMenuRecent,
-                  style: theme.textTheme.labelMedium,
-                ),
-              ),
             Expanded(
               child: ListView(
                 padding: EdgeInsets.zero,
                 children: [
+                  if (recent.isNotEmpty) heading(l.projectMenuRecent),
                   for (final (i, path) in recent.indexed)
                     Tooltip(
                       message: displayPath(path),
@@ -384,6 +398,14 @@ class _Sidebar extends ConsumerWidget {
                         ),
                         onTap: path == current ? null : () => ws.open(path),
                       ),
+                    ),
+                  if (chats.isNotEmpty) heading(l.shellChats),
+                  for (final (i, c) in chats.indexed)
+                    SavedConversationTile(
+                      key: Key('sidebar.chat.$i'),
+                      conversation: c,
+                      selected: c.id == shown,
+                      onTap: () => openConversation(ref, c),
                     ),
                 ],
               ),

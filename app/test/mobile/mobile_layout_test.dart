@@ -24,6 +24,7 @@ import '../results/fixtures.dart';
 import '../results/mode_results_test.dart'
     show ControlledApi, FakeWaveforms, shooting, shootingRun;
 import '../settings/mcp_settings_test.dart' show FakeMcpSettingsStore;
+import '../support/layout.dart';
 import '../support/rust_library.dart';
 import '../support/l10n.dart';
 
@@ -127,6 +128,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          classicLayout,
           projectFileSystemProvider.overrideWithValue(MemoryFileSystem()),
           recentFilesStoreProvider.overrideWithValue(MemoryRecentStore()),
           assistantServiceProvider.overrideWithValue(service),

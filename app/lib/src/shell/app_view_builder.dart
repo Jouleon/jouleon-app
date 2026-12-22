@@ -12,6 +12,7 @@ import '../features/mission/mission_page.dart';
 import '../features/optimizer/optimizer_page.dart';
 import '../features/plot/plot_page.dart';
 import '../features/project/project_page.dart';
+import '../features/report/report_view.dart';
 import '../features/schematic/schematic_page.dart';
 import '../features/settings/settings_page.dart';
 import '../features/workspace/workspace_screen.dart';
@@ -48,6 +49,7 @@ Widget buildAppView(AppView view) => switch (view) {
   AppView.buck => const BuckPage(),
   AppView.datasheet => const DatasheetView(),
   AppView.versions => const WorkspaceScreen(),
+  AppView.report => const ReportView(),
   AppView.help => Consumer(
     builder: (context, ref, _) => HelpPage(
       topic: ref.watch(helpTopicProvider),

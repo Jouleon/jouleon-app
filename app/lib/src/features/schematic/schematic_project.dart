@@ -64,6 +64,10 @@ class ProjectActions {
   /// Opens a bundled example as the project and shows the page its content belongs to
   /// (`ExampleProject.page`), e.g. from the empty optimizer page.
   Future<void> Function(ExampleProject example)? openExample;
+
+  /// Opens the project file at a path (asks about unsaved changes): `true` if it is open,
+  /// `false` if it could not be read, `null` if the user cancelled.
+  Future<bool?> Function(String path)? openPath;
 }
 
 final projectActionsProvider = Provider<ProjectActions>(

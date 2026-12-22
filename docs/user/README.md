@@ -273,8 +273,11 @@ start page switches a page on as well. The choice
 applies immediately and is remembered. A hidden page that another page opens (for example
 "Go to project" in the schematic editor) is shown while it is open.
 
-**Layout (since 3.3.0).** "Settings" → "Layout" switches between "Classic" (this chapter) and
-"Assistant with tabs" (see [section 20](#20-assistant-layout-with-side-tabs)).
+**Layout.** Desktop windows start with "Assistant with tabs" (default since 3.4.0): the
+conversation on the left, every page as a tab on the right, see
+[section 20](#20-assistant-layout-with-side-tabs). The pages and their buttons are the same as in
+this guide. "Settings" → "Layout" → "Classic" shows the navigation rail that this chapter
+describes; phones always use it for now.
 
 **Language.** "Settings" → "Language" offers "System", "Deutsch" and
 "English". The choice applies immediately and is remembered in the settings. With "System"
@@ -761,7 +764,7 @@ and keep a few elements away from sharp conductor edges, where the field is sing
 - the sweep plots, if a sweep was calculated.
 
 The report contains only results that Jouleon calculated; it is meant to be attached to a design
-review as it is. Own-circuit projects have a report of their own (section 15).
+review as it is. In the assistant layout the tab "Report" shows its tables before you export. Own-circuit projects have a report of their own (section 15).
 
 ---
 
@@ -844,8 +847,12 @@ and [docs/assistant/model-eval.md](https://github.com/jouleon/jouleon/blob/main/
 is open in the "Project" page, as it is at that moment (including unsaved changes and the parts
 stored in it). Ask "What are the losses of this project?" or "How hot does the high-side
 switch get at 30 A?" without typing the values; the assistant evaluates the project with
-Jouleon's tools. The panel header shows which project it sees. The assistant cannot change the
-project; with the cloud backend, the project is part of what is sent.
+Jouleon's tools. The panel header shows which project it sees. With the cloud backend, the
+project is part of what is sent.
+
+**The assistant can operate the app** in the layout "Assistant with tabs" (section 20): open
+views, start a project, change its values, calculate and show waveforms. Before every change you
+see what will change and decide. In the classic layout it only answers.
 
 ---
 
@@ -941,6 +948,7 @@ Limits of the amplifier models:
 | Projects | where you save them (`.jouleon`) | where you save them (`.jouleon`) | where you save them with the file dialog |
 | Git workspace (section 19; default folder, or the folder you chose) | `%LOCALAPPDATA%\jouleon\workspaces\<name>` | `~/.local/share/jouleon/workspaces/<name>` | app-private storage, `workspaces/<name>` |
 | Layout and open side tabs (`layout_settings.json`, `side_tabs.json`) | `%APPDATA%\jouleon` | `~/.config/jouleon` | app-private storage, `config/` |
+| Saved conversations (`conversations/`) | `%LOCALAPPDATA%\jouleon` | `~/.local/share/jouleon` (or `$XDG_DATA_HOME/jouleon`) | app-private storage |
 | Active workspace and sync settings (`workspace.json`) | `%APPDATA%\jouleon` | `~/.config/jouleon` | app-private storage, `config/` |
 | Git sign-in (tokens) | Windows Credential Manager | Secret Service (GNOME Keyring, KWallet) | Android Keystore |
 
@@ -1405,20 +1413,23 @@ old.jouleon new.jouleon` prints the readable changes between two files.
 
 ## 20. Assistant layout with side tabs
 
-New in 3.3.0 for desktop windows and tablets. Switch it on under "Settings" → "Layout" →
-"Assistant with tabs", and back to "Classic" at the same place. The open project, its results and
-everything typed stay when you switch. Phones keep the classic layout for now.
+The layout of desktop windows and tablets since 3.4.0 (3.3.0 had it as an option). "Settings" →
+"Layout" → "Classic" brings the old one back until 3.5.0; if you chose a layout before, your
+choice stays. The open project, its results and everything typed stay when you switch. Phones
+keep the classic layout for now.
 
-**Sidebar (left).** New project, open, the recently opened projects, and at the bottom the sync
-state, help and settings. The button at the top reduces it to its icons; below 1200 px window
+**Sidebar (left).** New project, open, the recently opened projects, the saved conversations, and
+at the bottom the sync state, help and settings. The button at the top reduces it to its icons; below 1200 px window
 width it is always reduced.
 
 **Conversation (middle).** At first the start page with the examples. After that it lists what
-happened: opened projects, a card with the main numbers of every calculation (total losses, the
-highest junction temperature, efficiency) and, with the assistant switched on, your questions and
-its answers. Older cards keep their numbers, so two variants can be compared at a glance;
-"Show results" on the last card leads to the full results. The assistant is **not needed**:
-without it everything works in the tabs. "File" and "Edit" are in the menu button at the top.
+happened: opened projects, commands, changes, a card with the main numbers of every calculation
+(total losses, the highest junction temperature, efficiency) and, with the assistant switched on,
+your questions and its answers. Older cards keep their numbers, so two variants can be compared
+at a glance; "Show results" on the last card leads to the full results. "File" and "Edit" are in
+the menu button at the top.
+
+The assistant is **not needed**: without it everything works in the tabs and with commands.
 
 **Tabs (right).** Every page is a tab, one tab per page. "+" (Ctrl+T) lists all of them; the pages
 do not have to be switched on under "Settings" → "Tabs" here.
@@ -1446,3 +1457,48 @@ do not have to be switched on under "Settings" → "Tabs" here.
 
 A window narrower than 840 px shows one column at a time: the button with the number of open tabs
 leads to the tabs, the speech bubble back to the conversation.
+
+### Commands
+
+The input line understands commands in English and German, also while the assistant is off. While
+you type, a list shows how the line can go on: arrow keys and Enter, Tab or a click take an entry.
+
+| Command | What it does |
+|---------|--------------|
+| `f_sw 400k`, `i_out = 30`, `Switching frequency 400 kHz` | changes one value of the open project and calculates |
+| `/new buck v_in=48 v_out=12` (`/neu`) | new project from a template, with values if you like |
+| `/open buck-inductor`, `/open 1` (`/öffnen`) | opens an example, or a project of the recent list by its number |
+| `/calc` (`/rechnen`) | calculates |
+| `/show plot` (`/zeige`) | opens a page as a tab |
+| `/plot v(out), i(L1)` | shows waveforms of the last run (not in the analytic mode, which has none) |
+| `/undo` (`/zurück`) | takes back the last change made by a command or the assistant |
+| `/report` (`/bericht`), `/help` (`/hilfe`) | opens the report or the help |
+
+Values take the usual prefixes (`400k`, `10u`, `1.5m`) and units (`400 kHz`). If a command cannot
+be carried out, the reason stands under it and nothing has changed.
+
+### What the assistant may do
+
+The assistant uses the same actions as the commands. They all show in the conversation, written by
+the app from what it did and not by the model:
+
+- **It asks before it changes the project.** A card lists every value, old and new; "Apply and
+  calculate" or "Discard" decides. Under the input line you can switch this to "Changes: apply
+  directly"; the card then is a receipt.
+- **"Take back"** on the last card restores the values from before, as long as you have not edited
+  the project yourself since then.
+- A project with unsaved changes is never replaced without the usual question. A released version
+  from Git stays read-only.
+- It has no action to save or delete files, to publish versions, to sync or to change settings,
+  consent or keys.
+
+### Saved conversations
+
+Each project has its own conversation; opening the project brings it back. "New conversation" at
+the top starts an empty one, the old one stays in the sidebar. Click one there to continue it with
+its project. The bin deletes a conversation, and "Settings" → "Conversations" lists all of them
+with "Delete all". The last 100 are kept.
+
+Conversations are stored on this device only (section 13), not in the project file and not in the
+Git workspace. If you continue one with the cloud backend, its text is sent again; answers that
+a local model gave are left out.

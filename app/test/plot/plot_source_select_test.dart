@@ -17,6 +17,7 @@ import 'package:jouleon/src/rust/frb_generated.dart';
 import 'package:jouleon/src/rust/schematic.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../support/layout.dart';
 import '../support/rust_library.dart';
 
 class _NoRecent implements RecentFilesStore {
@@ -40,7 +41,10 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [recentFilesStoreProvider.overrideWithValue(_NoRecent())],
+        overrides: [
+          classicLayout,
+          recentFilesStoreProvider.overrideWithValue(_NoRecent()),
+        ],
         child: const JouleonApp(),
       ),
     );

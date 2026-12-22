@@ -12,9 +12,12 @@ import '../features/project/project_page.dart';
 import '../features/results/junction_temperature.dart';
 import '../features/results/results_format.dart' show formatPercent, roleLabel;
 import '../features/start/start_panel.dart';
+import '../rust/app_actions.dart';
 import '../units.dart';
+import 'app_actions.dart';
 import 'app_view.dart';
 import 'conversation.dart';
+import 'conversation_input.dart';
 import 'side_panel.dart';
 import 'side_tabs.dart';
 
@@ -74,6 +77,23 @@ class _ConversationViewState extends ConsumerState<ConversationView> {
       }
     });
 
+    Widget turnView(int index, {required bool question}) => Consumer(
+      builder: (context, ref, _) {
+        final turn = ref.watch(
+          assistantProvider.select((s) => s.turns.elementAtOrNull(index)),
+        );
+        return turn == null
+            ? const SizedBox.shrink()
+            : AssistantTurnView(
+                turn: turn,
+                index: index,
+                proposalCards: true,
+                question: question,
+                answer: !question,
+              );
+      },
+    );
+
     final Widget body;
     if (start) {
       final ws = ProjectWorkspace.of(context);
@@ -109,22 +129,10 @@ class _ConversationViewState extends ConsumerState<ConversationView> {
             view: AppView.project,
           ),
           final ResultEntry e => ResultCard(entry: e, latest: e == latest),
-          final QuestionEntry e => Consumer(
-            builder: (context, ref, _) {
-              final turn = ref.watch(
-                assistantProvider.select(
-                  (s) => s.turns.elementAtOrNull(e.index),
-                ),
-              );
-              return turn == null
-                  ? const SizedBox.shrink()
-                  : AssistantTurnView(
-                      turn: turn,
-                      index: e.index,
-                      proposalCards: true,
-                    );
-            },
-          ),
+          final QuestionEntry e => turnView(e.index, question: true),
+          final AnswerEntry e => turnView(e.index, question: false),
+          final CommandEntry e => _CommandView(entry: e),
+          final ChangeEntry e => ChangeCard(entry: e),
         },
       );
     }
@@ -137,15 +145,13 @@ class _ConversationViewState extends ConsumerState<ConversationView> {
         _column(
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-            child: enabled
-                ? Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const AssistantConnectionNote(),
-                      AssistantInput(focusNode: widget.inputFocus),
-                    ],
-                  )
-                : const _OffHint(),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ConversationInput(focusNode: widget.inputFocus),
+                if (!enabled) const _OffHint(),
+              ],
+            ),
           ),
         ),
       ],
@@ -161,7 +167,7 @@ class _ConversationViewState extends ConsumerState<ConversationView> {
   );
 }
 
-/// Project name, file menu, backend and "clear"; without the side panel also the menu of the
+/// Project name, file menu, backend and "new conversation"; without the side panel also the menu of the
 /// views.
 class _Header extends ConsumerWidget {
   const _Header({required this.menu, required this.panelVisible});
@@ -203,15 +209,12 @@ class _Header extends ConsumerWidget {
             AssistantBadge(local: a.isLocal, name: a.backendName),
           ProjectWorkspace.of(context).fileMenuButton(),
           IconButton(
-            key: const Key('assistant.clear'),
-            tooltip: l.assistantPanelClearTooltip,
-            icon: const Icon(Icons.delete_sweep_outlined),
+            key: const Key('conversation.new'),
+            tooltip: l.shellChatNew,
+            icon: const Icon(Icons.add_comment_outlined),
             onPressed: empty
                 ? null
-                : () {
-                    ref.read(conversationProvider.notifier).clear();
-                    ref.read(assistantProvider.notifier).clear();
-                  },
+                : ref.read(conversationProvider.notifier).startNew,
           ),
           if (!panelVisible) ...[
             if (open > 0)
@@ -234,7 +237,7 @@ class _Header extends ConsumerWidget {
   }
 }
 
-/// The input line while the assistant is off: what works without it and how to set it up.
+/// Under the input line while the assistant is off: what works without it and how to set it up.
 class _OffHint extends StatelessWidget {
   const _OffHint();
 
@@ -290,6 +293,137 @@ class _Receipt extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// A typed command and, if it did not work, why.
+class _CommandView extends StatelessWidget {
+  const _CommandView({required this.entry});
+
+  final CommandEntry entry;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Align(
+          alignment: Alignment.centerRight,
+          child: UserBubble(text: entry.text),
+        ),
+        if (entry.note case final note?)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: SelectableText(note, key: Key('command.${entry.id}.note')),
+          ),
+      ],
+    ),
+  );
+}
+
+/// A change of the project: before it is applied the question whether to do that, after it the
+/// receipt.
+class ChangeCard extends ConsumerWidget {
+  const ChangeCard({super.key, required this.entry});
+
+  final ChangeEntry entry;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
+    final theme = Theme.of(context);
+    final e = entry;
+    final actions = ref.read(appActionsProvider.notifier);
+    final names = ref.watch(commandNamesProvider);
+    // Whether it can be taken back changes with every edit of the project.
+    ref.watch(projectProvider);
+    String value(double? number, String? text, String unit) => number != null
+        ? formatSiAny(number, unit)
+        : text ?? l.shellChangeNotSet;
+    String label(AppChangeDto c) {
+      final name = names
+          .where((n) => n.key == c.parameter)
+          .map((n) => n.name)
+          .firstOrNull;
+      return name == null
+          ? c.symbol
+          : name.contains(c.symbol)
+          ? name
+          : '$name (${c.symbol})';
+    }
+
+    final (icon, title) = switch (e.phase) {
+      ChangePhase.pending => (Icons.help_outline, l.shellChangeQuestion),
+      ChangePhase.applied => (Icons.check, l.shellChangeApplied),
+      ChangePhase.discarded => (Icons.block, l.shellChangeDiscarded),
+      ChangePhase.undone => (Icons.undo, l.shellChangeUndone),
+    };
+    final pending = e.phase == ChangePhase.pending;
+    return Card(
+      key: Key('change.${e.id}'),
+      margin: const EdgeInsets.only(bottom: 12),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(icon, size: 18),
+                const SizedBox(width: 8),
+                Expanded(child: Text(title, style: theme.textTheme.titleSmall)),
+              ],
+            ),
+            for (final c in e.changes)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Wrap(
+                  spacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text('${label(c)}:'),
+                    Text(value(c.oldNumber, c.oldText, c.unit)),
+                    const Icon(Icons.arrow_forward, size: 14),
+                    Text(
+                      value(c.newNumber, c.newText, c.unit),
+                      key: Key('change.${e.id}.${c.parameter}'),
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                  ],
+                ),
+              ),
+            if (pending)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    FilledButton(
+                      key: const Key('change.apply'),
+                      onPressed: () => actions.decide(e.id, apply: true),
+                      child: Text(l.shellChangeApply),
+                    ),
+                    OutlinedButton(
+                      key: const Key('change.discard'),
+                      onPressed: () => actions.decide(e.id, apply: false),
+                      child: Text(l.shellChangeDiscard),
+                    ),
+                  ],
+                ),
+              )
+            else if (e.phase == ChangePhase.applied && actions.canUndo(e.id))
+              TextButton.icon(
+                key: const Key('change.undo'),
+                onPressed: () => actions.undoChange(e.id),
+                icon: const Icon(Icons.undo),
+                label: Text(l.shellChangeUndo),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 /// The main numbers of a calculation; only the [latest] one leads to the results tab, which
@@ -384,7 +518,7 @@ class ResultCard extends StatelessWidget {
                   ],
                 ),
               ),
-            if (latest)
+            if (latest && !e.stored)
               Align(
                 alignment: Alignment.centerLeft,
                 child: TextButton.icon(

@@ -78,6 +78,84 @@ String formatReportDate(DateTime d) {
   return '${d.year}-${two(d.month)}-${two(d.day)} ${two(d.hour)}:${two(d.minute)}';
 }
 
+/// One table of the report on the screen (`report_view.dart`): the rows are those of the PDF.
+typedef ReportSection = ({
+  String heading,
+  List<String> header,
+  List<List<String>> rows,
+});
+
+/// Inputs, parts and losses of [data] for the preview.
+List<ReportSection> reportSections(ReportData data) {
+  final l = currentL10n;
+  final b = data.balance;
+  return [
+    (
+      heading: l.reportSectionInputs,
+      header: [l.reportColumnQuantity, l.reportColumnValue],
+      rows: _inputRows(data.project),
+    ),
+    (
+      heading: l.reportSectionParts,
+      header: [
+        l.reportColumnRole,
+        l.reportColumnType,
+        l.reportColumnLibraryPart,
+        l.reportColumnOrigin,
+      ],
+      rows: _partRows(data),
+    ),
+    (
+      heading: l.reportSectionLossBalance,
+      header: [l.reportColumnRole, 'P', 'T_j'],
+      rows: [
+        for (final d in b.devices)
+          [
+            resultDeviceLabel(data.project, d.id),
+            _w(d.totalW),
+            formatCelsius(d.tJ),
+          ],
+        if (b.inductor case final i?)
+          [l.shellReportInductor, _w(i.totalW), formatCelsius(i.tWinding)],
+        [l.resultsTotalLoss, _w(b.totalW), ''],
+      ],
+    ),
+  ];
+}
+
+/// Circuit, parts and powers of [data] for the preview.
+List<ReportSection> circuitReportSections(CircuitReportData data) {
+  final l = currentL10n;
+  final c = data.project.study.circuit;
+  return [
+    if (c != null) ...[
+      (
+        heading: l.reportSectionCircuit,
+        header: [l.reportColumnQuantity, l.reportColumnValue],
+        rows: _circuitRows(data, c),
+      ),
+      if (_circuitPartRows(data, c) case final rows when rows.isNotEmpty)
+        (
+          heading: l.reportSectionParts,
+          header: [
+            l.reportColumnSymbol,
+            l.reportColumnType,
+            l.reportColumnLibraryPart,
+            l.reportColumnOrigin,
+          ],
+          rows: rows,
+        ),
+    ],
+    (
+      heading: l.reportSectionElementPower,
+      header: [l.reportColumnElement, 'P'],
+      rows: [
+        for (final e in data.elementPower) [e.element, _w(e.pW)],
+      ],
+    ),
+  ];
+}
+
 /// Builds the PDF report of [data]. No clock and no bridge call; the only I/O is loading the
 /// bundled fonts when [fonts] is not given.
 ///

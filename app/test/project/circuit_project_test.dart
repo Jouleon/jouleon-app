@@ -33,6 +33,7 @@ import 'package:jouleon/src/rust/schematic.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../report/pdf_text.dart';
+import '../support/layout.dart';
 import '../support/rust_library.dart';
 import 'project_workspace_test.dart' show MemoryFileSystem, MemoryRecentStore;
 
@@ -111,6 +112,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          classicLayout,
           projectFileSystemProvider.overrideWithValue(fs),
           recentFilesStoreProvider.overrideWithValue(MemoryRecentStore()),
           schematicFileSystemProvider.overrideWithValue(sfs),

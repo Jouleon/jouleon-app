@@ -1,6 +1,13 @@
 // Helpers for widget tests that check whole screens at a given window size.
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jouleon/src/features/settings/layout_settings.dart';
+
+/// Shows the classic layout, for tests that use its navigation (the default is the assistant
+/// layout, tested in `test/shell/`).
+final classicLayout = initialLayoutProvider.overrideWithValue(
+  AppLayout.classic,
+);
 
 /// Sets the test window to [size] logical pixels at 1x and resets it after the test.
 void setWindowSize(WidgetTester tester, Size size) {

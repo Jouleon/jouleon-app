@@ -26,6 +26,7 @@ import 'package:jouleon/src/units.dart';
 import 'package:jouleon/src/widgets/line_plot.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../support/layout.dart';
 import '../support/rust_library.dart';
 import '../support/l10n.dart';
 
@@ -472,7 +473,9 @@ void main() {
     tester.view.physicalSize = const Size(1920, 1080);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(const ProviderScope(child: JouleonApp()));
+    await tester.pumpWidget(
+      ProviderScope(overrides: [classicLayout], child: const JouleonApp()),
+    );
     await tester.pumpAndSettle();
     for (final (nav, page) in [
       ('nav.magnetics', 'magnetics.page'),

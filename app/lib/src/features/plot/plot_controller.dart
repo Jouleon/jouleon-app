@@ -360,6 +360,40 @@ class PlotController extends Notifier<PlotSettings> {
     state = state.copyWith(selected: () => next);
   }
 
+  /// Shows exactly [signals] of the project's last run ([data]): names of signals (upper and
+  /// lower case count the same) or expressions. Throws the Rust error text for one that is
+  /// neither; nothing changes then.
+  void showSignals(PlotDataSource data, List<String> signals) {
+    String plain(String s) => s.replaceAll(' ', '').toLowerCase();
+    final keys = <String>[];
+    var expressions = state.expressions;
+    var nextId = state.nextId;
+    for (final s in signals) {
+      final name = data.signals
+          .map((x) => x.name)
+          .where((n) => plain(n) == plain(s))
+          .firstOrNull;
+      var key = name;
+      if (key == null) {
+        final expr = s.trim();
+        var e = expressions.where((e) => e.expr == expr).firstOrNull;
+        if (e == null) {
+          data.computeSignal(expr);
+          e = PlotExpression(id: nextId++, expr: expr, label: expr);
+          expressions = [...expressions, e];
+        }
+        key = e.key;
+      }
+      if (!keys.contains(key)) keys.add(key);
+    }
+    setSource(PlotSourceKind.project);
+    state = state.copyWith(
+      expressions: expressions,
+      nextId: nextId,
+      selected: () => keys,
+    );
+  }
+
   /// Adds the computed signal [expr] (legend [label], or the expression if empty) and shows
   /// it. Returns its selection key.
   String addExpression(String expr, String label, List<String> current) {

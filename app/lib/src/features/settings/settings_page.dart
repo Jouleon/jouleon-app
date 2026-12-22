@@ -12,6 +12,7 @@ import '../../developer_pages.dart';
 import '../../layout.dart';
 import '../../platform.dart';
 import '../../shell/app_view.dart' show ViewHost;
+import '../../shell/saved_conversations.dart';
 import '../assistant/assistant_settings_card.dart';
 import '../datasheet/datasheet_import.dart';
 import '../mcp/mcp_controller.dart';
@@ -54,6 +55,11 @@ class SettingsPage extends StatelessWidget {
               if (!sideTabs) ...[const TabsCard(), const SizedBox(height: 16)],
               const AssistantSettingsCard(),
               const SizedBox(height: 16),
+              // Only the assistant layout has saved conversations.
+              if (sideTabs) ...[
+                const SavedConversationsCard(),
+                const SizedBox(height: 16),
+              ],
               const UserLibraryCard(),
               const SizedBox(height: 16),
               // Git workspace (sync, versions, branches); the web demo has no Git.

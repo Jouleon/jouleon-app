@@ -5,6 +5,7 @@
 //! out, no physics here.
 
 pub mod api;
+pub mod app_actions;
 mod assistant;
 mod components;
 mod convert;

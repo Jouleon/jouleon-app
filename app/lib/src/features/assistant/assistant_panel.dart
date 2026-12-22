@@ -432,10 +432,17 @@ class AssistantTurnView extends StatelessWidget {
     required this.turn,
     required this.index,
     this.proposalCards = false,
+    this.question = true,
+    this.answer = true,
   });
 
   final ChatTurn turn;
   final int index;
+
+  /// Whether to show the question with its tool calls, and the answer: the conversation shows
+  /// the cards of the assistant's actions between them.
+  final bool question;
+  final bool answer;
 
   /// Shows a project proposed by a tool as a card under the tool calls instead of inside the
   /// collapsed list.
@@ -450,99 +457,116 @@ class AssistantTurnView extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Align(
-            alignment: Alignment.centerRight,
-            child: Container(
-              constraints: const BoxConstraints(maxWidth: 340),
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: scheme.primaryContainer,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: SelectableText(
-                turn.user,
-                key: Key('assistant.user.$index'),
-              ),
-            ),
-          ),
-          const SizedBox(height: 8),
-          if (turn.tools.isNotEmpty)
-            _ToolTraceView(
-              tools: turn.tools,
-              index: index,
-              proposals: !proposalCards,
-            ),
-          if (proposalCards)
-            for (final (j, t) in turn.tools.indexed)
-              if (proposalOf(t) case final json?)
-                _ProposalCard(
-                  key: Key('assistant.proposal.$index.$j'),
-                  projectJson: json,
-                ),
-          // Selectable (mouse drag, long press on Android) and copyable as a whole.
-          if (turn.answer.isNotEmpty)
-            SelectionArea(
-              child: _AnswerText(turn: turn, index: index),
-            ),
-          if (turn.answer.isNotEmpty && turn.status != TurnStatus.running)
+          if (question) ...[
             Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                key: Key('assistant.copy.$index'),
-                icon: const Icon(Icons.copy, size: 16),
-                label: Text(context.l10n.assistantPanelCopyAnswer),
-                onPressed: () async {
-                  await Clipboard.setData(ClipboardData(text: turn.answer));
-                  if (context.mounted) {
-                    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-                      SnackBar(
-                        content: Text(context.l10n.assistantPanelAnswerCopied),
-                      ),
-                    );
-                  }
-                },
+              alignment: Alignment.centerRight,
+              child: UserBubble(
+                text: turn.user,
+                textKey: Key('assistant.user.$index'),
               ),
             ),
-          if (turn.status == TurnStatus.running && turn.answer.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 8),
-              child: LinearProgressIndicator(),
-            ),
-          if (turn.unverified.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: Row(
-                children: [
-                  Icon(Icons.warning_amber, size: 16, color: scheme.error),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      context.l10n.assistantPanelUnverifiedSummary(
-                        turn.unverified.length,
-                      ),
-                      key: Key('assistant.unverifiedSummary.$index'),
-                      style: theme.textTheme.bodySmall,
-                    ),
+            const SizedBox(height: 8),
+            if (turn.tools.isNotEmpty)
+              _ToolTraceView(
+                tools: turn.tools,
+                index: index,
+                proposals: !proposalCards,
+              ),
+            if (proposalCards)
+              for (final (j, t) in turn.tools.indexed)
+                if (proposalOf(t) case final json?)
+                  _ProposalCard(
+                    key: Key('assistant.proposal.$index.$j'),
+                    projectJson: json,
                   ),
-                ],
+          ],
+          if (answer) ...[
+            // Selectable (mouse drag, long press on Android) and copyable as a whole.
+            if (turn.answer.isNotEmpty)
+              SelectionArea(
+                child: _AnswerText(turn: turn, index: index),
               ),
-            ),
-          if (turn.status == TurnStatus.cancelled)
-            Text(
-              context.l10n.assistantPanelCancelled,
-              key: Key('assistant.cancelled.$index'),
-              style: theme.textTheme.bodySmall,
-            ),
-          if (turn.status == TurnStatus.error)
-            Text(
-              '${context.l10n.assistantPanelErrorPrefix}: ${turn.error ?? ''}',
-              key: Key('assistant.error.$index'),
-              style: TextStyle(color: scheme.error),
-            ),
+            if (turn.answer.isNotEmpty && turn.status != TurnStatus.running)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  key: Key('assistant.copy.$index'),
+                  icon: const Icon(Icons.copy, size: 16),
+                  label: Text(context.l10n.assistantPanelCopyAnswer),
+                  onPressed: () async {
+                    await Clipboard.setData(ClipboardData(text: turn.answer));
+                    if (context.mounted) {
+                      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            context.l10n.assistantPanelAnswerCopied,
+                          ),
+                        ),
+                      );
+                    }
+                  },
+                ),
+              ),
+            if (turn.status == TurnStatus.running && turn.answer.isEmpty)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 8),
+                child: LinearProgressIndicator(),
+              ),
+            if (turn.unverified.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Row(
+                  children: [
+                    Icon(Icons.warning_amber, size: 16, color: scheme.error),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        context.l10n.assistantPanelUnverifiedSummary(
+                          turn.unverified.length,
+                        ),
+                        key: Key('assistant.unverifiedSummary.$index'),
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            if (turn.status == TurnStatus.cancelled)
+              Text(
+                context.l10n.assistantPanelCancelled,
+                key: Key('assistant.cancelled.$index'),
+                style: theme.textTheme.bodySmall,
+              ),
+            if (turn.status == TurnStatus.error)
+              Text(
+                '${context.l10n.assistantPanelErrorPrefix}: ${turn.error ?? ''}',
+                key: Key('assistant.error.$index'),
+                style: TextStyle(color: scheme.error),
+              ),
+          ],
         ],
       ),
     );
   }
+}
+
+/// What the user wrote.
+class UserBubble extends StatelessWidget {
+  const UserBubble({super.key, required this.text, this.textKey});
+
+  final String text;
+  final Key? textKey;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    constraints: const BoxConstraints(maxWidth: 340),
+    padding: const EdgeInsets.all(10),
+    decoration: BoxDecoration(
+      color: Theme.of(context).colorScheme.primaryContainer,
+      borderRadius: BorderRadius.circular(10),
+    ),
+    child: SelectableText(text, key: textKey),
+  );
 }
 
 /// The answer with every unverified number highlighted and explained in a tooltip.

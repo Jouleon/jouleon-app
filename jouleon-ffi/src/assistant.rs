@@ -3,11 +3,11 @@
 //! offsets of the number guard → UTF-16 indices for Dart) and the session lock. No logic beyond
 //! mapping; the conversation loop, tool calls and the guard are in `jouleon-ai`.
 
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 use jouleon_ai::assistant::{
     eval, Assistant, AssistantConfig, AssistantError, AssistantEvent, CancelHandle, Language,
-    UnverifiedNumber,
+    PastTurn, UnverifiedNumber,
 };
 use jouleon_ai::LlmBackend;
 
@@ -28,7 +28,10 @@ pub(crate) struct Session {
 
 impl Session {
     pub(crate) fn new(backend: Box<dyn LlmBackend>, config: AssistantConfig) -> Self {
-        let assistant = Assistant::new(backend, config);
+        Self::from_assistant(Assistant::new(backend, config))
+    }
+
+    pub(crate) fn from_assistant(assistant: Assistant) -> Self {
         Self {
             cancel: assistant.cancel_handle(),
             backend_name: assistant.backend_name().to_string(),
@@ -63,7 +66,17 @@ impl Session {
         self.lock().set_project(value)
     }
 
-    /// The project set by [`Session::set_project`], if any.
+    /// `jouleon_ai::assistant::Assistant::set_app_host`; waits for a running message.
+    pub(crate) fn set_app_host(&self, host: Box<dyn jouleon_ai::app_actions::AppHost>) {
+        self.lock().set_app_host(Some(Arc::from(host)));
+    }
+
+    /// `jouleon_ai::assistant::Assistant::restore`; waits for a running message.
+    pub(crate) fn restore(&self, turns: &[PastTurn]) {
+        self.lock().restore(turns);
+    }
+
+    /// The project set by [`Session::set_project`] or by an app action, if any.
     #[cfg(test)]
     pub(crate) fn project(&self) -> Option<serde_json::Value> {
         self.lock().project().cloned()
@@ -163,7 +176,6 @@ pub(crate) fn create_claude_code(
 /// Runs `future` to completion on the current thread (the bridge's worker thread), parking it
 /// between polls. Used for the Dart callback of [`create_platform`]; no async runtime needed.
 pub(crate) fn block_on<F: std::future::Future>(future: F) -> F::Output {
-    use std::sync::Arc;
     use std::task::{Context, Poll, Wake, Waker};
 
     struct Unpark(std::thread::Thread);

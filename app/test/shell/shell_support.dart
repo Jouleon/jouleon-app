@@ -1,5 +1,6 @@
 // The app in the assistant layout for widget tests: fakes for everything that would touch the
 // developer's settings, an own project store, and access to the providers.
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -16,6 +17,7 @@ import 'package:jouleon/src/features/settings/layout_settings.dart';
 import 'package:jouleon/src/features/start/start_panel.dart';
 import 'package:jouleon/src/shell/app_view.dart';
 import 'package:jouleon/src/shell/conversation.dart';
+import 'package:jouleon/src/shell/conversation_store.dart';
 import 'package:jouleon/src/shell/side_tabs.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -51,6 +53,23 @@ class FakeLayoutStore implements LayoutStore {
   Future<void> save(AppLayout layout) async => stored = layout;
 }
 
+class FakeConversationStore implements ConversationStore {
+  /// By id, as JSON text like on the disk.
+  final files = <String, String>{};
+
+  @override
+  Future<List<SavedConversation>> load() async => [
+    for (final f in files.values) SavedConversation.fromJson(jsonDecode(f))!,
+  ];
+
+  @override
+  Future<void> save(SavedConversation c) async =>
+      files[c.id] = jsonEncode(c.toJson());
+
+  @override
+  Future<void> delete(String id) async => files.remove(id);
+}
+
 /// The running app of a test.
 class ShellApp {
   ShellApp(this.tester);
@@ -60,6 +79,10 @@ class ShellApp {
   final tabsStore = FakeSideTabsStore();
   final layoutStore = FakeLayoutStore();
   final assistant = FakeAssistantService();
+  final recent = MemoryRecentStore();
+
+  /// The saved conversations; shared by two apps of a test it survives a "restart".
+  FakeConversationStore chats = FakeConversationStore();
   late final ProviderContainer container;
 
   /// Shows the app in a [size] window. [assistantOn]: with a (fake) local model; [home]
@@ -85,7 +108,8 @@ class ShellApp {
         sideTabsStoreProvider.overrideWithValue(tabsStore),
         languageStoreProvider.overrideWithValue(FakeLanguageStore()),
         projectFileSystemProvider.overrideWithValue(files),
-        recentFilesStoreProvider.overrideWithValue(MemoryRecentStore()),
+        recentFilesStoreProvider.overrideWithValue(recent),
+        conversationStoreProvider.overrideWithValue(chats),
         mcpBackendProvider.overrideWithValue(FakeMcpBackend()),
         mcpSettingsStoreProvider.overrideWithValue(FakeMcpSettingsStore()),
         // Read directly: the asset bundle caches futures across tests, and those of an earlier
@@ -147,6 +171,18 @@ class ShellApp {
 
   List<ConversationEntry> get entries => container.read(conversationProvider);
   List<ResultEntry> get results => entries.whereType<ResultEntry>().toList();
+
+  /// The saved conversations as the app lists them.
+  List<SavedConversation> get saved =>
+      container.read(savedConversationsProvider);
+
+  /// Types [text] into the input line of the conversation and sends it.
+  Future<void> type(String text) async {
+    await tester.enterText(find.byKey(const Key('assistant.input')), text);
+    await tester.pump();
+    await tapOnly('assistant.send');
+    await tester.pump();
+  }
 
   /// Opens [view] with the "+" menu.
   Future<void> openByMenu(AppView view) async {

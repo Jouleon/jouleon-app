@@ -18,6 +18,7 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/language_switch_test.dart' show FakeLanguageStore;
 import '../settings/mcp_settings_test.dart'
     show FakeMcpBackend, FakeMcpSettingsStore;
+import '../support/layout.dart';
 import '../support/rust_library.dart';
 
 class FakeTabStore implements TabStore {
@@ -65,6 +66,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          classicLayout,
           mcpBackendProvider.overrideWithValue(FakeMcpBackend()),
           mcpSettingsStoreProvider.overrideWithValue(FakeMcpSettingsStore()),
           languageStoreProvider.overrideWithValue(FakeLanguageStore()),
