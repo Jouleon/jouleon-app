@@ -186,7 +186,7 @@ class CircuitStudyForm extends ConsumerWidget {
                     value: a.dcStart,
                     onChanged: (v) => set(copy(dcStart: v ?? false)),
                   ),
-                  Text(context.l10n.projectCircuitDcStart),
+                  Flexible(child: Text(context.l10n.projectCircuitDcStart)),
                 ],
               ),
           ],
@@ -219,9 +219,17 @@ class CircuitStudyForm extends ConsumerWidget {
 /// Results pane of an own-circuit project: runs the calculated project's schematic with its
 /// analysis settings (cancellable) and shows waveforms and element powers.
 class CircuitProjectResults extends ConsumerStatefulWidget {
-  const CircuitProjectResults({super.key, required this.file});
+  const CircuitProjectResults({
+    super.key,
+    required this.file,
+    this.autoRun = true,
+  });
 
   final ProjectFileDto file;
+
+  /// Whether showing the pane starts the run; `false` where the run was started already (the
+  /// assistant layout, which calculates also while this pane is hidden).
+  final bool autoRun;
 
   @override
   ConsumerState<CircuitProjectResults> createState() =>
@@ -232,6 +240,7 @@ class _CircuitProjectResultsState extends ConsumerState<CircuitProjectResults> {
   @override
   void initState() {
     super.initState();
+    if (!widget.autoRun) return;
     // Start after the first frame: providers must not change while the tree builds.
     WidgetsBinding.instance.addPostFrameCallback((_) => _run());
   }

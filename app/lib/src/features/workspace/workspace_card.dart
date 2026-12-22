@@ -16,6 +16,7 @@ import '../assistant/assistant_settings.dart' show jouleonDataDir;
 import '../datasheet/datasheet_import.dart' show userLibraryProvider;
 import 'background_sync.dart' show backgroundSyncProvider;
 import 'sync_controller.dart';
+import 'sync_status_chip.dart' show openWorkspaceScreen;
 import 'vcs_service.dart';
 import 'workspace_config.dart';
 import 'workspace_screen.dart';
@@ -420,11 +421,7 @@ class _WorkspaceCardState extends ConsumerState<WorkspaceCard> {
           children: [
             FilledButton(
               key: const Key('workspace.open'),
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => const WorkspaceScreen(),
-                ),
-              ),
+              onPressed: () => openWorkspaceScreen(context),
               child: Text(l.workspaceOpenButton),
             ),
             OutlinedButton(

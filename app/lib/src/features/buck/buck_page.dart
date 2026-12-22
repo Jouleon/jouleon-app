@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../layout.dart';
 import '../../rust/api.dart';
 import '../../units.dart';
 import 'buck_controller.dart';
@@ -151,11 +152,13 @@ class _BuckPageState extends ConsumerState<BuckPage> {
       },
       child: Scaffold(
         key: const Key('buck.page'),
-        appBar: AppBar(
-          title: Text(
-            context.l10n.buckAppBarTitle(ref.watch(coreVersionProvider)),
-          ),
-        ),
+        appBar: isInPane(context)
+            ? null
+            : AppBar(
+                title: Text(
+                  context.l10n.buckAppBarTitle(ref.watch(coreVersionProvider)),
+                ),
+              ),
         body: LayoutBuilder(
           builder: (context, c) {
             // Desktop first: side by side on wide windows, stacked on phones.

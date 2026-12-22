@@ -14,6 +14,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../rust/api.dart';
+import '../../shell/app_view.dart';
 import '../../units.dart';
 import '../assistant/assistant_controller.dart';
 import '../assistant/assistant_settings.dart';
@@ -368,6 +369,15 @@ class _UserLibraryCardState extends ConsumerState<UserLibraryCard> {
       final r = await ref.read(datasheetServiceProvider).extract(pdf.bytes);
       if (!mounted) return;
       setState(() => _reading = false);
+      // With tabs the check of the values is a tab, so the rest of the app stays usable.
+      if (ViewHost.maybeOf(context) case final host?) {
+        ref.read(datasheetDraftProvider.notifier).start((
+          extract: r,
+          fileName: pdf.name,
+        ));
+        host.open(AppView.datasheet);
+        return;
+      }
       final saved = await showDialog<bool>(
         context: context,
         barrierDismissible: false,
@@ -468,7 +478,7 @@ class _UserLibraryCardState extends ConsumerState<UserLibraryCard> {
 // Import dialog
 // ------------------------------------------------------------------------------------------
 
-class DatasheetImportDialog extends ConsumerStatefulWidget {
+class DatasheetImportDialog extends StatelessWidget {
   const DatasheetImportDialog({
     super.key,
     required this.extract,
@@ -479,11 +489,89 @@ class DatasheetImportDialog extends ConsumerStatefulWidget {
   final String fileName;
 
   @override
-  ConsumerState<DatasheetImportDialog> createState() =>
-      _DatasheetImportDialogState();
+  Widget build(BuildContext context) => Dialog(
+    key: const Key('datasheet.dialog'),
+    insetPadding: const EdgeInsets.all(24),
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 1400),
+      child: DatasheetImportForm(
+        extract: extract,
+        fileName: fileName,
+        onDone: (saved) => Navigator.of(context).pop(saved),
+      ),
+    ),
+  );
 }
 
-class _DatasheetImportDialogState extends ConsumerState<DatasheetImportDialog> {
+/// A read datasheet whose values the user is checking in the datasheet tab.
+typedef DatasheetDraft = ({DatasheetExtractDto extract, String fileName});
+
+/// The import in progress in the datasheet tab; `null` if there is none. It survives closing
+/// the tab, so that no checked value is lost.
+final datasheetDraftProvider =
+    NotifierProvider<DatasheetDraftController, DatasheetDraft?>(
+      DatasheetDraftController.new,
+    );
+
+class DatasheetDraftController extends Notifier<DatasheetDraft?> {
+  @override
+  DatasheetDraft? build() => null;
+
+  void start(DatasheetDraft draft) => state = draft;
+
+  void clear() => state = null;
+}
+
+/// The datasheet import as a view (tab "Datasheet" of the assistant layout): the user library
+/// with its import button, or the values of the datasheet being imported.
+class DatasheetView extends ConsumerWidget {
+  const DatasheetView({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final draft = ref.watch(datasheetDraftProvider);
+    if (draft == null) {
+      return const SingleChildScrollView(
+        padding: EdgeInsets.all(16),
+        child: UserLibraryCard(),
+      );
+    }
+    return DatasheetImportForm(
+      key: ObjectKey(draft),
+      extract: draft.extract,
+      fileName: draft.fileName,
+      onDone: (saved) {
+        ref.read(datasheetDraftProvider.notifier).clear();
+        if (saved) {
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text(_strings()['saved'])));
+        }
+      },
+    );
+  }
+}
+
+/// The values read from a datasheet, to confirm, correct and save into the user library.
+class DatasheetImportForm extends ConsumerStatefulWidget {
+  const DatasheetImportForm({
+    super.key,
+    required this.extract,
+    required this.fileName,
+    required this.onDone,
+  });
+
+  final DatasheetExtractDto extract;
+  final String fileName;
+
+  /// Called at the end: `true` if the part was saved, `false` if the user cancelled.
+  final void Function(bool saved) onDone;
+
+  @override
+  ConsumerState<DatasheetImportForm> createState() =>
+      _DatasheetImportFormState();
+}
+
+class _DatasheetImportFormState extends ConsumerState<DatasheetImportForm> {
   late DatasheetViewDto _view = widget.extract.view;
   String? _error;
   String? _info;
@@ -626,7 +714,7 @@ class _DatasheetImportDialogState extends ConsumerState<DatasheetImportDialog> {
         lib,
       );
       await ref.read(userLibraryProvider.notifier).replace(out);
-      if (mounted) Navigator.of(context).pop(true);
+      if (mounted) widget.onDone(true);
     } catch (e) {
       if (mounted) {
         setState(() {
@@ -661,155 +749,146 @@ class _DatasheetImportDialogState extends ConsumerState<DatasheetImportDialog> {
       ),
     );
 
-    return Dialog(
-      key: const Key('datasheet.dialog'),
-      insetPadding: const EdgeInsets.all(24),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 1400),
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    return Padding(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      '${t['title']}: ${widget.fileName}',
-                      style: theme.textTheme.titleLarge,
-                    ),
-                  ),
-                  Text(
-                    context.l10n.datasheetPagesAndKind(
-                      widget.extract.pageCount,
-                      t[_view.deviceKind],
-                    ),
-                    style: theme.textTheme.bodySmall,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
               Expanded(
-                child: ListView(
-                  children: [
-                    Text(t['meta'], style: theme.textTheme.titleSmall),
-                    Wrap(
-                      spacing: 12,
-                      runSpacing: 8,
-                      children: [
-                        for (final k in _meta.keys)
-                          field(k, _meta, onDone: _applyMeta),
-                      ],
-                    ),
-                    if (_view.notes.isNotEmpty) ...[
-                      const SizedBox(height: 8),
-                      Text(t['notes'], style: theme.textTheme.labelMedium),
-                      for (final n in _view.notes)
-                        Text('• $n', style: theme.textTheme.bodySmall),
-                    ],
-                    const SizedBox(height: 16),
-                    Row(
-                      children: [
-                        Text(t['values'], style: theme.textTheme.titleSmall),
-                        const Spacer(),
-                        if (assistantOn)
-                          OutlinedButton.icon(
-                            key: const Key('datasheet.refine'),
-                            icon: const Icon(Icons.auto_awesome_outlined),
-                            label: Text(t['refine']),
-                            onPressed: _busy ? null : () => _refine(t),
-                          ),
-                      ],
-                    ),
-                    Text(t['valuesHint'], style: theme.textTheme.bodySmall),
-                    const SizedBox(height: 8),
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: _FieldTable(
-                        view: _view,
-                        strings: t,
-                        onConfirm: (f) => _apply(
-                          () => _svc.confirmField(_view.candidateJson, f.key),
-                        ),
-                        onEdit: (f) => _edit(f, t),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Text(t['record'], style: theme.textTheme.titleSmall),
-                    Wrap(
-                      spacing: 12,
-                      runSpacing: 8,
-                      children: [
-                        field('id', _record),
-                        field('description', _record, width: 420),
-                        field('technology', _record),
-                        field('reviewer', _record),
-                        field('url', _record, width: 420),
-                        if (_view.deviceKind == 'igbt')
-                          SizedBox(
-                            width: 260,
-                            child: DropdownButtonFormField<String>(
-                              key: const Key('datasheet.package'),
-                              initialValue: _package,
-                              decoration: InputDecoration(
-                                labelText: t['package'],
-                                isDense: true,
-                              ),
-                              items: [
-                                DropdownMenuItem(
-                                  value: 'discrete',
-                                  child: Text(t['discrete']),
-                                ),
-                                DropdownMenuItem(
-                                  value: 'module',
-                                  child: Text(t['module']),
-                                ),
-                              ],
-                              onChanged: (v) =>
-                                  setState(() => _package = v ?? _package),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ],
+                child: Text(
+                  '${t['title']}: ${widget.fileName}',
+                  style: theme.textTheme.titleLarge,
                 ),
               ),
-              if (_info != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Text(_info!, key: const Key('datasheet.info')),
+              Text(
+                context.l10n.datasheetPagesAndKind(
+                  widget.extract.pageCount,
+                  t[_view.deviceKind],
                 ),
-              if (_error != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Text(
-                    _error!,
-                    key: const Key('datasheet.error'),
-                    style: TextStyle(color: theme.colorScheme.error),
-                  ),
-                ),
-              const SizedBox(height: 12),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  TextButton(
-                    key: const Key('datasheet.cancel'),
-                    onPressed: _busy
-                        ? null
-                        : () => Navigator.of(context).pop(false),
-                    child: Text(t['cancel']),
-                  ),
-                  const SizedBox(width: 8),
-                  FilledButton(
-                    key: const Key('datasheet.save'),
-                    onPressed: _busy ? null : _save,
-                    child: Text(t['save']),
-                  ),
-                ],
+                style: theme.textTheme.bodySmall,
               ),
             ],
           ),
-        ),
+          const SizedBox(height: 12),
+          Expanded(
+            child: ListView(
+              children: [
+                Text(t['meta'], style: theme.textTheme.titleSmall),
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 8,
+                  children: [
+                    for (final k in _meta.keys)
+                      field(k, _meta, onDone: _applyMeta),
+                  ],
+                ),
+                if (_view.notes.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Text(t['notes'], style: theme.textTheme.labelMedium),
+                  for (final n in _view.notes)
+                    Text('• $n', style: theme.textTheme.bodySmall),
+                ],
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Text(t['values'], style: theme.textTheme.titleSmall),
+                    const Spacer(),
+                    if (assistantOn)
+                      OutlinedButton.icon(
+                        key: const Key('datasheet.refine'),
+                        icon: const Icon(Icons.auto_awesome_outlined),
+                        label: Text(t['refine']),
+                        onPressed: _busy ? null : () => _refine(t),
+                      ),
+                  ],
+                ),
+                Text(t['valuesHint'], style: theme.textTheme.bodySmall),
+                const SizedBox(height: 8),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: _FieldTable(
+                    view: _view,
+                    strings: t,
+                    onConfirm: (f) => _apply(
+                      () => _svc.confirmField(_view.candidateJson, f.key),
+                    ),
+                    onEdit: (f) => _edit(f, t),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Text(t['record'], style: theme.textTheme.titleSmall),
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 8,
+                  children: [
+                    field('id', _record),
+                    field('description', _record, width: 420),
+                    field('technology', _record),
+                    field('reviewer', _record),
+                    field('url', _record, width: 420),
+                    if (_view.deviceKind == 'igbt')
+                      SizedBox(
+                        width: 260,
+                        child: DropdownButtonFormField<String>(
+                          key: const Key('datasheet.package'),
+                          initialValue: _package,
+                          decoration: InputDecoration(
+                            labelText: t['package'],
+                            isDense: true,
+                          ),
+                          items: [
+                            DropdownMenuItem(
+                              value: 'discrete',
+                              child: Text(t['discrete']),
+                            ),
+                            DropdownMenuItem(
+                              value: 'module',
+                              child: Text(t['module']),
+                            ),
+                          ],
+                          onChanged: (v) =>
+                              setState(() => _package = v ?? _package),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          if (_info != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(_info!, key: const Key('datasheet.info')),
+            ),
+          if (_error != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                _error!,
+                key: const Key('datasheet.error'),
+                style: TextStyle(color: theme.colorScheme.error),
+              ),
+            ),
+          const SizedBox(height: 12),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              TextButton(
+                key: const Key('datasheet.cancel'),
+                onPressed: _busy ? null : () => widget.onDone(false),
+                child: Text(t['cancel']),
+              ),
+              const SizedBox(width: 8),
+              FilledButton(
+                key: const Key('datasheet.save'),
+                onPressed: _busy ? null : _save,
+                child: Text(t['save']),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

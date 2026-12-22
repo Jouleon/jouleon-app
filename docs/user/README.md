@@ -30,6 +30,7 @@ Contents:
 17. [Load profiles (mode 4)](#17-load-profiles-mode-4)
 18. [Optimizer](#18-optimizer)
 19. [Sync and versions with Git](#19-sync-and-versions-with-git)
+20. [Assistant layout with side tabs](#20-assistant-layout-with-side-tabs)
 
 The same topics are summarised in the app: the "?" button at the top of the navigation rail (or
 **F1**) opens the help of the current page, with a link to the matching section of this guide.
@@ -271,6 +272,9 @@ shows: one switch per page. Every page except the settings can be switched off. 
 start page switches a page on as well. The choice
 applies immediately and is remembered. A hidden page that another page opens (for example
 "Go to project" in the schematic editor) is shown while it is open.
+
+**Layout (since 3.3.0).** "Settings" → "Layout" switches between "Classic" (this chapter) and
+"Assistant with tabs" (see [section 20](#20-assistant-layout-with-side-tabs)).
 
 **Language.** "Settings" → "Language" offers "System", "Deutsch" and
 "English". The choice applies immediately and is remembered in the settings. With "System"
@@ -936,6 +940,7 @@ Limits of the amplifier models:
 | Error log (`logs/jouleon.log`, older entries in `jouleon.log.1` … `.3`) | `%LOCALAPPDATA%\jouleon\logs` | `~/.local/share/jouleon/logs` (or `$XDG_DATA_HOME/jouleon/logs`) | app-private storage, `logs/` |
 | Projects | where you save them (`.jouleon`) | where you save them (`.jouleon`) | where you save them with the file dialog |
 | Git workspace (section 19; default folder, or the folder you chose) | `%LOCALAPPDATA%\jouleon\workspaces\<name>` | `~/.local/share/jouleon/workspaces/<name>` | app-private storage, `workspaces/<name>` |
+| Layout and open side tabs (`layout_settings.json`, `side_tabs.json`) | `%APPDATA%\jouleon` | `~/.config/jouleon` | app-private storage, `config/` |
 | Active workspace and sync settings (`workspace.json`) | `%APPDATA%\jouleon` | `~/.config/jouleon` | app-private storage, `config/` |
 | Git sign-in (tokens) | Windows Credential Manager | Secret Service (GNOME Keyring, KWallet) | Android Keystore |
 
@@ -1395,3 +1400,49 @@ old.jouleon new.jouleon` prints the readable changes between two files.
   this folder, so sync before you uninstall.
 - **Web demo:** no Git and no workspace (the browser has no file system); use download and
   upload of `.jouleon` files.
+
+---
+
+## 20. Assistant layout with side tabs
+
+New in 3.3.0 for desktop windows and tablets. Switch it on under "Settings" → "Layout" →
+"Assistant with tabs", and back to "Classic" at the same place. The open project, its results and
+everything typed stay when you switch. Phones keep the classic layout for now.
+
+**Sidebar (left).** New project, open, the recently opened projects, and at the bottom the sync
+state, help and settings. The button at the top reduces it to its icons; below 1200 px window
+width it is always reduced.
+
+**Conversation (middle).** At first the start page with the examples. After that it lists what
+happened: opened projects, a card with the main numbers of every calculation (total losses, the
+highest junction temperature, efficiency) and, with the assistant switched on, your questions and
+its answers. Older cards keep their numbers, so two variants can be compared at a glance;
+"Show results" on the last card leads to the full results. The assistant is **not needed**:
+without it everything works in the tabs. "File" and "Edit" are in the menu button at the top.
+
+**Tabs (right).** Every page is a tab, one tab per page. "+" (Ctrl+T) lists all of them; the pages
+do not have to be switched on under "Settings" → "Tabs" here.
+
+- A new or opened project shows its inputs, an own circuit also its schematic, and "Calculate"
+  shows the results. While you are typing in a tab, the new one stays in the background and gets
+  a dot.
+- A tab you closed does not open by itself again, until you open it with "+" or with the card in
+  the conversation. Closing a tab loses nothing, not even a half-checked datasheet.
+- Drag a tab to move it. The right mouse button (or a long press) offers "Close", "Close others"
+  and "Close to the right"; the middle mouse button closes.
+- The arrows at the right end give the tabs the whole window and take it back. Drag the divider to
+  change the width, double-click it for the automatic width.
+- The open tabs are remembered for each saved project on this device.
+
+| Key | Action |
+|-----|--------|
+| Ctrl+T | menu with all pages |
+| Ctrl+W | close the shown tab |
+| Ctrl+Tab, Ctrl+Shift+Tab | next, previous tab |
+| Ctrl+Shift+A | to the input line of the assistant |
+| F1 | help for the shown page, as a tab |
+| Ctrl+N, O, S, Shift+S | project: new, open, save, save as |
+| Ctrl+Z, Ctrl+Y, Ctrl+Enter | undo, redo, calculate, while "Project" or "Results" is shown |
+
+A window narrower than 840 px shows one column at a time: the button with the number of open tabs
+leads to the tabs, the speech bubble back to the conversation.

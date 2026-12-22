@@ -44,23 +44,19 @@ class AssistantPanel extends ConsumerStatefulWidget {
 }
 
 class _AssistantPanelState extends ConsumerState<AssistantPanel> {
-  final _input = TextEditingController();
   final _scroll = ScrollController();
   final _inputFocus = FocusNode(debugLabel: 'assistant.input');
 
   @override
   void dispose() {
-    _input.dispose();
     _scroll.dispose();
     _inputFocus.dispose();
     super.dispose();
   }
 
-  void _send(String text) {
-    final ctl = ref.read(assistantProvider.notifier);
-    if (text.trim().isEmpty || ref.read(assistantProvider).busy) return;
-    _input.clear();
-    ctl.send(text);
+  void _sendExample(String text) {
+    if (ref.read(assistantProvider).busy) return;
+    ref.read(assistantProvider.notifier).send(text);
     _inputFocus.requestFocus();
   }
 
@@ -96,7 +92,7 @@ class _AssistantPanelState extends ConsumerState<AssistantPanel> {
           ),
           const SizedBox(width: 8),
           if (s.enabled && s.connection == ConnectionStatus.ready)
-            _Badge(local: s.isLocal, name: s.backendName),
+            AssistantBadge(local: s.isLocal, name: s.backendName),
           const Spacer(),
           IconButton(
             key: const Key('assistant.clear'),
@@ -167,92 +163,26 @@ class _AssistantPanelState extends ConsumerState<AssistantPanel> {
     } else {
       body = Column(
         children: [
-          if (s.connection == ConnectionStatus.connecting)
-            Padding(
-              padding: const EdgeInsets.all(12),
-              child: Row(
-                children: [
-                  const SizedBox.square(
-                    dimension: 16,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  ),
-                  const SizedBox(width: 12),
-                  Text(
-                    l10n.assistantPanelConnecting,
-                    key: const Key('assistant.connecting'),
-                  ),
-                ],
-              ),
-            ),
-          if (s.connection == ConnectionStatus.failed)
-            Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '${l10n.assistantPanelConnectFailed}: ${s.connectError ?? ''}',
-                    key: const Key('assistant.connectError'),
-                    style: TextStyle(color: theme.colorScheme.error),
-                  ),
-                  TextButton(
-                    key: const Key('assistant.retry'),
-                    onPressed: ctl.reconnect,
-                    child: Text(l10n.assistantPanelRetry),
-                  ),
-                ],
-              ),
-            ),
+          const AssistantConnectionNote(),
           Expanded(
             child: s.turns.isEmpty
-                ? _Examples(onPick: _send)
+                ? ListView(
+                    padding: const EdgeInsets.all(12),
+                    children: [AssistantExamples(onPick: _sendExample)],
+                  )
                 : ListView.builder(
                     key: const Key('assistant.chat'),
                     controller: _scroll,
                     padding: const EdgeInsets.all(12),
                     itemCount: s.turns.length,
                     itemBuilder: (context, i) =>
-                        _TurnView(turn: s.turns[i], index: i),
+                        AssistantTurnView(turn: s.turns[i], index: i),
                   ),
           ),
           const Divider(height: 1),
           Padding(
             padding: const EdgeInsets.all(8),
-            child: Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    key: const Key('assistant.input'),
-                    controller: _input,
-                    focusNode: _inputFocus,
-                    minLines: 1,
-                    maxLines: 5,
-                    textInputAction: TextInputAction.send,
-                    decoration: InputDecoration(
-                      hintText: l10n.assistantPanelInputHint,
-                      border: const OutlineInputBorder(),
-                      isDense: true,
-                    ),
-                    onSubmitted: _send,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                if (s.busy)
-                  IconButton.filledTonal(
-                    key: const Key('assistant.cancel'),
-                    tooltip: l10n.assistantPanelCancelTooltip,
-                    icon: const Icon(Icons.stop),
-                    onPressed: ctl.cancel,
-                  )
-                else
-                  IconButton.filled(
-                    key: const Key('assistant.send'),
-                    tooltip: l10n.assistantPanelSendTooltip,
-                    icon: const Icon(Icons.send),
-                    onPressed: () => _send(_input.text),
-                  ),
-              ],
-            ),
+            child: AssistantInput(focusNode: _inputFocus),
           ),
         ],
       );
@@ -283,8 +213,132 @@ class _AssistantPanelState extends ConsumerState<AssistantPanel> {
   }
 }
 
-class _Badge extends StatelessWidget {
-  const _Badge({required this.local, required this.name});
+/// Whether the backend is being loaded or could not be reached (with "Try again"); empty
+/// otherwise.
+class AssistantConnectionNote extends ConsumerWidget {
+  const AssistantConnectionNote({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(assistantProvider);
+    final ctl = ref.read(assistantProvider.notifier);
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    return Column(
+      children: [
+        if (s.connection == ConnectionStatus.connecting)
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              children: [
+                const SizedBox.square(
+                  dimension: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+                const SizedBox(width: 12),
+                Text(
+                  l10n.assistantPanelConnecting,
+                  key: const Key('assistant.connecting'),
+                ),
+              ],
+            ),
+          ),
+        if (s.connection == ConnectionStatus.failed)
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${l10n.assistantPanelConnectFailed}: ${s.connectError ?? ''}',
+                  key: const Key('assistant.connectError'),
+                  style: TextStyle(color: theme.colorScheme.error),
+                ),
+                TextButton(
+                  key: const Key('assistant.retry'),
+                  onPressed: ctl.reconnect,
+                  child: Text(l10n.assistantPanelRetry),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// The input line with "Send", or "Cancel" while an answer is running.
+class AssistantInput extends ConsumerStatefulWidget {
+  const AssistantInput({super.key, required this.focusNode});
+
+  final FocusNode focusNode;
+
+  @override
+  ConsumerState<AssistantInput> createState() => _AssistantInputState();
+}
+
+class _AssistantInputState extends ConsumerState<AssistantInput> {
+  final _input = TextEditingController();
+
+  @override
+  void dispose() {
+    _input.dispose();
+    super.dispose();
+  }
+
+  void _send(String text) {
+    if (text.trim().isEmpty || ref.read(assistantProvider).busy) return;
+    _input.clear();
+    ref.read(assistantProvider.notifier).send(text);
+    widget.focusNode.requestFocus();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final busy = ref.watch(assistantProvider.select((s) => s.busy));
+    final ctl = ref.read(assistantProvider.notifier);
+    final l10n = context.l10n;
+    return Row(
+      children: [
+        Expanded(
+          child: TextField(
+            key: const Key('assistant.input'),
+            controller: _input,
+            focusNode: widget.focusNode,
+            minLines: 1,
+            maxLines: 5,
+            textInputAction: TextInputAction.send,
+            decoration: InputDecoration(
+              hintText: l10n.assistantPanelInputHint,
+              border: const OutlineInputBorder(),
+              isDense: true,
+            ),
+            onSubmitted: _send,
+          ),
+        ),
+        const SizedBox(width: 8),
+        if (busy)
+          IconButton.filledTonal(
+            key: const Key('assistant.cancel'),
+            tooltip: l10n.assistantPanelCancelTooltip,
+            icon: const Icon(Icons.stop),
+            onPressed: ctl.cancel,
+          )
+        else
+          IconButton.filled(
+            key: const Key('assistant.send'),
+            tooltip: l10n.assistantPanelSendTooltip,
+            icon: const Icon(Icons.send),
+            onPressed: () => _send(_input.text),
+          ),
+      ],
+    );
+  }
+}
+
+/// Where the answers are computed: on this device or in the cloud.
+class AssistantBadge extends StatelessWidget {
+  const AssistantBadge({super.key, required this.local, required this.name});
 
   final bool local;
   final String name;
@@ -321,8 +375,8 @@ class _Badge extends StatelessWidget {
 }
 
 /// Example prompt chips of the assistant's language.
-class _Examples extends ConsumerWidget {
-  const _Examples({required this.onPick});
+class AssistantExamples extends ConsumerWidget {
+  const AssistantExamples({super.key, required this.onPick});
 
   final void Function(String) onPick;
 
@@ -332,8 +386,8 @@ class _Examples extends ConsumerWidget {
     final lang = Localizations.localeOf(context).languageCode;
     final mine = all.where((p) => p.language == lang).toList();
     final shown = mine.isEmpty ? all : mine;
-    return ListView(
-      padding: const EdgeInsets.all(12),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           context.l10n.assistantPanelExamples,
@@ -371,11 +425,21 @@ final _examplesProvider = Provider<List<ExamplePromptDto>>(
   (ref) => ref.watch(assistantServiceProvider).examplePrompts(),
 );
 
-class _TurnView extends StatelessWidget {
-  const _TurnView({required this.turn, required this.index});
+/// One question with the tool calls and the answer.
+class AssistantTurnView extends StatelessWidget {
+  const AssistantTurnView({
+    super.key,
+    required this.turn,
+    required this.index,
+    this.proposalCards = false,
+  });
 
   final ChatTurn turn;
   final int index;
+
+  /// Shows a project proposed by a tool as a card under the tool calls instead of inside the
+  /// collapsed list.
+  final bool proposalCards;
 
   @override
   Widget build(BuildContext context) {
@@ -403,7 +467,18 @@ class _TurnView extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           if (turn.tools.isNotEmpty)
-            _ToolTraceView(tools: turn.tools, index: index),
+            _ToolTraceView(
+              tools: turn.tools,
+              index: index,
+              proposals: !proposalCards,
+            ),
+          if (proposalCards)
+            for (final (j, t) in turn.tools.indexed)
+              if (proposalOf(t) case final json?)
+                _ProposalCard(
+                  key: Key('assistant.proposal.$index.$j'),
+                  projectJson: json,
+                ),
           // Selectable (mouse drag, long press on Android) and copyable as a whole.
           if (turn.answer.isNotEmpty)
             SelectionArea(
@@ -526,11 +601,45 @@ class _AnswerText extends StatelessWidget {
   }
 }
 
+/// The project that the finished tool call [t] proposes, as `.jouleon` JSON; `null` if none.
+String? proposalOf(ToolTrace t) =>
+    t.running || t.isError ? null : proposedProjectJson(t.resultJson!);
+
+/// "The assistant proposes a changed project" with the button that shows the changes.
+class _ProposalCard extends StatelessWidget {
+  const _ProposalCard({super.key, required this.projectJson});
+
+  final String projectJson;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    margin: const EdgeInsets.only(bottom: 8),
+    child: Padding(
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(context.l10n.shellProposalText),
+          const SizedBox(height: 8),
+          ProposalButton(projectJson: projectJson),
+        ],
+      ),
+    ),
+  );
+}
+
 class _ToolTraceView extends StatelessWidget {
-  const _ToolTraceView({required this.tools, required this.index});
+  const _ToolTraceView({
+    required this.tools,
+    required this.index,
+    required this.proposals,
+  });
 
   final List<ToolTrace> tools;
   final int index;
+
+  /// Whether the list offers the projects that tools propose.
+  final bool proposals;
 
   @override
   Widget build(BuildContext context) {
@@ -581,8 +690,8 @@ class _ToolTraceView extends StatelessWidget {
                 text: t.resultJson!,
                 key: Key('assistant.trace.$index.$j.result'),
               ),
-            if (!t.running && !t.isError)
-              if (proposedProjectJson(t.resultJson!) case final json?)
+            if (proposals)
+              if (proposalOf(t) case final json?)
                 Align(
                   alignment: Alignment.centerLeft,
                   child: ProposalButton(

@@ -148,13 +148,25 @@ class SchematicCanvasState extends ConsumerState<SchematicCanvas> {
       b = math.max(b, p.y);
     }
     final w = (r - l + 4).toDouble(), h = (b - t + 4).toDouble();
-    final scale = math.min(size.width / w, size.height / h).clamp(4.0, 60.0);
+    // Names and values stand right of the symbols in a fixed text size.
+    final width = size.width - math.min(_labelRoom, size.width * 0.15);
+    final scale = math.min(width / w, size.height / h).clamp(4.0, 60.0);
     final origin = Offset(
-      size.width / 2 - (l + r) / 2 * scale,
+      width / 2 - (l + r) / 2 * scale,
       size.height / 2 - (t + b) / 2 * scale,
     );
-    setState(() => view = SchematicView(origin: origin, scale: scale));
+    setState(
+      () => view = _fitted = SchematicView(origin: origin, scale: scale),
+    );
   }
+
+  /// Room (px) that [fit] keeps free for the texts of the rightmost symbols.
+  static const _labelRoom = 64.0;
+
+  SchematicView? _fitted;
+
+  /// Whether the view is still the one of the last [fit] (not zoomed or moved since).
+  bool get isFitted => identical(view, _fitted);
 
   void _zoom(double factor, Offset at) {
     final scale = (view.scale * factor).clamp(4.0, 80.0);
