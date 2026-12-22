@@ -1246,8 +1246,8 @@ github.com." or "Not signed in at …".
 
 - **"Sign in with a token"**: for any host. Enter the host (e.g. `gitlab.com`), optionally your
   user name, and a **personal access token** with read and write access to the repository
-  (GitHub: fine-grained token with "Contents: read and write", or a classic token with the
-  `repo` scope).
+  (GitHub: fine-grained token with "Contents: read and write", plus "Pull requests: read and
+  write" to create pull requests from Jouleon, or a classic token with the `repo` scope).
 - **"Sign in with GitHub"** (remotes on github.com): Jouleon shows a code; press "Open page",
   enter the code on github.com and allow access. You never type your password into Jouleon.
 - **"Sign out"** removes the sign-in of that host.
@@ -1312,17 +1312,26 @@ version"**: the dialog suggests the next version numbers after "Last version: �
 the remote; offline it stays local ("… created locally but not pushed") and goes out with a later
 sync. A version is never changed afterwards; release a new one instead.
 
+With a remote on github.com and a stored sign-in the dialog also offers **"Create a release on
+GitHub"** (off by default): Jouleon creates the GitHub
+release for the pushed tag with your notes, attaches the project file and, except for own
+circuits, the PDF report of that version, and opens its page. Everyone who can see the
+repository can see the release. If the tag could not be pushed, no GitHub release is made.
+
 ### Versions list and compare
 
 The "Versions" tab lists the released versions of the project or the library with their date
 and release notes.
 
-- **"View read-only"** (projects) shows a version's values as "Version X.Y.Z (read-only)";
-  **"Open as new project"** opens it as an unsaved project, which you can calculate or save
-  under a new name.
+- **"Open read-only in the editor"** (projects, the eye symbol) opens the version in the project
+  editor as "Version X.Y.Z (read-only)": the input is locked, "Calculate" works.
+  **"Edit as copy"** makes it an unsaved project that you can change and save under a new name;
+  **"Back to current state"** opens the project's own file again.
 - **"Compare"** chooses "From" and "To" (a version or "Current state") and shows every changed
-  value with "Before" and "After" (files added or removed are marked). Results are not
-  compared there: open the versions and calculate to compare losses and temperatures.
+  value with "Before" and "After" (files added or removed are marked). For a project
+  **"Calculate both versions"** then shows the results side by side: total losses, efficiency,
+  heat-sink and inductor values, and the losses and T_j of every device; differing results are
+  highlighted. Own circuits are not compared there: open each version and calculate it.
 
 ### Team library
 
@@ -1344,8 +1353,10 @@ marked "Local only", "Also on the remote" or "Only on the remote".
 - **"Merge into …"** merges another branch into the current one, by meaning, with the same
   conflict dialog as a sync.
 - **"Delete"** deletes the local branch only; merged or pushed commits stay.
-- **"Open pull request"** opens the compare page of GitHub, GitLab or Gitea in the browser, so
-  the team can review the branch there. Other remotes have no such page.
+- **"Open pull request"**: with a remote on github.com and a stored sign-in Jouleon asks for a
+  title and a description and creates the pull request ("Create"), then opens its page; the
+  branch must be on the remote already. "Open in browser", and every other host (GitLab, Gitea,
+  or GitHub without a sign-in), opens the compare page instead. Other remotes have no such page.
 
 Rebase, cherry-pick and force-push are not in the app on purpose; the workspace is a normal Git
 repository, so you can use any Git tool on it.
@@ -1375,8 +1386,11 @@ old.jouleon new.jouleon` prints the readable changes between two files.
 
 ### Android and the web demo
 
-- **Android:** sync runs only while Jouleon is open (on start, when a project opens, after a
-  save, or with "Sync now"); there is no background sync. The workspace lives in the app's own
+- **Android:** besides the syncs while Jouleon is open, **"Sync in the background"** (automatic
+  mode, off by default) fetches and pushes about every hour while the app is not on the screen, if
+  there is a network and the battery is not low. Android decides the exact time and may delay it.
+  It never commits open changes and never decides a conflict; both wait until you open the app,
+  and with unsaved edits in the editor it does not run. The workspace lives in the app's own
   storage; open its projects with File › "Workspace projects…". Uninstalling the app deletes
   this folder, so sync before you uninstall.
 - **Web demo:** no Git and no workspace (the browser has no file system); use download and

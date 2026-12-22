@@ -4,10 +4,13 @@
 // `projectFileToJson`, `projectFileFromJson`); this controller only keeps their results.
 // The project inputs and the simulation section (mode, solver options; format v4) are kept
 // separately, so the editors stay simple, and are saved together.
-import 'package:flutter/widgets.dart'
-    show EditableTextState, FocusManager, FocusNode;
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'dart:async' show scheduleMicrotask;
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart'
+    show EditableTextState, FocusManager, FocusNode, Key, SnackBar, Text;
+
+import '../../error_log.dart' show ErrorReporter;
 import '../../rust/api.dart';
 import '../../rust/optimizer.dart';
 import '../../rust/schematic.dart';
@@ -125,6 +128,8 @@ class ProjectState {
     this.formRevision = 0,
     this.canUndo = false,
     this.canRedo = false,
+    this.readOnlyVersion,
+    this.readOnlyOrigin,
   });
 
   /// The project as currently edited.
@@ -169,6 +174,17 @@ class ProjectState {
   /// Whether [ProjectController.undo] / [ProjectController.redo] have a step to apply.
   final bool canUndo;
   final bool canRedo;
+
+  /// Display name of the released version shown read-only (the tag's version, e.g. `1.2.0`,
+  /// or the tag name), or `null` for an editable project. A read-only project takes no edits
+  /// ([ProjectController.editCopy] makes it an unsaved editable copy) but can be calculated.
+  final String? readOnlyVersion;
+
+  /// File of the project whose version is shown read-only, to go back to its current state.
+  final String? readOnlyOrigin;
+
+  /// Whether the project is a released version shown read-only.
+  bool get readOnly => readOnlyVersion != null;
 
   /// Keys (`sim.cOut`, `sim.fOut`) of the empty simulation inputs that the chosen mode
   /// needs ([requiredSimulationInputs]); the fields show them as errors.
@@ -507,6 +523,49 @@ class ProjectController extends Notifier<ProjectState> {
     );
   }
 
+  /// Loads the released version [version] (display name, see [ProjectState.readOnlyVersion]) of a project from its `.jouleon`
+  /// [json] read-only: no path, no edits, "Calculate" works. Throws the Rust error text if the
+  /// file is invalid. [origin] is the project's own file ([ProjectState.readOnlyOrigin]).
+  void openVersion(String json, String version, {String? origin}) {
+    final s = _loaded(
+      projectFileFromJson(json: json),
+      null,
+      state.generation + 1,
+    );
+    state = ProjectState(
+      project: s.project,
+      simulation: s.simulation,
+      path: null,
+      savedJson: s.savedJson,
+      generation: s.generation,
+      dirty: false,
+      validationError: s.validationError,
+      fieldErrors: const {},
+      calculated: null,
+      calculation: 0,
+      readOnlyVersion: version,
+      readOnlyOrigin: origin,
+    );
+  }
+
+  /// Turns a read-only version into an editable, unsaved copy (no path, so "Save" asks where
+  /// to write it). Does nothing for an editable project.
+  void editCopy() {
+    if (!state.readOnly) return;
+    state = ProjectState(
+      project: state.project,
+      simulation: state.simulation,
+      path: null,
+      savedJson: '',
+      generation: state.generation + 1,
+      dirty: true,
+      validationError: state.validationError,
+      fieldErrors: const {},
+      calculated: state.calculated,
+      calculation: state.calculation,
+    );
+  }
+
   /// Serialises the project for saving; throws the Rust error text if that is not possible.
   ///
   /// Embedded components that no placement uses any more are left out
@@ -601,6 +660,23 @@ class ProjectController extends Notifier<ProjectState> {
     }
   }
 
+  /// Tells the user why an edit from outside the locked form (assistant, optimizer, schematic
+  /// editor, field page) had no effect on a released version.
+  static void _refuseEdit() {
+    final messenger = ErrorReporter.instance.messengerKey.currentState;
+    if (messenger == null) return;
+    scheduleMicrotask(
+      () => messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            key: const Key('project.readOnly.refused'),
+            content: Text(currentL10n.projectReadOnlyEdit),
+          ),
+        ),
+    );
+  }
+
   /// Applies an edit of the project inputs.
   void update(ProjectDto p) => _edit(p, state.simulation);
 
@@ -619,6 +695,10 @@ class ProjectController extends Notifier<ProjectState> {
       ProjectFileDto(project: edited, simulation: editedSim),
     );
     final json = _jsonOf(f);
+    if (state.readOnly) {
+      if (json != _json) _refuseEdit();
+      return;
+    }
     _record(json);
     _set(f, json, fieldErrors: state.fieldErrors);
   }
@@ -683,6 +763,8 @@ class ProjectController extends Notifier<ProjectState> {
     required Set<String> fieldErrors,
     int? formRevision,
   }) {
+    // A released version shown read-only takes no edits (the form does not take input either).
+    if (state.readOnly) return;
     final (p, sim) = (f.project, f.simulation);
     _lastRSinkAmbient = p.thermal.rSinkAmbient ?? _lastRSinkAmbient;
     _json = json;
@@ -756,9 +838,13 @@ class ProjectController extends Notifier<ProjectState> {
 
   /// "Apply to project" of the field page: writes [ac] as F_R(f) of the buck inductor,
   /// adding the default inductor (`inductor_new`) if the study has none. Returns `false` (and
-  /// changes nothing) if the project is not a buck study.
+  /// changes nothing) if the project is not a buck study or a read-only version.
   bool applyAcFactor(AcFactorDto ac) {
     final b = state.project.study.buck;
+    if (state.readOnly) {
+      _refuseEdit();
+      return false;
+    }
     if (b == null) return false;
     final ind = b.inductor ?? inductorNew();
     clearFieldErrors('inductor.');
@@ -785,6 +871,8 @@ class ProjectController extends Notifier<ProjectState> {
       formRevision: state.formRevision,
       canUndo: state.canUndo,
       canRedo: state.canRedo,
+      readOnlyVersion: state.readOnlyVersion,
+      readOnlyOrigin: state.readOnlyOrigin,
     );
   }
 
@@ -813,6 +901,8 @@ class ProjectController extends Notifier<ProjectState> {
       formRevision: state.formRevision,
       canUndo: state.canUndo,
       canRedo: state.canRedo,
+      readOnlyVersion: state.readOnlyVersion,
+      readOnlyOrigin: state.readOnlyOrigin,
     );
   }
 }

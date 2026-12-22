@@ -1,13 +1,14 @@
 # Jouleon privacy policy
 
-Last updated: 30 November 2026 · applies to Jouleon 1.1.0 and later on Android, Windows and Linux.
+Last updated: 21 December 2026 · applies to Jouleon 1.1.0 and later on Android, Windows and Linux.
 
 Jouleon is an electro-thermal loss simulation for power electronics. It works **offline by
 default**.
 
 ## What Jouleon does not do
 
-- No user account, no sign-in.
+- No user account with the developer. (The optional Git workspace can sign in to a Git host you
+  choose, see below.)
 - No analytics, no tracking, no advertising, no crash reporting to the developer.
 - The developer receives **no data** from the app.
 
@@ -33,7 +34,7 @@ by the system (Google Play services), not by Jouleon.
 
 ## Optional features that use the network
 
-Both are off until you turn them on in *Settings*.
+All are off until you set them up in *Settings*.
 
 1. **Downloading an assistant model.** When you start a download, Jouleon fetches the model file
    from Hugging Face (`huggingface.co`). Only the file request is sent (as with any download,
@@ -48,10 +49,23 @@ Both are off until you turn them on in *Settings*.
    On desktop you can choose "Claude subscription" instead of an API key: the same data is then
    passed to your own installed Claude Code program, which sends it to Anthropic under your
    Claude plan and Anthropic's terms. Jouleon does not see, store or forward your Claude sign-in.
+3. **Git workspace.** If you connect a workspace to a Git host or server of your choice (for
+   example GitHub), Jouleon sends your projects, your own part library and the author name and
+   e-mail address you entered to that host, and fetches changes from it. In automatic mode this
+   also happens by itself after a save; if you turn on "Sync in the background" (Android, off
+   by default), also about every hour while the app is not open. In manual mode nothing is sent
+   until you press the button. On
+   GitHub, Jouleon also creates pull requests and releases (with the project file and the PDF
+   report) when you ask for them. Who can read the data depends on your repository; the host's
+   own privacy policy applies. The sign-in token is stored only in the key store of your
+   operating system and sent only to that host (for GitHub also to its programming interface at
+   `api.github.com` and `uploads.github.com`). "Sign out" deletes it.
 
 ## Permissions (Android)
 
-- **Internet:** only for the two optional features above.
+- **Internet** and **network state:** only for the optional features above.
+- **Run at startup** and **wake lock:** used by Android's WorkManager to run the background sync
+  of a Git workspace; nothing is scheduled until you turn it on.
 - **Foreground service:** keeps a running calculation alive for a short time when you switch to
   another app; it shows a notification while it runs.
 

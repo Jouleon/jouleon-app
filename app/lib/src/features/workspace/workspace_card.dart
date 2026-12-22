@@ -14,6 +14,7 @@ import '../../platform.dart';
 import '../../rust/api.dart';
 import '../assistant/assistant_settings.dart' show jouleonDataDir;
 import '../datasheet/datasheet_import.dart' show userLibraryProvider;
+import 'background_sync.dart' show backgroundSyncProvider;
 import 'sync_controller.dart';
 import 'vcs_service.dart';
 import 'workspace_config.dart';
@@ -52,6 +53,7 @@ class _WorkspaceCardState extends ConsumerState<WorkspaceCard> {
   final _email = TextEditingController();
   final _remote = TextEditingController();
   SyncMode _mode = SyncMode.automatic;
+  bool _background = false;
   bool _working = false;
   String? _error;
   String? _shownRoot;
@@ -72,6 +74,7 @@ class _WorkspaceCardState extends ConsumerState<WorkspaceCard> {
     _name.text = c.authorName;
     _email.text = c.authorEmail;
     _mode = c.mode;
+    _background = c.background;
   }
 
   WorkspaceConfig get _draft => WorkspaceConfig(
@@ -79,6 +82,7 @@ class _WorkspaceCardState extends ConsumerState<WorkspaceCard> {
     authorName: _name.text.trim(),
     authorEmail: _email.text.trim(),
     mode: _mode,
+    background: _background,
   );
 
   Future<void> _busy(Future<void> Function() f) async {
@@ -205,6 +209,7 @@ class _WorkspaceCardState extends ConsumerState<WorkspaceCard> {
             authorName: _name.text.trim(),
             authorEmail: _email.text.trim(),
             mode: _mode,
+            background: _background,
           ),
         );
   }
@@ -275,6 +280,19 @@ class _WorkspaceCardState extends ConsumerState<WorkspaceCard> {
               : l.workspaceModeManualHint,
           style: Theme.of(context).textTheme.bodySmall,
         ),
+        if (ref.watch(backgroundSyncProvider).available &&
+            _mode == SyncMode.automatic)
+          SwitchListTile(
+            key: const Key('workspace.background'),
+            contentPadding: EdgeInsets.zero,
+            title: Text(l.workspaceBackground),
+            subtitle: Text(l.workspaceBackgroundHint),
+            value: _background,
+            onChanged: (v) {
+              setState(() => _background = v);
+              if (active) _saveSettings();
+            },
+          ),
       ],
     );
   }

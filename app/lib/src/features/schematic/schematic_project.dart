@@ -145,5 +145,9 @@ class SchematicProjectLink {
     final ctl = ref.read(projectProvider.notifier);
     if (doc != null) ctl.setCircuitSchematic(doc);
     if (settings != null) ctl.setCircuitAnalysis(settings);
+    // A released version took nothing: the editor goes back to it, so that both show the same.
+    if (ref.read(projectProvider).readOnly) {
+      Future.microtask(syncProjectToEditor);
+    }
   }
 }

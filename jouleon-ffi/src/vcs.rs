@@ -291,6 +291,7 @@ mod native {
         device_flow, ChangeStatus, Credentials, FileChoice, PullOutcome, PushOutcome, Resolutions,
         Signature, Workspace,
     };
+    use std::sync::{Mutex, MutexGuard, PoisonError};
 
     type R<T> = Result<T, String>;
 
@@ -300,6 +301,16 @@ mod native {
 
     fn io(err: std::io::Error) -> String {
         format!("[io] {err}")
+    }
+
+    /// Held by every call that writes refs or files of an open workspace, so two callers in this process (the app and
+    /// the Android background sync, which has a Flutter engine of its own) never do so at the
+    /// same time, whatever happens to their engines. Never taken twice by one call.
+    static WRITING: Mutex<()> = Mutex::new(());
+
+    fn exclusive() -> MutexGuard<'static, ()> {
+        // The lock guards no data: after a panic of another call it is as good as before.
+        WRITING.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
     fn open(root: &str) -> R<Workspace> {
@@ -377,6 +388,7 @@ mod native {
     }
 
     pub(crate) fn set_remote(root: &str, url: &str) -> R<VcsStatusDto> {
+        let _writing = exclusive();
         let mut w = open(root)?;
         let url = url.trim();
         // An existing empty folder (e.g. on a network drive) becomes a new bare repository, so
@@ -472,6 +484,7 @@ mod native {
         message: &str,
         author: &VcsAuthorDto,
     ) -> R<Option<String>> {
+        let _writing = exclusive();
         let msg = message.trim();
         if msg.is_empty() {
             return Err("[invalid] the commit message is empty".into());
@@ -556,6 +569,7 @@ mod native {
         author: &VcsAuthorDto,
         r: &VcsResolutionsDto,
     ) -> R<VcsPullOutcomeDto> {
+        let _writing = exclusive();
         let mut w = open(root)?;
         let o = w
             .pull(creds(c).as_ref(), &sig(author)?, &resolutions(r))
@@ -564,6 +578,7 @@ mod native {
     }
 
     pub(crate) fn push(root: &str, c: Option<&VcsCredentialsDto>) -> R<VcsPushOutcomeDto> {
+        let _writing = exclusive();
         let mut w = open(root)?;
         Ok(match w.push(creds(c).as_ref()).map_err(e)? {
             PushOutcome::UpToDate => VcsPushOutcomeDto {
@@ -578,6 +593,7 @@ mod native {
     }
 
     pub(crate) fn discard_changes(root: &str) -> R<VcsStatusDto> {
+        let _writing = exclusive();
         let w = open(root)?;
         w.discard_changes(None).map_err(e)?;
         status_of(&w)
@@ -612,16 +628,19 @@ mod native {
     }
 
     pub(crate) fn create_branch(root: &str, name: &str) -> R<()> {
+        let _writing = exclusive();
         open(root)?.create_branch(name.trim()).map_err(e)
     }
 
     pub(crate) fn switch_branch(root: &str, name: &str) -> R<VcsStatusDto> {
+        let _writing = exclusive();
         let mut w = open(root)?;
         w.switch_branch(name).map_err(e)?;
         status_of(&w)
     }
 
     pub(crate) fn delete_branch(root: &str, name: &str) -> R<()> {
+        let _writing = exclusive();
         open(root)?.delete_branch(name).map_err(e)
     }
 
@@ -631,6 +650,7 @@ mod native {
         author: &VcsAuthorDto,
         r: &VcsResolutionsDto,
     ) -> R<VcsPullOutcomeDto> {
+        let _writing = exclusive();
         let mut w = open(root)?;
         let o = w
             .merge_branch(name, &sig(author)?, &resolutions(r))
@@ -682,6 +702,7 @@ mod native {
         author: &VcsAuthorDto,
         c: Option<&VcsCredentialsDto>,
     ) -> R<VcsReleaseDto> {
+        let _writing = exclusive();
         let version = version.trim().trim_start_matches('v');
         if parse_version(version).is_none() {
             return Err(format!(
@@ -765,6 +786,7 @@ mod native {
         path: &str,
         author: &VcsAuthorDto,
     ) -> R<Option<String>> {
+        let _writing = exclusive();
         open(root)?.restore(rev, path, &sig(author)?).map_err(e)
     }
 
@@ -809,6 +831,7 @@ mod native {
     }
 
     pub(crate) fn library_save(root: &str, library_json: &str) -> R<()> {
+        let _writing = exclusive();
         let lib = jouleon_library::read_library(library_json)
             .map_err(|err| format!("[invalid] {err}"))?;
         let files = jouleon_library::library_record_files(&lib)
@@ -856,6 +879,7 @@ mod native {
     }
 
     pub(crate) fn pin_library(root: &str, l: &VcsPinnedLibraryDto) -> R<VcsManifestDto> {
+        let _writing = exclusive();
         let w = open(root)?;
         let mut m = w.manifest().map_err(e)?;
         let pin = ws::PinnedLibrary {
@@ -871,6 +895,7 @@ mod native {
     }
 
     pub(crate) fn unpin_library(root: &str, name: &str) -> R<VcsManifestDto> {
+        let _writing = exclusive();
         let w = open(root)?;
         let mut m = w.manifest().map_err(e)?;
         m.libraries.retain(|l| l.name != name);
@@ -982,6 +1007,34 @@ mod native {
             interval,
             credentials,
         })
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+        use std::sync::mpsc;
+        use std::time::Duration;
+
+        /// A writing call waits while another one (e.g. of the background sync) runs.
+        #[test]
+        fn a_writing_call_waits_for_the_running_one() {
+            let running = exclusive();
+            let (tx, rx) = mpsc::channel();
+            let second = std::thread::spawn(move || {
+                let author = VcsAuthorDto {
+                    name: "Ada".into(),
+                    email: "ada@example.com".into(),
+                };
+                // Refused for its empty message, but only once it is its turn.
+                tx.send(commit_all("", "", &author)).unwrap();
+            });
+            let early = rx.recv_timeout(Duration::from_millis(300));
+            assert!(matches!(early, Err(mpsc::RecvTimeoutError::Timeout)));
+            drop(running);
+            let late = rx.recv_timeout(Duration::from_secs(30)).unwrap();
+            assert!(late.unwrap_err().starts_with("[invalid]"));
+            second.join().unwrap();
+        }
     }
 }
 

@@ -31,6 +31,7 @@ class WorkspaceConfig {
     this.authorName = '',
     this.authorEmail = '',
     this.mode = SyncMode.automatic,
+    this.background = false,
   });
 
   /// Workspace folder (absolute).
@@ -41,6 +42,10 @@ class WorkspaceConfig {
   final String authorEmail;
 
   final SyncMode mode;
+
+  /// Android, automatic mode: also sync while the app is not on screen (background_sync.dart).
+  /// Off until the user turns it on.
+  final bool background;
 
   VcsAuthorDto get author => VcsAuthorDto(
     name: authorName.trim().isEmpty ? 'Jouleon' : authorName.trim(),
@@ -53,11 +58,13 @@ class WorkspaceConfig {
     String? authorName,
     String? authorEmail,
     SyncMode? mode,
+    bool? background,
   }) => WorkspaceConfig(
     root: root,
     authorName: authorName ?? this.authorName,
     authorEmail: authorEmail ?? this.authorEmail,
     mode: mode ?? this.mode,
+    background: background ?? this.background,
   );
 
   Map<String, Object?> toJson() => {
@@ -65,6 +72,7 @@ class WorkspaceConfig {
     'author_name': authorName,
     'author_email': authorEmail,
     'mode': mode.name,
+    'background': background,
   };
 
   static WorkspaceConfig? fromJson(Object? data) {
@@ -80,6 +88,7 @@ class WorkspaceConfig {
       mode: data['mode'] == SyncMode.manual.name
           ? SyncMode.manual
           : SyncMode.automatic,
+      background: data['background'] == true,
     );
   }
 }

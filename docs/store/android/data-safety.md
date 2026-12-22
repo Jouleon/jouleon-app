@@ -48,6 +48,12 @@ Everything else (location, personal info, financial info, contacts, files and do
 crash logs, diagnostics): **not collected**. Projects and logs stay on the device. The model
 download from Hugging Face sends no user data.
 
+The optional Git workspace (since 3.0) sends projects, the own part library and the author name
+and e-mail address the user entered to a Git host the user chose and signed in to, also from the
+background sync (WorkManager, about hourly, off by default). The developer receives
+nothing. Before the next store upload, check in the Play Console whether this user-initiated
+transfer has to be declared (name, e-mail address, files and docs).
+
 ## Foreground service
 
 `RunService` uses the type **specialUse** (Android 14+, since v2.8.0, issue #223) with the
