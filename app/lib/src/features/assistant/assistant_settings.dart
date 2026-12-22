@@ -50,6 +50,7 @@ class AssistantSettings {
     this.nanoModel = NanoModel.stableFull,
     this.cloudAccess = CloudAccess.apiKey,
     this.claudeCodePath,
+    this.applyDirectly = false,
   });
 
   final AssistantMode mode;
@@ -85,6 +86,9 @@ class AssistantSettings {
   /// Explicit path of the `claude` executable; `null` = search (see [ClaudeCodeClient]).
   final String? claudeCodePath;
 
+  /// The assistant's changes of the project are applied without asking first.
+  final bool applyDirectly;
+
   /// Language the assistant (and the features built on it, e.g. the datasheet import) uses:
   /// the language of the app, `de` or `en`. It is not stored.
   String get language => activeLanguageCode;
@@ -104,6 +108,7 @@ class AssistantSettings {
     NanoModel? nanoModel,
     CloudAccess? cloudAccess,
     String? Function()? claudeCodePath,
+    bool? applyDirectly,
   }) => AssistantSettings(
     mode: mode ?? this.mode,
     modelPath: modelPath != null ? modelPath() : this.modelPath,
@@ -118,6 +123,7 @@ class AssistantSettings {
     claudeCodePath: claudeCodePath != null
         ? claudeCodePath()
         : this.claudeCodePath,
+    applyDirectly: applyDirectly ?? this.applyDirectly,
   );
 
   /// `true` if [other] can keep the backend session of these settings (nothing that the
@@ -148,6 +154,7 @@ class AssistantSettings {
     'nano_model': nanoModel.name,
     'cloud_access': cloudAccess.jsonName,
     'claude_code_path': claudeCodePath,
+    'apply_directly': applyDirectly,
   };
 
   /// Reads [json]; unknown or broken entries fall back to the defaults. Cloud without the
@@ -183,6 +190,7 @@ class AssistantSettings {
       claudeCodePath: (get<String>('claude_code_path') ?? '').trim().isEmpty
           ? null
           : get<String>('claude_code_path')!.trim(),
+      applyDirectly: get<bool>('apply_directly') ?? false,
     );
   }
 }

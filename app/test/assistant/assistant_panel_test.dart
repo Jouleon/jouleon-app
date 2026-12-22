@@ -415,8 +415,9 @@ void main() {
     service.connection.push(ev(AssistantEventKind.answer, text: 'ok'));
     await second;
     expect(service.connected.length, 2);
-    // The conversation of the old language is gone; only the new turn remains.
-    expect(c.read(assistantProvider).turns.length, 1);
-    expect(c.read(assistantProvider).turns.single.user, 'b');
+    // The chat goes on: the new session is told what was said (since v3.4.0).
+    expect(c.read(assistantProvider).turns.map((t) => t.user), ['a', 'b']);
+    final past = service.connection.restored.single.single;
+    expect((past.user, past.answer), ('a', 'ok'));
   });
 }

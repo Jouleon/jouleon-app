@@ -20,6 +20,7 @@ import 'package:jouleon/src/rust/frb_generated.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../settings/mcp_settings_test.dart' show FakeMcpSettingsStore;
+import '../support/layout.dart';
 import '../support/rust_library.dart';
 import 'fakes.dart';
 
@@ -40,6 +41,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
+            classicLayout,
             assistantServiceProvider.overrideWithValue(service),
             assistantSettingsStoreProvider.overrideWithValue(
               FakeSettingsStore(),
@@ -104,6 +106,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          classicLayout,
           assistantServiceProvider.overrideWithValue(service),
           assistantSettingsStoreProvider.overrideWithValue(
             FakeSettingsStore(

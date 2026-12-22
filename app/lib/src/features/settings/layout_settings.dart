@@ -1,7 +1,7 @@
 // Window layout setting (v3.3.0, jouleon/jouleon#379): the classic navigation rail or the
 // assistant with side tabs, kept in `layout_settings.json` in Jouleon's config folder like the
-// language. The classic layout is the default until the assistant layout can do everything by
-// itself (v3.4.0).
+// language. The assistant layout is the default since v3.4.0; the classic one goes away with
+// v3.5.0.
 import 'dart:convert';
 import 'dart:io';
 
@@ -17,10 +17,10 @@ enum AppLayout {
   /// Conversation on the left, pages as tabs of a side panel.
   assistant;
 
-  /// Reads the stored name; anything unknown is [classic].
+  /// Reads the stored name; anything unknown is [assistant].
   static AppLayout fromName(Object? name) =>
       AppLayout.values.where((l) => l.name == name).firstOrNull ??
-      AppLayout.classic;
+      AppLayout.assistant;
 }
 
 /// Persistent [AppLayout]; replaced by a fake in widget tests.
@@ -70,7 +70,7 @@ final layoutStoreProvider = Provider<LayoutStore>(
 );
 
 /// The choice read at app start (`main()` loads it before the first frame); tests override it.
-final initialLayoutProvider = Provider<AppLayout>((ref) => AppLayout.classic);
+final initialLayoutProvider = Provider<AppLayout>((ref) => AppLayout.assistant);
 
 final layoutProvider = NotifierProvider<LayoutController, AppLayout>(
   LayoutController.new,

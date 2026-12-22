@@ -4,6 +4,7 @@
 // ignore_for_file: unused_import, unused_element, unnecessary_import, duplicate_ignore, invalid_use_of_internal_member, annotate_overrides, non_constant_identifier_names, curly_braces_in_flow_control_structures, prefer_const_literals_to_create_immutables, unused_field
 
 import 'api.dart';
+import 'app_actions.dart';
 
 import 'dart:async';
 import 'dart:convert';
@@ -163,6 +164,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  FutureOr<AppActionReplyDto> Function(AppActionDto)
+  dco_decode_DartFn_Inputs_app_action_dto_Output_app_action_reply_dto_AnyhowException(
+    dynamic raw,
+  );
+
+  @protected
   FutureOr<PlatformReplyDto> Function(PlatformPromptDto)
   dco_decode_DartFn_Inputs_platform_prompt_dto_Output_platform_reply_dto_AnyhowException(
     dynamic raw,
@@ -236,6 +243,33 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AcFactorTableDto dco_decode_ac_factor_table_dto(dynamic raw);
 
   @protected
+  AppActionDto dco_decode_app_action_dto(dynamic raw);
+
+  @protected
+  AppActionKindDto dco_decode_app_action_kind_dto(dynamic raw);
+
+  @protected
+  AppActionReplyDto dco_decode_app_action_reply_dto(dynamic raw);
+
+  @protected
+  AppChangeDto dco_decode_app_change_dto(dynamic raw);
+
+  @protected
+  AppCommandDto dco_decode_app_command_dto(dynamic raw);
+
+  @protected
+  AppCompletionDto dco_decode_app_completion_dto(dynamic raw);
+
+  @protected
+  AppEditDto dco_decode_app_edit_dto(dynamic raw);
+
+  @protected
+  AppEditOutcomeDto dco_decode_app_edit_outcome_dto(dynamic raw);
+
+  @protected
+  AppNameDto dco_decode_app_name_dto(dynamic raw);
+
+  @protected
   AssistantBackendKind dco_decode_assistant_backend_kind(dynamic raw);
 
   @protected
@@ -246,6 +280,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   AssistantEventKind dco_decode_assistant_event_kind(dynamic raw);
+
+  @protected
+  AssistantPastTurnDto dco_decode_assistant_past_turn_dto(dynamic raw);
 
   @protected
   B6StudyDto dco_decode_b_6_study_dto(dynamic raw);
@@ -261,6 +298,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   AcFactorTableDto dco_decode_box_autoadd_ac_factor_table_dto(dynamic raw);
+
+  @protected
+  AppActionDto dco_decode_box_autoadd_app_action_dto(dynamic raw);
+
+  @protected
+  AppCommandDto dco_decode_box_autoadd_app_command_dto(dynamic raw);
 
   @protected
   AssistantConfigDto dco_decode_box_autoadd_assistant_config_dto(dynamic raw);
@@ -719,6 +762,23 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<String> dco_decode_list_String(dynamic raw);
 
   @protected
+  List<AppChangeDto> dco_decode_list_app_change_dto(dynamic raw);
+
+  @protected
+  List<AppCompletionDto> dco_decode_list_app_completion_dto(dynamic raw);
+
+  @protected
+  List<AppEditDto> dco_decode_list_app_edit_dto(dynamic raw);
+
+  @protected
+  List<AppNameDto> dco_decode_list_app_name_dto(dynamic raw);
+
+  @protected
+  List<AssistantPastTurnDto> dco_decode_list_assistant_past_turn_dto(
+    dynamic raw,
+  );
+
+  @protected
   List<BsatPointDto> dco_decode_list_bsat_point_dto(dynamic raw);
 
   @protected
@@ -1086,6 +1146,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AcFactorTableDto? dco_decode_opt_box_autoadd_ac_factor_table_dto(dynamic raw);
 
   @protected
+  AppActionDto? dco_decode_opt_box_autoadd_app_action_dto(dynamic raw);
+
+  @protected
+  AppCommandDto? dco_decode_opt_box_autoadd_app_command_dto(dynamic raw);
+
+  @protected
   B6StudyDto? dco_decode_opt_box_autoadd_b_6_study_dto(dynamic raw);
 
   @protected
@@ -1177,6 +1243,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PermeabilityBiasDto? dco_decode_opt_box_autoadd_permeability_bias_dto(
     dynamic raw,
   );
+
+  @protected
+  ProjectFileDto? dco_decode_opt_box_autoadd_project_file_dto(dynamic raw);
 
   @protected
   ProjectParameterDto? dco_decode_opt_box_autoadd_project_parameter_dto(
@@ -1826,6 +1895,37 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AcFactorTableDto sse_decode_ac_factor_table_dto(SseDeserializer deserializer);
 
   @protected
+  AppActionDto sse_decode_app_action_dto(SseDeserializer deserializer);
+
+  @protected
+  AppActionKindDto sse_decode_app_action_kind_dto(SseDeserializer deserializer);
+
+  @protected
+  AppActionReplyDto sse_decode_app_action_reply_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  AppChangeDto sse_decode_app_change_dto(SseDeserializer deserializer);
+
+  @protected
+  AppCommandDto sse_decode_app_command_dto(SseDeserializer deserializer);
+
+  @protected
+  AppCompletionDto sse_decode_app_completion_dto(SseDeserializer deserializer);
+
+  @protected
+  AppEditDto sse_decode_app_edit_dto(SseDeserializer deserializer);
+
+  @protected
+  AppEditOutcomeDto sse_decode_app_edit_outcome_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  AppNameDto sse_decode_app_name_dto(SseDeserializer deserializer);
+
+  @protected
   AssistantBackendKind sse_decode_assistant_backend_kind(
     SseDeserializer deserializer,
   );
@@ -1846,6 +1946,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  AssistantPastTurnDto sse_decode_assistant_past_turn_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   B6StudyDto sse_decode_b_6_study_dto(SseDeserializer deserializer);
 
   @protected
@@ -1859,6 +1964,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   AcFactorTableDto sse_decode_box_autoadd_ac_factor_table_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  AppActionDto sse_decode_box_autoadd_app_action_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  AppCommandDto sse_decode_box_autoadd_app_command_dto(
     SseDeserializer deserializer,
   );
 
@@ -2459,6 +2574,27 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<String> sse_decode_list_String(SseDeserializer deserializer);
 
   @protected
+  List<AppChangeDto> sse_decode_list_app_change_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<AppCompletionDto> sse_decode_list_app_completion_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<AppEditDto> sse_decode_list_app_edit_dto(SseDeserializer deserializer);
+
+  @protected
+  List<AppNameDto> sse_decode_list_app_name_dto(SseDeserializer deserializer);
+
+  @protected
+  List<AssistantPastTurnDto> sse_decode_list_assistant_past_turn_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<BsatPointDto> sse_decode_list_bsat_point_dto(
     SseDeserializer deserializer,
   );
@@ -2946,6 +3082,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  AppActionDto? sse_decode_opt_box_autoadd_app_action_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  AppCommandDto? sse_decode_opt_box_autoadd_app_command_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   B6StudyDto? sse_decode_opt_box_autoadd_b_6_study_dto(
     SseDeserializer deserializer,
   );
@@ -3063,6 +3209,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PermeabilityBiasDto? sse_decode_opt_box_autoadd_permeability_bias_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  ProjectFileDto? sse_decode_opt_box_autoadd_project_file_dto(
     SseDeserializer deserializer,
   );
 
@@ -3817,6 +3968,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void
+  sse_encode_DartFn_Inputs_app_action_dto_Output_app_action_reply_dto_AnyhowException(
+    FutureOr<AppActionReplyDto> Function(AppActionDto) self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void
   sse_encode_DartFn_Inputs_platform_prompt_dto_Output_platform_reply_dto_AnyhowException(
     FutureOr<PlatformReplyDto> Function(PlatformPromptDto) self,
     SseSerializer serializer,
@@ -3903,6 +4061,45 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_app_action_dto(AppActionDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_app_action_kind_dto(
+    AppActionKindDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_app_action_reply_dto(
+    AppActionReplyDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_app_change_dto(AppChangeDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_app_command_dto(AppCommandDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_app_completion_dto(
+    AppCompletionDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_app_edit_dto(AppEditDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_app_edit_outcome_dto(
+    AppEditOutcomeDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_app_name_dto(AppNameDto self, SseSerializer serializer);
+
+  @protected
   void sse_encode_assistant_backend_kind(
     AssistantBackendKind self,
     SseSerializer serializer,
@@ -3927,6 +4124,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_assistant_past_turn_dto(
+    AssistantPastTurnDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_b_6_study_dto(B6StudyDto self, SseSerializer serializer);
 
   @protected
@@ -3942,6 +4145,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_ac_factor_table_dto(
     AcFactorTableDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_app_action_dto(
+    AppActionDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_app_command_dto(
+    AppCommandDto self,
     SseSerializer serializer,
   );
 
@@ -4723,6 +4938,36 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_String(List<String> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_app_change_dto(
+    List<AppChangeDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_app_completion_dto(
+    List<AppCompletionDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_app_edit_dto(
+    List<AppEditDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_app_name_dto(
+    List<AppNameDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_assistant_past_turn_dto(
+    List<AssistantPastTurnDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_bsat_point_dto(
     List<BsatPointDto> self,
     SseSerializer serializer,
@@ -5351,6 +5596,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_app_action_dto(
+    AppActionDto? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_app_command_dto(
+    AppCommandDto? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_b_6_study_dto(
     B6StudyDto? self,
     SseSerializer serializer,
@@ -5491,6 +5748,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_permeability_bias_dto(
     PermeabilityBiasDto? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_project_file_dto(
+    ProjectFileDto? self,
     SseSerializer serializer,
   );
 

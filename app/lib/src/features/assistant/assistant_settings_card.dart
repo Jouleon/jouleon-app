@@ -356,6 +356,10 @@ class _AssistantSettingsCardState extends ConsumerState<AssistantSettingsCard> {
             l10n.assistantSettingsRecommendedModels,
             style: theme.textTheme.labelLarge,
           ),
+          Text(
+            l10n.assistantSettingsModelsHint,
+            style: theme.textTheme.bodySmall,
+          ),
           for (final m in models)
             _ModelTile(
               model: m,

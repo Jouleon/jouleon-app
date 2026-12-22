@@ -14,6 +14,7 @@ import 'package:material_ui/material_ui.dart';
 import '../settings/mcp_settings_test.dart'
     show FakeMcpBackend, FakeMcpSettingsStore;
 import '../assistant/fakes.dart' show FakeSettingsStore;
+import '../support/layout.dart';
 import '../support/rust_library.dart';
 import 'language_switch_test.dart' show FakeLanguageStore;
 
@@ -40,6 +41,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          classicLayout,
           mcpBackendProvider.overrideWithValue(backend ?? FakeMcpBackend()),
           mcpSettingsStoreProvider.overrideWithValue(FakeMcpSettingsStore()),
           languageStoreProvider.overrideWithValue(store ?? FakeLanguageStore()),

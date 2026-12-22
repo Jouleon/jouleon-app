@@ -122,7 +122,8 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
     _actions = ref.read(projectActionsProvider)
       ..save = save
       ..confirmDiscard = confirmDiscard
-      ..openExample = openBundledExample;
+      ..openExample = openBundledExample
+      ..openPath = open;
     // Ask before the window closes with unsaved changes (desktop).
     _lifecycle = AppLifecycleListener(
       onExitRequested: () async => await confirmDiscard()
@@ -140,6 +141,7 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
     if (_actions.openExample == openBundledExample) {
       _actions.openExample = null;
     }
+    if (_actions.openPath == open) _actions.openPath = null;
     if (widget.focusNode == null) _focus.dispose();
     _lifecycle.dispose();
     _tabs.dispose();
@@ -416,12 +418,13 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
     ),
   ];
 
-  /// File › Open (or a recent file when [path] is given).
-  Future<void> open([String? path]) async {
-    if (!await confirmDiscard()) return;
+  /// File › Open (or a recent file when [path] is given). `true` if the project is open,
+  /// `false` if the file could not be read (the user was told), `null` if the user cancelled.
+  Future<bool?> open([String? path]) async {
+    if (!await confirmDiscard()) return null;
     final fromRecent = path != null;
     path ??= await _fs.pickOpenPath();
-    if (path == null) return;
+    if (path == null) return null;
     // Automatic sync: pull first, so the newest state of a workspace project opens.
     await ref.read(syncProvider.notifier).beforeOpen(path);
     String? text;
@@ -430,17 +433,19 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
       _ctl.open(text, path);
       _hideStart();
       await ref.read(recentFilesProvider.notifier).add(path);
+      return true;
     } catch (e, st) {
       ErrorReporter.instance.reportFfi(e, st, 'open $path');
       // A file of a newer Jouleon stays in the recent list: it opens after an update.
       if (text != null && projectJsonIsNewerVersion(json: text)) {
         _snack(newerVersionMessage(path));
-        return;
+        return false;
       }
       if (fromRecent) await ref.read(recentFilesProvider.notifier).remove(path);
       _snack(
         currentL10n.projectOpenFailed(displayPath(path), localizedError(e)),
       );
+      return false;
     }
   }
 

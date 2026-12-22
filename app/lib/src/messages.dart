@@ -195,7 +195,7 @@ String _inner(String s) {
 
 /// Text of an error thrown by a bridge call (a Rust `String` error) or by Dart I/O, without the
 /// wrapper of the exception class.
-String _unwrap(Object error) {
+String errorText(Object error) {
   var s = error.toString().trim();
   // Wrappers of Dart exceptions: keep the message only.
   for (final p in [
@@ -214,7 +214,7 @@ String _unwrap(Object error) {
 /// Display text of an error from a bridge call in the interface language: German while the
 /// interface is German ([germanError]), otherwise the English text as Rust wrote it.
 String localizedError(Object error) =>
-    isGerman ? germanError(error) : _unwrap(error);
+    isGerman ? germanError(error) : errorText(error);
 
 /// [text] (a [localizedError] text) without a leading "calculation failed: " /
 /// "Berechnung fehlgeschlagen: ", for the places whose own text already says that the
@@ -230,7 +230,7 @@ String withoutCalculationFailed(String text) {
 
 /// German text of an error thrown by a bridge call (a Rust `String` error) or by Dart I/O.
 String germanError(Object error) {
-  final s = _germanSymbolLabels(_unwrap(error));
+  final s = _germanSymbolLabels(errorText(error));
   for (final (re, f) in _rules) {
     final m = re.firstMatch(s);
     if (m != null) return f(m);

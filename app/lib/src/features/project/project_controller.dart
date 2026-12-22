@@ -307,6 +307,29 @@ class ProjectController extends Notifier<ProjectState> {
     state.generation + 1,
   );
 
+  /// Replaces the workspace with the new, unsaved project [f] (an app action). It counts as
+  /// changed if it differs from the default project of its topology.
+  void newFromFile(ProjectFileDto f) {
+    final s = _loaded(f, null, state.generation + 1);
+    final baseline = projectFileToJson(
+      file: withTemplateSchematic(
+        projectFileNew(topology: f.project.study.topology),
+      ),
+    );
+    state = ProjectState(
+      project: s.project,
+      simulation: s.simulation,
+      path: null,
+      savedJson: baseline,
+      generation: s.generation,
+      dirty: s.savedJson != baseline,
+      validationError: s.validationError,
+      fieldErrors: const {},
+      calculated: null,
+      calculation: 0,
+    );
+  }
+
   /// Replaces the workspace with a new own-circuit project (format v9) holding [schematic]
   /// (default: empty) and [analysis] (default: Rust's defaults), named [name] (default: the
   /// schematic title, else Rust's default name). Returns the new generation.
@@ -682,13 +705,19 @@ class ProjectController extends Notifier<ProjectState> {
 
   /// Applies a whole confirmed proposal (project and simulation section), e.g. an assistant
   /// proposal after the user confirmed its diff. The file path and saved state stay, so the
-  /// workspace becomes dirty.
-  void applyFile(ProjectFileDto f) => _edit(f.project, f.simulation);
+  /// workspace becomes dirty. With [ownStep] it is always an undo step of its own, also while
+  /// the user is typing in a text field (an app action).
+  void applyFile(ProjectFileDto f, {bool ownStep = false}) =>
+      _edit(f.project, f.simulation, ownStep: ownStep);
 
   /// Applies an edit of the simulation section.
   void updateSimulation(SimulationDto sim) => _edit(state.project, sim);
 
-  void _edit(ProjectDto edited, SimulationDto editedSim) {
+  void _edit(
+    ProjectDto edited,
+    SimulationDto editedSim, {
+    bool ownStep = false,
+  }) {
     // The stored template schematic follows the operating point, the parts and the
     // simulation inputs (c_out, f_out).
     final f = withTemplateSchematic(
@@ -699,7 +728,7 @@ class ProjectController extends Notifier<ProjectState> {
       if (json != _json) _refuseEdit();
       return;
     }
-    _record(json);
+    _record(json, ownStep: ownStep);
     _set(f, json, fieldErrors: state.fieldErrors);
   }
 
@@ -736,11 +765,15 @@ class ProjectController extends Notifier<ProjectState> {
     }
   }
 
+  /// `projectFileToJson` text of the current state: tells whether the project is still as an
+  /// app action left it.
+  String? get currentJson => _json;
+
   /// Puts the current state on the undo stack before an edit to the state of [json], unless
   /// the edit changes nothing or continues the typing in one text field.
-  void _record(String? json) {
+  void _record(String? json, {bool ownStep = false}) {
     if (json != null && json == _json) return;
-    final typing = _Typing.current();
+    final typing = ownStep ? null : _Typing.current();
     final last = _lastTyping;
     final continues =
         typing != null &&

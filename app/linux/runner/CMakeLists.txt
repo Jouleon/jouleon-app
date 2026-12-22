@@ -19,6 +19,13 @@ apply_standard_settings(${BINARY_NAME})
 # Add preprocessor definitions for the application ID.
 add_definitions(-DAPPLICATION_ID="${APPLICATION_ID}")
 
+# libgcc_s comes first, so that the C++ exceptions of every library use its unwinder.
+# libflutter_linux_gtk.so exports an own `_Unwind_RaiseException`; found first, it ends the app
+# with "terminate called" at an exception that llama.cpp (in libjouleon_ffi.so) throws and
+# catches itself, e.g. while it reads the chat template of a model.
+target_link_options(${BINARY_NAME} PRIVATE
+  "LINKER:--push-state,--no-as-needed,-lgcc_s,--pop-state")
+
 # Add dependency libraries. Add any application-specific dependencies here.
 target_link_libraries(${BINARY_NAME} PRIVATE flutter)
 target_link_libraries(${BINARY_NAME} PRIVATE PkgConfig::GTK)

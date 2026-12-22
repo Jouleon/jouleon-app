@@ -15,6 +15,7 @@ import 'package:jouleon/src/rust/frb_generated.dart';
 import 'package:jouleon/src/widgets/line_plot.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'support/layout.dart';
 import 'support/rust_library.dart';
 
 String _stats(List<int> microseconds) {
@@ -84,7 +85,9 @@ void main() {
     tester.view.physicalSize = const Size(1920, 1080);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(const ProviderScope(child: JouleonApp()));
+    await tester.pumpWidget(
+      ProviderScope(overrides: [classicLayout], child: const JouleonApp()),
+    );
     await tester.tap(find.byKey(const Key('nav.plot')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('plot.source')));

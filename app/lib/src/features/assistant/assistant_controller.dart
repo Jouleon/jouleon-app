@@ -7,6 +7,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../l10n/l10n.dart';
 import '../../error_log.dart';
 import '../../rust/api.dart';
+import '../../rust/app_actions.dart';
+import '../../shell/app_action_host.dart';
 import '../project/project_controller.dart';
 import 'assistant_service.dart';
 import 'assistant_settings.dart';
@@ -32,6 +34,24 @@ class ToolTrace {
   final bool isError;
 
   bool get running => resultJson == null;
+
+  Map<String, Object?> toJson(int maxResult) => {
+    'id': id,
+    'name': name,
+    'arguments': argumentsJson,
+    if (resultJson case final r?)
+      'result': r.length > maxResult ? '${r.substring(0, maxResult)} …' : r,
+    'error': isError,
+  };
+
+  static ToolTrace fromJson(Map<Object?, Object?> json) => ToolTrace(
+    id: '${json['id']}',
+    name: '${json['name']}',
+    argumentsJson: '${json['arguments'] ?? ''}',
+    // A call that was running when the app ended has no result.
+    resultJson: '${json['result'] ?? ''}',
+    isError: json['error'] == true,
+  );
 }
 
 enum TurnStatus { running, done, error, cancelled }
@@ -45,6 +65,7 @@ class ChatTurn {
     this.unverified = const [],
     this.status = TurnStatus.running,
     this.error,
+    this.local,
   });
 
   final String user;
@@ -59,12 +80,16 @@ class ChatTurn {
   /// Error message of a failed turn.
   final String? error;
 
+  /// Whether a model on this device answered; `null` if none did.
+  final bool? local;
+
   ChatTurn copyWith({
     String? answer,
     List<ToolTrace>? tools,
     List<UnverifiedNumberDto>? unverified,
     TurnStatus? status,
     String? error,
+    bool? local,
   }) => ChatTurn(
     user: user,
     answer: answer ?? this.answer,
@@ -72,8 +97,78 @@ class ChatTurn {
     unverified: unverified ?? this.unverified,
     status: status ?? this.status,
     error: error ?? this.error,
+    local: local ?? this.local,
   );
+
+  /// Stored form (saved conversations); a tool result longer than [maxResult] characters is
+  /// cut.
+  Map<String, Object?> toJson(int maxResult) => {
+    'user': user,
+    'answer': answer,
+    'tools': [for (final t in tools) t.toJson(maxResult)],
+    'unverified': [
+      for (final n in unverified)
+        {'text': n.text, 'value': n.value, 'start': n.start, 'end': n.end},
+    ],
+    'status': status.name,
+    'error': ?error,
+    'local': ?local,
+  };
+
+  /// Reads [toJson]; a turn that was running when the app ended counts as cancelled.
+  static ChatTurn fromJson(Map<Object?, Object?> json) {
+    List<Map<Object?, Object?>> list(String key) => [
+      if (json[key] case final List<Object?> l) ...l.whereType<Map>(),
+    ];
+    final status = TurnStatus.values
+        .where((s) => s.name == json['status'])
+        .firstOrNull;
+    return ChatTurn(
+      user: '${json['user'] ?? ''}',
+      answer: '${json['answer'] ?? ''}',
+      tools: [for (final t in list('tools')) ToolTrace.fromJson(t)],
+      unverified: [
+        for (final n in list('unverified'))
+          if (n case {
+            'text': final String text,
+            'value': final num value,
+            'start': final int start,
+            'end': final int end,
+          })
+            UnverifiedNumberDto(
+              text: text,
+              value: value.toDouble(),
+              start: start,
+              end: end,
+            ),
+      ],
+      status: status == null || status == TurnStatus.running
+          ? TurnStatus.cancelled
+          : status,
+      error: json['error'] is String ? json['error'] as String : null,
+      local: json['local'] is bool ? json['local'] as bool : null,
+    );
+  }
 }
+
+/// The part of [turns] that a model may get to continue the conversation: finished answers. A
+/// model in the cloud gets none that a model on this device gave, because the user has not
+/// sent those anywhere.
+List<AssistantPastTurnDto> turnsForModel(
+  List<ChatTurn> turns, {
+  required bool local,
+}) => [
+  for (final t in turns)
+    if (t.status == TurnStatus.done && (local || t.local == false))
+      AssistantPastTurnDto(
+        user: t.user,
+        answer: t.answer,
+        toolResults: [
+          for (final x in t.tools)
+            if (!x.isError && !x.running) x.resultJson!,
+        ],
+      ),
+];
 
 enum ConnectionStatus { none, connecting, ready, failed }
 
@@ -159,6 +254,9 @@ class AssistantController extends Notifier<AssistantState> {
 
   AssistantConnection? _conn;
   Future<AssistantConnection?>? _connecting;
+
+  /// Counts the ended sessions: one that ends while it is being loaded is not used.
+  int _session = 0;
   StreamSubscription<AssistantEventDto>? _sub;
 
   /// Completes when the running [send] has ended (answer, error, cancel or [_stopListening]).
@@ -179,11 +277,17 @@ class AssistantController extends Notifier<AssistantState> {
 
   @override
   AssistantState build() {
-    ref.onDispose(_drop);
+    ref.onDispose(() {
+      _stopListening();
+      _conn?.dispose();
+    });
     // Every change of the open project reaches a running session at once.
     ref.listen(assistantProjectProvider, (_, p) {
       if (_conn != null) _syncProject(_conn!, p);
     });
+    // With the conversation of the assistant layout the model can operate the app; a session
+    // is made for one or the other.
+    ref.listen(appActionHostProvider, (_, _) => _endSession());
     restored = Future.microtask(() async {
       final s = await _store.load();
       if (s != null) state = state.copyWith(settings: s);
@@ -219,19 +323,32 @@ class AssistantController extends Notifier<AssistantState> {
     });
   }
 
-  /// Ends the session (and the chat) if the app language changed since it was created: the
-  /// language is part of the system instruction, which cannot be changed afterwards.
+  /// Ends the session if the app language changed since it was created: the language is part
+  /// of the system instruction, which cannot be changed afterwards.
   void _syncLanguage() {
     if (_conn == null || _connLanguage == activeLanguageCode) return;
+    _endSession();
+  }
+
+  /// Ends the session; the chat stays, and the next session continues it.
+  void _endSession() {
+    final open = _conn != null || _connecting != null;
     _drop();
-    state = state.copyWith(
-      connection: ConnectionStatus.none,
-      connectError: () => null,
-      turns: const [],
-    );
+    if (state.busy) {
+      _updateLast((t) => t.copyWith(status: TurnStatus.cancelled));
+    }
+    if (open || state.connection != ConnectionStatus.none) {
+      state = state.copyWith(
+        connection: ConnectionStatus.none,
+        connectError: () => null,
+      );
+    }
   }
 
   void _drop() {
+    _session++;
+    // An action of the running message must not wait for the user any more.
+    if (_sub != null) ref.read(appActionHostProvider)?.stop();
     _stopListening();
     _connLanguage = null;
     _sentProject = null;
@@ -240,18 +357,11 @@ class AssistantController extends Notifier<AssistantState> {
     _connecting = null;
   }
 
-  /// Applies and stores new settings. A change of backend ends the current session (and the
-  /// chat); it is created again when needed.
+  /// Applies and stores new settings. A change of backend ends the current session; it is
+  /// created again when needed and continues the chat ([turnsForModel]).
   void updateSettings(AssistantSettings s) {
     final old = state.settings;
-    if (!old.sameBackend(s)) {
-      _drop();
-      state = state.copyWith(
-        connection: ConnectionStatus.none,
-        connectError: () => null,
-        turns: const [],
-      );
-    }
+    if (!old.sameBackend(s)) _endSession();
     state = state.copyWith(settings: s);
     _store.save(s);
     if (state.panelOpen && state.enabled && !old.sameBackend(s)) {
@@ -289,10 +399,20 @@ class AssistantController extends Notifier<AssistantState> {
       connectError: () => null,
     );
     final language = activeLanguageCode;
+    final session = _session;
     try {
       final c = await _service.connect(s);
       // Settings changed while loading: this session is stale.
-      if (!identical(state.settings, s) && !state.settings.sameBackend(s)) {
+      if (session != _session) {
+        c.dispose();
+        return null;
+      }
+      if (ref.read(appActionHostProvider) case final host?) {
+        await c.setAppHost(host.run);
+      }
+      final past = turnsForModel(state.turns, local: c.isLocal);
+      if (past.isNotEmpty) await c.restore(past);
+      if (session != _session) {
         c.dispose();
         return null;
       }
@@ -306,6 +426,7 @@ class AssistantController extends Notifier<AssistantState> {
       _syncProject(c, ref.read(assistantProjectProvider));
       return c;
     } catch (e) {
+      if (session != _session) return null;
       _connecting = null;
       state = state.copyWith(
         connection: ConnectionStatus.failed,
@@ -329,13 +450,19 @@ class AssistantController extends Notifier<AssistantState> {
     final c = await _ensureConnected();
     if (c == null) {
       _updateLast(
-        (turn) => turn.copyWith(
-          status: TurnStatus.error,
-          error: state.connectError ?? currentL10n.assistantPanelNotConnected,
-        ),
+        // Not if the session was ended on purpose while it was loading.
+        (turn) => turn.status != TurnStatus.running
+            ? turn
+            : turn.copyWith(
+                status: TurnStatus.error,
+                error:
+                    state.connectError ??
+                    currentL10n.assistantPanelNotConnected,
+              ),
       );
       return;
     }
+    _updateLast((turn) => turn.copyWith(local: c.isLocal));
     // The turn answers about the project as it is now.
     _syncProject(c, ref.read(assistantProjectProvider));
     await _projectSync;
@@ -431,14 +558,24 @@ class AssistantController extends Notifier<AssistantState> {
   }
 
   /// Cancels the running reply.
-  void cancel() => _conn?.cancel();
+  void cancel() {
+    _conn?.cancel();
+    ref.read(appActionHostProvider)?.stop();
+  }
 
   /// Clears the chat and the conversation in the backend.
-  Future<void> clear() async {
-    _conn?.cancel();
+  Future<void> clear() => setTurns(const []);
+
+  /// Replaces the chat with [turns] (a saved conversation), which the backend then continues.
+  /// A running reply is cancelled.
+  Future<void> setTurns(List<ChatTurn> turns) async {
+    if (state.busy) cancel();
     _stopListening();
-    state = state.copyWith(turns: const []);
-    await _conn?.reset();
+    state = state.copyWith(turns: turns);
+    final c = _conn;
+    if (c == null) return;
+    final past = turnsForModel(turns, local: c.isLocal);
+    await (past.isEmpty ? c.reset() : c.restore(past));
   }
 
   static String _errorText(Object e) {

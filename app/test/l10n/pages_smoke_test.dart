@@ -63,6 +63,7 @@ void main() {
         final l = lookupAppLocalizations(Locale(lang));
         final container = ProviderContainer(
           overrides: [
+            classicLayout,
             mcpBackendProvider.overrideWithValue(FakeMcpBackend()),
             mcpSettingsStoreProvider.overrideWithValue(FakeMcpSettingsStore()),
             languageStoreProvider.overrideWithValue(FakeLanguageStore()),
@@ -132,6 +133,7 @@ void main() {
     tester.platformDispatcher.localesTestValue = const [Locale('de')];
     final container = ProviderContainer(
       overrides: [
+        classicLayout,
         mcpBackendProvider.overrideWithValue(FakeMcpBackend()),
         mcpSettingsStoreProvider.overrideWithValue(FakeMcpSettingsStore()),
         languageStoreProvider.overrideWithValue(FakeLanguageStore()),

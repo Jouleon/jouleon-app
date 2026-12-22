@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../l10n/l10n.dart';
 import '../../rust/api.dart';
+import '../../rust/app_actions.dart';
 import '../../platform.dart';
 import 'assistant_settings.dart';
 import 'claude_code.dart';
@@ -30,6 +31,14 @@ abstract interface class AssistantConnection {
 
   /// Clears the conversation.
   Future<void> reset();
+
+  /// Continues the conversation [turns], oldest first; waits for a running message.
+  Future<void> restore(List<AssistantPastTurnDto> turns);
+
+  /// Lets the model operate the app: [run] performs one action and answers when it has ended.
+  Future<void> setAppHost(
+    Future<AppActionReplyDto> Function(AppActionDto action) run,
+  );
 
   /// Releases the backend (and a loaded model).
   void dispose();
@@ -157,6 +166,15 @@ class _RustConnection implements AssistantConnection {
 
   @override
   Future<void> reset() => assistantReset(session: _session);
+
+  @override
+  Future<void> restore(List<AssistantPastTurnDto> turns) =>
+      assistantRestore(session: _session, turns: turns);
+
+  @override
+  Future<void> setAppHost(
+    Future<AppActionReplyDto> Function(AppActionDto action) run,
+  ) => assistantSetAppHost(session: _session, run: run);
 
   @override
   Future<void> setProject(String? json) =>

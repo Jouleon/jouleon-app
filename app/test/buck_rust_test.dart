@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:jouleon/src/rust/api.dart';
 import 'package:jouleon/src/rust/frb_generated.dart';
 
+import 'support/layout.dart';
 import 'support/rust_library.dart';
 
 void main() {
@@ -74,7 +75,9 @@ void main() {
     tester.view.physicalSize = const Size(1280, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(const ProviderScope(child: JouleonApp()));
+    await tester.pumpWidget(
+      ProviderScope(overrides: [classicLayout], child: const JouleonApp()),
+    );
     await tester.tap(find.byKey(const Key('nav.buck')));
     await tester.pumpAndSettle();
     expect(find.textContaining('Rust-Kern ${coreVersion()}'), findsOneWidget);

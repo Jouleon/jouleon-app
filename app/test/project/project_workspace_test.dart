@@ -13,6 +13,7 @@ import 'package:jouleon/src/rust/api.dart';
 import 'package:jouleon/src/rust/frb_generated.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../support/layout.dart';
 import '../support/rust_library.dart';
 
 /// Files in memory; the dialogs return the paths queued in [openPaths] / [savePaths].
@@ -70,6 +71,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          classicLayout,
           projectFileSystemProvider.overrideWithValue(fs),
           recentFilesStoreProvider.overrideWithValue(recent),
         ],

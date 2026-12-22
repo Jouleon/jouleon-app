@@ -6,6 +6,7 @@ import 'dart:io';
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jouleon/src/app.dart';
@@ -88,7 +89,15 @@ void main() {
     });
   }
 
-  testWidgets('classic is the default; switching keeps project and settings', (
+  test('the assistant layout is the default; a stored choice stays', () {
+    final c = ProviderContainer();
+    addTearDown(c.dispose);
+    expect(c.read(layoutProvider), AppLayout.assistant);
+    expect(AppLayout.fromName('classic'), AppLayout.classic);
+    expect(AppLayout.fromName('unknown'), AppLayout.assistant);
+  });
+
+  testWidgets('switching the layout keeps project and settings', (
     tester,
   ) async {
     final app = ShellApp(tester);
@@ -162,8 +171,8 @@ void main() {
       findsWidgets,
     );
 
-    // "Clear" empties the conversation, not the project.
-    await app.tap('assistant.clear');
+    // "New conversation" empties the conversation, not the project.
+    await app.tap('conversation.new');
     expect(app.entries, isEmpty);
     expect(app.container.read(projectProvider).calculated, isNotNull);
   });
@@ -189,12 +198,21 @@ void main() {
     await app.keys(LogicalKeyboardKey.enter);
     await tester.pump();
     expect(app.results.last.phase, ResultPhase.running);
+    final first = app.container.read(conversationProvider.notifier).id;
     ctl.markSaved('/p/x.jouleon', ctl.toJson());
     await app.tapOnly('sidebar.open');
     await app.waitFor(
       () => app.container.read(projectProvider).path == '/p/a.jouleon',
     );
-    expect(app.results.last.phase, ResultPhase.replaced);
+    // The other project has its own conversation; the first one keeps what happened.
+    expect(app.entries.single, isA<ProjectEntry>());
+    final kept = app.saved.singleWhere((c) => c.id == first);
+    expect(
+      kept.entries.whereType<Map>().lastWhere(
+        (e) => e['type'] == 'result',
+      )['phase'],
+      'replaced',
+    );
   });
 
   testWidgets('the schematic of a template follows the width of its tab', (
@@ -299,7 +317,11 @@ void main() {
     expect(find.byKey(const Key('assistant.answer.0')), findsOneWidget);
 
     await app.tapAndCalculate('project.calculate');
-    expect(app.entries.map((e) => e.runtimeType), [QuestionEntry, ResultEntry]);
+    expect(app.entries.map((e) => e.runtimeType), [
+      QuestionEntry,
+      AnswerEntry,
+      ResultEntry,
+    ]);
     expectNoFrameworkError(tester);
   });
 
@@ -308,7 +330,9 @@ void main() {
     (tester) async {
       final app = ShellApp(tester);
       await app.pump();
-      expect(find.byKey(const Key('assistant.input')), findsNothing);
+      // Commands work without it.
+      expect(find.byKey(const Key('assistant.input')), findsOneWidget);
+      expect(find.byKey(const Key('input.approval')), findsNothing);
       await app.tap('conversation.setup');
       expect(app.tabs.active, AppView.settings);
       expect(app.assistant.connected, isEmpty);

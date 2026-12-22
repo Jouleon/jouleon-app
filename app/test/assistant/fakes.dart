@@ -6,6 +6,7 @@ import 'package:jouleon/src/features/assistant/assistant_service.dart';
 import 'package:jouleon/src/features/assistant/assistant_settings.dart';
 import 'package:jouleon/src/features/assistant/model_download.dart';
 import 'package:jouleon/src/rust/api.dart';
+import 'package:jouleon/src/rust/app_actions.dart';
 
 AssistantEventDto ev(
   AssistantEventKind kind, {
@@ -69,9 +70,52 @@ class FakeConnection implements AssistantConnection {
   @override
   Future<void> setProject(String? json) async => projects.add(json);
 
+  /// Every `restore` call, in order.
+  final restored = <List<AssistantPastTurnDto>>[];
+
+  @override
+  Future<void> restore(List<AssistantPastTurnDto> turns) async =>
+      restored.add(turns);
+
+  /// Runs an app action like a tool call of the model; `null` until the app offers them.
+  Future<AppActionReplyDto> Function(AppActionDto action)? app;
+
+  @override
+  Future<void> setAppHost(
+    Future<AppActionReplyDto> Function(AppActionDto action) run,
+  ) async => app = run;
+
   @override
   void dispose() => disposed = true;
 }
+
+/// An app action with only the fields that [kind] needs.
+AppActionDto action(
+  AppActionKindDto kind, {
+  String view = '',
+  List<String> signals = const [],
+  String? template,
+  String? name,
+  Map<String, Object> values = const {},
+  String example = '',
+  int recent = 0,
+}) => AppActionDto(
+  kind: kind,
+  view: view,
+  signals: signals,
+  template: template,
+  name: name,
+  values: [
+    for (final MapEntry(:key, :value) in values.entries)
+      AppEditDto(
+        parameter: key,
+        number: value is num ? value.toDouble() : null,
+        text: value is String ? value : null,
+      ),
+  ],
+  example: example,
+  recent: recent,
+);
 
 class FakeAssistantService implements AssistantService {
   FakeAssistantService({

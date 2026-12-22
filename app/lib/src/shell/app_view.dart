@@ -26,6 +26,7 @@ enum AppView {
   buck(HelpTopic.buck, minWidth: 420, page: AppTab.buck),
   datasheet(HelpTopic.settings, minWidth: 640),
   versions(HelpTopic.settings, minWidth: 480),
+  report(HelpTopic.project, minWidth: 560),
   help(HelpTopic.project, minWidth: 420),
   settings(HelpTopic.settings, minWidth: 480);
 
@@ -56,6 +57,7 @@ String appViewLabel(AppLocalizations l, AppView view) => switch (view) {
   AppView.results => l.projectTabResults,
   AppView.datasheet => l.shellViewDatasheet,
   AppView.versions => l.shellViewVersions,
+  AppView.report => l.shellViewReport,
   AppView.help => l.shellViewHelp,
   AppView.settings => l.navSettings,
   _ => appTabLabel(l, view.page!),
@@ -67,6 +69,7 @@ IconData appViewIcon(AppView view) => switch (view) {
   AppView.results => Icons.bar_chart,
   AppView.datasheet => Icons.picture_as_pdf_outlined,
   AppView.versions => Icons.history,
+  AppView.report => Icons.description_outlined,
   AppView.help => Icons.help_outline,
   AppView.settings => Icons.settings_outlined,
   _ => appTabIcon(view.page!),
