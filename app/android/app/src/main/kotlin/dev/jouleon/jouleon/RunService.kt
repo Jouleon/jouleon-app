@@ -23,6 +23,10 @@ import android.os.PowerManager
  * It needs the FOREGROUND_SERVICE_SPECIAL_USE permission and the subtype property in the
  * manifest; Google Play asks for the same justification in the Play Console declaration.
  * The wake lock is released with the service, at the latest after [MAX_RUN_MS].
+ *
+ * A short calculation ends before Android has delivered [onStartCommand]. Stopping the service in
+ * that window crashes the app (ForegroundServiceDidNotStartInTimeException, jouleon/jouleon#339,
+ * jouleon/jouleon#350), so [stop] then only leaves a request that [onStartCommand] carries out.
  */
 class RunService : Service() {
     private var wakeLock: PowerManager.WakeLock? = null
@@ -36,6 +40,14 @@ class RunService : Service() {
             startForeground(ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
         } else {
             startForeground(ID, notification)
+        }
+        if (pendingStarts > 0) pendingStarts--
+        if (stopRequested && pendingStarts == 0) {
+            // The run ended before the service was up; startForeground() has been called, so
+            // stopping is allowed now.
+            stopRequested = false
+            stopSelf()
+            return START_NOT_STICKY
         }
         if (wakeLock == null) {
             val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
@@ -94,7 +106,17 @@ class RunService : Service() {
         /** Upper bound of the wake lock (ms): 4 h, longer than any run the app allows. */
         private const val MAX_RUN_MS = 4L * 60 * 60 * 1000
 
+        /**
+         * Starts whose [onStartCommand] has not run yet. Like [stopRequested] only used on the
+         * main thread (method channel and service callbacks).
+         */
+        private var pendingStarts = 0
+
+        /** [stop] was called while a start was pending. */
+        private var stopRequested = false
+
         fun start(context: Context, title: String) {
+            stopRequested = false
             val intent = Intent(context, RunService::class.java).putExtra(EXTRA_TITLE, title)
             try {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -102,6 +124,7 @@ class RunService : Service() {
                 } else {
                     context.startService(intent)
                 }
+                pendingStarts++
             } catch (_: Exception) {
                 // Not allowed right now (e.g. app already in the background): the run continues
                 // without the service.
@@ -109,6 +132,10 @@ class RunService : Service() {
         }
 
         fun stop(context: Context) {
+            if (pendingStarts > 0) {
+                stopRequested = true
+                return
+            }
             context.stopService(Intent(context, RunService::class.java))
         }
     }
