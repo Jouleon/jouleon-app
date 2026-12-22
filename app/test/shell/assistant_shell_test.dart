@@ -4,12 +4,14 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jouleon/src/app.dart';
 import 'package:jouleon/src/features/project/project_controller.dart';
 import 'package:jouleon/src/features/results/results_view.dart';
+import 'package:jouleon/src/features/schematic/schematic_canvas.dart';
 import 'package:jouleon/src/features/schematic/schematic_controller.dart';
 import 'package:jouleon/src/features/schematic/schematic_model.dart';
 import 'package:jouleon/src/features/schematic/schematic_project.dart';
@@ -194,6 +196,37 @@ void main() {
     );
     expect(app.results.last.phase, ResultPhase.replaced);
   });
+
+  testWidgets('the schematic of a template follows the width of its tab', (
+    tester,
+  ) async {
+    final app = ShellApp(tester);
+    await app.pump();
+    await app.waitForResult(() => app.tapOnly('start.example.boost-converter'));
+    await app.openByMenu(AppView.schematic);
+    final canvas = find.byType(SchematicCanvas);
+    SchematicCanvasState state() => tester.state(canvas);
+    final narrow = state().view;
+    expect(state().isFitted, isTrue);
+
+    app.tabsCtl.toggleExpanded();
+    await tester.pumpAndSettle();
+    expect(state().view.scale, greaterThan(narrow.scale));
+
+    // Zoomed by hand: the view stays when the width changes.
+    await tester.sendEventToBinding(
+      PointerScrollEvent(
+        position: tester.getCenter(canvas),
+        scrollDelta: const Offset(0, 60),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(state().isFitted, isFalse);
+    final zoomed = state().view;
+    app.tabsCtl.toggleExpanded();
+    await tester.pumpAndSettle();
+    expect(state().view, same(zoomed));
+  }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 
   testWidgets('an own circuit opens its schematic and calculates', (
     tester,
