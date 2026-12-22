@@ -1,0 +1,426 @@
+// App shell of the assistant layout (v3.3.0, jouleon/jouleon#379): sidebar, conversation and the
+// side panel with the views as tabs. Concept: docs/roadmap/assistant-first-ui.md in the umbrella
+// repository.
+import 'dart:math' as math;
+
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../l10n/l10n.dart';
+import '../features/assistant/assistant_panel.dart' show assistantPanelKey;
+import '../features/help/help_page.dart';
+import '../features/plot/plot_controller.dart' show plotSourceRecencyProvider;
+import '../features/project/circuit_project.dart';
+import '../features/project/project_controller.dart';
+import '../features/project/project_io.dart';
+import '../features/project/project_page.dart';
+import '../features/results/results_view.dart';
+import '../features/schematic/schematic_project.dart';
+import '../features/settings/settings_page.dart' show McpStatusIndicator;
+import '../features/workspace/sync_status_chip.dart';
+import '../layout.dart';
+import '../platform_android.dart' show displayPath;
+import '../rust/api.dart';
+import 'app_view.dart';
+import 'app_view_builder.dart';
+import 'conversation.dart';
+import 'conversation_view.dart';
+import 'side_panel.dart';
+import 'side_tabs.dart';
+
+/// From this window width (logical pixels) on there is room for the open sidebar.
+const sidebarWindowWidth = 1200.0;
+
+const _sidebarWidth = 220.0;
+const _sidebarCollapsedWidth = 56.0;
+
+/// Smallest widths of the two columns next to each other, and the grip between them.
+const _chatMinWidth = 320.0;
+const _panelMinWidth = 360.0;
+const _gripWidth = 9.0;
+
+/// Results of the calculated [file]; the conversation has started its run ([Conversation]).
+Widget _results(ProjectFileDto file) =>
+    file.project.study.topology == Topology.circuit
+    ? CircuitProjectResults(file: file, autoRun: false)
+    : ResultsView(project: file.project, simulation: file.simulation);
+
+class AssistantShell extends ConsumerStatefulWidget {
+  const AssistantShell({super.key});
+
+  @override
+  ConsumerState<AssistantShell> createState() => _AssistantShellState();
+}
+
+class _AssistantShellState extends ConsumerState<AssistantShell> {
+  /// The node under the shortcuts of the project and of the tabs. It takes the focus when a
+  /// focused field disappears with its tab, so that the shortcuts keep working.
+  final _focus = FocusNode(debugLabel: 'AssistantShell');
+  final _input = FocusNode(debugLabel: 'assistant.input');
+  final _panelMenu = MenuController();
+  final _chatMenu = MenuController();
+
+  /// Panel width at the start of a drag of the divider plus the way dragged.
+  double _drag = 0;
+
+  SideTabs get _tabs => ref.read(sideTabsProvider.notifier);
+
+  @override
+  void initState() {
+    super.initState();
+    // Created now, so it sees every run the plot page may show later.
+    ref.read(plotSourceRecencyProvider);
+  }
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    _input.dispose();
+    super.dispose();
+  }
+
+  void _openHelp(HelpTopic topic) {
+    ref.read(helpTopicProvider.notifier).show(topic);
+    _tabs.open(AppView.help);
+  }
+
+  /// F1: the help of the shown view; in the help tab it stays as it is.
+  void _help() {
+    final s = ref.read(sideTabsProvider);
+    if (s.active == AppView.help) return _tabs.open(AppView.help);
+    _openHelp(s.active?.helpTopic ?? HelpTopic.project);
+  }
+
+  void _focusInput() {
+    _tabs.showChat(true);
+    // Later: a hidden input line cannot take the focus.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _input.context != null) _input.requestFocus();
+    });
+  }
+
+  void _keepFocus() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (!mounted || ModalRoute.of(context)?.isCurrent == false) return;
+    final primary = FocusManager.instance.primaryFocus;
+    if (primary == null || primary is FocusScopeNode) _focus.requestFocus();
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final s = ref.watch(sideTabsProvider);
+    // Followed here because the conversation itself may be hidden.
+    ref.listen(conversationProvider, (_, _) {});
+    ref.listen(navigationRequestProvider, (_, r) {
+      if (r != null) _tabs.open(AppView.ofPage(r.tab));
+    });
+    ref.listen(sideTabsProvider.select((s) => s.active), (_, _) {
+      _keepFocus();
+    });
+
+    final body = LayoutBuilder(
+      builder: (context, c) => _columns(context, s, c.maxWidth),
+    );
+    return ViewHost(
+      open: _tabs.open,
+      openHelp: _openHelp,
+      child: CallbackShortcuts(
+        bindings: {
+          helpKey: _help,
+          assistantPanelKey: _focusInput,
+          const SingleActivator(LogicalKeyboardKey.keyW, control: true): () {
+            if (ref.read(sideTabsProvider).active case final v?) _tabs.close(v);
+          },
+          const SingleActivator(LogicalKeyboardKey.keyT, control: true): () =>
+              (_panelVisible ? _panelMenu : _chatMenu).open(),
+          const SingleActivator(LogicalKeyboardKey.tab, control: true): () =>
+              _tabs.cycle(1),
+          const SingleActivator(
+            LogicalKeyboardKey.tab,
+            control: true,
+            shift: true,
+          ): () =>
+              _tabs.cycle(-1),
+        },
+        child: ProjectWorkspace(
+          focusNode: _focus,
+          resultsBuilder: _results,
+          editKeys:
+              s.active == null ||
+              s.active == AppView.project ||
+              s.active == AppView.results,
+          child: Scaffold(
+            key: const Key('assistant.shell'),
+            body: SafeArea(child: body),
+          ),
+        ),
+      ),
+    );
+  }
+
+  bool _panelVisible = false;
+
+  Widget _columns(BuildContext context, SideTabsState s, double width) {
+    final narrow = width < expandedWidth;
+    final hasTabs = s.open.isNotEmpty;
+    final expanded = s.expanded && hasTabs && !narrow;
+    final collapsed = s.sidebarCollapsed || width < sidebarWindowWidth;
+    final sidebar = expanded
+        ? 0.0
+        : collapsed
+        ? _sidebarCollapsedWidth
+        : _sidebarWidth;
+    final room = width - sidebar;
+    final showPanel = hasTabs && !(narrow && s.chatInFront);
+    final showChat = !expanded && !(narrow && showPanel);
+    _panelVisible = showPanel;
+
+    final double panel;
+    if (!showPanel) {
+      panel = 0;
+    } else if (!showChat) {
+      panel = room;
+    } else {
+      final wanted = s.width ?? math.max(room * 0.55, s.active?.minWidth ?? 0);
+      panel = wanted.clamp(_panelMinWidth, room - _chatMinWidth - _gripWidth);
+    }
+    final both = showPanel && showChat;
+    final chat = !showChat ? 0.0 : room - panel - (both ? _gripWidth : 0);
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Visibility(
+          key: const ValueKey('slot.sidebar'),
+          visible: !expanded,
+          child: SizedBox(
+            width: sidebar,
+            child: _Sidebar(
+              collapsed: collapsed,
+              onToggle: width < sidebarWindowWidth ? null : _tabs.toggleSidebar,
+            ),
+          ),
+        ),
+        // Both columns keep their state while they are hidden.
+        Visibility(
+          key: const ValueKey('slot.chat'),
+          visible: showChat,
+          maintainState: true,
+          child: SizedBox(
+            width: chat,
+            child: ConversationView(
+              inputFocus: _input,
+              menu: _chatMenu,
+              panelVisible: showPanel,
+            ),
+          ),
+        ),
+        Visibility(
+          key: const ValueKey('slot.grip'),
+          visible: both,
+          child: _Grip(
+            onStart: () => _drag = panel,
+            onMove: (dx) {
+              _drag -= dx;
+              _tabs.setWidth(
+                _drag.clamp(_panelMinWidth, room - _chatMinWidth - _gripWidth),
+              );
+            },
+            onEnd: () =>
+                _tabs.setWidth(ref.read(sideTabsProvider).width, store: true),
+            onReset: () => _tabs.setWidth(null, store: true),
+          ),
+        ),
+        Visibility(
+          key: const ValueKey('slot.panel'),
+          visible: showPanel,
+          maintainState: true,
+          child: SizedBox(
+            width: panel,
+            child: SidePanel(menu: _panelMenu, narrow: narrow),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The divider between conversation and side panel: drag to resize, double click for the
+/// automatic width.
+class _Grip extends StatelessWidget {
+  const _Grip({
+    required this.onStart,
+    required this.onMove,
+    required this.onEnd,
+    required this.onReset,
+  });
+
+  final VoidCallback onStart;
+  final void Function(double dx) onMove;
+  final VoidCallback onEnd;
+  final VoidCallback onReset;
+
+  @override
+  Widget build(BuildContext context) => MouseRegion(
+    cursor: SystemMouseCursors.resizeColumn,
+    child: GestureDetector(
+      key: const Key('side.grip'),
+      behavior: HitTestBehavior.opaque,
+      onHorizontalDragStart: (_) => onStart(),
+      onHorizontalDragUpdate: (d) => onMove(d.delta.dx),
+      onHorizontalDragEnd: (_) => onEnd(),
+      onDoubleTap: onReset,
+      child: const SizedBox(
+        width: _gripWidth,
+        child: VerticalDivider(width: _gripWidth),
+      ),
+    ),
+  );
+}
+
+/// New project, open, recent projects; at the bottom sync state, MCP state, help and settings.
+class _Sidebar extends ConsumerWidget {
+  const _Sidebar({required this.collapsed, required this.onToggle});
+
+  final bool collapsed;
+
+  /// Shows or hides the texts; `null` if the window has no room for them.
+  final VoidCallback? onToggle;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
+    final theme = Theme.of(context);
+    final ws = ProjectWorkspace.of(context);
+    final host = ViewHost.maybeOf(context)!;
+    final recent = ref.watch(recentFilesProvider).value ?? const [];
+    final current = ref.watch(projectProvider.select((s) => s.path));
+
+    Widget item(
+      String key,
+      IconData icon,
+      String text,
+      VoidCallback onPressed,
+    ) => collapsed
+        ? IconButton(
+            key: Key('sidebar.$key'),
+            tooltip: text,
+            icon: Icon(icon),
+            onPressed: onPressed,
+          )
+        : TextButton.icon(
+            key: Key('sidebar.$key'),
+            style: TextButton.styleFrom(
+              alignment: Alignment.centerLeft,
+              foregroundColor: theme.colorScheme.onSurface,
+            ),
+            icon: Icon(icon, size: 20),
+            label: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis),
+            onPressed: onPressed,
+          );
+
+    final toggle = IconButton(
+      key: const Key('sidebar.toggle'),
+      tooltip: collapsed ? l.shellSidebarShow : l.shellSidebarHide,
+      icon: const Icon(Icons.menu),
+      onPressed: onToggle,
+    );
+    return Material(
+      key: const Key('sidebar'),
+      color: theme.colorScheme.surfaceContainerLow,
+      child: Column(
+        crossAxisAlignment: collapsed
+            ? CrossAxisAlignment.center
+            : CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            height: shellBarHeight,
+            child: collapsed
+                ? (onToggle == null ? null : toggle)
+                : Row(
+                    children: [
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          'Jouleon',
+                          style: theme.textTheme.titleMedium,
+                        ),
+                      ),
+                      toggle,
+                    ],
+                  ),
+          ),
+          item('new', Icons.add, l.projectMenuNew, ws.newProject),
+          item('open', Icons.folder_open_outlined, l.projectMenuOpen, ws.open),
+          if (collapsed)
+            const Spacer()
+          else ...[
+            if (recent.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 16, 12, 4),
+                child: Text(
+                  l.projectMenuRecent,
+                  style: theme.textTheme.labelMedium,
+                ),
+              ),
+            Expanded(
+              child: ListView(
+                padding: EdgeInsets.zero,
+                children: [
+                  for (final (i, path) in recent.indexed)
+                    Tooltip(
+                      message: displayPath(path),
+                      child: ListTile(
+                        key: Key('sidebar.recent.$i'),
+                        dense: true,
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                        ),
+                        selected: path == current,
+                        title: Text(
+                          _name(path),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        onTap: path == current ? null : () => ws.open(path),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+          // Sync state and MCP state take no room while they have nothing to say.
+          Pane(
+            child: Wrap(
+              alignment: collapsed ? WrapAlignment.center : WrapAlignment.start,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              children: const [SyncStatusChip(), McpStatusIndicator()],
+            ),
+          ),
+          item('help', Icons.help_outline, l.shellViewHelp, () {
+            final active = ref.read(sideTabsProvider).active;
+            if (active == AppView.help) return;
+            host.openHelp(active?.helpTopic ?? HelpTopic.project);
+          }),
+          item(
+            'settings',
+            Icons.settings_outlined,
+            l.navSettings,
+            () => host.open(AppView.settings),
+          ),
+          const SizedBox(height: 8),
+        ],
+      ),
+    );
+  }
+
+  /// File name of a project without its extension.
+  static String _name(String path) {
+    final file = displayPath(path).split(RegExp(r'[/\\]')).last;
+    const ext = '.$projectExtension';
+    return file.endsWith(ext)
+        ? file.substring(0, file.length - ext.length)
+        : file;
+  }
+}

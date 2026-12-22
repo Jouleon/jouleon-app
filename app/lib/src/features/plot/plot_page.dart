@@ -452,8 +452,10 @@ class _PlotPageState extends ConsumerState<PlotPage> {
         : _main(data, s, ctl, shown, narrow: narrow);
 
     return Scaffold(
-      // On phones the app shell's bar carries the title.
-      appBar: isCompact(context) ? null : AppBar(title: Text(l.plotTitle)),
+      // On phones the app shell's bar carries the title, in a pane its tab does.
+      appBar: isCompact(context) || isInPane(context)
+          ? null
+          : AppBar(title: Text(l.plotTitle)),
       body: narrow
           ? Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,

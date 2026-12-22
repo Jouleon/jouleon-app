@@ -93,18 +93,31 @@ class SchematicProjectLink {
   /// Shows the open project's own circuit in the editor (linked) with its analysis settings,
   /// and switches to the editor. Does nothing if the project is not an own circuit.
   void editProjectCircuit() {
+    if (!_loadProjectCircuit()) return;
+    ref.read(navigationRequestProvider.notifier).go(AppScreen.schematic);
+  }
+
+  /// Links the editor to the open project's own circuit without being asked, when such a
+  /// project was opened. `false` if the project has none, or if the editor holds an unsaved
+  /// drawing of its own, which must not be lost.
+  bool followProject() {
+    final editor = ref.read(schematicProvider);
+    final ownDrawing = editor.dirty && editor.linkedGeneration == null;
+    if (ownDrawing && !ref.read(schematicLinkedProvider)) return false;
+    return _loadProjectCircuit();
+  }
+
+  bool _loadProjectCircuit() {
     final p = ref.read(projectProvider);
     final c = p.project.study.circuit;
-    if (c == null) return;
-    final editor = ref.read(schematicProvider.notifier);
-    if (ref.read(schematicLinkedProvider)) {
-      ref.read(navigationRequestProvider.notifier).go(AppScreen.schematic);
-      return;
-    }
-    editor.load(c.schematic, linkedGeneration: p.generation);
+    if (c == null) return false;
+    if (ref.read(schematicLinkedProvider)) return true;
+    ref
+        .read(schematicProvider.notifier)
+        .load(c.schematic, linkedGeneration: p.generation);
     final run = ref.read(schematicRunProvider.notifier);
     run.set(ref.read(schematicRunProvider).withSettings(c.analysis));
-    ref.read(navigationRequestProvider.notifier).go(AppScreen.schematic);
+    return true;
   }
 
   /// Replaces the open project by a new own-circuit project made of the editor's drawing and

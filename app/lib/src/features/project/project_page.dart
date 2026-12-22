@@ -1,5 +1,5 @@
 // Project workspace: File menu and shortcuts, parameter editor, results pane.
-import 'dart:async' show unawaited;
+import 'dart:async' show scheduleMicrotask, unawaited;
 import 'dart:io' show Directory, File, Platform;
 import 'dart:ui' show AppExitResponse;
 
@@ -62,8 +62,23 @@ class ProjectWorkspace extends ConsumerStatefulWidget {
     required this.resultsBuilder,
     this.appBarActions = const [],
     this.focusNode,
+    this.child,
+    this.editKeys = true,
     super.key,
   });
+
+  /// Shown instead of the workspace's own page: the assistant layout, whose tabs show
+  /// [ProjectInputView] and [ProjectResultsView]. The workspace then only provides the file
+  /// actions ([ProjectWorkspace.of]) and their shortcuts.
+  final Widget? child;
+
+  /// Whether Ctrl+Z, Ctrl+Y and Ctrl+Enter act on the project (only with [child]: not while a
+  /// tab of another page is active, where they would change the project unseen).
+  final bool editKeys;
+
+  /// The workspace around [context].
+  static ProjectWorkspaceState of(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<_WorkspaceScope>()!.workspace;
 
   /// Focus of the workspace, the node under its keyboard shortcuts (Ctrl+N/O/S, Ctrl+Enter).
   /// The shell requests it when it shows the project page again, so the shortcuts work
@@ -326,7 +341,8 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
     }
     final nav = ref.read(navigationRequestProvider.notifier);
     if (example.page == AppTab.project) {
-      nav.show(AppTab.project);
+      // With tabs the results have just come to the front; the project's tab is next to them.
+      if (widget.child == null) nav.show(AppTab.project);
     } else {
       nav.open(example.page);
     }
@@ -356,6 +372,16 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
     if (!ref.read(projectProvider).canCalculate) return;
     _hideStart();
     _ctl.calculate();
+  }
+
+  /// The button: with tabs the typing is over, so that the results may take the form's place.
+  void _calculateByButton() {
+    if (widget.child == null) return calculate();
+    FocusManager.instance.primaryFocus?.unfocus();
+    // The focus manager applies the change in a microtask of its own.
+    scheduleMicrotask(() {
+      if (mounted) calculate();
+    });
   }
 
   /// Edit › Undo (Ctrl+Z): the project state before the last edit. Typing in one field is
@@ -597,129 +623,25 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
   Widget build(BuildContext context) {
     final s = ref.watch(projectProvider);
     final recent = ref.watch(recentFilesProvider).value ?? const [];
-    final theme = Theme.of(context);
+    // A sync (pull, merge, branch switch) moved the workspace: show the file's new state.
+    ref.listen(syncProvider.select((s) => s.status?.head), (prev, next) {
+      if (prev != null && prev != next) reloadOpenProject(ref);
+    });
+    final child = widget.child;
+    if (child != null) {
+      return _shortcuts(
+        _WorkspaceScope(workspace: this, child: child),
+        editKeys: widget.editKeys,
+      );
+    }
 
-    // Validation message and "Calculate" stay visible; only the form scrolls.
-    final editor = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (s.readOnly)
-                Card(
-                  key: const Key('project.readOnly'),
-                  color: theme.colorScheme.secondaryContainer,
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Text(
-                          context.l10n.projectReadOnlyHint(s.readOnlyVersion!),
-                          style: TextStyle(
-                            color: theme.colorScheme.onSecondaryContainer,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Wrap(
-                          alignment: WrapAlignment.end,
-                          spacing: 8,
-                          children: [
-                            if (s.readOnlyOrigin != null)
-                              TextButton.icon(
-                                key: const Key('project.readOnly.back'),
-                                onPressed: () => open(s.readOnlyOrigin),
-                                icon: const Icon(Icons.arrow_back),
-                                label: Text(context.l10n.projectReadOnlyBack),
-                              ),
-                            TextButton.icon(
-                              key: const Key('project.editCopy'),
-                              onPressed: _ctl.editCopy,
-                              icon: const Icon(Icons.edit_outlined),
-                              label: Text(context.l10n.projectReadOnlyEditCopy),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              if (s.validationError != null)
-                Card(
-                  color: theme.colorScheme.errorContainer,
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Text(
-                      s.validationError!,
-                      key: const Key('project.validation'),
-                      style: TextStyle(
-                        color: theme.colorScheme.onErrorContainer,
-                      ),
-                    ),
-                  ),
-                ),
-              if (s.validationError == null && s.missingInputs.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Text(
-                    context.l10n.projectMissingInputsHint,
-                    key: const Key('project.missingInputs'),
-                    style: TextStyle(color: theme.colorScheme.error),
-                  ),
-                ),
-              FilledButton.icon(
-                key: const Key('project.calculate'),
-                onPressed: s.canCalculate ? calculate : null,
-                icon: const Icon(Icons.play_arrow),
-                // Phones have no keyboard shortcut to mention.
-                label: Text(
-                  isCompact(context)
-                      ? context.l10n.projectCalculateButton
-                      : context.l10n.projectCalculateButtonShortcut,
-                ),
-              ),
-            ],
-          ),
-        ),
-        Expanded(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-            // A released version takes no input; the form still scrolls (the scroll view
-            // above the absorbing subtree gets the drags) and "Calculate" works.
-            child: ExcludeFocus(
-              excluding: s.readOnly,
-              child: AbsorbPointer(
-                key: const Key('project.form.lock'),
-                absorbing: s.readOnly,
-                child: const ProjectForm(),
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-
-    final results = ref.watch(startVisibleProvider)
-        ? StartPanel(onOpenExample: openExample, onNew: newProject)
-        : s.calculated == null
-        ? Center(child: Text(context.l10n.projectResultsEmpty))
-        : KeyedSubtree(
-            // A new subtree per "Calculate", so the view evaluates again.
-            key: ValueKey(s.calculation),
-            child: widget.resultsBuilder(s.calculated!),
-          );
+    final editor = _ProjectInput(this);
+    final results = _ProjectOutput(this, startPage: true);
 
     // Below the desktop width input and results share the screen as tabs: Calculate shows
     // the results, starting a project (new, open, example) shows the input.
     final wide = isExpanded(context);
     final compact = isCompact(context);
-    // A sync (pull, merge, branch switch) moved the workspace: show the file's new state.
-    ref.listen(syncProvider.select((s) => s.status?.head), (prev, next) {
-      if (prev != null && prev != next) reloadOpenProject(ref);
-    });
     if (!wide) {
       ref.listen(projectProvider.select((s) => s.calculation), (_, _) {
         _tabs.index = 1;
@@ -769,69 +691,77 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
       );
     }
 
-    return CallbackShortcuts(
-      bindings: {
-        _newKey: newProject,
-        _openKey: open,
-        _saveKey: save,
-        _saveAsKey: saveAs,
+    return _shortcuts(
+      Scaffold(
+        appBar: AppBar(
+          title: Text(
+            context.l10n.projectTitleLine(
+              s.dirty ? '• ' : '',
+              s.project.name,
+              s.readOnlyVersion == null
+                  ? s.fileName ?? context.l10n.projectTitleUnsaved
+                  : context.l10n.workspaceVersionReadOnly(s.readOnlyVersion!),
+            ),
+            key: const Key('project.title'),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          actions: [
+            const SyncStatusChip(),
+            if (!wide) _fileMenuButton(recent, s),
+            ...widget.appBarActions,
+          ],
+          bottom: wide
+              ? null
+              : TabBar(
+                  key: const Key('project.tabs'),
+                  controller: _tabs,
+                  tabs: [
+                    Tab(
+                      key: const Key('project.tab.input'),
+                      text: context.l10n.projectTabInput,
+                    ),
+                    Tab(
+                      key: const Key('project.tab.results'),
+                      text: ref.watch(startVisibleProvider)
+                          ? context.l10n.projectTabStart
+                          : context.l10n.projectTabResults,
+                    ),
+                  ],
+                ),
+        ),
+        body: body,
+      ),
+    );
+  }
+
+  /// [child] under the file shortcuts and, with [editKeys], those that change or calculate
+  /// the project.
+  Widget _shortcuts(Widget child, {bool editKeys = true}) => CallbackShortcuts(
+    bindings: {
+      _newKey: newProject,
+      _openKey: open,
+      _saveKey: save,
+      _saveAsKey: saveAs,
+      if (editKeys) ...{
         _undoKey: undo,
         _redoKey: redo,
         _redoKeyY: redo,
         const SingleActivator(LogicalKeyboardKey.enter, control: true):
             calculate,
       },
-      child: Listener(
-        onPointerUp: (_) => _refocusAfterTap(),
-        child: Focus(
-          focusNode: _focus,
-          autofocus: true,
-          child: Scaffold(
-            appBar: AppBar(
-              title: Text(
-                context.l10n.projectTitleLine(
-                  s.dirty ? '• ' : '',
-                  s.project.name,
-                  s.readOnlyVersion == null
-                      ? s.fileName ?? context.l10n.projectTitleUnsaved
-                      : context.l10n.workspaceVersionReadOnly(
-                          s.readOnlyVersion!,
-                        ),
-                ),
-                key: const Key('project.title'),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              actions: [
-                const SyncStatusChip(),
-                if (!wide) _fileMenuButton(recent, s),
-                ...widget.appBarActions,
-              ],
-              bottom: wide
-                  ? null
-                  : TabBar(
-                      key: const Key('project.tabs'),
-                      controller: _tabs,
-                      tabs: [
-                        Tab(
-                          key: const Key('project.tab.input'),
-                          text: context.l10n.projectTabInput,
-                        ),
-                        Tab(
-                          key: const Key('project.tab.results'),
-                          text: ref.watch(startVisibleProvider)
-                              ? context.l10n.projectTabStart
-                              : context.l10n.projectTabResults,
-                        ),
-                      ],
-                    ),
-            ),
-            body: body,
-          ),
-        ),
-      ),
-    );
-  }
+    },
+    child: Listener(
+      onPointerUp: (_) => _refocusAfterTap(),
+      child: Focus(focusNode: _focus, autofocus: true, child: child),
+    ),
+  );
+
+  /// The File and Edit menus as one button, for the header of the assistant layout.
+  Widget fileMenuButton() => _fileMenuButton(
+    ref.read(recentFilesProvider).value ?? const [],
+    ref.read(projectProvider),
+  );
 
   /// Takes the keyboard focus back after a click on an empty part of the page.
   ///
@@ -839,12 +769,191 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
   /// it on the enclosing scope, above [_focus], so Ctrl+Z, Ctrl+Enter and the
   /// file shortcuts would stop working until the user clicks into a field.
   void _refocusAfterTap() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      // With tabs: a page that takes the focus back itself (the schematic canvas) comes first.
+      if (widget.child != null) await null;
       if (!mounted || _focus.hasFocus) return;
       if (ModalRoute.of(context)?.isCurrent == false) return;
       final primary = FocusManager.instance.primaryFocus;
       if (primary == null || primary is FocusScopeNode) _focus.requestFocus();
     });
+  }
+}
+
+/// Hands the workspace to the views of the assistant layout below it.
+class _WorkspaceScope extends InheritedWidget {
+  const _WorkspaceScope({required this.workspace, required super.child});
+
+  final ProjectWorkspaceState workspace;
+
+  @override
+  bool updateShouldNotify(_WorkspaceScope old) => old.workspace != workspace;
+}
+
+/// The project's inputs as a view of its own (tab "Project" of the assistant layout).
+class ProjectInputView extends StatelessWidget {
+  const ProjectInputView({super.key});
+
+  @override
+  Widget build(BuildContext context) =>
+      _ProjectInput(ProjectWorkspace.of(context));
+}
+
+/// The results of the last "Calculate" as a view of its own (tab "Results" of the assistant
+/// layout).
+class ProjectResultsView extends StatelessWidget {
+  const ProjectResultsView({super.key});
+
+  @override
+  Widget build(BuildContext context) =>
+      _ProjectOutput(ProjectWorkspace.of(context), startPage: false);
+}
+
+/// Input half of the project page: messages, "Calculate" and the form.
+class _ProjectInput extends ConsumerWidget {
+  const _ProjectInput(this.ws);
+
+  final ProjectWorkspaceState ws;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(projectProvider);
+    final theme = Theme.of(context);
+    // Validation message and "Calculate" stay visible; only the form scrolls.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (s.readOnly)
+                Card(
+                  key: const Key('project.readOnly'),
+                  color: theme.colorScheme.secondaryContainer,
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          context.l10n.projectReadOnlyHint(s.readOnlyVersion!),
+                          style: TextStyle(
+                            color: theme.colorScheme.onSecondaryContainer,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Wrap(
+                          alignment: WrapAlignment.end,
+                          spacing: 8,
+                          children: [
+                            if (s.readOnlyOrigin != null)
+                              TextButton.icon(
+                                key: const Key('project.readOnly.back'),
+                                onPressed: () => ws.open(s.readOnlyOrigin),
+                                icon: const Icon(Icons.arrow_back),
+                                label: Text(context.l10n.projectReadOnlyBack),
+                              ),
+                            TextButton.icon(
+                              key: const Key('project.editCopy'),
+                              onPressed: ws._ctl.editCopy,
+                              icon: const Icon(Icons.edit_outlined),
+                              label: Text(context.l10n.projectReadOnlyEditCopy),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              if (s.validationError != null)
+                Card(
+                  color: theme.colorScheme.errorContainer,
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Text(
+                      s.validationError!,
+                      key: const Key('project.validation'),
+                      style: TextStyle(
+                        color: theme.colorScheme.onErrorContainer,
+                      ),
+                    ),
+                  ),
+                ),
+              if (s.validationError == null && s.missingInputs.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Text(
+                    context.l10n.projectMissingInputsHint,
+                    key: const Key('project.missingInputs'),
+                    style: TextStyle(color: theme.colorScheme.error),
+                  ),
+                ),
+              FilledButton.icon(
+                key: const Key('project.calculate'),
+                onPressed: s.canCalculate ? ws._calculateByButton : null,
+                icon: const Icon(Icons.play_arrow),
+                // Phones have no keyboard shortcut to mention.
+                label: Text(
+                  isCompact(context)
+                      ? context.l10n.projectCalculateButton
+                      : context.l10n.projectCalculateButtonShortcut,
+                ),
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            // A released version takes no input; the form still scrolls (the scroll view
+            // above the absorbing subtree gets the drags) and "Calculate" works.
+            child: ExcludeFocus(
+              excluding: s.readOnly,
+              child: AbsorbPointer(
+                key: const Key('project.form.lock'),
+                absorbing: s.readOnly,
+                child: const ProjectForm(),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Results half of the project page; with [startPage] it shows the start page while that is
+/// visible.
+class _ProjectOutput extends ConsumerWidget {
+  const _ProjectOutput(this.ws, {required this.startPage});
+
+  final ProjectWorkspaceState ws;
+  final bool startPage;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(projectProvider);
+    if (startPage && ref.watch(startVisibleProvider)) {
+      return StartPanel(onOpenExample: ws.openExample, onNew: ws.newProject);
+    }
+    if (s.calculated == null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Text(
+            context.l10n.projectResultsEmpty,
+            textAlign: TextAlign.center,
+          ),
+        ),
+      );
+    }
+    return KeyedSubtree(
+      // A new subtree per "Calculate", so the view evaluates again.
+      key: ValueKey(s.calculation),
+      child: ws.widget.resultsBuilder(s.calculated!),
+    );
   }
 }
 

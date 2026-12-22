@@ -9,12 +9,15 @@ import 'package:material_ui/material_ui.dart';
 import '../../../l10n/l10n.dart';
 import '../../about.dart';
 import '../../developer_pages.dart';
+import '../../layout.dart';
 import '../../platform.dart';
+import '../../shell/app_view.dart' show ViewHost;
 import '../assistant/assistant_settings_card.dart';
 import '../datasheet/datasheet_import.dart';
 import '../mcp/mcp_controller.dart';
 import '../workspace/workspace_card.dart';
 import 'language_settings.dart';
+import 'layout_settings.dart';
 import 'tab_settings.dart';
 
 class SettingsPage extends StatelessWidget {
@@ -23,6 +26,8 @@ class SettingsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    // Side tabs offer every page all the time: nothing to switch on or off.
+    final sideTabs = ViewHost.maybeOf(context) != null;
     // A column in a scroll view instead of a lazy ListView: the cards are few, and all of them
     // stay in the tree (and findable) however far down they are. Every card has the same
     // width (at most [settingsCardWidth]); the most used settings come first.
@@ -42,8 +47,11 @@ class SettingsPage extends StatelessWidget {
               const SizedBox(height: 16),
               const LanguageCard(),
               const SizedBox(height: 16),
-              const TabsCard(),
-              const SizedBox(height: 16),
+              if (!isPhone(context)) ...[
+                const LayoutCard(),
+                const SizedBox(height: 16),
+              ],
+              if (!sideTabs) ...[const TabsCard(), const SizedBox(height: 16)],
               const AssistantSettingsCard(),
               const SizedBox(height: 16),
               const UserLibraryCard(),
@@ -116,6 +124,49 @@ class LanguageCard extends ConsumerWidget {
             ),
             const SizedBox(height: 8),
             Text(l10n.settingsLanguageHint, style: theme.textTheme.bodySmall),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Choice of the window layout: classic (navigation rail) or the assistant with side tabs.
+/// Takes effect at once; the open project and everything calculated stay.
+class LayoutCard extends ConsumerWidget {
+  const LayoutCard({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l10n.settingsLayoutLabel, style: theme.textTheme.titleMedium),
+            const SizedBox(height: 12),
+            SegmentedButton<AppLayout>(
+              key: const Key('settings.layout'),
+              showSelectedIcon: false,
+              segments: [
+                ButtonSegment(
+                  value: AppLayout.classic,
+                  label: Text(l10n.settingsLayoutClassic),
+                ),
+                ButtonSegment(
+                  value: AppLayout.assistant,
+                  label: Text(l10n.settingsLayoutAssistant),
+                ),
+              ],
+              selected: {ref.watch(layoutProvider)},
+              onSelectionChanged: (s) =>
+                  ref.read(layoutProvider.notifier).set(s.first),
+            ),
+            const SizedBox(height: 8),
+            Text(l10n.settingsLayoutHint, style: theme.textTheme.bodySmall),
           ],
         ),
       ),

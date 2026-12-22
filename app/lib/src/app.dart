@@ -22,11 +22,15 @@ import 'features/results/results_view.dart';
 import 'features/schematic/schematic_page.dart';
 import 'features/schematic/schematic_project.dart';
 import 'features/settings/language_settings.dart';
+import 'features/settings/layout_settings.dart';
 import 'features/settings/settings_page.dart';
 import 'features/settings/tab_settings.dart';
 import 'features/workspace/sync_status_chip.dart';
 import 'layout.dart';
 import 'rust/api.dart';
+import 'shell/app_view.dart';
+import 'shell/assistant_shell.dart';
+import 'shell/side_tabs.dart';
 
 /// Root widget. Expects `RustLib.init()` to have run and a `ProviderScope` above it.
 ///
@@ -59,7 +63,7 @@ class JouleonApp extends ConsumerWidget {
       navigatorKey: errors.navigatorKey,
       theme: jouleonTheme(Brightness.light, fontFamilyFallback),
       darkTheme: jouleonTheme(Brightness.dark, fontFamilyFallback),
-      home: home ?? const HomeShell(),
+      home: home ?? const AppShell(),
     );
   }
 }
@@ -110,7 +114,36 @@ Widget buildProjectResults(ProjectFileDto file) =>
     ? CircuitProjectResults(file: file)
     : ResultsView(project: file.project, simulation: file.simulation);
 
-/// App shell. Desktop (window at least [expandedWidth] wide): navigation rail on the left, one
+/// The window in the chosen layout ([layoutProvider]): [AssistantShell] with side tabs, or the
+/// classic [HomeShell]. Phones always get the classic one. Everything that is open or
+/// calculated is in Riverpod and survives the switch, which leaves the user on the settings.
+class AppShell extends ConsumerStatefulWidget {
+  const AppShell({super.key});
+
+  @override
+  ConsumerState<AppShell> createState() => _AppShellState();
+}
+
+class _AppShellState extends ConsumerState<AppShell> {
+  /// The layout was switched in this session, so the settings are in front.
+  bool _switched = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final layout = ref.watch(layoutProvider);
+    ref.listen(layoutProvider, (_, next) {
+      _switched = true;
+      if (next == AppLayout.assistant) {
+        ref.read(sideTabsProvider.notifier).open(AppView.settings);
+      }
+    });
+    return layout == AppLayout.assistant && !isPhone(context)
+        ? const AssistantShell()
+        : HomeShell(startOnSettings: _switched);
+  }
+}
+
+/// App shell of the classic layout. Desktop (window at least [expandedWidth] wide): navigation rail on the left, one
 /// screen per destination, the assistant side panel on the right (Ctrl+Shift+A or the rail
 /// button). Medium width ([compactWidth] to [expandedWidth], e.g. a phone in landscape): the
 /// rail scrolls and the assistant replaces the screen; below [_HomeShellState._lowHeight] the destinations sit in a bar along the bottom edge. Phone (narrower than [compactWidth]):
@@ -124,7 +157,10 @@ Widget buildProjectResults(ProjectFileDto file) =>
 /// (assistant mode not "off"). A hidden page that another page opens (e.g. the editor's
 /// "Go to project") is offered while it is shown.
 class HomeShell extends ConsumerStatefulWidget {
-  const HomeShell({super.key});
+  const HomeShell({super.key, this.startOnSettings = false});
+
+  /// Shows the settings first instead of the first visible page.
+  final bool startOnSettings;
 
   @override
   ConsumerState<HomeShell> createState() => _HomeShellState();
@@ -132,7 +168,7 @@ class HomeShell extends ConsumerStatefulWidget {
 
 class _HomeShellState extends ConsumerState<HomeShell> {
   /// The shown page (rail index); `null` until the user picks one: the first visible page.
-  int? _index;
+  late int? _index = widget.startOnSettings ? settingsIndex : null;
 
   /// Index of the settings destination.
   static const settingsIndex = 9;

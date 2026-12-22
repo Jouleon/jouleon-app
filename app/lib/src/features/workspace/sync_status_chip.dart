@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../l10n/l10n.dart';
 import '../../layout.dart';
+import '../../shell/app_view.dart';
 import 'conflict_dialog.dart';
 import 'sync_controller.dart';
 import 'workspace_screen.dart';
@@ -79,9 +80,19 @@ class SyncStatusChip extends ConsumerWidget {
       await resolveConflicts(context, ref);
       return;
     }
-    await Navigator.of(context)
-        .push(MaterialPageRoute<void>(builder: (_) => const WorkspaceScreen()));
+    openWorkspaceScreen(context);
   }
+}
+
+/// Shows the Git workspace: its tab, or a page of its own without one.
+void openWorkspaceScreen(BuildContext context) {
+  final host = ViewHost.maybeOf(context);
+  if (host != null) {
+    host.open(AppView.versions);
+    return;
+  }
+  Navigator.of(context)
+      .push(MaterialPageRoute<void>(builder: (_) => const WorkspaceScreen()));
 }
 
 /// Shows the conflict dialog for the open conflicts and merges with the choices, again while

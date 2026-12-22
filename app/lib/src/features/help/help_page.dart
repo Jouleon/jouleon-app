@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../../l10n/l10n.dart';
 import '../../about.dart';
 import '../../crash_report.dart' show openExternalProvider;
+import '../../layout.dart';
+import '../../shell/app_view.dart' show ViewHost;
 
 /// Screen a help page belongs to (same order as the navigation rail).
 enum HelpTopic {
@@ -383,31 +385,54 @@ Map<HelpTopic, (String, List<HelpSection>)> buildHelpPages(
 
 /// Full-page help of [topic].
 class HelpPage extends StatelessWidget {
-  const HelpPage({super.key, required this.topic});
+  const HelpPage({super.key, required this.topic, this.onTopic});
 
   final HelpTopic topic;
+
+  /// Shows a menu with the help pages (the help tab, which stays open); gets the chosen one.
+  final void Function(HelpTopic topic)? onTopic;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final l10n = context.l10n;
     final (title, sections) = buildHelpPages(l10n)[topic]!;
+    final about = TextButton.icon(
+      key: const Key('help.about'),
+      icon: const Icon(Icons.info_outline),
+      label: Text(l10n.aboutButton),
+      onPressed: () => showJouleonAbout(context),
+    );
+    final onTopic = this.onTopic;
     return Scaffold(
       key: Key('help.${topic.name}'),
-      appBar: AppBar(
-        title: Text(l10n.helpPageTitle(title)),
-        actions: [
-          TextButton.icon(
-            key: const Key('help.about'),
-            icon: const Icon(Icons.info_outline),
-            label: Text(l10n.aboutButton),
-            onPressed: () => showJouleonAbout(context),
-          ),
-        ],
-      ),
+      appBar: isInPane(context)
+          ? null
+          : AppBar(title: Text(l10n.helpPageTitle(title)), actions: [about]),
       body: ListView(
         padding: const EdgeInsets.all(24),
         children: [
+          if (onTopic != null) ...[
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 12,
+              children: [
+                DropdownButton<HelpTopic>(
+                  key: const Key('help.topic'),
+                  value: topic,
+                  items: [
+                    for (final MapEntry(key: t, value: (name, _))
+                        in buildHelpPages(l10n).entries)
+                      DropdownMenuItem(value: t, child: Text(name)),
+                  ],
+                  onChanged: (t) => onTopic(t ?? topic),
+                ),
+                about,
+              ],
+            ),
+            const SizedBox(height: 16),
+          ],
           _GuideLink(anchor: '', label: l10n.helpGuideFullLabel),
           const SizedBox(height: 16),
           for (final s in sections) ...[
@@ -515,10 +540,16 @@ class HelpButton extends StatelessWidget {
 
   final HelpTopic topic;
 
-  /// Opens the help page of [topic].
-  static void open(BuildContext context, HelpTopic topic) => Navigator.of(
-    context,
-  ).push(MaterialPageRoute<void>(builder: (_) => HelpPage(topic: topic)));
+  /// Opens the help page of [topic]: the help tab, or a page of its own without one.
+  static void open(BuildContext context, HelpTopic topic) {
+    final host = ViewHost.maybeOf(context);
+    if (host != null) {
+      host.openHelp(topic);
+      return;
+    }
+    Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => HelpPage(topic: topic)));
+  }
 
   @override
   Widget build(BuildContext context) => IconButton(

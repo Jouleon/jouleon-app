@@ -169,7 +169,15 @@ class StartPanel extends ConsumerStatefulWidget {
     super.key,
     required this.onOpenExample,
     required this.onNew,
+    this.showTools = true,
+    this.prompts,
   });
+
+  /// Whether to list the other pages; the assistant layout has them in its "+" menu.
+  final bool showTools;
+
+  /// Example questions to the assistant, shown under the project examples.
+  final Widget? prompts;
 
   final Future<void> Function(ExampleProject example, String json)
   onOpenExample;
@@ -277,6 +285,10 @@ class _StartPanelState extends ConsumerState<StartPanel> {
             icon: const Icon(Icons.add),
             label: Text(context.l10n.startNewButton),
           ),
+          if (widget.prompts case final prompts?) ...[
+            const SizedBox(height: 24),
+            prompts,
+          ],
           const SizedBox(height: 24),
           Text(
             context.l10n.startStepsTitle,
@@ -291,8 +303,10 @@ class _StartPanelState extends ConsumerState<StartPanel> {
               title: Text('${i + 1}. ${title(context.l10n)}'),
               subtitle: Text(text(context.l10n)),
             ),
-          const SizedBox(height: 24),
-          const MoreToolsSection(),
+          if (widget.showTools) ...[
+            const SizedBox(height: 24),
+            const MoreToolsSection(),
+          ],
         ],
       ),
     );

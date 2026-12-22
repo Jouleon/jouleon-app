@@ -20,6 +20,7 @@ import '../../rust/measurement.dart';
 import '../../units.dart';
 import '../../widgets/line_plot.dart';
 import '../studies/study_widgets.dart' show SiField;
+import '../../layout.dart';
 import '../../../l10n/l10n.dart';
 
 /// Bridge call of the page; tests may override it.
@@ -278,7 +279,9 @@ class MeasurementPage extends ConsumerWidget {
       },
       child: Scaffold(
         key: const Key('measurement.page'),
-        appBar: AppBar(title: Text(l10n.measurementTitle)),
+        appBar: isInPane(context)
+            ? null
+            : AppBar(title: Text(l10n.measurementTitle)),
         body: LayoutBuilder(
           builder: (context, c) {
             // Desktop first: inputs and results side by side; stacked on narrow windows.
