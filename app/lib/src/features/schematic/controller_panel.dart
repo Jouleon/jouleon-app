@@ -774,7 +774,10 @@ class _ScriptFieldState extends State<ScriptField> {
     final moved = lines.first.length - old.first.length;
     final block = lines.join('\n');
     final start = (sel.start + moved).clamp(from, from + block.length);
-    final end = sel.end + block.length - (to - from);
+    // Not before the last line, also when the end was inside the indent that is gone.
+    final lastLine = from + block.length - lines.last.length;
+    final shifted = sel.end + block.length - (to - from);
+    final end = shifted < lastLine ? lastLine : shifted;
     widget.controller.value = TextEditingValue(
       text: v.text.replaceRange(from, to, block),
       selection: TextSelection(

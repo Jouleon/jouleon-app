@@ -337,11 +337,13 @@ void main() {
       ),
       ('the script runs too long (endless loop?)', 'zu lange'),
       ('the state (this) is too large', 'zu groß'),
-      ('the state (this) is nested too deep', 'verschachtelt'),
+      ('a value is too large', 'zu groß'),
+      ('arrays and maps are nested too deep', 'verschachtelt'),
       (
-        'the state (this) can hold numbers, texts, arrays and maps only',
+        'a variable can hold numbers, texts, arrays and maps only',
         'nur Zahlen',
       ),
+      ('index 7 is not in an array of 3 values', 'Stelle 7'),
     ]) {
       expect(localizedControllerError(text), contains(german));
     }

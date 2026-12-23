@@ -346,14 +346,22 @@ final List<_Rule> _controllerRules = [
     (m) => 'Der Speicher des Reglers (this) ist zu groß',
   ),
   (
-    RegExp(r'^the state \(this\) is nested too deep$'),
-    (m) => 'Der Speicher des Reglers (this) ist zu tief verschachtelt',
+    RegExp(r'^a value is too large$'),
+    (m) => 'Ein Wert ist zu groß (höchstens 1000 Einträge)',
   ),
   (
-    RegExp(r'^the state \(this\) can hold'),
+    RegExp(r'^arrays and maps are nested too deep$'),
+    (m) => 'Listen und Maps sind zu tief verschachtelt',
+  ),
+  (
+    RegExp(r'^a variable can hold numbers, texts, arrays and maps only$'),
+    (m) => 'Eine Variable kann nur Zahlen, Texte, Listen und Maps enthalten',
+  ),
+  (
+    RegExp(r'^index (\S+) is not in an array of (\d+) values$'),
     (m) =>
-        'Der Speicher des Reglers (this) darf nur Zahlen, Texte, Listen und '
-        'Maps enthalten',
+        'Die Stelle ${_g(m, 1)} gibt es nicht in einer Liste mit '
+        '${_g(m, 2)} Werten',
   ),
   (
     RegExp(r'^t_delay = (\S+) s must be finite and at least 0$'),
