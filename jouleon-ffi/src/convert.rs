@@ -4,7 +4,7 @@
 //! set, wrong number of B6 positions) are reported as `Err(String)`.
 
 use jouleon_core::thermal::{Cauer, CauerElement, Foster, FosterElement};
-use jouleon_core::topology::{B6OperatingPoint, BuckOperatingPoint, HalfBridgeOperatingPoint};
+use jouleon_core::topology::{B6OperatingPoint, HalfBridgeOperatingPoint};
 use jouleon_io::{
     BuckPoint, DeviceToAmbient, HeatsinkMount, JunctionCase, PartKind, PartRef, Project,
     ProjectDocument, ProjectResult, Simulation, Study, TemplateGroup, TemplateInfo,
@@ -650,14 +650,6 @@ pub(crate) fn sweep_param_to_io(param: SweepParam) -> jouleon_io::ProjectParamet
     }
 }
 
-fn part(id: &str, library_id: &str, kind: PartKind) -> PartRef {
-    PartRef {
-        id: id.into(),
-        library_id: library_id.into(),
-        kind,
-    }
-}
-
 /// Default project of a topology ([`default_project_without_schematic`]) with the stored
 /// schematic of its template (format v11) where the template has a layout; the templates
 /// without one keep `schematic: None`.
@@ -668,123 +660,13 @@ pub(crate) fn default_project(topology: Topology) -> Project {
     p
 }
 
-/// Default project of a topology: the values of the v3 example files in
-/// `crates/jouleon-io/tests/data/` (the reference cases named in their titles).
+/// Default project of a topology: the one of the template registry of `jouleon-io`, which a command
+/// and the assistant start from as well.
 fn default_project_without_schematic(topology: Topology) -> Project {
-    let per_device = |r_case_ambient: f64| ThermalSetup::PerDevice {
-        t_ambient: 40.0,
-        devices: ["high_side", "low_side"]
-            .into_iter()
-            .map(|p| DeviceToAmbient {
-                part: p.into(),
-                r_case_ambient,
-                junction_case: None,
-            })
-            .collect(),
-    };
-    let mosfet_pair = |lib: &str| {
-        vec![
-            part("high_side", lib, PartKind::Mosfet),
-            part("low_side", lib, PartKind::Mosfet),
-        ]
-    };
     match topology {
-        Topology::Buck => Project {
-            name: "Buck 48→12 V, 20 A".into(),
-            units: UnitSystem::Si,
-            parts: mosfet_pair("example-si-100v"),
-            thermal: per_device(2.0),
-            study: Study::Buck {
-                operating_point: BuckOperatingPoint {
-                    v_in: 48.0,
-                    v_out: 12.0,
-                    i_out: 20.0,
-                    i_ripple: 4.0,
-                    f_sw: 200e3,
-                }
-                .into(),
-                high_side: "high_side".into(),
-                low_side: "low_side".into(),
-                inductor: None,
-                schematic: None,
-            },
-            simulation: Simulation::default(),
-            load_profile: None,
-            optimizer: None,
-            transformer: None,
-            sweep: None,
-        },
-        Topology::HalfBridge => Project {
-            name: "Half bridge 800 V, D = 0.5".into(),
-            units: UnitSystem::Si,
-            parts: mosfet_pair("example-sic-1200v"),
-            thermal: per_device(1.0),
-            study: Study::HalfBridge {
-                operating_point: HalfBridgeOperatingPoint {
-                    v_dc: 800.0,
-                    v_out: 400.0,
-                    i_l_avg: 20.0,
-                    i_ripple: 8.0,
-                    f_sw: 50e3,
-                },
-                high_side: "high_side".into(),
-                low_side: "low_side".into(),
-                schematic: None,
-            },
-            simulation: Simulation::default(),
-            load_profile: None,
-            optimizer: None,
-            transformer: None,
-            sweep: None,
-        },
-        Topology::B6 => {
-            let igbts = B6_POSITIONS.map(|p| format!("igbt_{p}"));
-            let diodes = B6_POSITIONS.map(|p| format!("diode_{p}"));
-            let lib = "example-igbt-1200v";
-            let mount = |id: &String, r: f64| HeatsinkMount {
-                part: id.clone(),
-                r_case_sink: 0.05,
-                junction_case: Some(JunctionCase::Foster(Foster {
-                    elements: vec![FosterElement { r, tau: 1.0 }],
-                })),
-            };
-            Project {
-                name: "B6 600 V, 100 A peak, shared heat sink".into(),
-                units: UnitSystem::Si,
-                parts: igbts
-                    .iter()
-                    .map(|id| part(id, lib, PartKind::Igbt))
-                    .chain(diodes.iter().map(|id| part(id, lib, PartKind::Diode)))
-                    .collect(),
-                thermal: ThermalSetup::SharedHeatsink {
-                    t_ambient: 40.0,
-                    r_sink_ambient: 0.05,
-                    devices: igbts
-                        .iter()
-                        .map(|id| mount(id, 0.2))
-                        .chain(diodes.iter().map(|id| mount(id, 0.35)))
-                        .collect(),
-                },
-                study: Study::B6 {
-                    operating_point: B6OperatingPoint {
-                        v_dc: 600.0,
-                        i_peak: 100.0,
-                        m: 0.9,
-                        cos_phi: 0.85,
-                        f_sw: 10e3,
-                    },
-                    igbts,
-                    diodes,
-                    schematic: None,
-                },
-                simulation: Simulation::default(),
-                load_profile: None,
-                optimizer: None,
-                transformer: None,
-                sweep: None,
-            }
-        }
-        // The v2.3.0 templates: the registry's default project.
+        Topology::Buck => jouleon_io::template_default_project(TemplateTopology::Buck),
+        Topology::HalfBridge => jouleon_io::template_default_project(TemplateTopology::HalfBridge),
+        Topology::B6 => jouleon_io::template_default_project(TemplateTopology::B6),
         Topology::Boost => jouleon_io::template_default_project(TemplateTopology::Boost),
         Topology::Dab => jouleon_io::template_default_project(TemplateTopology::Dab),
         Topology::FullBridge => jouleon_io::template_default_project(TemplateTopology::FullBridge),
