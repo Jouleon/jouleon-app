@@ -306,6 +306,7 @@ abstract class RustLibApi extends BaseApi {
   Future<AssistantSession> crateApiAssistantCreatePlatform({
     required String language,
     required String modelName,
+    int? tokenLimit,
     required FutureOr<PlatformReplyDto> Function(PlatformPromptDto) generate,
   });
 
@@ -2639,6 +2640,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Future<AssistantSession> crateApiAssistantCreatePlatform({
     required String language,
     required String modelName,
+    int? tokenLimit,
     required FutureOr<PlatformReplyDto> Function(PlatformPromptDto) generate,
   }) {
     return handler.executeNormal(
@@ -2647,6 +2649,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(language, serializer);
           sse_encode_String(modelName, serializer);
+          sse_encode_opt_box_autoadd_u_32(tokenLimit, serializer);
           sse_encode_DartFn_Inputs_platform_prompt_dto_Output_platform_reply_dto_AnyhowException(
             generate,
             serializer,
@@ -2664,7 +2667,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: sse_decode_String,
         ),
         constMeta: kCrateApiAssistantCreatePlatformConstMeta,
-        argValues: [language, modelName, generate],
+        argValues: [language, modelName, tokenLimit, generate],
         apiImpl: this,
       ),
     );
@@ -2673,7 +2676,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TaskConstMeta get kCrateApiAssistantCreatePlatformConstMeta =>
       const TaskConstMeta(
         debugName: "assistant_create_platform",
-        argNames: ["language", "modelName", "generate"],
+        argNames: ["language", "modelName", "tokenLimit", "generate"],
       );
 
   @override

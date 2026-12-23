@@ -1,6 +1,7 @@
-// Phone layout (V11-APP-01): the app at 360x640 and 412x915 dp portrait and 640x360 dp
-// landscape. Shell navigation, project input → results, the results view and the assistant
-// page must work there without layout overflow (an overflow fails the test on its own).
+// Phone layout (V11-APP-01, jouleon/jouleon#384): the app at 360x640 and 412x915 dp portrait and
+// 640x360 and 915x412 dp landscape. The conversation is the start page, tabs open full screen,
+// "back" returns to the conversation. All of it must work without layout overflow (an overflow
+// fails the test on its own).
 // Needs the native library, see test/support/rust_library.dart (the project workspace calls
 // Rust).
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,6 +16,7 @@ import 'package:jouleon/src/features/results/results_providers.dart';
 import 'package:jouleon/src/features/results/results_view.dart';
 import 'package:jouleon/src/rust/api.dart';
 import 'package:jouleon/src/rust/frb_generated.dart';
+import 'package:jouleon/src/shell/app_view.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../assistant/fakes.dart';
@@ -24,7 +26,6 @@ import '../results/fixtures.dart';
 import '../results/mode_results_test.dart'
     show ControlledApi, FakeWaveforms, shooting, shootingRun;
 import '../settings/mcp_settings_test.dart' show FakeMcpSettingsStore;
-import '../support/layout.dart';
 import '../support/rust_library.dart';
 import '../support/l10n.dart';
 
@@ -34,8 +35,12 @@ const phones = {
   'large 412x915': Size(412, 915),
 };
 
-/// A phone in landscape: wider than the compact breakpoint, but low.
-const landscape = Size(640, 360);
+/// Phones in landscape: wider than the compact breakpoint (the large one even as wide as a
+/// desktop window), but low.
+const landscapes = {
+  'landscape 640x360': Size(640, 360),
+  'landscape 915x412': Size(915, 412),
+};
 
 /// Sets the test window to [size] logical pixels (at a phone's pixel ratio).
 void setScreen(WidgetTester tester, Size size) {
@@ -98,12 +103,6 @@ Future<void> calculate(WidgetTester tester) async {
   await letRustRun(tester);
 }
 
-/// Selected tab of the narrow project layout: 0 input, 1 results.
-int tabIndex(WidgetTester tester) => tester
-    .widget<TabBar>(find.byKey(const Key('project.tabs')))
-    .controller!
-    .index;
-
 /// Touch targets of the shell's navigation are at least 48 dp.
 void expectTouchTarget(WidgetTester tester, Finder f) {
   final size = tester.getSize(f);
@@ -128,7 +127,6 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          classicLayout,
           projectFileSystemProvider.overrideWithValue(MemoryFileSystem()),
           recentFilesStoreProvider.overrideWithValue(MemoryRecentStore()),
           assistantServiceProvider.overrideWithValue(service),
@@ -144,90 +142,134 @@ void main() {
     return service;
   }
 
-  /// Pages of the "More" sheet on phones.
-  const morePages = {
-    'nav.magnetics',
-    'nav.mission',
-    'nav.optimizer',
-    'nav.buck',
-    'nav.settings',
-  };
-
   Future<void> tap(WidgetTester tester, String key) async {
-    // On phones the pages that do not fit into the bottom bar sit in the "More" sheet.
-    if (morePages.contains(key) &&
-        find.byKey(const Key('nav.more')).evaluate().isNotEmpty) {
-      await tester.tap(find.byKey(const Key('nav.more')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('nav.moreSheet')), findsOneWidget);
-    }
     await tester.tap(find.byKey(Key(key)));
     await tester.pumpAndSettle();
   }
 
+  Finder hit(String key) => find.byKey(Key(key)).hitTestable();
+
+  /// Opens [view] with the "+" menu, from the conversation or from another tab.
+  Future<void> openView(WidgetTester tester, AppView view) async {
+    await tester.tap(hit('view.menu'));
+    await tester.pumpAndSettle();
+    final item = find.byKey(Key('view.menu.${view.name}'));
+    await tester.ensureVisible(item);
+    await tester.pumpAndSettle();
+    await tester.tap(item);
+    await tester.pumpAndSettle();
+    expect(hit('view.${view.name}'), findsOneWidget, reason: view.name);
+  }
+
+  /// Taps the tab of [view], scrolling the tab bar to it like a finger does.
+  Future<void> tapTab(WidgetTester tester, AppView view) async {
+    final tab = find.byKey(Key('tab.${view.name}'));
+    final bar = find.byKey(const Key('side.tabs'));
+    await tester.drag(bar, const Offset(3000, 0));
+    await tester.pumpAndSettle();
+    await tester.dragUntilVisible(tab, bar, const Offset(-60, 0));
+    await tester.pumpAndSettle();
+    await tester.tap(tab);
+    await tester.pumpAndSettle();
+    expect(hit('view.${view.name}'), findsOneWidget);
+  }
+
+  Future<void> tapFieldTab(WidgetTester tester, String tab) async {
+    await tester.ensureVisible(find.byKey(Key('field.tab.$tab')));
+    await tester.pumpAndSettle();
+    await tap(tester, 'field.tab.$tab');
+  }
+
+  /// The system's "back" button.
+  Future<void> back(WidgetTester tester) async {
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+  }
+
+  /// An entry of the drawer.
+  Future<void> drawer(WidgetTester tester, String key) async {
+    await tap(tester, 'shell.menu');
+    expect(find.byKey(const Key('shell.drawer')), findsOneWidget);
+    await tap(tester, key);
+    expect(find.byKey(const Key('shell.drawer')), findsNothing);
+  }
+
   for (final MapEntry(key: name, value: size) in phones.entries) {
     group(name, () {
-      testWidgets('bottom navigation reaches every phone screen', (
-        tester,
-      ) async {
+      testWidgets('every view opens full screen, "back" leads to the '
+          'conversation', (tester) async {
         await pumpApp(tester, size);
+        // The conversation with the start page is in front; no navigation bar.
+        expect(find.byType(NavigationBar), findsNothing);
         expect(find.byType(NavigationRail), findsNothing);
-        expect(find.byKey(const Key('nav.bar')), findsOneWidget);
-        // The magnetics designer, load profile, optimizer, Buck calculator and settings sit
-        // in the "More" sheet.
-        expect(find.byKey(const Key('nav.buck')), findsNothing);
-        for (final k in [
-          'nav.project',
-          'nav.field',
-          'nav.schematic',
-          'nav.plot',
-          'nav.more',
-        ]) {
-          expectTouchTarget(
-            tester,
-            find.ancestor(
-              of: find.byKey(Key(k)),
-              matching: find.byType(NavigationDestination),
-            ),
-          );
+        expect(hit('assistant.input'), findsOneWidget);
+        expect(hit('side.panel'), findsNothing);
+        await scrollThrough(tester);
+        for (final k in ['shell.menu', 'menu.file', 'view.menu']) {
+          expectTouchTarget(tester, find.byKey(Key(k)));
         }
 
-        // Start page of the project workspace, then the input tab.
-        expect(find.byKey(const Key('project.tabs')), findsOneWidget);
-        await scrollThrough(tester);
-        await tap(tester, 'project.tab.input');
-        expect(find.byKey(const Key('project.calculate')), findsOneWidget);
-        await scrollThrough(tester);
+        for (final view in AppView.values) {
+          await openView(tester, view);
+          expect(hit('assistant.input'), findsNothing);
+          expect(
+            tester.getSize(find.byKey(Key('view.${view.name}'))).width,
+            size.width,
+          );
+          await scrollThrough(tester);
+          expectTouchTarget(tester, find.byKey(const Key('side.chat')));
+          expectTouchTarget(tester, find.byKey(Key('tab.${view.name}')));
+          expectTouchTarget(tester, find.byKey(Key('tab.${view.name}.close')));
+          await back(tester);
+          expect(hit('assistant.input'), findsOneWidget, reason: view.name);
+        }
+        // The open tabs are counted and stay.
+        final showTabs = find.byKey(const Key('conversation.showTabs'));
+        expect(
+          find.descendant(
+            of: showTabs,
+            matching: find.text('${AppView.values.length}'),
+          ),
+          findsOneWidget,
+        );
+        await tester.tap(showTabs);
+        await tester.pumpAndSettle();
+        expect(hit('view.${AppView.values.last.name}'), findsOneWidget);
+        // The first entry of the bar leads back as well.
+        await tap(tester, 'side.chat');
+        expect(hit('assistant.input'), findsOneWidget);
+        // In the conversation "back" is the system's (leaves the app).
+        expect(
+          tester
+              .widget<PopScope>(find.byWidgetPredicate((w) => w is PopScope))
+              .canPop,
+          isTrue,
+        );
+      });
 
+      testWidgets('the pages of field, plot and schematic fit', (tester) async {
+        await pumpApp(tester, size);
         // Plot: nothing calculated yet; the menu sheet opens and fits.
-        await tap(tester, 'nav.plot');
+        await openView(tester, AppView.plot);
         expect(find.byKey(const Key('plot.noData')), findsOneWidget);
         await tap(tester, 'plot.menu');
         expect(find.byKey(const Key('plot.sheet')), findsOneWidget);
         await scrollThrough(tester);
-        await tester.tapAt(const Offset(10, 10)); // closes the sheet
-        await tester.pumpAndSettle();
+        await back(tester); // closes the sheet, not the tab
+        expect(find.byKey(const Key('plot.sheet')), findsNothing);
+        expect(hit('view.plot'), findsOneWidget);
 
-        await tap(tester, 'nav.field');
+        await openView(tester, AppView.field);
         expect(find.byKey(const Key('field.compute')), findsOneWidget);
-        await scrollThrough(tester);
-        // The thermal, transient and geometry tabs of the field page fit as well.
         for (final tab in ['thermal', 'transient', 'geometry', 'templates']) {
-          await tap(tester, 'field.tab.$tab');
+          await tapFieldTab(tester, tab);
           await scrollThrough(tester);
         }
-        await tap(tester, 'help.open');
-        expect(find.byKey(const Key('help.field')), findsOneWidget);
-        await scrollThrough(tester);
-        await tester.tap(
-          find.byTooltip('Zurück'),
-        ); // German, like the app (test/flutter_test_config.dart)
-        await tester.pumpAndSettle();
 
         // The schematic editor in its touch layout: tools, symbol strip, canvas.
         // The default project is a template project: it shows its stored schematic
         // read-only, and the free editor is one tap away.
-        await tap(tester, 'nav.schematic');
+        await openView(tester, AppView.schematic);
         expect(
           find.byKey(const Key('schematic.template.hint')),
           findsOneWidget,
@@ -236,58 +278,55 @@ void main() {
         expect(find.byKey(const Key('schematic.toolbar')), findsOneWidget);
         expect(find.byKey(const Key('schematic.palette')), findsOneWidget);
         expect(find.byKey(const Key('schematic.touch.view')), findsOneWidget);
-
-        await tap(tester, 'nav.settings');
-        expect(find.byKey(const Key('assistant.mode')), findsOneWidget);
-        await scrollThrough(tester);
-
-        // Without a configured AI the bar has no assistant (2.13.2); with one it is a
-        // destination of its own, see 'assistant page: chat with a tool trace'.
-        expect(find.byKey(const Key('nav.assistant')), findsNothing);
-
-        await tap(tester, 'nav.project');
-        await tap(tester, 'help.open');
-        expect(find.byKey(const Key('help.project')), findsOneWidget);
+        // Help of the shown page, from the drawer.
+        await tap(tester, 'side.chat');
+        await drawer(tester, 'sidebar.help');
+        expect(find.byKey(const Key('help.schematic')), findsOneWidget);
         await scrollThrough(tester);
       });
 
-      testWidgets('the More sheet opens magnetics, load profile, optimizer and '
-          'Buck calculator without overflow', (tester) async {
-        await pumpApp(tester, size);
-        // Example project with a load profile and an optimizer study.
-        for (final (key, page) in [
-          ('nav.magnetics', 'magnetics.page'),
-          ('nav.mission', 'mission.page'),
-          ('nav.optimizer', 'optimizer.page'),
-          ('nav.buck', 'buck.page'),
-        ]) {
-          await tap(tester, key);
-          expect(find.byKey(Key(page)), findsOneWidget, reason: key);
-          // The bar marks "More" while one of its pages is shown (slot 4: four pages, no
-          // assistant without a configured AI).
-          expect(
-            tester
-                .widget<NavigationBar>(find.byKey(const Key('nav.bar')))
-                .selectedIndex,
-            4,
-          );
-          await scrollThrough(tester);
-        }
-        // Help of a "More" page is in the app bar.
-        await tap(tester, 'help.open');
-        await scrollThrough(tester);
-      });
-
-      testWidgets('Calculate switches from the input to the results tab', (
+      testWidgets('the drawer: "back" closes it, its entries act', (
         tester,
       ) async {
         await pumpApp(tester, size);
-        await tap(tester, 'project.tab.input');
-        // The file menu sits in the app bar.
+        await tap(tester, 'shell.menu');
+        expect(find.byKey(const Key('shell.drawer')), findsOneWidget);
+        for (final k in ['new', 'open', 'newChat', 'help', 'settings']) {
+          expectTouchTarget(tester, find.byKey(Key('sidebar.$k')));
+        }
+        await back(tester);
+        expect(find.byKey(const Key('shell.drawer')), findsNothing);
+        expect(hit('assistant.input'), findsOneWidget);
+
+        await drawer(tester, 'sidebar.settings');
+        expect(hit('view.settings'), findsOneWidget);
+        // Over a tab the drawer closes first, then the tab makes way.
+        final shell = tester.state<ScaffoldState>(
+          find
+              .ancestor(
+                of: find.byKey(const Key('side.panel')),
+                matching: find.byType(Scaffold),
+              )
+              .first,
+        );
+        shell.openDrawer();
+        await tester.pumpAndSettle();
+        await back(tester);
+        expect(find.byKey(const Key('shell.drawer')), findsNothing);
+        expect(hit('view.settings'), findsOneWidget);
+        await back(tester);
+        expect(hit('assistant.input'), findsOneWidget);
+      });
+
+      testWidgets('Calculate switches from the input to the results; from the '
+          'conversation only the card appears', (tester) async {
+        await pumpApp(tester, size);
+        // The file menu sits in the header of the conversation.
         await tap(tester, 'menu.file');
         expect(find.byKey(const Key('menu.saveAs')), findsOneWidget);
-        await tester.tapAt(Offset.zero);
+        await tester.tapAt(Offset(size.width / 2, size.height - 4));
         await tester.pumpAndSettle();
+        await openView(tester, AppView.project);
 
         // The full input form: inductor, shared heat sink, solver options.
         Future<void> tapVisible(Finder f) async {
@@ -313,24 +352,35 @@ void main() {
         await calculate(tester);
         // Inductor results are part of the balance.
         expect(find.byKey(const Key('results.inductor.total')), findsOne);
-        // Shown (not just built): the results tab is selected.
-        expect(tabIndex(tester), 1);
-        expect(
-          find.byKey(const Key('project.calculate')).hitTestable(),
-          findsNothing,
-        );
+        expect(hit('view.results'), findsOneWidget);
+        expect(hit('project.calculate'), findsNothing);
         await scrollThrough(tester);
 
         // Back to the input; the results stay.
-        await tap(tester, 'project.tab.input');
-        expect(
-          find.byKey(const Key('project.calculate')).hitTestable(),
-          findsOne,
-        );
-        expect(tabIndex(tester), 0);
-        await tap(tester, 'project.tab.results');
-        expect(tabIndex(tester), 1);
+        await tapTab(tester, AppView.project);
+        expect(hit('project.calculate'), findsOne);
+        await tapTab(tester, AppView.results);
         expect(find.byKey(const Key('results.totalW')), findsOne);
+
+        // A command in the conversation: the tab does not cover it.
+        await back(tester);
+        await tester.enterText(
+          find.byKey(const Key('assistant.input')),
+          '/iout 25',
+        );
+        await tester.pump();
+        await tester.tap(find.byKey(const Key('assistant.send')));
+        await letRustRun(tester);
+        await tester.pumpAndSettle();
+        expect(hit('assistant.input'), findsOneWidget);
+        expect(hit('side.panel'), findsNothing);
+        await scrollThrough(tester);
+        final show = find.byKey(const Key('result.show'));
+        await tester.ensureVisible(show);
+        await tester.pumpAndSettle();
+        await tester.tap(show);
+        await tester.pumpAndSettle();
+        expect(hit('view.results'), findsOneWidget);
       });
 
       testWidgets('results view: analytic balance and sweep', (tester) async {
@@ -386,8 +436,6 @@ void main() {
             modelPath: '/models/m.gguf',
           ),
         );
-        await tap(tester, 'nav.assistant');
-        expect(find.byKey(const Key('assistant.badge.local')), findsOneWidget);
         await scrollThrough(tester);
         await tester.enterText(
           find.byKey(const Key('assistant.input')),
@@ -418,28 +466,48 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
+        expect(find.byKey(const Key('assistant.badge.local')), findsOneWidget);
         expect(find.byKey(const Key('assistant.answer.0')), findsOneWidget);
         await tap(tester, 'assistant.trace.0');
         await scrollThrough(tester);
 
         // The settings of a local model fit as well.
-        await tap(tester, 'nav.settings');
-        expect(find.byKey(const Key('assistant.panel')), findsNothing);
+        await openView(tester, AppView.settings);
         await scrollThrough(tester);
-        await tap(tester, 'nav.assistant');
-        expect(find.byKey(const Key('assistant.answer.0')), findsOneWidget);
+        await back(tester);
+        // The conversation is still there (the list was scrolled to its start above).
+        await tester.dragUntilVisible(
+          find.byKey(const Key('assistant.answer.0')),
+          find.byKey(const Key('conversation')),
+          const Offset(0, -80),
+        );
+      });
 
-        // Close returns to the screen below.
-        await tap(tester, 'assistant.close');
-        expect(find.byKey(const Key('assistant.panel')), findsNothing);
-        expect(find.byKey(const Key('assistant.mode')), findsOneWidget);
+      testWidgets('keyboard open: input, completions and start page fit', (
+        tester,
+      ) async {
+        await pumpApp(
+          tester,
+          size,
+          assistant: const AssistantSettings(
+            mode: AssistantMode.local,
+            modelPath: '/models/m.gguf',
+          ),
+        );
+        tester.view.viewInsets = const FakeViewPadding(bottom: 300 * 2.625);
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byKey(const Key('assistant.input')), '/');
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('input.completions')), findsOneWidget);
+        expect(hit('assistant.send'), findsOneWidget);
+        await scrollThrough(tester);
       });
     });
   }
 
   for (final MapEntry(key: name, value: size) in {
     ...phones,
-    'landscape 640x360': landscape,
+    ...landscapes,
   }.entries) {
     testWidgets('$name: project dialogs fit the screen', (tester) async {
       await pumpApp(tester, size);
@@ -448,11 +516,11 @@ void main() {
         await tap(tester, item);
       }
 
-      await tap(tester, 'project.tab.input');
       await menu('menu.new');
       expect(find.byKey(const Key('dialog.new')), findsOneWidget);
       await tester.ensureVisible(find.byKey(const Key('dialog.new.b6')));
       await tap(tester, 'dialog.new.b6');
+      await openView(tester, AppView.project);
       expect(find.byKey(const Key('part.diode_c_lower')), findsOneWidget);
 
       final uniform = find.byKey(const Key('parts.b6Uniform'));
@@ -471,19 +539,13 @@ void main() {
       // Unsaved changes: the prompt fits as well.
       await tester.enterText(find.byKey(const Key('project.name')), 'Handy');
       await tester.pumpAndSettle();
+      await tap(tester, 'side.chat');
       await menu('menu.new');
       expect(find.byKey(const Key('dialog.unsaved')), findsOneWidget);
       await tap(tester, 'dialog.unsaved.cancel');
 
-      // Cloud opt-in of the assistant settings (phones: in the "More" sheet).
-      if (find.byKey(const Key('nav.more')).evaluate().isNotEmpty) {
-        await tap(tester, 'nav.more');
-      }
-      final nav = find.byKey(const Key('nav.settings'));
-      await tester.ensureVisible(nav);
-      await tester.pumpAndSettle();
-      await tester.tap(nav);
-      await tester.pumpAndSettle();
+      // Cloud opt-in of the assistant settings.
+      await drawer(tester, 'sidebar.settings');
       final cloud = find.byKey(const Key('assistant.mode.cloud'));
       await tester.ensureVisible(cloud);
       await tester.pumpAndSettle();
@@ -495,59 +557,45 @@ void main() {
     });
   }
 
-  group('landscape 640x360', () {
-    testWidgets('bottom bar, project tabs and full-screen assistant', (
-      tester,
-    ) async {
-      // A configured AI, so the assistant toggle is offered.
+  for (final MapEntry(key: name, value: size) in landscapes.entries) {
+    testWidgets('$name: one column, every view fits', (tester) async {
       await pumpApp(
         tester,
-        landscape,
+        size,
         assistant: const AssistantSettings(
           mode: AssistantMode.local,
           modelPath: '/models/m.gguf',
         ),
       );
-      // Too low for a rail with nine destinations: they sit in a bar along the bottom edge.
-      expect(find.byType(NavigationRail), findsNothing);
-      expect(find.byKey(const Key('nav.bar')), findsOneWidget);
+      expect(hit('assistant.input'), findsOneWidget);
+      expect(find.byKey(const Key('sidebar')), findsNothing);
       await scrollThrough(tester);
-      await tap(tester, 'project.tab.input');
-      await scrollThrough(tester);
+      // Its keyboard leaves little more than the input line.
+      tester.view.viewInsets = const FakeViewPadding(bottom: 200 * 2.625);
+      await tester.enterText(find.byKey(const Key('assistant.input')), '/');
+      await tester.pumpAndSettle();
+      expect(hit('assistant.input'), findsOneWidget);
+      await tester.enterText(find.byKey(const Key('assistant.input')), '');
+      tester.view.resetViewInsets();
+      await tester.pumpAndSettle();
 
+      await openView(tester, AppView.project);
+      expect(hit('assistant.input'), findsNothing);
+      await scrollThrough(tester);
       await calculate(tester);
-      expect(tabIndex(tester), 1);
-      expect(find.byKey(const Key('results.totalW')).hitTestable(), findsOne);
+      expect(hit('results.totalW'), findsOne);
       await scrollThrough(tester);
-
-      final settings = find.byKey(const Key('nav.settings'));
-      await tester.ensureVisible(settings);
-      await tester.pumpAndSettle();
-      await tester.tap(settings);
-      await tester.pumpAndSettle();
-      await scrollThrough(tester);
-
-      final field = find.byKey(const Key('nav.field'));
-      await tester.ensureVisible(field);
-      await tester.pumpAndSettle();
-      await tester.tap(field);
-      await tester.pumpAndSettle();
-      await scrollThrough(tester);
-      for (final tab in ['thermal', 'transient', 'geometry', 'templates']) {
-        await tester.tap(find.byKey(Key('field.tab.$tab')));
-        await tester.pumpAndSettle();
+      for (final view in AppView.values) {
+        await openView(tester, view);
         await scrollThrough(tester);
       }
-
-      // The assistant replaces the screen (no room for a side panel).
-      final toggle = find.byKey(const Key('assistant.toggle'));
-      await tester.ensureVisible(toggle);
-      await tester.pumpAndSettle();
-      await tester.tap(toggle);
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('assistant.panel')), findsOneWidget);
-      expect(find.byKey(const Key('field.compute')), findsNothing);
-      await scrollThrough(tester);
+      await tapTab(tester, AppView.field);
+      for (final tab in ['thermal', 'transient', 'geometry', 'templates']) {
+        await tapFieldTab(tester, tab);
+        await scrollThrough(tester);
+      }
+      await back(tester);
+      expect(hit('assistant.input'), findsOneWidget);
     });
-  });
+  }
 }

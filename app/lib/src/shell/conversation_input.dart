@@ -1,6 +1,8 @@
 // The input line of the conversation: a message to the assistant or a command. Commands work
 // without an assistant; Rust reads them (`jouleon_ai::commands`) and offers how a line can go
 // on.
+import 'dart:math' as math;
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -15,9 +17,20 @@ import '../rust/app_actions.dart';
 import 'app_actions.dart';
 
 class ConversationInput extends ConsumerStatefulWidget {
-  const ConversationInput({super.key, required this.focusNode});
+  const ConversationInput({
+    super.key,
+    required this.focusNode,
+    required this.height,
+    this.low = false,
+  });
 
   final FocusNode focusNode;
+
+  /// Room for the conversation and this line together in logical pixels.
+  final double height;
+
+  /// Little height: one line of input, no switch for changes.
+  final bool low;
 
   @override
   ConsumerState<ConversationInput> createState() => _ConversationInputState();
@@ -128,44 +141,51 @@ class _ConversationInputState extends ConsumerState<ConversationInput> {
       children: [
         const AssistantConnectionNote(),
         if (_completions.isNotEmpty)
-          Material(
-            key: const Key('input.completions'),
-            color: theme.colorScheme.surfaceContainerHigh,
-            borderRadius: BorderRadius.circular(8),
-            clipBehavior: Clip.antiAlias,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (final (i, c) in _completions.indexed)
-                  InkWell(
-                    key: Key('input.completion.${c.label}'),
-                    canRequestFocus: false,
-                    onTap: () => _take(c),
-                    child: Container(
-                      color: i == _picked
-                          ? theme.colorScheme.secondaryContainer
-                          : null,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 6,
-                      ),
-                      child: Row(
-                        children: [
-                          Text(c.label),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Text(
-                              c.detail,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.bodySmall,
+          ConstrainedBox(
+            // Never more than the conversation can give up.
+            constraints: BoxConstraints(
+              maxHeight: math.max(32, widget.height * 0.45),
+            ),
+            child: Material(
+              key: const Key('input.completions'),
+              color: theme.colorScheme.surfaceContainerHigh,
+              borderRadius: BorderRadius.circular(8),
+              clipBehavior: Clip.antiAlias,
+              child: ListView(
+                shrinkWrap: true,
+                padding: EdgeInsets.zero,
+                children: [
+                  for (final (i, c) in _completions.indexed)
+                    InkWell(
+                      key: Key('input.completion.${c.label}'),
+                      canRequestFocus: false,
+                      onTap: () => _take(c),
+                      child: Container(
+                        color: i == _picked
+                            ? theme.colorScheme.secondaryContainer
+                            : null,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 6,
+                        ),
+                        child: Row(
+                          children: [
+                            Text(c.label),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                c.detail,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.bodySmall,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
         if (_notACommand)
@@ -190,7 +210,7 @@ class _ConversationInputState extends ConsumerState<ConversationInput> {
                   controller: _input,
                   focusNode: widget.focusNode,
                   minLines: 1,
-                  maxLines: 5,
+                  maxLines: widget.low ? 1 : 5,
                   textInputAction: TextInputAction.send,
                   decoration: InputDecoration(
                     hintText: enabled ? l.shellInputHint : l.shellInputHintOff,
@@ -219,7 +239,7 @@ class _ConversationInputState extends ConsumerState<ConversationInput> {
               ),
           ],
         ),
-        if (enabled) const _ApprovalSwitch(),
+        if (enabled && !widget.low) const _ApprovalSwitch(),
       ],
     );
   }

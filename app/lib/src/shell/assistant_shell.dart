@@ -1,5 +1,6 @@
 // App shell of the assistant layout (v3.3.0, jouleon/jouleon#379): sidebar, conversation and the
-// side panel with the views as tabs. Concept: docs/roadmap/assistant-first-ui.md in the umbrella
+// side panel with the views as tabs. On a phone (#384) one of the two fills the screen and the
+// sidebar is a drawer. Concept: docs/roadmap/assistant-first-ui.md in the umbrella
 // repository.
 import 'dart:math' as math;
 
@@ -63,6 +64,7 @@ class _AssistantShellState extends ConsumerState<AssistantShell> {
   final _input = FocusNode(debugLabel: 'assistant.input');
   final _panelMenu = MenuController();
   final _chatMenu = MenuController();
+  final _scaffold = GlobalKey<ScaffoldState>();
 
   /// Panel width at the start of a drag of the divider plus the way dragged.
   double _drag = 0;
@@ -131,8 +133,10 @@ class _AssistantShellState extends ConsumerState<AssistantShell> {
       _keepFocus();
     });
 
+    final phone =
+        isPhone(context) || MediaQuery.sizeOf(context).width < compactWidth;
     final body = LayoutBuilder(
-      builder: (context, c) => _columns(context, s, c.maxWidth),
+      builder: (context, c) => _columns(context, s, c.maxWidth, phone: phone),
     );
     return ViewHost(
       open: _tabs.open,
@@ -163,7 +167,19 @@ class _AssistantShellState extends ConsumerState<AssistantShell> {
               s.active == AppView.project ||
               s.active == AppView.results,
           child: Scaffold(
-            key: const Key('assistant.shell'),
+            key: _scaffold,
+            drawer: phone
+                ? Drawer(
+                    key: const Key('shell.drawer'),
+                    child: SafeArea(
+                      child: _Sidebar(
+                        collapsed: false,
+                        onToggle: _closeDrawer,
+                        onDone: _closeDrawer,
+                      ),
+                    ),
+                  )
+                : null,
             body: SafeArea(child: body),
           ),
         ),
@@ -173,12 +189,28 @@ class _AssistantShellState extends ConsumerState<AssistantShell> {
 
   bool _panelVisible = false;
 
-  Widget _columns(BuildContext context, SideTabsState s, double width) {
-    final narrow = width < expandedWidth;
+  void _closeDrawer() => _scaffold.currentState?.closeDrawer();
+
+  /// The system's "back" (Android) while the tabs cover the conversation: what lies on top
+  /// closes first, then the conversation comes back.
+  void _back() {
+    if (_scaffold.currentState?.isDrawerOpen ?? false) return _closeDrawer();
+    if (_panelMenu.isOpen) return _panelMenu.close();
+    _tabs.showChat(true);
+  }
+
+  Widget _columns(
+    BuildContext context,
+    SideTabsState s,
+    double width, {
+    required bool phone,
+  }) {
+    // A phone in landscape is wide enough for two columns, but too low for them.
+    final narrow = phone || width < expandedWidth;
     final hasTabs = s.open.isNotEmpty;
     final expanded = s.expanded && hasTabs && !narrow;
     final collapsed = s.sidebarCollapsed || width < sidebarWindowWidth;
-    final sidebar = expanded
+    final sidebar = expanded || phone
         ? 0.0
         : collapsed
         ? _sidebarCollapsedWidth
@@ -200,12 +232,12 @@ class _AssistantShellState extends ConsumerState<AssistantShell> {
     final both = showPanel && showChat;
     final chat = !showChat ? 0.0 : room - panel - (both ? _gripWidth : 0);
 
-    return Row(
+    final columns = Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Visibility(
           key: const ValueKey('slot.sidebar'),
-          visible: !expanded,
+          visible: sidebar > 0,
           child: SizedBox(
             width: sidebar,
             child: _Sidebar(
@@ -225,6 +257,7 @@ class _AssistantShellState extends ConsumerState<AssistantShell> {
               inputFocus: _input,
               menu: _chatMenu,
               panelVisible: showPanel,
+              onMenu: phone ? () => _scaffold.currentState?.openDrawer() : null,
             ),
           ),
         ),
@@ -254,6 +287,13 @@ class _AssistantShellState extends ConsumerState<AssistantShell> {
           ),
         ),
       ],
+    );
+    return PopScope(
+      canPop: showChat,
+      onPopInvokedWithResult: (popped, _) {
+        if (!popped) _back();
+      },
+      child: columns,
     );
   }
 }
@@ -293,12 +333,19 @@ class _Grip extends StatelessWidget {
 
 /// New project, open, recent projects, saved conversations; at the bottom sync state, MCP state, help and settings.
 class _Sidebar extends ConsumerWidget {
-  const _Sidebar({required this.collapsed, required this.onToggle});
+  const _Sidebar({
+    required this.collapsed,
+    required this.onToggle,
+    this.onDone,
+  });
 
   final bool collapsed;
 
   /// Shows or hides the texts; `null` if the window has no room for them.
   final VoidCallback? onToggle;
+
+  /// Called before an entry acts: the drawer of a phone closes.
+  final VoidCallback? onDone;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -317,6 +364,11 @@ class _Sidebar extends ConsumerWidget {
       child: Text(text, style: theme.textTheme.labelMedium),
     );
 
+    VoidCallback done(VoidCallback action) => () {
+      onDone?.call();
+      action();
+    };
+
     Widget item(
       String key,
       IconData icon,
@@ -327,7 +379,7 @@ class _Sidebar extends ConsumerWidget {
             key: Key('sidebar.$key'),
             tooltip: text,
             icon: Icon(icon),
-            onPressed: onPressed,
+            onPressed: done(onPressed),
           )
         : TextButton.icon(
             key: Key('sidebar.$key'),
@@ -337,7 +389,7 @@ class _Sidebar extends ConsumerWidget {
             ),
             icon: Icon(icon, size: 20),
             label: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis),
-            onPressed: onPressed,
+            onPressed: done(onPressed),
           );
 
     final toggle = IconButton(
@@ -373,6 +425,14 @@ class _Sidebar extends ConsumerWidget {
           ),
           item('new', Icons.add, l.projectMenuNew, ws.newProject),
           item('open', Icons.folder_open_outlined, l.projectMenuOpen, ws.open),
+          // The header of a phone has no room for it.
+          if (onDone != null)
+            item(
+              'newChat',
+              Icons.add_comment_outlined,
+              l.shellChatNew,
+              ref.read(conversationProvider.notifier).startNew,
+            ),
           if (collapsed)
             const Spacer()
           else ...[
@@ -396,7 +456,9 @@ class _Sidebar extends ConsumerWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
-                        onTap: path == current ? null : () => ws.open(path),
+                        onTap: path == current
+                            ? null
+                            : done(() => ws.open(path)),
                       ),
                     ),
                   if (chats.isNotEmpty) heading(l.shellChats),
@@ -405,7 +467,7 @@ class _Sidebar extends ConsumerWidget {
                       key: Key('sidebar.chat.$i'),
                       conversation: c,
                       selected: c.id == shown,
-                      onTap: () => openConversation(ref, c),
+                      onTap: done(() => openConversation(ref, c)),
                     ),
                 ],
               ),

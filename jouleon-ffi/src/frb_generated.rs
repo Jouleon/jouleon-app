@@ -2372,6 +2372,7 @@ fn wire__crate__api__assistant_create_platform_impl(
                 flutter_rust_bridge::for_generated::SseDeserializer::new(message);
             let api_language = <String>::sse_decode(&mut deserializer);
             let api_model_name = <String>::sse_decode(&mut deserializer);
+            let api_token_limit = <Option<u32>>::sse_decode(&mut deserializer);
             let api_generate =
                 decode_DartFn_Inputs_platform_prompt_dto_Output_platform_reply_dto_AnyhowException(
                     <flutter_rust_bridge::DartOpaque>::sse_decode(&mut deserializer),
@@ -2382,6 +2383,7 @@ fn wire__crate__api__assistant_create_platform_impl(
                     let output_ok = crate::api::assistant_create_platform(
                         api_language,
                         api_model_name,
+                        api_token_limit,
                         api_generate,
                     )?;
                     std::result::Result::Ok(output_ok)

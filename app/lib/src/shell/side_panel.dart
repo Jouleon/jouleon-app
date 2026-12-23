@@ -9,6 +9,7 @@ import '../developer_pages.dart';
 import '../features/datasheet/datasheet_import.dart'
     show datasheetDraftProvider;
 import '../layout.dart';
+import '../platform.dart';
 import 'app_view.dart';
 import 'app_view_builder.dart';
 import 'side_tabs.dart';
@@ -104,11 +105,20 @@ class _TabBar extends ConsumerWidget {
       child: Row(
         children: [
           if (narrow)
-            IconButton(
-              key: const Key('side.chat'),
-              tooltip: l.shellShowChat,
-              icon: const Icon(Icons.chat_bubble_outline),
-              onPressed: () => ctl.showChat(true),
+            // The first tab: the conversation.
+            Tooltip(
+              message: l.shellShowChat,
+              child: TextButton.icon(
+                key: const Key('side.chat'),
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  minimumSize: const Size(48, shellBarHeight),
+                  foregroundColor: Theme.of(context).colorScheme.onSurface,
+                ),
+                icon: const Icon(Icons.chat_bubble_outline, size: 18),
+                label: Text(l.shellTabChat),
+                onPressed: () => ctl.showChat(true),
+              ),
             ),
           Expanded(
             child: Row(
@@ -119,9 +129,10 @@ class _TabBar extends ConsumerWidget {
                     scrollDirection: Axis.horizontal,
                     shrinkWrap: true,
                     buildDefaultDragHandles: false,
-                    padding: const EdgeInsets.symmetric(
+                    // One column: tabs as high as the bar, to hit them with a finger.
+                    padding: EdgeInsets.symmetric(
                       horizontal: 6,
-                      vertical: 6,
+                      vertical: narrow ? 0 : 6,
                     ),
                     onReorderItem: ctl.reorder,
                     children: [
@@ -129,12 +140,15 @@ class _TabBar extends ConsumerWidget {
                         ReorderableDragStartListener(
                           key: ValueKey(v),
                           index: i,
+                          // A finger scrolls the bar.
+                          enabled: isDesktopPlatform,
                           child: _Tab(
                             view: v,
                             active: v == s.active,
                             news: s.news.contains(v),
                             last: i == s.open.length - 1,
                             only: s.open.length == 1,
+                            closable: !narrow || v == s.active,
                           ),
                         ),
                     ],
@@ -170,6 +184,7 @@ class _Tab extends ConsumerStatefulWidget {
     required this.news,
     required this.last,
     required this.only,
+    required this.closable,
   });
 
   final AppView view;
@@ -181,6 +196,9 @@ class _Tab extends ConsumerStatefulWidget {
   /// No tab to the right / no other tab.
   final bool last;
   final bool only;
+
+  /// Shows the close button; without it the tab has a menu (long press).
+  final bool closable;
 
   @override
   ConsumerState<_Tab> createState() => _TabState();
@@ -204,7 +222,8 @@ class _TabState extends ConsumerState<_Tab> {
     if (!widget.active) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      Scrollable.ensureVisible(context);
+      // In the middle, so that its neighbours can be seen as well.
+      Scrollable.ensureVisible(context, alignment: 0.5);
     });
   }
 
@@ -286,7 +305,10 @@ class _TabState extends ConsumerState<_Tab> {
                 _menu(box.localToGlobal(box.size.bottomLeft(Offset.zero)));
               },
               child: Padding(
-                padding: const EdgeInsets.only(left: 10),
+                padding: EdgeInsets.only(
+                  left: 10,
+                  right: widget.closable ? 0 : 10,
+                ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -307,14 +329,17 @@ class _TabState extends ConsumerState<_Tab> {
                           shape: BoxShape.circle,
                         ),
                       ),
-                    IconButton(
-                      key: Key('tab.${view.name}.close'),
-                      tooltip: l.shellTabClose,
-                      icon: Icon(Icons.close, color: color),
-                      iconSize: 16,
-                      visualDensity: VisualDensity.compact,
-                      onPressed: () => ctl.close(view),
-                    ),
+                    if (widget.closable)
+                      IconButton(
+                        key: Key('tab.${view.name}.close'),
+                        tooltip: l.shellTabClose,
+                        icon: Icon(Icons.close, color: color),
+                        iconSize: 16,
+                        visualDensity: isDesktopPlatform
+                            ? VisualDensity.compact
+                            : null,
+                        onPressed: () => ctl.close(view),
+                      ),
                   ],
                 ),
               ),

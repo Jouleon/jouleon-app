@@ -3309,11 +3309,13 @@ pub struct PlatformReplyDto {
 /// Creates an assistant session on a model the operating system provides (V11-AND-02: Gemini
 /// Nano through Android AICore). `generate` runs the model in Dart / Kotlin; the conversation
 /// loop, the tools and the number guard stay in Rust (`jouleon_llm::prompted::PromptedBackend`).
-/// The session counts as local. `model_name` is shown as `"local: <model_name>"`. Errors:
-/// unknown language.
+/// The session counts as local. `model_name` is shown as `"local: <model_name>"`. `token_limit`
+/// is the model's window in tokens (prompt and reply together), `None` if unknown; a small one
+/// gets fewer tools. Errors: unknown language.
 pub fn assistant_create_platform(
     language: String,
     model_name: String,
+    token_limit: Option<u32>,
     generate: impl Fn(PlatformPromptDto) -> DartFnFuture<PlatformReplyDto> + Send + Sync + 'static,
 ) -> Result<AssistantSession, String> {
     let generate = move |r: &jouleon_llm::prompted::PromptRequest| {
@@ -3328,7 +3330,12 @@ pub fn assistant_create_platform(
         }
     };
     Ok(AssistantSession {
-        inner: crate::assistant::create_platform(&language, &model_name, Box::new(generate))?,
+        inner: crate::assistant::create_platform(
+            &language,
+            &model_name,
+            token_limit,
+            Box::new(generate),
+        )?,
     })
 }
 

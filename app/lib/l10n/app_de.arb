@@ -4368,6 +4368,8 @@
   "@shellShowChat": {"description": "Tooltip in a narrow window: go from the tabs back to the conversation."},
   "shellShowTabs": "Zu den Reitern",
   "@shellShowTabs": {"description": "Tooltip in a narrow window: go from the conversation to the open tabs."},
+  "shellTabChat": "Chat",
+  "@shellTabChat": {"description": "First tab in a narrow window and on the phone: the conversation."},
   "shellExpandPanel": "Auf das ganze Fenster vergrößern",
   "@shellExpandPanel": {"description": "Tooltip: the side panel takes the whole window."},
   "shellCollapsePanel": "Wieder neben das Gespräch",

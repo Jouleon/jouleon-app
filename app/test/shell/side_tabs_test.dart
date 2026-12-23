@@ -183,7 +183,7 @@ void main() {
     await menu(AppView.help, 'close');
     expect(app.tabs.open, isEmpty);
     expect(find.byKey(const Key('side.panel')).hitTestable(), findsNothing);
-  });
+  }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 
   testWidgets('rule 6: keyboard', (tester) async {
     final app = ShellApp(tester);

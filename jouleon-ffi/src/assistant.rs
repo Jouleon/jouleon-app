@@ -129,20 +129,23 @@ fn local_backend(_config: &AssistantConfigDto) -> Result<Box<dyn LlmBackend>, St
 
 /// A session whose model is provided by the platform (Gemini Nano through Android AICore,
 /// V11-AND-02) and reached through `generate`, which blocks this worker thread until the Dart
-/// side answers. Compact tool set and the first tool call required, as for local GGUF models.
+/// side answers. Compact tool set and the first tool call required, as for local GGUF models; a
+/// model with a small `token_limit` gets fewer tools (`Assistant::fit_context`).
 pub(crate) fn create_platform(
     language: &str,
     model_name: &str,
+    token_limit: Option<u32>,
     generate: Box<jouleon_llm::prompted::GenerateFn>,
 ) -> Result<Session, String> {
     let language = Language::from_code(language)
         .ok_or_else(|| format!("unsupported assistant language: {language}"))?;
     let backend =
         jouleon_llm::prompted::PromptedBackend::new(format!("local: {model_name}"), generate);
-    Ok(Session::new(
-        Box::new(backend),
-        AssistantConfig::local(language),
-    ))
+    let session = Session::new(Box::new(backend), AssistantConfig::local(language));
+    if let Some(tokens) = token_limit {
+        session.lock().fit_context(tokens);
+    }
+    Ok(session)
 }
 
 /// A session on the user's own, signed-in Claude Code CLI (issue #341: Claude subscription
@@ -398,7 +401,7 @@ mod tests {
             })
         };
         let s = AssistantSession {
-            inner: create_platform("de", "Gemini Nano (stabil)", Box::new(generate)).unwrap(),
+            inner: create_platform("de", "Gemini Nano (stabil)", None, Box::new(generate)).unwrap(),
         };
         assert_eq!(s.backend_name(), "local: Gemini Nano (stabil)");
         assert!(s.is_local());
@@ -416,13 +419,51 @@ mod tests {
         let prompts = calls.lock().unwrap();
         assert_eq!(prompts.len(), 2);
         assert!(prompts[1].contains("Tool result for call_1 (list_components)"));
-        assert!(create_platform("xx", "m", Box::new(|_: &_| Ok(String::new()))).is_err());
+        assert!(create_platform("xx", "m", None, Box::new(|_: &_| Ok(String::new()))).is_err());
+    }
+
+    /// The platform model operates the app like every other model, also with the 4 000 tokens of
+    /// Gemini Nano on many phones (jouleon/jouleon#384).
+    #[test]
+    fn platform_session_operates_the_app_in_a_small_context() {
+        use jouleon_ai::app_actions::HeadlessApp;
+        let prompts = std::sync::Arc::new(std::sync::Mutex::new(Vec::<usize>::new()));
+        let seen = prompts.clone();
+        let generate = move |r: &jouleon_llm::prompted::PromptRequest| {
+            assert!(r.system.contains("app_open_view"));
+            assert!(!r.system.contains("magnetics_losses"));
+            assert!(r.max_tokens <= 512);
+            let mut seen = seen.lock().unwrap();
+            seen.push(r.system.chars().count() + r.prompt.chars().count());
+            Ok(if seen.len() == 1 {
+                "{\"tool\": \"app_new_project\", \"arguments\": {\"template\": \"buck\"}}"
+                    .to_string()
+            } else {
+                "{\"answer\": \"Das Projekt ist offen.\"}".to_string()
+            })
+        };
+        let s = AssistantSession {
+            inner: create_platform("de", "m", Some(4_000), Box::new(generate)).unwrap(),
+        };
+        s.inner.set_app_host(Box::new(HeadlessApp::new(None)));
+        let events = send(&s, "Neuer Tiefsetzsteller");
+        let finished = events
+            .iter()
+            .find(|e| e.kind == AssistantEventKind::ToolCallFinished)
+            .unwrap();
+        assert_eq!(finished.tool_name, "app_new_project");
+        assert!(!finished.tool_error, "{}", finished.json);
+        assert_eq!(events.last().unwrap().text, "Das Projekt ist offen.");
+        // About 3.5 characters per token, and 512 tokens for the reply.
+        let longest = *prompts.lock().unwrap().iter().max().unwrap();
+        assert!(longest <= 12_200, "{longest} characters");
     }
 
     #[test]
     fn platform_errors_end_the_turn_with_an_error_event() {
         let s = AssistantSession {
-            inner: create_platform("de", "m", Box::new(|_: &_| Err("AICore busy".into()))).unwrap(),
+            inner: create_platform("de", "m", None, Box::new(|_: &_| Err("AICore busy".into())))
+                .unwrap(),
         };
         let events = send(&s, "Hallo");
         let last = events.last().unwrap();

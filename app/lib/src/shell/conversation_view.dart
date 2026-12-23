@@ -1,5 +1,7 @@
 // The conversation column of the assistant layout: header with the project, the entries of
 // `conversation.dart` (or the start page), and the input line.
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -24,12 +26,16 @@ import 'side_tabs.dart';
 /// Widest text column of the conversation in logical pixels.
 const conversationWidth = 760.0;
 
+/// Below this height in logical pixels the conversation leaves out what is not needed to type.
+const _lowHeight = 400.0;
+
 class ConversationView extends ConsumerStatefulWidget {
   const ConversationView({
     super.key,
     required this.inputFocus,
     required this.menu,
     required this.panelVisible,
+    this.onMenu,
   });
 
   /// Focus of the input line (Ctrl+Shift+A).
@@ -38,6 +44,9 @@ class ConversationView extends ConsumerStatefulWidget {
   /// Controller of the "open view" menu, shown while the side panel is not.
   final MenuController menu;
   final bool panelVisible;
+
+  /// Opens the sidebar on a phone, where it is a drawer.
+  final VoidCallback? onMenu;
 
   @override
   ConsumerState<ConversationView> createState() => _ConversationViewState();
@@ -137,24 +146,47 @@ class _ConversationViewState extends ConsumerState<ConversationView> {
       );
     }
 
-    return Column(
-      children: [
-        _Header(menu: widget.menu, panelVisible: widget.panelVisible),
-        const Divider(height: 1),
-        Expanded(child: _column(body)),
-        _column(
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                ConversationInput(focusNode: widget.inputFocus),
-                if (!enabled) const _OffHint(),
-              ],
+    return LayoutBuilder(
+      builder: (context, c) {
+        // A phone in landscape, or one with its keyboard open.
+        final low = c.maxHeight < _lowHeight;
+        return Column(
+          children: [
+            _Header(
+              menu: widget.menu,
+              panelVisible: widget.panelVisible,
+              onMenu: widget.onMenu,
             ),
-          ),
-        ),
-      ],
+            const Divider(height: 1),
+            Expanded(child: _column(body)),
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: math.max(0, c.maxHeight - shellBarHeight - 1),
+              ),
+              child: SingleChildScrollView(
+                // With hardly any room the line to type in stays visible.
+                reverse: true,
+                child: _column(
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(16, 4, 16, low ? 4 : 12),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        ConversationInput(
+                          focusNode: widget.inputFocus,
+                          height: c.maxHeight - shellBarHeight,
+                          low: low,
+                        ),
+                        if (!enabled && !low) const _OffHint(),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 
@@ -170,10 +202,15 @@ class _ConversationViewState extends ConsumerState<ConversationView> {
 /// Project name, file menu, backend and "new conversation"; without the side panel also the menu of the
 /// views.
 class _Header extends ConsumerWidget {
-  const _Header({required this.menu, required this.panelVisible});
+  const _Header({
+    required this.menu,
+    required this.panelVisible,
+    required this.onMenu,
+  });
 
   final MenuController menu;
   final bool panelVisible;
+  final VoidCallback? onMenu;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -189,7 +226,15 @@ class _Header extends ConsumerWidget {
       height: shellBarHeight,
       child: Row(
         children: [
-          const SizedBox(width: 16),
+          if (onMenu == null)
+            const SizedBox(width: 16)
+          else
+            IconButton(
+              key: const Key('shell.menu'),
+              tooltip: l.shellSidebarShow,
+              icon: const Icon(Icons.menu),
+              onPressed: onMenu,
+            ),
           Expanded(
             child: Text(
               l.projectTitleLine(
@@ -208,14 +253,16 @@ class _Header extends ConsumerWidget {
           if (a.enabled && a.connection == ConnectionStatus.ready)
             AssistantBadge(local: a.isLocal, name: a.backendName),
           ProjectWorkspace.of(context).fileMenuButton(),
-          IconButton(
-            key: const Key('conversation.new'),
-            tooltip: l.shellChatNew,
-            icon: const Icon(Icons.add_comment_outlined),
-            onPressed: empty
-                ? null
-                : ref.read(conversationProvider.notifier).startNew,
-          ),
+          // On a phone it is in the drawer.
+          if (onMenu == null)
+            IconButton(
+              key: const Key('conversation.new'),
+              tooltip: l.shellChatNew,
+              icon: const Icon(Icons.add_comment_outlined),
+              onPressed: empty
+                  ? null
+                  : ref.read(conversationProvider.notifier).startNew,
+            ),
           if (!panelVisible) ...[
             if (open > 0)
               IconButton(

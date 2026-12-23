@@ -134,11 +134,11 @@ void main() {
     expect(app.layoutStore.stored, AppLayout.classic);
   });
 
-  testWidgets('phones keep the classic layout', (tester) async {
+  testWidgets('phones get the same layout', (tester) async {
     final app = ShellApp(tester);
     await app.pump(size: const Size(412, 915));
-    expect(find.byType(HomeShell), findsOneWidget);
-    expect(find.byType(AssistantShell), findsNothing);
+    expect(find.byType(AssistantShell), findsOneWidget);
+    expect(find.byKey(const Key('shell.menu')), findsOneWidget);
   });
 
   testWidgets('a result card keeps its numbers; only the last one links', (

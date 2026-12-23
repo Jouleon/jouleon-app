@@ -2328,6 +2328,7 @@
   "shellOpenView": "Open view (Ctrl+T)",
   "shellShowChat": "Show conversation",
   "shellShowTabs": "Show tabs",
+  "shellTabChat": "Chat",
   "shellExpandPanel": "Expand to the whole window",
   "shellCollapsePanel": "Back next to the conversation",
   "shellTabClose": "Close",

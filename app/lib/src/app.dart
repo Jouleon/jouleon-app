@@ -137,7 +137,7 @@ class _AppShellState extends ConsumerState<AppShell> {
         ref.read(sideTabsProvider.notifier).open(AppView.settings);
       }
     });
-    return layout == AppLayout.assistant && !isPhone(context)
+    return layout == AppLayout.assistant
         ? const AssistantShell()
         : HomeShell(startOnSettings: _switched);
   }
