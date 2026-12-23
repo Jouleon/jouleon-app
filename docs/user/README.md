@@ -1403,6 +1403,8 @@ old.jouleon new.jouleon` prints the readable changes between two files.
 
 ---
 
+<a id="20-assistant-layout-with-side-tabs"></a>
+
 ## 20. Conversation, side tabs and commands
 
 The window has three parts (option in 3.3.0, default in 3.4.0, the only layout since 3.5.0; the
