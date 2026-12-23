@@ -23,6 +23,7 @@ import '../features/workspace/sync_status_chip.dart';
 import '../layout.dart';
 import '../platform_android.dart' show displayPath;
 import '../rust/api.dart';
+import '../web/web_services.dart' show webDemoProvider;
 import 'app_actions.dart';
 import 'app_view.dart';
 import 'app_view_builder.dart';
@@ -51,7 +52,10 @@ Widget _results(ProjectFileDto file) =>
     : ResultsView(project: file.project, simulation: file.simulation);
 
 class AssistantShell extends ConsumerStatefulWidget {
-  const AssistantShell({super.key});
+  const AssistantShell({super.key, this.sidebarActions = const []});
+
+  /// Icon buttons at the bottom of the sidebar (web demo: language, about).
+  final List<Widget> sidebarActions;
 
   @override
   ConsumerState<AssistantShell> createState() => _AssistantShellState();
@@ -145,19 +149,24 @@ class _AssistantShellState extends ConsumerState<AssistantShell> {
         bindings: {
           helpKey: _help,
           assistantPanelKey: _focusInput,
-          const SingleActivator(LogicalKeyboardKey.keyW, control: true): () {
-            if (ref.read(sideTabsProvider).active case final v?) _tabs.close(v);
+          // A browser keeps these for its own tabs.
+          if (!ref.watch(webDemoProvider)) ...{
+            const SingleActivator(LogicalKeyboardKey.keyW, control: true): () {
+              if (ref.read(sideTabsProvider).active case final v?) {
+                _tabs.close(v);
+              }
+            },
+            const SingleActivator(LogicalKeyboardKey.keyT, control: true): () =>
+                (_panelVisible ? _panelMenu : _chatMenu).open(),
+            const SingleActivator(LogicalKeyboardKey.tab, control: true): () =>
+                _tabs.cycle(1),
+            const SingleActivator(
+              LogicalKeyboardKey.tab,
+              control: true,
+              shift: true,
+            ): () =>
+                _tabs.cycle(-1),
           },
-          const SingleActivator(LogicalKeyboardKey.keyT, control: true): () =>
-              (_panelVisible ? _panelMenu : _chatMenu).open(),
-          const SingleActivator(LogicalKeyboardKey.tab, control: true): () =>
-              _tabs.cycle(1),
-          const SingleActivator(
-            LogicalKeyboardKey.tab,
-            control: true,
-            shift: true,
-          ): () =>
-              _tabs.cycle(-1),
         },
         child: ProjectWorkspace(
           focusNode: _focus,
@@ -176,6 +185,7 @@ class _AssistantShellState extends ConsumerState<AssistantShell> {
                         collapsed: false,
                         onToggle: _closeDrawer,
                         onDone: _closeDrawer,
+                        actions: widget.sidebarActions,
                       ),
                     ),
                   )
@@ -243,6 +253,7 @@ class _AssistantShellState extends ConsumerState<AssistantShell> {
             child: _Sidebar(
               collapsed: collapsed,
               onToggle: width < sidebarWindowWidth ? null : _tabs.toggleSidebar,
+              actions: widget.sidebarActions,
             ),
           ),
         ),
@@ -336,10 +347,14 @@ class _Sidebar extends ConsumerWidget {
   const _Sidebar({
     required this.collapsed,
     required this.onToggle,
+    required this.actions,
     this.onDone,
   });
 
   final bool collapsed;
+
+  /// [AssistantShell.sidebarActions].
+  final List<Widget> actions;
 
   /// Shows or hides the texts; `null` if the window has no room for them.
   final VoidCallback? onToggle;
@@ -487,11 +502,16 @@ class _Sidebar extends ConsumerWidget {
             if (active == AppView.help) return;
             host.openHelp(active?.helpTopic ?? HelpTopic.project);
           }),
-          item(
-            'settings',
-            Icons.settings_outlined,
-            l.navSettings,
-            () => host.open(AppView.settings),
+          if (ref.watch(availableViewsProvider).contains(AppView.settings))
+            item(
+              'settings',
+              Icons.settings_outlined,
+              l.navSettings,
+              () => host.open(AppView.settings),
+            ),
+          Wrap(
+            alignment: collapsed ? WrapAlignment.center : WrapAlignment.start,
+            children: actions,
           ),
           const SizedBox(height: 8),
         ],

@@ -14,6 +14,7 @@ import '../features/assistant/assistant_panel.dart'
 import '../features/project/project_controller.dart';
 import '../features/start/start_panel.dart' show exampleProjects;
 import '../rust/app_actions.dart';
+import '../web/web_services.dart' show webDemoProvider;
 import 'app_actions.dart';
 
 class ConversationInput extends ConsumerStatefulWidget {
@@ -65,18 +66,21 @@ class _ConversationInputState extends ConsumerState<ConversationInput> {
     final text = _input.text;
     if (text == _text) return;
     _text = text;
+    final missing = ref.read(appActionsProvider.notifier).opensMissingView;
     setState(() {
       _notACommand = false;
       _picked = null;
       _completions = text.trim().isEmpty
           ? const []
           : appCompleteCommand(
-              text: text,
-              file: ref.read(projectProvider).file,
-              names: ref.read(commandNamesProvider),
-              examples: [for (final e in exampleProjects) e.id],
-              language: activeLanguageCode,
-            ).where((c) => c.text.trim() != text.trim()).toList();
+                  text: text,
+                  file: ref.read(projectProvider).file,
+                  names: ref.read(commandNamesProvider),
+                  examples: [for (final e in exampleProjects) e.id],
+                  language: activeLanguageCode,
+                )
+                .where((c) => c.text.trim() != text.trim() && !missing(c.text))
+                .toList();
     });
   }
 
@@ -192,7 +196,9 @@ class _ConversationInputState extends ConsumerState<ConversationInput> {
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 6),
             child: Text(
-              l.shellNotACommand,
+              ref.watch(webDemoProvider)
+                  ? l.webDemoNotACommand
+                  : l.shellNotACommand,
               key: const Key('input.notACommand'),
               style: TextStyle(color: theme.colorScheme.error),
             ),

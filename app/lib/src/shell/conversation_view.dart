@@ -16,6 +16,7 @@ import '../features/results/results_format.dart' show formatPercent, roleLabel;
 import '../features/start/start_panel.dart';
 import '../rust/app_actions.dart';
 import '../units.dart';
+import '../web/web_services.dart' show webDemoProvider;
 import 'app_actions.dart';
 import 'app_view.dart';
 import 'conversation.dart';
@@ -285,27 +286,31 @@ class _Header extends ConsumerWidget {
 }
 
 /// Under the input line while the assistant is off: what works without it and how to set it up.
-class _OffHint extends StatelessWidget {
+class _OffHint extends ConsumerWidget {
   const _OffHint();
 
   @override
-  Widget build(BuildContext context) => Row(
+  Widget build(BuildContext context, WidgetRef ref) => Row(
     key: const Key('conversation.off'),
     children: [
       const Icon(Icons.chat_bubble_outline, size: 20),
       const SizedBox(width: 12),
       Expanded(
         child: Text(
-          context.l10n.shellAssistantOff,
+          ref.watch(webDemoProvider)
+              ? context.l10n.webDemoAssistant
+              : context.l10n.shellAssistantOff,
           style: Theme.of(context).textTheme.bodySmall,
         ),
       ),
-      const SizedBox(width: 8),
-      TextButton(
-        key: const Key('conversation.setup'),
-        onPressed: () => ViewHost.maybeOf(context)?.open(AppView.settings),
-        child: Text(context.l10n.shellAssistantSetUp),
-      ),
+      if (ref.watch(availableViewsProvider).contains(AppView.settings)) ...[
+        const SizedBox(width: 8),
+        TextButton(
+          key: const Key('conversation.setup'),
+          onPressed: () => ViewHost.maybeOf(context)?.open(AppView.settings),
+          child: Text(context.l10n.shellAssistantSetUp),
+        ),
+      ],
     ],
   );
 }

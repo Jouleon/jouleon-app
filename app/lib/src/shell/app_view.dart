@@ -2,9 +2,11 @@
 // tab of the side panel. This enum is the registry: name (stored and used by the app actions),
 // title, icon, help page and the panel width a view asks for. `app_view_builder.dart` builds
 // them.
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/l10n.dart';
+import '../developer_pages.dart';
 import '../features/help/help_page.dart' show HelpTopic;
 import '../features/settings/tab_settings.dart';
 
@@ -50,6 +52,14 @@ enum AppView {
   static AppView ofPage(AppTab tab) =>
       AppView.values.where((v) => v.page == tab).firstOrNull ?? project;
 }
+
+/// The views this app offers. The web demo has a few of them only.
+final availableViewsProvider = Provider<Set<AppView>>(
+  (ref) => {
+    for (final v in AppView.values)
+      if (v != AppView.buck || ref.watch(developerPagesProvider)) v,
+  },
+);
 
 /// Title of [view] on its tab and in the "+" menu, in the language of [l].
 String appViewLabel(AppLocalizations l, AppView view) => switch (view) {

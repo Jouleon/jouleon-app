@@ -44,7 +44,7 @@ final commandNamesProvider = Provider<List<AppNameDto>>((ref) {
   );
   final l = currentL10n;
   return [
-    for (final v in AppView.values)
+    for (final v in ref.watch(availableViewsProvider))
       AppNameDto(name: appViewLabel(l, v), key: v.name),
     for (final t in templateRegistryEntries)
       AppNameDto(name: templateText(t.labelKey), key: t.key),
@@ -154,6 +154,14 @@ class AppActions extends Notifier<bool> {
     language: activeLanguageCode,
   );
 
+  /// Whether the line [text] shows a view that this app does not have.
+  bool opensMissingView(String text) {
+    final a = _parse(text)?.action;
+    if (a == null || a.kind != AppActionKindDto.openView) return false;
+    final view = AppView.fromName(a.view);
+    return view != null && !ref.read(availableViewsProvider).contains(view);
+  }
+
   /// Whether the typed line [text] is a command, also one that cannot run.
   bool isCommand(String text) => _parse(text) != null;
 
@@ -234,6 +242,13 @@ class AppActions extends Notifier<bool> {
     final view = AppView.fromName(name);
     if (view == null) {
       throw AppActionException('there is no view "$name"', name);
+    }
+    if (!ref.read(availableViewsProvider).contains(view)) {
+      final l = currentL10n;
+      throw AppActionException(
+        'the view "$name" is not in this version of the app',
+        l.webDemoNoView(appViewLabel(l, view)),
+      );
     }
     ref.read(sideTabsProvider.notifier).open(view);
     return {'opened': name};

@@ -1,26 +1,25 @@
-// App shell of the web demo (v2.5.0): the project workspace (mode 1 loss balance, results,
-// sweep, PDF report) under a banner that says what the demo is. The other screens of the app
-// (schematic editor, 2D field, magnetics, load profile, optimizer, assistant, settings) are
-// desktop and Android only.
+// App shell of the web demo (v2.5.0, side tabs since v3.5.0, jouleon/jouleon#385): the shell of
+// the app with typed commands and the tabs project, results with sweeps, report and help
+// (`webDemoViews`), under a banner that says what the demo is. The other views and the assistant
+// are desktop and Android only.
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/l10n.dart';
 import '../about.dart';
-import '../app.dart' show buildProjectResults;
-import '../features/project/project_page.dart';
 import '../features/settings/language_settings.dart';
+import '../shell/assistant_shell.dart';
 import 'browser_file.dart';
 import 'web_services.dart';
 
 /// Narrower than this (logical px) the banner uses its compact form (short text, icon buttons)
-/// and slides away while the workspace scrolls down.
+/// and slides away while the page below scrolls down.
 const double webDemoCompactWidth = 600;
 
-/// Home of the web demo: banner and project workspace.
+/// Home of the web demo: banner and app shell.
 ///
 /// The banner can be closed with its X or swiped away (sideways or up); it then stays hidden for
-/// this visit. On narrow (phone) screens it also slides away while the workspace scrolls down and
+/// this visit. On narrow (phone) screens it also slides away while the page scrolls down and
 /// comes back at the top of the page.
 class WebDemoShell extends StatefulWidget {
   const WebDemoShell({super.key});
@@ -59,9 +58,8 @@ class _WebDemoShellState extends State<WebDemoShell> {
       Expanded(
         child: NotificationListener<ScrollUpdateNotification>(
           onNotification: _onScroll,
-          child: const ProjectWorkspace(
-            resultsBuilder: buildProjectResults,
-            appBarActions: [_LanguageMenu(), _AboutButton()],
+          child: const AssistantShell(
+            sidebarActions: [_LanguageMenu(), _AboutButton()],
           ),
         ),
       ),

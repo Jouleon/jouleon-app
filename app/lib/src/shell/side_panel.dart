@@ -5,11 +5,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/l10n.dart';
-import '../developer_pages.dart';
 import '../features/datasheet/datasheet_import.dart'
     show datasheetDraftProvider;
 import '../layout.dart';
 import '../platform.dart';
+import '../web/web_services.dart' show webDemoProvider;
 import 'app_view.dart';
 import 'app_view_builder.dart';
 import 'side_tabs.dart';
@@ -364,20 +364,18 @@ class ViewMenuButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
     final open = ref.watch(sideTabsProvider.select((s) => s.open));
-    final devPages = ref.watch(developerPagesProvider);
     void toggle() => controller.isOpen ? controller.close() : controller.open();
     return MenuAnchor(
       controller: controller,
       menuChildren: [
-        for (final v in AppView.values)
-          if (devPages || v != AppView.buck)
-            MenuItemButton(
-              key: Key('view.menu.${v.name}'),
-              leadingIcon: Icon(appViewIcon(v)),
-              trailingIcon: open.contains(v) ? const Icon(Icons.check) : null,
-              onPressed: () => ref.read(sideTabsProvider.notifier).open(v),
-              child: Text(appViewLabel(l, v)),
-            ),
+        for (final v in ref.watch(availableViewsProvider))
+          MenuItemButton(
+            key: Key('view.menu.${v.name}'),
+            leadingIcon: Icon(appViewIcon(v)),
+            trailingIcon: open.contains(v) ? const Icon(Icons.check) : null,
+            onPressed: () => ref.read(sideTabsProvider.notifier).open(v),
+            child: Text(appViewLabel(l, v)),
+          ),
       ],
       builder: (context, _, _) => switch (label) {
         final text? => TextButton.icon(
@@ -388,7 +386,9 @@ class ViewMenuButton extends ConsumerWidget {
         ),
         null => IconButton(
           key: const Key('view.menu'),
-          tooltip: l.shellOpenView,
+          tooltip: ref.watch(webDemoProvider)
+              ? l.webDemoOpenView
+              : l.shellOpenView,
           icon: const Icon(Icons.add),
           onPressed: toggle,
         ),

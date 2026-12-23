@@ -8,9 +8,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jouleon/src/app.dart';
-import 'package:jouleon/src/features/project/project_page.dart';
 import 'package:jouleon/src/rust/api.dart';
 import 'package:jouleon/src/rust/frb_generated.dart';
+import 'package:jouleon/src/shell/app_view.dart';
 import 'package:jouleon/src/web/web_services.dart';
 import 'package:jouleon/src/web/web_shell.dart';
 import 'package:material_ui/material_ui.dart';
@@ -169,15 +169,98 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('shows the banner and the project workspace only', (
+    Future<void> type(WidgetTester tester, String text) async {
+      await tester.enterText(find.byKey(const Key('assistant.input')), text);
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> command(WidgetTester tester, String text) async {
+      await type(tester, text);
+      await tester.tap(find.byKey(const Key('assistant.send')));
+      await tester.pump();
+      // A calculation runs in Rust, in real time.
+      for (var i = 0; i < 200; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump(const Duration(milliseconds: 100));
+        if (find.byType(CircularProgressIndicator).evaluate().isEmpty) break;
+      }
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('shows the banner and the shell with the views of the demo', (
       tester,
     ) async {
       await pumpDemo(tester);
       expect(find.byKey(const Key('webDemo.banner')), findsOneWidget);
-      expect(find.byKey(const Key('project.calculate')), findsOneWidget);
-      // No navigation to the desktop-only screens.
-      expect(find.byKey(const Key('nav.plot')), findsNothing);
-      expect(find.byType(NavigationRail), findsNothing);
+      expect(find.byKey(const Key('start.panel')), findsOneWidget);
+      expect(find.byKey(const Key('webDemo.language')), findsOneWidget);
+      expect(find.byKey(const Key('webDemo.about')), findsOneWidget);
+      // No assistant to set up and no settings.
+      expect(find.textContaining('Befehle gehen auch hier'), findsOneWidget);
+      expect(find.byKey(const Key('conversation.setup')), findsNothing);
+      expect(find.byKey(const Key('sidebar.settings')), findsNothing);
+      expect(find.byTooltip('Ansicht öffnen'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('view.menu')));
+      await tester.pumpAndSettle();
+      for (final v in AppView.values) {
+        expect(
+          find.byKey(Key('view.menu.${v.name}')),
+          webDemoViews.contains(v) ? findsOneWidget : findsNothing,
+          reason: v.name,
+        );
+      }
+    });
+
+    testWidgets('commands work; a missing view is not offered', (tester) async {
+      await pumpDemo(tester);
+      await command(tester, '/neu buck');
+      expect(find.byKey(const Key('tab.project')), findsOneWidget);
+      await type(tester, '/zeige m');
+      expect(find.byKey(const Key('input.completions')), findsNothing);
+      await type(tester, '/zeige r');
+      expect(find.byKey(const Key('input.completion.report')), findsOneWidget);
+      await command(tester, '/zeige mission');
+      expect(
+        find.textContaining('„Lastprofil“ gibt es nur in der'),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('tab.mission')), findsNothing);
+      await command(tester, '/zeige report');
+      expect(find.byKey(const Key('tab.report')), findsOneWidget);
+      await command(tester, 'Wie warm wird der Schalter?');
+      expect(
+        find.textContaining('beantwortet der Assistent in der Desktop'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('an example about another page opens as a project', (
+      tester,
+    ) async {
+      await pumpDemo(tester);
+      final card = find.byKey(const Key('start.example.buck-drive-cycle'));
+      await tester.ensureVisible(card);
+      await tester.runAsync(() async {
+        await tester.tap(card);
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+      });
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('tab.project')), findsOneWidget);
+      expect(find.byKey(const Key('tab.mission')), findsNothing);
+    });
+
+    testWidgets('the shortcuts of the browser stay with the browser', (
+      tester,
+    ) async {
+      await pumpDemo(tester);
+      await command(tester, '/neu buck');
+      final tabs = find.byKey(const Key('tab.project'));
+      await ctrl(tester, LogicalKeyboardKey.keyW);
+      expect(tabs, findsOneWidget);
+      await ctrl(tester, LogicalKeyboardKey.keyT);
+      expect(find.byKey(const Key('view.menu.report')), findsNothing);
     });
 
     testWidgets('the X closes the banner for this visit', (tester) async {
@@ -185,7 +268,7 @@ void main() {
       await tester.tap(find.byKey(const Key('webDemo.close')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('webDemo.banner')), findsNothing);
-      expect(find.byKey(const Key('project.calculate')), findsOneWidget);
+      expect(find.byKey(const Key('start.panel')), findsOneWidget);
     });
 
     testWidgets('the banner can be swiped away sideways', (tester) async {
@@ -219,7 +302,7 @@ void main() {
       expect(find.byKey(const Key('webDemo.banner')), findsOneWidget);
       final scrollable = find
           .descendant(
-            of: find.byType(ProjectWorkspace),
+            of: find.byKey(const Key('start.panel')),
             matching: find.byWidgetPredicate(
               (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
             ),

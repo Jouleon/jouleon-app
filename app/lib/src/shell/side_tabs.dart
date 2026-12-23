@@ -325,22 +325,29 @@ class SideTabs extends Notifier<SideTabsState> {
     ref.read(sideTabsStoreProvider).save(_memory);
   }
 
+  bool _available(AppView view) =>
+      ref.read(availableViewsProvider).contains(view);
+
   /// The user asked for [view]: its tab comes to the front, and it may pop up by itself again.
-  void open(AppView view) => _set(
-    state.copyWith(
-      open: state.open.contains(view) ? null : [...state.open, view],
-      active: () => view,
-      news: {...state.news}..remove(view),
-      closed: {...state.closed}..remove(view),
-      chatInFront: false,
-    ),
-  );
+  /// Nothing happens if this app does not have the view ([availableViewsProvider]).
+  void open(AppView view) {
+    if (!_available(view)) return;
+    _set(
+      state.copyWith(
+        open: state.open.contains(view) ? null : [...state.open, view],
+        active: () => view,
+        news: {...state.news}..remove(view),
+        closed: {...state.closed}..remove(view),
+        chatInFront: false,
+      ),
+    );
+  }
 
   /// The app has something to show in [view]. Nothing happens if the user closed that tab.
   /// With [background] (the user is editing in another tab) the shown tab stays, and the view
   /// is marked with a dot.
   void popUp(AppView view, {bool background = false}) {
-    if (state.closed.contains(view)) return;
+    if (state.closed.contains(view) || !_available(view)) return;
     final open = state.open.contains(view) ? null : [...state.open, view];
     if (view == state.active) return;
     final behind = background && state.active != null;

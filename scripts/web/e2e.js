@@ -6,8 +6,8 @@
 // 1. `?selftest`: waits for the `JOULEON_SELFTEST` console line, writes OUT_DIR/web-BROWSER.json
 //    (compared with the native build by compare.py).
 // 2. The page is cross-origin isolated (threaded WebAssembly core works).
-// 3. UI: opens the buck example, calculates (shows the native value), runs the sweep, exports
-//    the PDF report as a download.
+// 3. UI: opens the buck example, which calculates (shows the native value), runs the sweep,
+//    changes a value and opens the report with typed commands, exports the PDF as a download.
 // 4. No request leaves the page's origin, during start or afterwards.
 const playwright = require('playwright');
 const fs = require('fs');
@@ -59,10 +59,10 @@ function fail(msg) {
   // 2. Cross-origin isolation.
   if (!(await page.evaluate(() => self.crossOriginIsolated))) fail('page is not cross-origin isolated');
 
-  // 3. UI flow through the semantics tree.
+  // 3. UI flow through the semantics tree. The example calculates at once; its results open as a
+  // tab next to the conversation.
   await page.evaluate(() => document.querySelector('flt-semantics-placeholder')?.click());
   await page.getByText('Buck 48 V → 12 V with storage inductor').first().click({ timeout: 30000 });
-  await page.getByRole('button', { name: /^Calculate/ }).first().click({ timeout: 30000 });
   await page.getByText('Total losses').first().waitFor({ timeout: 60000 });
   // The UI shows the high-side loss of the native reference (8.026 W, web_reference.rs).
   await page.getByText('8.026 W').first().waitFor({ timeout: 10000 });
@@ -71,6 +71,17 @@ function fail(msg) {
   await page.getByRole('button', { name: /^Calculate sweep/ }).first().click({ timeout: 30000 });
   await page.waitForTimeout(2000);
   await page.screenshot({ path: path.join(out, `results-${browserName}.png`) });
+  // v3.5.0: typed commands work without an assistant.
+  const command = async (text) => {
+    const input = page.getByRole('textbox').last();
+    await input.click({ timeout: 30000 });
+    await page.keyboard.type(text, { delay: 20 });
+    await page.keyboard.press('Enter');
+  };
+  await command('f_sw 400k');
+  await page.getByText('Changed').first().waitFor({ timeout: 30000 });
+  await command('/show report');
+  await page.screenshot({ path: path.join(out, `report-${browserName}.png`) });
   const exportButton = page.getByRole('button', { name: /PDF/ }).first();
   const [download] = await Promise.all([
     page.waitForEvent('download', { timeout: 60000 }),
