@@ -26,6 +26,7 @@ import 'package:jouleon/src/features/schematic/schematic_project.dart';
 import 'package:jouleon/src/features/schematic/schematic_run.dart';
 import 'package:jouleon/src/features/sweep/sweep_model.dart';
 import 'package:jouleon/src/rust/api.dart';
+import 'package:jouleon/src/shell/app_view.dart';
 import 'package:jouleon/src/units.dart';
 import 'package:jouleon/src/rust/frb_generated.dart';
 import 'package:jouleon/src/rust/optimizer.dart';
@@ -112,7 +113,6 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          classicLayout,
           projectFileSystemProvider.overrideWithValue(fs),
           recentFilesStoreProvider.overrideWithValue(MemoryRecentStore()),
           schematicFileSystemProvider.overrideWithValue(sfs),
@@ -122,7 +122,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    return ProviderScope.containerOf(tester.element(find.byType(HomeShell)));
+    return appContainer(tester);
   }
 
   Future<void> shortcut(
@@ -150,7 +150,7 @@ void main() {
   }
 
   Future<void> newProject(WidgetTester tester, String option) async {
-    await tester.tap(find.byKey(const Key('nav.project')));
+    await openView(tester, AppView.project);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('menu.file')));
     await tester.pumpAndSettle();
@@ -163,6 +163,8 @@ void main() {
     await tester.ensureVisible(find.byKey(Key('dialog.new.$option')));
     await tester.tap(find.byKey(Key('dialog.new.$option')));
     await tester.pumpAndSettle();
+    // An own circuit brings its schematic to the front.
+    await openView(tester, AppView.project);
   }
 
   Future<void> waitFor(WidgetTester tester, Finder f) async {
@@ -223,6 +225,7 @@ void main() {
       expect(pR, closeTo(want, 1e-3 * want));
 
       // Edit in the linked editor: the project follows.
+      await openView(tester, AppView.project);
       await tester.tap(find.byKey(const Key('project.circuit.edit')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('schematic.linked')), findsOneWidget);
@@ -350,10 +353,15 @@ void main() {
           outputs: const [],
         ),
       );
-      await tester.pump();
+      await openView(tester, AppView.project);
       await tester.tap(find.byKey(const Key('project.calculate')));
       await tester.pump();
+      await tester.pump();
+      await waitFor(tester, find.byKey(const Key('circuit.devices')));
+      // The sweep of an own circuit is on the project page.
+      await openView(tester, AppView.project);
       await tester.ensureVisible(find.byKey(const Key('sweep.run')));
+      await tester.pump();
       await tester.tap(find.byKey(const Key('sweep.run')));
       await tester.pump();
       await waitFor(tester, find.byKey(const Key('sweep.result')));
@@ -366,6 +374,7 @@ void main() {
       );
 
       // PDF report of the run and the sweep: parts with the example marker, losses, T_j.
+      await openView(tester, AppView.results);
       final export = find.byKey(const Key('report.export'));
       await waitFor(tester, export);
       await tester.ensureVisible(export);
@@ -407,7 +416,7 @@ void main() {
   ) async {
     final c = await pumpApp(tester);
     // The editor is empty, so "from the editor" is offered but disabled.
-    await tester.tap(find.byKey(const Key('nav.project')));
+    await openView(tester, AppView.project);
     await tester.pumpAndSettle();
     await shortcut(tester, LogicalKeyboardKey.keyN);
     final fromEditor = tester.widget<SimpleDialogOption>(
@@ -426,7 +435,8 @@ void main() {
     final p = c.read(projectProvider).project;
     expect(p.study.topology, Topology.circuit);
     expect(p.study.circuit!.schematic.symbols.length, greaterThanOrEqualTo(3));
-    expect(c.read(schematicLinkedProvider), isFalse);
+    // The editor had no unsaved drawing: it shows the circuit of the project.
+    expect(c.read(schematicLinkedProvider), isTrue);
 
     await newProject(tester, 'circuit');
     final e = c.read(projectProvider).project;
@@ -444,7 +454,7 @@ void main() {
 
   testWidgets('"Als Projekt übernehmen" in the editor', (tester) async {
     final c = await pumpApp(tester);
-    await tester.tap(find.byKey(const Key('nav.schematic')));
+    await openView(tester, AppView.schematic);
     await tester.pumpAndSettle();
     // The default (template) project shows its schematic read-only: open the free editor.
     await tester.tap(find.byKey(const Key('schematic.template.freeEditor')));
@@ -455,7 +465,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('schematic.toProject')));
     await tester.pumpAndSettle();
-    // The default project was clean, so no question; the shell shows the project.
+    // The default project was clean, so no question; the shell opens the project.
+    await openView(tester, AppView.project);
     expect(c.read(projectProvider).project.study.topology, Topology.circuit);
     expect(find.byKey(const Key('project.circuit')), findsOneWidget);
     expect(c.read(schematicLinkedProvider), isTrue);

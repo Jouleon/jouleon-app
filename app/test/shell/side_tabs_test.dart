@@ -6,11 +6,11 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jouleon/src/developer_pages.dart';
 import 'package:jouleon/src/features/datasheet/datasheet_import.dart';
 import 'package:jouleon/src/features/project/project_controller.dart';
 import 'package:jouleon/src/features/project/project_edit.dart';
 import 'package:jouleon/src/features/schematic/schematic_project.dart';
-import 'package:jouleon/src/features/settings/tab_settings.dart';
 import 'package:jouleon/src/rust/api.dart';
 import 'package:jouleon/src/rust/frb_generated.dart';
 import 'package:jouleon/src/shell/app_view.dart';
@@ -53,7 +53,7 @@ void main() {
     expect(tabOrder(tester), [AppView.schematic, AppView.plot]);
     expect(app.tabs.active, AppView.schematic);
     // The same from a page that asks for another one.
-    app.container.read(navigationRequestProvider.notifier).show(AppTab.plot);
+    app.container.read(navigationRequestProvider.notifier).show(AppView.plot);
     await tester.pumpAndSettle();
     expect(app.tabs.active, AppView.plot);
     expect(app.tabs.open, hasLength(2));
@@ -183,7 +183,7 @@ void main() {
     await menu(AppView.help, 'close');
     expect(app.tabs.open, isEmpty);
     expect(find.byKey(const Key('side.panel')).hitTestable(), findsNothing);
-  });
+  }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 
   testWidgets('rule 6: keyboard', (tester) async {
     final app = ShellApp(tester);
@@ -226,23 +226,48 @@ void main() {
     expect(find.byKey(const Key('help.measurement')), findsOneWidget);
   });
 
-  testWidgets('rule 7: "+" offers every view, whatever Settings › Tabs says', (
-    tester,
-  ) async {
+  testWidgets('rule 7: "+" offers every view', (tester) async {
     final app = ShellApp(tester);
-    await app.pump(
-      overrides: [
-        initialVisibleTabsProvider.overrideWithValue({AppTab.project}),
-      ],
-    );
-    expect(find.byKey(const Key('start.tools')), findsNothing);
+    await app.pump();
     await app.tap('view.menu');
     for (final v in AppView.values) {
       expect(find.byKey(Key('view.menu.${v.name}')), findsOneWidget);
     }
-    await app.tap('view.menu.settings');
-    expect(find.byKey(const Key('settings.layout')), findsOneWidget);
-    expect(find.byKey(const Key('settings.tabs')), findsNothing);
+    await app.tap('view.menu.measurement');
+    expect(find.byKey(const Key('measurement.page')), findsOneWidget);
+  });
+
+  testWidgets('a release build has no demo page and no demo signal', (
+    tester,
+  ) async {
+    final app = ShellApp(tester);
+    await app.pump(
+      overrides: [developerPagesProvider.overrideWithValue(false)],
+    );
+    app.tabsCtl.open(AppView.buck);
+    await tester.pumpAndSettle();
+    expect(app.tabs.open, isEmpty);
+    await app.tap('view.menu');
+    expect(find.byKey(const Key('view.menu.settings')), findsOneWidget);
+    expect(find.byKey(const Key('view.menu.buck')), findsNothing);
+    await app.tap('view.menu.plot');
+    await app.tap('plot.menu');
+    await app.tap('plot.source');
+    expect(find.text('Sweep (letzter Lauf) (keine Daten)'), findsWidgets);
+    expect(find.text('Demo-Signal (100 000 Abtastwerte)'), findsNothing);
+  });
+
+  testWidgets('debug and profile builds offer the demo page and signal', (
+    tester,
+  ) async {
+    final app = ShellApp(tester);
+    await app.pump();
+    await app.openByMenu(AppView.buck);
+    expect(app.tabs.active, AppView.buck);
+    await app.openByMenu(AppView.plot);
+    await app.tap('plot.menu');
+    await app.tap('plot.source');
+    expect(find.text('Demo-Signal (100 000 Abtastwerte)'), findsWidgets);
   });
 
   testWidgets('closing a tab loses no work', (tester) async {

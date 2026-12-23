@@ -1,4 +1,4 @@
-// Help pages ("?"), one per screen of the navigation rail, in German and English.
+// Help pages (F1), in German and English.
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,9 +7,8 @@ import '../../../l10n/l10n.dart';
 import '../../about.dart';
 import '../../crash_report.dart' show openExternalProvider;
 import '../../layout.dart';
-import '../../shell/app_view.dart' show ViewHost;
 
-/// Screen a help page belongs to (same order as the navigation rail).
+/// What a help page is about.
 enum HelpTopic {
   project,
   field,
@@ -534,31 +533,5 @@ class _GuideLink extends ConsumerWidget {
   }
 }
 
-/// "?" button that opens the help page of [topic] (also F1 where the shell binds it).
-class HelpButton extends StatelessWidget {
-  const HelpButton({super.key, required this.topic});
-
-  final HelpTopic topic;
-
-  /// Opens the help page of [topic]: the help tab, or a page of its own without one.
-  static void open(BuildContext context, HelpTopic topic) {
-    final host = ViewHost.maybeOf(context);
-    if (host != null) {
-      host.openHelp(topic);
-      return;
-    }
-    Navigator.of(context)
-        .push(MaterialPageRoute<void>(builder: (_) => HelpPage(topic: topic)));
-  }
-
-  @override
-  Widget build(BuildContext context) => IconButton(
-    key: const Key('help.open'),
-    tooltip: context.l10n.helpOpenTooltip,
-    icon: const Icon(Icons.help_outline),
-    onPressed: () => open(context, topic),
-  );
-}
-
-/// F1, the shortcut of [HelpButton].
+/// F1: the help of the shown view.
 const helpKey = SingleActivator(LogicalKeyboardKey.f1);

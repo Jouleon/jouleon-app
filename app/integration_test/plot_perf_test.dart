@@ -11,7 +11,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:jouleon/src/app.dart';
 import 'package:jouleon/src/rust/frb_generated.dart';
+import 'package:jouleon/src/shell/app_view.dart';
 import 'package:material_ui/material_ui.dart';
+
+import '../test/support/layout.dart';
 
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -21,7 +24,7 @@ void main() {
   testWidgets('pan and zoom 100 000 samples', (tester) async {
     await RustLib.init();
     await tester.pumpWidget(const ProviderScope(child: JouleonApp()));
-    await tester.tap(find.byKey(const Key('nav.plot')));
+    await openView(tester, AppView.plot);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('plot.source')));
     await tester.pumpAndSettle();

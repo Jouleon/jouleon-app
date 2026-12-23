@@ -1,6 +1,6 @@
-// Assistant side panel: chat with streamed answers, a collapsible tool-call trace per answer,
-// numbers the guard could not trace to a tool result highlighted, cancel, clear and example
-// prompts. Hidden behind a hint while the assistant is off.
+// Parts of the conversation that belong to the assistant: a question and its streamed answer
+// with a collapsible tool-call trace and numbers the guard could not trace to a tool result
+// highlighted, a proposed project, the state of the connection and example prompts.
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -13,205 +13,13 @@ import '../project/project_controller.dart';
 import '../studies/study_widgets.dart';
 import 'assistant_controller.dart';
 import 'assistant_service.dart';
-import 'assistant_settings.dart';
 
-/// Shortcut that shows or hides the panel.
+/// Shortcut that puts the cursor into the input line.
 const assistantPanelKey = SingleActivator(
   LogicalKeyboardKey.keyA,
   control: true,
   shift: true,
 );
-
-/// Width of the side panel in logical pixels.
-const assistantPanelWidth = 420.0;
-
-class AssistantPanel extends ConsumerStatefulWidget {
-  const AssistantPanel({
-    super.key,
-    this.onOpenSettings,
-    this.fullScreen = false,
-  });
-
-  /// Opens Settings → Assistant (shown in the "off" hint).
-  final VoidCallback? onOpenSettings;
-
-  /// `true`: fills the screen (phones, see `layout.dart`) instead of a side panel of
-  /// [assistantPanelWidth].
-  final bool fullScreen;
-
-  @override
-  ConsumerState<AssistantPanel> createState() => _AssistantPanelState();
-}
-
-class _AssistantPanelState extends ConsumerState<AssistantPanel> {
-  final _scroll = ScrollController();
-  final _inputFocus = FocusNode(debugLabel: 'assistant.input');
-
-  @override
-  void dispose() {
-    _scroll.dispose();
-    _inputFocus.dispose();
-    super.dispose();
-  }
-
-  void _sendExample(String text) {
-    if (ref.read(assistantProvider).busy) return;
-    ref.read(assistantProvider.notifier).send(text);
-    _inputFocus.requestFocus();
-  }
-
-  void _scrollToEnd() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_scroll.hasClients) {
-        _scroll.jumpTo(_scroll.position.maxScrollExtent);
-      }
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final s = ref.watch(assistantProvider);
-    final ctl = ref.read(assistantProvider.notifier);
-    final l10n = context.l10n;
-    final theme = Theme.of(context);
-    ref.listen(
-      assistantProvider.select((s) => s.turns),
-      (_, _) => _scrollToEnd(),
-    );
-
-    final header = Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 4, 8),
-      child: Row(
-        children: [
-          Flexible(
-            child: Text(
-              l10n.assistantPanelTitle,
-              style: theme.textTheme.titleMedium,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-          const SizedBox(width: 8),
-          if (s.enabled && s.connection == ConnectionStatus.ready)
-            AssistantBadge(local: s.isLocal, name: s.backendName),
-          const Spacer(),
-          IconButton(
-            key: const Key('assistant.clear'),
-            tooltip: l10n.assistantPanelClearTooltip,
-            icon: const Icon(Icons.delete_sweep_outlined),
-            onPressed: s.turns.isEmpty ? null : ctl.clear,
-          ),
-          IconButton(
-            key: const Key('assistant.close'),
-            tooltip: l10n.assistantPanelToggleTooltip,
-            icon: const Icon(Icons.close),
-            onPressed: () => ctl.setPanelOpen(false),
-          ),
-        ],
-      ),
-    );
-
-    // Which project the answers refer to (V1-APP-01).
-    final projectLine = s.enabled && s.connection == ConnectionStatus.ready
-        ? Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            child: Row(
-              children: [
-                Icon(
-                  s.projectName == null
-                      ? Icons.link_off
-                      : Icons.folder_open_outlined,
-                  size: 16,
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    s.projectName == null
-                        ? l10n.assistantPanelNoProject
-                        : l10n.assistantPanelSeesProject(s.projectName!),
-                    key: const Key('assistant.project'),
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodySmall,
-                  ),
-                ),
-              ],
-            ),
-          )
-        : null;
-
-    Widget body;
-    if (!s.enabled) {
-      body = Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              l10n.assistantPanelOffHint,
-              key: const Key('assistant.offHint'),
-            ),
-            const SizedBox(height: 12),
-            if (widget.onOpenSettings != null)
-              OutlinedButton.icon(
-                key: const Key('assistant.openSettings'),
-                icon: const Icon(Icons.settings_outlined),
-                label: Text(l10n.assistantPanelOpenSettings),
-                onPressed: widget.onOpenSettings,
-              ),
-          ],
-        ),
-      );
-    } else {
-      body = Column(
-        children: [
-          const AssistantConnectionNote(),
-          Expanded(
-            child: s.turns.isEmpty
-                ? ListView(
-                    padding: const EdgeInsets.all(12),
-                    children: [AssistantExamples(onPick: _sendExample)],
-                  )
-                : ListView.builder(
-                    key: const Key('assistant.chat'),
-                    controller: _scroll,
-                    padding: const EdgeInsets.all(12),
-                    itemCount: s.turns.length,
-                    itemBuilder: (context, i) =>
-                        AssistantTurnView(turn: s.turns[i], index: i),
-                  ),
-          ),
-          const Divider(height: 1),
-          Padding(
-            padding: const EdgeInsets.all(8),
-            child: AssistantInput(focusNode: _inputFocus),
-          ),
-        ],
-      );
-    }
-
-    return Material(
-      key: const Key('assistant.panel'),
-      color: theme.colorScheme.surfaceContainerLow,
-      child: SizedBox(
-        width: widget.fullScreen ? null : assistantPanelWidth,
-        child: SafeArea(
-          // Full screen there is no app bar above it; the navigation bar handles the bottom.
-          top: widget.fullScreen,
-          bottom: false,
-          left: widget.fullScreen,
-          right: true,
-          child: Column(
-            children: [
-              header,
-              ?projectLine,
-              const Divider(height: 1),
-              Expanded(child: body),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 /// Whether the backend is being loaded or could not be reached (with "Try again"); empty
 /// otherwise.
@@ -261,75 +69,6 @@ class AssistantConnectionNote extends ConsumerWidget {
                 ),
               ],
             ),
-          ),
-      ],
-    );
-  }
-}
-
-/// The input line with "Send", or "Cancel" while an answer is running.
-class AssistantInput extends ConsumerStatefulWidget {
-  const AssistantInput({super.key, required this.focusNode});
-
-  final FocusNode focusNode;
-
-  @override
-  ConsumerState<AssistantInput> createState() => _AssistantInputState();
-}
-
-class _AssistantInputState extends ConsumerState<AssistantInput> {
-  final _input = TextEditingController();
-
-  @override
-  void dispose() {
-    _input.dispose();
-    super.dispose();
-  }
-
-  void _send(String text) {
-    if (text.trim().isEmpty || ref.read(assistantProvider).busy) return;
-    _input.clear();
-    ref.read(assistantProvider.notifier).send(text);
-    widget.focusNode.requestFocus();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final busy = ref.watch(assistantProvider.select((s) => s.busy));
-    final ctl = ref.read(assistantProvider.notifier);
-    final l10n = context.l10n;
-    return Row(
-      children: [
-        Expanded(
-          child: TextField(
-            key: const Key('assistant.input'),
-            controller: _input,
-            focusNode: widget.focusNode,
-            minLines: 1,
-            maxLines: 5,
-            textInputAction: TextInputAction.send,
-            decoration: InputDecoration(
-              hintText: l10n.assistantPanelInputHint,
-              border: const OutlineInputBorder(),
-              isDense: true,
-            ),
-            onSubmitted: _send,
-          ),
-        ),
-        const SizedBox(width: 8),
-        if (busy)
-          IconButton.filledTonal(
-            key: const Key('assistant.cancel'),
-            tooltip: l10n.assistantPanelCancelTooltip,
-            icon: const Icon(Icons.stop),
-            onPressed: ctl.cancel,
-          )
-        else
-          IconButton.filled(
-            key: const Key('assistant.send'),
-            tooltip: l10n.assistantPanelSendTooltip,
-            icon: const Icon(Icons.send),
-            onPressed: () => _send(_input.text),
           ),
       ],
     );
@@ -431,7 +170,6 @@ class AssistantTurnView extends StatelessWidget {
     super.key,
     required this.turn,
     required this.index,
-    this.proposalCards = false,
     this.question = true,
     this.answer = true,
   });
@@ -443,10 +181,6 @@ class AssistantTurnView extends StatelessWidget {
   /// the cards of the assistant's actions between them.
   final bool question;
   final bool answer;
-
-  /// Shows a project proposed by a tool as a card under the tool calls instead of inside the
-  /// collapsed list.
-  final bool proposalCards;
 
   @override
   Widget build(BuildContext context) {
@@ -467,18 +201,13 @@ class AssistantTurnView extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             if (turn.tools.isNotEmpty)
-              _ToolTraceView(
-                tools: turn.tools,
-                index: index,
-                proposals: !proposalCards,
-              ),
-            if (proposalCards)
-              for (final (j, t) in turn.tools.indexed)
-                if (proposalOf(t) case final json?)
-                  _ProposalCard(
-                    key: Key('assistant.proposal.$index.$j'),
-                    projectJson: json,
-                  ),
+              _ToolTraceView(tools: turn.tools, index: index),
+            for (final (j, t) in turn.tools.indexed)
+              if (proposalOf(t) case final json?)
+                _ProposalCard(
+                  key: Key('assistant.proposal.$index.$j'),
+                  projectJson: json,
+                ),
           ],
           if (answer) ...[
             // Selectable (mouse drag, long press on Android) and copyable as a whole.
@@ -653,17 +382,10 @@ class _ProposalCard extends StatelessWidget {
 }
 
 class _ToolTraceView extends StatelessWidget {
-  const _ToolTraceView({
-    required this.tools,
-    required this.index,
-    required this.proposals,
-  });
+  const _ToolTraceView({required this.tools, required this.index});
 
   final List<ToolTrace> tools;
   final int index;
-
-  /// Whether the list offers the projects that tools propose.
-  final bool proposals;
 
   @override
   Widget build(BuildContext context) {
@@ -714,15 +436,6 @@ class _ToolTraceView extends StatelessWidget {
                 text: t.resultJson!,
                 key: Key('assistant.trace.$index.$j.result'),
               ),
-            if (proposals)
-              if (proposalOf(t) case final json?)
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: ProposalButton(
-                    key: Key('assistant.trace.$index.$j.proposal'),
-                    projectJson: json,
-                  ),
-                ),
           ],
         ],
       ),
@@ -751,27 +464,6 @@ class _JsonBox extends StatelessWidget {
           style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
         ),
       ),
-    );
-  }
-}
-
-/// Toggle for the navigation rail; shows whether the assistant is on.
-class AssistantToggleButton extends ConsumerWidget {
-  const AssistantToggleButton({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final s = ref.watch(assistantProvider);
-    return IconButton(
-      key: const Key('assistant.toggle'),
-      tooltip: context.l10n.assistantPanelToggleTooltip,
-      isSelected: s.panelOpen,
-      icon: Icon(
-        s.settings.mode == AssistantMode.off
-            ? Icons.chat_bubble_outline
-            : Icons.chat_bubble,
-      ),
-      onPressed: ref.read(assistantProvider.notifier).togglePanel,
     );
   }
 }

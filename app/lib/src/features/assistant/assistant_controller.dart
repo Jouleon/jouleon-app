@@ -201,7 +201,6 @@ class AssistantState {
     this.isLocal = true,
     this.backendName = '',
     this.turns = const [],
-    this.panelOpen = false,
     this.projectName,
   });
 
@@ -213,7 +212,6 @@ class AssistantState {
   final bool isLocal;
   final String backendName;
   final List<ChatTurn> turns;
-  final bool panelOpen;
 
   /// Name of the open project the assistant sees; `null` if it gets none (no session yet,
   /// or the project cannot be saved).
@@ -230,7 +228,6 @@ class AssistantState {
     bool? isLocal,
     String? backendName,
     List<ChatTurn>? turns,
-    bool? panelOpen,
     String? Function()? projectName,
   }) => AssistantState(
     settings: settings ?? this.settings,
@@ -239,7 +236,6 @@ class AssistantState {
     isLocal: isLocal ?? this.isLocal,
     backendName: backendName ?? this.backendName,
     turns: turns ?? this.turns,
-    panelOpen: panelOpen ?? this.panelOpen,
     projectName: projectName != null ? projectName() : this.projectName,
   );
 }
@@ -285,7 +281,7 @@ class AssistantController extends Notifier<AssistantState> {
     ref.listen(assistantProjectProvider, (_, p) {
       if (_conn != null) _syncProject(_conn!, p);
     });
-    // With the conversation of the assistant layout the model can operate the app; a session
+    // With the conversation the model can operate the app; a session
     // is made for one or the other.
     ref.listen(appActionHostProvider, (_, _) => _endSession());
     restored = Future.microtask(() async {
@@ -364,18 +360,7 @@ class AssistantController extends Notifier<AssistantState> {
     if (!old.sameBackend(s)) _endSession();
     state = state.copyWith(settings: s);
     _store.save(s);
-    if (state.panelOpen && state.enabled && !old.sameBackend(s)) {
-      unawaited(_ensureConnected());
-    }
   }
-
-  void setPanelOpen(bool open) {
-    _syncLanguage();
-    state = state.copyWith(panelOpen: open);
-    if (open && state.enabled) unawaited(_ensureConnected());
-  }
-
-  void togglePanel() => setPanelOpen(!state.panelOpen);
 
   /// Retries a failed connection.
   Future<void> reconnect() async {

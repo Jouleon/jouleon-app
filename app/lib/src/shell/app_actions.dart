@@ -44,7 +44,7 @@ final commandNamesProvider = Provider<List<AppNameDto>>((ref) {
   );
   final l = currentL10n;
   return [
-    for (final v in AppView.values)
+    for (final v in ref.watch(availableViewsProvider))
       AppNameDto(name: appViewLabel(l, v), key: v.name),
     for (final t in templateRegistryEntries)
       AppNameDto(name: templateText(t.labelKey), key: t.key),
@@ -106,8 +106,8 @@ class AppActions extends Notifier<bool> {
   Completer<void>? _stopped;
 
   /// The changes made by actions in the open project, the last one at the end: the entry of
-  /// the conversation and the project text right after it.
-  final _applied = <({int id, String? json})>[];
+  /// the conversation, its undo step and the project text right after it.
+  final _applied = <({int id, int step, String? json})>[];
 
   @override
   bool build() {
@@ -153,6 +153,14 @@ class AppActions extends Notifier<bool> {
     names: ref.read(commandNamesProvider),
     language: activeLanguageCode,
   );
+
+  /// Whether the line [text] shows a view that this app does not have.
+  bool opensMissingView(String text) {
+    final a = _parse(text)?.action;
+    if (a == null || a.kind != AppActionKindDto.openView) return false;
+    final view = AppView.fromName(a.view);
+    return view != null && !ref.read(availableViewsProvider).contains(view);
+  }
 
   /// Whether the typed line [text] is a command, also one that cannot run.
   bool isCommand(String text) => _parse(text) != null;
@@ -234,6 +242,13 @@ class AppActions extends Notifier<bool> {
     final view = AppView.fromName(name);
     if (view == null) {
       throw AppActionException('there is no view "$name"', name);
+    }
+    if (!ref.read(availableViewsProvider).contains(view)) {
+      final l = currentL10n;
+      throw AppActionException(
+        'the view "$name" is not in this version of the app',
+        l.webDemoNoView(appViewLabel(l, view)),
+      );
     }
     ref.read(sideTabsProvider.notifier).open(view);
     return {'opened': name};
@@ -440,15 +455,18 @@ class AppActions extends Notifier<bool> {
     if (o.changes.isEmpty) return const {'status': 'applied', 'changes': []};
     final ask =
         byAssistant && !ref.read(assistantProvider).settings.applyDirectly;
-    final id = _chat.addChange(
-      o.changes,
-      byAssistant: byAssistant,
-      phase: ask ? ChangePhase.pending : ChangePhase.applied,
-    );
-    ref
-        .read(sideTabsProvider.notifier)
-        .popUp(AppView.project, background: true);
+    int? card;
+    final tabs = ref.read(sideTabsProvider.notifier);
     if (ask) {
+      final id = card = _chat.addChange(
+        o.changes,
+        byAssistant: byAssistant,
+        phase: ChangePhase.pending,
+      );
+      tabs
+        ..popUp(AppView.project, background: true)
+        // The question must be seen, also where the tabs cover the conversation.
+        ..showChat(true);
       final yes = await (_decisions[id] = Completer()).future;
       if (!yes) {
         _chat.changePhase(id, ChangePhase.discarded);
@@ -461,27 +479,43 @@ class AppActions extends Notifier<bool> {
         _chat.changePhase(id, ChangePhase.discarded);
         rethrow;
       }
-      _chat.changePhase(id, ChangePhase.applied, changes: o.changes);
     }
+    final before = _project.lastStep;
     _project
       ..applyFile(o.file, ownStep: true)
       ..clearFieldErrors('')
       ..refreshForm();
     ref.read(schematicProjectLinkProvider).syncProjectToEditor();
-    _applied.add((id: id, json: _project.currentJson));
+    // The receipt comes after the change.
+    final int id;
+    if (card == null) {
+      id = _chat.addChange(
+        o.changes,
+        byAssistant: byAssistant,
+        phase: ChangePhase.applied,
+      );
+      tabs.popUp(AppView.project, background: true);
+    } else {
+      id = card;
+      _chat.changePhase(id, ChangePhase.applied, changes: o.changes);
+    }
+    final step = _project.lastStep;
+    if (step != null && step != before) {
+      _applied.add((id: id, step: step, json: _project.currentJson));
+    }
     return _with({
       'status': 'applied',
       'changes': [for (final c in o.changes) c.modelText],
     }, _calculate);
   }
 
-  /// Whether [undo] takes back the change [id] now: it is the last one, and the project is
-  /// still as the change left it.
+  /// Whether [undo] takes back the change [id] now: it is the last one, the project is still as
+  /// the change left it, and no edit by hand lies between (also one that was typed back).
   bool canUndo(int id) {
     final last = _applied.lastOrNull;
     return last != null &&
         last.id == id &&
-        ref.read(projectProvider).canUndo &&
+        last.step == _project.lastStep &&
         last.json == _project.currentJson;
   }
 

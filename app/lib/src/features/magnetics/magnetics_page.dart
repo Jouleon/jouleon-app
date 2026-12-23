@@ -14,6 +14,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../messages.dart';
 import '../../platform_android.dart';
 import '../../rust/api.dart';
+import '../../shell/app_view.dart';
 import '../../rust/magnetics.dart';
 import '../../rust/params.dart';
 import '../../rust/transformer.dart';
@@ -289,7 +290,12 @@ class _MagneticsPageState extends ConsumerState<MagneticsPage> {
           actions: [
             FilledButton.icon(
               key: const Key('magnetics.newBuck'),
-              onPressed: () => startNewProject(ref, Topology.buck),
+              onPressed: () async {
+                final host = ViewHost.maybeOf(context);
+                await startNewProject(ref, Topology.buck);
+                // The new project brings its own tabs; the design goes on here.
+                host?.open(AppView.magnetics);
+              },
               icon: const Icon(Icons.add),
               label: Text(context.l10n.magneticsNewBuckButton),
             ),

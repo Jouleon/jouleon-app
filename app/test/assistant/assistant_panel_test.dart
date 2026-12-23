@@ -1,97 +1,74 @@
-// Widget tests of the assistant side panel with a fake backend (no Rust): off state, streaming,
-// tool-call trace, highlighted unverified numbers, cancel, clear, badges, connect errors.
+// The assistant in the conversation with a fake backend: off state, streaming, tool-call trace,
+// highlighted unverified numbers, cancel, new conversation, badges, connect errors. Needs the
+// native library, see test/support/rust_library.dart (the app shell calls Rust).
 import 'dart:async';
 
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jouleon/l10n/l10n.dart';
 import 'package:jouleon/src/features/assistant/assistant_controller.dart';
-import 'package:jouleon/src/features/assistant/assistant_panel.dart';
-import 'package:jouleon/src/features/assistant/assistant_service.dart';
 import 'package:jouleon/src/features/assistant/assistant_settings.dart';
 import 'package:jouleon/src/rust/api.dart';
+import 'package:jouleon/src/rust/frb_generated.dart';
+import 'package:jouleon/src/shell/app_view.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../support/l10n.dart';
+import '../shell/shell_support.dart';
+import '../support/rust_library.dart';
 import 'fakes.dart';
 
 void main() {
-  Future<ProviderContainer> pumpPanel(
+  setUpAll(() async {
+    await RustLib.init(
+      externalLibrary: ExternalLibrary.open(rustLibraryPath()),
+    );
+  });
+
+  Future<ShellApp> pumpChat(
     WidgetTester tester, {
     required FakeAssistantService service,
     AssistantSettings? stored,
-    VoidCallback? onOpenSettings,
-    bool settle = true,
-    Locale locale = const Locale('de'),
+    String language = 'de',
   }) async {
-    tester.view.physicalSize = const Size(1400, 1000);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    final store = FakeSettingsStore(stored);
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          assistantServiceProvider.overrideWithValue(service),
-          assistantProjectProvider.overrideWithValue(null),
-          assistantSettingsStoreProvider.overrideWithValue(store),
-        ],
-        child: l10nApp(
-          locale: locale,
-          home: Scaffold(
-            body: Row(
-              children: [
-                const Expanded(child: SizedBox()),
-                AssistantPanel(onOpenSettings: onOpenSettings),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-    final c = ProviderScope.containerOf(
-      tester.element(find.byType(AssistantPanel)),
-    );
-    await c.read(assistantProvider.notifier).restored;
-    c.read(assistantProvider.notifier).setPanelOpen(true);
-    if (settle) {
-      await tester.pumpAndSettle();
-    } else {
-      await tester.pump();
-    }
-    return c;
+    final app = ShellApp(tester)..assistant = service;
+    await app.pump(settings: stored, language: language);
+    await app.container.read(assistantProvider.notifier).restored;
+    await tester.pumpAndSettle();
+    return app;
   }
 
-  const local = AssistantSettings(
-    mode: AssistantMode.local,
-    modelPath: '/models/m.gguf',
-  );
+  /// Sends [text]; the backend is connected with the first message.
+  Future<void> ask(WidgetTester tester, String text) async {
+    await tester.enterText(find.byKey(const Key('assistant.input')), text);
+    await tester.tap(find.byKey(const Key('assistant.send')));
+    // A running turn animates; pump instead of settling.
+    await tester.pump();
+    await tester.pump();
+  }
 
-  testWidgets('off: hint instead of the chat, nothing is loaded', (
-    tester,
-  ) async {
+  testWidgets('off: hint and commands only, nothing is loaded', (tester) async {
     final service = FakeAssistantService();
-    var opened = 0;
-    await pumpPanel(tester, service: service, onOpenSettings: () => opened++);
+    final app = await pumpChat(tester, service: service);
 
-    expect(find.byKey(const Key('assistant.offHint')), findsOneWidget);
-    expect(find.byKey(const Key('assistant.input')), findsNothing);
+    expect(find.byKey(const Key('conversation.off')), findsOneWidget);
     expect(find.byKey(const Key('assistant.badge.local')), findsNothing);
+    expect(find.byKey(const Key('assistant.example.b6-losses')), findsNothing);
+    await ask(tester, 'Verluste?');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('input.notACommand')), findsOneWidget);
     expect(service.connected, isEmpty, reason: 'no backend while off');
 
-    await tester.tap(find.byKey(const Key('assistant.openSettings')));
-    expect(opened, 1);
+    await app.tap('conversation.setup');
+    expect(app.tabs.active, AppView.settings);
   });
 
   testWidgets('streams the answer, shows the tool trace and marks unverified '
       'numbers', (tester) async {
     final service = FakeAssistantService();
     final conn = service.connection;
-    await pumpPanel(tester, service: service, stored: local);
-
-    expect(service.connected.single.modelPath, '/models/m.gguf');
-    expect(find.byKey(const Key('assistant.badge.local')), findsOneWidget);
-    expect(find.text('lokal'), findsOneWidget);
+    await pumpChat(tester, service: service, stored: localAssistant);
+    expect(service.connected, isEmpty, reason: 'connects on first use');
 
     // Example chips of the assistant's language (German by default).
     expect(
@@ -103,12 +80,10 @@ void main() {
       findsNothing,
     );
 
-    await tester.enterText(
-      find.byKey(const Key('assistant.input')),
-      'Verluste?',
-    );
-    await tester.tap(find.byKey(const Key('assistant.send')));
-    await tester.pump();
+    await ask(tester, 'Verluste?');
+    expect(service.connected.single.modelPath, '/models/m.gguf');
+    expect(find.byKey(const Key('assistant.badge.local')), findsOneWidget);
+    expect(find.text('lokal'), findsOneWidget);
     expect(conn.sent, ['Verluste?']);
     expect(find.byKey(const Key('assistant.cancel')), findsOneWidget);
     expect(find.byKey(const Key('assistant.send')), findsNothing);
@@ -215,10 +190,8 @@ void main() {
     );
     final service = FakeAssistantService();
     final conn = service.connection;
-    await pumpPanel(tester, service: service, stored: local);
-    await tester.enterText(find.byKey(const Key('assistant.input')), 'L?');
-    await tester.tap(find.byKey(const Key('assistant.send')));
-    await tester.pump();
+    await pumpChat(tester, service: service, stored: localAssistant);
+    await ask(tester, 'L?');
     conn.push(ev(AssistantEventKind.token, text: 'L = 11'));
     await tester.pump();
     // No copy button while the answer streams.
@@ -239,14 +212,20 @@ void main() {
     expect(find.text('Antwort in die Zwischenablage kopiert.'), findsOneWidget);
   });
 
-  testWidgets('cancel ends the turn; clear empties the chat and the backend', (
+  testWidgets('cancel ends the turn; a new conversation empties the backend', (
     tester,
   ) async {
     final service = FakeAssistantService();
     final conn = service.connection;
-    final c = await pumpPanel(tester, service: service, stored: local);
+    final app = await pumpChat(
+      tester,
+      service: service,
+      stored: localAssistant,
+    );
+    final c = app.container;
 
-    await tester.tap(find.byKey(const Key('assistant.example.b6-losses')));
+    await app.tapOnly('assistant.example.b6-losses');
+    await tester.pump();
     await tester.pump();
     expect(conn.sent.single, contains('B6'));
     await tester.tap(find.byKey(const Key('assistant.cancel')));
@@ -256,30 +235,24 @@ void main() {
     expect(find.byKey(const Key('assistant.cancelled.0')), findsOneWidget);
     expect(c.read(assistantProvider).busy, isFalse);
 
-    await tester.enterText(find.byKey(const Key('assistant.input')), 'x');
-    await tester.tap(find.byKey(const Key('assistant.send')));
-    await tester.pump();
+    await ask(tester, 'x');
     conn.push(
       ev(AssistantEventKind.error, text: 'no answer after 8 model turns'),
     );
     await tester.pumpAndSettle();
     expect(find.textContaining('no answer after 8'), findsOneWidget);
 
-    await tester.tap(find.byKey(const Key('assistant.clear')));
-    await tester.pumpAndSettle();
+    await app.tap('conversation.new');
     expect(conn.resets, 1);
     expect(c.read(assistantProvider).turns, isEmpty);
-    expect(
-      find.byKey(const Key('assistant.example.b6-losses')),
-      findsOneWidget,
-    );
+    expect(app.entries, isEmpty);
   });
 
   testWidgets('cloud badge and English texts', (tester) async {
     final service = FakeAssistantService(
       connection: FakeConnection(isLocal: false, backendName: 'cloud: x'),
     );
-    await pumpPanel(
+    await pumpChat(
       tester,
       service: service,
       stored: const AssistantSettings(
@@ -287,17 +260,18 @@ void main() {
         cloudConsent: true,
         apiKey: 'k',
       ),
-      locale: const Locale('en'),
+      language: 'en',
     );
-    expect(find.byKey(const Key('assistant.badge.cloud')), findsOneWidget);
-    expect(find.text('Cloud'), findsOneWidget);
-    expect(find.text('Assistant'), findsOneWidget);
-    expect(find.text('Ask the assistant'), findsOneWidget);
     expect(find.text('Examples'), findsOneWidget);
     expect(
       find.byKey(const Key('assistant.example.buck-losses')),
       findsOneWidget,
     );
+    await ask(tester, 'Losses?');
+    service.connection.push(ev(AssistantEventKind.answer, text: 'ok'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('assistant.badge.cloud')), findsOneWidget);
+    expect(find.text('Cloud'), findsOneWidget);
     expect(service.connected.single.cloudAllowed, isTrue);
   });
 
@@ -305,9 +279,12 @@ void main() {
     final service = FakeAssistantService(
       failWith: 'model could not be loaded: file not found: /models/m.gguf',
     );
-    await pumpPanel(tester, service: service, stored: local);
+    await pumpChat(tester, service: service, stored: localAssistant);
+    await ask(tester, 'Verluste?');
+    await tester.pumpAndSettle();
     expect(find.byKey(const Key('assistant.connectError')), findsOneWidget);
-    expect(find.textContaining('file not found'), findsOneWidget);
+    // Above the input line and as the end of the turn.
+    expect(find.textContaining('file not found'), findsNWidgets(2));
 
     service.failWith = null;
     await tester.tap(find.byKey(const Key('assistant.retry')));
@@ -319,10 +296,13 @@ void main() {
 
   testWidgets('shows loading while the model loads', (tester) async {
     final service = FakeAssistantService()..gate = Completer();
-    // pumpAndSettle would wait for the spinner forever; one frame is enough.
-    await pumpPanel(tester, service: service, stored: local, settle: false);
+    await pumpChat(tester, service: service, stored: localAssistant);
+    await ask(tester, 'Verluste?');
     expect(find.byKey(const Key('assistant.connecting')), findsOneWidget);
     service.gate!.complete();
+    await tester.pump();
+    await tester.pump();
+    service.connection.push(ev(AssistantEventKind.answer, text: 'ok'));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('assistant.connecting')), findsNothing);
   });
@@ -332,7 +312,12 @@ void main() {
   ) async {
     final service = FakeAssistantService();
     final conn = service.connection;
-    final c = await pumpPanel(tester, service: service, stored: local);
+    final app = await pumpChat(
+      tester,
+      service: service,
+      stored: localAssistant,
+    );
+    final c = app.container;
     final ctl = c.read(assistantProvider.notifier);
 
     final first = ctl.send('a');
@@ -356,18 +341,16 @@ void main() {
     expect(c.read(assistantProvider).turns, isEmpty);
   });
 
-  testWidgets('English: tooltip of an unverified number and the project line', (
-    tester,
-  ) async {
+  testWidgets('English: tooltip of an unverified number', (tester) async {
     final service = FakeAssistantService();
     final conn = service.connection;
-    final c = await pumpPanel(
+    final app = await pumpChat(
       tester,
       service: service,
-      stored: local,
-      locale: const Locale('en'),
+      stored: localAssistant,
+      language: 'en',
     );
-    final first = c.read(assistantProvider.notifier).send('x');
+    final first = app.container.read(assistantProvider.notifier).send('x');
     await tester.pump();
     conn.push(
       ev(
@@ -393,14 +376,18 @@ void main() {
       find.text('1 number is not backed by a tool result (marked).'),
       findsOneWidget,
     );
-    expect(find.text('Knows no project (invalid inputs)'), findsOneWidget);
   });
 
   testWidgets('a change of the app language starts a new session (the model '
       'answers in the app language)', (tester) async {
     setActiveLanguageCode('de');
     final service = FakeAssistantService();
-    final c = await pumpPanel(tester, service: service, stored: local);
+    final app = await pumpChat(
+      tester,
+      service: service,
+      stored: localAssistant,
+    );
+    final c = app.container;
     final ctl = c.read(assistantProvider.notifier);
     final first = ctl.send('a');
     await tester.pump();

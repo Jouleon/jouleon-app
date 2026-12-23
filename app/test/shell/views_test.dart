@@ -5,7 +5,6 @@ import 'dart:io';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:jouleon/src/app.dart';
 import 'package:jouleon/src/features/datasheet/datasheet_import.dart';
 import 'package:jouleon/src/features/project/project_controller.dart';
 import 'package:jouleon/src/features/project/project_page.dart';
@@ -13,6 +12,8 @@ import 'package:jouleon/src/layout.dart';
 import 'package:jouleon/src/rust/frb_generated.dart';
 import 'package:jouleon/src/shell/app_view.dart';
 import 'package:jouleon/src/shell/app_view_builder.dart';
+import 'package:jouleon/src/shell/assistant_shell.dart'
+    show buildProjectResults;
 import 'package:material_ui/material_ui.dart';
 
 import '../support/layout.dart';
@@ -119,7 +120,7 @@ void main() {
     expect(find.byType(DatasheetImportForm), findsNothing);
   });
 
-  test('every view has its own name, and every page of the app a view', () {
+  test('every view has its own name, and its width fits a panel', () {
     final names = {for (final v in AppView.values) v.name};
     expect(names, hasLength(AppView.values.length));
     for (final v in AppView.values) {
@@ -127,7 +128,6 @@ void main() {
       expect(v.minWidth, inInclusiveRange(360, 800));
     }
     expect(AppView.fromName('gone'), isNull);
-    expect(HomeShell, isNotNull);
   });
 }
 

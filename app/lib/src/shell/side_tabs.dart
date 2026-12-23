@@ -13,7 +13,6 @@ import '../features/project/project_controller.dart';
 import '../features/project/project_io.dart' show jouleonConfigFile;
 import '../features/schematic/schematic_project.dart'
     show schematicProjectLinkProvider;
-import '../features/settings/layout_settings.dart';
 import '../features/start/start_panel.dart' show startVisibleProvider;
 import 'app_view.dart';
 import 'side_panel.dart' show SidePanel;
@@ -244,7 +243,7 @@ class SideTabs extends Notifier<SideTabsState> {
     );
     final s = ref.read(projectProvider);
     final stored = s.path == null ? null : _memory.projects[s.path];
-    // The layout was switched on with a project at hand (not on the start page).
+    // A project at hand (not on the start page).
     final open = [
       if (stored != null)
         ...stored.open
@@ -270,9 +269,7 @@ class SideTabs extends Notifier<SideTabsState> {
     if (!known) popUp(AppView.project);
     // Later, because "new project from the editor's drawing" links the editor right after.
     Future.microtask(() {
-      if (!ref.mounted || ref.read(layoutProvider) != AppLayout.assistant) {
-        return;
-      }
+      if (!ref.mounted) return;
       if (ref.read(schematicProjectLinkProvider).followProject() && !known) {
         popUp(AppView.schematic);
       }
@@ -325,22 +322,29 @@ class SideTabs extends Notifier<SideTabsState> {
     ref.read(sideTabsStoreProvider).save(_memory);
   }
 
+  bool _available(AppView view) =>
+      ref.read(availableViewsProvider).contains(view);
+
   /// The user asked for [view]: its tab comes to the front, and it may pop up by itself again.
-  void open(AppView view) => _set(
-    state.copyWith(
-      open: state.open.contains(view) ? null : [...state.open, view],
-      active: () => view,
-      news: {...state.news}..remove(view),
-      closed: {...state.closed}..remove(view),
-      chatInFront: false,
-    ),
-  );
+  /// Nothing happens if this app does not have the view ([availableViewsProvider]).
+  void open(AppView view) {
+    if (!_available(view)) return;
+    _set(
+      state.copyWith(
+        open: state.open.contains(view) ? null : [...state.open, view],
+        active: () => view,
+        news: {...state.news}..remove(view),
+        closed: {...state.closed}..remove(view),
+        chatInFront: false,
+      ),
+    );
+  }
 
   /// The app has something to show in [view]. Nothing happens if the user closed that tab.
   /// With [background] (the user is editing in another tab) the shown tab stays, and the view
   /// is marked with a dot.
   void popUp(AppView view, {bool background = false}) {
-    if (state.closed.contains(view)) return;
+    if (state.closed.contains(view) || !_available(view)) return;
     final open = state.open.contains(view) ? null : [...state.open, view];
     if (view == state.active) return;
     final behind = background && state.active != null;

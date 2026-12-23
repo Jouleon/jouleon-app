@@ -22,6 +22,7 @@ import 'package:jouleon/src/rust/magnetics.dart';
 import 'package:jouleon/src/rust/mission.dart';
 import 'package:jouleon/src/rust/optimizer.dart';
 import 'package:jouleon/src/rust/params.dart';
+import 'package:jouleon/src/shell/app_view.dart';
 import 'package:jouleon/src/units.dart';
 import 'package:jouleon/src/widgets/line_plot.dart';
 import 'package:material_ui/material_ui.dart';
@@ -467,35 +468,31 @@ void main() {
     });
   });
 
-  testWidgets('the rail opens the study pages; R_ac button opens Feld 2D', (
+  testWidgets('the menu opens the study pages; R_ac button opens Feld 2D', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1920, 1080);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-      ProviderScope(overrides: [classicLayout], child: const JouleonApp()),
-    );
+    await tester.pumpWidget(ProviderScope(child: const JouleonApp()));
     await tester.pumpAndSettle();
-    for (final (nav, page) in [
-      ('nav.magnetics', 'magnetics.page'),
-      ('nav.mission', 'mission.page'),
-      ('nav.optimizer', 'optimizer.page'),
+    for (final (view, page) in [
+      (AppView.magnetics, 'magnetics.page'),
+      (AppView.mission, 'mission.page'),
+      (AppView.optimizer, 'optimizer.page'),
     ]) {
-      await tester.tap(find.byKey(Key(nav)));
-      await tester.pumpAndSettle();
-      expect(find.byKey(Key(page)), findsOneWidget, reason: nav);
+      await openView(tester, view);
+      expect(find.byKey(Key(page)), findsOneWidget);
     }
     // The default project is a buck without design: create one, then jump to Feld 2D.
-    await tester.tap(find.byKey(const Key('nav.magnetics')));
+    await openView(tester, AppView.magnetics);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('magnetics.create')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('magnetics.openField')));
     await tester.pumpAndSettle();
     expect(find.byType(MagneticsPage), findsNothing);
-    // Settings moved to the end of the rail and still opens.
-    await tester.tap(find.byKey(const Key('nav.settings')));
+    await openView(tester, AppView.settings);
     await tester.pumpAndSettle();
     expect(find.byType(SettingsPage), findsOneWidget);
   });

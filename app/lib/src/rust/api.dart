@@ -542,15 +542,18 @@ Future<AssistantSession> assistantCreate({
 /// Creates an assistant session on a model the operating system provides (V11-AND-02: Gemini
 /// Nano through Android AICore). `generate` runs the model in Dart / Kotlin; the conversation
 /// loop, the tools and the number guard stay in Rust (`jouleon_llm::prompted::PromptedBackend`).
-/// The session counts as local. `model_name` is shown as `"local: <model_name>"`. Errors:
-/// unknown language.
+/// The session counts as local. `model_name` is shown as `"local: <model_name>"`. `token_limit`
+/// is the model's window in tokens (prompt and reply together), `None` if unknown; a small one
+/// gets fewer tools. Errors: unknown language.
 Future<AssistantSession> assistantCreatePlatform({
   required String language,
   required String modelName,
+  int? tokenLimit,
   required FutureOr<PlatformReplyDto> Function(PlatformPromptDto) generate,
 }) => RustLib.instance.api.crateApiAssistantCreatePlatform(
   language: language,
   modelName: modelName,
+  tokenLimit: tokenLimit,
   generate: generate,
 );
 

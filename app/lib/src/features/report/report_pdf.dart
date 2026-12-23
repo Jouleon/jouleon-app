@@ -93,7 +93,7 @@ List<ReportSection> reportSections(ReportData data) {
     (
       heading: l.reportSectionInputs,
       header: [l.reportColumnQuantity, l.reportColumnValue],
-      rows: _inputRows(data.project),
+      rows: _inputRows(data.project, data.mode),
     ),
     (
       heading: l.reportSectionParts,
@@ -193,7 +193,7 @@ Future<Uint8List> buildReportPdf(
         _heading(currentL10n.reportSectionInputs),
         _table(
           [currentL10n.reportColumnQuantity, currentL10n.reportColumnValue],
-          _inputRows(p),
+          _inputRows(p, data.mode),
           numericFrom: 1,
         ),
         _heading(currentL10n.reportSectionParts),
@@ -218,7 +218,7 @@ Future<Uint8List> buildReportPdf(
         ],
         pw.SizedBox(height: 12),
         _bars(data.balance),
-        if (data.sweep case final s?) ..._sweep(s),
+        if (data.sweep case final s?) ..._sweep(s, data.mode),
       ],
     ),
   );
@@ -309,11 +309,12 @@ String _value(double v, String unit, {bool prefix = true}) => switch (unit) {
   _ => prefix ? formatSi(v, unit) : '${formatSiInput(v, prefix: false)} $unit',
 };
 
-List<List<String>> _inputRows(ProjectDto p) {
+List<List<String>> _inputRows(ProjectDto p, SimulationModeDto mode) {
   final t = p.thermal;
   return [
     [currentL10n.reportRowProjectName, p.name],
     [currentL10n.reportRowTopology, topologyLabel(p.study.topology)],
+    [currentL10n.resultsStatsMode, simulationModeLabel(mode)],
     ..._templateInputRows(p),
     for (final f in studyFields[p.study.topology]!)
       if (f.key == 'buck.iRipple' && p.study.buck?.l != null) ...[
@@ -648,7 +649,11 @@ List<double> niceTicks(double lo, double hi) {
 
 typedef _Series = ({String label, PdfColor color, List<double> y});
 
-List<pw.Widget> _sweep(ReportSweep s) {
+List<pw.Widget> _sweep(ReportSweep s, SimulationModeDto mode) {
+  // The sweep is always analytic; said where the balance above is not.
+  final heading = mode == SimulationModeDto.analytic
+      ? currentL10n.reportSectionSweep
+      : currentL10n.resultsSweepTitleAnalytic;
   final points = s.points;
   final ok = [
     for (final p in points)
@@ -659,10 +664,7 @@ List<pw.Widget> _sweep(ReportSweep s) {
       ? s.param.label
       : '${s.param.label} [${s.param.unit}]';
   if (points.length < 2 || ok.isEmpty) {
-    return [
-      _heading(currentL10n.reportSectionSweep),
-      _text(currentL10n.reportSweepNoResult(xLabel)),
-    ];
+    return [_heading(heading), _text(currentL10n.reportSweepNoResult(xLabel))];
   }
   List<double> ys(double? Function(LossBalance) f) => [
     for (final p in points)
@@ -678,7 +680,7 @@ List<pw.Widget> _sweep(ReportSweep s) {
   final devices = ok.first.balance!.devices;
   final x = [for (final p in points) p.value];
   return [
-    _heading(currentL10n.reportSectionSweep),
+    _heading(heading),
     _text(
       failed > 0
           ? currentL10n.reportSweepSummaryFailed(

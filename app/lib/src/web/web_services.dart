@@ -15,11 +15,21 @@ import '../features/plot/plot_export.dart';
 import '../features/report/report_export.dart';
 import '../features/settings/language_settings.dart';
 import '../features/workspace/workspace_config.dart';
+import '../shell/app_view.dart';
+import '../shell/side_tabs.dart';
 import 'browser_file.dart';
 
 /// `true` in the web demo: the pages hide what needs the desktop app (own circuits from files,
 /// schematic editor, 2D field, assistant). Overridden by [webDemoOverrides].
 final webDemoProvider = Provider<bool>((ref) => false);
+
+/// The views of the web demo.
+const webDemoViews = {
+  AppView.project,
+  AppView.results,
+  AppView.report,
+  AppView.help,
+};
 
 /// Download URL of the desktop app, linked from the demo's banner.
 const desktopAppDownloadUrl = 'https://github.com/jouleon/jouleon/releases';
@@ -104,6 +114,17 @@ class MemoryLanguageStore implements LanguageStore {
   Future<void> save(AppLanguage language) async {}
 }
 
+/// Tabs and panel width of this visit only.
+class NoSideTabsStore implements SideTabsStore {
+  const NoSideTabsStore();
+
+  @override
+  Future<SideTabsMemory> load() async => const SideTabsMemory();
+
+  @override
+  Future<void> save(SideTabsMemory memory) async {}
+}
+
 /// No user library in the demo (the datasheet import is a desktop feature).
 class EmptyUserLibraryStore implements UserLibraryStore {
   const EmptyUserLibraryStore();
@@ -165,6 +186,8 @@ List<Override> webDemoOverrides({
       downloadBytes,
 }) => [
   webDemoProvider.overrideWithValue(true),
+  availableViewsProvider.overrideWithValue(webDemoViews),
+  sideTabsStoreProvider.overrideWithValue(const NoSideTabsStore()),
   projectFileSystemProvider.overrideWithValue(
     BrowserProjectFileSystem(download: download),
   ),

@@ -1,4 +1,4 @@
-// What the conversation of the assistant layout shows (v3.3.0, jouleon/jouleon#379): the opened
+// What the conversation shows (v3.3.0, jouleon/jouleon#379): the opened
 // projects, the results of every calculation, the questions to the assistant, typed commands
 // and changes of the project, in the order they happened. The entries are written by the app
 // from what it did, never from the text of the model. The numbers are copies of what Rust
@@ -14,7 +14,6 @@ import '../features/project/project_controller.dart';
 import '../features/results/results_providers.dart';
 import '../features/results/simulation_run.dart';
 import '../features/schematic/schematic_run.dart';
-import '../features/settings/layout_settings.dart';
 import '../features/start/start_panel.dart' show startVisibleProvider;
 import '../messages.dart';
 import '../rust/api.dart';
@@ -233,7 +232,7 @@ class Conversation extends Notifier<List<ConversationEntry>> {
       bool here(SavedConversation c) => c.id == _id;
       if ((before ?? const []).any(here) && !now.any(here)) startNew();
     });
-    // The layout was switched on while a project was open.
+    // A project may already be open when the shell comes up.
     final known = !ref.read(startVisibleProvider);
     if (known && ref.read(projectProvider).calculated != null) {
       Future.microtask(() {
@@ -349,10 +348,7 @@ class Conversation extends Notifier<List<ConversationEntry>> {
   void _saveNow() {
     if (!_saving) return;
     _saving = false;
-    if (state.every((e) => e is ProjectEntry) ||
-        ref.read(layoutProvider) != AppLayout.assistant) {
-      return;
-    }
+    if (state.every((e) => e is ProjectEntry)) return;
     final turns = ref.read(assistantProvider).turns;
     final id = _id ??= newConversationId(DateTime.now());
     ref

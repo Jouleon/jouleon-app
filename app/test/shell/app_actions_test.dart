@@ -10,6 +10,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:jouleon/src/features/assistant/assistant_controller.dart';
 import 'package:jouleon/src/features/plot/plot_controller.dart';
 import 'package:jouleon/src/features/project/project_controller.dart';
+import 'package:jouleon/src/features/project/project_edit.dart';
+import 'package:jouleon/src/features/report/report_view.dart';
+import 'package:jouleon/src/features/results/simulation_run.dart';
+import 'package:jouleon/src/units.dart';
 import 'package:jouleon/src/rust/api.dart';
 import 'package:jouleon/src/rust/app_actions.dart';
 import 'package:jouleon/src/rust/frb_generated.dart';
@@ -479,7 +483,130 @@ void main() {
     expect(commands(app).last.note, isNotNull);
   });
 
-  testWidgets('the classic layout offers no app actions', (tester) async {
+  testWidgets('edits by hand that end at the same values are not taken back', (
+    tester,
+  ) async {
+    final app = await withBuck(tester);
+    await app.waitForResult(() => app.type('f_sw 400k'));
+    await app.tap('tab.project');
+    final before = project(app).project.study.buck!.iOut;
+    final field = find.byKey(const Key('project.buck.iOut'));
+    await tester.enterText(field, '${before + 10}');
+    await tester.pumpAndSettle();
+    await tester.enterText(field, '$before');
+    await tester.pumpAndSettle();
+    expect(project(app).project.study.buck!.iOut, before);
+    // Taking back would undo the typing and leave f_sw, so it is refused.
+    expect(find.byKey(const Key('change.undo')), findsNothing);
+    await app.type('/undo');
+    await tester.pumpAndSettle();
+    expect(fSw(app), 400e3);
+    expect(changes(app).last.phase, ChangePhase.applied);
+    expect(commands(app).last.note, isNotNull);
+
+    // The own edit undone (and also redone and undone again), the change is the last one.
+    final ctl = app.container.read(projectProvider.notifier);
+    ctl
+      ..undo()
+      ..redo()
+      ..undo();
+    await tester.pumpAndSettle();
+    await app.type('/undo');
+    await tester.pumpAndSettle();
+    expect(fSw(app), isNot(400e3));
+    expect(changes(app).last.phase, ChangePhase.undone);
+  });
+
+  testWidgets('Ctrl+Z in the input line does not touch the project', (
+    tester,
+  ) async {
+    final app = await withBuck(tester);
+    await app.waitForResult(() => app.type('f_sw 400k'));
+    final input = find.byKey(const Key('assistant.input'));
+    final text = tester.widget<TextField>(input).controller!;
+    await tester.enterText(input, 'f_sw');
+    await tester.pump(const Duration(seconds: 1));
+    await tester.enterText(input, 'f_sw 5');
+    await tester.pump(const Duration(seconds: 1));
+    await app.shortcut(LogicalKeyboardKey.keyZ);
+    expect(text.text, 'f_sw');
+    await app.shortcut(LogicalKeyboardKey.keyY);
+    expect(text.text, 'f_sw 5');
+    for (var i = 0; i < 4; i++) {
+      await app.shortcut(LogicalKeyboardKey.keyZ);
+    }
+    expect(fSw(app), 400e3);
+    expect(changes(app).single.phase, ChangePhase.applied);
+  });
+
+  testWidgets('a command runs while the assistant answers', (tester) async {
+    final app = await withBuck(tester, assistantOn: true);
+    final conn = await ask(app);
+    final input = find.byKey(const Key('assistant.input'));
+    await tester.enterText(input, 'Noch eine Frage');
+    await tester.testTextInput.receiveAction(TextInputAction.send);
+    await tester.pump();
+    expect(conn.sent, hasLength(1));
+    expect(tester.widget<TextField>(input).controller!.text, 'Noch eine Frage');
+    await tester.enterText(input, 'f_sw 400k');
+    await tester.testTextInput.receiveAction(TextInputAction.send);
+    for (var i = 0; i < 200 && changes(app).isEmpty; i++) {
+      await tester.pump(const Duration(milliseconds: 20));
+    }
+    expect(fSw(app), 400e3);
+    expect(tester.widget<TextField>(input).controller!.text, isEmpty);
+  });
+
+  testWidgets('a question comes to the front of the tabs', (tester) async {
+    final app = await withBuck(tester, assistantOn: true);
+    await ask(app);
+    app.tabsCtl
+      ..open(AppView.results)
+      ..toggleExpanded();
+    await tester.pump();
+    expect(app.tabs.expanded, isTrue);
+    app.assistant.connection.app!(
+      action(AppActionKindDto.changeProject, values: {'f_sw': 400e3}),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(changes(app).single.phase, ChangePhase.pending);
+    expect(app.tabs.expanded, isFalse);
+    expect(app.tabs.chatInFront, isTrue);
+  });
+
+  testWidgets('the report has the numbers of the simulated run', (
+    tester,
+  ) async {
+    final app = await withBuck(tester);
+    app.container
+        .read(projectProvider.notifier)
+        .updateSimulation(
+          const SimulationDto(mode: SimulationModeDto.shooting, cOut: 2e-6),
+        );
+    await tester.pumpAndSettle();
+    await app.waitForResult(() => app.type('/calc'));
+    app.tabsCtl.open(AppView.report);
+    await tester.pumpAndSettle();
+    final p = project(app).calculated!;
+    final run = app.container.read(simulationRunProvider(p)).run!;
+    final analytic = await tester.runAsync(
+      () => projectEvaluate(project: p.project),
+    );
+    String w(double v) => formatSi(v, 'W');
+    expect(w(run.balance.totalW), isNot(w(analytic!.totalW)));
+    final report = find.byType(ReportView);
+    Finder text(String s) =>
+        find.descendant(of: report, matching: find.text(s));
+    expect(text(w(run.balance.totalW)), findsOneWidget);
+    expect(
+      text(simulationModeLabel(SimulationModeDto.shooting)),
+      findsOneWidget,
+    );
+    expect(text(w(analytic.totalW)), findsNothing);
+  });
+
+  testWidgets('without the shell there are no app actions', (tester) async {
     final app = await withBuck(tester, assistantOn: true);
     expect(app.container.read(appActionsProvider), isTrue);
     await tester.pumpWidget(const SizedBox());

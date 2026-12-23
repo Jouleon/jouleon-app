@@ -61,6 +61,13 @@ fn project_new_matches_the_v3_example_files() {
         assert!(new.study.template_schematic().is_some(), "{t:?}");
         *new.study.template_schematic_mut().unwrap() = None;
         expected.name = new.name.clone();
+        if let ThermalSetup::SharedHeatsink { devices, .. } = &mut expected.thermal {
+            // The old B6 file repeats the resistances of its example part. A new B6 leaves them to
+            // the library (jouleon-io 3.2.2), so that they follow an exchanged part.
+            for d in devices {
+                assert!(d.junction_case.take().is_some(), "{t:?}");
+            }
+        }
         assert_eq!(new, expected, "{t:?}");
     }
 }
@@ -218,7 +225,8 @@ fn bad_input_gives_err() {
     d.study.b6.as_mut().unwrap().igbts.pop();
     assert!(project_validate(d).is_err());
 
-    let mut d = project_new(Topology::B6);
+    let mut d = from_project(&Project::from_json(V3_B6).unwrap());
+    assert!(project_validate(d.clone()).is_ok());
     d.thermal.devices[0].junction_case.as_mut().unwrap().cauer =
         vec![CauerElementDto { r: 1.0, c: 1.0 }];
     assert!(project_validate(d).is_err());

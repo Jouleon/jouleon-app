@@ -94,13 +94,21 @@ class _PlotPageState extends ConsumerState<PlotPage> {
   PlotDataSource? _data;
   final Map<String, _Computed> _computed = {};
 
+  /// The page is in front (not a tab behind another one).
+  bool _visible = false;
+
   @override
-  void initState() {
-    super.initState();
-    // Opened after a run: show the newest source with data (once the statuses are watched).
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => _autoSelect(opened: true),
-    );
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Shown (again) after a run: the newest source with data, once the statuses are watched.
+    // The tab of the page stays built while another one is in front.
+    final visible = Visibility.of(context);
+    if (visible && !_visible) {
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _autoSelect(opened: true),
+      );
+    }
+    _visible = visible;
   }
 
   /// The sources the source list offers; the demo signal only in developer builds (or when

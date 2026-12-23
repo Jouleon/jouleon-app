@@ -1,4 +1,4 @@
-// The report as a view (tab "Report" of the assistant layout, jouleon/jouleon#381): its tables on
+// The report as a view (tab "Report", jouleon/jouleon#381): its tables on
 // the screen, and the button that saves the PDF. All numbers come from the last calculation.
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,6 +8,7 @@ import '../../messages.dart';
 import '../../rust/api.dart';
 import '../project/project_controller.dart';
 import '../results/results_providers.dart';
+import '../results/simulation_run.dart';
 import '../schematic/schematic_run.dart';
 import 'report_export.dart';
 import 'report_pdf.dart';
@@ -22,6 +23,7 @@ class ReportView extends ConsumerStatefulWidget {
 class _ReportViewState extends ConsumerState<ReportView> {
   ProjectDto? _project;
   int? _calculation;
+  Object? _run;
   Future<List<ReportSection>>? _sections;
 
   @override
@@ -33,15 +35,28 @@ class _ReportViewState extends ConsumerState<ReportView> {
     );
     final project = file?.project;
     final circuit = project?.study.topology == Topology.circuit;
-    final ready =
-        project != null &&
-        (!circuit ||
-            ref.watch(
-              projectCircuitRunProvider.select(
-                (s) => s.phase == SchematicRunPhase.done,
-              ),
-            ));
-    if (!ready) {
+    final simulated =
+        !circuit &&
+        file != null &&
+        file.simulation.mode != SimulationModeDto.analytic;
+    final bool ready;
+    // The run whose numbers the report shows; a restarted run is another one.
+    Object? run;
+    if (project == null) {
+      ready = false;
+    } else if (circuit) {
+      ready = ref.watch(
+        projectCircuitRunProvider.select(
+          (s) => s.phase == SchematicRunPhase.done,
+        ),
+      );
+    } else if (simulated) {
+      run = ref.watch(simulationRunProvider(file).select((s) => s.run));
+      ready = run != null;
+    } else {
+      ready = true;
+    }
+    if (project == null || !ready) {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
@@ -54,8 +69,9 @@ class _ReportViewState extends ConsumerState<ReportView> {
       );
     }
     // Keeps the balance of the report while the view is there.
-    if (!circuit) ref.watch(lossBalanceProvider(project));
-    if (_project != project || _calculation != calculation) {
+    if (!circuit && !simulated) ref.watch(lossBalanceProvider(project));
+    if (_project != project || _calculation != calculation || _run != run) {
+      _run = run;
       _project = project;
       _calculation = calculation;
       _sections = circuit
@@ -63,7 +79,11 @@ class _ReportViewState extends ConsumerState<ReportView> {
               () =>
                   circuitReportSections(collectCircuitReportData(ref, project)),
             )
-          : collectReportData(ref, project).then(reportSections);
+          : collectReportData(
+              ref,
+              project,
+              file?.simulation,
+            ).then(reportSections);
     }
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
@@ -79,7 +99,10 @@ class _ReportViewState extends ConsumerState<ReportView> {
               Text(project.name, style: theme.textTheme.titleLarge),
               circuit
                   ? ReportExportButton.circuit(project: project)
-                  : ReportExportButton(project: project),
+                  : ReportExportButton(
+                      project: project,
+                      simulation: file?.simulation,
+                    ),
             ],
           ),
           const SizedBox(height: 4),

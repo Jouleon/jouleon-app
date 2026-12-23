@@ -78,6 +78,7 @@ class RustAssistantService implements AssistantService {
       final session = await assistantCreatePlatform(
         language: activeLanguageCode,
         modelName: model.label(currentL10n),
+        tokenLimit: status.tokenLimit,
         generate: (request) => client.generate(model, request),
       );
       return _RustConnection(session);

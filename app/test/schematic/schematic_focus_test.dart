@@ -10,9 +10,11 @@ import 'package:jouleon/src/app.dart';
 import 'package:jouleon/src/features/project/project_controller.dart';
 import 'package:jouleon/src/features/project/project_io.dart';
 import 'package:jouleon/src/features/schematic/schematic_canvas.dart';
+import 'package:jouleon/src/features/schematic/schematic_page.dart';
 import 'package:jouleon/src/features/schematic/schematic_controller.dart';
 import 'package:jouleon/src/rust/frb_generated.dart';
 import 'package:jouleon/src/rust/schematic.dart';
+import 'package:jouleon/src/shell/app_view.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/layout.dart';
@@ -39,15 +41,12 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [
-          classicLayout,
-          recentFilesStoreProvider.overrideWithValue(_NoRecent()),
-        ],
+        overrides: [recentFilesStoreProvider.overrideWithValue(_NoRecent())],
         child: const JouleonApp(),
       ),
     );
     await tester.pumpAndSettle();
-    return ProviderScope.containerOf(tester.element(find.byType(HomeShell)));
+    return appContainer(tester);
   }
 
   Future<void> tapKey(WidgetTester tester, String key) async {
@@ -85,7 +84,7 @@ void main() {
     final c = await pumpApp(tester);
     c.read(projectProvider.notifier).newCircuit();
     await tester.pumpAndSettle();
-    await tapKey(tester, 'nav.schematic');
+    await openView(tester, AppView.schematic);
     expect(canvasFocused(tester), isTrue);
 
     // "1" picks the resistor, a click places it, without a click into the canvas first.
@@ -108,7 +107,7 @@ void main() {
   ) async {
     // The start project is a template project: the tab shows its schematic read-only.
     final c = await pumpApp(tester);
-    await tapKey(tester, 'nav.schematic');
+    await openView(tester, AppView.schematic);
     expect(find.byType(SchematicCanvas), findsOneWidget);
     expect(canvasFocused(tester), isFalse, reason: 'the read-only view');
     await tapKey(tester, 'schematic.template.freeEditor');
@@ -126,9 +125,16 @@ void main() {
     final c = await pumpApp(tester);
     c.read(projectProvider.notifier).newCircuit();
     await tester.pumpAndSettle();
-    await tapKey(tester, 'nav.schematic');
+    await openView(tester, AppView.schematic);
+    // The whole window, so the form of the editor is next to the canvas.
+    await tapKey(tester, 'side.expand');
     // A text field of the editor takes the focus while it is edited.
-    final field = find.byType(EditableText).first;
+    final field = find
+        .descendant(
+          of: find.byType(SchematicPage),
+          matching: find.byType(EditableText),
+        )
+        .first;
     await tester.tap(field);
     await tester.pump();
     expect(canvasFocused(tester), isFalse);
@@ -140,7 +146,7 @@ void main() {
     FocusManager.instance.primaryFocus?.unfocus();
     await tester.pump();
     await tester.tapAt(
-      tester.getBottomLeft(find.byType(Scaffold).last) + const Offset(400, -10),
+      tester.getBottomLeft(find.byType(SchematicPage)) + const Offset(400, -10),
     );
     await tester.pumpAndSettle();
     expect(canvasFocused(tester), isTrue);
@@ -152,11 +158,11 @@ void main() {
     tester,
   ) async {
     final c = await pumpApp(tester);
-    await tapKey(tester, 'nav.schematic');
+    await openView(tester, AppView.schematic);
     await tapKey(tester, 'schematic.template.freeEditor');
     expect(canvasFocused(tester), isTrue);
-    await tapKey(tester, 'nav.project');
-    expect(FocusManager.instance.primaryFocus?.debugLabel, 'ProjectWorkspace');
+    await openView(tester, AppView.project);
+    expect(FocusManager.instance.primaryFocus?.debugLabel, 'AssistantShell');
     expect(c.read(projectProvider).canUndo, isFalse);
   });
 }

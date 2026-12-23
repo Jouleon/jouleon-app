@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:jouleon/src/app.dart';
 import 'package:jouleon/src/rust/api.dart';
 import 'package:jouleon/src/rust/frb_generated.dart';
+import 'package:jouleon/src/shell/app_view.dart';
 import 'package:jouleon/src/widgets/line_plot.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -85,10 +86,8 @@ void main() {
     tester.view.physicalSize = const Size(1920, 1080);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-      ProviderScope(overrides: [classicLayout], child: const JouleonApp()),
-    );
-    await tester.tap(find.byKey(const Key('nav.plot')));
+    await tester.pumpWidget(ProviderScope(child: const JouleonApp()));
+    await openView(tester, AppView.plot);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('plot.source')));
     await tester.pumpAndSettle();

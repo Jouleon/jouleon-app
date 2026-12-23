@@ -198,9 +198,7 @@ void main() {
             () async => (name: 'ds.pdf', bytes: [1, 2, 3], path: null),
           ),
         ],
-        child: l10nApp(
-          home: Scaffold(body: SingleChildScrollView(child: UserLibraryCard())),
-        ),
+        child: l10nApp(home: const Scaffold(body: DatasheetView())),
       ),
     );
     await tester.pumpAndSettle();
@@ -208,7 +206,7 @@ void main() {
 
     await tester.tap(find.byKey(const Key('library.import')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('datasheet.dialog')), findsOneWidget);
+    expect(find.byType(DatasheetImportForm), findsOneWidget);
 
     // Value with unit as printed, page, quote, origin and status.
     expect(
@@ -309,7 +307,7 @@ void main() {
     await tester.tap(find.byKey(const Key('datasheet.save')));
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const Key('datasheet.dialog')), findsNothing);
+    expect(find.byType(DatasheetImportForm), findsNothing);
     expect(svc.saved.single.$1.id, 'my-mosfet-650v');
     expect(svc.saved.single.$1.reviewer, 'LK');
     expect(svc.saved.single.$1.package, isNull);
@@ -346,9 +344,7 @@ void main() {
           ],
           child: l10nApp(
             locale: const Locale('en'),
-            home: Scaffold(
-              body: SingleChildScrollView(child: UserLibraryCard()),
-            ),
+            home: const Scaffold(body: DatasheetView()),
           ),
         ),
       );
@@ -367,7 +363,7 @@ void main() {
       expect(find.byKey(const Key('datasheet.refine')), findsOneWidget);
       await tester.tap(find.byKey(const Key('datasheet.cancel')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('datasheet.dialog')), findsNothing);
+      expect(find.byType(DatasheetImportForm), findsNothing);
       expect(svc.saved, isEmpty);
       expect(store.json, isNull);
     },
