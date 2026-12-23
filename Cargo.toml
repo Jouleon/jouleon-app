@@ -24,13 +24,13 @@ rust-version = "1.95"
 jouleon-core = { git = "https://github.com/jouleon/jouleon-core", tag = "v3.1.0", version = "3.1.0" }
 jouleon-library = { git = "https://github.com/jouleon/jouleon-library", tag = "v3.1.1", version = "3.1.1" }
 jouleon-fem2d = { git = "https://github.com/jouleon/jouleon-fem2d", tag = "v3.0.1", version = "3.0.1" }
-jouleon-io = { git = "https://github.com/jouleon/jouleon-io", tag = "v3.2.1", version = "3.2.1" }
-jouleon-surrogate = { git = "https://github.com/jouleon/jouleon-io", tag = "v3.2.1", version = "3.2.1" }
-jouleon-ai = { git = "https://github.com/jouleon/jouleon-ai", tag = "v3.5.0", version = "3.5.0" }
-jouleon-llm = { git = "https://github.com/jouleon/jouleon-ai", tag = "v3.5.0", version = "3.5.0" }
-jouleon-mcp = { git = "https://github.com/jouleon/jouleon-mcp", tag = "v3.1.6", version = "3.1.6" }
+jouleon-io = { git = "https://github.com/jouleon/jouleon-io", tag = "v3.2.2", version = "3.2.2" }
+jouleon-surrogate = { git = "https://github.com/jouleon/jouleon-io", tag = "v3.2.2", version = "3.2.2" }
+jouleon-ai = { git = "https://github.com/jouleon/jouleon-ai", tag = "v3.5.1", version = "3.5.1" }
+jouleon-llm = { git = "https://github.com/jouleon/jouleon-ai", tag = "v3.5.1", version = "3.5.1" }
+jouleon-mcp = { git = "https://github.com/jouleon/jouleon-mcp", tag = "v3.1.7", version = "3.1.7" }
 # Git workspaces of the app (Git support G4/G5, jouleon/jouleon#355, #356).
-jouleon-vcs = { git = "https://github.com/jouleon/jouleon-vcs", tag = "v3.0.4", version = "3.0.4" }
+jouleon-vcs = { git = "https://github.com/jouleon/jouleon-vcs", tag = "v3.0.5", version = "3.0.5" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 
