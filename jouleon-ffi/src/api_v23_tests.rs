@@ -88,10 +88,10 @@ fn template_projects_round_trip_through_the_dto() {
         assert!(project_validate(dto.clone()).is_ok(), "{t:?}");
     }
     let file = project_file_from_json(V11_DAB.into()).unwrap();
-    // Saving writes the current format; migration v11 → v12 changes nothing but the version.
+    // Saving writes the current format; migration v11 → v14 changes nothing but the version.
     assert_eq!(
         project_file_to_json(file).unwrap(),
-        V11_DAB.replacen("\"format_version\": 11,", "\"format_version\": 13,", 1)
+        V11_DAB.replacen("\"format_version\": 11,", "\"format_version\": 14,", 1)
     );
 }
 

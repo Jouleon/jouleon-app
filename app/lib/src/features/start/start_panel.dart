@@ -1,11 +1,14 @@
 // Start page of the conversation: open a bundled example, start a new project, and the guided
 // steps topology → parts → cooling → calculate → report.
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../l10n/l10n.dart';
+import '../../platform.dart';
 import '../../shell/app_view.dart';
+import 'c_controller_example.dart';
 
 /// One bundled example project (`assets/examples/`, a copy of `examples/projects/`).
 class ExampleProject {
@@ -38,6 +41,7 @@ class ExampleProject {
     'push-pull-converter' => l.startExamplePushPullTitle,
     'cllc-converter' => l.startExampleCllcTitle,
     'bidirectional-cll' => l.startExampleBidirectionalCllTitle,
+    'controlled-buck' => l.startExampleControlledBuckTitle,
     _ => id,
   };
 
@@ -57,6 +61,7 @@ class ExampleProject {
     'push-pull-converter' => l.startExamplePushPullText,
     'cllc-converter' => l.startExampleCllcText,
     'bidirectional-cll' => l.startExampleBidirectionalCllText,
+    'controlled-buck' => l.startExampleControlledBuckText,
     _ => '',
   };
 }
@@ -67,6 +72,7 @@ const exampleProjects = [
   ExampleProject(id: 'half-bridge'),
   ExampleProject(id: 'b6-heatsink'),
   ExampleProject(id: 'user-component'),
+  ExampleProject(id: 'controlled-buck'),
   ExampleProject(id: 'buck-drive-cycle', page: AppView.mission),
   ExampleProject(id: 'buck-optimizer', page: AppView.optimizer),
   ExampleProject(id: 'buck-inductor-design', page: AppView.magnetics),
@@ -246,6 +252,11 @@ class _StartPanelState extends ConsumerState<StartPanel> {
                         ),
                       ),
                     ),
+                  ),
+                if (!kIsWeb && isDesktopPlatform)
+                  SizedBox(
+                    width: c.maxWidth < 2 * 280 ? c.maxWidth : 280,
+                    child: const CControllerCard(),
                   ),
               ],
             ),

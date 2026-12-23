@@ -61,15 +61,22 @@ void main() {
       }
       final result = app.results.single;
       expect(result.phase, ResultPhase.done, reason: result.error);
-      expect(result.totalW, greaterThan(0));
-      expect(find.byKey(Key('result.${result.id}.total')), findsOneWidget);
+      // An own circuit has waveforms and losses per part instead of one total.
+      final circuit = project().project.study.topology == Topology.circuit;
+      if (!circuit) {
+        expect(result.totalW, greaterThan(0));
+        expect(find.byKey(Key('result.${result.id}.total')), findsOneWidget);
+      }
       // The page the example is about is in front, its results are one tab away.
       if (e.page != AppView.project) {
         expect(app.tabs.active, e.page);
       }
       await app.tap('tab.results');
-      expect(find.byType(ResultsView), findsOneWidget);
-      expect(find.byKey(const Key('results.totalW')), findsOneWidget);
+      expect(find.byType(ResultsView), circuit ? findsNothing : findsOneWidget);
+      expect(
+        find.byKey(Key(circuit ? 'circuitResults' : 'results.totalW')),
+        findsOneWidget,
+      );
       expectNoFrameworkError(tester, reason: e.id);
     });
   }

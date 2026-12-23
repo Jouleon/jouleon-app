@@ -13,6 +13,21 @@ void main() {
   group('German', () {
     setUp(() => setActiveLanguageCode('de'));
 
+    test('controller errors are translated, with their line', () {
+      expect(
+        localizedError(
+          'controller, line 7: there is no value "x" (at t = 1.000000e-3 s)',
+        ),
+        'Regler, Zeile 7: Den Wert „x“ gibt es nicht (bei t = 1 ms)',
+      );
+      expect(
+        localizedControllerError('output duty: choose at least one switch'),
+        'Tastgrad duty: Wähle mindestens einen Schalter',
+      );
+      // Rhai's own text stays.
+      expect(localizedControllerError("Expecting ';'"), "Expecting ';'");
+    });
+
     test('errors, warnings and diagnostics are translated', () {
       expect(
         localizedError(rust),

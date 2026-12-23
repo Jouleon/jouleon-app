@@ -78,6 +78,23 @@ class SchematicApi {
   String toSpice(SchematicDto d) => schematicToSpice(schematic: d);
   double? defaultPeriod(SchematicDto d) => schematicDefaultPeriod(schematic: d);
 
+  /// Keys of the ready-made controllers.
+  late final List<String> controllerTemplates = schematicControllerTemplates();
+
+  /// The ready-made controller [template], connected to [d], as `controllerJson`.
+  String newController(SchematicDto d, String template) =>
+      schematicNewController(schematic: d, template: template);
+
+  /// The first fault of a controller; `null` if it can run.
+  ControllerIssueDto? checkController(SchematicDto d, String json) =>
+      schematicControllerCheck(schematic: d, controllerJson: json);
+
+  /// Signals a controller can measure, switches it can set.
+  List<String> controllerSignals(SchematicDto d) =>
+      schematicControllerSignals(schematic: d);
+  List<String> controllerGates(SchematicDto d) =>
+      schematicControllerGates(schematic: d);
+
   /// Starts a simulation; [control] cancels it and reports progress.
   Future<SchematicRunDto> simulate(
     SchematicDto d,

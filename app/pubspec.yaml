@@ -1,7 +1,7 @@
 name: jouleon
 description: "Jouleon – electro-thermal loss simulation for power electronics"
 publish_to: "none"
-version: 3.5.0
+version: 3.6.0
 
 environment:
   # material_ui (the Material library split out of the Flutter SDK) needs Flutter >= 3.47.
@@ -72,3 +72,6 @@ flutter:
     # Example projects of the start screen (copies of examples/projects/ of the umbrella repo
     # jouleon/jouleon, kept equal by scripts/test-data.sh there).
     - assets/examples/
+    # Digital controller in C over Python, saved to a folder from the start page (copy of
+    # examples/c_controller/ of the repo jouleon-python, compared by the same script).
+    - assets/examples/c-controller/

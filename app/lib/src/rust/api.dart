@@ -1109,7 +1109,7 @@ abstract class PeriodicWaveforms implements RustOpaqueInterface {
   });
 
   /// The signals, in index order of [`Self::decimate`]: node voltages, then element
-  /// currents.
+  /// currents, then the signals of a controller.
   List<SignalInfo> get signals;
 }
 
@@ -4760,10 +4760,11 @@ class RunProgress {
 
 /// One signal of a [`PeriodicWaveforms`].
 class SignalInfo {
-  /// Display name, `V(<node>)` or `I(<element>)` with the template's names.
+  /// Display name, `V(<node>)` or `I(<element>)` with the template's names, `ctrl(<name>)`
+  /// for a signal of a controller.
   final String name;
 
-  /// SI unit of the signal, `V` or `A`.
+  /// SI unit of the signal, `V` or `A`; empty without a unit.
   final String unit;
 
   /// What it measures.
@@ -4807,6 +4808,10 @@ enum SignalKind {
 
   /// Energy in J (e.g. the stored magnetic energy of a field device).
   energy,
+
+  /// Signal of a controller script: a measured value (V or A), a duty cycle or another number
+  /// of the script (no unit), constant from sample to sample.
+  controller,
 }
 
 /// Cursor read-out of one signal (values in the signal's unit).

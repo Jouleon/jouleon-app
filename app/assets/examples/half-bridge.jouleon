@@ -1,5 +1,5 @@
 {
-  "format_version": 13,
+  "format_version": 14,
   "name": "Example: SiC half bridge 800 V → 400 V, 20 A, 50 kHz",
   "units": "si",
   "parts": [

@@ -24,7 +24,9 @@ use jouleon_io::schematic::{
     Rotation, Schematic, SchematicError, Severity, Symbol, SymbolData, SymbolKind, SymbolWinding,
     Wire,
 };
-use jouleon_io::{simulate_schematic, CircuitAnalysis, CircuitAnalysisMode};
+use jouleon_io::{
+    simulate_schematic, CircuitAnalysis, CircuitAnalysisMode, CircuitController, ControllerTemplate,
+};
 
 use crate::api::{PeriodicWaveforms, RunControl, SignalInfo, SignalKind};
 
@@ -264,6 +266,21 @@ pub struct SchematicSimDto {
     /// Transient: start from the DC operating point at t = 0 (`Circuit::switching_dc_state`)
     /// instead of the elements' initial values v0 / i0.
     pub dc_start: bool,
+    /// Transient: digital controller that sets duty cycles, the JSON object
+    /// `study.analysis.controller` of the project file (`jouleon_io::CircuitController`);
+    /// `None`: open loop.
+    pub controller_json: Option<String>,
+}
+
+/// What is wrong with a controller, for display at its script.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ControllerIssueDto {
+    /// Message (English, `localizedError` in Dart).
+    pub message: String,
+    /// Line in the script, from 1; `None` when it is not about a place in the script.
+    pub line: Option<u32>,
+    /// Column in that line, from 1.
+    pub column: Option<u32>,
 }
 
 /// A probe of the schematic and the signal that shows it.
@@ -293,11 +310,15 @@ pub struct SchematicElementPower {
 /// Result of [`schematic_simulate`].
 #[flutter_rust_bridge::frb(non_opaque)]
 pub struct SchematicRunDto {
-    /// Waveforms: node voltages `V(<net>)`, then element currents `I(<element>)`; x from 0 to
-    /// the transient's `t_stop` or the period T.
+    /// Waveforms: node voltages `V(<net>)`, then element currents `I(<element>)`, then with a
+    /// controller its samples `ctrl(<name>)`, held until the next one (a duty cycle from the
+    /// sample it was computed at; it acts after the delay); x from 0 to the transient's `t_stop`
+    /// or the period T.
     pub waveforms: PeriodicWaveforms,
     /// Probes in symbol order.
     pub probes: Vec<SchematicProbeSignal>,
+    /// Samples of the controller, count; 0 without one.
+    pub controller_samples: u32,
     /// Average power per element, in element order.
     pub element_power: Vec<SchematicElementPower>,
     /// Start of the averaging window in s.
@@ -1497,7 +1518,7 @@ pub fn schematic_simulate(
     let s = to_io(&schematic)?;
     let mut observer = |p| control.state.observe(p);
     let clock = crate::run::RunClock::start();
-    let run = simulate_schematic(&s, &analysis_to_io(&settings), &mut observer)
+    let run = simulate_schematic(&s, &analysis_to_io(&settings)?, &mut observer)
         .map_err(|e| e.to_string())?;
     Ok(run_dto(&s, run, clock.elapsed_s()))
 }
@@ -1520,8 +1541,28 @@ fn run_dto(
         .collect();
     let element_power = element_power_dto(s, &run.element_power);
     let steps = u64::try_from(run.waveforms.steps_accepted).unwrap_or(u64::MAX);
+    let mut signals = signals(c);
+    let mut more = Vec::new();
+    let mut controller_samples = 0;
+    if let Some(trace) = &run.controller {
+        controller_samples = index(trace.times.len());
+        for s in trace
+            .inputs
+            .iter()
+            .chain(&trace.outputs)
+            .chain(&trace.signals)
+        {
+            signals.push(SignalInfo {
+                name: controller_signal_name(&signals, &s.name),
+                unit: if s.unit == "1" { "" } else { &s.unit }.into(),
+                kind: SignalKind::Controller,
+            });
+            more.push(held(&run.waveforms.times, &trace.times, &s.values));
+        }
+    }
     SchematicRunDto {
         probes,
+        controller_samples,
         element_power,
         window_start: run.window_start,
         window_end: run.window_end,
@@ -1531,10 +1572,34 @@ fn run_dto(
         compute_time_s,
         waveforms: PeriodicWaveforms {
             period: run.t_end,
-            signals: signals(c),
+            signals,
             result: run.waveforms,
+            more,
         },
     }
+}
+
+/// `ctrl(<name>)`, with a number if an input and an output of the script have the same name.
+fn controller_signal_name(taken: &[SignalInfo], name: &str) -> String {
+    let free = |n: &String| !taken.iter().any(|s| s.name == *n);
+    std::iter::once(format!("ctrl({name})"))
+        .chain((2..).map(|k| format!("ctrl({name}_{k})")))
+        .find(free)
+        .unwrap_or_default()
+}
+
+/// The samples (`at`, `y`) at the times `t`, each held until the next one; before the first
+/// sample the first value.
+fn held(t: &[f64], at: &[f64], y: &[f64]) -> Vec<f64> {
+    let mut k = 0;
+    t.iter()
+        .map(|&t| {
+            while at.get(k + 1).is_some_and(|&next| next <= t) {
+                k += 1;
+            }
+            y.get(k).copied().unwrap_or(0.0)
+        })
+        .collect()
 }
 
 fn element_power_dto(
@@ -1779,9 +1844,82 @@ pub(crate) fn circuit_key_unit(project: &jouleon_io::Project, symbol: &str, key:
         .unwrap_or_default()
 }
 
+fn controller_from_json(json: &str) -> Result<CircuitController, String> {
+    serde_json::from_str(json).map_err(|e| format!("controller: {e}"))
+}
+
+fn controller_to_json(c: &CircuitController) -> String {
+    // A value with text keys only; writing it cannot fail.
+    serde_json::to_string(c).unwrap_or_default()
+}
+
+/// Keys of the ready-made controllers of [`schematic_new_controller`].
+#[flutter_rust_bridge::frb(sync)]
+pub fn schematic_controller_templates() -> Vec<String> {
+    ControllerTemplate::ALL
+        .iter()
+        .map(|t| t.key().to_string())
+        .collect()
+}
+
+/// A controller for `schematic` from the ready-made one `template`
+/// ([`schematic_controller_templates`]), as [`SchematicSimDto::controller_json`]: connected to
+/// the output voltage, the first inductor and the gates of the first PWM
+/// (`jouleon_io::new_controller`).
+#[flutter_rust_bridge::frb(sync)]
+pub fn schematic_new_controller(
+    schematic: SchematicDto,
+    template: String,
+) -> Result<String, String> {
+    let t = ControllerTemplate::from_key(&template)
+        .ok_or_else(|| format!("unknown controller template {template:?}"))?;
+    let c = jouleon_io::new_controller(&to_io(&schematic)?, t);
+    Ok(controller_to_json(&c))
+}
+
+/// The first fault of a controller: its settings, its script (compiled, not run) and its
+/// connections to `schematic`; `None` when it can run.
+#[flutter_rust_bridge::frb(sync)]
+pub fn schematic_controller_check(
+    schematic: SchematicDto,
+    controller_json: String,
+) -> Option<ControllerIssueDto> {
+    let plain = |message: String| ControllerIssueDto {
+        message,
+        line: None,
+        column: None,
+    };
+    let c = match controller_from_json(&controller_json) {
+        Ok(c) => c,
+        Err(e) => return Some(plain(e)),
+    };
+    let s = match to_io(&schematic) {
+        Ok(s) => s,
+        Err(e) => return Some(plain(e)),
+    };
+    c.check(&s).err().map(|e| ControllerIssueDto {
+        message: e.message,
+        line: e.line.map(index),
+        column: e.column.map(index),
+    })
+}
+
+/// Names of the switches whose duty cycle a controller can set.
+#[flutter_rust_bridge::frb(sync)]
+pub fn schematic_controller_gates(schematic: SchematicDto) -> Result<Vec<String>, String> {
+    Ok(jouleon_io::controller_gates(&to_io(&schematic)?))
+}
+
+/// The signals a controller can measure: `v(<net>)` of labelled and probed nets in V, then
+/// `i(<element>)` in A.
+#[flutter_rust_bridge::frb(sync)]
+pub fn schematic_controller_signals(schematic: SchematicDto) -> Result<Vec<String>, String> {
+    Ok(jouleon_io::controller_signals(&to_io(&schematic)?))
+}
+
 /// [`SchematicSimDto`] → the project's `jouleon_io::CircuitAnalysis` (same fields).
-pub(crate) fn analysis_to_io(d: &SchematicSimDto) -> CircuitAnalysis {
-    CircuitAnalysis {
+pub(crate) fn analysis_to_io(d: &SchematicSimDto) -> Result<CircuitAnalysis, String> {
+    Ok(CircuitAnalysis {
         mode: match d.analysis {
             SchematicAnalysis::Transient => CircuitAnalysisMode::Transient,
             SchematicAnalysis::PeriodicShooting => CircuitAnalysisMode::PeriodicShooting,
@@ -1791,7 +1929,12 @@ pub(crate) fn analysis_to_io(d: &SchematicSimDto) -> CircuitAnalysis {
         h_max: d.h_max,
         period: d.period,
         dc_start: d.dc_start,
-    }
+        controller: d
+            .controller_json
+            .as_deref()
+            .map(controller_from_json)
+            .transpose()?,
+    })
 }
 
 /// `jouleon_io::CircuitAnalysis` → [`SchematicSimDto`].
@@ -1806,6 +1949,7 @@ pub(crate) fn analysis_from_io(a: &CircuitAnalysis) -> SchematicSimDto {
         h_max: a.h_max,
         period: a.period,
         dc_start: a.dc_start,
+        controller_json: a.controller.as_ref().map(controller_to_json),
     }
 }
 
@@ -1820,6 +1964,78 @@ mod tests {
     use jouleon_core::losses::MosfetParams;
 
     const BUCK: &str = include_str!("../tests/shared/jouleon-io/data/schematic_buck.jsch.json");
+
+    /// A controller goes through the bridge unchanged, runs, and its samples are signals of the
+    /// waveforms, held between the samples.
+    #[test]
+    fn a_controller_runs_and_gives_signals() {
+        let d = schematic_from_json(BUCK.to_string()).unwrap();
+        assert_eq!(schematic_controller_templates(), ["pi", "pid"]);
+        assert_eq!(schematic_controller_gates(d.clone()).unwrap(), ["HS", "LS"]);
+        let signals = schematic_controller_signals(d.clone()).unwrap();
+        assert!(signals.contains(&"v(out)".to_string()) && signals.contains(&"i(L)".to_string()));
+        let json = schematic_new_controller(d.clone(), "pi".into()).unwrap();
+        assert!(schematic_new_controller(d.clone(), "x".into()).is_err());
+        assert_eq!(schematic_controller_check(d.clone(), json.clone()), None);
+        let settings = SchematicSimDto {
+            analysis: SchematicAnalysis::Transient,
+            t_stop: 95e-6,
+            h_max: 0.5e-6,
+            period: None,
+            dc_start: false,
+            controller_json: Some(json.clone()),
+        };
+        let io = analysis_to_io(&settings).unwrap();
+        assert_eq!(analysis_from_io(&io), settings);
+
+        let run = schematic_simulate(d.clone(), settings.clone(), &RunControl::new()).unwrap();
+        assert_eq!(run.controller_samples, 10);
+        let w = &run.waveforms;
+        let find = |n: &str| w.signals().iter().position(|s| s.name == n).unwrap() as u32;
+        let (v, duty) = (find("ctrl(v_out)"), find("ctrl(duty)"));
+        assert_eq!(w.signals()[v as usize].unit, "V");
+        assert_eq!(w.signals()[duty as usize].unit, "");
+        let direct = simulate_schematic(&to_io(&d).unwrap(), &io, &mut |_| {
+            jouleon_core::circuit::Control::Continue
+        })
+        .unwrap();
+        let trace = direct.controller.unwrap();
+        for (index, values) in [
+            (v, &trace.inputs[0].values),
+            (duty, &trace.outputs[0].values),
+        ] {
+            let s = w.samples_in(index, 0.0, 95e-6).unwrap();
+            for (t, y) in s.x.iter().zip(&s.y) {
+                // The last sample not after t (sampling period 10 µs).
+                let k = trace.times.iter().rposition(|at| at <= t).unwrap();
+                assert_eq!(*y, values[k], "t = {t}");
+            }
+        }
+        assert!(w.compute_signal("ctrl(error) + ctrl(v_out)".into()).is_ok());
+
+        // A mistake has its place.
+        let bad = json.replacen("fn control(m, p) {", "fn control(m, p) { let x = ;", 1);
+        let issue = schematic_controller_check(d.clone(), bad.clone()).unwrap();
+        let line = trace_line(&json, "fn control");
+        assert_eq!(issue.line, Some(line));
+        let e = schematic_simulate(
+            d,
+            SchematicSimDto {
+                controller_json: Some(bad),
+                ..settings
+            },
+            &RunControl::new(),
+        )
+        .err()
+        .unwrap();
+        assert!(e.contains(&format!("line {line}")), "{e}");
+    }
+
+    /// Line (from 1) of the script that starts with `text`.
+    fn trace_line(json: &str, text: &str) -> u32 {
+        let c = controller_from_json(json).unwrap();
+        index(c.script.lines().position(|l| l.starts_with(text)).unwrap()) + 1
+    }
 
     #[test]
     fn nets_map_the_io_extraction() {
@@ -2198,6 +2414,7 @@ mod tests {
                 h_max: 0.1e-6,
                 period: Some(10e-6),
                 dc_start: false,
+                controller_json: None,
             },
             &control,
         )
@@ -2232,6 +2449,7 @@ mod tests {
                 h_max: 0.1e-6,
                 period: Some(10e-6),
                 dc_start: false,
+                controller_json: None,
             },
             &RunControl::new(),
         )
@@ -2290,6 +2508,7 @@ mod tests {
             h_max: 1e-6,
             period: None,
             dc_start: false,
+            controller_json: None,
         };
         let e = schematic_simulate(buck(), sim.clone(), &control)
             .err()
@@ -2326,6 +2545,7 @@ mod tests {
             h_max: 1e-7,
             period: Some(1e-5),
             dc_start: true,
+            controller_json: None,
         };
         f.project.study.circuit = Some(CircuitStudyDto {
             schematic: schematic.clone(),

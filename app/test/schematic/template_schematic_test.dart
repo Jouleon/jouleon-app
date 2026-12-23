@@ -219,7 +219,12 @@ void main() {
     expect(files, isNotEmpty);
     for (final f in files) {
       final file = projectFileFromJson(json: f.readAsStringSync());
-      expect(file.project.study.schematic, isNotNull, reason: f.path);
+      final study = file.project.study;
+      expect(
+        study.schematic ?? study.circuit?.schematic,
+        isNotNull,
+        reason: f.path,
+      );
     }
     // A file without the stored schematic (format 10) is given one when it is opened.
     final f = projectFileNew(topology: Topology.buck);

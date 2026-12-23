@@ -14,6 +14,7 @@ import '../../widgets/field_width.dart';
 import '../results/results_providers.dart';
 import '../results/results_view.dart' show RunProgressText;
 import '../results/waveform_panel.dart';
+import 'controller_panel.dart';
 import 'schematic_api.dart';
 import 'schematic_controller.dart';
 import 'schematic_fields.dart';
@@ -32,6 +33,7 @@ class SchematicRunState {
     this.hMax = 1e-6,
     this.period,
     this.dcStart = false,
+    this.controllerJson,
     this.result,
     this.waveforms,
     this.error,
@@ -62,6 +64,9 @@ class SchematicRunState {
   /// Transient from the DC operating point.
   final bool dcStart;
 
+  /// Controller of the transient (`SchematicSimDto.controllerJson`); `null`: open loop.
+  final String? controllerJson;
+
   final SchematicRunDto? result;
   final WaveformSource? waveforms;
   final String? error;
@@ -73,6 +78,7 @@ class SchematicRunState {
     hMax: hMax,
     period: period,
     dcStart: dcStart,
+    controllerJson: controllerJson,
   );
 
   /// Same run outcome, settings from [s] (the analysis of a project's own circuit).
@@ -83,6 +89,7 @@ class SchematicRunState {
     hMax: s.hMax,
     period: s.period,
     dcStart: s.dcStart,
+    controllerJson: s.controllerJson,
     result: result,
     waveforms: waveforms,
     error: error,
@@ -105,6 +112,7 @@ class SchematicRunState {
     hMax: hMax ?? this.hMax,
     period: clearPeriod ? null : (period ?? this.period),
     dcStart: dcStart ?? this.dcStart,
+    controllerJson: controllerJson,
     result: result,
     waveforms: waveforms,
     error: error,
@@ -128,6 +136,7 @@ class SchematicRunState {
     hMax: hMax,
     period: period,
     dcStart: dcStart,
+    controllerJson: controllerJson,
     result: result,
     waveforms: waveforms,
     error: error,
@@ -142,6 +151,7 @@ class SchematicRunState {
     hMax: hMax,
     period: period,
     dcStart: dcStart,
+    controllerJson: controllerJson,
   );
 }
 
@@ -288,6 +298,7 @@ class SchematicRunController extends Notifier<SchematicRunState> {
       hMax: state.hMax,
       period: effectivePeriod(doc),
       dcStart: state.dcStart,
+      controllerJson: state.controllerJson,
     );
     state = state.withRun(phase: SchematicRunPhase.running, runDoc: doc);
     try {
@@ -344,6 +355,7 @@ class SchematicRunController extends Notifier<SchematicRunState> {
               hMax: a.hMax,
               period: effectivePeriod(c.schematic),
               dcStart: a.dcStart,
+              controllerJson: a.controllerJson,
             ),
             junctionTemperature: c.junctionTemperature,
           ),
@@ -537,6 +549,13 @@ class SchematicRunPanel extends ConsumerWidget {
                 label: Text(context.l10n.schematicRunStartButton),
               ),
           ],
+        ),
+        const SizedBox(height: 8),
+        ControllerSection(
+          schematic: doc,
+          settings: st.settings,
+          locked: running,
+          onChanged: (v) => ctl.set(st.withSettings(v)),
         ),
         if (blocked)
           Padding(

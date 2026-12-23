@@ -1352,14 +1352,18 @@ pub enum SignalKind {
     Power,
     /// Energy in J (e.g. the stored magnetic energy of a field device).
     Energy,
+    /// Signal of a controller script: a measured value (V or A), a duty cycle or another number
+    /// of the script (no unit), constant from sample to sample.
+    Controller,
 }
 
 /// One signal of a [`PeriodicWaveforms`].
 #[derive(Debug, Clone, PartialEq)]
 pub struct SignalInfo {
-    /// Display name, `V(<node>)` or `I(<element>)` with the template's names.
+    /// Display name, `V(<node>)` or `I(<element>)` with the template's names, `ctrl(<name>)`
+    /// for a signal of a controller.
     pub name: String,
-    /// SI unit of the signal, `V` or `A`.
+    /// SI unit of the signal, `V` or `A`; empty without a unit.
     pub unit: String,
     /// What it measures.
     pub kind: SignalKind,
@@ -1372,6 +1376,8 @@ pub struct PeriodicWaveforms {
     pub(crate) period: f64,
     pub(crate) signals: Vec<SignalInfo>,
     pub(crate) result: jouleon_core::circuit::SwitchingResult,
+    /// Samples of the signals after the element currents (controller), on the same time base.
+    pub(crate) more: Vec<Vec<f64>>,
 }
 
 impl PeriodicWaveforms {
@@ -1382,7 +1388,7 @@ impl PeriodicWaveforms {
     }
 
     /// The signals, in index order of [`Self::decimate`]: node voltages, then element
-    /// currents.
+    /// currents, then the signals of a controller.
     #[flutter_rust_bridge::frb(sync, getter)]
     pub fn signals(&self) -> Vec<SignalInfo> {
         self.signals.clone()
@@ -1405,16 +1411,9 @@ impl PeriodicWaveforms {
         x_max: f64,
         width: u32,
     ) -> Result<DecimatedSeries, String> {
-        let k = index as usize;
-        let nodes = self.result.node_voltages.len();
-        let y = if k < nodes {
-            &self.result.node_voltages[k]
-        } else {
-            self.result
-                .element_currents
-                .get(k - nodes)
-                .ok_or_else(|| format!("signal index {index} out of range"))?
-        };
+        let y = self
+            .signal(index as usize)
+            .ok_or_else(|| format!("signal index {index} out of range"))?;
         let d =
             crate::decimate::decimate_min_max(&self.result.times, y, x_min, x_max, width as usize);
         Ok(series(d))
@@ -1422,15 +1421,13 @@ impl PeriodicWaveforms {
 
     /// Samples of signal `k` (see [`Self::signals`]).
     fn signal(&self, k: usize) -> Option<&[f64]> {
-        let nodes = self.result.node_voltages.len();
-        if k < nodes {
-            Some(&self.result.node_voltages[k])
-        } else {
-            self.result
-                .element_currents
-                .get(k - nodes)
-                .map(Vec::as_slice)
-        }
+        self.result
+            .node_voltages
+            .iter()
+            .chain(&self.result.element_currents)
+            .chain(&self.more)
+            .nth(k)
+            .map(Vec::as_slice)
     }
 
     /// Cursor read-out of signal `index`, like [`Waveform::readout`] (x in s). Errors for an

@@ -14,9 +14,9 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'params.dart';
 import 'transformer.dart';
 
-// These functions are ignored because they are not marked as `pub`: `analysis_from_io`, `analysis_to_io`, `anti_params`, `anti`, `circuit_document`, `circuit_key_unit`, `default_data`, `defs`, `device_dto`, `diagnostic`, `element_power_dto`, `flag`, `flag`, `from_io`, `gate_params`, `gate`, `get`, `grid`, `index`, `kind_from_io`, `kind_of`, `kind_to_io`, `new`, `param`, `pins_of`, `point`, `prefix`, `rotation`, `run_dto`, `schematic_error`, `signals`, `study_schematic`, `symbol_data`, `symbol_from_io`, `symbol_to_io`, `to_io`, `transformer_core`, `waveform_params`, `waveform`, `winding`
+// These functions are ignored because they are not marked as `pub`: `analysis_from_io`, `analysis_to_io`, `anti_params`, `anti`, `circuit_document`, `circuit_key_unit`, `controller_from_json`, `controller_signal_name`, `controller_to_json`, `default_data`, `defs`, `device_dto`, `diagnostic`, `element_power_dto`, `flag`, `flag`, `from_io`, `gate_params`, `gate`, `get`, `grid`, `held`, `index`, `kind_from_io`, `kind_of`, `kind_to_io`, `new`, `param`, `pins_of`, `point`, `prefix`, `rotation`, `run_dto`, `schematic_error`, `signals`, `study_schematic`, `symbol_data`, `symbol_from_io`, `symbol_to_io`, `to_io`, `transformer_core`, `waveform_params`, `waveform`, `winding`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Params`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `hash`, `hash`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `hash`, `hash`
 
 /// An empty schematic (no title, no symbols).
 SchematicDto schematicNew() =>
@@ -190,6 +190,45 @@ List<String> schematicSweepParameters({required SchematicSymbolDto symbol}) =>
 /// `project_sweep_check`.
 String? projectCircuitSweepCheck({required ProjectFileDto file}) =>
     RustLib.instance.api.crateSchematicProjectCircuitSweepCheck(file: file);
+
+/// Keys of the ready-made controllers of [`schematic_new_controller`].
+List<String> schematicControllerTemplates() =>
+    RustLib.instance.api.crateSchematicSchematicControllerTemplates();
+
+/// A controller for `schematic` from the ready-made one `template`
+/// ([`schematic_controller_templates`]), as [`SchematicSimDto::controller_json`]: connected to
+/// the output voltage, the first inductor and the gates of the first PWM
+/// (`jouleon_io::new_controller`).
+String schematicNewController({
+  required SchematicDto schematic,
+  required String template,
+}) => RustLib.instance.api.crateSchematicSchematicNewController(
+  schematic: schematic,
+  template: template,
+);
+
+/// The first fault of a controller: its settings, its script (compiled, not run) and its
+/// connections to `schematic`; `None` when it can run.
+ControllerIssueDto? schematicControllerCheck({
+  required SchematicDto schematic,
+  required String controllerJson,
+}) => RustLib.instance.api.crateSchematicSchematicControllerCheck(
+  schematic: schematic,
+  controllerJson: controllerJson,
+);
+
+/// Names of the switches whose duty cycle a controller can set.
+List<String> schematicControllerGates({required SchematicDto schematic}) =>
+    RustLib.instance.api.crateSchematicSchematicControllerGates(
+      schematic: schematic,
+    );
+
+/// The signals a controller can measure: `v(<net>)` of labelled and probed nets in V, then
+/// `i(<element>)` in A.
+List<String> schematicControllerSignals({required SchematicDto schematic}) =>
+    RustLib.instance.api.crateSchematicSchematicControllerSignals(
+      schematic: schematic,
+    );
 
 /// Losses and junction temperature of one device (mirrors `jouleon_io::CircuitDeviceResult`).
 class CircuitDeviceDto {
@@ -391,6 +430,32 @@ class CircuitSweepRunDto {
           symbol == other.symbol &&
           parameter == other.parameter &&
           points == other.points;
+}
+
+/// What is wrong with a controller, for display at its script.
+class ControllerIssueDto {
+  /// Message (English, `localizedError` in Dart).
+  final String message;
+
+  /// Line in the script, from 1; `None` when it is not about a place in the script.
+  final int? line;
+
+  /// Column in that line, from 1.
+  final int? column;
+
+  const ControllerIssueDto({required this.message, this.line, this.column});
+
+  @override
+  int get hashCode => message.hashCode ^ line.hashCode ^ column.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ControllerIssueDto &&
+          runtimeType == other.runtimeType &&
+          message == other.message &&
+          line == other.line &&
+          column == other.column;
 }
 
 /// A point on the schematic grid in grid units (x to the right, y downwards).
@@ -718,12 +783,17 @@ class SchematicProbeSignal {
 
 /// Result of [`schematic_simulate`].
 class SchematicRunDto {
-  /// Waveforms: node voltages `V(<net>)`, then element currents `I(<element>)`; x from 0 to
-  /// the transient's `t_stop` or the period T.
+  /// Waveforms: node voltages `V(<net>)`, then element currents `I(<element>)`, then with a
+  /// controller its samples `ctrl(<name>)`, held until the next one (a duty cycle from the
+  /// sample it was computed at; it acts after the delay); x from 0 to the transient's `t_stop`
+  /// or the period T.
   final PeriodicWaveforms waveforms;
 
   /// Probes in symbol order.
   final List<SchematicProbeSignal> probes;
+
+  /// Samples of the controller, count; 0 without one.
+  final int controllerSamples;
 
   /// Average power per element, in element order.
   final List<SchematicElementPower> elementPower;
@@ -752,6 +822,7 @@ class SchematicRunDto {
   const SchematicRunDto({
     required this.waveforms,
     required this.probes,
+    required this.controllerSamples,
     required this.elementPower,
     required this.windowStart,
     required this.windowEnd,
@@ -765,6 +836,7 @@ class SchematicRunDto {
   int get hashCode =>
       waveforms.hashCode ^
       probes.hashCode ^
+      controllerSamples.hashCode ^
       elementPower.hashCode ^
       windowStart.hashCode ^
       windowEnd.hashCode ^
@@ -780,6 +852,7 @@ class SchematicRunDto {
           runtimeType == other.runtimeType &&
           waveforms == other.waveforms &&
           probes == other.probes &&
+          controllerSamples == other.controllerSamples &&
           elementPower == other.elementPower &&
           windowStart == other.windowStart &&
           windowEnd == other.windowEnd &&
@@ -817,12 +890,18 @@ class SchematicSimDto {
   /// instead of the elements' initial values v0 / i0.
   final bool dcStart;
 
+  /// Transient: digital controller that sets duty cycles, the JSON object
+  /// `study.analysis.controller` of the project file (`jouleon_io::CircuitController`);
+  /// `None`: open loop.
+  final String? controllerJson;
+
   const SchematicSimDto({
     required this.analysis,
     required this.tStop,
     required this.hMax,
     this.period,
     required this.dcStart,
+    this.controllerJson,
   });
 
   @override
@@ -831,7 +910,8 @@ class SchematicSimDto {
       tStop.hashCode ^
       hMax.hashCode ^
       period.hashCode ^
-      dcStart.hashCode;
+      dcStart.hashCode ^
+      controllerJson.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -842,7 +922,8 @@ class SchematicSimDto {
           tStop == other.tStop &&
           hMax == other.hMax &&
           period == other.period &&
-          dcStart == other.dcStart;
+          dcStart == other.dcStart &&
+          controllerJson == other.controllerJson;
 }
 
 /// A placed symbol (mirrors `jouleon_io::schematic::Symbol`).

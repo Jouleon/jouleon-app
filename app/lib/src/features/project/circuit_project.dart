@@ -13,6 +13,7 @@ import '../../rust/schematic.dart';
 import '../../units.dart';
 import '../report/report_export.dart';
 import '../results/results_view.dart' show RunProgressText;
+import '../schematic/controller_panel.dart';
 import '../schematic/schematic_api.dart';
 import '../schematic/schematic_fields.dart';
 import '../schematic/schematic_project.dart';
@@ -75,6 +76,7 @@ class CircuitStudyForm extends ConsumerWidget {
       hMax: hMax ?? a.hMax,
       period: period != null ? period() : a.period,
       dcStart: dcStart ?? a.dcStart,
+      controllerJson: a.controllerJson,
     );
 
     final transient = a.analysis == SchematicAnalysis.transient;
@@ -190,6 +192,15 @@ class CircuitStudyForm extends ConsumerWidget {
                 ],
               ),
           ],
+        ),
+        const SizedBox(height: 8),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: ControllerSection(
+            schematic: c.schematic,
+            settings: a,
+            onChanged: set,
+          ),
         ),
         const SizedBox(height: 12),
         Text(
