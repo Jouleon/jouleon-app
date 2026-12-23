@@ -518,7 +518,8 @@ class SchematicRunPanel extends ConsumerWidget {
                     value: st.dcStart,
                     onChanged: (v) => ctl.set(st.copyWith(dcStart: v ?? false)),
                   ),
-                  Text(context.l10n.schematicRunDcStart),
+                  // Wraps in a narrow tab.
+                  Flexible(child: Text(context.l10n.schematicRunDcStart)),
                 ],
               ),
             if (running)

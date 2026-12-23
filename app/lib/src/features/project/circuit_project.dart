@@ -216,20 +216,12 @@ class CircuitStudyForm extends ConsumerWidget {
   }
 }
 
-/// Results pane of an own-circuit project: runs the calculated project's schematic with its
-/// analysis settings (cancellable) and shows waveforms and element powers.
+/// Results of an own-circuit project: the run of the calculated project's schematic with its
+/// analysis settings (started by the conversation, cancellable), waveforms and element powers.
 class CircuitProjectResults extends ConsumerStatefulWidget {
-  const CircuitProjectResults({
-    super.key,
-    required this.file,
-    this.autoRun = true,
-  });
+  const CircuitProjectResults({super.key, required this.file});
 
   final ProjectFileDto file;
-
-  /// Whether showing the pane starts the run; `false` where the run was started already (the
-  /// assistant layout, which calculates also while this pane is hidden).
-  final bool autoRun;
 
   @override
   ConsumerState<CircuitProjectResults> createState() =>
@@ -237,14 +229,6 @@ class CircuitProjectResults extends ConsumerStatefulWidget {
 }
 
 class _CircuitProjectResultsState extends ConsumerState<CircuitProjectResults> {
-  @override
-  void initState() {
-    super.initState();
-    if (!widget.autoRun) return;
-    // Start after the first frame: providers must not change while the tree builds.
-    WidgetsBinding.instance.addPostFrameCallback((_) => _run());
-  }
-
   void _run() {
     if (!mounted) return;
     final c = widget.file.project.study.circuit;

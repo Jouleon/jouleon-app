@@ -15,6 +15,7 @@ import 'package:jouleon/src/features/schematic/schematic_controller.dart';
 import 'package:jouleon/src/features/schematic/schematic_run.dart';
 import 'package:jouleon/src/rust/frb_generated.dart';
 import 'package:jouleon/src/rust/schematic.dart';
+import 'package:jouleon/src/shell/app_view.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/layout.dart';
@@ -41,15 +42,13 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [
-          classicLayout,
-          recentFilesStoreProvider.overrideWithValue(_NoRecent()),
-        ],
+        overrides: [recentFilesStoreProvider.overrideWithValue(_NoRecent())],
         child: const JouleonApp(),
       ),
     );
     await tester.pumpAndSettle();
-    return ProviderScope.containerOf(tester.element(find.byType(HomeShell)));
+    await openView(tester, AppView.project);
+    return appContainer(tester);
   }
 
   /// Loads the buck fixture into the editor and runs it (periodic steady state) to the end.
@@ -87,8 +86,14 @@ void main() {
     final c = await pumpApp(tester);
     // The analytic calculation has no waveforms.
     await tester.tap(find.byKey(const Key('project.calculate')));
-    await tester.pump();
-    await tester.tap(find.byKey(const Key('nav.plot')));
+    final results = find.byKey(const Key('results.totalW'));
+    for (var i = 0; i < 100 && results.evaluate().isEmpty; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump();
+    }
+    await openView(tester, AppView.plot);
     await tester.pump();
     await tester.pump();
     expect(c.read(plotControllerProvider).source, PlotSourceKind.project);
@@ -99,9 +104,11 @@ void main() {
     await tester.pump();
     expect(c.read(plotControllerProvider).source, PlotSourceKind.schematic);
     expect(find.byKey(const Key('plot.noData')), findsNothing);
-    expect(find.byKey(const Key('plot.status')), findsOneWidget);
 
     // The source list marks the project (analytic) as without data.
+    await tester.tap(find.byKey(const Key('plot.menu')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('plot.status')), findsOneWidget);
     await tester.tap(find.byKey(const Key('plot.source')));
     await tester.pumpAndSettle();
     expect(
@@ -122,7 +129,7 @@ void main() {
     final c = await pumpApp(tester);
     await runSchematic(tester, c);
     expect(c.read(plotControllerProvider).source, PlotSourceKind.project);
-    await tester.tap(find.byKey(const Key('nav.plot')));
+    await openView(tester, AppView.plot);
     await tester.pump();
     await tester.pump();
     expect(c.read(plotControllerProvider).source, PlotSourceKind.schematic);
@@ -130,9 +137,9 @@ void main() {
 
     // Back to the project and again to the plot without a new run: the choice stays.
     c.read(plotControllerProvider.notifier).setSource(PlotSourceKind.sweep);
-    await tester.tap(find.byKey(const Key('nav.project')));
+    await openView(tester, AppView.project);
     await tester.pump();
-    await tester.tap(find.byKey(const Key('nav.plot')));
+    await openView(tester, AppView.plot);
     await tester.pump();
     await tester.pump();
     // The sweep has no data, so the newest source with data is shown again.

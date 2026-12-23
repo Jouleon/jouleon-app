@@ -9,6 +9,7 @@ import 'package:jouleon/src/features/settings/settings_page.dart';
 import 'package:jouleon/src/features/project/project_controller.dart';
 import 'package:jouleon/src/rust/api.dart';
 import 'package:jouleon/src/rust/frb_generated.dart';
+import 'package:jouleon/src/shell/app_view.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/layout.dart';
@@ -82,7 +83,6 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          classicLayout,
           if (backend != null) mcpBackendProvider.overrideWithValue(backend),
           mcpSettingsStoreProvider.overrideWithValue(
             store ?? FakeMcpSettingsStore(),
@@ -92,7 +92,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('nav.settings')));
+    await openView(tester, AppView.settings);
     await tester.pumpAndSettle();
     // The MCP card is the last card of the settings: scroll it into view.
     final card = find.byType(McpSettingsCard);
@@ -100,7 +100,7 @@ void main() {
       await tester.ensureVisible(card);
       await tester.pumpAndSettle();
     }
-    return ProviderScope.containerOf(tester.element(find.byType(HomeShell)));
+    return appContainer(tester);
   }
 
   bool switchValue(WidgetTester tester) =>
@@ -128,8 +128,12 @@ void main() {
 
     // Edits while off are not forwarded.
     c.read(projectProvider.notifier).newProject(Topology.halfBridge);
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(fake.projects, isEmpty);
+    // The new project brings its own tabs.
+    await openView(tester, AppView.settings);
+    await tester.ensureVisible(find.byKey(const Key('mcp.enabled')));
+    await tester.pumpAndSettle();
 
     // Other port, then on.
     await tester.enterText(find.byKey(const Key('mcp.port')), '9000');
@@ -167,6 +171,9 @@ void main() {
     );
 
     // Off again.
+    await openView(tester, AppView.settings);
+    await tester.ensureVisible(find.byKey(const Key('mcp.enabled')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('mcp.enabled')));
     await tester.pumpAndSettle();
     expect(fake.stops, 1);

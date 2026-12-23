@@ -1,4 +1,4 @@
-// The app in the assistant layout for widget tests: fakes for everything that would touch the
+// The app for widget tests: fakes for everything that would touch the
 // developer's settings, an own project store, and access to the providers.
 import 'dart:convert';
 import 'dart:io';
@@ -13,7 +13,6 @@ import 'package:jouleon/src/features/assistant/assistant_settings.dart';
 import 'package:jouleon/src/features/mcp/mcp_controller.dart';
 import 'package:jouleon/src/features/project/project_io.dart';
 import 'package:jouleon/src/features/settings/language_settings.dart';
-import 'package:jouleon/src/features/settings/layout_settings.dart';
 import 'package:jouleon/src/features/start/start_panel.dart';
 import 'package:jouleon/src/shell/app_view.dart';
 import 'package:jouleon/src/shell/conversation.dart';
@@ -43,15 +42,11 @@ class FakeSideTabsStore implements SideTabsStore {
   }
 }
 
-class FakeLayoutStore implements LayoutStore {
-  AppLayout? stored;
-
-  @override
-  Future<AppLayout?> load() async => stored;
-
-  @override
-  Future<void> save(AppLayout layout) async => stored = layout;
-}
+/// A (fake) local model.
+const localAssistant = AssistantSettings(
+  mode: AssistantMode.local,
+  modelPath: '/models/m.gguf',
+);
 
 class FakeConversationStore implements ConversationStore {
   /// By id, as JSON text like on the disk.
@@ -77,20 +72,19 @@ class ShellApp {
   final WidgetTester tester;
   final files = MemoryFileSystem();
   final tabsStore = FakeSideTabsStore();
-  final layoutStore = FakeLayoutStore();
-  final assistant = FakeAssistantService();
+  FakeAssistantService assistant = FakeAssistantService();
   final recent = MemoryRecentStore();
 
   /// The saved conversations; shared by two apps of a test it survives a "restart".
   FakeConversationStore chats = FakeConversationStore();
   late final ProviderContainer container;
 
-  /// Shows the app in a [size] window. [assistantOn]: with a (fake) local model; [home]
-  /// instead of the app shell.
+  /// Shows the app in a [size] window. [assistantOn]: with a (fake) local model, or with
+  /// [settings]; [home] instead of the app shell.
   Future<void> pump({
     Size size = const Size(1600, 1000),
-    AppLayout layout = AppLayout.assistant,
     bool assistantOn = false,
+    AssistantSettings? settings,
     String language = 'de',
     SideTabsMemory memory = const SideTabsMemory(),
     List<Override> overrides = const [],
@@ -102,8 +96,6 @@ class ShellApp {
     tabsStore.memory = memory;
     container = ProviderContainer(
       overrides: [
-        initialLayoutProvider.overrideWithValue(layout),
-        layoutStoreProvider.overrideWithValue(layoutStore),
         initialSideTabsProvider.overrideWithValue(memory),
         sideTabsStoreProvider.overrideWithValue(tabsStore),
         languageStoreProvider.overrideWithValue(FakeLanguageStore()),
@@ -119,14 +111,7 @@ class ShellApp {
         ),
         assistantServiceProvider.overrideWithValue(assistant),
         assistantSettingsStoreProvider.overrideWithValue(
-          FakeSettingsStore(
-            assistantOn
-                ? const AssistantSettings(
-                    mode: AssistantMode.local,
-                    modelPath: '/models/m.gguf',
-                  )
-                : null,
-          ),
+          FakeSettingsStore(settings ?? (assistantOn ? localAssistant : null)),
         ),
         ...overrides,
       ],

@@ -1,23 +1,18 @@
-// The assistant layout (jouleon/jouleon#379): examples in both layouts, tabs that open by
-// themselves, result cards, the assistant in the conversation, narrow windows and switching the
-// layout. Needs the native library, see test/support/rust_library.dart.
+// The app shell (jouleon/jouleon#379): examples, tabs that open by themselves, result cards,
+// the assistant in the conversation and narrow windows. Needs the native library, see test/support/rust_library.dart.
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:jouleon/src/app.dart';
 import 'package:jouleon/src/features/project/project_controller.dart';
 import 'package:jouleon/src/features/results/results_view.dart';
 import 'package:jouleon/src/features/schematic/schematic_canvas.dart';
 import 'package:jouleon/src/features/schematic/schematic_controller.dart';
 import 'package:jouleon/src/features/schematic/schematic_model.dart';
 import 'package:jouleon/src/features/schematic/schematic_project.dart';
-import 'package:jouleon/src/features/settings/layout_settings.dart';
-import 'package:jouleon/src/features/settings/tab_settings.dart';
 import 'package:jouleon/src/features/start/start_panel.dart';
 import 'package:jouleon/src/rust/api.dart';
 import 'package:jouleon/src/rust/frb_generated.dart';
@@ -45,7 +40,7 @@ void main() {
   ).readAsStringSync();
 
   for (final e in exampleProjects) {
-    testWidgets('example ${e.id} opens, calculates and shows in both layouts', (
+    testWidgets('example ${e.id} opens, calculates and shows its results', (
       tester,
     ) async {
       final app = ShellApp(tester);
@@ -69,72 +64,17 @@ void main() {
       expect(result.totalW, greaterThan(0));
       expect(find.byKey(Key('result.${result.id}.total')), findsOneWidget);
       // The page the example is about is in front, its results are one tab away.
-      if (e.page != AppTab.project) {
-        expect(app.tabs.active, AppView.ofPage(e.page));
+      if (e.page != AppView.project) {
+        expect(app.tabs.active, e.page);
       }
       await app.tap('tab.results');
       expect(find.byType(ResultsView), findsOneWidget);
       expect(find.byKey(const Key('results.totalW')), findsOneWidget);
       expectNoFrameworkError(tester, reason: e.id);
-
-      // The same project in the classic layout.
-      app.container.read(layoutProvider.notifier).set(AppLayout.classic);
-      await tester.pumpAndSettle();
-      expect(find.byType(AssistantShell), findsNothing);
-      await app.tap('nav.project');
-      await app.waitFor(
-        () => find.byKey(const Key('results.totalW')).evaluate().isNotEmpty,
-      );
-      expectNoFrameworkError(tester, reason: '${e.id} classic');
     });
   }
 
-  test('the assistant layout is the default; a stored choice stays', () {
-    final c = ProviderContainer();
-    addTearDown(c.dispose);
-    expect(c.read(layoutProvider), AppLayout.assistant);
-    expect(AppLayout.fromName('classic'), AppLayout.classic);
-    expect(AppLayout.fromName('unknown'), AppLayout.assistant);
-  });
-
-  testWidgets('switching the layout keeps project and settings', (
-    tester,
-  ) async {
-    final app = ShellApp(tester);
-    await app.pump(layout: AppLayout.classic);
-    expect(find.byType(HomeShell), findsOneWidget);
-    app.container
-        .read(projectProvider.notifier)
-        .open(example('half-bridge'), '/p/hb.jouleon');
-    app.container.read(startVisibleProvider.notifier).hide();
-    await app.tap('nav.settings');
-
-    Future<void> choose(String label) async {
-      await tester.tap(
-        find.descendant(
-          of: find.byKey(const Key('settings.layout')),
-          matching: find.text(label),
-        ),
-      );
-      await tester.pumpAndSettle();
-    }
-
-    await choose('Assistent mit Reitern');
-    expect(find.byType(AssistantShell), findsOneWidget);
-    expect(app.layoutStore.stored, AppLayout.assistant);
-    // The settings are still in front, the open project is next to them.
-    expect(app.tabs.active, AppView.settings);
-    expect(app.tabs.open, contains(AppView.project));
-    expect(app.container.read(projectProvider).path, '/p/hb.jouleon');
-    expect(app.entries.single, isA<ProjectEntry>());
-
-    await choose('Klassisch');
-    expect(find.byType(HomeShell), findsOneWidget);
-    expect(find.byKey(const Key('settings.layout')), findsOneWidget);
-    expect(app.layoutStore.stored, AppLayout.classic);
-  });
-
-  testWidgets('phones get the same layout', (tester) async {
+  testWidgets('phones get the same shell', (tester) async {
     final app = ShellApp(tester);
     await app.pump(size: const Size(412, 915));
     expect(find.byType(AssistantShell), findsOneWidget);

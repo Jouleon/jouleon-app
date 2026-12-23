@@ -15,6 +15,7 @@ import '../../error_log.dart';
 import '../../layout.dart';
 import '../../messages.dart';
 import '../../rust/schematic.dart';
+import '../../shell/app_view.dart';
 import '../../units.dart';
 import '../project/project_controller.dart';
 import 'schematic_api.dart';
@@ -134,7 +135,7 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
   Future<void> toProject() async {
     final link = ref.read(schematicProjectLinkProvider);
     if (ref.read(schematicLinkedProvider)) {
-      ref.read(navigationRequestProvider.notifier).go(AppScreen.project);
+      ref.read(navigationRequestProvider.notifier).show(AppView.project);
       return;
     }
     final confirm = ref.read(projectActionsProvider).confirmDiscard;
@@ -430,7 +431,7 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
             key: const Key('schematic.goProject'),
             onPressed: () => ref
                 .read(navigationRequestProvider.notifier)
-                .go(AppScreen.project),
+                .show(AppView.project),
             icon: const Icon(Icons.arrow_back),
             label: Text(context.l10n.schematicGoProjectButton),
           ),

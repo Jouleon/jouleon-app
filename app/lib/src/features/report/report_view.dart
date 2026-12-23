@@ -1,4 +1,4 @@
-// The report as a view (tab "Report" of the assistant layout, jouleon/jouleon#381): its tables on
+// The report as a view (tab "Report", jouleon/jouleon#381): its tables on
 // the screen, and the button that saves the PDF. All numbers come from the last calculation.
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';

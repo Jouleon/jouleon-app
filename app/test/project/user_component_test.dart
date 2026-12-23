@@ -15,6 +15,7 @@ import 'package:jouleon/src/features/project/project_controller.dart';
 import 'package:jouleon/src/features/project/project_io.dart';
 import 'package:jouleon/src/rust/api.dart';
 import 'package:jouleon/src/rust/frb_generated.dart';
+import 'package:jouleon/src/shell/app_view.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/layout.dart';
@@ -59,7 +60,6 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          classicLayout,
           projectFileSystemProvider.overrideWithValue(fs),
           recentFilesStoreProvider.overrideWithValue(MemoryRecentStore()),
           userLibraryStoreProvider.overrideWithValue(_Library(userLibrary)),
@@ -68,10 +68,10 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    await openView(tester, AppView.project);
   }
 
-  ProviderContainer container(WidgetTester tester) =>
-      ProviderScope.containerOf(tester.element(find.byType(HomeShell)));
+  ProviderContainer container(WidgetTester tester) => appContainer(tester);
 
   ProjectState state(WidgetTester tester) =>
       container(tester).read(projectProvider);

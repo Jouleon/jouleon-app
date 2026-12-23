@@ -9,20 +9,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../rust/api.dart';
 import '../../rust/schematic.dart';
+import '../../shell/app_view.dart';
 import '../project/project_controller.dart';
-import '../settings/tab_settings.dart';
 import '../start/start_panel.dart' show ExampleProject;
 import 'schematic_controller.dart';
 import 'schematic_run.dart';
 
-/// Screens of the app shell that other pages can ask to show.
-enum AppScreen { project, schematic }
+/// A request to show [view]; [seq] makes every request a new value, so asking for the same view
+/// twice switches twice (Riverpod drops a state equal to the previous one).
+typedef NavigationRequest = ({AppView view, int seq});
 
-/// A request to show the page [tab]; [seq] makes every request a new value, so asking for the
-/// same page twice switches twice (Riverpod drops a state equal to the previous one).
-typedef NavigationRequest = ({AppTab tab, int seq});
-
-/// Last request to show a page; the shell listens and switches.
+/// Last request to show a view; the shell listens and opens its tab.
 final navigationRequestProvider =
     NotifierProvider<NavigationRequests, NavigationRequest?>(
       NavigationRequests.new,
@@ -34,22 +31,7 @@ class NavigationRequests extends Notifier<NavigationRequest?> {
   @override
   NavigationRequest? build() => null;
 
-  /// Shows [screen]. A page switched off in the settings is shown while it is open, without
-  /// switching it on.
-  void go(AppScreen screen) => show(switch (screen) {
-    AppScreen.project => AppTab.project,
-    AppScreen.schematic => AppTab.schematic,
-  });
-
-  /// Shows [tab] without changing which pages the navigation offers.
-  void show(AppTab tab) => state = (tab: tab, seq: ++_seq);
-
-  /// Switches [tab] on in the navigation (stored like the choice in Settings › Tabs) and shows
-  /// it: the start page's "More tools" and the examples whose content is on another page.
-  void open(AppTab tab) {
-    ref.read(visibleTabsProvider.notifier).setVisible(tab, true);
-    show(tab);
-  }
+  void show(AppView view) => state = (view: view, seq: ++_seq);
 }
 
 /// Workspace actions that other pages call (registered by the project workspace while it
@@ -98,7 +80,7 @@ class SchematicProjectLink {
   /// and switches to the editor. Does nothing if the project is not an own circuit.
   void editProjectCircuit() {
     if (!_loadProjectCircuit()) return;
-    ref.read(navigationRequestProvider.notifier).go(AppScreen.schematic);
+    ref.read(navigationRequestProvider.notifier).show(AppView.schematic);
   }
 
   /// Links the editor to the open project's own circuit without being asked, when such a
@@ -134,7 +116,7 @@ class SchematicProjectLink {
         .read(projectProvider.notifier)
         .newCircuit(schematic: st.doc, analysis: run.settings);
     ref.read(schematicProvider.notifier).linkTo(generation);
-    ref.read(navigationRequestProvider.notifier).go(AppScreen.project);
+    ref.read(navigationRequestProvider.notifier).show(AppView.project);
   }
 
   /// Shows the linked project's circuit and run settings in the editor after the project

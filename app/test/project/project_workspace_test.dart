@@ -11,6 +11,7 @@ import 'package:jouleon/src/features/project/project_edit.dart';
 import 'package:jouleon/src/features/project/project_io.dart';
 import 'package:jouleon/src/rust/api.dart';
 import 'package:jouleon/src/rust/frb_generated.dart';
+import 'package:jouleon/src/shell/app_view.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/layout.dart';
@@ -71,7 +72,6 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          classicLayout,
           projectFileSystemProvider.overrideWithValue(fs),
           recentFilesStoreProvider.overrideWithValue(recent),
         ],
@@ -79,11 +79,11 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    await openView(tester, AppView.project);
   }
 
   ProjectState state(WidgetTester tester) =>
-      ProviderScope.containerOf(tester.element(find.byType(HomeShell)))
-          .read(projectProvider);
+      appContainer(tester).read(projectProvider);
 
   String title(WidgetTester tester) =>
       tester.widget<Text>(find.byKey(const Key('project.title'))).data!;
@@ -121,9 +121,8 @@ void main() {
     expect(title(tester), endsWith('nicht gespeichert'));
     expect(calculateEnabled(tester), isTrue);
     // The plot screen is reachable; nothing is calculated yet, so it shows a hint.
-    await tester.tap(find.byKey(const Key('nav.plot')));
+    await openView(tester, AppView.plot);
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('plot.source')), findsOneWidget);
     expect(find.byKey(const Key('plot.noData')), findsOneWidget);
   });
 
@@ -147,9 +146,7 @@ void main() {
       file: projectFileNew(topology: Topology.buck),
     );
     fs.files['/w/projects/buck.jouleon'] = json;
-    final ctl = ProviderScope.containerOf(
-      tester.element(find.byType(HomeShell)),
-    ).read(projectProvider.notifier);
+    final ctl = appContainer(tester).read(projectProvider.notifier);
     ctl.openVersion(json, '1.0.0', origin: '/w/projects/buck.jouleon');
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('project.readOnly')), findsOneWidget);
@@ -212,10 +209,9 @@ void main() {
     tester,
   ) async {
     await pumpApp(tester);
-    for (final page in ['nav.plot', 'nav.schematic']) {
-      await tester.tap(find.byKey(Key(page)));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('nav.project')));
+    for (final page in [AppView.plot, AppView.schematic]) {
+      await openView(tester, page);
+      await openView(tester, AppView.project);
       await tester.pumpAndSettle();
       // No click into the page: Ctrl+Enter calculates, Ctrl+N asks for the topology.
       final before = state(tester).calculation;
@@ -224,7 +220,7 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
       await tester.pump();
-      expect(state(tester).calculation, before + 1, reason: page);
+      expect(state(tester).calculation, before + 1, reason: page.name);
       for (var i = 0; i < 100; i++) {
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 20)),
@@ -464,7 +460,7 @@ void main() {
     // assistant could): rejected by projectValidate, its text is shown in German.
     final p = state(tester).project;
     final b = p.study.buck!;
-    ProviderScope.containerOf(tester.element(find.byType(HomeShell)))
+    appContainer(tester)
         .read(projectProvider.notifier)
         .update(
           p.copyWith(
@@ -490,9 +486,7 @@ void main() {
     );
     expect(calculateEnabled(tester), isFalse);
 
-    ProviderScope.containerOf(tester.element(find.byType(HomeShell)))
-        .read(projectProvider.notifier)
-        .update(p);
+    appContainer(tester).read(projectProvider.notifier).update(p);
     await tester.pumpAndSettle();
     expect(msg, findsNothing);
     expect(calculateEnabled(tester), isTrue);
@@ -679,8 +673,8 @@ void main() {
     expect(state(tester).project.study.buck!.fSw, 300e3);
     expect(state(tester).canRedo, isFalse);
 
-    // Edit › Undo does the same.
-    await tester.tap(find.byKey(const Key('menu.edit')));
+    // File › Undo does the same.
+    await tester.tap(find.byKey(const Key('menu.file')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('menu.undo')));
     await tester.pumpAndSettle();

@@ -1,6 +1,6 @@
 // Settings screen: the interface language (V23-APP-01), the MCP server hosted by the app
-// (P3-APP-06, desktop only), the built-in assistant (P6-APP-01), the user library with the
-// datasheet import and the pages shown in the navigation (2.13.1).
+// (P3-APP-06, desktop only), the built-in assistant (P6-APP-01) with the saved conversations, and
+// the user library with the datasheet import.
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,18 +8,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../l10n/l10n.dart';
 import '../../about.dart';
-import '../../developer_pages.dart';
-import '../../layout.dart';
 import '../../platform.dart';
-import '../../shell/app_view.dart' show ViewHost;
 import '../../shell/saved_conversations.dart';
 import '../assistant/assistant_settings_card.dart';
 import '../datasheet/datasheet_import.dart';
 import '../mcp/mcp_controller.dart';
 import '../workspace/workspace_card.dart';
 import 'language_settings.dart';
-import 'layout_settings.dart';
-import 'tab_settings.dart';
 
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
@@ -27,8 +22,6 @@ class SettingsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    // Side tabs offer every page all the time: nothing to switch on or off.
-    final sideTabs = ViewHost.maybeOf(context) != null;
     // A column in a scroll view instead of a lazy ListView: the cards are few, and all of them
     // stay in the tree (and findable) however far down they are. Every card has the same
     // width (at most [settingsCardWidth]); the most used settings come first.
@@ -48,18 +41,10 @@ class SettingsPage extends StatelessWidget {
               const SizedBox(height: 16),
               const LanguageCard(),
               const SizedBox(height: 16),
-              if (!isPhone(context)) ...[
-                const LayoutCard(),
-                const SizedBox(height: 16),
-              ],
-              if (!sideTabs) ...[const TabsCard(), const SizedBox(height: 16)],
               const AssistantSettingsCard(),
               const SizedBox(height: 16),
-              // Only the assistant layout has saved conversations.
-              if (sideTabs) ...[
-                const SavedConversationsCard(),
-                const SizedBox(height: 16),
-              ],
+              const SavedConversationsCard(),
+              const SizedBox(height: 16),
               const UserLibraryCard(),
               const SizedBox(height: 16),
               // Git workspace (sync, versions, branches); the web demo has no Git.
@@ -130,106 +115,6 @@ class LanguageCard extends ConsumerWidget {
             ),
             const SizedBox(height: 8),
             Text(l10n.settingsLanguageHint, style: theme.textTheme.bodySmall),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Choice of the window layout: classic (navigation rail) or the assistant with side tabs.
-/// Takes effect at once; the open project and everything calculated stay.
-class LayoutCard extends ConsumerWidget {
-  const LayoutCard({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = context.l10n;
-    final theme = Theme.of(context);
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(l10n.settingsLayoutLabel, style: theme.textTheme.titleMedium),
-            const SizedBox(height: 12),
-            SegmentedButton<AppLayout>(
-              key: const Key('settings.layout'),
-              showSelectedIcon: false,
-              segments: [
-                ButtonSegment(
-                  value: AppLayout.classic,
-                  label: Text(l10n.settingsLayoutClassic),
-                ),
-                ButtonSegment(
-                  value: AppLayout.assistant,
-                  label: Text(l10n.settingsLayoutAssistant),
-                ),
-              ],
-              selected: {ref.watch(layoutProvider)},
-              onSelectionChanged: (s) =>
-                  ref.read(layoutProvider.notifier).set(s.first),
-            ),
-            const SizedBox(height: 8),
-            Text(l10n.settingsLayoutHint, style: theme.textTheme.bodySmall),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Choice of the pages shown in the navigation (every page but the settings can be switched
-/// off), with a button back to the default (Project, Schematic, Plot). Takes effect at once.
-class TabsCard extends ConsumerWidget {
-  const TabsCard({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = context.l10n;
-    final theme = Theme.of(context);
-    final visible = ref.watch(visibleTabsProvider);
-    final controller = ref.read(visibleTabsProvider.notifier);
-    // The demo page is offered in debug and profile builds only.
-    final devPages = ref.watch(developerPagesProvider);
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    l10n.settingsTabsLabel,
-                    style: theme.textTheme.titleMedium,
-                  ),
-                ),
-                TextButton(
-                  key: const Key('settings.tabs.reset'),
-                  onPressed: controller.reset,
-                  child: Text(l10n.settingsTabsReset),
-                ),
-              ],
-            ),
-            const SizedBox(height: 4),
-            // One switch per row: rows keep their place when one is switched (chips grew
-            // with their check mark and moved the next one under the pointer).
-            for (final t in AppTab.values)
-              if (devPages || t != AppTab.buck)
-                SwitchListTile(
-                  key: Key('settings.tabs.${t.name}'),
-                  contentPadding: EdgeInsets.zero,
-                  dense: true,
-                  secondary: Icon(appTabIcon(t)),
-                  title: Text(appTabLabel(l10n, t)),
-                  value: visible.contains(t),
-                  onChanged: (on) => controller.setVisible(t, on),
-                ),
-            const SizedBox(height: 8),
-            Text(l10n.settingsTabsHint, style: theme.textTheme.bodySmall),
           ],
         ),
       ),
@@ -414,7 +299,7 @@ class _CommandBox extends StatelessWidget {
   }
 }
 
-/// Small status icon for the navigation rail: shown only while the server runs.
+/// Small status icon for the sidebar: shown only while the server runs.
 class McpStatusIndicator extends ConsumerWidget {
   const McpStatusIndicator({super.key});
 

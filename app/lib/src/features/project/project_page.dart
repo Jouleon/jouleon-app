@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../platform_android.dart';
 import '../../rust/api.dart';
+import '../../shell/app_view.dart';
 import 'project_controller.dart';
 import 'project_form.dart';
 import 'new_project_templates.dart';
@@ -16,10 +17,8 @@ import 'project_io.dart';
 import '../schematic/schematic_api.dart';
 import '../schematic/schematic_controller.dart';
 import '../schematic/schematic_project.dart';
-import '../settings/tab_settings.dart' show AppTab;
 import '../start/start_panel.dart';
 import '../workspace/sync_controller.dart';
-import '../workspace/sync_status_chip.dart';
 import '../workspace/vcs_service.dart';
 import '../workspace/workspace_screen.dart' show reloadOpenProject;
 import '../../error_log.dart';
@@ -60,20 +59,18 @@ const _redoKeyY = SingleActivator(LogicalKeyboardKey.keyY, control: true);
 class ProjectWorkspace extends ConsumerStatefulWidget {
   const ProjectWorkspace({
     required this.resultsBuilder,
-    this.appBarActions = const [],
+    required this.child,
     this.focusNode,
-    this.child,
     this.editKeys = true,
     super.key,
   });
 
-  /// Shown instead of the workspace's own page: the assistant layout, whose tabs show
-  /// [ProjectInputView] and [ProjectResultsView]. The workspace then only provides the file
-  /// actions ([ProjectWorkspace.of]) and their shortcuts.
-  final Widget? child;
+  /// The app shell, whose tabs show [ProjectInputView] and [ProjectResultsView]. The workspace
+  /// provides the file actions ([ProjectWorkspace.of]) and their shortcuts.
+  final Widget child;
 
-  /// Whether Ctrl+Z, Ctrl+Y and Ctrl+Enter act on the project (only with [child]: not while a
-  /// tab of another page is active, where they would change the project unseen).
+  /// Whether Ctrl+Z, Ctrl+Y and Ctrl+Enter act on the project: not while a tab of another page
+  /// is active, where they would change the project unseen.
   final bool editKeys;
 
   /// The workspace around [context].
@@ -88,20 +85,12 @@ class ProjectWorkspace extends ConsumerStatefulWidget {
   /// Shows the results of the project last handed over by "Calculate".
   final ResultsBuilder resultsBuilder;
 
-  /// Extra actions of the app bar (e.g. the help button on phones, where there is no rail).
-  final List<Widget> appBarActions;
-
   @override
   ConsumerState<ProjectWorkspace> createState() => ProjectWorkspaceState();
 }
 
-class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
-    with SingleTickerProviderStateMixin {
+class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace> {
   late final AppLifecycleListener _lifecycle;
-
-  /// Tabs "Input" / "Results" of the narrow layout (below [expandedWidth]). The second tab
-  /// shows the start page while it is visible, so it is selected first then.
-  late final TabController _tabs;
 
   /// Where this workspace registered its save / confirm actions for other pages.
   late final ProjectActions _actions;
@@ -113,11 +102,6 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
   @override
   void initState() {
     super.initState();
-    _tabs = TabController(
-      length: 2,
-      vsync: this,
-      initialIndex: ref.read(startVisibleProvider) ? 1 : 0,
-    );
     // Other pages (the schematic editor) save the project and ask before replacing it.
     _actions = ref.read(projectActionsProvider)
       ..save = save
@@ -144,7 +128,6 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
     if (_actions.openPath == open) _actions.openPath = null;
     if (widget.focusNode == null) _focus.dispose();
     _lifecycle.dispose();
-    _tabs.dispose();
     super.dispose();
   }
 
@@ -317,7 +300,7 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
   /// "Open an example" of the start page: [json] becomes a new, unsaved project. An example
   /// in the analytic mode is calculated at once (closed-form formulas, fast), so its results
   /// are there; one whose content is on another page ([ExampleProject.page], e.g. the
-  /// optimizer) switches that page on and shows it. Longer runs are never started here.
+  /// optimizer) shows that view. Longer runs are never started here.
   Future<void> openExample(ExampleProject example, String json) async {
     if (!await confirmDiscard()) return;
     try {
@@ -341,12 +324,9 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
     if (s.simulation.mode == SimulationModeDto.analytic && s.canCalculate) {
       _ctl.calculate();
     }
-    final nav = ref.read(navigationRequestProvider.notifier);
-    if (example.page == AppTab.project) {
-      // With tabs the results have just come to the front; the project's tab is next to them.
-      if (widget.child == null) nav.show(AppTab.project);
-    } else {
-      nav.open(example.page);
+    // The results of a calculated example have just come to the front.
+    if (example.page != AppView.project) {
+      ref.read(navigationRequestProvider.notifier).show(example.page);
     }
   }
 
@@ -376,9 +356,8 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
     _ctl.calculate();
   }
 
-  /// The button: with tabs the typing is over, so that the results may take the form's place.
+  /// The button: the typing is over, so that the results may take the form's place.
   void _calculateByButton() {
-    if (widget.child == null) return calculate();
     FocusManager.instance.primaryFocus?.unfocus();
     // The focus manager applies the change in a microtask of its own.
     scheduleMicrotask(() {
@@ -539,7 +518,7 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
     }
   }
 
-  /// Items of the File menu (menu bar on wide screens, overflow menu on narrow ones).
+  /// Items of the File menu.
   List<Widget> _fileItems(List<String> recent) => [
     MenuItemButton(
       key: const Key('menu.new'),
@@ -592,181 +571,56 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
     ),
   ];
 
-  Widget _fileMenu(List<String> recent, ProjectState s) => MenuBar(
-    children: [
-      SubmenuButton(
-        key: const Key('menu.file'),
-        menuChildren: _fileItems(recent),
-        child: Text(currentL10n.projectMenuFile),
-      ),
-      SubmenuButton(
-        key: const Key('menu.edit'),
-        menuChildren: _editItems(s),
-        child: Text(currentL10n.projectMenuEdit),
-      ),
-    ],
-  );
-
-  /// The File menu (with undo and redo) as an app-bar button (narrow screens, no room for a
-  /// menu bar).
-  Widget _fileMenuButton(List<String> recent, ProjectState s) => MenuAnchor(
-    menuChildren: [
-      ..._fileItems(recent),
-      const Divider(height: 1),
-      ..._editItems(s),
-    ],
-    builder: (context, controller, _) => IconButton(
-      key: const Key('menu.file'),
-      tooltip: currentL10n.projectMenuFile,
-      icon: const Icon(Icons.folder_outlined),
-      onPressed: () =>
-          controller.isOpen ? controller.close() : controller.open(),
-    ),
-  );
-
   @override
   Widget build(BuildContext context) {
-    final s = ref.watch(projectProvider);
-    final recent = ref.watch(recentFilesProvider).value ?? const [];
     // A sync (pull, merge, branch switch) moved the workspace: show the file's new state.
     ref.listen(syncProvider.select((s) => s.status?.head), (prev, next) {
       if (prev != null && prev != next) reloadOpenProject(ref);
     });
-    final child = widget.child;
-    if (child != null) {
-      return _shortcuts(
-        _WorkspaceScope(workspace: this, child: child),
-        editKeys: widget.editKeys,
-      );
-    }
-
-    final editor = _ProjectInput(this);
-    final results = _ProjectOutput(this, startPage: true);
-
-    // Below the desktop width input and results share the screen as tabs: Calculate shows
-    // the results, starting a project (new, open, example) shows the input.
-    final wide = isExpanded(context);
-    final compact = isCompact(context);
-    if (!wide) {
-      ref.listen(projectProvider.select((s) => s.calculation), (_, _) {
-        _tabs.index = 1;
-      });
-      ref.listen(startVisibleProvider, (_, visible) {
-        _tabs.index = visible ? 1 : 0;
-      });
-    }
-
-    final Widget body;
-    if (wide) {
-      body = Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(children: [_fileMenu(recent, s)]),
-          const Divider(height: 1),
-          Expanded(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SizedBox(width: 440, child: editor),
-                const VerticalDivider(width: 1),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: results,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      );
-    } else {
-      body = TabBarView(
-        controller: _tabs,
-        children: [
-          // Both tabs stay alive: switching back must not run the evaluation again.
-          _KeepAlive(child: editor),
-          _KeepAlive(
-            child: Padding(
-              padding: EdgeInsets.all(compact ? 8 : 16),
-              child: results,
-            ),
-          ),
-        ],
-      );
-    }
-
-    return _shortcuts(
-      Scaffold(
-        appBar: AppBar(
-          title: Text(
-            context.l10n.projectTitleLine(
-              s.dirty ? '• ' : '',
-              s.project.name,
-              s.readOnlyVersion == null
-                  ? s.fileName ?? context.l10n.projectTitleUnsaved
-                  : context.l10n.workspaceVersionReadOnly(s.readOnlyVersion!),
-            ),
-            key: const Key('project.title'),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          actions: [
-            const SyncStatusChip(),
-            if (!wide) _fileMenuButton(recent, s),
-            ...widget.appBarActions,
-          ],
-          bottom: wide
-              ? null
-              : TabBar(
-                  key: const Key('project.tabs'),
-                  controller: _tabs,
-                  tabs: [
-                    Tab(
-                      key: const Key('project.tab.input'),
-                      text: context.l10n.projectTabInput,
-                    ),
-                    Tab(
-                      key: const Key('project.tab.results'),
-                      text: ref.watch(startVisibleProvider)
-                          ? context.l10n.projectTabStart
-                          : context.l10n.projectTabResults,
-                    ),
-                  ],
-                ),
+    return CallbackShortcuts(
+      bindings: {
+        _newKey: newProject,
+        _openKey: open,
+        _saveKey: save,
+        _saveAsKey: saveAs,
+        if (widget.editKeys) ...{
+          _undoKey: undo,
+          _redoKey: redo,
+          _redoKeyY: redo,
+          const SingleActivator(LogicalKeyboardKey.enter, control: true):
+              calculate,
+        },
+      },
+      child: Listener(
+        onPointerUp: (_) => _refocusAfterTap(),
+        child: Focus(
+          focusNode: _focus,
+          autofocus: true,
+          child: _WorkspaceScope(workspace: this, child: widget.child),
         ),
-        body: body,
       ),
     );
   }
 
-  /// [child] under the file shortcuts and, with [editKeys], those that change or calculate
-  /// the project.
-  Widget _shortcuts(Widget child, {bool editKeys = true}) => CallbackShortcuts(
-    bindings: {
-      _newKey: newProject,
-      _openKey: open,
-      _saveKey: save,
-      _saveAsKey: saveAs,
-      if (editKeys) ...{
-        _undoKey: undo,
-        _redoKey: redo,
-        _redoKeyY: redo,
-        const SingleActivator(LogicalKeyboardKey.enter, control: true):
-            calculate,
-      },
-    },
-    child: Listener(
-      onPointerUp: (_) => _refocusAfterTap(),
-      child: Focus(focusNode: _focus, autofocus: true, child: child),
-    ),
-  );
-
-  /// The File and Edit menus as one button, for the header of the assistant layout.
-  Widget fileMenuButton() => _fileMenuButton(
-    ref.read(recentFilesProvider).value ?? const [],
-    ref.read(projectProvider),
-  );
+  /// The File and Edit menus as one button, for the header of the conversation.
+  Widget fileMenuButton() {
+    final recent = ref.read(recentFilesProvider).value ?? const [];
+    final s = ref.read(projectProvider);
+    return MenuAnchor(
+      menuChildren: [
+        ..._fileItems(recent),
+        const Divider(height: 1),
+        ..._editItems(s),
+      ],
+      builder: (context, controller, _) => IconButton(
+        key: const Key('menu.file'),
+        tooltip: currentL10n.projectMenuFile,
+        icon: const Icon(Icons.folder_outlined),
+        onPressed: () =>
+            controller.isOpen ? controller.close() : controller.open(),
+      ),
+    );
+  }
 
   /// Takes the keyboard focus back after a click on an empty part of the page.
   ///
@@ -775,8 +629,8 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
   /// file shortcuts would stop working until the user clicks into a field.
   void _refocusAfterTap() {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      // With tabs: a page that takes the focus back itself (the schematic canvas) comes first.
-      if (widget.child != null) await null;
+      // A page that takes the focus back itself (the schematic canvas) comes first.
+      await null;
       if (!mounted || _focus.hasFocus) return;
       if (ModalRoute.of(context)?.isCurrent == false) return;
       final primary = FocusManager.instance.primaryFocus;
@@ -785,7 +639,7 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace>
   }
 }
 
-/// Hands the workspace to the views of the assistant layout below it.
+/// Hands the workspace to the views below it.
 class _WorkspaceScope extends InheritedWidget {
   const _WorkspaceScope({required this.workspace, required super.child});
 
@@ -795,33 +649,13 @@ class _WorkspaceScope extends InheritedWidget {
   bool updateShouldNotify(_WorkspaceScope old) => old.workspace != workspace;
 }
 
-/// The project's inputs as a view of its own (tab "Project" of the assistant layout).
-class ProjectInputView extends StatelessWidget {
+/// The project's inputs (tab "Project"): messages, "Calculate" and the form.
+class ProjectInputView extends ConsumerWidget {
   const ProjectInputView({super.key});
 
   @override
-  Widget build(BuildContext context) =>
-      _ProjectInput(ProjectWorkspace.of(context));
-}
-
-/// The results of the last "Calculate" as a view of its own (tab "Results" of the assistant
-/// layout).
-class ProjectResultsView extends StatelessWidget {
-  const ProjectResultsView({super.key});
-
-  @override
-  Widget build(BuildContext context) =>
-      _ProjectOutput(ProjectWorkspace.of(context), startPage: false);
-}
-
-/// Input half of the project page: messages, "Calculate" and the form.
-class _ProjectInput extends ConsumerWidget {
-  const _ProjectInput(this.ws);
-
-  final ProjectWorkspaceState ws;
-
-  @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final ws = ProjectWorkspace.of(context);
     final s = ref.watch(projectProvider);
     final theme = Theme.of(context);
     // Validation message and "Calculate" stay visible; only the form scrolls.
@@ -929,20 +763,14 @@ class _ProjectInput extends ConsumerWidget {
   }
 }
 
-/// Results half of the project page; with [startPage] it shows the start page while that is
-/// visible.
-class _ProjectOutput extends ConsumerWidget {
-  const _ProjectOutput(this.ws, {required this.startPage});
-
-  final ProjectWorkspaceState ws;
-  final bool startPage;
+/// The results of the last "Calculate" (tab "Results").
+class ProjectResultsView extends ConsumerWidget {
+  const ProjectResultsView({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(projectProvider);
-    if (startPage && ref.watch(startVisibleProvider)) {
-      return StartPanel(onOpenExample: ws.openExample, onNew: ws.newProject);
-    }
+    final ws = ProjectWorkspace.of(context);
     if (s.calculated == null) {
       return Center(
         child: Padding(
@@ -959,28 +787,6 @@ class _ProjectOutput extends ConsumerWidget {
       key: ValueKey(s.calculation),
       child: ws.widget.resultsBuilder(s.calculated!),
     );
-  }
-}
-
-/// Keeps a tab of the narrow project layout alive while the other tab is shown.
-class _KeepAlive extends StatefulWidget {
-  const _KeepAlive({required this.child});
-
-  final Widget child;
-
-  @override
-  State<_KeepAlive> createState() => _KeepAliveState();
-}
-
-class _KeepAliveState extends State<_KeepAlive>
-    with AutomaticKeepAliveClientMixin {
-  @override
-  bool get wantKeepAlive => true;
-
-  @override
-  Widget build(BuildContext context) {
-    super.build(context);
-    return widget.child;
   }
 }
 

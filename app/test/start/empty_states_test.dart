@@ -10,6 +10,7 @@ import 'package:jouleon/src/features/project/project_controller.dart';
 import 'package:jouleon/src/features/project/project_io.dart';
 import 'package:jouleon/src/rust/api.dart';
 import 'package:jouleon/src/rust/frb_generated.dart';
+import 'package:jouleon/src/shell/app_view.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/layout.dart';
@@ -36,15 +37,12 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [
-          classicLayout,
-          recentFilesStoreProvider.overrideWithValue(_NoRecent()),
-        ],
+        overrides: [recentFilesStoreProvider.overrideWithValue(_NoRecent())],
         child: const JouleonApp(),
       ),
     );
     await tester.pumpAndSettle();
-    return ProviderScope.containerOf(tester.element(find.byType(HomeShell)));
+    return appContainer(tester);
   }
 
   /// Lets the async example loading and the results evaluation run.
@@ -63,7 +61,7 @@ void main() {
     tester,
   ) async {
     final c = await pumpApp(tester);
-    await tester.tap(find.byKey(const Key('nav.optimizer')));
+    await openView(tester, AppView.optimizer);
     await tester.pumpAndSettle();
     expect(c.read(projectProvider).project.optimizer, isNull);
     expect(find.byKey(const Key('optimizer.empty')), findsOneWidget);
@@ -86,7 +84,8 @@ void main() {
   ) async {
     final c = await pumpApp(tester);
     c.read(projectProvider.notifier).newProject(Topology.halfBridge);
-    await tester.tap(find.byKey(const Key('nav.magnetics')));
+    await tester.pumpAndSettle();
+    await openView(tester, AppView.magnetics);
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('magnetics.noBuck')), findsOneWidget);
     expect(find.byKey(const Key('magnetics.openExample')), findsOneWidget);
@@ -108,7 +107,7 @@ void main() {
     tester,
   ) async {
     final c = await pumpApp(tester);
-    await tester.tap(find.byKey(const Key('nav.mission')));
+    await openView(tester, AppView.mission);
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('mission.empty')), findsOneWidget);
     expect(find.byKey(const Key('mission.create')), findsOneWidget);

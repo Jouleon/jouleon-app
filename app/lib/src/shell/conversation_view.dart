@@ -1,4 +1,4 @@
-// The conversation column of the assistant layout: header with the project, the entries of
+// The conversation column of the app shell: header with the project, the entries of
 // `conversation.dart` (or the start page), and the input line.
 import 'dart:math' as math;
 
@@ -97,7 +97,6 @@ class _ConversationViewState extends ConsumerState<ConversationView> {
             : AssistantTurnView(
                 turn: turn,
                 index: index,
-                proposalCards: true,
                 question: question,
                 answer: !question,
               );
@@ -112,7 +111,6 @@ class _ConversationViewState extends ConsumerState<ConversationView> {
         child: StartPanel(
           onOpenExample: ws.openExample,
           onNew: ws.newProject,
-          showTools: false,
           prompts: enabled ? AssistantExamples(onPick: _ask) : null,
         ),
       );

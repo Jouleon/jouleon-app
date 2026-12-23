@@ -9,7 +9,6 @@ import '../../layout.dart';
 import '../../shell/app_view.dart';
 import 'conflict_dialog.dart';
 import 'sync_controller.dart';
-import 'workspace_screen.dart';
 
 class SyncStatusChip extends ConsumerWidget {
   const SyncStatusChip({super.key});
@@ -84,16 +83,9 @@ class SyncStatusChip extends ConsumerWidget {
   }
 }
 
-/// Shows the Git workspace: its tab, or a page of its own without one.
-void openWorkspaceScreen(BuildContext context) {
-  final host = ViewHost.maybeOf(context);
-  if (host != null) {
-    host.open(AppView.versions);
-    return;
-  }
-  Navigator.of(context)
-      .push(MaterialPageRoute<void>(builder: (_) => const WorkspaceScreen()));
-}
+/// Shows the tab of the Git workspace.
+void openWorkspaceScreen(BuildContext context) =>
+    ViewHost.maybeOf(context)?.open(AppView.versions);
 
 /// Shows the conflict dialog for the open conflicts and merges with the choices, again while
 /// new conflicts come up. Cancelling leaves the conflicts open (nothing changed on disk).

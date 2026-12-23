@@ -236,13 +236,12 @@ void main() {
           expect(line, startsWith('${i + 1}. '), reason: '$topic');
         }
       }
-      // Where the hidden pages are switched on is said on the project and settings pages.
+      // How to open the other views is said on the project page.
       final pages = buildHelpPages(l);
       String text(HelpTopic t) =>
           pages[t]!.$2.expand((s) => [s.heading, ...s.lines]).join('\n');
-      expect(text(HelpTopic.project), contains(l.startToolsTitle));
-      expect(text(HelpTopic.project), contains(l.settingsTabsLabel));
-      expect(text(HelpTopic.settings), contains(l.settingsTabsLabel));
+      expect(text(HelpTopic.project), contains(l.helpProjectPagesLine1));
+      expect(l.helpProjectPagesLine1, contains('+'));
     }
   });
 

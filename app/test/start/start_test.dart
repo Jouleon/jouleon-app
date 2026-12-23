@@ -12,11 +12,11 @@ import 'package:jouleon/src/features/magnetics/magnetics_page.dart';
 import 'package:jouleon/src/features/mission/mission_page.dart';
 import 'package:jouleon/src/features/optimizer/optimizer_page.dart';
 import 'package:jouleon/src/features/project/project_io.dart';
-import 'package:jouleon/src/features/schematic/schematic_page.dart';
-import 'package:jouleon/src/features/settings/tab_settings.dart';
 import 'package:jouleon/src/features/start/start_panel.dart';
 import 'package:jouleon/src/rust/api.dart';
 import 'package:jouleon/src/rust/frb_generated.dart';
+import 'package:jouleon/src/shell/app_view.dart';
+import 'package:jouleon/src/shell/side_tabs.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/layout.dart';
@@ -37,17 +37,13 @@ void main() {
     );
   });
 
-  Future<void> pumpApp(WidgetTester tester, {Set<AppTab>? tabs}) async {
+  Future<void> pumpApp(WidgetTester tester) async {
     tester.view.physicalSize = const Size(1600, 1100);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [
-          classicLayout,
-          recentFilesStoreProvider.overrideWithValue(_NoRecent()),
-          if (tabs != null) initialVisibleTabsProvider.overrideWithValue(tabs),
-        ],
+        overrides: [recentFilesStoreProvider.overrideWithValue(_NoRecent())],
         child: const JouleonApp(),
       ),
     );
@@ -55,12 +51,10 @@ void main() {
   }
 
   ProjectState state(WidgetTester tester) =>
-      ProviderScope.containerOf(tester.element(find.byType(HomeShell)))
-          .read(projectProvider);
+      appContainer(tester).read(projectProvider);
 
-  Set<AppTab> visibleTabs(WidgetTester tester) =>
-      ProviderScope.containerOf(tester.element(find.byType(HomeShell)))
-          .read(visibleTabsProvider);
+  SideTabsState tabs(WidgetTester tester) =>
+      appContainer(tester).read(sideTabsProvider);
 
   /// Pumps (in real time) until the project's results pane shows the total loss, at most 2 s.
   Future<void> waitForResults(WidgetTester tester) async {
@@ -154,6 +148,7 @@ void main() {
     expect(s.project.study.buck!.inductor, isNotNull);
     expect(find.byKey(const Key('start.panel')), findsNothing);
 
+    await openView(tester, AppView.project);
     await tester.tap(find.byKey(const Key('project.calculate')));
     for (
       var i = 0;
@@ -176,7 +171,7 @@ void main() {
   testWidgets('a project example is calculated at once and shows results', (
     tester,
   ) async {
-    await pumpApp(tester, tabs: defaultVisibleTabs);
+    await pumpApp(tester);
     await openExample(tester, 'buck-inductor');
     expect(state(tester).calculated, isNotNull);
     for (
@@ -194,68 +189,25 @@ void main() {
       tester.widget<Text>(find.byKey(const Key('results.totalW'))).data,
       '10,9 W',
     );
-    // The project page stays; no other page was switched on.
-    expect(visibleTabs(tester), defaultVisibleTabs);
+    // Project and results opened, no other view.
+    expect(tabs(tester).open, [AppView.project, AppView.results]);
+    expect(tabs(tester).active, AppView.results);
   });
 
-  for (final (id, tab, page) in [
-    ('buck-optimizer', AppTab.optimizer, OptimizerPage),
-    ('buck-drive-cycle', AppTab.mission, MissionPage),
-    ('buck-inductor-design', AppTab.magnetics, MagneticsPage),
+  for (final (id, view, page) in [
+    ('buck-optimizer', AppView.optimizer, OptimizerPage),
+    ('buck-drive-cycle', AppView.mission, MissionPage),
+    ('buck-inductor-design', AppView.magnetics, MagneticsPage),
   ]) {
-    testWidgets('example $id switches on and opens its page', (tester) async {
-      await pumpApp(tester, tabs: defaultVisibleTabs);
-      expect(find.byKey(Key('nav.${tab.name}')), findsNothing);
+    testWidgets('example $id opens its view', (tester) async {
+      await pumpApp(tester);
       await openExample(tester, id);
-      expect(visibleTabs(tester), contains(tab));
+      expect(tabs(tester).active, view);
       expect(find.byType(page), findsOneWidget);
-      expect(find.byKey(Key('nav.${tab.name}')), findsOneWidget);
-      // Cheap analytic results wait on the project page.
+      // Cheap analytic results wait in their tab.
       expect(state(tester).calculated, isNotNull);
     });
   }
-
-  testWidgets('"More tools" lists the other pages and opens them', (
-    tester,
-  ) async {
-    await pumpApp(tester, tabs: defaultVisibleTabs);
-    expect(find.byKey(const Key('start.tools')), findsOneWidget);
-    // The developer page is never offered; the project is the page itself.
-    expect(find.byKey(const Key('start.tool.buck')), findsNothing);
-    expect(find.byKey(const Key('start.tool.project')), findsNothing);
-    // Already in the navigation: "Öffnen"; switched off: "Einschalten und öffnen".
-    expect(find.byKey(const Key('start.tool.schematic.open')), findsOneWidget);
-    expect(find.byKey(const Key('start.tool.plot.open')), findsOneWidget);
-    for (final t in [
-      AppTab.field,
-      AppTab.magnetics,
-      AppTab.mission,
-      AppTab.optimizer,
-      AppTab.measurement,
-    ]) {
-      expect(find.byKey(Key('start.tool.${t.name}.enable')), findsOneWidget);
-    }
-    expect(find.text('Einschalten und öffnen'), findsNWidgets(5));
-
-    final enable = find.byKey(const Key('start.tool.optimizer.enable'));
-    await tester.ensureVisible(enable);
-    await tester.tap(enable);
-    await tester.pumpAndSettle();
-    expect(visibleTabs(tester), contains(AppTab.optimizer));
-    expect(find.byType(OptimizerPage), findsOneWidget);
-    expect(find.byKey(const Key('nav.optimizer')), findsOneWidget);
-
-    // Back on the project page, the optimizer is offered with "Öffnen" now.
-    await tester.tap(find.byKey(const Key('nav.project')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('start.tool.optimizer.open')), findsOneWidget);
-    final open = find.byKey(const Key('start.tool.schematic.open'));
-    await tester.ensureVisible(open);
-    await tester.tap(open);
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('nav.schematic')), findsOneWidget);
-    expect(find.byType(SchematicPage), findsOneWidget);
-  });
 
   testWidgets('the start page and the guided steps are English in English', (
     tester,
@@ -286,21 +238,14 @@ void main() {
     expect(find.byKey(const Key('start.panel')), findsOneWidget);
   });
 
-  testWidgets('"?" opens the help page of the current screen', (tester) async {
+  testWidgets('F1 opens the help page of the view in front', (tester) async {
     await pumpApp(tester);
-    await tester.tap(find.byKey(const Key('help.open')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('help.project')), findsOneWidget);
-    expect(find.text('Hilfe: Projekt'), findsOneWidget);
-    await tester.tap(
-      find.byTooltip('Zurück'),
-    ); // German, like the app (test/flutter_test_config.dart)
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('nav.field')));
-    await tester.pumpAndSettle();
-    await tester.sendKeyEvent(LogicalKeyboardKey.f1);
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('help.field')), findsOneWidget);
+    for (final v in [AppView.project, AppView.field]) {
+      await openView(tester, v);
+      await tester.sendKeyEvent(LogicalKeyboardKey.f1);
+      await tester.pumpAndSettle();
+      expect(find.byKey(Key('help.${v.name}')), findsOneWidget);
+    }
   });
 
   // V23-APP-05: one example per new template with a stored layout; each opens, has a schematic

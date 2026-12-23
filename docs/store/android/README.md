@@ -28,8 +28,8 @@ that only the account owner (Lukas) can do are marked **(Lukas)**. Build and sig
 - App icon 512 × 512 PNG: export of `assets/logo-mark.svg` on the dark background as in
   the launcher icon (`app/android/app/src/main/res/mipmap-*`).
 - Feature graphic 1024 × 500 PNG: logo plus the claim "Verlustleistung, Temperatur, Feld".
-- At least 2 phone screenshots (portrait, e.g. 1080 × 2400): project input, loss balance,
-  assistant. Take them on a phone from the closed-test build.
+- At least 2 phone screenshots (portrait, e.g. 1080 × 2400): conversation with a result card,
+  project input, loss balance. Take them on a phone from the closed-test build.
 
 ## Closed test (required before production for new personal developer accounts)
 

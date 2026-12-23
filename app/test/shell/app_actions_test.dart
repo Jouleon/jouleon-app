@@ -479,7 +479,7 @@ void main() {
     expect(commands(app).last.note, isNotNull);
   });
 
-  testWidgets('the classic layout offers no app actions', (tester) async {
+  testWidgets('without the shell there are no app actions', (tester) async {
     final app = await withBuck(tester, assistantOn: true);
     expect(app.container.read(appActionsProvider), isTrue);
     await tester.pumpWidget(const SizedBox());

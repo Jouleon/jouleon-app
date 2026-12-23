@@ -1,7 +1,7 @@
 # Web demo (v2.5.0)
 
-The web demo runs the Jouleon project page in the browser, without installation. The Rust core
-(`jouleon-ffi` with `jouleon-core`, `jouleon-library`, `jouleon-io`, `jouleon-fem2d`,
+The web demo runs the Jouleon app shell (conversation, commands and four tabs) in the browser,
+without installation. The Rust core (`jouleon-ffi` with `jouleon-core`, `jouleon-library`, `jouleon-io`, `jouleon-fem2d`,
 `jouleon-ai`) is compiled to WebAssembly and called through the same `flutter_rust_bridge` API as
 on desktop, so every number comes from the same code. User guide:
 [docs/user/README.md](user/README.md#web-demo-no-installation).
@@ -10,13 +10,16 @@ on desktop, so every number comes from the same code. User guide:
 
 | In the demo | Desktop and Android only |
 |---|---|
-| Project page: templates, examples, all simulation modes of the templates, results, sweep | Schematic editor, own-circuit projects |
+| Tabs project, results, report and help: templates, examples, all simulation modes of the templates, results, sweep | Schematic editor, own-circuit projects |
 | Open (upload) and save (download) `.jouleon` files | 2D field page, magnetics designer |
-| PDF report (download) | Load profile (mode 4), optimizer |
-| Language switch (German, English) | Assistant, datasheet import, MCP server |
+| Typed commands (`f_sw 400k`, `/new`, `/show report`) | Load profile (mode 4), optimizer |
+| PDF report (download) | Git workspace, settings |
+| Language switch (German, English) | Assistant, saved conversations, datasheet import, MCP server |
 
 Entry point: `app/lib/main_web.dart` with the shell `app/lib/src/web/web_shell.dart` (banner and
-project workspace). The browser replaces the file system through Riverpod overrides
+the app shell `AssistantShell`). `webDemoViews` lists the tabs the demo has; commands and links
+to other pages answer that they are in the desktop app. The browser replaces the file system
+through Riverpod overrides
 (`app/lib/src/web/web_services.dart`): uploads, downloads, nothing stored between visits. The
 desktop entry point `app/lib/main.dart` is unchanged.
 
@@ -73,8 +76,9 @@ JOULEON_WEB_BROWSERS="chromium firefox" scripts/web/test.sh
    `scripts/web/compare.py` checks all 101 values to 4 significant digits
    (|web − native| ≤ 1e-4·|native|) and each sweep below 5 s.
 2. The page is cross-origin isolated.
-3. UI: open the buck example, calculate (the high-side loss of the native reference appears),
-   run the sweep, export the PDF report (a download starting with `%PDF-`).
+3. UI: open the buck example, which calculates (the high-side loss of the native reference
+   appears), run the sweep, change a value and open the report with typed commands, export the PDF
+   (a download starting with `%PDF-`).
 4. No request outside the page's origin during the whole run.
 
 `JOULEON_WEB_PAGES=1` serves without the COOP/COEP headers, like GitHub Pages, so the service

@@ -5,8 +5,8 @@ switching and reverse-recovery losses of every semiconductor, inductor core and 
 junction and heat-sink temperatures, and 2D field solutions for conductors and lines. Everything
 runs on your computer; nothing needs an account or a network connection.
 
-This guide covers the desktop application 3.4 for Windows and Linux (the Android app shows the
-same pages in a phone layout). The app is available in **German and English** (see
+This guide covers the desktop application 3.5 for Windows and Linux; the Android app is the same
+in a phone layout. The app is available in **German and English** (see
 [Language](#language)). This guide names controls by their English label in quotes.
 
 Contents:
@@ -30,10 +30,10 @@ Contents:
 17. [Load profiles (mode 4)](#17-load-profiles-mode-4)
 18. [Optimizer](#18-optimizer)
 19. [Sync and versions with Git](#19-sync-and-versions-with-git)
-20. [Assistant layout with side tabs](#20-assistant-layout-with-side-tabs)
+20. [Conversation, side tabs and commands](#20-conversation-side-tabs-and-commands)
 
-The same topics are summarised in the app: the "?" button at the top of the navigation rail (or
-**F1**) opens the help of the current page, with a link to the matching section of this guide.
+The same topics are summarised in the app: **F1** (or "Help" at the bottom of the sidebar) opens
+the help of the current page as a tab, with a link to the matching section of this guide.
 
 ---
 
@@ -127,11 +127,14 @@ installs are signed with the same key only if both come from the release workflo
 between them may need an uninstall first (the app data is removed with it, so save your
 projects outside the app before).
 
-On a phone the app shows a navigation bar at the bottom with up to four of the pages switched on
-under **Tabs** (see below; by default **Project**, **Schematic** and **Plot**), then
-**Assistant** (only when an AI is set up) and **More**. *More* opens the other switched-on pages and the **Settings**. Tablets and phones in landscape with enough width get the desktop
-layout. The MCP server and choosing your own model file are
-desktop features.
+On a phone the app shows one thing at a time (since 3.5.0; before, there was a navigation bar at
+the bottom): the **conversation** with the input line, or the **tabs** with the pages. "+" opens a
+page, the button with the number of open tabs leads to the tabs, and the speech bubble or
+Android's "back" leads to the conversation again. The menu button at the top left opens the
+sidebar with "New…", "Open…", the recent projects, the conversations, help and settings.
+Tablets with enough width show conversation and tabs side by side like the desktop, see
+[section 20](#20-conversation-side-tabs-and-commands). The MCP server and choosing your own model
+file are desktop features.
 
 - **Files:** "Open" and "Save as" use the Android file dialog, so projects can be in
   *Downloads*, on an SD card or in a cloud drive app. Jouleon keeps access to files you opened
@@ -151,18 +154,19 @@ desktop features.
   and, if needed, *Download model* (the system downloads it). Nothing leaves the phone. On phones
   without AICore choose *GGUF model*: Jouleon downloads a model from Hugging Face and runs it
   on the CPU with llama.cpp (use the 1.5B model, about 1.1 GB download and 2 to 3 GB of free
-  memory). Gemini Nano only answers while Jouleon is in the foreground. The cloud assistant
-  works as on desktop.
+  memory). Gemini Nano only answers while Jouleon is in the foreground. It reads
+  little text at once, so it gets a short list of tools: it operates the app and answers about
+  the open project and simple loss questions. The cloud assistant works as on desktop.
 
 ### Web demo (no installation)
 
-The **web demo** runs Jouleon in the browser: the project page with the loss balance (mode 1
-and the other simulation modes of the templates), results, parameter sweep, opening and saving
+The **web demo** runs Jouleon in the browser: conversation with typed commands
+([section 20](#commands)), the tabs "Project", "Results", "Report" and "Help", the loss balance
+(mode 1 and the other simulation modes of the templates), parameter sweep, opening and saving
 `.jouleon` files and the PDF report. It uses the **same calculation core** as the desktop app,
 compiled to WebAssembly, and everything is calculated in your browser: after the page has loaded
-it sends no data anywhere and loads nothing from other sites. Open a project with "File" ›
-"Open…"; "Save" and the PDF report become
-downloads. Nothing is kept between visits.
+it sends no data anywhere and loads nothing from other sites. Open a project with
+"Open…" in the sidebar; "Save" and the PDF report become downloads. Nothing is kept between visits.
 
 The demo lives on the project's GitHub Pages site (address in the release notes) and works in
 current desktop versions of Chrome, Edge and Firefox. On the first visit the page reloads once or
@@ -185,7 +189,10 @@ once the desktop application is finished (version 4.0, not yet scheduled).
 
 ## 2. First project
 
-When Jouleon starts, the project page ("Project") shows the welcome panel ("Welcome to Jouleon") with example projects and the steps of a project:
+When Jouleon starts, the conversation shows the start page ("Welcome to Jouleon") with example
+projects and the steps of a project. As soon as a project is open, its inputs and results are tabs
+next to the conversation (on a phone: in place of it); how tabs and conversation work is in
+[section 20](#20-conversation-side-tabs-and-commands).
 
 | Example | What it shows |
 |---------|---------------|
@@ -204,29 +211,28 @@ Further examples (own part in the project, drive cycle, optimizer, inductor desi
 start page too. The files are in `examples/projects/` of the repository [jouleon/jouleon](https://github.com/jouleon/jouleon) (one project per
 template, [README](https://github.com/jouleon/jouleon/blob/main/examples/projects/README.md)).
 
-An example opens on the page it belongs to: the drive cycle on "Load profile", the optimizer
-example on "Optimizer", the inductor design on "Magnetics", all others on "Project". If that
-page is switched off under "Settings" → "Tabs", opening the example switches it on. Examples in
+An example opens the tab it belongs to: the drive cycle "Load profile", the optimizer example
+"Optimizer", the inductor design "Magnetics", all others "Project" or their results. Examples in
 analytic mode are calculated right away, so the loss balance is visible at once; examples in
 the switching or steady-state mode wait for "Calculate".
 
-**More tools.** Below the examples, "More tools" lists the pages that are not in the navigation
-yet (2D field, magnetics, load profile, optimizer, measurement chain) with one sentence on what
-each does. "Enable and open" switches the page on for good and opens it; a page that is already
-on shows "Open".
+**More pages.** "+" above the tabs (Ctrl+T) lists every page: schematic, plot, 2D field, magnetics,
+load profile, optimizer, measurement chain, report, versions and so on. Nothing has to be switched
+on first.
 
 Open an example ("Open an example") to see a complete project, or create your
 own:
 
-1. **Topology:** "File" → "New…" and choose a template. The dialog groups
+1. **Topology:** "New…" (Ctrl+N, or `/new buck` in the input line) and choose a template. The dialog groups
    them: "Non-isolated", "Isolated", "Resonant" and
    "Inverter"; every template is a tile with its schematic and one sentence on what it is
    for (see [section 3](#3-topologies)). "Cancel" or Esc closes the dialog.
 2. **"Operating point":** enter voltages, currents and the switching frequency.
 3. **"Parts":** choose a library part for every position.
 4. **"Thermal":** thermal resistances per part or a shared heat sink.
-5. **Calculate:** "Calculate" (Ctrl+Enter). The loss balance, junction temperatures and the
-   parameter sweep appear on the right.
+5. **Calculate:** "Calculate" (Ctrl+Enter). The tab "Results" opens with the loss
+   balance, junction temperatures and the parameter sweep, and the conversation gets a card with
+   the main numbers.
 6. **Report:** "Export report as PDF…" above the loss balance.
 
 **Entering numbers.** Every field takes SI units (V, A, Hz, Ω, H, F, K/W, m) with SI prefixes:
@@ -243,11 +249,10 @@ without a prefix (`0.5` is 0.5 mm, the field shows the unit "mm"). The files and
 calculation still use metres.
 
 **Undo (since 2.17.0).** Ctrl+Z undoes the last change in the project form, Ctrl+Shift+Z or
-Ctrl+Y redoes it; the "Edit" menu has the same entries. Typing in one field, without other
+Ctrl+Y redoes it; the menu button above the conversation has the same entries. Typing in one field, without other
 changes in between, counts as one step. Opening or creating a project clears the history.
 
-**Help.** The "?" button at the top of the navigation rail (or F1) opens the help page of the
-current screen. Every help page starts with "First steps" (a few numbered steps for that
+**Help.** F1 opens the help page of the shown tab; "Help" at the bottom of the sidebar does the same. Every help page starts with "First steps" (a few numbered steps for that
 page) and ends with a link to the matching section of this guide, which opens in the browser
 (if no browser can be opened, the address is copied to the clipboard).
 
@@ -257,7 +262,7 @@ buck project or the inductor example, and the empty schematic canvas shows how t
 (click a part in the palette, click into the canvas, W draws a wire).
 
 **Saving.** Ctrl+S saves, Ctrl+Shift+S saves under a new name, Ctrl+O opens. Projects are
-`.jouleon` files (JSON). "Recently opened" lists the last files. When you
+`.jouleon` files (JSON). The sidebar lists the projects opened last. When you
 close a changed project, Jouleon asks whether to save it. Files from older Jouleon versions are
 converted when opened; a file from a newer version is refused with a message to update Jouleon.
 
@@ -265,19 +270,6 @@ Parts named `example-*` are **generic example parts**, not real products. Their 
 plausible but do not come from a datasheet. Use them to learn the program, and use real parts
 (from your own library, see [section 10](#10-datasheet-import-and-your-own-part-library)) for
 design decisions.
-
-**Tabs.** "Settings" → "Tabs" chooses which pages the navigation
-shows: one switch per page. Every page except the settings can be switched off. On first start only **Project**,
-**Schematic** and **Plot** are on; "Default" goes back to these three; "More tools" on the
-start page switches a page on as well. The choice
-applies immediately and is remembered. A hidden page that another page opens (for example
-"Go to project" in the schematic editor) is shown while it is open.
-
-**Layout.** Desktop windows start with "Assistant with tabs" (default since 3.4.0): the
-conversation on the left, every page as a tab on the right, see
-[section 20](#20-assistant-layout-with-side-tabs). The pages and their buttons are the same as in
-this guide. "Settings" → "Layout" → "Classic" shows the navigation rail that this chapter
-describes; phones always use it for now.
 
 **Language.** "Settings" → "Language" offers "System", "Deutsch" and
 "English". The choice applies immediately and is remembered in the settings. With "System"
@@ -505,7 +497,7 @@ parameters; there are no part presets.
 
 ## 6. Results, warnings and parameter sweep
 
-After "Calculate" the results pane shows:
+After "Calculate" the tab "Results" shows:
 
 - **Total losses** ("Total losses"), **efficiency** ("Efficiency") and, with a shared heat
   sink, **T_sink**.
@@ -764,7 +756,8 @@ and keep a few elements away from sharp conductor edges, where the field is sing
 - the sweep plots, if a sweep was calculated.
 
 The report contains only results that Jouleon calculated; it is meant to be attached to a design
-review as it is. In the assistant layout the tab "Report" shows its tables before you export. Own-circuit projects have a report of their own (section 15).
+review as it is. The tab "Report" shows its tables before you export. Own-circuit projects have a report
+of their own (section 15).
 
 ---
 
@@ -812,8 +805,8 @@ and their inputs; every number comes from Jouleon. Numbers in an answer that Jou
 to a tool result are highlighted. The assistant is **off by default**, and Jouleon works fully
 without it.
 
-The assistant button (and on phones the **Assistant** tab) appears only once an AI is set up.
-Turn it on under "Settings" → "Assistant":
+Until an AI is set up, the input line of the conversation takes commands only. Turn the assistant
+on under "Settings" → "Assistant":
 
 - **"Local model":** a GGUF model runs on your CPU through llama.cpp; no data
   leaves the computer. "Recommended models" downloads one of three openly licensed models with a
@@ -829,9 +822,9 @@ Turn it on under "Settings" → "Assistant":
   needed if it is not found automatically. Details:
   [Claude subscription](https://github.com/jouleon/jouleon/blob/main/docs/assistant/README.md#claude-subscription-instead-of-an-api-key-desktop).
 
-Open the panel with the rail button or **Ctrl+Shift+A**. "Examples" offers example questions,
-"Cancel" stops an answer, "Tool calls" with
-arguments and results so you can check the inputs the model chose. Answers can be selected
+Type a question into the input line of the conversation (**Ctrl+Shift+A** goes there). The start
+page offers example questions, the stop button ends an answer, and "Tool calls" shows arguments
+and results so you can check the inputs the model chose. Answers can be selected
 (drag with the mouse, long press on a phone), and "Copy answer" under a finished answer copies it
 whole.
 
@@ -847,12 +840,11 @@ and [docs/assistant/model-eval.md](https://github.com/jouleon/jouleon/blob/main/
 is open in the "Project" page, as it is at that moment (including unsaved changes and the parts
 stored in it). Ask "What are the losses of this project?" or "How hot does the high-side
 switch get at 30 A?" without typing the values; the assistant evaluates the project with
-Jouleon's tools. The panel header shows which project it sees. With the cloud backend, the
-project is part of what is sent.
+Jouleon's tools. With the cloud backend, the project is part of what is sent.
 
-**The assistant can operate the app** in the layout "Assistant with tabs" (section 20): open
-views, start a project, change its values, calculate and show waveforms. Before every change you
-see what will change and decide. In the classic layout it only answers.
+**The assistant can operate the app** ([section 20](#what-the-assistant-may-do)): open pages,
+start a project, change its values, calculate and show waveforms. Before every change you see what
+will change and decide.
 
 ---
 
@@ -947,7 +939,7 @@ Limits of the amplifier models:
 | Error log (`logs/jouleon.log`, older entries in `jouleon.log.1` … `.3`) | `%LOCALAPPDATA%\jouleon\logs` | `~/.local/share/jouleon/logs` (or `$XDG_DATA_HOME/jouleon/logs`) | app-private storage, `logs/` |
 | Projects | where you save them (`.jouleon`) | where you save them (`.jouleon`) | where you save them with the file dialog |
 | Git workspace (section 19; default folder, or the folder you chose) | `%LOCALAPPDATA%\jouleon\workspaces\<name>` | `~/.local/share/jouleon/workspaces/<name>` | app-private storage, `workspaces/<name>` |
-| Layout and open side tabs (`layout_settings.json`, `side_tabs.json`) | `%APPDATA%\jouleon` | `~/.config/jouleon` | app-private storage, `config/` |
+| Open side tabs (`side_tabs.json`) | `%APPDATA%\jouleon` | `~/.config/jouleon` | app-private storage, `config/` |
 | Saved conversations (`conversations/`) | `%LOCALAPPDATA%\jouleon` | `~/.local/share/jouleon` (or `$XDG_DATA_HOME/jouleon`) | app-private storage |
 | Active workspace and sync settings (`workspace.json`) | `%APPDATA%\jouleon` | `~/.config/jouleon` | app-private storage, `config/` |
 | Git sign-in (tokens) | Windows Credential Manager | Secret Service (GNOME Keyring, KWallet) | Android Keystore |
@@ -1283,9 +1275,9 @@ dialog (other hosts) and then clones.
 A sync commits open changes, fetches, merges by meaning and pushes. If a project that is open
 changes through a sync, Jouleon shows its new state.
 
-### Status in the app bar
+### Status in the sidebar
 
-With an active workspace the app bar shows the sync status and the branch, e.g. "Synced · main":
+With an active workspace the sidebar shows, at the bottom, the sync status and the branch, e.g. "Synced · main":
 
 | Status | Meaning |
 |--------|---------|
@@ -1411,28 +1403,25 @@ old.jouleon new.jouleon` prints the readable changes between two files.
 
 ---
 
-## 20. Assistant layout with side tabs
+## 20. Conversation, side tabs and commands
 
-The layout of desktop windows and tablets since 3.4.0 (3.3.0 had it as an option). "Settings" →
-"Layout" → "Classic" brings the old one back until 3.5.0; if you chose a layout before, your
-choice stays. The open project, its results and everything typed stay when you switch. Phones
-keep the classic layout for now.
+The window has three parts (option in 3.3.0, default in 3.4.0, the only layout since 3.5.0; the
+classic navigation rail is gone, and so is the choice of pages under "Settings").
 
 **Sidebar (left).** New project, open, the recently opened projects, the saved conversations, and
-at the bottom the sync state, help and settings. The button at the top reduces it to its icons; below 1200 px window
-width it is always reduced.
+at the bottom the sync state, help and settings. The button at the top reduces it to its icons;
+below 1200 px window width it is always reduced.
 
 **Conversation (middle).** At first the start page with the examples. After that it lists what
 happened: opened projects, commands, changes, a card with the main numbers of every calculation
 (total losses, the highest junction temperature, efficiency) and, with the assistant switched on,
 your questions and its answers. Older cards keep their numbers, so two variants can be compared
-at a glance; "Show results" on the last card leads to the full results. "File" and "Edit" are in
+at a glance; "Show results" on the last card leads to the full results. File, undo and redo are in
 the menu button at the top.
 
 The assistant is **not needed**: without it everything works in the tabs and with commands.
 
-**Tabs (right).** Every page is a tab, one tab per page. "+" (Ctrl+T) lists all of them; the pages
-do not have to be switched on under "Settings" → "Tabs" here.
+**Tabs (right).** Every page is a tab, one tab per page. "+" (Ctrl+T) lists all of them.
 
 - A new or opened project shows its inputs, an own circuit also its schematic, and "Calculate"
   shows the results. While you are typing in a tab, the new one stays in the background and gets
@@ -1450,13 +1439,15 @@ do not have to be switched on under "Settings" → "Tabs" here.
 | Ctrl+T | menu with all pages |
 | Ctrl+W | close the shown tab |
 | Ctrl+Tab, Ctrl+Shift+Tab | next, previous tab |
-| Ctrl+Shift+A | to the input line of the assistant |
+| Ctrl+Shift+A | to the input line of the conversation |
 | F1 | help for the shown page, as a tab |
 | Ctrl+N, O, S, Shift+S | project: new, open, save, save as |
 | Ctrl+Z, Ctrl+Y, Ctrl+Enter | undo, redo, calculate, while "Project" or "Results" is shown |
 
 A window narrower than 840 px shows one column at a time: the button with the number of open tabs
-leads to the tabs, the speech bubble back to the conversation.
+leads to the tabs, the speech bubble back to the conversation. Phones work the same way, with the
+sidebar behind the menu button at the top left. In the web demo the browser keeps Ctrl+T, Ctrl+W,
+Ctrl+Tab and Ctrl+N for itself.
 
 ### Commands
 

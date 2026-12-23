@@ -1,4 +1,4 @@
-// App shell of the assistant layout (v3.3.0, jouleon/jouleon#379): sidebar, conversation and the
+// App shell (v3.3.0, jouleon/jouleon#379): sidebar, conversation and the
 // side panel with the views as tabs. On a phone (#384) one of the two fills the screen and the
 // sidebar is a drawer. Concept: docs/roadmap/assistant-first-ui.md in the umbrella
 // repository.
@@ -46,9 +46,9 @@ const _panelMinWidth = 360.0;
 const _gripWidth = 9.0;
 
 /// Results of the calculated [file]; the conversation has started its run ([Conversation]).
-Widget _results(ProjectFileDto file) =>
+Widget buildProjectResults(ProjectFileDto file) =>
     file.project.study.topology == Topology.circuit
-    ? CircuitProjectResults(file: file, autoRun: false)
+    ? CircuitProjectResults(file: file)
     : ResultsView(project: file.project, simulation: file.simulation);
 
 class AssistantShell extends ConsumerStatefulWidget {
@@ -131,7 +131,7 @@ class _AssistantShellState extends ConsumerState<AssistantShell> {
     // Followed here because the conversation itself may be hidden.
     ref.listen(conversationProvider, (_, _) {});
     ref.listen(navigationRequestProvider, (_, r) {
-      if (r != null) _tabs.open(AppView.ofPage(r.tab));
+      if (r != null) _tabs.open(r.view);
     });
     ref.listen(sideTabsProvider.select((s) => s.active), (_, _) {
       _keepFocus();
@@ -170,7 +170,7 @@ class _AssistantShellState extends ConsumerState<AssistantShell> {
         },
         child: ProjectWorkspace(
           focusNode: _focus,
-          resultsBuilder: _results,
+          resultsBuilder: buildProjectResults,
           editKeys:
               s.active == null ||
               s.active == AppView.project ||

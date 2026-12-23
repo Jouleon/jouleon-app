@@ -13,7 +13,6 @@ import '../features/project/project_controller.dart';
 import '../features/project/project_io.dart' show jouleonConfigFile;
 import '../features/schematic/schematic_project.dart'
     show schematicProjectLinkProvider;
-import '../features/settings/layout_settings.dart';
 import '../features/start/start_panel.dart' show startVisibleProvider;
 import 'app_view.dart';
 import 'side_panel.dart' show SidePanel;
@@ -244,7 +243,7 @@ class SideTabs extends Notifier<SideTabsState> {
     );
     final s = ref.read(projectProvider);
     final stored = s.path == null ? null : _memory.projects[s.path];
-    // The layout was switched on with a project at hand (not on the start page).
+    // A project at hand (not on the start page).
     final open = [
       if (stored != null)
         ...stored.open
@@ -270,9 +269,7 @@ class SideTabs extends Notifier<SideTabsState> {
     if (!known) popUp(AppView.project);
     // Later, because "new project from the editor's drawing" links the editor right after.
     Future.microtask(() {
-      if (!ref.mounted || ref.read(layoutProvider) != AppLayout.assistant) {
-        return;
-      }
+      if (!ref.mounted) return;
       if (ref.read(schematicProjectLinkProvider).followProject() && !known) {
         popUp(AppView.schematic);
       }

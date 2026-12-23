@@ -73,13 +73,13 @@ function fail(msg) {
   await page.screenshot({ path: path.join(out, `results-${browserName}.png`) });
   // v3.5.0: typed commands work without an assistant.
   const command = async (text) => {
-    const input = page.getByRole('textbox').last();
+    const input = page.getByRole('textbox', { name: /^Command/ });
     await input.click({ timeout: 30000 });
     await page.keyboard.type(text, { delay: 20 });
     await page.keyboard.press('Enter');
   };
   await command('f_sw 400k');
-  await page.getByText('Changed').first().waitFor({ timeout: 30000 });
+  await page.getByLabel(/^Changed/).first().waitFor({ timeout: 30000 });
   await command('/show report');
   await page.screenshot({ path: path.join(out, `report-${browserName}.png`) });
   const exportButton = page.getByRole('button', { name: /PDF/ }).first();

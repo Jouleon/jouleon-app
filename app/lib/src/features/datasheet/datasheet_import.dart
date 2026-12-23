@@ -369,24 +369,12 @@ class _UserLibraryCardState extends ConsumerState<UserLibraryCard> {
       final r = await ref.read(datasheetServiceProvider).extract(pdf.bytes);
       if (!mounted) return;
       setState(() => _reading = false);
-      // With tabs the check of the values is a tab, so the rest of the app stays usable.
-      if (ViewHost.maybeOf(context) case final host?) {
-        ref.read(datasheetDraftProvider.notifier).start((
-          extract: r,
-          fileName: pdf.name,
-        ));
-        host.open(AppView.datasheet);
-        return;
-      }
-      final saved = await showDialog<bool>(
-        context: context,
-        barrierDismissible: false,
-        builder: (_) => DatasheetImportDialog(extract: r, fileName: pdf.name),
-      );
-      if (saved == true && mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(_strings()['saved'])));
-      }
+      // The values are checked in a tab, so the rest of the app stays usable.
+      ref.read(datasheetDraftProvider.notifier).start((
+        extract: r,
+        fileName: pdf.name,
+      ));
+      ViewHost.maybeOf(context)?.open(AppView.datasheet);
     } catch (e) {
       if (mounted) {
         setState(() {
@@ -475,33 +463,8 @@ class _UserLibraryCardState extends ConsumerState<UserLibraryCard> {
 }
 
 // ------------------------------------------------------------------------------------------
-// Import dialog
+// Import
 // ------------------------------------------------------------------------------------------
-
-class DatasheetImportDialog extends StatelessWidget {
-  const DatasheetImportDialog({
-    super.key,
-    required this.extract,
-    required this.fileName,
-  });
-
-  final DatasheetExtractDto extract;
-  final String fileName;
-
-  @override
-  Widget build(BuildContext context) => Dialog(
-    key: const Key('datasheet.dialog'),
-    insetPadding: const EdgeInsets.all(24),
-    child: ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 1400),
-      child: DatasheetImportForm(
-        extract: extract,
-        fileName: fileName,
-        onDone: (saved) => Navigator.of(context).pop(saved),
-      ),
-    ),
-  );
-}
 
 /// A read datasheet whose values the user is checking in the datasheet tab.
 typedef DatasheetDraft = ({DatasheetExtractDto extract, String fileName});
@@ -522,7 +485,7 @@ class DatasheetDraftController extends Notifier<DatasheetDraft?> {
   void clear() => state = null;
 }
 
-/// The datasheet import as a view (tab "Datasheet" of the assistant layout): the user library
+/// The datasheet import (tab "Datasheet"): the user library
 /// with its import button, or the values of the datasheet being imported.
 class DatasheetView extends ConsumerWidget {
   const DatasheetView({super.key});

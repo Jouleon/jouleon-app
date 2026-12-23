@@ -13,6 +13,7 @@ import 'package:jouleon/src/features/project/template_registry.dart';
 import 'package:jouleon/src/rust/api.dart';
 import 'package:jouleon/l10n/l10n.dart';
 import 'package:jouleon/src/rust/frb_generated.dart';
+import 'package:jouleon/src/shell/app_view.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/l10n.dart';
@@ -35,11 +36,10 @@ void main() {
     tester.view.physicalSize = const Size(1600, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-      ProviderScope(overrides: [classicLayout], child: const JouleonApp()),
-    );
+    await tester.pumpWidget(ProviderScope(child: const JouleonApp()));
     await tester.pumpAndSettle();
-    return ProviderScope.containerOf(tester.element(find.byType(HomeShell)));
+    await openView(tester, AppView.project);
+    return appContainer(tester);
   }
 
   Future<void> openNewDialog(WidgetTester tester) async {
