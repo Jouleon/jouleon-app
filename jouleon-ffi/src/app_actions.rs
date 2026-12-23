@@ -11,8 +11,8 @@ use std::sync::Mutex;
 
 use flutter_rust_bridge::DartFnFuture;
 use jouleon_ai::app_actions::{
-    calculates_at_once, changes_text, new_document, project_inputs, AppAction, AppHost, NewProject,
-    OpenProject,
+    calculates_at_once, change_document, changes_text, new_document, project_inputs, AppAction,
+    AppHost, NewProject, OpenProject,
 };
 use jouleon_ai::assistant::{Language, PastTurn};
 use jouleon_ai::commands::{self, CommandContext};
@@ -188,7 +188,7 @@ pub fn app_apply_edits(
         .map(edit)
         .collect::<Result<Vec<_>, _>>()?;
     let library = library(user_library_json.as_deref())?;
-    outcome(jouleon_io::apply_edits(&doc, &edits, &library).map_err(|e| e.to_string())?)
+    outcome(change_document(&doc, &edits, &library)?)
 }
 
 /// The project of a [`AppActionKindDto::NewProject`] action, with the values that differ from
@@ -202,7 +202,11 @@ pub fn app_new_project_file(
         return Err("not a new project".into());
     };
     let library = library(user_library_json.as_deref())?;
-    outcome(new_document(&source, name.as_deref(), &library)?)
+    let mut o = new_document(&source, name.as_deref(), &library)?;
+    // The stored schematic of a template, as in a project from the start page. An operating point
+    // that cannot be drawn leaves it out; the calculation then says what is wrong.
+    let _ = o.document.refresh_template_schematic();
+    outcome(o)
 }
 
 /// The values that differ between two states of one project, e.g. what an undo took back.
@@ -540,6 +544,29 @@ mod tests {
         assert!(back
             .iter()
             .any(|c| c.parameter == "f_sw" && c.old_number == Some(4e5)));
+    }
+
+    /// A command and the assistant start from the same project as the start page and the menu.
+    #[test]
+    fn a_new_project_is_the_one_made_by_hand() {
+        for (key, topology) in [
+            ("buck", Topology::Buck),
+            ("half_bridge", Topology::HalfBridge),
+            ("b6", Topology::B6),
+            ("boost", Topology::Boost),
+            ("dab", Topology::Dab),
+            ("full_bridge", Topology::FullBridge),
+            ("flyback", Topology::Flyback),
+            ("push_pull", Topology::PushPull),
+            ("cllc", Topology::Cllc),
+            ("bidirectional_cll", Topology::BidirectionalCll),
+        ] {
+            let action = command(&format!("/new {key}"), None).action.unwrap();
+            let o = app_new_project_file(action, None).unwrap();
+            let by_hand = api::project_file_new(topology);
+            let json = |f| api::project_file_to_json(f).unwrap();
+            assert_eq!(json(o.file), json(by_hand), "{key}");
+        }
     }
 
     #[test]

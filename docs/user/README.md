@@ -5,7 +5,7 @@ switching and reverse-recovery losses of every semiconductor, inductor core and 
 junction and heat-sink temperatures, and 2D field solutions for conductors and lines. Everything
 runs on your computer; nothing needs an account or a network connection.
 
-This guide covers the desktop application 3.3 for Windows and Linux (the Android app shows the
+This guide covers the desktop application 3.4 for Windows and Linux (the Android app shows the
 same pages in a phone layout). The app is available in **German and English** (see
 [Language](#language)). This guide names controls by their English label in quotes.
 
