@@ -83,7 +83,8 @@ function fail(msg) {
       );
       await page.waitForTimeout(100);
       await page.keyboard.type(text, { delay: 20 });
-      const typed = await input.inputValue();
+      // The field itself: its label is the hint, which goes away with the first letter.
+      const typed = await page.evaluate(() => document.activeElement.value ?? null);
       if (typed === text) break;
       if (attempt === 3) fail('the input line holds ' + JSON.stringify(typed) + ' instead of ' + JSON.stringify(text));
       console.log('typing again, the line held ' + JSON.stringify(typed));
