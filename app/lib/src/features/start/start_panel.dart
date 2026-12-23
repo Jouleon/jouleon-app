@@ -201,51 +201,54 @@ class _StartPanelState extends ConsumerState<StartPanel> {
             style: theme.textTheme.titleMedium,
           ),
           const SizedBox(height: 8),
-          Wrap(
-            spacing: 12,
-            runSpacing: 12,
-            children: [
-              for (final e in exampleProjects)
-                SizedBox(
-                  width: 280,
-                  child: Card(
-                    child: InkWell(
-                      key: Key('start.example.${e.id}'),
-                      onTap: _loading == null ? () => _open(e) : null,
-                      child: Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    e.title(context.l10n),
-                                    style: theme.textTheme.titleSmall,
-                                  ),
-                                ),
-                                if (_loading == e.id)
-                                  const SizedBox.square(
-                                    dimension: 16,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
+          LayoutBuilder(
+            builder: (context, c) => Wrap(
+              spacing: 12,
+              runSpacing: 12,
+              children: [
+                for (final e in exampleProjects)
+                  SizedBox(
+                    // One column fills a phone.
+                    width: c.maxWidth < 2 * 280 ? c.maxWidth : 280,
+                    child: Card(
+                      child: InkWell(
+                        key: Key('start.example.${e.id}'),
+                        onTap: _loading == null ? () => _open(e) : null,
+                        child: Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      e.title(context.l10n),
+                                      style: theme.textTheme.titleSmall,
                                     ),
                                   ),
-                              ],
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              e.description(context.l10n),
-                              style: theme.textTheme.bodySmall,
-                            ),
-                          ],
+                                  if (_loading == e.id)
+                                    const SizedBox.square(
+                                      dimension: 16,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    ),
+                                ],
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                e.description(context.l10n),
+                                style: theme.textTheme.bodySmall,
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
           const SizedBox(height: 12),
           FilledButton.tonalIcon(
