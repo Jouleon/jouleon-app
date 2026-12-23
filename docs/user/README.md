@@ -1162,10 +1162,12 @@ web demo. Start with the example "Controlled buck 48 V → 12 V with a load step
   dead time.
 - **Results.** The signals `ctrl(…)` in the plot are the samples, the duty cycles and the extra
   numbers of the script. The parameters are fields next to the simulation settings, so the gains
-  can be changed without opening the script. The checkbox "Controller" runs the circuit open loop.
+  can be changed without opening the script. Without the tick at "Controller" the circuit runs open loop.
 - **Limits.** The controller works in the transient analysis only, and it does not simulate the
   resolution of an ADC or of the PWM (round in the script if you need it). A script has no access
-  to files or the network and stops with an error if it never ends.
+  to files or the network, and it stops with an error if it takes too many steps or keeps too
+  much data. In the schematic editor a controller is saved only when the drawing belongs to a
+  project.
 - **C code.** On the desktop the start page has the card "Controller in C over Python". It saves an
   example to a folder: a C controller, compiled by you, that runs in closed loop with the Python
   package of Jouleon. The app itself does not run C code.

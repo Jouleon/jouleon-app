@@ -5,7 +5,7 @@
  *
  * Build:
  *   Linux:            gcc -O2 -shared -fPIC -o pi_controller.so pi_controller.c
- *   Windows (MinGW):  gcc -O2 -shared -o pi_controller.dll pi_controller.c
+ *   Windows (MinGW):  gcc -O2 -shared -o pi_controller.dll pi_controller.c   (MinGW-w64, 64-bit)
  *   Windows (MSVC):   cl /O2 /LD pi_controller.c        (in the "x64 Native Tools" prompt)
  */
 #ifdef _WIN32

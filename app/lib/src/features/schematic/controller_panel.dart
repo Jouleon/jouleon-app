@@ -1,6 +1,8 @@
 // The controller of an own circuit: the section in the run settings (add, switch on and off, tune
 // the parameters) and the dialog that edits its connections and its script. The checks, with the
 // line of a mistake, come from Rust (`schematic_controller_check`).
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -22,6 +24,7 @@ class ControllerSection extends ConsumerWidget {
     required this.settings,
     required this.onChanged,
     this.locked = false,
+    this.hint,
   });
 
   final SchematicDto schematic;
@@ -33,16 +36,25 @@ class ControllerSection extends ConsumerWidget {
   /// `true` while a run is going on.
   final bool locked;
 
+  /// Note below a controller, e.g. where it is stored.
+  final String? hint;
+
   void _set(CircuitController? c) =>
       onChanged(withController(settings, c?.toJson()));
 
-  Future<void> _edit(BuildContext context, CircuitController c) async {
+  Future<void> _edit(
+    BuildContext context,
+    CircuitController c, {
+    bool added = false,
+  }) async {
     final edited = await showDialog<CircuitController>(
       context: context,
       barrierDismissible: false,
       builder: (_) => ControllerDialog(schematic: schematic, controller: c),
     );
-    if (edited != null) _set(edited);
+    // "Apply" without a change is no edit of the project.
+    if (edited == null || (!added && edited.toJson() == c.toJson())) return;
+    _set(edited);
   }
 
   Future<void> _add(BuildContext context, WidgetRef ref, String key) async {
@@ -56,7 +68,7 @@ class ControllerSection extends ConsumerWidget {
           .showSnackBar(SnackBar(content: Text(localizedError(e))));
       return;
     }
-    await _edit(context, c);
+    await _edit(context, c, added: true);
   }
 
   @override
@@ -162,6 +174,15 @@ class ControllerSection extends ConsumerWidget {
               l.schematicControllerTransientOnly,
               key: const Key('controller.transientOnly'),
               style: TextStyle(color: theme.colorScheme.error),
+            ),
+          ),
+        if (hint case final hint?)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              hint,
+              key: const Key('controller.hint'),
+              style: theme.textTheme.bodySmall,
             ),
           ),
       ],
@@ -275,6 +296,15 @@ class _ControllerDialogState extends ConsumerState<ControllerDialog> {
     _issue = _check();
   });
 
+  /// "Apply": the number fields hand over their value when they lose the focus, which the focus
+  /// manager does in a microtask of its own.
+  void _apply() {
+    FocusManager.instance.primaryFocus?.unfocus();
+    scheduleMicrotask(() {
+      if (mounted) Navigator.pop(context, _current());
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
@@ -353,7 +383,7 @@ class _ControllerDialogState extends ConsumerState<ControllerDialog> {
               // Also with a mistake: an unfinished script can be kept.
               FilledButton(
                 key: const Key('controller.apply'),
-                onPressed: () => Navigator.pop(context, _current()),
+                onPressed: _apply,
                 child: Text(l.schematicControllerApply),
               ),
             ],
@@ -637,38 +667,44 @@ class _ControllerDialogState extends ConsumerState<ControllerDialog> {
       ),
       Padding(
         padding: const EdgeInsets.only(bottom: 8),
-        child: Wrap(
-          spacing: 6,
-          runSpacing: 6,
-          children: [
-            // Also names that are not in the drawing any more, so that they can be taken out.
-            for (final g in {..._gates, ...r.value.gates})
-              FilterChip(
-                key: Key(
-                  'controller.dialog.output.${_outputs.indexOf(r)}.gate.$g',
+        child: Semantics(
+          container: true,
+          explicitChildNodes: true,
+          label: context.l10n.schematicControllerGates(r.value.name),
+          child: Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              // Also names that are not in the drawing any more, so that they can be taken out.
+              for (final g in {..._gates, ...r.value.gates})
+                FilterChip(
+                  key: Key(
+                    'controller.dialog.output.${_outputs.indexOf(r)}.gate.$g',
+                  ),
+                  label: Text(g),
+                  selected: r.value.gates.contains(g),
+                  onSelected: (on) {
+                    set(
+                      gates: [
+                        for (final x in r.value.gates)
+                          if (x != g) x,
+                        if (on) g,
+                      ],
+                    );
+                    _changed();
+                  },
                 ),
-                label: Text(g),
-                selected: r.value.gates.contains(g),
-                onSelected: (on) {
-                  set(
-                    gates: [
-                      for (final x in r.value.gates)
-                        if (x != g) x,
-                      if (on) g,
-                    ],
-                  );
-                  _changed();
-                },
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     ];
   }
 }
 
-/// Text field for a script: fixed-width font, line numbers, Tab indents; [errorLine] (from 1) is
-/// marked. Long lines scroll sideways.
+/// Text field for a script: fixed-width font, line numbers, Tab indents (Shift+Tab takes it back,
+/// a selection moves as a whole), Esc leaves the field; [errorLine] (from 1) is marked. Long
+/// lines scroll sideways.
 class ScriptField extends StatefulWidget {
   const ScriptField({super.key, required this.controller, this.errorLine});
 
@@ -701,14 +737,49 @@ class _ScriptFieldState extends State<ScriptField> {
     super.dispose();
   }
 
+  static const _tab = '    ';
+
   void _indent() {
     final v = widget.controller.value;
     if (!v.selection.isValid) return;
-    const tab = '    ';
+    if (v.selection.textInside(v.text).contains('\n')) {
+      _shiftLines((line) => line.isEmpty ? line : '$_tab$line');
+      return;
+    }
     widget.controller.value = TextEditingValue(
-      text: v.text.replaceRange(v.selection.start, v.selection.end, tab),
+      text: v.text.replaceRange(v.selection.start, v.selection.end, _tab),
       selection: TextSelection.collapsed(
-        offset: v.selection.start + tab.length,
+        offset: v.selection.start + _tab.length,
+      ),
+    );
+  }
+
+  void _outdent() =>
+      _shiftLines((line) => line.replaceFirst(RegExp('^( {1,4}|\t)'), ''));
+
+  /// Changes the lines of the selection, which stays on them.
+  void _shiftLines(String Function(String line) shift) {
+    final v = widget.controller.value;
+    final sel = v.selection;
+    if (!sel.isValid) return;
+    final from = sel.start == 0
+        ? 0
+        : v.text.lastIndexOf('\n', sel.start - 1) + 1;
+    // A selection that ends at the start of a line does not include that line.
+    final last = sel.isCollapsed ? sel.end : sel.end - 1;
+    final next = v.text.indexOf('\n', last);
+    final to = next < 0 ? v.text.length : next;
+    final old = v.text.substring(from, to).split('\n');
+    final lines = old.map(shift).toList();
+    final moved = lines.first.length - old.first.length;
+    final block = lines.join('\n');
+    final start = (sel.start + moved).clamp(from, from + block.length);
+    final end = sel.end + block.length - (to - from);
+    widget.controller.value = TextEditingValue(
+      text: v.text.replaceRange(from, to, block),
+      selection: TextSelection(
+        baseOffset: start,
+        extentOffset: end < start ? start : end,
       ),
     );
   }
@@ -753,24 +824,36 @@ class _ScriptFieldState extends State<ScriptField> {
                             bindings: {
                               const SingleActivator(LogicalKeyboardKey.tab):
                                   _indent,
+                              const SingleActivator(
+                                LogicalKeyboardKey.tab,
+                                shift: true,
+                              ): _outdent,
+                              // Tab is taken, so this is the way on by keyboard.
+                              const SingleActivator(
+                                LogicalKeyboardKey.escape,
+                              ): () => FocusManager.instance.primaryFocus
+                                  ?.nextFocus(),
                             },
-                            child: TextField(
-                              key: const Key('controller.script'),
-                              controller: widget.controller,
-                              maxLines: null,
-                              keyboardType: TextInputType.multiline,
-                              autocorrect: false,
-                              enableSuggestions: false,
-                              smartDashesType: SmartDashesType.disabled,
-                              smartQuotesType: SmartQuotesType.disabled,
-                              style: _style,
-                              strutStyle: _strut,
-                              decoration: const InputDecoration(
-                                border: InputBorder.none,
-                                enabledBorder: InputBorder.none,
-                                focusedBorder: InputBorder.none,
-                                filled: false,
-                                isCollapsed: true,
+                            child: Semantics(
+                              label: context.l10n.schematicControllerScript,
+                              child: TextField(
+                                key: const Key('controller.script'),
+                                controller: widget.controller,
+                                maxLines: null,
+                                keyboardType: TextInputType.multiline,
+                                autocorrect: false,
+                                enableSuggestions: false,
+                                smartDashesType: SmartDashesType.disabled,
+                                smartQuotesType: SmartQuotesType.disabled,
+                                style: _style,
+                                strutStyle: _strut,
+                                decoration: const InputDecoration(
+                                  border: InputBorder.none,
+                                  enabledBorder: InputBorder.none,
+                                  focusedBorder: InputBorder.none,
+                                  filled: false,
+                                  isCollapsed: true,
+                                ),
                               ),
                             ),
                           ),

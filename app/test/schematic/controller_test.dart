@@ -9,11 +9,16 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jouleon/l10n/l10n.dart';
 import 'package:jouleon/src/features/project/project_controller.dart';
+import 'package:jouleon/src/features/report/report_data.dart';
+import 'package:jouleon/src/features/report/report_pdf.dart';
 import 'package:jouleon/src/features/schematic/circuit_controller.dart';
 import 'package:jouleon/src/features/schematic/controller_panel.dart';
 import 'package:jouleon/src/features/schematic/schematic_api.dart';
+import 'package:jouleon/src/features/schematic/schematic_controller.dart';
+import 'package:jouleon/src/features/schematic/schematic_project.dart';
 import 'package:jouleon/src/features/schematic/schematic_run.dart';
 import 'package:jouleon/src/features/start/c_controller_example.dart';
+import 'package:jouleon/src/messages.dart';
 import 'package:jouleon/src/rust/api.dart';
 import 'package:jouleon/src/rust/frb_generated.dart';
 import 'package:jouleon/src/rust/schematic.dart';
@@ -23,6 +28,14 @@ import '../support/l10n.dart';
 import '../support/rust_library.dart';
 
 const _example = 'assets/examples/controlled-buck.jouleon';
+
+/// The editor's run that only notes the controllers it was started with.
+class _IdleRun extends SchematicRunController {
+  final started = <String?>[];
+
+  @override
+  Future<void> start() async => started.add(state.controllerJson);
+}
 
 void main() {
   setUp(() => setActiveLanguageCode('de'));
@@ -174,6 +187,189 @@ void main() {
     await tester.tap(k('controller.cancel'));
     await tester.pumpAndSettle();
     expect(settings(), before);
+  });
+
+  Finder field(String key) =>
+      find.descendant(of: k(key), matching: find.byType(TextField));
+
+  testWidgets('"Apply" takes a number that is still being typed', (
+    tester,
+  ) async {
+    final settings = await pumpSection(tester, exampleCircuit().analysis);
+    final before = settings();
+    // Nothing changed: no edit, so no undo step.
+    await tester.tap(k('controller.edit'));
+    await tester.pumpAndSettle();
+    await tester.tap(k('controller.apply'));
+    await tester.pumpAndSettle();
+    expect(k('controller.dialog'), findsNothing);
+    expect(identical(settings(), before), isTrue);
+
+    await tester.tap(k('controller.edit'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(k('controller.dialog.value.kp'));
+    await tester.enterText(field('controller.dialog.value.kp'), '7m');
+    await tester.tap(k('controller.apply'));
+    await tester.pumpAndSettle();
+    final c = CircuitController.parse(settings().controllerJson!);
+    expect(c.parameters.firstWhere((p) => p.name == 'kp').value, 7e-3);
+  });
+
+  testWidgets('Tab moves the selected lines, Esc leaves the script', (
+    tester,
+  ) async {
+    final text = TextEditingController(text: 'a\n  b\n\nc\nd');
+    addTearDown(text.dispose);
+    await tester.pumpWidget(
+      l10nApp(
+        home: Scaffold(
+          body: Column(
+            children: [
+              SizedBox(height: 300, child: ScriptField(controller: text)),
+              TextButton(onPressed: () {}, child: const Text('x')),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.tap(k('controller.script'));
+    await tester.pump();
+    Future<void> tab({bool shift = false}) async {
+      if (shift) await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      if (shift) await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pump();
+    }
+
+    // From "a" to the end of "c".
+    text.selection = const TextSelection(baseOffset: 0, extentOffset: 8);
+    await tab();
+    expect(text.text, '    a\n      b\n\n    c\nd');
+    await tab(shift: true);
+    expect(text.text, 'a\n  b\n\nc\nd');
+    // Without a selection Shift+Tab takes the indent of the line.
+    text.selection = const TextSelection.collapsed(offset: 5);
+    await tab(shift: true);
+    expect(text.text, 'a\nb\n\nc\nd');
+    expect(text.selection, const TextSelection.collapsed(offset: 3));
+
+    final focus = tester
+        .state<EditableTextState>(find.byType(EditableText))
+        .widget
+        .focusNode;
+    expect(focus.hasFocus, isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump();
+    expect(focus.hasFocus, isFalse);
+  });
+
+  test('another drawing does not keep the controller', () {
+    final c = ProviderContainer();
+    addTearDown(c.dispose);
+    final x = exampleCircuit();
+    final editor = c.read(schematicProvider.notifier);
+    c.listen(schematicRunProvider, (_, _) {});
+    final run = c.read(schematicRunProvider.notifier);
+    editor.load(x.schematic);
+    run.set(c.read(schematicRunProvider).withSettings(x.analysis));
+    expect(c.read(schematicRunProvider).controllerJson, isNotNull);
+    editor.newDocument();
+    expect(c.read(schematicRunProvider).controllerJson, isNull);
+    // The other settings stay, as before.
+    expect(c.read(schematicRunProvider).tStop, x.analysis.tStop);
+    // The own circuit of a project brings its controller.
+    c
+        .read(projectProvider.notifier)
+        .openExample(File(_example).readAsStringSync());
+    c.read(schematicProjectLinkProvider).editProjectCircuit();
+    expect(c.read(schematicRunProvider).controllerJson, isNotNull);
+  });
+
+  testWidgets('"Simulate" takes a gain that is still being typed', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1600, 1100);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final c = ProviderContainer(
+      overrides: [schematicRunProvider.overrideWith(_IdleRun.new)],
+    );
+    addTearDown(c.dispose);
+    final x = exampleCircuit();
+    c.read(schematicProvider.notifier).load(x.schematic);
+    c
+        .read(schematicRunProvider.notifier)
+        .set(c.read(schematicRunProvider).withSettings(x.analysis));
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: c,
+        child: l10nApp(
+          home: const Scaffold(
+            body: SingleChildScrollView(child: SchematicRunPanel()),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    // A drawing without a project says that the controller is not saved.
+    expect(k('controller.hint'), findsOneWidget);
+    await tester.enterText(field('controller.parameter.kp'), '7m');
+    await tester.tap(k('schematic.run.start'));
+    await tester.pumpAndSettle();
+    final run = c.read(schematicRunProvider.notifier) as _IdleRun;
+    final started = CircuitController.parse(run.started.single!);
+    expect(started.parameters.firstWhere((p) => p.name == 'kp').value, 7e-3);
+  });
+
+  test('every message of a refused controller is German in German', () {
+    // Texts of jouleon-core and jouleon-io.
+    for (final (text, german) in [
+      ('t_delay = 1 s must be in [0, 1000·t_sample]', 'höchstens 1000'),
+      ('t_delay = -1 s must be finite and at least 0', 'nicht negativ'),
+      ('t_offset = 1 s must be in [0, t_sample)', 'ersten Abtastzeit'),
+      ('HS is set twice', 'mehr als einem Tastgrad'),
+      ('HS has no gate signal', 'keine Ansteuerung'),
+      ('HS has sine modulation, its duty is not free', 'Sinusmodulation'),
+      (
+        'a controller only runs in the transient analysis: choose the '
+            'transient, or switch the controller off',
+        'nur in der Transientenanalyse',
+      ),
+      ('the script runs too long (endless loop?)', 'zu lange'),
+      ('the state (this) is too large', 'zu groß'),
+      ('the state (this) is nested too deep', 'verschachtelt'),
+      (
+        'the state (this) can hold numbers, texts, arrays and maps only',
+        'nur Zahlen',
+      ),
+    ]) {
+      expect(localizedControllerError(text), contains(german));
+    }
+  });
+
+  test('the report names the controller and its parameters', () {
+    final project = projectFileFromJson(json: File(_example).readAsStringSync())
+        .project;
+    final sections = circuitReportSections(
+      CircuitReportData(
+        project: project,
+        devices: const [],
+        elementPower: const [],
+        pSourcesW: 0,
+        windowStart: 0,
+        windowEnd: 1e-3,
+        version: '',
+        date: DateTime(2026),
+        components: const [],
+      ),
+    );
+    String? value(String name) => sections.first.rows
+        .where((r) => r.first == name)
+        .map((r) => r.last)
+        .firstOrNull;
+    expect(value('Regler'), 'ja');
+    expect(value('Abtastzeit des Reglers'), isNotEmpty);
+    expect(value('Parameter des Reglers'), contains('kp = '));
   });
 
   testWidgets('the dialog fills a phone, the hint names the analysis', (

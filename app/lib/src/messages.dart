@@ -302,13 +302,61 @@ final List<_Rule> _controllerRules = [
     (m) => 'Die Abtastzeit muss größer als 0 sein (Wert: ${_g(m, 1)} s)',
   ),
   (
-    RegExp(r'^t_offset = (\S+) s must'),
+    RegExp(r'^t_offset = (\S+) s must be in \[0, t_sample\)$'),
+    (m) =>
+        'Die erste Abtastung muss vor dem Ende der ersten Abtastzeit liegen '
+        '(Wert: ${_g(m, 1)} s)',
+  ),
+  (
+    RegExp(r'^t_offset = (\S+) s must be finite and at least 0$'),
     (m) =>
         'Der Zeitpunkt der ersten Abtastung darf nicht negativ sein '
         '(Wert: ${_g(m, 1)} s)',
   ),
   (
-    RegExp(r'^t_delay = (\S+) s must'),
+    RegExp(r'^t_delay = (\S+) s must be in \[0, (\d+)·t_sample\]$'),
+    (m) =>
+        'Die Rechenverzögerung darf höchstens ${_g(m, 2)} Abtastzeiten lang '
+        'sein (Wert: ${_g(m, 1)} s)',
+  ),
+  (
+    RegExp(r'^(\S+) is set twice$'),
+    (m) => 'Der Schalter ${_g(m, 1)} gehört zu mehr als einem Tastgrad',
+  ),
+  (
+    RegExp(r'^(\S+) has no gate signal$'),
+    (m) => '${_g(m, 1)} hat keine Ansteuerung',
+  ),
+  (
+    RegExp(r'^(\S+) has sine modulation, its duty is not free$'),
+    (m) => '${_g(m, 1)} hat eine Sinusmodulation, sein Tastgrad ist nicht frei',
+  ),
+  (
+    RegExp(r'^a controller only runs in the transient analysis'),
+    (m) =>
+        'Ein Regler läuft nur in der Transientenanalyse: Wähle die '
+        'Transiente, oder schalte den Regler aus',
+  ),
+  (
+    RegExp(r'^the script runs too long'),
+    (m) => 'Das Skript läuft zu lange (Endlosschleife?)',
+  ),
+  (
+    RegExp(r'^the state \(this\) is too large$'),
+    (m) => 'Der Speicher des Reglers (this) ist zu groß',
+  ),
+  (
+    RegExp(r'^the state \(this\) is nested too deep$'),
+    (m) => 'Der Speicher des Reglers (this) ist zu tief verschachtelt',
+  ),
+  (
+    RegExp(r'^the state \(this\) can hold'),
+    (m) =>
+        'Der Speicher des Reglers (this) darf nur Zahlen, Texte, Listen und '
+        'Maps enthalten',
+  ),
+  (
+    RegExp(r'^t_delay = (\S+) s must be finite and at least 0$'),
     (m) =>
         'Die Rechenverzögerung darf nicht negativ sein (Wert: ${_g(m, 1)} s)',
   ),
@@ -388,12 +436,12 @@ final List<_Rule> _controllerRules = [
   (RegExp(r'^clamp needs three numbers$'), (m) => 'clamp braucht drei Zahlen'),
   (
     RegExp(r'^init\(p\) must return a map, e\.g\. (.+)$'),
-    (m) => 'init(p) muss eine Liste zurückgeben, z. B. ${_g(m, 1)}',
+    (m) => 'init(p) muss eine Map zurückgeben, z. B. ${_g(m, 1)}',
   ),
   (
     RegExp(r'^control\(m, p\) must return a map with (.+), e\.g\. (.+)$'),
     (m) =>
-        'control(m, p) muss eine Liste mit ${_g(m, 1)} zurückgeben, z. B. '
+        'control(m, p) muss eine Map mit ${_g(m, 1)} zurückgeben, z. B. '
         '${_g(m, 2)}',
   ),
   (

@@ -1,6 +1,8 @@
 // Simulation of the drawn schematic: settings, the cancellable run in Rust
 // (`schematic_simulate` on the bridge worker pool) and its results (probe waveforms in the
 // shared plot, average power per element). Every number comes from Rust; no physics here.
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -14,11 +16,13 @@ import '../../widgets/field_width.dart';
 import '../results/results_providers.dart';
 import '../results/results_view.dart' show RunProgressText;
 import '../results/waveform_panel.dart';
+import 'circuit_controller.dart';
 import 'controller_panel.dart';
 import 'schematic_api.dart';
 import 'schematic_controller.dart';
 import 'schematic_fields.dart';
 import 'schematic_model.dart';
+import 'schematic_project.dart';
 import 'schematic_texts.dart';
 import '../../../l10n/l10n.dart';
 
@@ -242,10 +246,14 @@ class SchematicRunController extends Notifier<SchematicRunState> {
       _waveforms?.dispose();
     });
     if (followsEditor) {
-      ref.listen(
-        schematicProvider.select((s) => s.documentId),
-        (_, _) => clear(),
-      );
+      ref.listen(schematicProvider.select((s) => s.documentId), (_, _) {
+        clear();
+        // The controller belongs to the drawing that was replaced: its signals and switches
+        // are not those of the new one. A linked project brings its own.
+        if (state.controllerJson != null) {
+          state = state.withSettings(withController(state.settings, null));
+        }
+      });
     }
     return const SchematicRunState();
   }
@@ -414,6 +422,15 @@ class SchematicRunController extends Notifier<SchematicRunState> {
   }
 }
 
+/// The button "Simulate": first the number field that is being typed in hands over its value,
+/// which it does when it loses the focus (the focus manager applies that in a microtask).
+void _simulateByButton(WidgetRef ref) {
+  FocusManager.instance.primaryFocus?.unfocus();
+  scheduleMicrotask(() {
+    if (ref.context.mounted) simulateSchematic(ref);
+  });
+}
+
 /// "Simulate" of the editor (button and F5): shows every check in full, also the missing
 /// connections that are quiet while drawing, and runs the schematic if it has no error.
 void simulateSchematic(WidgetRef ref) {
@@ -544,7 +561,7 @@ class SchematicRunPanel extends ConsumerWidget {
             else
               FilledButton.icon(
                 key: const Key('schematic.run.start'),
-                onPressed: () => simulateSchematic(ref),
+                onPressed: () => _simulateByButton(ref),
                 icon: const Icon(Icons.play_arrow),
                 label: Text(context.l10n.schematicRunStartButton),
               ),
@@ -555,6 +572,9 @@ class SchematicRunPanel extends ConsumerWidget {
           schematic: doc,
           settings: st.settings,
           locked: running,
+          hint: ref.watch(schematicLinkedProvider)
+              ? null
+              : context.l10n.schematicControllerDrawingOnly,
           onChanged: (v) => ctl.set(st.withSettings(v)),
         ),
         if (blocked)

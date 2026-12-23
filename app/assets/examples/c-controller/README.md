@@ -15,7 +15,7 @@ C. The load steps from 10 A to 20 A. Put your own firmware code into `controller
    `python -m pip install jouleon-<version>-<system>.whl`
 2. Build the controller in this folder:
    - Linux: `gcc -O2 -shared -fPIC -o pi_controller.so pi_controller.c`
-   - Windows (MinGW): `gcc -O2 -shared -o pi_controller.dll pi_controller.c`
+   - Windows (MinGW-w64, 64-bit like Python): `gcc -O2 -shared -o pi_controller.dll pi_controller.c`
    - Windows (MSVC, "x64 Native Tools" prompt): `cl /O2 /LD pi_controller.c`
 3. Run it: `python buck_c.py`
 

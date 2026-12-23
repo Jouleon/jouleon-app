@@ -13,6 +13,7 @@ import '../../rust/api.dart';
 import '../../units.dart';
 import '../../rust/schematic.dart';
 import '../project/inductor_form.dart' show acFactorSummary;
+import '../schematic/circuit_controller.dart';
 import '../schematic/schematic_texts.dart' show analysisName;
 import '../project/project_edit.dart';
 import '../project/template_registry.dart';
@@ -968,6 +969,32 @@ List<List<String>> _circuitRows(CircuitReportData data, CircuitStudyDto c) {
         currentL10n.reportRowDcStart,
         a.dcStart ? currentL10n.reportYes : currentL10n.reportNo,
       ],
+    ..._controllerRows(a),
+  ];
+}
+
+/// The controller of the circuit: without it the curves of a closed loop cannot be explained.
+List<List<String>> _controllerRows(SchematicSimDto a) {
+  if (a.controllerJson == null) return const [];
+  final c = CircuitController.parse(a.controllerJson!);
+  String time(double? t) =>
+      t == null ? currentL10n.reportPeriodAutomatic : formatSi(t, 's');
+  return [
+    [
+      currentL10n.reportRowController,
+      c.enabled ? currentL10n.reportYes : currentL10n.reportNo,
+    ],
+    if (c.enabled) ...[
+      [currentL10n.reportRowControllerSample, time(c.tSample)],
+      [currentL10n.reportRowControllerDelay, time(c.tDelay)],
+      if (c.parameters.isNotEmpty)
+        [
+          currentL10n.reportRowControllerParameters,
+          c.parameters
+              .map((p) => '${p.name} = ${formatSi(p.value, '').trim()}')
+              .join(', '),
+        ],
+    ],
   ];
 }
 

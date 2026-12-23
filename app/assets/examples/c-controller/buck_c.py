@@ -23,7 +23,12 @@ class ControllerState(ctypes.Structure):
 class CController:
     def __init__(self):
         name = "pi_controller.dll" if sys.platform == "win32" else "pi_controller.so"
-        self.lib = ctypes.CDLL(str(pathlib.Path(__file__).resolve().parent / name))
+        path = pathlib.Path(__file__).resolve().parent / name
+        try:
+            self.lib = ctypes.CDLL(str(path))
+        except OSError as e:
+            sys.exit(f"{name} cannot be loaded: {e}\nBuild it first, for the same 64-bit system as "
+                     "Python (commands at the top of pi_controller.c).")
         self.lib.controller_step.argtypes = [
             ctypes.POINTER(ControllerState), ctypes.c_double, ctypes.c_double]
         self.lib.controller_step.restype = ctypes.c_double
