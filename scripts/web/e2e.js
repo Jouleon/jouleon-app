@@ -79,7 +79,19 @@ function fail(msg) {
     await page.keyboard.press('Enter');
   };
   await command('f_sw 400k');
-  await page.getByLabel(/^Changed/).first().waitFor({ timeout: 30000 });
+  await page.getByLabel(/^Changed/).first().waitFor({ timeout: 30000 }).catch(async (e) => {
+    // What the page shows instead, for the log: labels of the semantics tree and field contents.
+    const shown = await page.evaluate(() => ({
+      labels: [...document.querySelectorAll('flt-semantics')]
+        .map((n) => n.getAttribute('aria-label') || (n.childElementCount ? '' : n.textContent))
+        .filter(Boolean),
+      fields: [...document.querySelectorAll('textarea, input')]
+        .map((n) => [n.getAttribute('aria-label'), n.value, n === document.activeElement]),
+    }));
+    console.log('page after the command: ' + JSON.stringify(shown));
+    await page.screenshot({ path: path.join(out, `command-${browserName}.png`) });
+    throw e;
+  });
   await command('/show report');
   await page.screenshot({ path: path.join(out, `report-${browserName}.png`) });
   const exportButton = page.getByRole('button', { name: /PDF/ }).first();
