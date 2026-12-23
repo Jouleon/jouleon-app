@@ -106,8 +106,8 @@ class AppActions extends Notifier<bool> {
   Completer<void>? _stopped;
 
   /// The changes made by actions in the open project, the last one at the end: the entry of
-  /// the conversation and the project text right after it.
-  final _applied = <({int id, String? json})>[];
+  /// the conversation, its undo step and the project text right after it.
+  final _applied = <({int id, int step, String? json})>[];
 
   @override
   bool build() {
@@ -455,15 +455,18 @@ class AppActions extends Notifier<bool> {
     if (o.changes.isEmpty) return const {'status': 'applied', 'changes': []};
     final ask =
         byAssistant && !ref.read(assistantProvider).settings.applyDirectly;
-    final id = _chat.addChange(
-      o.changes,
-      byAssistant: byAssistant,
-      phase: ask ? ChangePhase.pending : ChangePhase.applied,
-    );
-    ref
-        .read(sideTabsProvider.notifier)
-        .popUp(AppView.project, background: true);
+    int? card;
+    final tabs = ref.read(sideTabsProvider.notifier);
     if (ask) {
+      final id = card = _chat.addChange(
+        o.changes,
+        byAssistant: byAssistant,
+        phase: ChangePhase.pending,
+      );
+      tabs
+        ..popUp(AppView.project, background: true)
+        // The question must be seen, also where the tabs cover the conversation.
+        ..showChat(true);
       final yes = await (_decisions[id] = Completer()).future;
       if (!yes) {
         _chat.changePhase(id, ChangePhase.discarded);
@@ -476,27 +479,43 @@ class AppActions extends Notifier<bool> {
         _chat.changePhase(id, ChangePhase.discarded);
         rethrow;
       }
-      _chat.changePhase(id, ChangePhase.applied, changes: o.changes);
     }
+    final before = _project.lastStep;
     _project
       ..applyFile(o.file, ownStep: true)
       ..clearFieldErrors('')
       ..refreshForm();
     ref.read(schematicProjectLinkProvider).syncProjectToEditor();
-    _applied.add((id: id, json: _project.currentJson));
+    // The receipt comes after the change.
+    final int id;
+    if (card == null) {
+      id = _chat.addChange(
+        o.changes,
+        byAssistant: byAssistant,
+        phase: ChangePhase.applied,
+      );
+      tabs.popUp(AppView.project, background: true);
+    } else {
+      id = card;
+      _chat.changePhase(id, ChangePhase.applied, changes: o.changes);
+    }
+    final step = _project.lastStep;
+    if (step != null && step != before) {
+      _applied.add((id: id, step: step, json: _project.currentJson));
+    }
     return _with({
       'status': 'applied',
       'changes': [for (final c in o.changes) c.modelText],
     }, _calculate);
   }
 
-  /// Whether [undo] takes back the change [id] now: it is the last one, and the project is
-  /// still as the change left it.
+  /// Whether [undo] takes back the change [id] now: it is the last one, the project is still as
+  /// the change left it, and no edit by hand lies between (also one that was typed back).
   bool canUndo(int id) {
     final last = _applied.lastOrNull;
     return last != null &&
         last.id == id &&
-        ref.read(projectProvider).canUndo &&
+        last.step == _project.lastStep &&
         last.json == _project.currentJson;
   }
 

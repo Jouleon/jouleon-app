@@ -44,14 +44,18 @@ class ReportData {
     required this.version,
     required this.date,
     required this.components,
+    this.mode = SimulationModeDto.analytic,
     this.sweep,
   });
 
   /// Project with its inputs (SI units, temperatures in °C).
   final ProjectDto project;
 
-  /// Loss balance of [project] at its operating point (`project_evaluate`).
+  /// Loss balance of [project] at its operating point, calculated in [mode].
   final LossBalance balance;
+
+  /// Simulation mode that [balance] comes from.
+  final SimulationModeDto mode;
 
   /// Jouleon version (`coreVersion()`).
   final String version;

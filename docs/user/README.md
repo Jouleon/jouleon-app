@@ -751,9 +751,9 @@ and keep a few elements away from sharp conductor edges, where the field is sing
 - project name, date and Jouleon version,
 - all inputs (operating point, cooling, inductor),
 - "Source",
-- the loss balance: total losses, T_sink, efficiency, the table per part and the bar chart,
+- the simulation mode and the loss balance calculated in it: total losses, T_sink, efficiency, the table per part and the bar chart,
 - the validity notes,
-- the sweep plots, if a sweep was calculated.
+- the sweep plots, if a sweep was calculated (the sweep itself is always analytic).
 
 The report contains only results that Jouleon calculated; it is meant to be attached to a design
 review as it is. The tab "Report" shows its tables before you export. Own-circuit projects have a report
@@ -1444,7 +1444,7 @@ The assistant is **not needed**: without it everything works in the tabs and wit
 | Ctrl+Shift+A | to the input line of the conversation |
 | F1 | help for the shown page, as a tab |
 | Ctrl+N, O, S, Shift+S | project: new, open, save, save as |
-| Ctrl+Z, Ctrl+Y, Ctrl+Enter | undo, redo, calculate, while "Project" or "Results" is shown |
+| Ctrl+Z, Ctrl+Y, Ctrl+Enter | undo, redo, calculate, while "Project" or "Results" is shown; in the input line, undo and redo are for its text |
 
 A window narrower than 840 px shows one column at a time: the button with the number of open tabs
 leads to the tabs, the speech bubble back to the conversation. Phones work the same way, with the
@@ -1468,7 +1468,8 @@ you type, a list shows how the line can go on: arrow keys and Enter, Tab or a cl
 | `/report` (`/bericht`), `/help` (`/hilfe`) | opens the report or the help |
 
 Values take the usual prefixes (`400k`, `10u`, `1.5m`) and units (`400 kHz`). If a command cannot
-be carried out, the reason stands under it and nothing has changed.
+be carried out, the reason stands under it and nothing has changed. If only the calculation after a
+change fails, the new value stays; `/undo` takes it back.
 
 ### What the assistant may do
 

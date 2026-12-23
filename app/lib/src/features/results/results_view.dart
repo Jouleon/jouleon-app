@@ -47,18 +47,18 @@ class ResultsView extends ConsumerWidget {
     final theme = Theme.of(context);
     final sim = simulation;
     final Widget balanceSection;
-    // No report of a balance that could not be computed.
-    final bool failed;
+    // No report without a balance.
+    final bool reportable;
     if (sim == null || sim.mode == SimulationModeDto.analytic) {
       balanceSection = _AnalyticBalance(project: project);
-      failed = ref.watch(
-        lossBalanceProvider(project).select((b) => b.hasError),
+      reportable = ref.watch(
+        lossBalanceProvider(project).select((b) => !b.hasError),
       );
     } else {
       final file = ProjectFileDto(project: project, simulation: sim);
       balanceSection = ModeResults(file: file);
-      failed = ref.watch(
-        simulationRunProvider(file).select((s) => s.phase == RunPhase.failed),
+      reportable = ref.watch(
+        simulationRunProvider(file).select((s) => s.phase == RunPhase.done),
       );
     }
     return SingleChildScrollView(
@@ -77,7 +77,8 @@ class ResultsView extends ConsumerWidget {
                 context.l10n.resultsLossBalanceTitle,
                 style: theme.textTheme.titleLarge,
               ),
-              if (!failed) ReportExportButton(project: project),
+              if (reportable)
+                ReportExportButton(project: project, simulation: sim),
             ],
           ),
           const SizedBox(height: 12),

@@ -17,6 +17,17 @@ import '../rust/app_actions.dart';
 import '../web/web_services.dart' show webDemoProvider;
 import 'app_actions.dart';
 
+const _lineShortcuts = <ShortcutActivator, Intent>{
+  SingleActivator(LogicalKeyboardKey.keyZ, control: true): UndoTextIntent(
+    SelectionChangedCause.keyboard,
+  ),
+  SingleActivator(LogicalKeyboardKey.keyZ, control: true, shift: true):
+      RedoTextIntent(SelectionChangedCause.keyboard),
+  SingleActivator(LogicalKeyboardKey.keyY, control: true): RedoTextIntent(
+    SelectionChangedCause.keyboard,
+  ),
+};
+
 class ConversationInput extends ConsumerStatefulWidget {
   const ConversationInput({
     super.key,
@@ -95,12 +106,14 @@ class _ConversationInputState extends ConsumerState<ConversationInput> {
   Future<void> _send() async {
     final text = _input.text.trim();
     final assistant = ref.read(assistantProvider);
-    if (text.isEmpty || assistant.busy) return;
+    if (text.isEmpty) return;
     final actions = ref.read(appActionsProvider.notifier);
     if (actions.isCommand(text)) {
       _input.clear();
       widget.focusNode.requestFocus();
       await actions.command(text);
+    } else if (assistant.busy) {
+      return; // The text stays for the next turn; only commands run meanwhile.
     } else if (assistant.enabled) {
       _input.clear();
       widget.focusNode.requestFocus();
@@ -211,20 +224,26 @@ class _ConversationInputState extends ConsumerState<ConversationInput> {
                 onKeyEvent: _onKey,
                 canRequestFocus: false,
                 skipTraversal: true,
-                child: TextField(
-                  key: const Key('assistant.input'),
-                  controller: _input,
-                  focusNode: widget.focusNode,
-                  minLines: 1,
-                  maxLines: widget.low ? 1 : 5,
-                  textInputAction: TextInputAction.send,
-                  decoration: InputDecoration(
-                    hintText: enabled ? l.shellInputHint : l.shellInputHintOff,
-                    border: const OutlineInputBorder(),
-                    isDense: true,
+                // Undo and redo are for the line here, not for the project around it.
+                child: Shortcuts(
+                  shortcuts: _lineShortcuts,
+                  child: TextField(
+                    key: const Key('assistant.input'),
+                    controller: _input,
+                    focusNode: widget.focusNode,
+                    minLines: 1,
+                    maxLines: widget.low ? 1 : 5,
+                    textInputAction: TextInputAction.send,
+                    decoration: InputDecoration(
+                      hintText: enabled
+                          ? l.shellInputHint
+                          : l.shellInputHintOff,
+                      border: const OutlineInputBorder(),
+                      isDense: true,
+                    ),
+                    // Not "onSubmitted" of the default action, which would take the focus away.
+                    onEditingComplete: _send,
                   ),
-                  // Not "onSubmitted" of the default action, which would take the focus away.
-                  onEditingComplete: _send,
                 ),
               ),
             ),

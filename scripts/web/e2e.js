@@ -73,9 +73,23 @@ function fail(msg) {
   await page.screenshot({ path: path.join(out, `results-${browserName}.png`) });
   // v3.5.0: typed commands work without an assistant.
   const command = async (text) => {
-    const input = page.getByRole('textbox', { name: /^Command/ });
-    await input.click({ timeout: 30000 });
-    await page.keyboard.type(text, { delay: 20 });
+    const input = page.locator('textarea[data-semantics-role="text-field"][aria-label^="Command"]');
+    // Flutter takes the keys over one frame after the browser has focused the field; what is
+    // typed before that is lost. So: focus, two frames, type, and check the line.
+    for (let attempt = 1; ; attempt++) {
+      await input.click({ timeout: 30000 });
+      await page.evaluate(
+        () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
+      );
+      await page.waitForTimeout(100);
+      await page.keyboard.type(text, { delay: 20 });
+      const typed = await input.inputValue();
+      if (typed === text) break;
+      if (attempt === 3) fail('the input line holds ' + JSON.stringify(typed) + ' instead of ' + JSON.stringify(text));
+      console.log('typing again, the line held ' + JSON.stringify(typed));
+      await page.keyboard.press('Control+A');
+      await page.keyboard.press('Delete');
+    }
     await page.keyboard.press('Enter');
   };
   await command('f_sw 400k');

@@ -14,6 +14,7 @@ import '../sweep/sweep_model.dart';
 import '../schematic/schematic_run.dart' show projectCircuitRunProvider;
 import '../results/results_format.dart';
 import '../results/results_providers.dart';
+import '../results/simulation_run.dart';
 import 'report_data.dart';
 import 'report_pdf.dart';
 import '../../messages.dart';
@@ -92,11 +93,25 @@ bool sameInputsButSweep(ProjectDto a, ProjectDto b, SimulationDto simulation) {
   }
 }
 
-/// Collects the report of [project]: its loss balance and, if the last sweep belongs to these
+/// Collects the report of [project]: its loss balance in the mode of [simulation] (`null`:
+/// analytic) and, if the last sweep belongs to these
 /// inputs, that sweep. All numbers come from the results providers (Rust).
-Future<ReportData> collectReportData(WidgetRef ref, ProjectDto project) async {
+Future<ReportData> collectReportData(
+  WidgetRef ref,
+  ProjectDto project, [
+  SimulationDto? simulation,
+]) async {
   final api = ref.read(reportApiProvider);
-  final balance = await ref.read(lossBalanceProvider(project).future);
+  final LossBalance balance;
+  if (simulation == null || simulation.mode == SimulationModeDto.analytic) {
+    balance = await ref.read(lossBalanceProvider(project).future);
+  } else {
+    // The run that the results show; the report never shows analytic numbers for it.
+    final file = ProjectFileDto(project: project, simulation: simulation);
+    final run = ref.read(simulationRunProvider(file)).run;
+    if (run == null) throw StateError(currentL10n.shellReportEmpty);
+    balance = run.balance;
+  }
   ReportSweep? sweep;
   final req = ref.read(lastSweepRequestProvider);
   // The sweep section is not an input of the balance: a sweep set up after the calculation
@@ -120,6 +135,7 @@ Future<ReportData> collectReportData(WidgetRef ref, ProjectDto project) async {
     // As stored: with L given, the ripple is the one Rust computes from L.
     project: projectAsStored(project),
     balance: balance,
+    mode: simulation?.mode ?? SimulationModeDto.analytic,
     version: api.version(),
     date: api.now(),
     components: api.components(),
@@ -195,15 +211,19 @@ String suggestedReportName(String projectName) {
 /// Button "Export report as PDF…": builds the report of [project] and saves it through
 /// the native save dialog.
 class ReportExportButton extends ConsumerStatefulWidget {
-  const ReportExportButton({super.key, required this.project})
+  const ReportExportButton({super.key, required this.project, this.simulation})
     : circuit = false;
 
   /// The button of an own-circuit project: reports its last run and sweep
   /// ([collectCircuitReportData]).
   const ReportExportButton.circuit({super.key, required this.project})
-    : circuit = true;
+    : circuit = true,
+      simulation = null;
 
   final ProjectDto project;
+
+  /// Simulation section of the calculated file, `null`: analytic.
+  final SimulationDto? simulation;
   final bool circuit;
 
   @override
@@ -222,7 +242,9 @@ class _ReportExportButtonState extends ConsumerState<ReportExportButton> {
           ? await api.buildCircuit(
               collectCircuitReportData(ref, widget.project),
             )
-          : await api.build(await collectReportData(ref, widget.project));
+          : await api.build(
+              await collectReportData(ref, widget.project, widget.simulation),
+            );
       var path = await api.pickSavePath(
         suggestedReportName(widget.project.name),
       );

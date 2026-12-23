@@ -743,6 +743,16 @@ class ProjectController extends Notifier<ProjectState> {
   final List<_Snapshot> _undo = [];
   final List<_Snapshot> _redo = [];
 
+  /// Number of the last undo step made.
+  int _steps = 0;
+
+  /// The step that [undo] takes back now (undo and redo keep its number), `null` if none:
+  /// tells an app action whether its own step is still the last one.
+  int? get lastStep => _undo.lastOrNull?.step;
+
+  _Snapshot _snapshot(int step) =>
+      _Snapshot(state.project, state.simulation, _json, step);
+
   /// `projectFileToJson` text of the current state, to tell an edit that changes nothing.
   String? _json;
 
@@ -784,7 +794,7 @@ class ProjectController extends Notifier<ProjectState> {
         _undo.isNotEmpty;
     _lastTyping = typing;
     if (continues) return;
-    _undo.add(_Snapshot(state.project, state.simulation, _json));
+    _undo.add(_snapshot(++_steps));
     if (_undo.length > maxUndo) _undo.removeAt(0);
     _redo.clear();
   }
@@ -832,15 +842,17 @@ class ProjectController extends Notifier<ProjectState> {
   /// because the text they were about is gone.
   void undo() {
     if (_undo.isEmpty) return;
-    _redo.add(_Snapshot(state.project, state.simulation, _json));
-    _restore(_undo.removeLast());
+    final s = _undo.removeLast();
+    _redo.add(_snapshot(s.step));
+    _restore(s);
   }
 
   /// Ctrl+Shift+Z / Ctrl+Y: applies the last undone edit again.
   void redo() {
     if (_redo.isEmpty) return;
-    _undo.add(_Snapshot(state.project, state.simulation, _json));
-    _restore(_redo.removeLast());
+    final s = _redo.removeLast();
+    _undo.add(_snapshot(s.step));
+    _restore(s);
   }
 
   void _restore(_Snapshot s) {
@@ -942,13 +954,16 @@ class ProjectController extends Notifier<ProjectState> {
 
 /// One state of the undo history.
 class _Snapshot {
-  const _Snapshot(this.project, this.simulation, this.json);
+  const _Snapshot(this.project, this.simulation, this.json, this.step);
 
   final ProjectDto project;
   final SimulationDto simulation;
 
   /// `projectFileToJson` of the state, `null` if it cannot be serialised.
   final String? json;
+
+  /// Number of the edit between this state and the next one.
+  final int step;
 }
 
 /// The text field that has the keyboard focus and its text, `null` if the focus is not in a

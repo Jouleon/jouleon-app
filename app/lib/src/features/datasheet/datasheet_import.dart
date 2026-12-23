@@ -359,6 +359,11 @@ class _UserLibraryCardState extends ConsumerState<UserLibraryCard> {
   String? _error;
 
   Future<void> _import() async {
+    // Values still being checked are shown first; they end with "save" or "cancel" there.
+    if (ref.read(datasheetDraftProvider) != null) {
+      ViewHost.maybeOf(context)?.open(AppView.datasheet);
+      return;
+    }
     final pdf = await ref.read(pdfPickerProvider)();
     if (pdf == null || !mounted) return;
     setState(() {
