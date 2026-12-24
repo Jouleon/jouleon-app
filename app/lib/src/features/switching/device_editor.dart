@@ -9,8 +9,9 @@ import '../../rust/detail.dart';
 import '../../units.dart';
 import 'detailed_devices.dart';
 
-/// Asks for the values of a device and saves them. [initial] fills the fields; with [replaces] the
-/// device of that id is changed, else a new one is added. Returns the id, `null` if cancelled.
+/// Asks for the values of a device and saves them. With [replaces] the device [initial] of that id
+/// is changed. Else a new one is added: its fields start empty, so that no value of another part
+/// gets its name, and [initial] only shows how to write them. Returns the id, `null` if cancelled.
 Future<String?> editDetailedDevice(
   BuildContext context, {
   required DetailedDeviceDto initial,
@@ -23,14 +24,17 @@ Future<String?> editDetailedDevice(
 
 /// A number field: key (also the test key), unit and value.
 class _Num {
-  _Num(this.unit, double? value)
-    : text = TextEditingController(
-        text: value == null
-            ? ''
-            : formatInput(value, unit, prefix: unitTakesPrefix(unit)),
-      );
+  _Num(this.unit, double? value, {double? example})
+    : text = TextEditingController(text: _format(value, unit)),
+      hint = _format(example, unit);
+
+  static String _format(double? v, String unit) =>
+      v == null ? '' : formatInput(v, unit, prefix: unitTakesPrefix(unit));
 
   final String unit;
+
+  /// Shown while the field is empty.
+  final String hint;
   final TextEditingController text;
 
   /// The value in the SI unit, `null` if the text is not a number.
@@ -53,7 +57,8 @@ class DetailedDeviceDialog extends ConsumerStatefulWidget {
 
 class _DetailedDeviceDialogState extends ConsumerState<DetailedDeviceDialog> {
   late final DetailedDeviceDto _d = widget.initial;
-  late final _source = _d.source;
+  late final bool _isNew = widget.replaces == null;
+  late final _source = _isNew ? null : _d.source;
   late final _body = _d.body;
   late final _recovery = _body?.recovery;
 
@@ -69,57 +74,96 @@ class _DetailedDeviceDialogState extends ConsumerState<DetailedDeviceDialog> {
     'by': TextEditingController(text: _source?.by),
   };
 
+  /// A field without a neutral default: empty for a new device.
+  _Num _num0(String unit, double? v) =>
+      _isNew ? _Num(unit, null, example: v) : _Num(unit, v);
+
   late final Map<String, _Num> _nums = {
-    'v_ds_max': _Num('V', _d.vDsMax),
-    'v_gs_1': _Num('V', _d.transferLow.vGs),
-    'i_d_1': _Num('A', _d.transferLow.iD),
-    'v_gs_2': _Num('V', _d.transferHigh.vGs),
-    'i_d_2': _Num('A', _d.transferHigh.iD),
-    'v_gs_on': _Num('V', _d.vGsOn),
-    'r_ds_on_25': _Num('Ω', _d.rDsOn25),
-    'r_ds_on_tc': _Num('1/K', _d.rDsOnTc),
-    'r_g_int': _Num('Ω', _d.rGInt),
-    'l_d': _Num('H', _d.lD),
-    'l_s': _Num('H', _d.lS),
-    'l_g': _Num('H', _d.lG),
-    'alpha': _Num('', _d.alpha),
-    'v_th_tc': _Num('V/K', _d.vThTc),
-    'mobility_exp': _Num('', _d.mobilityExp),
-    'lambda': _Num('1/V', _d.lambda),
-    'dibl': _Num('', _d.dibl),
-    'v_f0': _Num('V', _body?.vF0),
-    'r_f': _Num('Ω', _body?.rF),
-    'v_f0_tc': _Num('V/K', _body?.vF0Tc ?? 0),
-    'r_f_tc': _Num('1/K', _body?.rFTc ?? 0),
-    'i_f': _Num('A', _recovery?.iF),
-    'di_dt': _Num('A/s', _recovery?.diDt),
-    'q_rr': _Num('C', _recovery?.qRr),
-    'i_rm': _Num('A', _recovery?.iRm),
+    'v_ds_max': _num0('V', _d.vDsMax),
+    'v_gs_1': _num0('V', _d.transferLow.vGs),
+    'i_d_1': _num0('A', _d.transferLow.iD),
+    'v_gs_2': _num0('V', _d.transferHigh.vGs),
+    'i_d_2': _num0('A', _d.transferHigh.iD),
+    'v_gs_on': _num0('V', _d.vGsOn),
+    'r_ds_on_25': _num0('Ω', _d.rDsOn25),
+    'r_ds_on_tc': _num0('1/K', _d.rDsOnTc),
+    'r_g_int': _num0('Ω', _d.rGInt),
+    'l_d': _num0('H', _d.lD),
+    'l_s': _num0('H', _d.lS),
+    'l_g': _num0('H', _d.lG),
+    'alpha': _Num('', _isNew ? 2 : _d.alpha),
+    'v_th_tc': _Num('V/K', _isNew ? 0 : _d.vThTc),
+    'mobility_exp': _Num('', _isNew ? 0 : _d.mobilityExp),
+    'lambda': _Num('1/V', _isNew ? 0 : _d.lambda),
+    'dibl': _Num('', _isNew ? 0 : _d.dibl),
+    'v_f0': _num0('V', _body?.vF0),
+    'r_f': _num0('Ω', _body?.rF),
+    'v_f0_tc': _Num('V/K', _isNew ? 0 : _body?.vF0Tc ?? 0),
+    'r_f_tc': _Num('1/K', _isNew ? 0 : _body?.rFTc ?? 0),
+    'i_f': _num0('A', _recovery?.iF),
+    'di_dt': _num0('A/s', _recovery?.diDt),
+    'q_rr': _num0('C', _recovery?.qRr),
+    'i_rm': _num0('A', _recovery?.iRm),
   };
 
   /// V_DS, C_iss, C_oss, C_rss per row.
   late final List<List<_Num>> _rows = [
-    for (final c in _d.capacitances) _row(c),
+    for (final c in _d.capacitances) _row(c, example: _isNew),
   ];
 
   late bool _hasBody = _body != null;
   late bool _hasRecovery = _recovery != null;
-  late bool _kelvin = _d.kelvinSource;
+  late bool _kelvin = !_isNew && _d.kelvinSource;
+  final _more = ExpansibleController();
+
+  /// The fields of "more values".
+  static const _moreKeys = {
+    'alpha',
+    'v_th_tc',
+    'mobility_exp',
+    'lambda',
+    'dibl',
+    'v_f0_tc',
+    'r_f_tc',
+  };
 
   /// Fields that hold no number, after an attempt to save.
   Set<_Num> _wrong = const {};
   String? _error;
   bool _busy = false;
 
-  static List<_Num> _row(CapacitanceRowDto? c) => [
-    _Num('V', c?.vDs),
-    _Num('F', c?.cIss),
-    _Num('F', c?.cOss),
-    _Num('F', c?.cRss),
+  static List<_Num> _row(CapacitanceRowDto? c, {bool example = false}) => [
+    for (final (unit, v) in [
+      ('V', c?.vDs),
+      ('F', c?.cIss),
+      ('F', c?.cOss),
+      ('F', c?.cRss),
+    ])
+      example ? _Num(unit, null, example: v) : _Num(unit, v),
   ];
+
+  /// The rows that are filled in; the first one if none is.
+  List<List<_Num>> get _usedRows {
+    final used = [
+      for (final r in _rows)
+        if (r.any((n) => n.text.text.trim().isNotEmpty)) r,
+    ];
+    return used.isEmpty ? [_rows.first] : used;
+  }
+
+  void _removeRow(List<_Num> r) {
+    setState(() => _rows.remove(r));
+    // The fields still hold the controllers until the next frame.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      for (final n in r) {
+        n.text.dispose();
+      }
+    });
+  }
 
   @override
   void dispose() {
+    _more.dispose();
     for (final t in _texts.values) {
       t.dispose();
     }
@@ -136,10 +180,11 @@ class _DetailedDeviceDialogState extends ConsumerState<DetailedDeviceDialog> {
   };
 
   Future<void> _save() async {
+    final rows = _usedRows;
     final used = [
       for (final e in _nums.entries)
         if (!_unused.contains(e.key)) e.value,
-      ..._rows.expand((r) => r),
+      ...rows.expand((r) => r),
     ];
     final wrong = {
       for (final n in used)
@@ -149,6 +194,7 @@ class _DetailedDeviceDialogState extends ConsumerState<DetailedDeviceDialog> {
       _wrong = wrong;
       _error = wrong.isEmpty ? null : context.l10n.switchingDeviceNumbers;
     });
+    if (wrong.any((n) => _moreKeys.any((k) => _nums[k] == n))) _more.expand();
     if (wrong.isNotEmpty) return;
     double n(String key) => _nums[key]!.value!;
     String t(String key) => _texts[key]!.text.trim();
@@ -168,7 +214,7 @@ class _DetailedDeviceDialogState extends ConsumerState<DetailedDeviceDialog> {
       rDsOnTc: n('r_ds_on_tc'),
       rGInt: n('r_g_int'),
       capacitances: [
-        for (final r in _rows)
+        for (final r in rows)
           CapacitanceRowDto(
             vDs: r[0].value!,
             cIss: r[1].value!,
@@ -232,6 +278,7 @@ class _DetailedDeviceDialogState extends ConsumerState<DetailedDeviceDialog> {
           decoration: InputDecoration(
             isDense: true,
             labelText: label,
+            hintText: n.hint.isEmpty ? null : n.hint,
             suffixText: n.unit.isEmpty ? null : n.unit,
             errorText: _wrong.contains(n)
                 ? context.l10n.schematicFieldNotANumberError
@@ -362,7 +409,7 @@ class _DetailedDeviceDialogState extends ConsumerState<DetailedDeviceDialog> {
                         icon: const Icon(Icons.delete_outline),
                         onPressed: _rows.length < 2
                             ? null
-                            : () => setState(() => _rows.remove(r)),
+                            : () => _removeRow(r),
                       ),
                     ],
                   ),
@@ -413,6 +460,7 @@ class _DetailedDeviceDialogState extends ConsumerState<DetailedDeviceDialog> {
               ], hint: l.switchingDevicePackageHint),
               ExpansionTile(
                 key: const Key('switching.device.more'),
+                controller: _more,
                 tilePadding: EdgeInsets.zero,
                 childrenPadding: const EdgeInsets.only(bottom: 12),
                 title: Text(l.switchingDeviceMore),
