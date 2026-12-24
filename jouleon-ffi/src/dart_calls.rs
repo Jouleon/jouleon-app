@@ -68,7 +68,7 @@ enum Reply {
 }
 
 /// Hands a call to Dart; `false` if nobody listens any more.
-type Listener = Box<dyn Fn(DartCallDto) -> bool + Send>;
+type Listener = Arc<dyn Fn(DartCallDto) -> bool + Send + Sync>;
 
 struct Calls {
     listener: Mutex<Option<Listener>>,
@@ -91,9 +91,10 @@ impl Calls {
             w.1.insert(id, sender);
             id
         };
-        let sent = lock(&self.listener)
-            .as_ref()
-            .is_some_and(|l| l(DartCallDto { id, prompt, action }));
+        // Not called under the lock: `dart_calls_close` takes it on the browser's main thread,
+        // which must not wait.
+        let listener = lock(&self.listener).clone();
+        let sent = listener.is_some_and(|l| l(DartCallDto { id, prompt, action }));
         if !sent {
             lock(&self.waiting).1.remove(&id);
             return None;
@@ -154,7 +155,7 @@ pub fn dart_calls_new() -> DartCalls {
 /// listener fails. Every call has to be answered, or [`dart_calls_close`] has to end them.
 #[flutter_rust_bridge::frb(sync)]
 pub fn dart_calls_listen(calls: &DartCalls, sink: crate::frb_generated::StreamSink<DartCallDto>) {
-    *lock(&calls.inner.listener) = Some(Box::new(move |c| sink.add(c).is_ok()));
+    *lock(&calls.inner.listener) = Some(Arc::new(move |c| sink.add(c).is_ok()));
 }
 
 /// Answers the call `id` that had a prompt; does nothing if it does not wait any more.
@@ -209,7 +210,7 @@ mod tests {
         answer: impl Fn(&DartCalls, DartCallDto) + Send + 'static,
     ) -> std::thread::JoinHandle<()> {
         let (tx, rx) = channel();
-        *lock(&calls.inner.listener) = Some(Box::new(move |c| tx.send(c).is_ok()));
+        *lock(&calls.inner.listener) = Some(Arc::new(move |c| tx.send(c).is_ok()));
         let calls = DartCalls {
             inner: calls.inner.clone(),
         };

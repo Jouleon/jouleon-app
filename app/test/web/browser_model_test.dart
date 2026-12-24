@@ -32,6 +32,10 @@ class FakeBrowserModel implements BrowserModel {
   final List<String> replies;
   final prompts = <ChatPromptDto>[];
 
+  /// If set, [chat] waits for it.
+  Completer<void>? writing;
+  int interrupts = 0;
+
   /// The running load and its progress callback; the test ends it.
   Completer<void>? loading;
   void Function(BrowserModelProgress)? onProgress;
@@ -70,11 +74,12 @@ class FakeBrowserModel implements BrowserModel {
   @override
   Future<ChatReplyDto> chat(ChatPromptDto prompt) async {
     prompts.add(prompt);
+    await writing?.future;
     return ChatReplyDto(text: replies.removeAt(0), cancelled: false);
   }
 
   @override
-  void interrupt() {}
+  void interrupt() => interrupts++;
 
   @override
   Future<void> remove() async {
@@ -241,6 +246,36 @@ void main() {
     await tester.pumpAndSettle();
     expect(c.read(assistantProvider).busy, isFalse);
     expect(c.read(assistantProvider).enabled, isFalse);
+  });
+
+  testWidgets('the stop button ends a reply without waiting for the model', (
+    tester,
+  ) async {
+    final model = FakeBrowserModel(
+      stored: true,
+      replies: ['{"answer": "Zu spät."}', '{"answer": "Hallo."}'],
+    )..loaded = true;
+    model.writing = Completer<void>();
+    final c = await pumpDemo(tester, model);
+    AssistantState state() => c.read(assistantProvider);
+    Future<void> ask(String text) async {
+      await tester.enterText(key('assistant.input'), text);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.tap(key('assistant.send'));
+    }
+
+    await ask('Wer bist du?');
+    await until(tester, () => model.prompts.isNotEmpty);
+    expect(state().busy, isTrue);
+    await tester.tap(key('assistant.cancel'));
+    await until(tester, () => !state().busy);
+    expect(state().turns.last.status, TurnStatus.cancelled);
+    expect(model.interrupts, 1);
+    // The late reply goes nowhere, and the next question gets its own.
+    model.writing!.complete();
+    await ask('Hallo');
+    await until(tester, () => find.text('Hallo.').evaluate().isNotEmpty);
+    expect(find.text('Zu spät.'), findsNothing);
   });
 
   testWidgets('what a cancelled download left can be deleted', (tester) async {

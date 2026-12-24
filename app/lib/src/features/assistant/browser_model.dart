@@ -209,16 +209,32 @@ class _BrowserConnection extends RustConnection {
   late final StreamSubscription<DartCallDto> _sub;
   Future<AppActionReplyDto> Function(AppActionDto action)? _run;
 
+  /// Ids of the prompts without a reply.
+  final _open = <int>{};
+
   @override
   Future<void> setAppHost(
     Future<AppActionReplyDto> Function(AppActionDto action) run,
   ) async => _run = run;
 
+  /// Ends the waiting prompts at once; the model may be before or in its reply.
+  @override
+  void cancel() {
+    super.cancel();
+    for (final id in _open) {
+      dartCallsReplyChat(calls: _calls, id: id, reply: _cancelled);
+    }
+    _open.clear();
+  }
+
+  static const _cancelled = ChatReplyDto(text: '', cancelled: true);
+
   /// Always replies: the session waits for it.
   Future<void> _answer(DartCallDto call) async {
     if (call.prompt case final prompt?) {
-      final reply = await _write(prompt);
-      if (_calls.isDisposed) return;
+      _open.add(call.id);
+      final reply = await _write(call.id, prompt);
+      if (!_open.remove(call.id) || _calls.isDisposed) return;
       dartCallsReplyChat(calls: _calls, id: call.id, reply: reply);
     } else if (call.action case final action?) {
       final reply = await _perform(action);
@@ -227,9 +243,10 @@ class _BrowserConnection extends RustConnection {
     }
   }
 
-  Future<ChatReplyDto> _write(ChatPromptDto prompt) async {
+  Future<ChatReplyDto> _write(int id, ChatPromptDto prompt) async {
     try {
       await _controller.ensureLoaded();
+      if (!_open.contains(id)) return _cancelled;
       return await _model.chat(prompt);
     } catch (e) {
       return ChatReplyDto(text: '', error: '$e', cancelled: false);
@@ -246,6 +263,7 @@ class _BrowserConnection extends RustConnection {
 
   @override
   void dispose() {
+    _open.clear();
     super.dispose();
     dartCallsClose(calls: _calls);
     unawaited(_sub.cancel());

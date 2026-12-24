@@ -62,6 +62,8 @@ let engine = null;
  */
 let abortLoad = null;
 let abortChat = null;
+/** The last request to the engine; settles, without an error, when the engine is free again. */
+let lastRequest = null;
 
 const appConfig = () => ({ model_list: [variant], cacheBackend: 'cache' });
 
@@ -205,6 +207,7 @@ export function stop() {
   abortChat?.();
   worker?.terminate();
   worker = null;
+  lastRequest = null;
   engine = null;
 }
 
@@ -215,28 +218,38 @@ export function stop() {
 export async function chat(request) {
   if (!engine) throw new Error('the model is not loaded');
   const { messages, grammar, maxTokens, temperature } = JSON.parse(request);
+  let abort;
   const stopped = new Promise((resolve) => {
-    abortChat = () => resolve(null);
+    abort = () => resolve(null);
   });
+  abortChat = abort;
+  const own = engine;
+  const write = async () => {
+    await lastRequest; // An interrupted reply may still be ending.
+    if (engine !== own || abortChat !== abort) return null;
+    const request = own.chat.completions.create({
+      messages,
+      temperature,
+      max_tokens: maxTokens,
+      response_format: { type: 'grammar', grammar },
+      extra_body: { enable_thinking: false },
+    });
+    lastRequest = request.then(
+      () => {},
+      () => {},
+    );
+    return request;
+  };
   let reply;
   try {
-    reply = await Promise.race([
-      engine.chat.completions.create({
-        messages,
-        temperature,
-        max_tokens: maxTokens,
-        response_format: { type: 'grammar', grammar },
-        extra_body: { enable_thinking: false },
-      }),
-      stopped,
-    ]);
+    reply = await Promise.race([write(), stopped]);
   } catch (e) {
     // The worker only passes the text of an error on. It may be a lost graphics device, which
     // does not come back; the next load starts a new worker, with the files from the cache.
     stop();
     throw e;
   } finally {
-    abortChat = null;
+    if (abortChat === abort) abortChat = null;
   }
   if (reply === null) return JSON.stringify({ text: '', cancelled: true });
   const choice = reply.choices[0];
@@ -246,9 +259,18 @@ export async function chat(request) {
   });
 }
 
-/** Stops the running `chat`, which then ends with `cancelled`. */
+/** Ends the running `chat` with `cancelled`, and the engine's work on it soon after. */
 export function interrupt() {
-  engine?.interruptGenerate();
+  if (!abortChat) return;
+  abortChat();
+  abortChat = null;
+  // WebLLM forgets an interrupt that comes before the request has started: repeat it.
+  const own = engine;
+  own.interruptGenerate();
+  const again = setInterval(() => own.interruptGenerate(), 200);
+  const done = () => clearInterval(again);
+  if (lastRequest) lastRequest.then(done);
+  else done();
 }
 
 /** Deletes the model from the browser. */

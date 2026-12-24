@@ -92,6 +92,9 @@ async function checkAssistantModule(page) {
     globalThis.scripted = { chat: 'hang' };
     got.loaded = await load();
     running = outcome(m.chat(request));
+    await soon(() => m.interrupt());
+    got.interrupted = await running;
+    running = outcome(m.chat(request));
     await soon(() => m.remove());
     got.removedWhileWriting = await running;
     globalThis.scripted = { chat: 'Error: device lost' };
@@ -108,6 +111,7 @@ async function checkAssistantModule(page) {
     removedWhileLoading: 'error: cancelled',
     noSpace: 'error: storage',
     loaded: 'done',
+    interrupted: '{"text":"","cancelled":true}',
     removedWhileWriting: '{"text":"","cancelled":true}',
     failed: 'error: Error: device lost',
     afterFailure: 'error: the model is not loaded',
