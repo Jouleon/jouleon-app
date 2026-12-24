@@ -289,6 +289,27 @@ String _deviceField(String s) => switch (s) {
 /// Notes and errors of the real switching edges (`jouleon_io::detail` and
 /// `jouleon_core::circuit::detailed`).
 final List<_Rule> _switchingRules = [
+  // Descriptions of the built-in real parts, with the limits of their values.
+  (
+    RegExp(
+      r'^GeneSiC (\d+) V, ([\d.]+) mΩ \((\d+) V\) SiC MOSFET, (\S+)\. For 25 °C: without '
+      r'reverse recovery, switching loss at 175 °C about (\d+) % too low$',
+    ),
+    (m) =>
+        'SiC-MOSFET von GeneSiC, ${_g(m, 1)} V, ${_g(m, 2).replaceFirst('.', ',')} mΩ (bei ${_g(m, 3)} V), '
+        '${_g(m, 4)}. Gilt für 25 °C: ohne Sperrverzögerung; bei 175 °C sind die '
+        'Schaltverluste etwa ${_g(m, 5)} % zu niedrig.',
+  ),
+  (
+    RegExp(
+      r'^GeneSiC (\d+) V, ([\d.]+) mΩ \((\d+) V\) SiC MOSFET, (\S+)\. For 25 °C and small gate '
+      r'resistors: switching loss up to (\d+) % too low at (\d+) Ω and about (\d+) % at 175 °C$',
+    ),
+    (m) =>
+        'SiC-MOSFET von GeneSiC, ${_g(m, 1)} V, ${_g(m, 2).replaceFirst('.', ',')} mΩ (bei ${_g(m, 3)} V), '
+        '${_g(m, 4)}. Gilt für 25 °C und kleine Gate-Widerstände: Bei ${_g(m, 6)} Ω sind die '
+        'Schaltverluste bis zu ${_g(m, 5)} % zu niedrig, bei 175 °C etwa ${_g(m, 7)} %.',
+  ),
   (
     RegExp(
       r'^(.+): the peak voltage of (\S+) V is above the rating of (\S+) V$',

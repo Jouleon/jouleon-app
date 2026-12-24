@@ -96,7 +96,10 @@ List<ComponentInfo> projectComponents({required ProjectDto project}) =>
 /// [`list_components`] per source: the built-in library, then the project's embedded
 /// components, then the records of the user library `user_library_json` (`None`: none) that
 /// the project does not embed yet (an embedded copy wins over the library record with the same
-/// id). Errors: invalid `components_json` or user library.
+/// id). Every id is listed from one source only: a real part number can also be in the built-in
+/// library, then the built-in part is left out, because the own record counts. The other way
+/// round for a user record that `project` cannot use: the id of a built-in example part, or of a
+/// built-in part that a placement uses. Errors: invalid `components_json` or user library.
 List<ComponentInfo> projectPartChoices({
   required ProjectDto project,
   String? userLibraryJson,
@@ -109,7 +112,7 @@ List<ComponentInfo> projectPartChoices({
 /// embedded (copied into `components_json`), so that a placement can use it and the project
 /// file stays self-contained. Does not change any placement. A component the project already
 /// embeds under this id is kept unchanged. Errors: invalid user library or `components_json`,
-/// no such record, or a record the project format refuses (e.g. an id of a built-in part).
+/// no such record, or a record the project format refuses (e.g. an id of a built-in example part).
 ProjectDto projectEmbedComponent({
   required ProjectDto project,
   required String userLibraryJson,

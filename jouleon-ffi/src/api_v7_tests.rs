@@ -104,7 +104,7 @@ fn embed_copies_a_user_record_and_drop_unused_removes_it() {
     used.parts[0].library_id = EMBEDDED_ID.into();
     assert_eq!(project_drop_unused_components(used.clone()).unwrap(), used);
     assert!(project_evaluate(used).is_ok());
-    // Errors: unknown id, invalid library, an id of a built-in part.
+    // Errors: unknown id, invalid library, an id of a built-in example part.
     assert!(project_embed_component(p.clone(), lib, "nope".into()).is_err());
     assert!(project_embed_component(p.clone(), "{".into(), EMBEDDED_ID.into()).is_err());
     let mut clash = jouleon_library::read_library(&user_library()).unwrap();
@@ -134,6 +134,47 @@ fn part_choices_are_builtin_then_project_then_user_library() {
     assert_eq!(c.len(), builtin.len() + 1);
     assert_eq!(c[builtin.len()].origin, ComponentOriginDto::Project);
     assert!(project_part_choices(project_new(Topology::Buck), Some("{".into())).is_err());
+}
+
+/// A part number that is in the built-in library and in an own record is listed once.
+#[test]
+fn own_record_of_a_builtin_part_replaces_it_in_the_choices() {
+    const ID: &str = "G3R40MT12K";
+    let mut lib = jouleon_library::read_library(&user_library()).unwrap();
+    let mut own = jouleon_library::find(ID).unwrap();
+    own.description = "own values".into();
+    lib.parts = vec![own];
+    let json = jouleon_library::write_library(&lib).unwrap();
+    let entries = |p: &ProjectDto| -> Vec<ComponentInfo> {
+        project_part_choices(p.clone(), Some(json.clone()))
+            .unwrap()
+            .into_iter()
+            .filter(|c| c.id == ID)
+            .collect()
+    };
+    let p = project_new(Topology::Buck);
+    let c = entries(&p);
+    assert_eq!(c.len(), 1);
+    assert_eq!(c[0].origin, ComponentOriginDto::UserLibrary);
+    // A project that uses the built-in part: that one stays listed.
+    let mut uses = p.clone();
+    uses.parts[0].library_id = ID.into();
+    let c = entries(&uses);
+    assert_eq!(c.len(), 1);
+    assert_eq!(c[0].origin, ComponentOriginDto::Builtin);
+    // Embedded: the project's record.
+    let e = project_embed_component(p, json.clone(), ID.into()).unwrap();
+    let c = entries(&e);
+    assert_eq!(c.len(), 1);
+    assert_eq!(c[0].origin, ComponentOriginDto::Project);
+    assert_eq!(c[0].description, "own values");
+    // The id of an example part stays the built-in one.
+    lib.parts[0] = jouleon_library::find("example-si-100v").unwrap();
+    let json = jouleon_library::write_library(&lib).unwrap();
+    let c = project_part_choices(project_new(Topology::Buck), Some(json)).unwrap();
+    let c: Vec<_> = c.iter().filter(|c| c.id == "example-si-100v").collect();
+    assert_eq!(c.len(), 1);
+    assert_eq!(c[0].origin, ComponentOriginDto::Builtin);
 }
 
 #[test]

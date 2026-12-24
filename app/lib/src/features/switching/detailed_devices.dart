@@ -78,7 +78,9 @@ class DetailedDevices extends AsyncNotifier<List<DetailedDeviceDto>> {
   /// would overwrite it.
   Future<void> put(DetailedDeviceDto device, {String? replaces}) async {
     final all = await future;
-    if (ref.read(_builtinDevicesProvider).any((d) => d.id == device.id)) {
+    // An own device may be older than the built-in one of the same name; it can still be changed.
+    if (device.id != replaces &&
+        ref.read(_builtinDevicesProvider).any((d) => d.id == device.id)) {
       throw 'duplicate part id: ${device.id}';
     }
     await _write([
@@ -101,13 +103,16 @@ final _builtinDevicesProvider = Provider<List<DetailedDeviceDto>>(
   (ref) => detailedDevicesBuiltin(),
 );
 
-/// Every device to choose from, the built-in ones first.
-final detailedDeviceChoicesProvider = Provider<List<DetailedDeviceDto>>(
-  (ref) => [
-    ...ref.watch(_builtinDevicesProvider),
-    ...ref.watch(detailedDevicesProvider).value ?? const [],
-  ],
-);
+/// Every device to choose from, the built-in ones first. A device of the user takes the place of
+/// the built-in one with the same name.
+final detailedDeviceChoicesProvider = Provider<List<DetailedDeviceDto>>((ref) {
+  final own = ref.watch(detailedDevicesProvider).value ?? const [];
+  return [
+    for (final d in ref.watch(_builtinDevicesProvider))
+      if (!own.any((o) => o.id == d.id)) d,
+    ...own,
+  ];
+});
 
 /// Name of [d] in lists.
 String detailedDeviceLabel(AppLocalizations l, DetailedDeviceDto d) =>

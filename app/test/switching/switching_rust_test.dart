@@ -14,6 +14,7 @@ import 'package:jouleon/src/features/schematic/schematic_run.dart';
 import 'package:jouleon/src/features/switching/detailed_devices.dart';
 import 'package:jouleon/src/features/switching/switching_controller.dart';
 import 'package:jouleon/src/features/switching/switching_page.dart';
+import 'package:jouleon/src/rust/detail.dart';
 import 'package:jouleon/src/rust/frb_generated.dart';
 import 'package:jouleon/src/rust/schematic.dart';
 import 'package:jouleon/src/shell/app_view.dart';
@@ -393,6 +394,63 @@ void main() {
     await tester.pumpAndSettle();
     expect(c.read(detailedDevicesProvider).value, isEmpty);
   });
+
+  testWidgets('a built-in real part shows its limits in German', (
+    tester,
+  ) async {
+    final (c, _) = await pump(tester);
+    final limits = find.byKey(const Key('switching.device.limits'));
+    expect(limits, findsNothing);
+    final parts = c
+        .read(detailedDeviceChoicesProvider)
+        .where((d) => d.source != null)
+        .toList();
+    expect(parts.map((d) => d.id), containsAll(['G3R40MT12K', 'G3F25MT06K']));
+    for (final d in parts) {
+      final ctl = c.read(switchingProvider.notifier);
+      ctl.set(c.read(switchingProvider).copyWith(deviceId: d.id));
+      await tester.pumpAndSettle();
+      final text = tester.widget<Text>(limits).data!;
+      expect(text, startsWith('SiC-MOSFET von GeneSiC'), reason: d.id);
+      expect(text, contains('zu niedrig'), reason: d.id);
+      expect(find.byKey(const Key('switching.device.edit')), findsNothing);
+    }
+  });
+
+  testWidgets(
+    'an own device takes the place of a built-in one of the same name',
+    (tester) async {
+      final builtin = detailedDevicesBuiltin().firstWhere(
+        (d) => d.id == 'G3R40MT12K',
+      );
+      // Stored before the library had the part.
+      final (c, store) = await pump(
+        tester,
+        json: detailedDevicesToJson(devices: [builtin]),
+      );
+      expect(
+        c.read(detailedDeviceChoicesProvider).where((d) => d.id == builtin.id),
+        hasLength(1),
+      );
+      final ctl = c.read(switchingProvider.notifier);
+      ctl.set(c.read(switchingProvider).copyWith(deviceId: builtin.id));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('switching.device.limits')), findsNothing);
+      await tap(tester, 'switching.device.edit');
+      await tester.pumpAndSettle();
+      await enter(tester, 'switching.device.r_g_int', '7,5');
+      await tester.tap(find.byKey(const Key('switching.device.save')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('switching.device.save')), findsNothing);
+      expect(c.read(detailedDevicesProvider).value!.single.rGInt, 7.5);
+
+      // Deleted: the built-in one is back.
+      await c.read(detailedDevicesProvider.notifier).remove(builtin.id);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('switching.device.limits')), findsOneWidget);
+      expect(store.json, isNot(contains(builtin.id)));
+    },
+  );
 
   testWidgets('the view and the dialog fit a phone', (tester) async {
     await pump(tester);
