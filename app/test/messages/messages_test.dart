@@ -25,6 +25,51 @@ void main() {
     );
   });
 
+  test('messages of the PLECS import are translated with units', () {
+    const file = 'PLECS file: ';
+    expect(
+      germanError(
+        '${file}turn-on loss: i = 500 is outside the data of the file, 0 to 100',
+      ),
+      'Einschaltenergie: Der Strom (500 A) liegt außerhalb der Daten der Datei '
+      '(0 bis 100 A).',
+    );
+    expect(
+      germanError(
+        '${file}turn-on loss: table "EonVsRg(Vds=400)": first value = 1000 is '
+        'outside the data of the file, 3 to 12',
+      ),
+      'Einschaltenergie: Der 1. Wert der Tabelle „EonVsRg(Vds=400)“ (1000) '
+      'liegt außerhalb der Daten der Datei (3 bis 12).',
+    );
+    expect(
+      germanError('${file}the voltage must be finite and > 0'),
+      'Die Spannung muss größer als 0 sein.',
+    );
+    // A note about a missing value, and a variable without a lower limit.
+    expect(
+      germanError(
+        'invalid parameter: ${file}conduction loss with the gate off: i = -7.5 '
+        'is outside the data of the file, -50 to -0.5',
+      ),
+      'Body-Diode: Der Strom (-7,5 A) liegt außerhalb der Daten der Datei '
+      '(-50 bis -0,5 A).',
+    );
+    expect(
+      germanError(
+        '${file}Vgon = 25.5 is outside the range of the file, - to 20',
+      ),
+      'Vgon = 25,5 liegt außerhalb des Bereichs der Datei (höchstens 20).',
+    );
+    expect(
+      germanError('${file}has no turn-on loss'),
+      'In der Datei fehlt: Einschaltenergie.',
+    );
+    expect(germanError(': field id is empty'), 'Bitte eine ID eintragen.');
+    expect(germanError('${file}something new'), 'PLECS-Datei: something new');
+    expect(germanError('duplicate part id: a'), 'Die ID „a“ gibt es schon.');
+  });
+
   test('the required simulation input of modes 2 and 3 is translated', () {
     expect(
       germanError(

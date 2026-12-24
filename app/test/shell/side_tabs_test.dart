@@ -8,11 +8,13 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jouleon/src/developer_pages.dart';
 import 'package:jouleon/src/features/datasheet/datasheet_import.dart';
+import 'package:jouleon/src/features/datasheet/plecs_import.dart';
 import 'package:jouleon/src/features/project/project_controller.dart';
 import 'package:jouleon/src/features/project/project_edit.dart';
 import 'package:jouleon/src/features/schematic/schematic_project.dart';
 import 'package:jouleon/src/rust/api.dart';
 import 'package:jouleon/src/rust/frb_generated.dart';
+import 'package:jouleon/src/rust/plecs.dart';
 import 'package:jouleon/src/shell/app_view.dart';
 import 'package:jouleon/src/shell/side_tabs.dart';
 import 'package:material_ui/material_ui.dart';
@@ -398,6 +400,30 @@ void main() {
     await app.tap('datasheet.cancel');
     expect(app.container.read(datasheetDraftProvider), isNull);
     expect(find.byKey(const Key('library.import')), findsOneWidget);
+
+    // The same for a PLECS model; a second import leads to the one in progress.
+    app.container.read(plecsDraftProvider.notifier).start((
+      model: plecsRead(file: _plecs),
+      file: _plecs,
+      fileName: 'x.xml',
+    ));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('plecs.tj')), '125');
+    await tester.enterText(find.byKey(const Key('plecs.reviewer')), 'Ada');
+    await app.tap('tab.datasheet.close');
+    await app.openByMenu(AppView.settings);
+    for (final button in ['library.import', 'library.importPlecs']) {
+      await tester.ensureVisible(find.byKey(Key(button)));
+      await tester.pumpAndSettle();
+      await app.tap(button);
+      expect(app.tabs.active, AppView.datasheet);
+      expect(find.text('125'), findsOneWidget);
+      expect(find.text('Ada'), findsOneWidget);
+      await app.openByMenu(AppView.settings);
+    }
+    await app.openByMenu(AppView.datasheet);
+    await app.tap('plecs.cancel');
+    expect(app.container.read(plecsDraftProvider), isNull);
   });
 
   testWidgets('expand, divider and the remembered width', (tester) async {
@@ -444,6 +470,10 @@ void main() {
     expect(m.projects['/a']!.active, isNull);
   });
 }
+
+final _plecs = File(
+  '../jouleon-ffi/tests/shared/jouleon-io/data/plecs_example.xml',
+).readAsBytesSync();
 
 const _extract = DatasheetExtractDto(
   view: DatasheetViewDto(
