@@ -346,6 +346,28 @@ final List<_Rule> _controllerRules = [
     (m) => 'Der Speicher des Reglers (this) ist zu groß',
   ),
   (
+    RegExp(r'^a value is too large \(at most (\d+) entries in one expression'),
+    (m) =>
+        'Ein Wert ist zu groß (höchstens ${_g(m, 1)} Einträge in einem '
+        'Ausdruck). Fülle einen großen Speicher in mehreren Schritten',
+  ),
+  (
+    RegExp(r'^this expression is too long or nested too deep'),
+    (m) =>
+        'Dieser Ausdruck ist zu lang oder zu tief verschachtelt. Teile ihn '
+        'auf, und schreibe eine lange Kette von else if als switch',
+  ),
+  (
+    RegExp(r'^zeros needs a number from 0 to (\d+)$'),
+    (m) => 'zeros braucht eine Zahl von 0 bis ${_g(m, 1)}',
+  ),
+  (
+    RegExp(r'^an array or map cannot be made a text'),
+    (m) =>
+        'Eine Liste oder Map lässt sich nicht in Text umwandeln. Nimm ihre '
+        'Werte einzeln',
+  ),
+  (
     RegExp(r'^a value is too large$'),
     (m) => 'Ein Wert ist zu groß (höchstens 1000 Einträge)',
   ),
