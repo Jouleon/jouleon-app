@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/l10n.dart';
 import '../features/datasheet/datasheet_import.dart'
-    show datasheetDraftProvider;
+    show partImportRunningProvider;
 import '../layout.dart';
 import '../platform.dart';
 import '../web/web_services.dart' show webDemoProvider;
@@ -49,8 +49,9 @@ class _SidePanelState extends ConsumerState<SidePanel> {
   Widget build(BuildContext context) {
     final s = ref.watch(sideTabsProvider);
     final active = s.active;
-    // A datasheet being checked stays alive without its tab: its values are not saved yet.
-    final draft = ref.watch(datasheetDraftProvider) != null;
+    // A datasheet or PLECS model being checked stays alive without its tab: its values are not
+    // saved yet.
+    final draft = ref.watch(partImportRunningProvider);
     if (active != null) _built.add(active);
     _built.removeWhere(
       (v) => !s.open.contains(v) && !(draft && v == AppView.datasheet),

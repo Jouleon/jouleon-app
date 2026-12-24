@@ -362,7 +362,7 @@ class _UserLibraryCardState extends ConsumerState<UserLibraryCard> {
 
   Future<void> _import() async {
     // Values still being checked are shown first; they end with "save" or "cancel" there.
-    if (ref.read(datasheetDraftProvider) != null) {
+    if (ref.read(partImportRunningProvider)) {
       ViewHost.maybeOf(context)?.open(AppView.datasheet);
       return;
     }
@@ -394,7 +394,7 @@ class _UserLibraryCardState extends ConsumerState<UserLibraryCard> {
 
   Future<void> _importPlecs() async {
     // An import in progress is shown first, as with a datasheet.
-    if (ref.read(plecsDraftProvider) != null) {
+    if (ref.read(partImportRunningProvider)) {
       ViewHost.maybeOf(context)?.open(AppView.datasheet);
       return;
     }
@@ -519,6 +519,14 @@ class DatasheetDraftController extends Notifier<DatasheetDraft?> {
 
   void clear() => state = null;
 }
+
+/// `true` while a datasheet or a PLECS model is open in the datasheet tab: there is one import at
+/// a time, and its entries are not saved yet.
+final partImportRunningProvider = Provider<bool>(
+  (ref) =>
+      ref.watch(datasheetDraftProvider) != null ||
+      ref.watch(plecsDraftProvider) != null,
+);
 
 /// The import of parts (tab "Datasheet"): the user library with its import buttons, or the
 /// values of the datasheet or PLECS model being imported.
