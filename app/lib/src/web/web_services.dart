@@ -43,32 +43,47 @@ const desktopAppDownloadUrl = 'https://github.com/jouleon/jouleon/releases';
 /// other builds get a placeholder.
 const benchmarkReportUrl = 'benchmark/';
 
-/// Text files of this visit: an uploaded file is kept in memory under its name (the "path" of
-/// the pages), a saved one is kept and downloaded under that name.
+/// Asks the user for a file of a type; `null` if cancelled.
+typedef UploadFile = Future<XFile?> Function(XTypeGroup type);
+
+Future<XFile?> _uploadFile(XTypeGroup type) =>
+    openFile(acceptedTypeGroups: [type]);
+
+/// Text files of this visit: an uploaded file is kept under its name (the "path" of the pages), a
+/// saved one is kept in memory and downloaded under that name.
 class _BrowserTextFiles {
-  _BrowserTextFiles(this.download);
+  _BrowserTextFiles(this.download, this.upload);
 
   final void Function(String name, Uint8List bytes, String mimeType) download;
+  final UploadFile upload;
 
-  /// Text of every file opened or saved in this visit, by name.
-  final Map<String, String> _texts = {};
+  /// Reads each file opened or saved in this visit, by name.
+  final Map<String, Future<String> Function()> _files = {};
 
-  /// Asks for a file of [type] and reads it; its name, or `null` if cancelled.
+  /// Asks for a file of [type]; its name, or `null` if cancelled. The file is read in [read],
+  /// where the pages show an error (too large, not UTF-8).
   Future<String?> pick(XTypeGroup type) async {
-    final file = await openFile(acceptedTypeGroups: [type]);
+    final file = await upload(type);
     if (file == null) return null;
-    // Refused before it is read; same limit and message as Rust's.
-    checkFileSize(await file.length());
-    _texts[file.name] = await file.readAsString();
+    _files[file.name] = () async {
+      // Refused before it is read; same limit and message as Rust's.
+      checkFileSize(await file.length());
+      final text = await file.readAsString();
+      // Kept: the browser cannot read the file again once it changed on the disk.
+      _files[file.name] = () async => text;
+      return text;
+    };
     return file.name;
   }
 
-  String read(String path) =>
-      _texts[path] ??
-      (throw StateError('$path is not open in this browser tab'));
+  Future<String> read(String path) async {
+    final file = _files[path];
+    if (file == null) throw StateError('$path is not open in this browser tab');
+    return file();
+  }
 
   void write(String path, String contents, String mimeType) {
-    _texts[path] = contents;
+    _files[path] = () async => contents;
     download(path, utf8.encode(contents), mimeType);
   }
 }
@@ -79,7 +94,8 @@ class BrowserProjectFileSystem implements ProjectFileSystem {
   BrowserProjectFileSystem({
     void Function(String name, Uint8List bytes, String mimeType) download =
         downloadBytes,
-  }) : _files = _BrowserTextFiles(download);
+    UploadFile upload = _uploadFile,
+  }) : _files = _BrowserTextFiles(download, upload);
 
   final _BrowserTextFiles _files;
 
@@ -98,7 +114,7 @@ class BrowserProjectFileSystem implements ProjectFileSystem {
       : '$suggestedName.$projectExtension';
 
   @override
-  Future<String> read(String path) async => _files.read(path);
+  Future<String> read(String path) => _files.read(path);
 
   @override
   Future<void> write(String path, String contents) async =>
@@ -111,7 +127,8 @@ class BrowserSchematicFileSystem implements SchematicFileSystem {
   BrowserSchematicFileSystem({
     void Function(String name, Uint8List bytes, String mimeType) download =
         downloadBytes,
-  }) : _files = _BrowserTextFiles(download);
+    UploadFile upload = _uploadFile,
+  }) : _files = _BrowserTextFiles(download, upload);
 
   final _BrowserTextFiles _files;
 
@@ -127,7 +144,7 @@ class BrowserSchematicFileSystem implements SchematicFileSystem {
   }) async => suggestedName;
 
   @override
-  Future<String> read(String path) async => _files.read(path);
+  Future<String> read(String path) => _files.read(path);
 
   @override
   Future<void> write(String path, String contents) async => _files.write(

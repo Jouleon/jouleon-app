@@ -3,6 +3,7 @@
 // tested in the browser by scripts/web/test.sh.
 import 'dart:convert';
 
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
@@ -13,6 +14,7 @@ import 'package:jouleon/src/features/schematic/schematic_canvas.dart';
 import 'package:jouleon/src/features/schematic/schematic_controller.dart';
 import 'package:jouleon/src/features/schematic/schematic_run.dart';
 import 'package:jouleon/src/features/schematic/template_schematic_view.dart';
+import 'package:jouleon/src/file_limits.dart';
 import 'package:jouleon/src/rust/api.dart';
 import 'package:jouleon/src/rust/frb_generated.dart';
 import 'package:jouleon/src/rust/schematic.dart';
@@ -28,6 +30,23 @@ import '../support/rust_library.dart';
 
 /// One download of the fake browser.
 typedef Download = ({String name, Uint8List bytes, String mimeType});
+
+/// An uploaded file with these [bytes].
+class _Upload extends Fake implements XFile {
+  _Upload(this.name, this.bytes, {int? size}) : size = size ?? bytes.length;
+
+  @override
+  final String name;
+  final List<int> bytes;
+  final int size;
+
+  @override
+  Future<int> length() async => size;
+
+  @override
+  Future<String> readAsString({Encoding encoding = utf8}) async =>
+      encoding.decode(bytes);
+}
 
 void main() {
   setUpAll(() async {
@@ -94,6 +113,41 @@ void main() {
         ]);
         expect(utf8.decode(downloads.first.bytes), '{"title": "Ω"}');
         expect(await fs.read('Filter.cir'), 'R1 a 0 1');
+      },
+    );
+
+    test(
+      'an upload that cannot be read fails in read, not in the dialog',
+      () async {
+        // The pages catch errors of `read` and show them.
+        Future<Object?> readError(_Upload file) async {
+          final fs = BrowserSchematicFileSystem(
+            download: (_, _, _) {},
+            upload: (_) async => file,
+          );
+          final path = await fs.pickOpen(SchematicFileKind.spice);
+          expect(path, file.name);
+          try {
+            await fs.read(path!);
+            return null;
+          } catch (e) {
+            return e;
+          }
+        }
+
+        expect(
+          await readError(_Upload('ok.cir', utf8.encode('R1 a 0 1'))),
+          null,
+        );
+        // A Latin-1 netlist: "1µ" is not UTF-8.
+        expect(
+          await readError(_Upload('lt.cir', latin1.encode('C1 b 0 1µ'))),
+          isFormatException,
+        );
+        expect(
+          await readError(_Upload('big.cir', const [], size: maxFileBytes + 1)),
+          isA<FileTooLargeException>(),
+        );
       },
     );
 
@@ -442,6 +496,25 @@ void main() {
       expectWholeDrawing(tester, container);
     });
 
+    testWidgets('a line more above the canvas does not rescale the drawing', (
+      tester,
+    ) async {
+      await pumpDemo(tester, size: const Size(1400, 900));
+      await openControlledBuck(tester);
+      SchematicCanvasState canvas() =>
+          tester.state<SchematicCanvasState>(find.byType(SchematicCanvas));
+      final view = canvas().view;
+      expect(canvas().isFitted, isTrue);
+      tester.view.physicalSize = const Size(1400, 876);
+      await tester.pumpAndSettle();
+      expect(canvas().view, same(view));
+      // A real change of the size does.
+      tester.view.physicalSize = const Size(1400, 600);
+      await tester.pumpAndSettle();
+      expect(canvas().view, isNot(same(view)));
+      expect(canvas().isFitted, isTrue);
+    });
+
     testWidgets('a template project shows its schematic', (tester) async {
       await pumpDemo(tester);
       await command(tester, '/neu buck');
@@ -467,6 +540,11 @@ void main() {
       );
       expect(container.read(unsavedWorkProvider), isTrue);
       editor.load(doc);
+      expect(container.read(unsavedWorkProvider), isFalse);
+      // The drawing of an own-circuit project that was given up is not work of its own.
+      editor.load(doc, linkedGeneration: -1);
+      editor.commit(schematicFromSpice(text: 'RC\nR1 a 0 1k\n.end\n'));
+      expect(container.read(schematicProvider).dirty, isTrue);
       expect(container.read(unsavedWorkProvider), isFalse);
       await command(tester, '/neu buck');
       await command(tester, 'f_sw 400k');

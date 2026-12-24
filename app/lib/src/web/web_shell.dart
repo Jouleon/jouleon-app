@@ -9,7 +9,6 @@ import '../../l10n/l10n.dart';
 import '../about.dart';
 import '../features/project/project_controller.dart';
 import '../features/schematic/schematic_controller.dart';
-import '../features/schematic/schematic_project.dart';
 import '../features/settings/language_settings.dart';
 import '../shell/assistant_shell.dart';
 import 'browser_file.dart';
@@ -24,8 +23,10 @@ const double webDemoCompactWidth = 600;
 final unsavedWorkProvider = Provider<bool>(
   (ref) =>
       ref.watch(projectProvider.select((s) => s.dirty)) ||
-      (ref.watch(schematicProvider.select((s) => s.dirty)) &&
-          !ref.watch(schematicLinkedProvider)),
+      // A drawing that was linked belongs to its project, also after that was replaced.
+      ref.watch(
+        schematicProvider.select((s) => s.dirty && s.linkedGeneration == null),
+      ),
 );
 
 /// Home of the web demo: banner and app shell.
