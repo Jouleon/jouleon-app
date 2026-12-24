@@ -168,11 +168,18 @@ class SchematicCanvasState extends ConsumerState<SchematicCanvas> {
   /// a fitted view follows it, and an untouched one is fitted if the drawing is cut. A view the
   /// user zoomed or moved stays.
   void _onLayout(Size size) {
-    if (size == _size) return;
+    final old = _size;
+    if (size == old) return;
     _size = size;
-    if (isFitted) {
+    // A line more or less above the canvas ("unsaved" in the banner after the first edit) must
+    // not rescale the drawing under the user's hand while it is still in view.
+    final slight =
+        old != null &&
+        size.width == old.width &&
+        (size.height - old.height).abs() < 48;
+    if (isFitted && !slight) {
       _fitSoon();
-    } else if (identical(view, const SchematicView())) {
+    } else if (isFitted || identical(view, const SchematicView())) {
       _fitIfCutSoon();
     }
   }
