@@ -23,6 +23,7 @@ pub mod mission;
 pub mod optimizer;
 pub mod params;
 pub mod passives;
+pub mod plecs;
 mod plot;
 mod run;
 pub mod schematic;

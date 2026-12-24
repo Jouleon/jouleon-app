@@ -192,9 +192,18 @@ pub(crate) fn save(
             .filter(|u| !u.is_empty()),
     };
     let record = datasheet::confirm(&c, &input).map_err(|e| e.to_string())?;
-    // The id must not shadow a part of the built-in library.
     let id = record.id().to_string();
-    if jouleon_library::find(&id).is_some() || jouleon_library::find_igbt(&id).is_some() {
+    add_to_library(user_library, &id, |lib| record.add_to(lib))
+}
+
+/// Adds a record with `add` to the user library file text `user_library` (`None` or blank: a new
+/// one) and returns the new text. The `id` must not shadow a part of the built-in library.
+pub(crate) fn add_to_library(
+    user_library: Option<&str>,
+    id: &str,
+    add: impl FnOnce(&mut Library),
+) -> Result<String, String> {
+    if jouleon_library::find(id).is_some() || jouleon_library::find_igbt(id).is_some() {
         return Err(format!("id {id} is already used by the built-in library"));
     }
     let mut lib = match user_library {
@@ -203,7 +212,7 @@ pub(crate) fn save(
         }
         _ => Library::default(),
     };
-    record.add_to(&mut lib);
+    add(&mut lib);
     jouleon_library::write_library(&lib).map_err(|e| e.to_string())
 }
 

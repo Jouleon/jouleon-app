@@ -21,6 +21,7 @@ import '../assistant/assistant_settings.dart';
 import '../workspace/sync_controller.dart';
 import '../workspace/vcs_service.dart';
 import '../../../l10n/l10n.dart';
+import 'plecs_import.dart';
 
 // ------------------------------------------------------------------------------------------
 // Services
@@ -330,7 +331,8 @@ class DatasheetStrings {
 
 DatasheetStrings _strings() => DatasheetStrings(currentL10n);
 
-String _errText(Object e) {
+/// The text of an error from the bridge without the name of its exception class.
+String datasheetErrorText(Object e) {
   final s = e.toString();
   for (final p in ['AnyhowException(', 'Exception: ', 'Bad state: ']) {
     if (s.startsWith(p)) {
@@ -384,9 +386,31 @@ class _UserLibraryCardState extends ConsumerState<UserLibraryCard> {
       if (mounted) {
         setState(() {
           _reading = false;
-          _error = _errText(e);
+          _error = datasheetErrorText(e);
         });
       }
+    }
+  }
+
+  Future<void> _importPlecs() async {
+    // An import in progress is shown first, as with a datasheet.
+    if (ref.read(plecsDraftProvider) != null) {
+      ViewHost.maybeOf(context)?.open(AppView.datasheet);
+      return;
+    }
+    setState(() => _error = null);
+    try {
+      final file = await ref.read(plecsPickerProvider)();
+      if (file == null || !mounted) return;
+      final model = ref.read(plecsServiceProvider).read(file.bytes);
+      ref.read(plecsDraftProvider.notifier).start((
+        model: model,
+        file: file.bytes,
+        fileName: file.name,
+      ));
+      ViewHost.maybeOf(context)?.open(AppView.datasheet);
+    } catch (e) {
+      if (mounted) setState(() => _error = datasheetErrorText(e));
     }
   }
 
@@ -441,6 +465,12 @@ class _UserLibraryCardState extends ConsumerState<UserLibraryCard> {
                   label: Text(t['import']),
                   onPressed: _reading ? null : _import,
                 ),
+                FilledButton.tonalIcon(
+                  key: const Key('library.importPlecs'),
+                  icon: const Icon(Icons.upload_file_outlined),
+                  label: Text(context.l10n.plecsImport),
+                  onPressed: _reading ? null : _importPlecs,
+                ),
                 if (_reading) ...[
                   const SizedBox(width: 4),
                   const SizedBox.square(
@@ -490,14 +520,29 @@ class DatasheetDraftController extends Notifier<DatasheetDraft?> {
   void clear() => state = null;
 }
 
-/// The datasheet import (tab "Datasheet"): the user library
-/// with its import button, or the values of the datasheet being imported.
+/// The import of parts (tab "Datasheet"): the user library with its import buttons, or the
+/// values of the datasheet or PLECS model being imported.
 class DatasheetView extends ConsumerWidget {
   const DatasheetView({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    void saved() =>
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(_strings()['saved'])));
+
     final draft = ref.watch(datasheetDraftProvider);
+    final plecs = ref.watch(plecsDraftProvider);
+    if (draft == null && plecs != null) {
+      return PlecsImportForm(
+        key: ObjectKey(plecs),
+        draft: plecs,
+        onDone: (ok) {
+          ref.read(plecsDraftProvider.notifier).clear();
+          if (ok) saved();
+        },
+      );
+    }
     if (draft == null) {
       return const SingleChildScrollView(
         padding: EdgeInsets.all(16),
@@ -508,16 +553,20 @@ class DatasheetView extends ConsumerWidget {
       key: ObjectKey(draft),
       extract: draft.extract,
       fileName: draft.fileName,
-      onDone: (saved) {
+      onDone: (ok) {
         ref.read(datasheetDraftProvider.notifier).clear();
-        if (saved) {
-          ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text(_strings()['saved'])));
-        }
+        if (ok) saved();
       },
     );
   }
 }
+
+/// A lower-case library id from a part number (the user may change it).
+String suggestPartId(String partNumber) => partNumber
+    .trim()
+    .toLowerCase()
+    .replaceAll(RegExp(r'[^a-z0-9.]+'), '-')
+    .replaceAll(RegExp(r'^-+|-+$'), '');
 
 /// The values read from a datasheet, to confirm, correct and save into the user library.
 class DatasheetImportForm extends ConsumerStatefulWidget {
@@ -561,15 +610,8 @@ class _DatasheetImportFormState extends ConsumerState<DatasheetImportForm> {
   @override
   void initState() {
     super.initState();
-    _record['id']!.text = _suggestId(_view.partNumber);
+    _record['id']!.text = suggestPartId(_view.partNumber);
   }
-
-  /// A lower-case id from the part number (the user may change it).
-  static String _suggestId(String partNumber) => partNumber
-      .trim()
-      .toLowerCase()
-      .replaceAll(RegExp(r'[^a-z0-9.]+'), '-')
-      .replaceAll(RegExp(r'^-+|-+$'), '');
 
   @override
   void dispose() {
@@ -589,7 +631,7 @@ class _DatasheetImportFormState extends ConsumerState<DatasheetImportForm> {
         _error = null;
       });
     } catch (e) {
-      setState(() => _error = _errText(e));
+      setState(() => _error = datasheetErrorText(e));
     }
   }
 
@@ -654,7 +696,7 @@ class _DatasheetImportFormState extends ConsumerState<DatasheetImportForm> {
         _view = _svc.mergeProposal(_view.candidateJson, p.resultJson!);
         merged = true;
       } catch (e) {
-        _error = _errText(e);
+        _error = datasheetErrorText(e);
       }
     }
     setState(() {
@@ -687,7 +729,7 @@ class _DatasheetImportFormState extends ConsumerState<DatasheetImportForm> {
       if (mounted) {
         setState(() {
           _busy = false;
-          _error = _errText(e);
+          _error = datasheetErrorText(e);
         });
       }
     }

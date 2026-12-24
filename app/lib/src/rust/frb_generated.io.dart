@@ -22,6 +22,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated_io.dart';
 
 import 'params.dart';
 import 'passives.dart';
+import 'plecs.dart';
 import 'schematic.dart';
 import 'transformer.dart';
 
@@ -454,6 +455,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PermeabilityBiasDto dco_decode_box_autoadd_permeability_bias_dto(dynamic raw);
+
+  @protected
+  PlecsConditionsDto dco_decode_box_autoadd_plecs_conditions_dto(dynamic raw);
+
+  @protected
+  PlecsRecordDto dco_decode_box_autoadd_plecs_record_dto(dynamic raw);
 
   @protected
   ProjectDto dco_decode_box_autoadd_project_dto(dynamic raw);
@@ -965,6 +972,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<PartDto> dco_decode_list_part_dto(dynamic raw);
 
   @protected
+  List<PlecsVariableDto> dco_decode_list_plecs_variable_dto(dynamic raw);
+
+  @protected
+  List<PlecsVariableValueDto> dco_decode_list_plecs_variable_value_dto(
+    dynamic raw,
+  );
+
+  @protected
   List<double> dco_decode_list_prim_f_64_loose(dynamic raw);
 
   @protected
@@ -1421,6 +1436,24 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PlatformReplyDto dco_decode_platform_reply_dto(dynamic raw);
+
+  @protected
+  PlecsConditionsDto dco_decode_plecs_conditions_dto(dynamic raw);
+
+  @protected
+  PlecsModelDto dco_decode_plecs_model_dto(dynamic raw);
+
+  @protected
+  PlecsRecordDto dco_decode_plecs_record_dto(dynamic raw);
+
+  @protected
+  PlecsValuesDto dco_decode_plecs_values_dto(dynamic raw);
+
+  @protected
+  PlecsVariableDto dco_decode_plecs_variable_dto(dynamic raw);
+
+  @protected
+  PlecsVariableValueDto dco_decode_plecs_variable_value_dto(dynamic raw);
 
   @protected
   ProfileInterpolationDto dco_decode_profile_interpolation_dto(dynamic raw);
@@ -2248,6 +2281,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  PlecsConditionsDto sse_decode_box_autoadd_plecs_conditions_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  PlecsRecordDto sse_decode_box_autoadd_plecs_record_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   ProjectDto sse_decode_box_autoadd_project_dto(SseDeserializer deserializer);
 
   @protected
@@ -2903,6 +2946,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<PartDto> sse_decode_list_part_dto(SseDeserializer deserializer);
 
   @protected
+  List<PlecsVariableDto> sse_decode_list_plecs_variable_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<PlecsVariableValueDto> sse_decode_list_plecs_variable_value_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<double> sse_decode_list_prim_f_64_loose(SseDeserializer deserializer);
 
   @protected
@@ -3505,6 +3558,28 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PlatformReplyDto sse_decode_platform_reply_dto(SseDeserializer deserializer);
+
+  @protected
+  PlecsConditionsDto sse_decode_plecs_conditions_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  PlecsModelDto sse_decode_plecs_model_dto(SseDeserializer deserializer);
+
+  @protected
+  PlecsRecordDto sse_decode_plecs_record_dto(SseDeserializer deserializer);
+
+  @protected
+  PlecsValuesDto sse_decode_plecs_values_dto(SseDeserializer deserializer);
+
+  @protected
+  PlecsVariableDto sse_decode_plecs_variable_dto(SseDeserializer deserializer);
+
+  @protected
+  PlecsVariableValueDto sse_decode_plecs_variable_value_dto(
+    SseDeserializer deserializer,
+  );
 
   @protected
   ProfileInterpolationDto sse_decode_profile_interpolation_dto(
@@ -4561,6 +4636,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_plecs_conditions_dto(
+    PlecsConditionsDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_plecs_record_dto(
+    PlecsRecordDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_project_dto(
     ProjectDto self,
     SseSerializer serializer,
@@ -5413,6 +5500,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_part_dto(List<PartDto> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_plecs_variable_dto(
+    List<PlecsVariableDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_plecs_variable_value_dto(
+    List<PlecsVariableValueDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_prim_f_64_loose(
     List<double> self,
     SseSerializer serializer,
@@ -6166,6 +6265,39 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_platform_reply_dto(
     PlatformReplyDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_plecs_conditions_dto(
+    PlecsConditionsDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_plecs_model_dto(PlecsModelDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_plecs_record_dto(
+    PlecsRecordDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_plecs_values_dto(
+    PlecsValuesDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_plecs_variable_dto(
+    PlecsVariableDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_plecs_variable_value_dto(
+    PlecsVariableValueDto self,
     SseSerializer serializer,
   );
 
