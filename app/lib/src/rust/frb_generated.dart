@@ -12419,8 +12419,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   PlecsModelDto dco_decode_plecs_model_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 12)
-      throw Exception('unexpected arr length: expect 12 but see ${arr.length}');
+    if (arr.length != 10)
+      throw Exception('unexpected arr length: expect 10 but see ${arr.length}');
     return PlecsModelDto(
       partNumber: dco_decode_String(arr[0]),
       manufacturer: dco_decode_String(arr[1]),
@@ -12430,10 +12430,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       tJMax: dco_decode_opt_box_autoadd_f_64(arr[5]),
       rThJc: dco_decode_opt_box_autoadd_f_64(arr[6]),
       variables: dco_decode_list_plecs_variable_dto(arr[7]),
-      i: dco_decode_f_64(arr[8]),
-      v: dco_decode_f_64(arr[9]),
-      tJ: dco_decode_f_64(arr[10]),
-      comment: dco_decode_list_String(arr[11]),
+      proposal: dco_decode_plecs_conditions_dto(arr[8]),
+      comment: dco_decode_list_String(arr[9]),
     );
   }
 
@@ -19293,9 +19291,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_tJMax = sse_decode_opt_box_autoadd_f_64(deserializer);
     var var_rThJc = sse_decode_opt_box_autoadd_f_64(deserializer);
     var var_variables = sse_decode_list_plecs_variable_dto(deserializer);
-    var var_i = sse_decode_f_64(deserializer);
-    var var_v = sse_decode_f_64(deserializer);
-    var var_tJ = sse_decode_f_64(deserializer);
+    var var_proposal = sse_decode_plecs_conditions_dto(deserializer);
     var var_comment = sse_decode_list_String(deserializer);
     return PlecsModelDto(
       partNumber: var_partNumber,
@@ -19306,9 +19302,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       tJMax: var_tJMax,
       rThJc: var_rThJc,
       variables: var_variables,
-      i: var_i,
-      v: var_v,
-      tJ: var_tJ,
+      proposal: var_proposal,
       comment: var_comment,
     );
   }
@@ -25794,9 +25788,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_box_autoadd_f_64(self.tJMax, serializer);
     sse_encode_opt_box_autoadd_f_64(self.rThJc, serializer);
     sse_encode_list_plecs_variable_dto(self.variables, serializer);
-    sse_encode_f_64(self.i, serializer);
-    sse_encode_f_64(self.v, serializer);
-    sse_encode_f_64(self.tJ, serializer);
+    sse_encode_plecs_conditions_dto(self.proposal, serializer);
     sse_encode_list_String(self.comment, serializer);
   }
 

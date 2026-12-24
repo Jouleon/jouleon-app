@@ -765,7 +765,7 @@
   "missionRainflowSummary": "{id}: {count} cycles",
   "missionRainflowSummaryCapped": "{id}: {count} cycles (largest {shown} shown)",
   "datasheetLibrary": "User part library",
-  "datasheetLibraryHint": "Parts imported from datasheets. Every value was checked by you and cites datasheet, revision and page.",
+  "datasheetLibraryHint": "Parts imported from datasheets and PLECS models. You checked the values; every part names its source.",
   "datasheetLibraryNotInProjects": "Saved parts can be selected in the part pickers of projects; a selected part is saved with the project.",
   "datasheetEmpty": "No user parts yet.",
   "datasheetImport": "Import datasheet …",
@@ -2428,7 +2428,7 @@
   "plecsImport": "Import PLECS model …",
   "plecsTitle": "Import PLECS model",
   "plecsConditions": "Operating point",
-  "plecsConditionsHint": "Enter the operating point of your converter. There the part matches the file exactly. For other currents and voltages Jouleon scales E_on and E_off linearly.",
+  "plecsConditionsHint": "Enter the operating point of your converter. There the part matches the file exactly. For other currents and voltages Jouleon scales E_on and E_off linearly. Only R_DS(on) follows the temperature.",
   "plecsCurrent": "Switched current",
   "plecsVoltage": "Switched voltage",
   "plecsJunction": "Junction temperature",
@@ -2437,6 +2437,7 @@
   "plecsDiode": "Body diode",
   "plecsComment": "Comment of the file",
   "plecsRating": "Voltage rating V_DS,max",
+  "plecsRevision": "Revision or date of the file",
   "plecsUrl": "Web address of the file",
   "plecsNotMosfet": "This file does not describe a MOSFET. Only MOSFETs can be saved."
 }

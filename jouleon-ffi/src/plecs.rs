@@ -42,12 +42,8 @@ pub struct PlecsModelDto {
     pub r_th_jc: Option<f64>,
     /// The variables of the file.
     pub variables: Vec<PlecsVariableDto>,
-    /// Proposed current in A.
-    pub i: f64,
-    /// Proposed voltage in V.
-    pub v: f64,
-    /// Proposed junction temperature in °C.
-    pub t_j: f64,
+    /// Proposed operating point, inside the data of the file.
+    pub proposal: PlecsConditionsDto,
     /// Comment of the file, line by line.
     pub comment: Vec<String>,
 }
@@ -147,9 +143,16 @@ pub fn plecs_read(file: Vec<u8>) -> Result<PlecsModelDto, String> {
                 max: v.max,
             })
             .collect(),
-        i: c.i,
-        v: c.v,
-        t_j: c.t_j,
+        proposal: PlecsConditionsDto {
+            i: c.i,
+            v: c.v,
+            t_j: c.t_j,
+            variables: c
+                .variables
+                .into_iter()
+                .map(|(name, value)| PlecsVariableValueDto { name, value })
+                .collect(),
+        },
         part_number: m.part_number,
         manufacturer: m.manufacturer,
         device_type: m.device_type,
@@ -235,7 +238,9 @@ mod tests {
         assert!(m.is_mosfet);
         assert_eq!((m.v_ds_max, m.t_j_max), (Some(1200.0), Some(175.0)));
         assert!((m.r_th_jc.unwrap() - 0.5).abs() < 1e-9);
-        assert_eq!((m.i, m.v, m.t_j), (50.0, 800.0, 25.0));
+        let p = &m.proposal;
+        assert_eq!((p.i, p.v, p.t_j), (50.0, 800.0, 25.0));
+        assert_eq!(p.variables.len(), 3);
         assert_eq!(m.variables[0].name, "Rgon");
         assert_eq!(m.variables[0].default_value, 4.0);
         assert!(plecs_read(b"%PDF-1.7".to_vec()).is_err());
@@ -264,13 +269,15 @@ mod tests {
         let parts = crate::api::user_library_components(two).unwrap();
         let ids: Vec<_> = parts.iter().map(|p| p.id.as_str()).collect();
         assert_eq!(ids, ["part-1", "part-2"]);
-        assert!(save("part-1", Some(one)).is_err());
-        assert!(save("example-si-100v", None).is_err());
+        let e = save("part-1", Some(one)).unwrap_err();
+        assert!(e.contains("duplicate part id"), "{e}");
+        let e = save("example-part", None).unwrap_err();
+        assert!(e.contains("example"), "{e}");
         let no_reviewer = PlecsRecordDto {
             reviewer: " ".into(),
             ..record("part-3")
         };
         let r = plecs_save_to_library(FILE.to_vec(), at(50.0, 25.0, 4.0), no_reviewer, None);
-        assert!(r.is_err());
+        assert!(r.unwrap_err().contains("name of the person"));
     }
 }

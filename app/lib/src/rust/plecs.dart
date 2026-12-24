@@ -99,14 +99,8 @@ class PlecsModelDto {
   /// The variables of the file.
   final List<PlecsVariableDto> variables;
 
-  /// Proposed current in A.
-  final double i;
-
-  /// Proposed voltage in V.
-  final double v;
-
-  /// Proposed junction temperature in °C.
-  final double tJ;
+  /// Proposed operating point, inside the data of the file.
+  final PlecsConditionsDto proposal;
 
   /// Comment of the file, line by line.
   final List<String> comment;
@@ -120,9 +114,7 @@ class PlecsModelDto {
     this.tJMax,
     this.rThJc,
     required this.variables,
-    required this.i,
-    required this.v,
-    required this.tJ,
+    required this.proposal,
     required this.comment,
   });
 
@@ -136,9 +128,7 @@ class PlecsModelDto {
       tJMax.hashCode ^
       rThJc.hashCode ^
       variables.hashCode ^
-      i.hashCode ^
-      v.hashCode ^
-      tJ.hashCode ^
+      proposal.hashCode ^
       comment.hashCode;
 
   @override
@@ -154,9 +144,7 @@ class PlecsModelDto {
           tJMax == other.tJMax &&
           rThJc == other.rThJc &&
           variables == other.variables &&
-          i == other.i &&
-          v == other.v &&
-          tJ == other.tJ &&
+          proposal == other.proposal &&
           comment == other.comment;
 }
 

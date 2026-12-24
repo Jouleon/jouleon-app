@@ -13420,9 +13420,7 @@ impl SseDecode for crate::plecs::PlecsModelDto {
         let mut var_tJMax = <Option<f64>>::sse_decode(deserializer);
         let mut var_rThJc = <Option<f64>>::sse_decode(deserializer);
         let mut var_variables = <Vec<crate::plecs::PlecsVariableDto>>::sse_decode(deserializer);
-        let mut var_i = <f64>::sse_decode(deserializer);
-        let mut var_v = <f64>::sse_decode(deserializer);
-        let mut var_tJ = <f64>::sse_decode(deserializer);
+        let mut var_proposal = <crate::plecs::PlecsConditionsDto>::sse_decode(deserializer);
         let mut var_comment = <Vec<String>>::sse_decode(deserializer);
         return crate::plecs::PlecsModelDto {
             part_number: var_partNumber,
@@ -13433,9 +13431,7 @@ impl SseDecode for crate::plecs::PlecsModelDto {
             t_j_max: var_tJMax,
             r_th_jc: var_rThJc,
             variables: var_variables,
-            i: var_i,
-            v: var_v,
-            t_j: var_tJ,
+            proposal: var_proposal,
             comment: var_comment,
         };
     }
@@ -19123,9 +19119,7 @@ impl flutter_rust_bridge::IntoDart for crate::plecs::PlecsModelDto {
             self.t_j_max.into_into_dart().into_dart(),
             self.r_th_jc.into_into_dart().into_dart(),
             self.variables.into_into_dart().into_dart(),
-            self.i.into_into_dart().into_dart(),
-            self.v.into_into_dart().into_dart(),
-            self.t_j.into_into_dart().into_dart(),
+            self.proposal.into_into_dart().into_dart(),
             self.comment.into_into_dart().into_dart(),
         ]
         .into_dart()
@@ -25251,9 +25245,7 @@ impl SseEncode for crate::plecs::PlecsModelDto {
         <Option<f64>>::sse_encode(self.t_j_max, serializer);
         <Option<f64>>::sse_encode(self.r_th_jc, serializer);
         <Vec<crate::plecs::PlecsVariableDto>>::sse_encode(self.variables, serializer);
-        <f64>::sse_encode(self.i, serializer);
-        <f64>::sse_encode(self.v, serializer);
-        <f64>::sse_encode(self.t_j, serializer);
+        <crate::plecs::PlecsConditionsDto>::sse_encode(self.proposal, serializer);
         <Vec<String>>::sse_encode(self.comment, serializer);
     }
 }

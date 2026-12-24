@@ -3,6 +3,7 @@
 // worked out by hand from its tables.
 //
 // Needs the native library built first, see test/support/rust_library.dart.
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -41,11 +42,11 @@ void main() {
     );
   });
 
-  Future<_Store> open(WidgetTester tester, {List<int>? file}) async {
+  Future<_Store> open(WidgetTester tester, {List<int>? file, String? library}) async {
     tester.view.physicalSize = const Size(1200, 1400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    final store = _Store();
+    final store = _Store()..json = library;
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -92,7 +93,10 @@ void main() {
     // Outside the tables: no value and no saving.
     await enter(tester, 'i', '500');
     expect(value(tester, 'e_on'), '–');
-    expect(find.byKey(const Key('plecs.valuesError')), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.byKey(const Key('plecs.valuesError'))).data,
+      startsWith('Einschaltenergie: Der Strom (500 A)'),
+    );
     final save = find.byKey(const Key('plecs.save'));
     expect(tester.widget<FilledButton>(save).onPressed, isNull);
     await enter(tester, 'i', '50');
@@ -105,13 +109,36 @@ void main() {
     expect(store.json, isNull);
 
     await enter(tester, 'reviewer', 'Ada');
+    await enter(tester, 'revision', '2026-12');
+    // Another point than the proposal in every entry.
+    await enter(tester, 'i', '0,075k');
+    await enter(tester, 'v', '600');
+    await enter(tester, 'tj', '100');
+    // Table 0.3 mJ, 1.5 (10 Ω), 1.075 (100 °C); 3.3 V / 75 A · 1.3.
+    expect(value(tester, 'e_on'), '483,8 µJ');
+    expect(value(tester, 'r_ds_on'), '57,2 mΩ');
+    await enter(tester, 'vMax', '1.000');
+    expect(find.text('= 1 V'), findsOneWidget);
+    await enter(tester, 'vMax', '1000');
     await tester.tap(save);
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('library.part.my-mosfet')), findsOneWidget);
+    final record =
+        ((jsonDecode(store.json!) as Map)['parts'] as List).single as Map;
+    expect(record['v_ds_max'], 1000);
+    final e = record['electrical'] as Map;
+    expect(e['i_ref'], 75);
+    expect(e['v_ref'], 600);
+    expect(e['e_on_ref'], closeTo(0.3e-3 * 1.5 * 1.075, 1e-12));
+    // 25 °C: 0.105 mJ; 175 °C: 0.1875 mJ.
+    expect(e['e_off_ref'], closeTo(0.14625e-3, 1e-12));
+    expect(e['r_ds_on_25'], closeTo(0.044, 1e-12));
+    expect(e['r_ds_on_tc'], closeTo(0.004, 1e-12));
     final part = userLibraryComponents(userLibraryJson: store.json!).single;
     expect(part.id, 'my-mosfet');
     expect(part.datasheet!.title, 'PLECS thermal model example-sic-mosfet');
     expect(part.datasheet!.page, contains('Rgon = 10'));
+    expect(part.datasheet!.revision, '2026-12');
   });
 
   testWidgets('a second part keeps the first one', (tester) async {
@@ -133,12 +160,30 @@ void main() {
     expect(parts.map((p) => p.id), ['part-1', 'part-2']);
   });
 
+  testWidgets('cancel saves nothing', (tester) async {
+    final store = await open(tester);
+    await tester.tap(find.byKey(const Key('plecs.cancel')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('library.empty')), findsOneWidget);
+    expect(store.json, isNull);
+  });
+
+  testWidgets('a damaged library is not overwritten', (tester) async {
+    final store = await open(tester, library: '{"broken": 1}');
+    await enter(tester, 'id', 'a');
+    await enter(tester, 'reviewer', 'Ada');
+    await tester.tap(find.byKey(const Key('plecs.save')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('plecs.error')), findsOneWidget);
+    expect(store.json, '{"broken": 1}');
+  });
+
   testWidgets('another file is an error on the card', (tester) async {
     await open(tester, file: '<svg/>'.codeUnits);
     expect(find.byType(PlecsImportForm), findsNothing);
     expect(
       tester.widget<Text>(find.byKey(const Key('library.error'))).data,
-      contains('PLECS file'),
+      'Die Datei ist kein thermisches Modell im PLECS-Format.',
     );
   });
 

@@ -13,6 +13,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../messages.dart';
 import '../../rust/api.dart';
 import '../../shell/app_view.dart';
 import '../../units.dart';
@@ -331,8 +332,7 @@ class DatasheetStrings {
 
 DatasheetStrings _strings() => DatasheetStrings(currentL10n);
 
-/// The text of an error from the bridge without the name of its exception class.
-String datasheetErrorText(Object e) {
+String _errText(Object e) {
   final s = e.toString();
   for (final p in ['AnyhowException(', 'Exception: ', 'Bad state: ']) {
     if (s.startsWith(p)) {
@@ -386,7 +386,7 @@ class _UserLibraryCardState extends ConsumerState<UserLibraryCard> {
       if (mounted) {
         setState(() {
           _reading = false;
-          _error = datasheetErrorText(e);
+          _error = _errText(e);
         });
       }
     }
@@ -410,7 +410,7 @@ class _UserLibraryCardState extends ConsumerState<UserLibraryCard> {
       ));
       ViewHost.maybeOf(context)?.open(AppView.datasheet);
     } catch (e) {
-      if (mounted) setState(() => _error = datasheetErrorText(e));
+      if (mounted) setState(() => _error = localizedError(e));
     }
   }
 
@@ -639,7 +639,7 @@ class _DatasheetImportFormState extends ConsumerState<DatasheetImportForm> {
         _error = null;
       });
     } catch (e) {
-      setState(() => _error = datasheetErrorText(e));
+      setState(() => _error = _errText(e));
     }
   }
 
@@ -704,7 +704,7 @@ class _DatasheetImportFormState extends ConsumerState<DatasheetImportForm> {
         _view = _svc.mergeProposal(_view.candidateJson, p.resultJson!);
         merged = true;
       } catch (e) {
-        _error = datasheetErrorText(e);
+        _error = _errText(e);
       }
     }
     setState(() {
@@ -737,7 +737,7 @@ class _DatasheetImportFormState extends ConsumerState<DatasheetImportForm> {
       if (mounted) {
         setState(() {
           _busy = false;
-          _error = datasheetErrorText(e);
+          _error = _errText(e);
         });
       }
     }

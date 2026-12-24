@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../l10n/l10n.dart';
+import '../../messages.dart';
 import '../../rust/plecs.dart';
 import '../../units.dart';
 import 'datasheet_import.dart';
@@ -107,10 +108,10 @@ class PlecsImportForm extends ConsumerStatefulWidget {
 class _PlecsImportFormState extends ConsumerState<PlecsImportForm> {
   late final PlecsModelDto _model = widget.draft.model;
 
-  late final _i = TextEditingController(text: formatSiInput(_model.i));
-  late final _v = TextEditingController(text: formatSiInput(_model.v));
+  late final _i = TextEditingController(text: formatSiInput(_model.proposal.i));
+  late final _v = TextEditingController(text: formatSiInput(_model.proposal.v));
   late final _tj = TextEditingController(
-    text: formatSiInput(_model.tJ, prefix: false),
+    text: formatSiInput(_model.proposal.tJ, prefix: false),
   );
   late final _variables = {
     for (final v in _model.variables)
@@ -127,8 +128,9 @@ class _PlecsImportFormState extends ConsumerState<PlecsImportForm> {
   late final _description = TextEditingController(
     text: '${_model.manufacturer} ${_model.partNumber}'.trim(),
   );
-  final _technology = TextEditingController(text: 'SiC MOSFET');
+  final _technology = TextEditingController();
   final _reviewer = TextEditingController();
+  final _revision = TextEditingController();
   final _url = TextEditingController();
 
   PlecsValuesDto? _values;
@@ -159,6 +161,7 @@ class _PlecsImportFormState extends ConsumerState<PlecsImportForm> {
       _description,
       _technology,
       _reviewer,
+      _revision,
       _url,
     ]) {
       c.dispose();
@@ -166,19 +169,17 @@ class _PlecsImportFormState extends ConsumerState<PlecsImportForm> {
     super.dispose();
   }
 
-  /// A number without SI prefix.
-  static double? _plain(String text) =>
-      double.tryParse(text.trim().replaceAll(',', '.'));
+  
 
   /// The entered operating point, `null` if an entry is not a number.
   PlecsConditionsDto? _conditions() {
     final i = parseSi(_i.text);
     final v = parseSi(_v.text);
-    final tJ = _plain(_tj.text);
+    final tJ = parseSi(_tj.text);
     if (i == null || v == null || tJ == null) return null;
     final variables = <PlecsVariableValueDto>[];
     for (final MapEntry(:key, :value) in _variables.entries) {
-      final x = _plain(value.text);
+      final x = parseSi(value.text);
       if (x == null) return null;
       variables.add(PlecsVariableValueDto(name: key, value: x));
     }
@@ -196,7 +197,7 @@ class _PlecsImportFormState extends ConsumerState<PlecsImportForm> {
     try {
       _values = ref.read(plecsServiceProvider).values(widget.draft.file, at);
     } catch (e) {
-      _valuesError = datasheetErrorText(e);
+      _valuesError = localizedError(e);
     }
   }
 
@@ -216,6 +217,7 @@ class _PlecsImportFormState extends ConsumerState<PlecsImportForm> {
       final library = await ref.read(userLibraryProvider.future);
       if (library.error != null) throw Exception(library.error);
       final url = _url.text.trim();
+      final revision = _revision.text.trim();
       final out = ref
           .read(plecsServiceProvider)
           .save(
@@ -226,6 +228,7 @@ class _PlecsImportFormState extends ConsumerState<PlecsImportForm> {
               description: _description.text,
               technology: _technology.text,
               reviewer: _reviewer.text,
+              revision: revision.isEmpty ? null : revision,
               url: url.isEmpty ? null : url,
               vDsMax: vMax,
             ),
@@ -237,7 +240,7 @@ class _PlecsImportFormState extends ConsumerState<PlecsImportForm> {
       if (mounted) {
         setState(() {
           _busy = false;
-          _error = datasheetErrorText(e);
+          _error = localizedError(e);
         });
       }
     }
@@ -266,6 +269,12 @@ class _PlecsImportFormState extends ConsumerState<PlecsImportForm> {
       onChanged: evaluates ? (_) => setState(_evaluate) : null,
     ),
   );
+
+  /// The rating as it was understood: `1.200` is 1.2 V.
+  String _ratingHelp() {
+    final v = parseSi(_vMax.text);
+    return v == null ? '–' : '= ${formatSiAny(v, 'V')}';
+  }
 
   /// Description of the file and its range for one variable.
   String _variableHelp(PlecsVariableDto v) => [
@@ -403,11 +412,24 @@ class _PlecsImportFormState extends ConsumerState<PlecsImportForm> {
                       _technology,
                       width: 260,
                     ),
-                    _field('vMax', l.plecsRating, _vMax, unit: 'V'),
+                    _field(
+                      'vMax',
+                      l.plecsRating,
+                      _vMax,
+                      unit: 'V',
+                      helper: _ratingHelp(),
+                      evaluates: true,
+                    ),
                     _field(
                       'reviewer',
                       l.datasheetReviewer,
                       _reviewer,
+                      width: 260,
+                    ),
+                    _field(
+                      'revision',
+                      l.plecsRevision,
+                      _revision,
                       width: 260,
                     ),
                     _field('url', l.plecsUrl, _url, width: 420),
