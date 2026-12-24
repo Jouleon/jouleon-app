@@ -1,6 +1,7 @@
 // Services of the web demo (v2.5.0): the browser replaces the file system. Projects, schematics
 // and SPICE netlists are opened by upload and saved by download, the PDF report and the plot
-// export are downloads, and nothing is stored between visits. `main_web.dart` installs these through [webDemoOverrides].
+// export are downloads, and nothing but the language model of the assistant is stored between
+// visits. `main_web.dart` installs these through [webDemoOverrides].
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -10,6 +11,8 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 
 import '../../l10n/l10n.dart';
 import '../file_limits.dart';
+import '../features/assistant/assistant_service.dart';
+import '../features/assistant/browser_model.dart';
 import '../features/datasheet/datasheet_import.dart';
 import '../features/project/project_io.dart';
 import '../features/plot/plot_export.dart';
@@ -20,8 +23,9 @@ import '../features/workspace/workspace_config.dart';
 import '../shell/app_view.dart';
 import '../shell/side_tabs.dart';
 import 'browser_file.dart';
+import 'web_llm.dart';
 
-/// `true` in the web demo: the pages hide what needs the desktop app (assistant, saved
+/// `true` in the web demo: the pages hide what needs the desktop app (settings, saved
 /// conversations) and what the browser keeps for itself. Overridden by [webDemoOverrides].
 final webDemoProvider = Provider<bool>((ref) => false);
 
@@ -244,8 +248,11 @@ class BrowserPlotExportApi extends PlotExportApi {
 List<Override> webDemoOverrides({
   void Function(String name, Uint8List bytes, String mimeType) download =
       downloadBytes,
+  BrowserModel? model,
 }) => [
   webDemoProvider.overrideWithValue(true),
+  browserModelProvider.overrideWithValue(model ?? createBrowserModel()),
+  assistantServiceProvider.overrideWith(BrowserAssistantService.new),
   availableViewsProvider.overrideWithValue(webDemoViews),
   sideTabsStoreProvider.overrideWithValue(const NoSideTabsStore()),
   projectFileSystemProvider.overrideWithValue(

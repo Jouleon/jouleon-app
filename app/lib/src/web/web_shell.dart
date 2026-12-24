@@ -1,7 +1,8 @@
 // App shell of the web demo (v2.5.0, side tabs since v3.5.0, jouleon/jouleon#385): the shell of
 // the app with typed commands and the tabs project, results with sweeps, schematic, plot,
-// report and help (`webDemoViews`), under a banner that says what the demo is. The other views and the assistant
-// are desktop and Android only.
+// report and help (`webDemoViews`), under a banner that says what the demo is. Free questions are
+// answered by a language model in the browser that the visitor loads first (web_model_offer.dart).
+// The other views are desktop and Android only.
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -12,6 +13,7 @@ import '../features/schematic/schematic_controller.dart';
 import '../features/settings/language_settings.dart';
 import '../shell/assistant_shell.dart';
 import 'browser_file.dart';
+import 'web_model_offer.dart';
 import 'web_services.dart';
 
 /// Narrower than this (logical px) the banner uses its compact form (short text, icon buttons)
@@ -88,7 +90,11 @@ class _WebDemoShellState extends ConsumerState<WebDemoShell> {
         child: NotificationListener<ScrollUpdateNotification>(
           onNotification: _onScroll,
           child: const AssistantShell(
-            sidebarActions: [_LanguageMenu(), _AboutButton()],
+            sidebarActions: [
+              WebDemoModelRemove(),
+              _LanguageMenu(),
+              _AboutButton(),
+            ],
           ),
         ),
       ),

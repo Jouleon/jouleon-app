@@ -9,6 +9,7 @@ pub mod app_actions;
 mod assistant;
 mod components;
 mod convert;
+pub mod dart_calls;
 mod datasheet;
 pub mod decimate;
 mod field;

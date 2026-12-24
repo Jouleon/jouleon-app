@@ -10,5 +10,9 @@ Files of the Flutter web build (`scripts/web/build.sh`). Entry point: `lib/main_
   threaded WebAssembly build of the Rust core needs.
 - `flutter_bootstrap.js`: loader template without Flutter's own service worker (it would
   replace coi-serviceworker.js at the same scope and the page would reload in a loop).
+- `webllm/`: the assistant's language model ([docs/web-demo.md](../../docs/web-demo.md#the-assistant)).
+  `assistant.js` (addresses, hashes, loading, replies) and `worker.js` are ours; `web-llm.js` with
+  its licence is [WebLLM](https://github.com/mlc-ai/web-llm) (Apache-2.0), fetched by
+  `scripts/web/webllm.sh`, not committed.
 - `pkg/`: the WebAssembly build of `jouleon-ffi` (`flutter_rust_bridge_codegen
   build-web`); generated, not committed.

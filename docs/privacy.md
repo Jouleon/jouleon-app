@@ -1,6 +1,7 @@
 # Jouleon privacy policy
 
-Last updated: 21 December 2026 · applies to Jouleon 1.1.0 and later on Android, Windows and Linux.
+Last updated: 24 December 2026 · applies to Jouleon 1.1.0 and later on Android, Windows and Linux,
+and to the web demo.
 
 Jouleon is an electro-thermal loss simulation for power electronics. It works **offline by
 default**.
@@ -31,6 +32,17 @@ On phones with Android AICore the local assistant can use **Gemini Nano**, the l
 of the operating system. Prompts and answers are processed on the phone by Android AICore;
 Jouleon sends nothing to Google or to the developer. The model itself is downloaded and updated
 by the system (Google Play services), not by Jouleon.
+
+## Web demo
+
+The [web demo](https://jouleon.github.io/jouleon/) calculates in your browser and sends your
+projects nowhere. GitHub, which hosts the page, sees your IP address when you open it. If you
+press "Load model" or "Load and ask", your browser downloads the assistant's language model from
+Hugging Face (`huggingface.co` and its download servers) and its program for the graphics card from GitHub
+(`raw.githubusercontent.com`); as with any download, both see your IP address. The model then runs
+on your graphics card: your questions and the answers stay in the browser tab. The model, or the
+part of it that was downloaded before you cancelled, stays in the browser's storage until you delete it, with the bin button in the sidebar or with the browser's
+site data.
 
 ## Optional features that use the network
 

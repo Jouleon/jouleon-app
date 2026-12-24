@@ -166,11 +166,20 @@ the loss balance (mode 1 and the other simulation modes of the templates), param
 circuits in the schematic editor, opening and saving `.jouleon` files and the PDF report. To see a
 schematic with its curves, open the example "Controlled buck 48 V → 12 V with a load step"
 and then the tab "Plot". The demo uses the **same calculation core** as the desktop app,
-compiled to WebAssembly, and everything is calculated in your browser: after the page has loaded
-it sends no data anywhere and loads nothing from other sites. Open a project with
+compiled to WebAssembly, and everything is calculated in your browser: it sends your data nowhere
+and loads nothing from other sites unless you load the language model (below). Open a project with
 "Open…" in the sidebar; "Save", the PDF report and the exports of schematic and plot become
-downloads. Nothing is kept between visits; the browser asks before you leave the page with unsaved
-changes.
+downloads. Nothing but the language model is kept between visits; the browser asks before you leave the
+page with unsaved changes.
+
+**Free questions** ("Create a buck converter from 36 V to 5 V with 10 A") need a language model
+that runs in your browser. Press **"Load model"** below the input line, or send your question and
+press **"Load and ask"**. The model is downloaded once (1.4 GB) and stays in the browser; the next
+visit only prepares it. It needs a browser with WebGPU and about 2 GB of
+graphics memory; on phones the demo offers it only if the browser reports 8 GB of memory. Where it
+cannot run, the demo says why, and typed commands still work. The bin button in the sidebar deletes
+the model. It is a small model: it operates the app and answers simple questions about losses. It
+never calculates; as in the desktop app, every number comes from the calculation core.
 
 The demo lives on the project's GitHub Pages site (address in the release notes) and works in
 current desktop versions of Chrome, Edge and Firefox. On the first visit the page reloads once or

@@ -464,6 +464,8 @@ class AssistantController extends Notifier<AssistantState> {
             _stopListening();
           },
           onDone: () {
+            // The final event has ended the turn; the next message may already listen.
+            if (!identical(_done, done)) return;
             // A stream that ended without a final event (should not happen) ends the turn.
             _updateLast(
               (turn) => turn.status == TurnStatus.running

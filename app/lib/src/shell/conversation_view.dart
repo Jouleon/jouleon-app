@@ -176,7 +176,9 @@ class _ConversationViewState extends ConsumerState<ConversationView> {
                           height: c.maxHeight - shellBarHeight,
                           low: low,
                         ),
-                        if (!enabled && !low) const _OffHint(),
+                        // The web demo has its own (ConversationInput).
+                        if (!enabled && !low && !ref.watch(webDemoProvider))
+                          const _OffHint(),
                       ],
                     ),
                   ),
@@ -295,9 +297,7 @@ class _OffHint extends ConsumerWidget {
       const SizedBox(width: 12),
       Expanded(
         child: Text(
-          ref.watch(webDemoProvider)
-              ? context.l10n.webDemoAssistant
-              : context.l10n.shellAssistantOff,
+          context.l10n.shellAssistantOff,
           style: Theme.of(context).textTheme.bodySmall,
         ),
       ),

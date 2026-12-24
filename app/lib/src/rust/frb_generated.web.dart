@@ -12,6 +12,7 @@ import 'app_actions.dart';
 import 'dart:async';
 import 'dart:convert';
 
+import 'dart_calls.dart';
 import 'field_probe.dart';
 import 'frb_generated.dart';
 import 'magnetics.dart';
@@ -37,6 +38,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CrossPlatformFinalizerArg
   get rust_arc_decrement_strong_count_AssistantSessionPtr => wire
       .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAssistantSession;
+
+  CrossPlatformFinalizerArg
+  get rust_arc_decrement_strong_count_DartCallsPtr => wire
+      .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDartCalls;
 
   CrossPlatformFinalizerArg
   get rust_arc_decrement_strong_count_FieldControlPtr => wire
@@ -72,6 +77,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   AssistantSession
   dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAssistantSession(
+    dynamic raw,
+  );
+
+  @protected
+  DartCalls
+  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDartCalls(
     dynamic raw,
   );
 
@@ -120,6 +131,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   AssistantSession
   dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAssistantSession(
+    dynamic raw,
+  );
+
+  @protected
+  DartCalls
+  dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDartCalls(
     dynamic raw,
   );
 
@@ -187,6 +204,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  DartCalls
+  dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDartCalls(
+    dynamic raw,
+  );
+
+  @protected
   FieldControl
   dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldControl(
     dynamic raw,
@@ -231,6 +254,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   RustStreamSink<AssistantEventDto>
   dco_decode_StreamSink_assistant_event_dto_Sse(dynamic raw);
+
+  @protected
+  RustStreamSink<DartCallDto> dco_decode_StreamSink_dart_call_dto_Sse(
+    dynamic raw,
+  );
 
   @protected
   String dco_decode_String(dynamic raw);
@@ -305,6 +333,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AppActionDto dco_decode_box_autoadd_app_action_dto(dynamic raw);
 
   @protected
+  AppActionReplyDto dco_decode_box_autoadd_app_action_reply_dto(dynamic raw);
+
+  @protected
   AppCommandDto dco_decode_box_autoadd_app_command_dto(dynamic raw);
 
   @protected
@@ -318,6 +349,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   BuckStudyDto dco_decode_box_autoadd_buck_study_dto(dynamic raw);
+
+  @protected
+  ChatPromptDto dco_decode_box_autoadd_chat_prompt_dto(dynamic raw);
+
+  @protected
+  ChatReplyDto dco_decode_box_autoadd_chat_reply_dto(dynamic raw);
 
   @protected
   CircuitStudyDto dco_decode_box_autoadd_circuit_study_dto(dynamic raw);
@@ -530,6 +567,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CauerElementDto dco_decode_cauer_element_dto(dynamic raw);
 
   @protected
+  ChatPromptDto dco_decode_chat_prompt_dto(dynamic raw);
+
+  @protected
+  ChatPromptMessageDto dco_decode_chat_prompt_message_dto(dynamic raw);
+
+  @protected
+  ChatReplyDto dco_decode_chat_reply_dto(dynamic raw);
+
+  @protected
   CircuitDeviceDto dco_decode_circuit_device_dto(dynamic raw);
 
   @protected
@@ -585,6 +631,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   CustomSolveResultDto dco_decode_custom_solve_result_dto(dynamic raw);
+
+  @protected
+  DartCallDto dco_decode_dart_call_dto(dynamic raw);
 
   @protected
   DatasheetConditionDto dco_decode_datasheet_condition_dto(dynamic raw);
@@ -654,6 +703,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ExamplePromptDto dco_decode_example_prompt_dto(dynamic raw);
+
+  @protected
+  double dco_decode_f_32(dynamic raw);
 
   @protected
   double dco_decode_f_64(dynamic raw);
@@ -791,6 +843,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<CauerElementDto> dco_decode_list_cauer_element_dto(dynamic raw);
+
+  @protected
+  List<ChatPromptMessageDto> dco_decode_list_chat_prompt_message_dto(
+    dynamic raw,
+  );
 
   @protected
   List<CircuitDeviceDto> dco_decode_list_circuit_device_dto(dynamic raw);
@@ -1164,6 +1221,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   BuckStudyDto? dco_decode_opt_box_autoadd_buck_study_dto(dynamic raw);
+
+  @protected
+  ChatPromptDto? dco_decode_opt_box_autoadd_chat_prompt_dto(dynamic raw);
 
   @protected
   CircuitStudyDto? dco_decode_opt_box_autoadd_circuit_study_dto(dynamic raw);
@@ -1751,6 +1811,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  DartCalls
+  sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDartCalls(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   FieldControl
   sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldControl(
     SseDeserializer deserializer,
@@ -1795,6 +1861,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   AssistantSession
   sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAssistantSession(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  DartCalls
+  sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDartCalls(
     SseDeserializer deserializer,
   );
 
@@ -1850,6 +1922,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  DartCalls
+  sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDartCalls(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   FieldControl
   sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldControl(
     SseDeserializer deserializer,
@@ -1894,6 +1972,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   RustStreamSink<AssistantEventDto>
   sse_decode_StreamSink_assistant_event_dto_Sse(SseDeserializer deserializer);
+
+  @protected
+  RustStreamSink<DartCallDto> sse_decode_StreamSink_dart_call_dto_Sse(
+    SseDeserializer deserializer,
+  );
 
   @protected
   String sse_decode_String(SseDeserializer deserializer);
@@ -1986,6 +2069,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  AppActionReplyDto sse_decode_box_autoadd_app_action_reply_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   AppCommandDto sse_decode_box_autoadd_app_command_dto(
     SseDeserializer deserializer,
   );
@@ -2003,6 +2091,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   BuckStudyDto sse_decode_box_autoadd_buck_study_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  ChatPromptDto sse_decode_box_autoadd_chat_prompt_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  ChatReplyDto sse_decode_box_autoadd_chat_reply_dto(
     SseDeserializer deserializer,
   );
 
@@ -2301,6 +2399,17 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CauerElementDto sse_decode_cauer_element_dto(SseDeserializer deserializer);
 
   @protected
+  ChatPromptDto sse_decode_chat_prompt_dto(SseDeserializer deserializer);
+
+  @protected
+  ChatPromptMessageDto sse_decode_chat_prompt_message_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  ChatReplyDto sse_decode_chat_reply_dto(SseDeserializer deserializer);
+
+  @protected
   CircuitDeviceDto sse_decode_circuit_device_dto(SseDeserializer deserializer);
 
   @protected
@@ -2370,6 +2479,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CustomSolveResultDto sse_decode_custom_solve_result_dto(
     SseDeserializer deserializer,
   );
+
+  @protected
+  DartCallDto sse_decode_dart_call_dto(SseDeserializer deserializer);
 
   @protected
   DatasheetConditionDto sse_decode_datasheet_condition_dto(
@@ -2461,6 +2573,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ExamplePromptDto sse_decode_example_prompt_dto(SseDeserializer deserializer);
+
+  @protected
+  double sse_decode_f_32(SseDeserializer deserializer);
 
   @protected
   double sse_decode_f_64(SseDeserializer deserializer);
@@ -2624,6 +2739,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<CauerElementDto> sse_decode_list_cauer_element_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<ChatPromptMessageDto> sse_decode_list_chat_prompt_message_dto(
     SseDeserializer deserializer,
   );
 
@@ -3121,6 +3241,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   BuckStudyDto? sse_decode_opt_box_autoadd_buck_study_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  ChatPromptDto? sse_decode_opt_box_autoadd_chat_prompt_dto(
     SseDeserializer deserializer,
   );
 
@@ -3891,6 +4016,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void
+  sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDartCalls(
+    DartCalls self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void
   sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldControl(
     FieldControl self,
     SseSerializer serializer,
@@ -3942,6 +4074,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void
   sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAssistantSession(
     AssistantSession self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void
+  sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDartCalls(
+    DartCalls self,
     SseSerializer serializer,
   );
 
@@ -4020,6 +4159,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void
+  sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDartCalls(
+    DartCalls self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void
   sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldControl(
     FieldControl self,
     SseSerializer serializer,
@@ -4070,6 +4216,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_StreamSink_assistant_event_dto_Sse(
     RustStreamSink<AssistantEventDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_StreamSink_dart_call_dto_Sse(
+    RustStreamSink<DartCallDto> self,
     SseSerializer serializer,
   );
 
@@ -4183,6 +4335,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_app_action_reply_dto(
+    AppActionReplyDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_app_command_dto(
     AppCommandDto self,
     SseSerializer serializer,
@@ -4209,6 +4367,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_buck_study_dto(
     BuckStudyDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_chat_prompt_dto(
+    ChatPromptDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_chat_reply_dto(
+    ChatReplyDto self,
     SseSerializer serializer,
   );
 
@@ -4573,6 +4743,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_chat_prompt_dto(ChatPromptDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_chat_prompt_message_dto(
+    ChatPromptMessageDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_chat_reply_dto(ChatReplyDto self, SseSerializer serializer);
+
+  @protected
   void sse_encode_circuit_device_dto(
     CircuitDeviceDto self,
     SseSerializer serializer,
@@ -4673,6 +4855,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     CustomSolveResultDto self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_dart_call_dto(DartCallDto self, SseSerializer serializer);
 
   @protected
   void sse_encode_datasheet_condition_dto(
@@ -4796,6 +4981,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     ExamplePromptDto self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_f_32(double self, SseSerializer serializer);
 
   @protected
   void sse_encode_f_64(double self, SseSerializer serializer);
@@ -5016,6 +5204,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_cauer_element_dto(
     List<CauerElementDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_chat_prompt_message_dto(
+    List<ChatPromptMessageDto> self,
     SseSerializer serializer,
   );
 
@@ -5656,6 +5850,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_buck_study_dto(
     BuckStudyDto? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_chat_prompt_dto(
+    ChatPromptDto? self,
     SseSerializer serializer,
   );
 
@@ -6648,6 +6848,22 @@ class RustLibWire implements BaseWire {
       );
 
   void
+  rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDartCalls(
+    int ptr,
+  ) => wasmModule
+      .rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDartCalls(
+        ptr,
+      );
+
+  void
+  rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDartCalls(
+    int ptr,
+  ) => wasmModule
+      .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDartCalls(
+        ptr,
+      );
+
+  void
   rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldControl(
     int ptr,
   ) => wasmModule
@@ -6773,6 +6989,16 @@ extension type RustLibWasmModule._(JSObject _) implements JSObject {
 
   external void
   rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAssistantSession(
+    int ptr,
+  );
+
+  external void
+  rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDartCalls(
+    int ptr,
+  );
+
+  external void
+  rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDartCalls(
     int ptr,
   );
 

@@ -11,9 +11,11 @@ import '../../l10n/l10n.dart';
 import '../features/assistant/assistant_controller.dart';
 import '../features/assistant/assistant_panel.dart'
     show AssistantConnectionNote;
+import '../features/assistant/browser_model.dart';
 import '../features/project/project_controller.dart';
 import '../features/start/start_panel.dart' show exampleProjects;
 import '../rust/app_actions.dart';
+import '../web/web_model_offer.dart';
 import '../web/web_services.dart' show webDemoProvider;
 import 'app_actions.dart';
 
@@ -206,16 +208,25 @@ class _ConversationInputState extends ConsumerState<ConversationInput> {
             ),
           ),
         if (_notACommand)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
-            child: Text(
-              ref.watch(webDemoProvider)
-                  ? l.webDemoNotACommand
-                  : l.shellNotACommand,
-              key: const Key('input.notACommand'),
-              style: TextStyle(color: theme.colorScheme.error),
+          if (ref.watch(webDemoProvider))
+            WebDemoModelOffer(
+              question: true,
+              onStart: () {
+                final text = _input.text.trim();
+                _input.clear();
+                widget.focusNode.requestFocus();
+                ref.read(browserModelStateProvider.notifier).start(text);
+              },
+            )
+          else
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Text(
+                l.shellNotACommand,
+                key: const Key('input.notACommand'),
+                style: TextStyle(color: theme.colorScheme.error),
+              ),
             ),
-          ),
         const SizedBox(height: 4),
         Row(
           children: [
@@ -253,7 +264,15 @@ class _ConversationInputState extends ConsumerState<ConversationInput> {
                 key: const Key('assistant.cancel'),
                 tooltip: l.assistantPanelCancelTooltip,
                 icon: const Icon(Icons.stop),
-                onPressed: ref.read(assistantProvider.notifier).cancel,
+                // While the web demo's model is loading there is no session to cancel yet.
+                onPressed:
+                    ref.watch(
+                      browserModelStateProvider.select(
+                        (s) => s.progress != null,
+                      ),
+                    )
+                    ? ref.read(browserModelStateProvider.notifier).cancel
+                    : ref.read(assistantProvider.notifier).cancel,
               )
             else
               IconButton.filled(
@@ -265,6 +284,13 @@ class _ConversationInputState extends ConsumerState<ConversationInput> {
           ],
         ),
         if (enabled && !widget.low) const _ApprovalSwitch(),
+        if (!enabled &&
+            !widget.low &&
+            !_notACommand &&
+            ref.watch(webDemoProvider))
+          WebDemoModelOffer(
+            onStart: ref.read(browserModelStateProvider.notifier).start,
+          ),
       ],
     );
   }

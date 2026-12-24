@@ -81,7 +81,7 @@ class RustAssistantService implements AssistantService {
         tokenLimit: status.tokenLimit,
         generate: (request) => client.generate(model, request),
       );
-      return _RustConnection(session);
+      return RustConnection(session);
     }
     // Claude Code exists on desktop only; Android always uses the API key (issue #341).
     if (s.mode == AssistantMode.cloud &&
@@ -101,7 +101,7 @@ class RustAssistantService implements AssistantService {
           request: request,
         ),
       );
-      return _RustConnection(session, onCancel: client.cancel);
+      return RustConnection(session, onCancel: client.cancel);
     }
     final session = await assistantCreate(
       config: AssistantConfigDto(
@@ -119,7 +119,7 @@ class RustAssistantService implements AssistantService {
         cloudConsent: s.cloudAllowed,
       ),
     );
-    return _RustConnection(session);
+    return RustConnection(session);
   }
 
   @override
@@ -138,8 +138,9 @@ class RustAssistantService implements AssistantService {
 // The generated top-level function has the same name as the interface method.
 List<RecommendedModelDto> recommendedModels_() => recommendedModels();
 
-class _RustConnection implements AssistantConnection {
-  _RustConnection(this._session, {void Function()? onCancel})
+/// [AssistantConnection] on an [AssistantSession].
+class RustConnection implements AssistantConnection {
+  RustConnection(this._session, {void Function()? onCancel})
     : _onCancel = onCancel, // ignore: prefer_initializing_formals
       isLocal = _session.isLocal,
       backendName = _session.backendName;
