@@ -259,7 +259,8 @@ void main() {
       )
       ..push(ev(AssistantEventKind.answer, text: 'Ein Vorschlag.'));
     await tester.pumpAndSettle();
-    expect(app.tabs.open, [AppView.project]);
+    expect(app.tabs.open, [AppView.project, AppView.schematic, AppView.plot]);
+    expect(app.tabs.active, AppView.project);
     final before = app.container.read(projectProvider).project;
     expect(find.byKey(const Key('assistant.proposal.0.0')), findsOneWidget);
     // Nothing is applied before the user has seen the changes and agreed.

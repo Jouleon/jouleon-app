@@ -57,7 +57,7 @@ class SideTabsState {
   final bool sidebarCollapsed;
 
   /// Whether every opened project gets the tabs of its schematic and of the plot
-  /// (setting "Schematic and plot").
+  /// (setting "Open schematic and plot with every project").
   final bool circuitTabs;
 
   SideTabsState copyWith({
@@ -220,6 +220,10 @@ final sideTabsProvider = NotifierProvider<SideTabs, SideTabsState>(
 class SideTabs extends Notifier<SideTabsState> {
   late SideTabsMemory _memory;
 
+  /// The project the app started with did not get the tabs of schematic and plot yet: they come
+  /// with the first tab of its inputs or results, not with the start page.
+  var _circuitTabsDue = true;
+
   /// File of the open project, `null` while it was never saved.
   String? get _path => ref.read(projectProvider).path;
 
@@ -277,10 +281,13 @@ class SideTabs extends Notifier<SideTabsState> {
   /// its inputs and (own circuit) its schematic. Schematic and plot are there in any case
   /// ([SideTabsState.circuitTabs]), unless the user closed them, or every tab, of this project.
   void _projectOpened(String? path) {
-    final known = path != null && _memory.projects.containsKey(path);
+    // Read before [_restore], which stores the tabs that stay from the last project.
+    final stored = path == null ? null : _memory.projects[path];
+    final known = stored != null;
+    _circuitTabsDue = false;
     _restore(path);
     if (!known) popUp(AppView.project);
-    if (!known || _memory.projects[path]!.open.isNotEmpty) _addCircuitTabs();
+    if (!known || !_global.containsAll(stored.open)) _addCircuitTabs();
     // Later, because "new project from the editor's drawing" links the editor right after.
     Future.microtask(() {
       if (!ref.mounted) return;
@@ -309,7 +316,17 @@ class SideTabs extends Notifier<SideTabsState> {
     );
   }
 
-  /// Setting "Schematic and plot": applies to the open project at once, but closes nothing.
+  /// See [_circuitTabsDue]; [view] was just opened.
+  void _addDueCircuitTabs(AppView view) {
+    if (!_circuitTabsDue ||
+        (view != AppView.project && view != AppView.results)) {
+      return;
+    }
+    _circuitTabsDue = false;
+    _addCircuitTabs();
+  }
+
+  /// Setting "Open schematic and plot with every project": applies to the open project at once, but closes nothing.
   void setCircuitTabs(bool on) {
     _set(state.copyWith(circuitTabs: on));
     if (state.open.contains(AppView.project)) _addCircuitTabs();
@@ -378,6 +395,7 @@ class SideTabs extends Notifier<SideTabsState> {
         chatInFront: false,
       ),
     );
+    _addDueCircuitTabs(view);
   }
 
   /// The app has something to show in [view]. Nothing happens if the user closed that tab.
@@ -395,6 +413,7 @@ class SideTabs extends Notifier<SideTabsState> {
         news: behind ? {...state.news, view} : ({...state.news}..remove(view)),
       ),
     );
+    _addDueCircuitTabs(view);
   }
 
   /// Closes the tab of [view] by hand; its right neighbour (or the last tab) is shown next.

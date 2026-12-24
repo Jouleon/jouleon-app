@@ -30,6 +30,9 @@ void main() {
   String example(String id) =>
       File('assets/examples/$id.jouleon').readAsStringSync();
 
+  /// Without the tabs that open with every project, for the rules about single tabs.
+  const fewTabs = SideTabsMemory(circuitTabs: false);
+
   /// Views in the order of their tabs on screen.
   List<AppView> tabOrder(WidgetTester tester) {
     final shown = [
@@ -63,7 +66,7 @@ void main() {
     tester,
   ) async {
     final app = ShellApp(tester);
-    await app.pump();
+    await app.pump(memory: fewTabs);
     await app.openByMenu(AppView.project);
     final field = find.byKey(const Key('project.name'));
     await tester.tap(field);
@@ -95,7 +98,7 @@ void main() {
     tester,
   ) async {
     final app = ShellApp(tester);
-    await app.pump();
+    await app.pump(memory: fewTabs);
     await app.openByMenu(AppView.project);
     await app.tapAndCalculate('project.calculate');
     await app.tap('tab.results.close');
@@ -191,7 +194,11 @@ void main() {
         AppView.plot,
       ]);
       expect(app.tabs.active, AppView.results);
+      // A help tab stays from one project to the next; it is not a tab of the project.
+      await app.openByMenu(AppView.help);
       await app.tap('sidebar.open');
+      expect(app.tabs.open, [AppView.help]);
+      await app.tap('tab.help.close');
       expect(app.tabs.open, isEmpty);
 
       await app.openByMenu(AppView.settings);
@@ -218,9 +225,29 @@ void main() {
     },
   );
 
-  testWidgets('rule 5: reorder by dragging, context menu', (tester) async {
+  testWidgets('the project of the start page gets schematic and plot with its '
+      'first tab', (tester) async {
     final app = ShellApp(tester);
     await app.pump();
+    await app.openByMenu(AppView.help);
+    expect(app.tabs.open, [AppView.help]);
+    await app.openByMenu(AppView.project);
+    expect(app.tabs.open, [
+      AppView.help,
+      AppView.project,
+      AppView.schematic,
+      AppView.plot,
+    ]);
+    expect(app.tabs.active, AppView.project);
+    // Only once: closed is closed.
+    await app.tap('tab.plot.close');
+    await app.tapAndCalculate('project.calculate');
+    expect(app.tabs.open, isNot(contains(AppView.plot)));
+  });
+
+  testWidgets('rule 5: reorder by dragging, context menu', (tester) async {
+    final app = ShellApp(tester);
+    await app.pump(memory: fewTabs);
     for (final v in [AppView.project, AppView.plot, AppView.help]) {
       await app.openByMenu(v);
     }
@@ -260,7 +287,7 @@ void main() {
 
   testWidgets('rule 6: keyboard', (tester) async {
     final app = ShellApp(tester);
-    await app.pump(assistantOn: true);
+    await app.pump(memory: fewTabs, assistantOn: true);
     await app.shortcut(LogicalKeyboardKey.keyT);
     await app.tap('view.menu.project');
     await app.shortcut(LogicalKeyboardKey.keyT);
