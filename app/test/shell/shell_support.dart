@@ -130,6 +130,11 @@ class ShellApp {
   SideTabs get tabsCtl => container.read(sideTabsProvider.notifier);
 
   Future<void> tap(String key) async {
+    // The test font is wide: a tab can be scrolled out of the tab bar.
+    if (key.startsWith('tab.')) {
+      await tester.ensureVisible(find.byKey(Key(key)));
+      await tester.pumpAndSettle();
+    }
     await tester.tap(find.byKey(Key(key)));
     await tester.pumpAndSettle();
   }

@@ -29,6 +29,7 @@ class SideTabsState {
     this.chatInFront = true,
     this.width,
     this.sidebarCollapsed = false,
+    this.circuitTabs = true,
   });
 
   /// Open views in tab order.
@@ -55,6 +56,10 @@ class SideTabsState {
   /// Whether the user reduced the sidebar to its icons.
   final bool sidebarCollapsed;
 
+  /// Whether every opened project gets the tabs of its schematic and of the plot
+  /// (setting "Open schematic and plot with every project").
+  final bool circuitTabs;
+
   SideTabsState copyWith({
     List<AppView>? open,
     AppView? Function()? active,
@@ -64,6 +69,7 @@ class SideTabsState {
     bool? chatInFront,
     double? Function()? width,
     bool? sidebarCollapsed,
+    bool? circuitTabs,
   }) => SideTabsState(
     open: open ?? this.open,
     active: active != null ? active() : this.active,
@@ -73,6 +79,7 @@ class SideTabsState {
     chatInFront: chatInFront ?? this.chatInFront,
     width: width != null ? width() : this.width,
     sidebarCollapsed: sidebarCollapsed ?? this.sidebarCollapsed,
+    circuitTabs: circuitTabs ?? this.circuitTabs,
   );
 }
 
@@ -90,12 +97,14 @@ class SideTabsMemory {
     this.projects = const {},
     this.width,
     this.sidebarCollapsed = false,
+    this.circuitTabs = true,
   });
 
   /// Tabs by project file, the most recently used one last.
   final Map<String, StoredTabs> projects;
   final double? width;
   final bool sidebarCollapsed;
+  final bool circuitTabs;
 
   /// Projects kept in the file.
   static const maxProjects = 50;
@@ -103,6 +112,7 @@ class SideTabsMemory {
   Map<String, Object?> toJson() => {
     'width': ?width,
     'sidebarCollapsed': sidebarCollapsed,
+    'circuitTabs': circuitTabs,
     'projects': {
       for (final MapEntry(key: path, value: t) in projects.entries)
         path: {
@@ -124,6 +134,7 @@ class SideTabsMemory {
     return SideTabsMemory(
       width: width is num && width.isFinite ? width.toDouble() : null,
       sidebarCollapsed: json['sidebarCollapsed'] == true,
+      circuitTabs: json['circuitTabs'] != false,
       projects: {
         if (projects is Map)
           for (final MapEntry(key: path, value: t) in projects.entries)
@@ -209,6 +220,10 @@ final sideTabsProvider = NotifierProvider<SideTabs, SideTabsState>(
 class SideTabs extends Notifier<SideTabsState> {
   late SideTabsMemory _memory;
 
+  /// The project the app started with did not get the tabs of schematic and plot yet: they come
+  /// with the first tab of its inputs or results, not with the start page.
+  var _circuitTabsDue = true;
+
   /// File of the open project, `null` while it was never saved.
   String? get _path => ref.read(projectProvider).path;
 
@@ -258,15 +273,21 @@ class SideTabs extends Notifier<SideTabsState> {
       closed: stored?.closed ?? const {},
       width: _memory.width,
       sidebarCollapsed: _memory.sidebarCollapsed,
+      circuitTabs: _memory.circuitTabs,
     );
   }
 
   /// Another project was opened or created: the tabs it had last time, or, the first time,
-  /// its inputs and (own circuit) its schematic.
+  /// its inputs and (own circuit) its schematic. Schematic and plot are there in any case
+  /// ([SideTabsState.circuitTabs]), unless the user closed them, or every tab, of this project.
   void _projectOpened(String? path) {
-    final known = path != null && _memory.projects.containsKey(path);
+    // Read before [_restore], which stores the tabs that stay from the last project.
+    final stored = path == null ? null : _memory.projects[path];
+    final known = stored != null;
+    _circuitTabsDue = false;
     _restore(path);
     if (!known) popUp(AppView.project);
+    if (!known || !_global.containsAll(stored.open)) _addCircuitTabs();
     // Later, because "new project from the editor's drawing" links the editor right after.
     Future.microtask(() {
       if (!ref.mounted) return;
@@ -274,6 +295,41 @@ class SideTabs extends Notifier<SideTabsState> {
         popUp(AppView.schematic);
       }
     });
+  }
+
+  /// Adds the tabs of the schematic and the plot behind the shown one.
+  void _addCircuitTabs() {
+    if (!state.circuitTabs) return;
+    final more = [
+      for (final v in const [AppView.schematic, AppView.plot])
+        if (_available(v) &&
+            !state.open.contains(v) &&
+            !state.closed.contains(v))
+          v,
+    ];
+    if (more.isEmpty) return;
+    _set(
+      state.copyWith(
+        open: [...state.open, ...more],
+        active: () => state.active ?? more.first,
+      ),
+    );
+  }
+
+  /// See [_circuitTabsDue]; [view] was just opened.
+  void _addDueCircuitTabs(AppView view) {
+    if (!_circuitTabsDue ||
+        (view != AppView.project && view != AppView.results)) {
+      return;
+    }
+    _circuitTabsDue = false;
+    _addCircuitTabs();
+  }
+
+  /// Setting "Open schematic and plot with every project": applies to the open project at once, but closes nothing.
+  void setCircuitTabs(bool on) {
+    _set(state.copyWith(circuitTabs: on));
+    if (state.open.contains(AppView.project)) _addCircuitTabs();
   }
 
   /// Tabs that stay open when another project is opened: they are not about the project.
@@ -318,6 +374,7 @@ class SideTabs extends Notifier<SideTabsState> {
       projects: projects,
       width: state.width,
       sidebarCollapsed: state.sidebarCollapsed,
+      circuitTabs: state.circuitTabs,
     );
     ref.read(sideTabsStoreProvider).save(_memory);
   }
@@ -338,6 +395,7 @@ class SideTabs extends Notifier<SideTabsState> {
         chatInFront: false,
       ),
     );
+    _addDueCircuitTabs(view);
   }
 
   /// The app has something to show in [view]. Nothing happens if the user closed that tab.
@@ -355,6 +413,7 @@ class SideTabs extends Notifier<SideTabsState> {
         news: behind ? {...state.news, view} : ({...state.news}..remove(view)),
       ),
     );
+    _addDueCircuitTabs(view);
   }
 
   /// Closes the tab of [view] by hand; its right neighbour (or the last tab) is shown next.
