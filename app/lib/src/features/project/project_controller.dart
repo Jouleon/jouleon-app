@@ -56,6 +56,12 @@ final userLibraryJsonProvider = Provider<String?>((ref) {
 /// built-in library alone if the embedded components cannot be read either.
 final partChoicesProvider = Provider<List<ComponentInfo>>((ref) {
   ref.watch(projectProvider.select((s) => s.project.componentsJson));
+  // A built-in part that a placement uses stays listed instead of an own record of that name.
+  ref.watch(
+    projectProvider.select(
+      (s) => s.project.parts.map((p) => p.libraryId).join('\n'),
+    ),
+  );
   final project = ref.read(projectProvider).project;
   final user = ref.watch(userLibraryJsonProvider);
   try {

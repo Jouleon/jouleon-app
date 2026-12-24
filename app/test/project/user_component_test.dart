@@ -3,6 +3,7 @@
 // marker and source are shown, unused copies are dropped on save, and a file of a newer
 // Jouleon is refused with its own message. Real Rust library (test/support/rust_library.dart)
 // and in-memory files.
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -12,6 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:jouleon/src/app.dart';
 import 'package:jouleon/src/features/datasheet/datasheet_import.dart';
 import 'package:jouleon/src/features/project/project_controller.dart';
+import 'package:jouleon/src/features/project/project_edit.dart';
 import 'package:jouleon/src/features/project/project_io.dart';
 import 'package:jouleon/src/rust/api.dart';
 import 'package:jouleon/src/rust/frb_generated.dart';
@@ -91,6 +93,45 @@ void main() {
     await tester.tap(find.text(text).last);
     await tester.pumpAndSettle();
   }
+
+  testWidgets(
+    'an own record of a built-in part is listed until a placement uses the '
+    'built-in one',
+    (tester) async {
+      const id = 'G3R40MT12K';
+      final library = jsonDecode(
+        projectFromJson(json: _example).componentsJson,
+      ) as Map<String, dynamic>;
+      final own = (library['parts'] as List).single as Map<String, dynamic>;
+      own['id'] = id;
+      own['source'] = {
+        'kind': 'datasheet',
+        'title': 'Own copy',
+        'manufacturer': 'M',
+        'revision': '1',
+        'page': '3',
+        'extracted_by': {'method': 'manual'},
+      };
+      await pumpApp(tester, userLibrary: jsonEncode(library));
+      List<ComponentOriginDto> origins() => [
+        for (final c in container(tester).read(partChoicesProvider))
+          if (c.id == id) c.origin,
+      ];
+      expect(origins(), [ComponentOriginDto.userLibrary]);
+
+      // Neither project has embedded components; the second one uses the built-in part.
+      final first = state(tester).project;
+      final second = first.withPartLibraryId('high_side', id);
+      expect(second.componentsJson, first.componentsJson);
+      final controller = container(tester).read(projectProvider.notifier);
+      controller.open(projectToJson(project: second), '/p/second.jouleon');
+      await tester.pumpAndSettle();
+      expect(origins(), [ComponentOriginDto.builtin]);
+      controller.open(projectToJson(project: first), '/p/first.jouleon');
+      await tester.pumpAndSettle();
+      expect(origins(), [ComponentOriginDto.userLibrary]);
+    },
+  );
 
   testWidgets('a user-library part is offered, embedded on use and saved', (
     tester,

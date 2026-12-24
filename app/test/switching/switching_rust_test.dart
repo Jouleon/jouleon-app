@@ -444,6 +444,21 @@ void main() {
       expect(find.byKey(const Key('switching.device.save')), findsNothing);
       expect(c.read(detailedDevicesProvider).value!.single.rGInt, 7.5);
 
+      // Another name of a built-in part is still taken.
+      await tap(tester, 'switching.device.edit');
+      await tester.pumpAndSettle();
+      await enter(tester, 'switching.device.id', 'G3F25MT06K');
+      await tester.tap(find.byKey(const Key('switching.device.save')));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<Text>(find.byKey(const Key('switching.device.error')))
+            .data,
+        'Die ID „G3F25MT06K“ gibt es schon.',
+      );
+      await tester.tap(find.byKey(const Key('switching.device.cancel')));
+      await tester.pumpAndSettle();
+
       // Deleted: the built-in one is back.
       await c.read(detailedDevicesProvider.notifier).remove(builtin.id);
       await tester.pumpAndSettle();

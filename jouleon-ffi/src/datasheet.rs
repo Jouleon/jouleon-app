@@ -343,10 +343,13 @@ mod tests {
         let lib2 =
             api::datasheet_save_to_library(v.candidate_json.clone(), other, Some(lib)).unwrap();
         assert_eq!(api::user_library_components(lib2).unwrap().len(), 2);
-        // A built-in id is refused.
-        let mut builtin = input();
-        builtin.id = jouleon_library::builtin()[0].id.clone();
-        assert!(api::datasheet_save_to_library(v.candidate_json, builtin, None).is_err());
+        // A built-in id is refused, of an example and of a real part.
+        for id in [jouleon_library::builtin()[0].id.as_str(), "G3R40MT12K"] {
+            let mut builtin = input();
+            builtin.id = id.into();
+            let e = api::datasheet_save_to_library(v.candidate_json.clone(), builtin, None);
+            assert!(e.unwrap_err().contains(id));
+        }
     }
 
     #[test]
