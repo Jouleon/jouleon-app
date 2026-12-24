@@ -72,13 +72,14 @@ class WebDemoModelOffer extends ConsumerWidget {
   }
 }
 
-/// Deletes the model from the browser, after a question; only there while the browser has it.
+/// Deletes the model from the browser, after a question; only there while the browser
+/// has it or a part of it.
 class WebDemoModelRemove extends ConsumerWidget {
   const WebDemoModelRemove({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (!ref.watch(browserModelStateProvider.select((s) => s.stored))) {
+    if (!ref.watch(browserModelStateProvider.select((s) => s.files))) {
       return const SizedBox.shrink();
     }
     final l = context.l10n;

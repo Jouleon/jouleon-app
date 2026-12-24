@@ -264,7 +264,15 @@ class _ConversationInputState extends ConsumerState<ConversationInput> {
                 key: const Key('assistant.cancel'),
                 tooltip: l.assistantPanelCancelTooltip,
                 icon: const Icon(Icons.stop),
-                onPressed: ref.read(assistantProvider.notifier).cancel,
+                // While the web demo's model is loading there is no session to cancel yet.
+                onPressed:
+                    ref.watch(
+                      browserModelStateProvider.select(
+                        (s) => s.progress != null,
+                      ),
+                    )
+                    ? ref.read(browserModelStateProvider.notifier).cancel
+                    : ref.read(assistantProvider.notifier).cancel,
               )
             else
               IconButton.filled(

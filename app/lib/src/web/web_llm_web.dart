@@ -3,7 +3,7 @@ import 'dart:js_interop';
 
 import '../../l10n/l10n.dart';
 import '../features/assistant/browser_model.dart';
-import '../rust/api.dart';
+import '../rust/dart_calls.dart';
 
 /// `app/web/webllm/assistant.js`, which holds the model's addresses and runs WebLLM in a worker.
 extension type _Module._(JSObject _) implements JSObject {
@@ -18,6 +18,7 @@ extension type _Module._(JSObject _) implements JSObject {
 extension type _Check._(JSObject _) implements JSObject {
   external String get reason;
   external bool get stored;
+  external bool get files;
 }
 
 extension type _Error._(JSObject _) implements JSObject {
@@ -51,7 +52,7 @@ class _WebLlm implements BrowserModel {
   int get tokenLimit => 6000;
 
   @override
-  Future<({BrowserModelProblem? problem, bool stored})> check() async {
+  Future<BrowserModelCheck> check() async {
     final r = await (await _import()).check().toDart;
     return (
       problem: switch (r.reason) {
@@ -61,6 +62,7 @@ class _WebLlm implements BrowserModel {
         _ => BrowserModelProblem.webgpu,
       },
       stored: r.stored,
+      files: r.files,
     );
   }
 
@@ -98,7 +100,7 @@ class _WebLlm implements BrowserModel {
                   {'role': m.role, 'content': m.content},
               ],
               'grammar': prompt.grammar,
-              'maxTokens': prompt.maxTokens,
+              'maxTokens': prompt.maxTokens.toInt(),
               'temperature': prompt.temperature,
             }),
           )

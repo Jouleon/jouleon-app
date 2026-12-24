@@ -3,11 +3,15 @@
 // ([browserModelProvider], implementation in `web/web_llm_web.dart`). The assistant loop, the
 // tools and the number guard stay in Rust (`assistant_create_chat`); the model writes the next
 // reply.
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../l10n/l10n.dart';
 import '../../rust/api.dart';
+import '../../rust/app_actions.dart';
+import '../../rust/dart_calls.dart';
 import 'assistant_controller.dart';
 import 'assistant_service.dart';
 import 'assistant_settings.dart';
@@ -27,6 +31,15 @@ enum BrowserModelProblem {
 /// Progress of [BrowserModel.load]: the fraction (0..1) of the download, then of the preparation.
 typedef BrowserModelProgress = ({double fraction, bool download});
 
+/// Answer of [BrowserModel.check]: why the model cannot run here (`null` if it can), whether the
+/// browser has the whole model, and whether it has any file of it (also after a download that did
+/// not end).
+typedef BrowserModelCheck = ({
+  BrowserModelProblem? problem,
+  bool stored,
+  bool files,
+});
+
 /// A language model that runs in the browser.
 abstract interface class BrowserModel {
   /// Display name, e.g. "MiniCPM5 2B".
@@ -38,9 +51,8 @@ abstract interface class BrowserModel {
   /// Tokens that prompt and reply may use together.
   int get tokenLimit;
 
-  /// Whether the model can run here (`problem` is `null`) and whether the browser has it already.
-  /// Loads nothing.
-  Future<({BrowserModelProblem? problem, bool stored})> check();
+  /// Whether the model can run here and what the browser has of it. Loads nothing.
+  Future<BrowserModelCheck> check();
 
   /// Loads the model, from the network or from the browser's store; does nothing if it is loaded.
   /// Throws the reason if that fails; a [BrowserModelProblem] if the model cannot run here after
@@ -56,7 +68,7 @@ abstract interface class BrowserModel {
   /// Stops the running [chat].
   void interrupt();
 
-  /// Deletes the model from the browser.
+  /// Deletes the model from the browser; ends a running [load] or [chat].
   Future<void> remove();
 }
 
@@ -68,7 +80,7 @@ class BrowserModelState {
   const BrowserModelState({
     this.checked = false,
     this.problem,
-    this.stored = false,
+    this.files = false,
     this.progress,
   });
 
@@ -76,8 +88,8 @@ class BrowserModelState {
   final bool checked;
   final BrowserModelProblem? problem;
 
-  /// Whether the browser has the model.
-  final bool stored;
+  /// Whether the browser has the model or a part of it, which can be deleted.
+  final bool files;
 
   /// Of the running load; `null` if none is running.
   final BrowserModelProgress? progress;
@@ -107,7 +119,7 @@ class BrowserModelController extends Notifier<BrowserModelState> {
   }
 
   Future<void> _check(BrowserModel model) async {
-    final ({BrowserModelProblem? problem, bool stored}) r;
+    final BrowserModelCheck r;
     try {
       r = await model.check();
     } catch (_) {
@@ -123,7 +135,7 @@ class BrowserModelController extends Notifier<BrowserModelState> {
     state = BrowserModelState(
       checked: true,
       problem: r.problem,
-      stored: r.stored,
+      files: r.files,
     );
     // Agreed to on an earlier visit. It is loaded with the first question.
     if (r.stored) _switch(AssistantMode.local);
@@ -156,18 +168,14 @@ class BrowserModelController extends Notifier<BrowserModelState> {
 
   Future<void> _load() async {
     final model = _model!;
-    void show(BrowserModelProgress? p, {bool? stored}) {
+    void show(BrowserModelProgress? p) {
       if (!ref.mounted) return;
-      state = BrowserModelState(
-        checked: true,
-        stored: stored ?? state.stored,
-        progress: p,
-      );
+      state = BrowserModelState(checked: true, files: true, progress: p);
     }
 
     try {
       await model.load(show);
-      show(null, stored: true);
+      show(null);
     } on BrowserModelProblem catch (p) {
       if (ref.mounted) {
         state = BrowserModelState(checked: true, problem: p);
@@ -188,6 +196,63 @@ class BrowserModelController extends Notifier<BrowserModelState> {
   }
 }
 
+/// Answers the calls of the session: prompts for the model, actions for the app.
+class _BrowserConnection extends RustConnection {
+  _BrowserConnection(super.session, this._calls, this._model, this._controller)
+    : super(onCancel: _model.interrupt) {
+    _sub = dartCallsListen(calls: _calls).listen(_answer);
+  }
+
+  final DartCalls _calls;
+  final BrowserModel _model;
+  final BrowserModelController _controller;
+  late final StreamSubscription<DartCallDto> _sub;
+  Future<AppActionReplyDto> Function(AppActionDto action)? _run;
+
+  @override
+  Future<void> setAppHost(
+    Future<AppActionReplyDto> Function(AppActionDto action) run,
+  ) async => _run = run;
+
+  /// Always replies: the session waits for it.
+  Future<void> _answer(DartCallDto call) async {
+    if (call.prompt case final prompt?) {
+      final reply = await _write(prompt);
+      if (_calls.isDisposed) return;
+      dartCallsReplyChat(calls: _calls, id: call.id, reply: reply);
+    } else if (call.action case final action?) {
+      final reply = await _perform(action);
+      if (_calls.isDisposed) return;
+      dartCallsReplyAction(calls: _calls, id: call.id, reply: reply);
+    }
+  }
+
+  Future<ChatReplyDto> _write(ChatPromptDto prompt) async {
+    try {
+      await _controller.ensureLoaded();
+      return await _model.chat(prompt);
+    } catch (e) {
+      return ChatReplyDto(text: '', error: '$e', cancelled: false);
+    }
+  }
+
+  Future<AppActionReplyDto> _perform(AppActionDto action) async {
+    try {
+      return await _run!(action);
+    } catch (e) {
+      return AppActionReplyDto(resultJson: '', error: '$e');
+    }
+  }
+
+  @override
+  void dispose() {
+    super.dispose();
+    dartCallsClose(calls: _calls);
+    unawaited(_sub.cancel());
+    _calls.dispose();
+  }
+}
+
 /// [AssistantService] of the web demo: the model of [browserModelProvider].
 class BrowserAssistantService extends RustAssistantService {
   const BrowserAssistantService(this._ref);
@@ -199,20 +264,14 @@ class BrowserAssistantService extends RustAssistantService {
     final model = _ref.read(browserModelProvider)!;
     final controller = _ref.read(browserModelStateProvider.notifier);
     await controller.ensureLoaded();
+    final calls = dartCallsNew();
     final session = await assistantCreateChat(
       language: activeLanguageCode,
       modelName: model.name,
       tokenLimit: model.tokenLimit,
-      generate: (prompt) async {
-        try {
-          await controller.ensureLoaded();
-        } catch (e) {
-          return ChatReplyDto(text: '', error: '$e', cancelled: false);
-        }
-        return model.chat(prompt);
-      },
+      calls: calls,
     );
-    return RustConnection(session, onCancel: model.interrupt);
+    return _BrowserConnection(session, calls, model, controller);
   }
 
   /// What the tools of a small model can answer.

@@ -154,10 +154,17 @@ pub fn assistant_set_app_host(
     session: &AssistantSession,
     run: impl Fn(AppActionDto) -> DartFnFuture<AppActionReplyDto> + Send + Sync + 'static,
 ) {
-    session.inner.set_app_host(Box::new(DartHost {
-        run: Box::new(move |a| crate::assistant::block_on(run(a))),
+    session.inner.set_app_host(app_host(Box::new(move |a| {
+        crate::assistant::block_on(run(a))
+    })));
+}
+
+/// The app behind `run`, which performs one action and blocks until it has ended.
+pub(crate) fn app_host(run: Box<AppRun>) -> Box<dyn AppHost> {
+    Box::new(DartHost {
+        run,
         project: Mutex::new(None),
-    }));
+    })
 }
 
 /// Continues the conversation `turns` (oldest first) in `session`, after a restart or a change
@@ -284,9 +291,11 @@ pub fn app_complete_command(
     })
 }
 
+type AppRun = dyn Fn(AppActionDto) -> AppActionReplyDto + Send + Sync;
+
 /// The app behind a Dart callback.
 struct DartHost {
-    run: Box<dyn Fn(AppActionDto) -> AppActionReplyDto + Send + Sync>,
+    run: Box<AppRun>,
     /// The project of the last reply.
     project: Mutex<Option<Value>>,
 }

@@ -12,7 +12,8 @@
 //    example "Controlled buck" opens with its schematic and is calculated, and the plot page has
 //    the curves of that run.
 // 5. The assistant, with a scripted language model in place of WebLLM (CI has no graphics card):
-//    a question loads the model after a click, and its tool call opens a project.
+//    a question loads the model after a click, and its tool call opens a project. Before that
+//    assistant.js alone: cancelled, deleted and failed loads and replies.
 // 6. No request leaves the page's origin, during start or afterwards.
 const playwright = require('playwright');
 const fs = require('fs');
@@ -28,14 +29,29 @@ function fail(msg) {
   process.exit(1);
 }
 
-/** Stands in for web-llm.js: the engine calls a tool and then answers. */
+/**
+ * Stands in for web-llm.js: the engine calls a tool and then answers. With `scripted.load` or
+ * `scripted.chat` set, that step hangs ('hang', as after a terminated worker) or fails with a
+ * text, which is how WebLLM passes errors on.
+ */
 const scriptedWebLlm = `
   let turn = 0;
+  const step = async (name) => {
+    const s = globalThis.scripted?.[name];
+    if (s === 'hang') await new Promise(() => {});
+    if (s) throw s;
+  };
+  export class WebWorkerMLCEngineHandler {
+    onmessage() {}
+  }
+  export async function deleteModelAllInfoInCache() {}
   export async function CreateWebWorkerMLCEngine(worker, model, { initProgressCallback }) {
     initProgressCallback({ progress: 0.5, text: 'Fetching param cache' });
+    await step('load');
     return {
       interruptGenerate() {},
       chat: { completions: { create: async (r) => {
+        await step('chat');
         if (r.response_format.type !== 'grammar' || r.messages[0].role !== 'system') {
           throw new Error('unexpected request');
         }
@@ -47,6 +63,59 @@ const scriptedWebLlm = `
     };
   }
 `;
+
+/** assistant.js alone: nothing that waits for the model may wait for ever. */
+async function checkAssistantModule(page) {
+  const result = await page.evaluate(async () => {
+    const m = await import('./webllm/assistant.js');
+    const late = (p) =>
+      Promise.race([p, new Promise((r) => setTimeout(() => r('still waiting'), 5000))]);
+    const outcome = (p) => late(p.then((v) => v ?? 'done', (e) => 'error: ' + (e?.message ?? e)));
+    const load = () => outcome(m.load(() => {}));
+    const request = JSON.stringify({
+      messages: [{ role: 'system', content: '' }],
+      grammar: 'root ::= "a"',
+      maxTokens: 1,
+      temperature: 0,
+    });
+    const soon = (f) => new Promise((r) => setTimeout(() => r(f()), 200));
+    const got = {};
+    globalThis.scripted = { load: 'hang' };
+    let running = load();
+    await soon(() => m.cancelLoad());
+    got.cancelled = await running;
+    running = load();
+    await soon(() => m.remove());
+    got.removedWhileLoading = await running;
+    globalThis.scripted = { load: 'QuotaExceededError: Quota exceeded.' };
+    got.noSpace = await load();
+    globalThis.scripted = { chat: 'hang' };
+    got.loaded = await load();
+    running = outcome(m.chat(request));
+    await soon(() => m.remove());
+    got.removedWhileWriting = await running;
+    globalThis.scripted = { chat: 'Error: device lost' };
+    await load();
+    got.failed = await outcome(m.chat(request));
+    // The engine is gone, so that the next load starts a new one.
+    got.afterFailure = await outcome(m.chat(request));
+    globalThis.scripted = undefined;
+    await m.remove();
+    return got;
+  });
+  const expected = {
+    cancelled: 'error: cancelled',
+    removedWhileLoading: 'error: cancelled',
+    noSpace: 'error: storage',
+    loaded: 'done',
+    removedWhileWriting: '{"text":"","cancelled":true}',
+    failed: 'error: Error: device lost',
+    afterFailure: 'error: the model is not loaded',
+  };
+  for (const [k, v] of Object.entries(expected)) {
+    if (result[k] !== v) fail(`assistant.js, ${k}: ${JSON.stringify(result[k])}, expected ${JSON.stringify(v)}`);
+  }
+}
 
 async function assistantWithScriptedModel(browser, command) {
   const context = await browser.newContext({
@@ -71,6 +140,7 @@ async function assistantWithScriptedModel(browser, command) {
   await page.waitForSelector('flt-semantics-placeholder', { state: 'attached', timeout: 60000 });
   await page.evaluate(() => document.querySelector('flt-semantics-placeholder')?.click());
   await page.getByRole('button', { name: 'Load model' }).waitFor({ timeout: 30000 });
+  await checkAssistantModule(page);
   await page.screenshot({ path: path.join(out, `assistant-offer-${browserName}.png`) });
   await command('Create a buck converter.', page);
   await page.getByRole('button', { name: 'Load and ask' }).click({ timeout: 30000 });

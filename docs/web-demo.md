@@ -38,7 +38,8 @@ Free questions are answered by **MiniCPM5 2B** (Apache-2.0), which
 
 - **Consent first.** Until the visitor presses "Load model" or "Load and ask" nothing is requested
   from another site. The offer names the size (1.4 GB). The download shows its progress and can be
-  cancelled; the browser keeps the files (Cache API), so the next visit only prepares the model.
+  cancelled; the browser keeps the files (Cache API), so the next visit only prepares the model
+  and a cancelled download goes on where it ended.
   The bin button in the sidebar deletes them.
 - **Where it can run.** `check()` in `app/web/webllm/assistant.js` asks for WebGPU, for buffers of
   the size the model needs, for free storage, and on phones for 8 GB of memory (only Chromium
@@ -48,16 +49,19 @@ Free questions are answered by **MiniCPM5 2B** (Apache-2.0), which
 - **Division of work.** The model only writes the next reply. The conversation loop, the tools and
   the number guard are those of the desktop app: `assistant_create_chat` (`jouleon-ffi`) hands the
   messages and the grammar of the reply (`jouleon_llm::protocol`) to Dart
-  (`app/lib/src/web/web_llm_web.dart`), and WebLLM can only write text that fits the grammar. The
+  (`app/lib/src/web/web_llm_web.dart`), and WebLLM can only write text that fits the grammar.
+  Rust calls Dart through a stream and reply functions (`jouleon-ffi/src/dart_calls.rs`), because
+  the callbacks of `flutter_rust_bridge` 2.13.0 do not work in a dart2wasm build. The
   model has a window of 8192 tokens; the Rust side plans with 6000, because it only estimates the
   length of a prompt, and therefore offers the small tool set (operate the app, simple losses).
 - **Files.** WebLLM is part of the site; `scripts/web/webllm.sh` fetches the version pinned there
   from the npm registry and checks its hash. The model comes from `huggingface.co`, its compute
   shaders from `raw.githubusercontent.com`, both at a fixed commit. `assistant.js` holds the hashes
-  of what is run or parsed (shaders, configuration, tokenizer).
+  of what is run or parsed (shaders, configuration, tokenizer); the weights are not hashed.
 - **Another model or version:** measure it with the prompts in `tests/assistant/prompts_app.json`
   of `jouleon-ai` first. Of the models up to 2.5 GB that were tried in December 2026, MiniCPM5 2B
-  was the only one that operated the app reliably (11 of 12 prompts);
+  was the only one that operated the app reliably (three runs of 12
+  prompts: 32 of 36 right, change of the cooling never);
   Qwen3.5 0.8B and 2B and LFM2.5 1.2B failed most of them.
 
 ## Why the page needs a service worker
@@ -117,7 +121,8 @@ JOULEON_WEB_BROWSERS="chromium firefox" scripts/web/test.sh
    the plot page has the curves of that run, and the browser asks before the page is left with a
    changed project.
 5. The assistant with a scripted model in place of WebLLM: the question loads it after a click,
-   and its tool call opens a project (not with `JOULEON_WEB_PAGES=1`).
+   and its tool call opens a project. Cancelling, deleting and failing at each step is checked in
+   `assistant.js` alone (not with `JOULEON_WEB_PAGES=1`).
 6. No request outside the page's origin during the whole run.
 
 `JOULEON_WEB_PAGES=1` serves without the COOP/COEP headers, like GitHub Pages, so the service

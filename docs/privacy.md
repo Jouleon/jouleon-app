@@ -38,10 +38,10 @@ by the system (Google Play services), not by Jouleon.
 The [web demo](https://jouleon.github.io/jouleon/) calculates in your browser and sends your
 projects nowhere. GitHub, which hosts the page, sees your IP address when you open it. If you
 press "Load model" or "Load and ask", your browser downloads the assistant's language model from
-Hugging Face (`huggingface.co`) and its program for the graphics card from GitHub
+Hugging Face (`huggingface.co` and its download servers) and its program for the graphics card from GitHub
 (`raw.githubusercontent.com`); as with any download, both see your IP address. The model then runs
-on your graphics card: your questions and the answers stay in the browser tab. The model stays in
-the browser's storage until you delete it, with the bin button in the sidebar or with the browser's
+on your graphics card: your questions and the answers stay in the browser tab. The model, or the
+part of it that was downloaded before you cancelled, stays in the browser's storage until you delete it, with the bin button in the sidebar or with the browser's
 site data.
 
 ## Optional features that use the network

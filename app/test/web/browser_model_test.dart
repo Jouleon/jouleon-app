@@ -10,7 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:jouleon/src/app.dart';
 import 'package:jouleon/src/features/assistant/assistant_controller.dart';
 import 'package:jouleon/src/features/assistant/browser_model.dart';
-import 'package:jouleon/src/rust/api.dart';
+import 'package:jouleon/src/rust/dart_calls.dart';
 import 'package:jouleon/src/rust/frb_generated.dart';
 import 'package:jouleon/src/web/web_services.dart';
 import 'package:jouleon/src/web/web_shell.dart';
@@ -24,6 +24,9 @@ class FakeBrowserModel implements BrowserModel {
 
   final BrowserModelProblem? problem;
   bool stored;
+
+  /// Whether the browser has a part of the model from a download that did not end.
+  bool part = false;
 
   /// What [chat] answers, in order.
   final List<String> replies;
@@ -44,8 +47,8 @@ class FakeBrowserModel implements BrowserModel {
   int get tokenLimit => 6000;
 
   @override
-  Future<({BrowserModelProblem? problem, bool stored})> check() async =>
-      (problem: problem, stored: stored);
+  Future<BrowserModelCheck> check() async =>
+      (problem: problem, stored: stored, files: stored || part);
 
   @override
   Future<void> load(void Function(BrowserModelProgress) onProgress) async {
@@ -58,7 +61,11 @@ class FakeBrowserModel implements BrowserModel {
   }
 
   @override
-  void cancelLoad() => loading?.completeError(StateError('cancelled'));
+  void cancelLoad() {
+    if (loading case final l? when !l.isCompleted) {
+      l.completeError(StateError('cancelled'));
+    }
+  }
 
   @override
   Future<ChatReplyDto> chat(ChatPromptDto prompt) async {
@@ -72,6 +79,7 @@ class FakeBrowserModel implements BrowserModel {
   @override
   Future<void> remove() async {
     removed++;
+    if (!loaded) cancelLoad();
     stored = loaded = false;
   }
 }
@@ -211,6 +219,68 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('network'), findsOneWidget);
     expect(key('assistant.model.progress'), findsNothing);
+    await tester.tap(find.text('Erneut versuchen'));
+    await tester.pump();
+    await tester.pump();
+    expect(model.loads, 2);
+    expect(key('assistant.model.progress'), findsOneWidget);
+    model.cancelLoad();
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('the stop button of a question ends the download', (
+    tester,
+  ) async {
+    final model = FakeBrowserModel();
+    final c = await pumpDemo(tester, model);
+    await send(tester, 'Wie warm wird der Schalter?');
+    await tester.tap(key('assistant.model.ask'));
+    await tester.pump();
+    await tester.pump();
+    await tester.tap(key('assistant.cancel'));
+    await tester.pumpAndSettle();
+    expect(c.read(assistantProvider).busy, isFalse);
+    expect(c.read(assistantProvider).enabled, isFalse);
+  });
+
+  testWidgets('what a cancelled download left can be deleted', (tester) async {
+    final model = FakeBrowserModel()..part = true;
+    await pumpDemo(tester, model);
+    expect(key('assistant.model.load'), findsOneWidget);
+    expect(key('assistant.model.remove'), findsOneWidget);
+  });
+
+  testWidgets('deleted while loading, the model can be loaded again', (
+    tester,
+  ) async {
+    final model = FakeBrowserModel(stored: true);
+    final c = await pumpDemo(tester, model);
+    await tester.enterText(
+      key('assistant.input'),
+      'Wie warm wird der Schalter?',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(key('assistant.send'));
+    await tester.pump();
+    await tester.pump();
+    expect(model.loads, 1);
+    await tester.tap(key('assistant.model.remove'));
+    await tester
+        .pump(); // The running question turns a wheel: no pumpAndSettle.
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(key('assistant.model.remove.confirm'));
+    await tester.pumpAndSettle();
+    expect(c.read(assistantProvider).enabled, isFalse);
+    expect(key('assistant.model.remove'), findsNothing);
+    await tester.tap(key('assistant.model.load'));
+    await tester.pump();
+    await tester.pump();
+    expect(model.loads, 2);
+    model.loading!.complete();
+    await until(
+      tester,
+      () => c.read(assistantProvider).connection == ConnectionStatus.ready,
+    );
   });
 
   testWidgets('too little space is only found while loading', (tester) async {

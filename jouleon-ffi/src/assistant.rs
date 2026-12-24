@@ -13,10 +13,10 @@ use jouleon_ai::{tools::ToolSpec, ChatMessage, GenerateOptions, LlmBackend, LlmE
 use jouleon_llm::{prompted, protocol};
 
 use crate::api::{
-    AssistantBackendKind, AssistantConfigDto, AssistantEventDto, AssistantEventKind, ChatPromptDto,
-    ChatPromptMessageDto, ChatReplyDto, ExamplePromptDto, ModelFilePartDto, RecommendedModelDto,
-    UnverifiedNumberDto,
+    AssistantBackendKind, AssistantConfigDto, AssistantEventDto, AssistantEventKind,
+    ExamplePromptDto, ModelFilePartDto, RecommendedModelDto, UnverifiedNumberDto,
 };
+use crate::dart_calls::{ChatPromptDto, ChatPromptMessageDto, ChatReplyDto};
 
 /// State behind [`crate::api::AssistantSession`].
 pub(crate) struct Session {

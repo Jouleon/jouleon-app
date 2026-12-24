@@ -56,8 +56,12 @@ const storedKey = 'jouleon.assistantModel';
 let variant = null;
 let worker = null;
 let engine = null;
-/** Ends the running `load` when the visitor cancels it. */
+/**
+ * End the running `load` or `chat`. A terminated worker answers nothing any more, so whoever waits
+ * for it has to be told.
+ */
 let abortLoad = null;
+let abortChat = null;
 
 const appConfig = () => ({ model_list: [variant], cacheBackend: 'cache' });
 
@@ -88,11 +92,12 @@ function mobile() {
 }
 
 /**
- * Whether the model can run here: '' or why not ('webgpu', 'device', 'storage'), and whether it
- * is in the browser's cache already. Loads nothing.
+ * Whether the model can run here: '' or why not ('webgpu', 'device', 'storage'), whether it is in
+ * the browser's cache already (`stored`), and whether the cache has any file of it (`files`, also
+ * after a download that did not end). Loads nothing.
  */
 export async function check() {
-  const no = (reason) => ({ reason, stored: false });
+  const no = (reason, files = false) => ({ reason, stored: false, files });
   if (!navigator.gpu) return no('webgpu');
   const adapter = await navigator.gpu
     .requestAdapter({ powerPreference: 'high-performance' })
@@ -106,19 +111,26 @@ export async function check() {
   // (in GiB, at most 8).
   if (mobile() && !(navigator.deviceMemory >= 8)) return no('device');
   variant = adapter.features.has('shader-f16') ? variants.f16 : variants.f32;
-  if (stored() === variant.model && (await inCache())) return { reason: '', stored: true };
+  const files = await cachedFiles();
+  if (stored() === variant.model && files.some((url) => url.endsWith('/tensor-cache.json'))) {
+    return { reason: '', stored: true, files: true };
+  }
   const space = await navigator.storage?.estimate?.().catch(() => null);
-  if (space?.quota && space.quota - (space.usage ?? 0) < 1.1 * downloadBytes) return no('storage');
-  return { reason: '', stored: false };
+  // What is there of an earlier download counts as used; how much that is, is not known.
+  if (!files.length && space?.quota && space.quota - (space.usage ?? 0) < 1.1 * downloadBytes) {
+    return no('storage');
+  }
+  return no('', files.length > 0);
 }
 
-/** Whether the browser still has the model's files: it may drop them when space is short. */
-async function inCache() {
+/** Addresses of the model's files that the browser has; it may drop them when space is short. */
+async function cachedFiles() {
   try {
-    const cache = await caches.open('webllm/model');
-    return (await cache.match(new URL('tensor-cache.json', variant.model).href)) !== undefined;
+    if (!(await caches.has('webllm/model'))) return [];
+    const requests = await (await caches.open('webllm/model')).keys();
+    return requests.map((r) => r.url).filter((url) => url.startsWith(variant.model));
   } catch {
-    return false;
+    return [];
   }
 }
 
@@ -139,8 +151,9 @@ export async function load(onProgress) {
   try {
     engine = await Promise.race([start(onProgress), cancelled]);
     setStored(variant.model);
-    // Asks the browser to keep the files when space is short; it may say no.
-    navigator.storage?.persist?.().catch(() => {});
+    // Asks the browser to keep the files when space is short; it may say no. Firefox would ask
+    // the visitor, out of the blue.
+    if (!/Firefox/.test(navigator.userAgent)) navigator.storage?.persist?.().catch(() => {});
   } catch (e) {
     stop();
     if (/quota/i.test(`${e?.name} ${e?.message ?? e}`)) {
@@ -183,8 +196,13 @@ export function cancelLoad() {
   abortLoad?.();
 }
 
-/** Ends the worker, which frees the memory of the graphics card. */
+/**
+ * Ends the worker, which frees the memory of the graphics card. A running `load` rejects with
+ * 'cancelled', a running `chat` ends with `cancelled`.
+ */
 export function stop() {
+  abortLoad?.();
+  abortChat?.();
   worker?.terminate();
   worker = null;
   engine = null;
@@ -197,20 +215,30 @@ export function stop() {
 export async function chat(request) {
   if (!engine) throw new Error('the model is not loaded');
   const { messages, grammar, maxTokens, temperature } = JSON.parse(request);
+  const stopped = new Promise((resolve) => {
+    abortChat = () => resolve(null);
+  });
   let reply;
   try {
-    reply = await engine.chat.completions.create({
-      messages,
-      temperature,
-      max_tokens: maxTokens,
-      response_format: { type: 'grammar', grammar },
-      extra_body: { enable_thinking: false },
-    });
+    reply = await Promise.race([
+      engine.chat.completions.create({
+        messages,
+        temperature,
+        max_tokens: maxTokens,
+        response_format: { type: 'grammar', grammar },
+        extra_body: { enable_thinking: false },
+      }),
+      stopped,
+    ]);
   } catch (e) {
-    // A lost graphics device does not come back: the next load starts a new worker.
-    if (/device|disposed/i.test(`${e?.name} ${e?.message}`)) stop();
+    // The worker only passes the text of an error on. It may be a lost graphics device, which
+    // does not come back; the next load starts a new worker, with the files from the cache.
+    stop();
     throw e;
+  } finally {
+    abortChat = null;
   }
+  if (reply === null) return JSON.stringify({ text: '', cancelled: true });
   const choice = reply.choices[0];
   return JSON.stringify({
     text: choice.message.content ?? '',
