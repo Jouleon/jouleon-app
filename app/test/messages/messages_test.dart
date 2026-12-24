@@ -25,6 +25,31 @@ void main() {
     );
   });
 
+  test('messages of the PLECS import are translated with units', () {
+    const file = 'PLECS file: ';
+    expect(
+      germanError(
+        '${file}turn-on loss: i = 500 is outside the data of the file, 0 to 100',
+      ),
+      'Einschaltenergie: Der Strom (500 A) liegt außerhalb der Daten der Datei '
+      '(0 bis 100 A).',
+    );
+    expect(
+      germanError(
+        '${file}turn-on loss: table "EonVsRg(Vds=400)": first value = 1000 is '
+        'outside the data of the file, 3 to 12',
+      ),
+      'Einschaltenergie: Der 1. Wert der Tabelle „EonVsRg(Vds=400)“ (1000) '
+      'liegt außerhalb der Daten der Datei (3 bis 12).',
+    );
+    expect(
+      germanError('${file}the voltage must be finite and > 0'),
+      'Die Spannung muss größer als 0 sein.',
+    );
+    expect(germanError('${file}something new'), 'PLECS-Datei: something new');
+    expect(germanError('duplicate part id: a'), 'Die ID „a“ gibt es schon.');
+  });
+
   test('the required simulation input of modes 2 and 3 is translated', () {
     expect(
       germanError(

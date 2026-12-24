@@ -109,6 +109,78 @@ final List<_Rule> _detailRules = [
   ),
 ];
 
+/// Losses of `jouleon_io::plecs`.
+String _plecsLaw(String s) => switch (s) {
+  'turn-on loss' => 'Einschaltenergie',
+  'turn-off loss' => 'Ausschaltenergie',
+  'conduction loss' => 'Durchlassspannung',
+  'conduction loss with the gate off' => 'Body-Diode',
+  _ => s,
+};
+
+/// Values of the operating point in the messages of `jouleon_io::plecs`, with their unit.
+(String, String) _plecsAxis(String s) => switch (s) {
+  'i' || 'the current' => ('Der Strom', ' A'),
+  'v' || 'the voltage' => ('Die Spannung', ' V'),
+  'T' || 'the junction temperature' => ('Die Sperrschichttemperatur', ' °C'),
+  'first value' => ('Der 1. Wert', ''),
+  'second value' => ('Der 2. Wert', ''),
+  'third value' => ('Der 3. Wert', ''),
+  _ => (s, ''),
+};
+
+/// Messages of `jouleon_io::plecs`, after `PLECS file: `.
+final List<_Rule> _plecsRules = [
+  (
+    RegExp(
+      r'^(.+?): (?:table "(.+)": )?(i|v|T|first value|second value|third value) = '
+      r'(\S+) is outside the data of the file, (\S+) to (\S+)$',
+    ),
+    (m) {
+      final (name, unit) = _plecsAxis(_g(m, 3));
+      final table = m.group(2) == null ? '' : ' der Tabelle „${_g(m, 2)}“';
+      return '${_plecsLaw(_g(m, 1))}: $name$table (${_g(m, 4)}$unit) liegt '
+          'außerhalb der Daten der Datei (${_g(m, 5)} bis ${_g(m, 6)}$unit).';
+    },
+  ),
+  (
+    RegExp(r'^(.+) = (\S+) is outside the range of the file, (\S+) to (\S+)$'),
+    (m) =>
+        '${_g(m, 1)} = ${_g(m, 2)} liegt außerhalb des Bereichs der Datei '
+        '(${_g(m, 3)} bis ${_g(m, 4)}).',
+  ),
+  (
+    RegExp(r'^(the current|the voltage) must be finite and > 0$'),
+    (m) => '${_plecsAxis(_g(m, 1)).$1} muss größer als 0 sein.',
+  ),
+  (
+    RegExp(r'^the record needs the name of the person who checked it$'),
+    (m) => 'Bitte eintragen, wer die Werte geprüft hat.',
+  ),
+  (
+    RegExp(r'^not a thermal description'),
+    (m) => 'Die Datei ist kein thermisches Modell im PLECS-Format.',
+  ),
+  (
+    RegExp(r'^not readable as XML'),
+    (m) => 'Die Datei ist keine lesbare XML-Datei.',
+  ),
+  (
+    RegExp(r'^has no thermal chain$'),
+    (m) =>
+        'Die Datei enthält keinen Wärmewiderstand. So lässt sich das Bauteil '
+        'nicht speichern.',
+  ),
+];
+
+String _plecsDetail(String s) {
+  for (final (re, f) in _plecsRules) {
+    final m = re.firstMatch(s);
+    if (m != null) return f(m);
+  }
+  return 'PLECS-Datei: $s';
+}
+
 /// "in [a, b]" / "> 0" / "≥ 0" stay mathematical; only the words are translated.
 String _range(String r) => r
     .replaceAll(' or ', ' oder ')
@@ -129,6 +201,16 @@ String _detail(String d) {
 /// Whole messages and category prefixes (`IoError`, `jouleon_core::Error`, field solver).
 final List<_Rule> _rules = [
   (RegExp(r'^cancelled by the caller$'), (m) => 'Abgebrochen.'),
+  (
+    RegExp(r'^PLECS file: (.*)$', dotAll: true),
+    (m) => _plecsDetail(_g(m, 1)),
+  ),
+  (
+    RegExp(
+      r'^(?:duplicate part id: (.+)|id (.+) is already used by the built-in library)$',
+    ),
+    (m) => 'Die ID „${m.group(1) ?? _g(m, 2)}“ gibt es schon.',
+  ),
   (
     RegExp(
       r'^file too large: (\d+) bytes, at most \d+ bytes \((\d+) MiB\) are read',
