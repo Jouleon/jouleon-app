@@ -8,7 +8,10 @@
 // 2. The page is cross-origin isolated (threaded WebAssembly core works).
 // 3. UI: opens the buck example, which calculates (shows the native value), runs the sweep,
 //    changes a value and opens the report with typed commands, exports the PDF as a download.
-// 4. No request leaves the page's origin, during start or afterwards.
+// 4. The browser asks before the page with the changed project is left. In a second page the
+//    example "Controlled buck" opens with its schematic and is calculated, and the plot page has
+//    the curves of that run.
+// 5. No request leaves the page's origin, during start or afterwards.
 const playwright = require('playwright');
 const fs = require('fs');
 const path = require('path');
@@ -33,7 +36,7 @@ function fail(msg) {
   });
   const page = await context.newPage();
   const foreign = [];
-  page.on('request', (r) => {
+  context.on('request', (r) => {
     const u = r.url();
     if (!u.startsWith(origin) && !u.startsWith('blob:') && !u.startsWith('data:')) foreign.push(u);
   });
@@ -72,7 +75,7 @@ function fail(msg) {
   await page.waitForTimeout(2000);
   await page.screenshot({ path: path.join(out, `results-${browserName}.png`) });
   // v3.5.0: typed commands work without an assistant.
-  const command = async (text) => {
+  const command = async (text, page) => {
     const input = page.locator('textarea[data-semantics-role="text-field"][aria-label^="Command"]');
     // Flutter takes the keys over one frame after the browser has focused the field; what is
     // typed before that is lost. So: focus, two frames, type, and check the line.
@@ -93,7 +96,7 @@ function fail(msg) {
     }
     await page.keyboard.press('Enter');
   };
-  await command('f_sw 400k');
+  await command('f_sw 400k', page);
   await page.getByLabel(/^Changed/).first().waitFor({ timeout: 30000 }).catch(async (e) => {
     // What the page shows instead, for the log: labels of the semantics tree and field contents.
     const shown = await page.evaluate(() => ({
@@ -107,7 +110,7 @@ function fail(msg) {
     await page.screenshot({ path: path.join(out, `command-${browserName}.png`) });
     throw e;
   });
-  await command('/show report');
+  await command('/show report', page);
   await page.screenshot({ path: path.join(out, `report-${browserName}.png`) });
   const exportButton = page.getByRole('button', { name: /PDF/ }).first();
   const [download] = await Promise.all([
@@ -121,7 +124,45 @@ function fail(msg) {
   if (head !== '%PDF-') fail('the report download is not a PDF: ' + JSON.stringify(head));
   console.log('PDF report downloaded (' + fs.statSync(pdf).size + ' bytes)');
 
-  // 4. Nothing loaded from elsewhere.
+  // 4. Unsaved changes: the browser asks; staying keeps the page.
+  const asked = page.waitForEvent('dialog', { timeout: 30000 });
+  await page.close({ runBeforeUnload: true });
+  const dialog = await asked;
+  if (dialog.type() !== 'beforeunload') fail('a ' + dialog.type() + ' dialog instead of beforeunload');
+  await dialog.dismiss();
+  console.log('the browser asks before unsaved changes are lost');
+
+  // Schematic and plot: the example is an own circuit, so its schematic opens by itself, and it
+  // is calculated right away.
+  const page2 = await context.newPage();
+  page2.on('pageerror', (e) => console.log('pageerror: ' + e.message));
+  await page2.bringToFront();
+  await page2.goto(base);
+  await page2.waitForSelector('flt-semantics-placeholder', { state: 'attached', timeout: 60000 });
+  await page2.evaluate(() => document.querySelector('flt-semantics-placeholder')?.click());
+  await page2.getByText('Controlled buck 48 V → 12 V').first().click({ timeout: 30000 });
+  // Flutter puts the text of a group into its aria-label, that of a leaf into the element.
+  const shown = (text) =>
+    page2.waitForFunction(
+      (t) =>
+        [...document.querySelectorAll('flt-semantics')].some((n) =>
+          (n.getAttribute('aria-label') ?? n.textContent).includes(t),
+        ),
+      text,
+      { timeout: 60000 },
+    );
+  await shown('Schematic of the project');
+  await shown('Highest T_j: HS');
+  await page2.waitForTimeout(1000); // the picture follows the semantics tree
+  await page2.screenshot({ path: path.join(out, `schematic-${browserName}.png`) });
+  await command('/show plot', page2);
+  // The curve of the inductor current is a pane of its own.
+  await shown('I(L)');
+  await page2.waitForTimeout(1000);
+  await page2.screenshot({ path: path.join(out, `plot-${browserName}.png`) });
+  console.log('schematic and plot of the controlled buck shown');
+
+  // 5. Nothing loaded from elsewhere.
   if (foreign.length) fail('requests outside ' + origin + ':\n  ' + foreign.join('\n  '));
   console.log('no request outside ' + origin);
   // close() can hang after a download in headless Chromium; do not let it block the run.

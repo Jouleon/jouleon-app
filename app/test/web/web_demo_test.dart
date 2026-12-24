@@ -8,11 +8,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jouleon/src/app.dart';
+import 'package:jouleon/src/features/schematic/schematic_api.dart';
+import 'package:jouleon/src/features/schematic/schematic_canvas.dart';
+import 'package:jouleon/src/features/schematic/schematic_controller.dart';
+import 'package:jouleon/src/features/schematic/schematic_run.dart';
+import 'package:jouleon/src/features/schematic/template_schematic_view.dart';
 import 'package:jouleon/src/rust/api.dart';
 import 'package:jouleon/src/rust/frb_generated.dart';
+import 'package:jouleon/src/rust/schematic.dart';
 import 'package:jouleon/src/shell/app_view.dart';
+import 'package:jouleon/src/shell/side_tabs.dart';
 import 'package:jouleon/src/web/web_services.dart';
 import 'package:jouleon/src/web/web_shell.dart';
+import 'package:jouleon/src/widgets/line_plot.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/l10n.dart';
@@ -58,6 +66,40 @@ void main() {
     test('reading a file that was never opened fails', () async {
       final fs = BrowserProjectFileSystem(download: (_, _, _) {});
       expect(fs.read('nie.jouleon'), throwsStateError);
+    });
+  });
+
+  group('BrowserSchematicFileSystem', () {
+    test(
+      'save and export download the text under the suggested name',
+      () async {
+        final downloads = <Download>[];
+        final fs = BrowserSchematicFileSystem(
+          download: (name, bytes, mimeType) =>
+              downloads.add((name: name, bytes: bytes, mimeType: mimeType)),
+        );
+        final json = await fs.pickSave(
+          SchematicFileKind.schematic,
+          suggestedName: 'Filter.jsch.json',
+        );
+        await fs.write(json!, '{"title": "Ω"}');
+        final cir = await fs.pickSave(
+          SchematicFileKind.spice,
+          suggestedName: 'Filter.cir',
+        );
+        await fs.write(cir!, 'R1 a 0 1');
+        expect(downloads.map((d) => (d.name, d.mimeType)), [
+          ('Filter.jsch.json', 'application/json'),
+          ('Filter.cir', 'text/plain'),
+        ]);
+        expect(utf8.decode(downloads.first.bytes), '{"title": "Ω"}');
+        expect(await fs.read('Filter.cir'), 'R1 a 0 1');
+      },
+    );
+
+    test('reading a file that was never opened fails', () async {
+      final fs = BrowserSchematicFileSystem(download: (_, _, _) {});
+      expect(fs.read('nie.jsch.json'), throwsStateError);
     });
   });
 
@@ -146,11 +188,14 @@ void main() {
   group('demo shell', () {
     late List<Download> downloads;
 
-    Future<void> pumpDemo(WidgetTester tester) async {
+    Future<void> pumpDemo(
+      WidgetTester tester, {
+      Size size = const Size(1600, 1000),
+    }) async {
       downloads = [];
       void download(String name, Uint8List bytes, String mimeType) =>
           downloads.add((name: name, bytes: bytes, mimeType: mimeType));
-      tester.view.physicalSize = const Size(1600, 1000);
+      tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       await tester.pumpWidget(
@@ -317,26 +362,115 @@ void main() {
       expect(find.byKey(const Key('webDemo.banner')), findsOneWidget);
     });
 
-    testWidgets('File › New offers the templates but no own circuits', (
+    testWidgets('File › New offers the templates and own circuits', (
       tester,
     ) async {
       await pumpDemo(tester);
       await ctrl(tester, LogicalKeyboardKey.keyN);
       expect(find.byKey(const Key('dialog.new.buck')), findsOneWidget);
-      expect(find.byKey(const Key('dialog.new.fromSpice')), findsNothing);
+      expect(find.byKey(const Key('dialog.new.fromSpice')), findsOneWidget);
       expect(
         find.byKey(const Key('dialog.new.fromSchematicFile')),
-        findsNothing,
+        findsOneWidget,
       );
-      final circuit = tester.widget<SimpleDialogOption>(
-        find.byKey(const Key('dialog.new.circuit')),
-      );
-      expect(circuit.onPressed, isNull);
-      expect(find.text('Nur in der Desktop-App'), findsOneWidget);
-      await tester.ensureVisible(find.byKey(const Key('dialog.new.b6')));
-      await tester.tap(find.byKey(const Key('dialog.new.b6')));
+      final circuit = find.byKey(const Key('dialog.new.circuit'));
+      await tester.ensureVisible(circuit);
+      await tester.tap(circuit);
       await tester.pumpAndSettle();
+      // The empty circuit is linked to the editor, which comes to the front.
+      expect(find.byKey(const Key('tab.schematic')), findsOneWidget);
+      expect(find.byType(SchematicCanvas), findsOneWidget);
+      expect(find.byKey(const Key('schematic.linked')), findsOneWidget);
       expect(downloads, isEmpty);
+    });
+
+    /// Opens the example "Controlled buck" and waits for its run.
+    Future<ProviderContainer> openControlledBuck(WidgetTester tester) async {
+      final card = find.byKey(const Key('start.example.controlled-buck'));
+      await tester.ensureVisible(card);
+      await tester.runAsync(() async {
+        await tester.tap(card);
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+      });
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(WebDemoShell)),
+      );
+      for (var i = 0; i < 500; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump(const Duration(milliseconds: 100));
+        if (container.read(projectCircuitRunProvider).phase ==
+            SchematicRunPhase.done) {
+          break;
+        }
+      }
+      await tester.pumpAndSettle();
+      expect(
+        container.read(projectCircuitRunProvider).phase,
+        SchematicRunPhase.done,
+      );
+      return container;
+    }
+
+    void expectWholeDrawing(WidgetTester tester, ProviderContainer container) {
+      final canvas = tester.state<SchematicCanvasState>(
+        find.byType(SchematicCanvas),
+      );
+      final size = canvas.context.size!;
+      for (final s in container.read(schematicProvider).doc.symbols) {
+        final p = canvas.gridToLocal(GridPointDto(x: s.x, y: s.y));
+        expect((Offset.zero & size).contains(p), isTrue, reason: s.name);
+      }
+    }
+
+    testWidgets('the controlled buck shows its schematic and its curves', (
+      tester,
+    ) async {
+      await pumpDemo(tester);
+      expectWholeDrawing(tester, await openControlledBuck(tester));
+      await command(tester, '/zeige plot');
+      expect(find.byKey(const Key('tab.plot')), findsOneWidget);
+      expect(find.byType(LinePlot), findsWidgets);
+    });
+
+    testWidgets('on a phone the schematic is seen whole, too', (tester) async {
+      await pumpDemo(tester, size: const Size(412, 840));
+      final container = await openControlledBuck(tester);
+      container.read(sideTabsProvider.notifier).showChat(false);
+      await tester.pumpAndSettle();
+      expectWholeDrawing(tester, container);
+    });
+
+    testWidgets('a template project shows its schematic', (tester) async {
+      await pumpDemo(tester);
+      await command(tester, '/neu buck');
+      await command(tester, '/zeige schematic');
+      expect(find.byKey(const Key('tab.schematic')), findsOneWidget);
+      expect(find.byType(TemplateSchematicView), findsOneWidget);
+    });
+
+    testWidgets('unsaved work: a changed project, or a drawing of its own', (
+      tester,
+    ) async {
+      await pumpDemo(tester);
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(WebDemoShell)),
+      );
+      expect(container.read(unsavedWorkProvider), isFalse);
+      final editor = container.read(schematicProvider.notifier);
+      final doc = container.read(schematicProvider).doc;
+      editor.commit(
+        schematicFromSpice(
+          text: '* RC\nV1 a 0 1\nR1 a b 1k\nC1 b 0 1u\n.end\n',
+        ),
+      );
+      expect(container.read(unsavedWorkProvider), isTrue);
+      editor.load(doc);
+      expect(container.read(unsavedWorkProvider), isFalse);
+      await command(tester, '/neu buck');
+      await command(tester, 'f_sw 400k');
+      expect(container.read(unsavedWorkProvider), isTrue);
     });
 
     testWidgets('Save downloads the project file', (tester) async {

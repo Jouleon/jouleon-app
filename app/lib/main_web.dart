@@ -1,7 +1,8 @@
 // Entry point of the web demo (v2.5.0): `flutter build web --wasm -t lib/main_web.dart`, see
 // scripts/web/build.sh. The Rust core runs as WebAssembly in this browser tab; the page needs
 // no server besides static files and sends no data anywhere.
-import 'package:flutter/services.dart' show FontLoader, rootBundle;
+import 'package:flutter/services.dart'
+    show BrowserContextMenu, FontLoader, rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -19,7 +20,12 @@ Future<void> main() async {
   final reporter = ErrorReporter(log: ErrorLog(directory: null));
   reporter.install();
   registerBundledLicenses();
-  await Future.wait([RustLib.init(), _loadFallbackFonts()]);
+  await Future.wait([
+    RustLib.init(),
+    _loadFallbackFonts(),
+    // The app has menus of its own on the right button (schematic editor, tabs, text fields).
+    BrowserContextMenu.disableContextMenu(),
+  ]);
   reporter.version = appVersion();
   // `?selftest`: compare the WebAssembly core with the native build (scripts/web/e2e.js).
   if (Uri.base.queryParameters.containsKey('selftest')) {

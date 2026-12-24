@@ -1,12 +1,15 @@
 // App shell of the web demo (v2.5.0, side tabs since v3.5.0, jouleon/jouleon#385): the shell of
-// the app with typed commands and the tabs project, results with sweeps, report and help
-// (`webDemoViews`), under a banner that says what the demo is. The other views and the assistant
+// the app with typed commands and the tabs project, results with sweeps, schematic, plot,
+// report and help (`webDemoViews`), under a banner that says what the demo is. The other views and the assistant
 // are desktop and Android only.
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/l10n.dart';
 import '../about.dart';
+import '../features/project/project_controller.dart';
+import '../features/schematic/schematic_controller.dart';
+import '../features/schematic/schematic_project.dart';
 import '../features/settings/language_settings.dart';
 import '../shell/assistant_shell.dart';
 import 'browser_file.dart';
@@ -16,21 +19,46 @@ import 'web_services.dart';
 /// and slides away while the page below scrolls down.
 const double webDemoCompactWidth = 600;
 
+/// Whether the visit holds something that would be lost: changes of the project, or a drawing in
+/// the schematic editor that is not part of it.
+final unsavedWorkProvider = Provider<bool>(
+  (ref) =>
+      ref.watch(projectProvider.select((s) => s.dirty)) ||
+      (ref.watch(schematicProvider.select((s) => s.dirty)) &&
+          !ref.watch(schematicLinkedProvider)),
+);
+
 /// Home of the web demo: banner and app shell.
 ///
 /// The banner can be closed with its X or swiped away (sideways or up); it then stays hidden for
 /// this visit. On narrow (phone) screens it also slides away while the page scrolls down and
 /// comes back at the top of the page.
-class WebDemoShell extends StatefulWidget {
+///
+/// The browser asks before the page is reloaded or left with unsaved changes: nothing is stored,
+/// and F5, which simulates in the schematic editor, reloads the page elsewhere.
+class WebDemoShell extends ConsumerStatefulWidget {
   const WebDemoShell({super.key});
 
   @override
-  State<WebDemoShell> createState() => _WebDemoShellState();
+  ConsumerState<WebDemoShell> createState() => _WebDemoShellState();
 }
 
-class _WebDemoShellState extends State<WebDemoShell> {
+class _WebDemoShellState extends ConsumerState<WebDemoShell> {
   bool _closed = false;
   bool _scrolledAway = false;
+  late final void Function() _stopAsking;
+
+  @override
+  void initState() {
+    super.initState();
+    _stopAsking = askBeforeLeaving(() => ref.read(unsavedWorkProvider));
+  }
+
+  @override
+  void dispose() {
+    _stopAsking();
+    super.dispose();
+  }
 
   bool _onScroll(ScrollUpdateNotification n) {
     if (n.metrics.axis != Axis.vertical) return false;

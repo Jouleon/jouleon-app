@@ -161,17 +161,21 @@ file are desktop features.
 ### Web demo (no installation)
 
 The **web demo** runs Jouleon in the browser: conversation with typed commands
-([section 20](#commands)), the tabs "Project", "Results", "Report" and "Help", the loss balance
-(mode 1 and the other simulation modes of the templates), parameter sweep, opening and saving
-`.jouleon` files and the PDF report. It uses the **same calculation core** as the desktop app,
+([section 20](#commands)), the tabs "Project", "Results", "Schematic", "Plot", "Report" and "Help",
+the loss balance (mode 1 and the other simulation modes of the templates), parameter sweep, own
+circuits in the schematic editor, opening and saving `.jouleon` files and the PDF report. To see a
+schematic with its curves at once, open the example "Controlled buck 48 V → 12 V with a load step"
+and then the tab "Plot". The demo uses the **same calculation core** as the desktop app,
 compiled to WebAssembly, and everything is calculated in your browser: after the page has loaded
 it sends no data anywhere and loads nothing from other sites. Open a project with
-"Open…" in the sidebar; "Save" and the PDF report become downloads. Nothing is kept between visits.
+"Open…" in the sidebar; "Save", the PDF report and the exports of schematic and plot become
+downloads. Nothing is kept between visits; the browser asks before you leave the page with unsaved
+changes.
 
 The demo lives on the project's GitHub Pages site (address in the release notes) and works in
 current desktop versions of Chrome, Edge and Firefox. On the first visit the page reloads once or
 twice (it installs a small service worker that enables the multi-threaded WebAssembly core). The
-schematic editor, the 2D field page, the magnetics designer, load profiles, the optimizer, the
+2D field page, the magnetics designer, load profiles, the optimizer, the
 assistant and the MCP server are only in the desktop (and Android) app. Each release also has
 `jouleon-<version>-web.zip`, the same site for your own web server (see
 [docs/web-demo.md](../web-demo.md)).
