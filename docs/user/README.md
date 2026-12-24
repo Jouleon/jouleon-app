@@ -786,6 +786,21 @@ page as the source of every value. IDs `example-*` are reserved for the generic 
 
 Step-by-step description: [docs/assistant/README.md, "Datasheet import"](https://github.com/jouleon/jouleon/blob/main/docs/assistant/README.md#datasheet-import).
 
+### Importing a PLECS model
+
+"Import PLECS model …" on the same card reads the thermal description of a MOSFET in the PLECS
+XML format, which many manufacturers offer next to the datasheet. Enter the operating point of
+your circuit (current, voltage, junction temperature and the variables of the file, such as the
+gate resistance). Jouleon shows E_on, E_off, R_DS(on), the body diode and R_th,jc there. Compare
+them with the datasheet, enter your name and save.
+
+- Outside the data of the file there is no value; Jouleon does not extrapolate.
+- The saved part is exact at the chosen operating point. For other currents and voltages Jouleon
+  scales E_on and E_off linearly, and only R_DS(on) follows the temperature. The complete tables
+  of the file are not used in a simulation yet.
+- Some files count the energy of the output capacitance in E_off. With soft switching this energy
+  is not lost, so the losses come out too high.
+
 ### Using your own parts in a project
 
 The part pickers under "Parts" list three kinds of components:
