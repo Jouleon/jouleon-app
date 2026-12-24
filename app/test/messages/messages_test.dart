@@ -231,6 +231,27 @@ void main() {
       germanWarning('no stray inductance is given'),
       startsWith('Es ist keine Streuinduktivität angegeben.'),
     );
+    // The limits of the built-in Navitas parts (`builtin_detailed_mosfets()`); that the texts are
+    // the current ones is checked in `test/switching/switching_rust_test.dart`.
+    expect(
+      germanWarning(
+        'GeneSiC 1200 V, 40 mΩ (15 V) SiC MOSFET, TO-247-4. For 25 °C: without '
+        'reverse recovery, switching loss at 175 °C about 40 % too low',
+      ),
+      'SiC-MOSFET von GeneSiC, 1200 V, 40 mΩ (bei 15 V), TO-247-4. Gilt für '
+      '25 °C: ohne Sperrverzögerung; bei 175 °C sind die Schaltverluste etwa '
+      '40 % zu niedrig.',
+    );
+    expect(
+      germanWarning(
+        'GeneSiC 650 V, 20.5 mΩ (18 V) SiC MOSFET, TO-247-4. For 25 °C and small '
+        'gate resistors: switching loss up to 50 % too low at 8 Ω and about 40 % '
+        'at 175 °C',
+      ),
+      'SiC-MOSFET von GeneSiC, 650 V, 20,5 mΩ (bei 18 V), TO-247-4. Gilt für '
+      '25 °C und kleine Gate-Widerstände: Bei 8 Ω sind die Schaltverluste bis '
+      'zu 50 % zu niedrig, bei 175 °C etwa 40 %.',
+    );
     const german = {
       'other MOSFET: the peak voltage of 1310 V is above the rating of 1200 V':
           'Anderer MOSFET: Die Spannungsspitze',

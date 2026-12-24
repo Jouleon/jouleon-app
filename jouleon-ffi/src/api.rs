@@ -1126,7 +1126,10 @@ pub fn project_components(project: ProjectDto) -> Result<Vec<ComponentInfo>, Str
 /// [`list_components`] per source: the built-in library, then the project's embedded
 /// components, then the records of the user library `user_library_json` (`None`: none) that
 /// the project does not embed yet (an embedded copy wins over the library record with the same
-/// id). Errors: invalid `components_json` or user library.
+/// id). Every id is listed from one source only: a real part number can also be in the built-in
+/// library, then the built-in part is left out, because the own record counts. The other way
+/// round for a user record that `project` cannot use: the id of a built-in example part, or of a
+/// built-in part that a placement uses. Errors: invalid `components_json` or user library.
 #[flutter_rust_bridge::frb(sync)]
 pub fn project_part_choices(
     project: ProjectDto,
@@ -1140,6 +1143,14 @@ pub fn project_part_choices(
     user.parts.retain(|s| embedded.record(&s.id).is_none());
     user.igbts.retain(|r| embedded.record(&r.id).is_none());
     let mut out = list_components();
+    let keeps_builtin = |id: &str| {
+        out.iter().any(|c| {
+            c.id == id && (c.is_example || project.parts.iter().any(|p| p.library_id == id))
+        })
+    };
+    user.parts.retain(|s| !keeps_builtin(&s.id));
+    user.igbts.retain(|r| !keeps_builtin(&r.id));
+    out.retain(|c| embedded.record(&c.id).is_none() && user.record(&c.id).is_none());
     out.extend(crate::components::infos(
         &embedded,
         ComponentOriginDto::Project,
@@ -1157,7 +1168,7 @@ pub fn project_part_choices(
 /// embedded (copied into `components_json`), so that a placement can use it and the project
 /// file stays self-contained. Does not change any placement. A component the project already
 /// embeds under this id is kept unchanged. Errors: invalid user library or `components_json`,
-/// no such record, or a record the project format refuses (e.g. an id of a built-in part).
+/// no such record, or a record the project format refuses (e.g. an id of a built-in example part).
 #[flutter_rust_bridge::frb(sync)]
 pub fn project_embed_component(
     project: ProjectDto,

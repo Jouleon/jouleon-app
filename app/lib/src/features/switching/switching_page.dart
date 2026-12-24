@@ -310,6 +310,13 @@ class _DeviceRow extends ConsumerWidget {
           key: const Key('switching.device.source'),
           style: Theme.of(context).textTheme.bodySmall,
         ),
+        // The description of a built-in real part says where its values do not fit.
+        if (device.source != null && !mine)
+          Text(
+            localizedWarning(device.description),
+            key: const Key('switching.device.limits'),
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
         if (own.hasError)
           Text(
             l.switchingDeviceUnreadable(localizedError(own.error!)),
