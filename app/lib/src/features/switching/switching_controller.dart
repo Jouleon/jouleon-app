@@ -63,8 +63,8 @@ final chosenEdgeProvider = Provider.autoDispose<ChosenEdge?>((ref) {
   }
   final run = _runWithEdges(ref);
   if (run == null) return null;
-  final after = ref.read(switchingProvider).tAfter;
-  final edge = run.source.edgeNear(run.source.xEnd - after);
+  final s = ref.read(switchingProvider);
+  final edge = run.source.edgeNear(run.source.xEnd - s.tAfter - s.tDead);
   return edge == null ? null : (kind: run.kind, source: run.source, edge: edge);
 });
 

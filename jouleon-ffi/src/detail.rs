@@ -773,7 +773,8 @@ mod tests {
         let control = RunControl::new();
         let r = switching_edge_detail(w, settings.clone(), &control).unwrap();
         assert!((r.waveforms.x_start() + 150e-9).abs() < 1e-15);
-        assert!((r.waveforms.x_end() - 400e-9).abs() < 1e-15);
+        // The delay of the turn-on comes on top of the window after the edge.
+        assert!((r.waveforms.x_end() - 460e-9).abs() < 1e-15);
         let k = r
             .waveforms
             .signals()
