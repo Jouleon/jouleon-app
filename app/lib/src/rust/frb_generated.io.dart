@@ -170,6 +170,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  FutureOr<ChatReplyDto> Function(ChatPromptDto)
+  dco_decode_DartFn_Inputs_chat_prompt_dto_Output_chat_reply_dto_AnyhowException(
+    dynamic raw,
+  );
+
+  @protected
   FutureOr<PlatformReplyDto> Function(PlatformPromptDto)
   dco_decode_DartFn_Inputs_platform_prompt_dto_Output_platform_reply_dto_AnyhowException(
     dynamic raw,
@@ -528,6 +534,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CauerElementDto dco_decode_cauer_element_dto(dynamic raw);
 
   @protected
+  ChatPromptDto dco_decode_chat_prompt_dto(dynamic raw);
+
+  @protected
+  ChatPromptMessageDto dco_decode_chat_prompt_message_dto(dynamic raw);
+
+  @protected
+  ChatReplyDto dco_decode_chat_reply_dto(dynamic raw);
+
+  @protected
   CircuitDeviceDto dco_decode_circuit_device_dto(dynamic raw);
 
   @protected
@@ -652,6 +667,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ExamplePromptDto dco_decode_example_prompt_dto(dynamic raw);
+
+  @protected
+  double dco_decode_f_32(dynamic raw);
 
   @protected
   double dco_decode_f_64(dynamic raw);
@@ -789,6 +807,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<CauerElementDto> dco_decode_list_cauer_element_dto(dynamic raw);
+
+  @protected
+  List<ChatPromptMessageDto> dco_decode_list_chat_prompt_message_dto(
+    dynamic raw,
+  );
 
   @protected
   List<CircuitDeviceDto> dco_decode_list_circuit_device_dto(dynamic raw);
@@ -2299,6 +2322,17 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CauerElementDto sse_decode_cauer_element_dto(SseDeserializer deserializer);
 
   @protected
+  ChatPromptDto sse_decode_chat_prompt_dto(SseDeserializer deserializer);
+
+  @protected
+  ChatPromptMessageDto sse_decode_chat_prompt_message_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  ChatReplyDto sse_decode_chat_reply_dto(SseDeserializer deserializer);
+
+  @protected
   CircuitDeviceDto sse_decode_circuit_device_dto(SseDeserializer deserializer);
 
   @protected
@@ -2459,6 +2493,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ExamplePromptDto sse_decode_example_prompt_dto(SseDeserializer deserializer);
+
+  @protected
+  double sse_decode_f_32(SseDeserializer deserializer);
 
   @protected
   double sse_decode_f_64(SseDeserializer deserializer);
@@ -2622,6 +2659,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<CauerElementDto> sse_decode_list_cauer_element_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<ChatPromptMessageDto> sse_decode_list_chat_prompt_message_dto(
     SseDeserializer deserializer,
   );
 
@@ -4001,6 +4043,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void
+  sse_encode_DartFn_Inputs_chat_prompt_dto_Output_chat_reply_dto_AnyhowException(
+    FutureOr<ChatReplyDto> Function(ChatPromptDto) self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void
   sse_encode_DartFn_Inputs_platform_prompt_dto_Output_platform_reply_dto_AnyhowException(
     FutureOr<PlatformReplyDto> Function(PlatformPromptDto) self,
     SseSerializer serializer,
@@ -4571,6 +4620,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_chat_prompt_dto(ChatPromptDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_chat_prompt_message_dto(
+    ChatPromptMessageDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_chat_reply_dto(ChatReplyDto self, SseSerializer serializer);
+
+  @protected
   void sse_encode_circuit_device_dto(
     CircuitDeviceDto self,
     SseSerializer serializer,
@@ -4796,6 +4857,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_f_32(double self, SseSerializer serializer);
+
+  @protected
   void sse_encode_f_64(double self, SseSerializer serializer);
 
   @protected
@@ -5014,6 +5078,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_cauer_element_dto(
     List<CauerElementDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_chat_prompt_message_dto(
+    List<ChatPromptMessageDto> self,
     SseSerializer serializer,
   );
 

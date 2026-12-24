@@ -41,6 +41,9 @@ fi
   exit 1
 }
 
+echo "== WebLLM (language model of the assistant)"
+scripts/web/webllm.sh
+
 echo "== Flutter web (dart2wasm + JavaScript fallback)"
 # --no-web-resources-cdn: CanvasKit comes from the site, not from gstatic.com.
 (cd "$app" && flutter build web --release --wasm -t lib/main_web.dart \

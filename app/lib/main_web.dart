@@ -1,6 +1,7 @@
 // Entry point of the web demo (v2.5.0): `flutter build web --wasm -t lib/main_web.dart`, see
 // scripts/web/build.sh. The Rust core runs as WebAssembly in this browser tab; the page needs
-// no server besides static files and sends no data anywhere.
+// no server besides static files and sends no data anywhere. The assistant's language model is
+// loaded from other sites once the visitor agrees (src/web/web_llm.dart).
 import 'package:flutter/services.dart'
     show BrowserContextMenu, FontLoader, rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';

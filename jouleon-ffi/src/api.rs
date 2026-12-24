@@ -3336,6 +3336,62 @@ pub fn assistant_create_platform(
     })
 }
 
+/// One message of a [`ChatPromptDto`].
+#[derive(Debug, Clone, PartialEq)]
+pub struct ChatPromptMessageDto {
+    /// `"system"`, `"user"` or `"assistant"`; the system message comes first, then the other two
+    /// alternate, the last one is a user message.
+    pub role: String,
+    /// Message text.
+    pub content: String,
+}
+
+/// One generation request of a chat model that Dart runs ([`assistant_create_chat`]).
+#[derive(Debug, Clone, PartialEq)]
+pub struct ChatPromptDto {
+    /// The conversation, with the reply format and the tool list in the system message.
+    pub messages: Vec<ChatPromptMessageDto>,
+    /// GBNF grammar (root rule `root`) of the reply; the model must not write anything else.
+    pub grammar: String,
+    /// Upper bound on generated tokens.
+    pub max_tokens: u32,
+    /// Sampling temperature, dimensionless, 0..=2; 0 = always the likeliest token.
+    pub temperature: f32,
+}
+
+/// The chat model's reply to a [`ChatPromptDto`].
+#[derive(Debug, Clone, PartialEq)]
+pub struct ChatReplyDto {
+    /// Generated text (ignored when `error` is set or `cancelled`).
+    pub text: String,
+    /// User-facing error message; `None` on success.
+    pub error: Option<String>,
+    /// `true` if the generation was stopped by the user.
+    pub cancelled: bool,
+}
+
+/// Creates an assistant session on a chat model that runs on this device outside Rust and can be
+/// held to a grammar: the model in the browser of the web demo (WebLLM). `generate` runs the
+/// model in Dart / JavaScript; the conversation loop, the tools and the number guard stay in
+/// Rust. The session counts as local. `model_name` is shown as `"local: <model_name>"`.
+/// `token_limit` is the part of the model's window, in tokens, that prompt and reply together may
+/// use; a small one gets fewer tools. Errors: unknown language.
+pub fn assistant_create_chat(
+    language: String,
+    model_name: String,
+    token_limit: u32,
+    generate: impl Fn(ChatPromptDto) -> DartFnFuture<ChatReplyDto> + Send + Sync + 'static,
+) -> Result<AssistantSession, String> {
+    Ok(AssistantSession {
+        inner: crate::assistant::create_chat(
+            &language,
+            &model_name,
+            token_limit,
+            Box::new(move |prompt| crate::assistant::block_on(generate(prompt))),
+        )?,
+    })
+}
+
 /// Creates an assistant session on the user's own, signed-in Claude Code CLI (issue #341:
 /// desktop access through the Claude subscription instead of an API key). `generate` runs
 /// `claude -p` in Dart; Jouleon never handles a Claude token. The conversation loop, the tools

@@ -13,21 +13,52 @@ on desktop, so every number comes from the same code. User guide:
 | Tabs project, results, report and help: templates, examples, all simulation modes of the templates, results, sweep | 2D field page, magnetics designer |
 | Schematic editor and own-circuit projects, also with a controller script | Load profile (mode 4), optimizer, measurement chain |
 | Plot page with the curves of the project and of the editor, CSV and image as download | Git workspace, settings |
-| Open (upload) and save (download) `.jouleon` files, schematics and SPICE netlists | Assistant, saved conversations, MCP server |
+| Open (upload) and save (download) `.jouleon` files, schematics and SPICE netlists | Saved conversations, MCP server |
 | Typed commands (`f_sw 400k`, `/new`, `/show schematic`), PDF report (download), German and English | Datasheet import, own part library |
+| Assistant with a language model in the browser, after a download the visitor agrees to | Other local models, cloud assistant |
 
 Entry point: `app/lib/main_web.dart` with the shell `app/lib/src/web/web_shell.dart` (banner and
 the app shell `AssistantShell`). `webDemoViews` lists the tabs the demo has; commands and links
 to other pages answer that they are in the desktop app. The browser replaces the file system
 through Riverpod overrides
-(`app/lib/src/web/web_services.dart`): uploads, downloads, nothing stored between visits.
+(`app/lib/src/web/web_services.dart`): uploads, downloads, nothing stored between visits but the assistant's language model.
 With unsaved changes the browser asks before the page is reloaded or left (`unsavedWorkProvider`
 in `web_shell.dart`), and its own right-click menu is off, because the schematic editor has one. The
 desktop entry point `app/lib/main.dart` is unchanged.
 
-On `wasm32` the bridge crate has no assistant backend (no llama.cpp, no HTTPS client) and no MCP
-server (no sockets); those API functions return an error there
+On `wasm32` the bridge crate has no language model of its own (no llama.cpp, no HTTPS client) and
+no MCP server (no sockets); those API functions return an error there
 (`jouleon-ffi/src/assistant.rs`, `mcp_host.rs`). The app does not offer them in the demo.
+
+## The assistant
+
+Free questions are answered by **MiniCPM5 2B** (Apache-2.0), which
+[WebLLM](https://github.com/mlc-ai/web-llm) (Apache-2.0) runs on the visitor's graphics card
+(WebGPU). There is no server: nothing the visitor writes leaves the tab.
+
+- **Consent first.** Until the visitor presses "Load model" or "Load and ask" nothing is requested
+  from another site. The offer names the size (1.4 GB). The download shows its progress and can be
+  cancelled; the browser keeps the files (Cache API), so the next visit only prepares the model.
+  The bin button in the sidebar deletes them.
+- **Where it can run.** `check()` in `app/web/webllm/assistant.js` asks for WebGPU, for buffers of
+  the size the model needs, for free storage, and on phones for 8 GB of memory (only Chromium
+  says so). Otherwise the demo says why free questions do not work; commands always do. The model
+  needs about 2 GB of graphics memory, which a page cannot ask for: if that is missing, the load
+  ends with the browser's message.
+- **Division of work.** The model only writes the next reply. The conversation loop, the tools and
+  the number guard are those of the desktop app: `assistant_create_chat` (`jouleon-ffi`) hands the
+  messages and the grammar of the reply (`jouleon_llm::protocol`) to Dart
+  (`app/lib/src/web/web_llm_web.dart`), and WebLLM can only write text that fits the grammar. The
+  model has a window of 8192 tokens; the Rust side plans with 6000, because it only estimates the
+  length of a prompt, and therefore offers the small tool set (operate the app, simple losses).
+- **Files.** WebLLM is part of the site; `scripts/web/webllm.sh` fetches the version pinned there
+  from the npm registry and checks its hash. The model comes from `huggingface.co`, its compute
+  shaders from `raw.githubusercontent.com`, both at a fixed commit. `assistant.js` holds the hashes
+  of what is run or parsed (shaders, configuration, tokenizer).
+- **Another model or version:** measure it with the prompts in `tests/assistant/prompts_app.json`
+  of `jouleon-ai` first. Of the models up to 2.5 GB that were tried in December 2026, MiniCPM5 2B
+  was the only one that operated the app reliably (11 of 12 prompts);
+  Qwen3.5 0.8B and 2B and LFM2.5 1.2B failed most of them.
 
 ## Why the page needs a service worker
 
@@ -43,7 +74,8 @@ no service worker (it then does nothing).
 
 All assets are served from the site itself: CanvasKit (`--no-web-resources-cdn`), the bundled
 Noto fonts as fallback fonts (`main_web.dart`; otherwise Flutter fetches fallback fonts from
-fonts.gstatic.com), icons. The browser test checks that no request leaves the origin.
+fonts.gstatic.com), icons. The browser test checks that no request leaves the origin; only the
+assistant's model comes from other sites, after the visitor has agreed.
 
 ## Build
 
@@ -84,14 +116,17 @@ JOULEON_WEB_BROWSERS="chromium firefox" scripts/web/test.sh
 4. Schematic and plot: the example "Controlled buck" opens with its schematic and is calculated,
    the plot page has the curves of that run, and the browser asks before the page is left with a
    changed project.
-5. No request outside the page's origin during the whole run.
+5. The assistant with a scripted model in place of WebLLM: the question loads it after a click,
+   and its tool call opens a project (not with `JOULEON_WEB_PAGES=1`).
+6. No request outside the page's origin during the whole run.
 
 `JOULEON_WEB_PAGES=1` serves without the COOP/COEP headers, like GitHub Pages, so the service
 worker has to isolate the page; `JOULEON_WEB_BASE=/Jouleon/` serves a build made with that base
 path below it.
 
 Widget tests of the browser services and the demo shell (VM, native library):
-`app/test/web/web_demo_test.dart`.
+`app/test/web/web_demo_test.dart`; the assistant with a scripted model:
+`app/test/web/browser_model_test.dart`.
 
 CI: job `wasm` in `.github/workflows/ci.yml` (Linux, every PR) builds the demo and runs the test
 in Chromium and Firefox, and once more in Chromium without the headers (GitHub Pages case). Edge uses Chromium's engine. Safari is not tested (Apple milestone).

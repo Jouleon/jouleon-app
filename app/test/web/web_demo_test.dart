@@ -296,8 +296,9 @@ void main() {
       expect(find.byKey(const Key('start.panel')), findsOneWidget);
       expect(find.byKey(const Key('webDemo.language')), findsOneWidget);
       expect(find.byKey(const Key('webDemo.about')), findsOneWidget);
-      // No assistant to set up and no settings.
-      expect(find.textContaining('Befehle gehen auch hier'), findsOneWidget);
+      // No assistant to set up and no settings; the VM has no language model
+      // (browser_model_test.dart).
+      expect(find.textContaining('Befehle gehen auch ohne'), findsOneWidget);
       expect(find.byKey(const Key('conversation.setup')), findsNothing);
       expect(find.byKey(const Key('sidebar.settings')), findsNothing);
       expect(find.byTooltip('Ansicht öffnen'), findsOneWidget);
@@ -329,10 +330,7 @@ void main() {
       await command(tester, '/zeige report');
       expect(find.byKey(const Key('tab.report')), findsOneWidget);
       await command(tester, 'Wie warm wird der Schalter?');
-      expect(
-        find.textContaining('beantwortet der Assistent in der Desktop'),
-        findsOneWidget,
-      );
+      expect(find.byKey(const Key('input.notACommand')), findsOneWidget);
     });
 
     testWidgets('an example about another page opens as a project', (

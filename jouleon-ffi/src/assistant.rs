@@ -9,11 +9,13 @@ use jouleon_ai::assistant::{
     eval, Assistant, AssistantConfig, AssistantError, AssistantEvent, CancelHandle, Language,
     PastTurn, UnverifiedNumber,
 };
-use jouleon_ai::LlmBackend;
+use jouleon_ai::{tools::ToolSpec, ChatMessage, GenerateOptions, LlmBackend, LlmError, ModelTurn};
+use jouleon_llm::{prompted, protocol};
 
 use crate::api::{
-    AssistantBackendKind, AssistantConfigDto, AssistantEventDto, AssistantEventKind,
-    ExamplePromptDto, ModelFilePartDto, RecommendedModelDto, UnverifiedNumberDto,
+    AssistantBackendKind, AssistantConfigDto, AssistantEventDto, AssistantEventKind, ChatPromptDto,
+    ChatPromptMessageDto, ChatReplyDto, ExamplePromptDto, ModelFilePartDto, RecommendedModelDto,
+    UnverifiedNumberDto,
 };
 
 /// State behind [`crate::api::AssistantSession`].
@@ -174,6 +176,82 @@ pub(crate) fn create_claude_code(
         Box::new(backend),
         AssistantConfig::cloud(language),
     ))
+}
+
+/// Runs the chat model of [`create_chat`] for one request; blocks until it has replied.
+pub(crate) type ChatFn = dyn Fn(ChatPromptDto) -> ChatReplyDto + Send;
+
+/// A chat model outside Rust that takes a grammar (WebLLM in the web demo): the messages, the
+/// grammar and the reply format are those of the local GGUF backend ([`protocol`]).
+struct ChatBackend {
+    name: String,
+    generate: Box<ChatFn>,
+}
+
+impl LlmBackend for ChatBackend {
+    fn name(&self) -> &str {
+        &self.name
+    }
+
+    fn is_local(&self) -> bool {
+        true
+    }
+
+    fn next_turn(
+        &mut self,
+        messages: &[ChatMessage],
+        tools: &[ToolSpec],
+        options: &GenerateOptions,
+        on_token: &mut dyn FnMut(&str) -> bool,
+    ) -> Result<ModelTurn, LlmError> {
+        let reply = (self.generate)(ChatPromptDto {
+            messages: protocol::render_conversation(messages, tools)
+                .into_iter()
+                .map(|m| ChatPromptMessageDto {
+                    role: m.role.to_string(),
+                    content: m.content,
+                })
+                .collect(),
+            grammar: protocol::grammar_for(tools, options.require_tool_call),
+            max_tokens: options.max_tokens,
+            temperature: options.temperature,
+        });
+        if reply.cancelled {
+            return Err(LlmError::Cancelled);
+        }
+        if let Some(e) = reply.error {
+            return Err(LlmError::Backend(e));
+        }
+        let turn = prompted::parse_reply(
+            &reply.text,
+            protocol::tool_calls_so_far(messages) + 1,
+            options.require_tool_call,
+        )?;
+        if !turn.text.is_empty() && !on_token(&turn.text) {
+            return Err(LlmError::Cancelled);
+        }
+        Ok(turn)
+    }
+}
+
+/// A session on a chat model that runs on this device outside Rust and takes a grammar, reached
+/// through `generate`. Compact tool set and the first tool call required, as for local GGUF
+/// models; a small `token_limit` gets fewer tools (`Assistant::fit_context`).
+pub(crate) fn create_chat(
+    language: &str,
+    model_name: &str,
+    token_limit: u32,
+    generate: Box<ChatFn>,
+) -> Result<Session, String> {
+    let language = Language::from_code(language)
+        .ok_or_else(|| format!("unsupported assistant language: {language}"))?;
+    let backend = ChatBackend {
+        name: format!("local: {model_name}"),
+        generate,
+    };
+    let session = Session::new(Box::new(backend), AssistantConfig::local(language));
+    session.lock().fit_context(token_limit);
+    Ok(session)
 }
 
 /// Runs `future` to completion on the current thread (the bridge's worker thread), parking it
@@ -457,6 +535,79 @@ mod tests {
         // About 3.5 characters per token, and 512 tokens for the reply.
         let longest = *prompts.lock().unwrap().iter().max().unwrap();
         assert!(longest <= 12_200, "{longest} characters");
+    }
+
+    fn chat_reply(text: &str) -> ChatReplyDto {
+        ChatReplyDto {
+            text: text.into(),
+            error: None,
+            cancelled: false,
+        }
+    }
+
+    /// The model in the browser gets chat messages and a grammar and operates the app.
+    #[test]
+    fn chat_session_gets_messages_and_a_grammar() {
+        use jouleon_ai::app_actions::HeadlessApp;
+        let seen = std::sync::Arc::new(Mutex::new(Vec::<ChatPromptDto>::new()));
+        let log = seen.clone();
+        let generate = move |p: ChatPromptDto| {
+            let mut log = log.lock().unwrap();
+            log.push(p);
+            chat_reply(if log.len() == 1 {
+                "{\"tool\": \"app_new_project\", \"arguments\": {\"template\": \"buck\"}}"
+            } else {
+                "{\"answer\": \"Das Projekt ist offen.\"}"
+            })
+        };
+        let s = AssistantSession {
+            inner: create_chat("de", "MiniCPM5 2B", 6_000, Box::new(generate)).unwrap(),
+        };
+        assert_eq!(s.backend_name(), "local: MiniCPM5 2B");
+        assert!(s.is_local());
+        s.inner.set_app_host(Box::new(HeadlessApp::new(None)));
+        let events = send(&s, "Neuer Tiefsetzsteller");
+        let finished = events
+            .iter()
+            .find(|e| e.kind == AssistantEventKind::ToolCallFinished)
+            .unwrap();
+        assert!(!finished.tool_error, "{}", finished.json);
+        assert_eq!(events.last().unwrap().text, "Das Projekt ist offen.");
+        let seen = seen.lock().unwrap();
+        let roles = |p: &ChatPromptDto| -> Vec<String> {
+            p.messages.iter().map(|m| m.role.clone()).collect()
+        };
+        assert_eq!(roles(&seen[0]), ["system", "user"]);
+        assert_eq!(roles(&seen[1]), ["system", "user", "assistant", "user"]);
+        assert!(seen[0].messages[0].content.contains("app_new_project"));
+        assert!(!seen[0].messages[0].content.contains("magnetics_losses"));
+        // The first reply must be a tool call, a later one may be the answer.
+        let root = |p: &ChatPromptDto| p.grammar.lines().next().unwrap().to_string();
+        assert!(!root(&seen[0]).contains("answer"), "{}", root(&seen[0]));
+        assert!(root(&seen[1]).contains("answer"), "{}", root(&seen[1]));
+        assert!(create_chat("xx", "m", 6_000, Box::new(|_| chat_reply(""))).is_err());
+    }
+
+    #[test]
+    fn chat_session_reports_errors_and_cancelling() {
+        let last = |reply: ChatReplyDto| {
+            let s = AssistantSession {
+                inner: create_chat("en", "m", 6_000, Box::new(move |_| reply.clone())).unwrap(),
+            };
+            send(&s, "Hi").pop().unwrap()
+        };
+        let e = last(ChatReplyDto {
+            error: Some("GPU device lost".into()),
+            ..chat_reply("")
+        });
+        assert_eq!(e.kind, AssistantEventKind::Error);
+        assert!(e.text.contains("GPU device lost"), "{}", e.text);
+        // The text of a stopped generation is a piece of JSON; it is not an error.
+        let e = last(ChatReplyDto {
+            cancelled: true,
+            ..chat_reply("{\"answer\": \"The l")
+        });
+        assert_eq!(e.kind, AssistantEventKind::Cancelled);
     }
 
     #[test]

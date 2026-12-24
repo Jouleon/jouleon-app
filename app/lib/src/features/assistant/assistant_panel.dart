@@ -9,10 +9,12 @@ import '../../../l10n/l10n.dart';
 import '../../messages.dart';
 import '../../rust/api.dart';
 import '../../rust/params.dart';
+import '../../units.dart';
 import '../project/project_controller.dart';
 import '../studies/study_widgets.dart';
 import 'assistant_controller.dart';
 import 'assistant_service.dart';
+import 'browser_model.dart';
 
 /// Shortcut that puts the cursor into the input line.
 const assistantPanelKey = SingleActivator(
@@ -34,7 +36,9 @@ class AssistantConnectionNote extends ConsumerWidget {
     final theme = Theme.of(context);
     return Column(
       children: [
-        if (s.connection == ConnectionStatus.connecting)
+        if (ref.watch(browserModelStateProvider).progress case final p?)
+          _BrowserModelLoading(progress: p)
+        else if (s.connection == ConnectionStatus.connecting)
           Padding(
             padding: const EdgeInsets.all(12),
             child: Row(
@@ -74,6 +78,57 @@ class AssistantConnectionNote extends ConsumerWidget {
     );
   }
 }
+
+/// Progress of loading the web demo's model, with a way out.
+class _BrowserModelLoading extends ConsumerWidget {
+  const _BrowserModelLoading({required this.progress});
+
+  final BrowserModelProgress progress;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final p = progress;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  p.download
+                      ? l10n.webDemoModelDownloading(
+                          '${(p.fraction * 100).floor()}',
+                          browserModelSize(ref),
+                        )
+                      : l10n.webDemoModelPreparing,
+                  key: const Key('assistant.model.progress'),
+                ),
+                const SizedBox(height: 6),
+                LinearProgressIndicator(value: p.fraction),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          TextButton(
+            key: const Key('assistant.model.cancel'),
+            onPressed: ref.read(browserModelStateProvider.notifier).cancel,
+            child: Text(l10n.webDemoModelCancel),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Download size of the web demo's model, e.g. "1.4 GB".
+String browserModelSize(WidgetRef ref) => formatSi(
+  (ref.watch(browserModelProvider)?.downloadBytes ?? 0).toDouble(),
+  'B',
+  digits: 2,
+);
 
 /// Where the answers are computed: on this device or in the cloud.
 class AssistantBadge extends StatelessWidget {

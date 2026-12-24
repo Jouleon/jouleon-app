@@ -53,3 +53,6 @@ app.*.map.json
 
 # WebAssembly build of the Rust core for the web demo (scripts/web/build.sh)
 /web/pkg/
+
+# WebLLM for the assistant of the web demo (scripts/web/webllm.sh)
+/web/webllm/web-llm.*
