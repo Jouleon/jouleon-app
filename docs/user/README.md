@@ -1149,7 +1149,16 @@ web demo. Start with the example "Controlled buck 48 V → 12 V with a load step
 - **Add.** "Add a controller" below the simulation settings (schematic editor and project page)
   offers a PI and a PID controller of the output voltage. They are connected to the net `out`,
   the first inductor and the switches of the first PWM. The gains are start values: tune them for
-  your converter.
+  your converter, or let the assistant design them.
+- **Let the assistant design it (since 3.8).** Ask, for example: "Design a PID controller for this
+  circuit, load 10 to 20 A." The kernel computes the gains for a buck or boost converter from input
+  and output voltage, load, L, C, resistances, switching frequency, sampling period and delay, with a
+  phase margin of 60° and a gain margin of 2 (6 dB) unless you ask for others. The assistant
+  puts them into the circuit with the usual change card, and after the simulation it names
+  overshoot, undershoot and settling time (into ±1 % of the set point) for every load step. The
+  design assumes continuous conduction or a synchronous rectifier and small changes: a large load
+  step that drives the duty cycle to its limit behaves differently, so look at the simulation. For
+  other converters write the gains yourself.
 - **Edit script.** The dialog has the script, the measured values (`v(net)`, `v(net, net)`,
   `i(element)`), the duty cycles with the switches they set, the parameters, the sampling period
   and the computation delay. Below it a line says whether the script and the connections are
