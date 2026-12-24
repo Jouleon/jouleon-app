@@ -117,22 +117,24 @@ void main() {
     app.files.openPaths.addAll(['/p/a.jouleon', '/p/b.jouleon']);
     await app.pump();
     await app.tap('sidebar.open');
-    // The first time: its inputs.
-    expect(app.tabs.open, [AppView.project]);
-    await app.openByMenu(AppView.plot);
+    // The first time: its inputs, with schematic and plot behind them.
+    expect(app.tabs.open, [AppView.project, AppView.schematic, AppView.plot]);
+    expect(app.tabs.active, AppView.project);
+    expect(app.tabs.news, isEmpty);
     await app.openByMenu(AppView.mission);
+    await app.tap('tab.schematic.close');
     await app.tap('tab.plot');
     await app.tap('tab.project.close');
 
     await app.tap('sidebar.open');
     expect(app.container.read(projectProvider).path, '/p/b.jouleon');
-    expect(app.tabs.open, [AppView.project]);
+    expect(app.tabs.open, [AppView.project, AppView.schematic, AppView.plot]);
 
     await app.tap('sidebar.recent.1');
     expect(app.container.read(projectProvider).path, '/p/a.jouleon');
     expect(app.tabs.open, [AppView.plot, AppView.mission]);
     expect(app.tabs.active, AppView.plot);
-    expect(app.tabs.closed, {AppView.project});
+    expect(app.tabs.closed, {AppView.project, AppView.schematic});
 
     // What is stored survives a restart of the app.
     final stored = SideTabsMemory.fromJson(app.tabsStore.memory.toJson());
@@ -142,8 +144,79 @@ void main() {
       AppView.mission,
     ]);
     expect(stored.projects['/p/a.jouleon']!.active, AppView.plot);
-    expect(stored.projects['/p/a.jouleon']!.closed, {AppView.project});
+    expect(stored.projects['/p/a.jouleon']!.closed, {
+      AppView.project,
+      AppView.schematic,
+    });
   });
+
+  testWidgets(
+    'schematic and plot open with every project, unless switched off',
+    (tester) async {
+      final app = ShellApp(tester);
+      for (final (f, id) in [
+        ('a', 'buck-inductor'),
+        ('b', 'half-bridge'),
+        ('c', 'boost-converter'),
+        ('d', 'buck-inductor'),
+      ]) {
+        app.files.files['/p/$f.jouleon'] = example(id);
+      }
+      app.files.openPaths.addAll([
+        for (final f in ['a', 'b', 'c', 'd']) '/p/$f.jouleon',
+      ]);
+      // Files of 3.6.0: one had the results open, in the other every tab was closed.
+      await app.pump(
+        memory: SideTabsMemory.fromJson({
+          'projects': {
+            '/p/a.jouleon': {
+              'open': ['project', 'results'],
+              'active': 'results',
+              'closed': <String>[],
+            },
+            '/p/b.jouleon': {
+              'open': <String>[],
+              'closed': ['project'],
+            },
+          },
+        }),
+      );
+      expect(app.tabs.circuitTabs, isTrue);
+      expect(app.tabs.open, isEmpty);
+      await app.tap('sidebar.open');
+      expect(app.tabs.open, [
+        AppView.project,
+        AppView.results,
+        AppView.schematic,
+        AppView.plot,
+      ]);
+      expect(app.tabs.active, AppView.results);
+      await app.tap('sidebar.open');
+      expect(app.tabs.open, isEmpty);
+
+      await app.openByMenu(AppView.settings);
+      await app.tap('settings.circuitTabs');
+      expect(app.tabsStore.memory.toJson()['circuitTabs'], isFalse);
+      await app.tap('sidebar.open');
+      expect(app.container.read(projectProvider).path, '/p/c.jouleon');
+      expect(app.tabs.open, [AppView.settings, AppView.project]);
+
+      // Switched on again: at once for the open project, and nothing moves to the front.
+      await app.tap('tab.settings');
+      await app.tap('settings.circuitTabs');
+      expect(app.tabs.open, [
+        AppView.settings,
+        AppView.project,
+        AppView.schematic,
+        AppView.plot,
+      ]);
+      expect(app.tabs.active, AppView.settings);
+      expect(
+        SideTabsMemory.fromJson(app.tabsStore.memory.toJson()).circuitTabs,
+        isTrue,
+      );
+    },
+  );
 
   testWidgets('rule 5: reorder by dragging, context menu', (tester) async {
     final app = ShellApp(tester);

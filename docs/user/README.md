@@ -164,7 +164,7 @@ The **web demo** runs Jouleon in the browser: conversation with typed commands
 ([section 20](#commands)), the tabs "Project", "Results", "Schematic", "Plot", "Report" and "Help",
 the loss balance (mode 1 and the other simulation modes of the templates), parameter sweep, own
 circuits in the schematic editor, opening and saving `.jouleon` files and the PDF report. To see a
-schematic with its curves at once, open the example "Controlled buck 48 V → 12 V with a load step"
+schematic with its curves, open the example "Controlled buck 48 V → 12 V with a load step"
 and then the tab "Plot". The demo uses the **same calculation core** as the desktop app,
 compiled to WebAssembly, and everything is calculated in your browser: after the page has loaded
 it sends no data anywhere and loads nothing from other sites. Open a project with
@@ -1475,9 +1475,12 @@ The assistant is **not needed**: without it everything works in the tabs and wit
 
 **Tabs (right).** Every page is a tab, one tab per page. "+" (Ctrl+T) lists all of them.
 
-- A new or opened project shows its inputs, an own circuit also its schematic, and "Calculate"
-  shows the results. While you are typing in a tab, the new one stays in the background and gets
-  a dot.
+- A new or opened project shows its inputs, an own circuit its schematic, and "Calculate" shows
+  the results. While you are typing in a tab, the new one stays in the background and gets a dot.
+- "Schematic" and "Plot" open as tabs with every project, behind the shown one (since 3.7.0). To
+  have them only when you ask for them, switch off "Settings" → "Open schematic and plot with every
+  project" (not in the web demo, which has no settings). The analytic mode has no curves; the plot
+  says so.
 - A tab you closed does not open by itself again, until you open it with "+" or with the card in
   the conversation. Closing a tab loses nothing, not even a half-checked datasheet.
 - Drag a tab to move it. The right mouse button (or a long press) offers "Close", "Close others"

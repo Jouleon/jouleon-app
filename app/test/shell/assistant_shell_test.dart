@@ -137,6 +137,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     await app.tap('tab.results.close');
+    await app.tap('tab.project');
     await app.tapAndCalculate('project.calculate');
     expect(app.tabs.open, isNot(contains(AppView.results)));
     expect(app.results.last.phase, ResultPhase.done);
@@ -201,7 +202,7 @@ void main() {
     app.files.openPaths.add('/p/c.jouleon');
     await app.pump();
     await app.tap('sidebar.open');
-    expect(app.tabs.open, [AppView.project, AppView.schematic]);
+    expect(app.tabs.open, [AppView.project, AppView.schematic, AppView.plot]);
     expect(app.tabs.active, AppView.schematic);
     expect(app.container.read(schematicLinkedProvider), isTrue);
     await app.tap('tab.project');
@@ -226,7 +227,9 @@ void main() {
     expect(app.container.read(schematicProvider).dirty, isTrue);
     await app.tap('sidebar.open');
     expect(app.container.read(schematicProvider).doc.title, 'Meins');
-    expect(app.tabs.open, [AppView.project]);
+    // The editor does not come to the front with a drawing that is not the project's.
+    expect(app.tabs.open, [AppView.project, AppView.schematic, AppView.plot]);
+    expect(app.tabs.active, AppView.project);
   });
 
   testWidgets('the assistant answers between the results; a proposal is a card '

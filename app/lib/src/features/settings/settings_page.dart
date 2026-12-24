@@ -10,6 +10,7 @@ import '../../../l10n/l10n.dart';
 import '../../about.dart';
 import '../../platform.dart';
 import '../../shell/saved_conversations.dart';
+import '../../shell/side_tabs.dart';
 import '../assistant/assistant_settings_card.dart';
 import '../datasheet/datasheet_import.dart';
 import '../mcp/mcp_controller.dart';
@@ -40,6 +41,8 @@ class SettingsPage extends StatelessWidget {
               ),
               const SizedBox(height: 16),
               const LanguageCard(),
+              const SizedBox(height: 16),
+              const CircuitTabsCard(),
               const SizedBox(height: 16),
               const AssistantSettingsCard(),
               const SizedBox(height: 16),
@@ -117,6 +120,29 @@ class LanguageCard extends ConsumerWidget {
             Text(l10n.settingsLanguageHint, style: theme.textTheme.bodySmall),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Whether every project opens with the tabs of its schematic and of the plot.
+class CircuitTabsCard extends ConsumerWidget {
+  const CircuitTabsCard({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    return Card(
+      child: SwitchListTile(
+        key: const Key('settings.circuitTabs'),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        title: Text(
+          l10n.settingsCircuitTabsLabel,
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        subtitle: Text(l10n.settingsCircuitTabsHint),
+        value: ref.watch(sideTabsProvider.select((s) => s.circuitTabs)),
+        onChanged: ref.read(sideTabsProvider.notifier).setCircuitTabs,
       ),
     );
   }

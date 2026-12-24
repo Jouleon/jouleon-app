@@ -189,8 +189,13 @@ void main() {
       tester.widget<Text>(find.byKey(const Key('results.totalW'))).data,
       '10,9 W',
     );
-    // Project and results opened, no other view.
-    expect(tabs(tester).open, [AppView.project, AppView.results]);
+    // Project and results opened, schematic and plot as with every project, no other view.
+    expect(tabs(tester).open, [
+      AppView.project,
+      AppView.schematic,
+      AppView.plot,
+      AppView.results,
+    ]);
     expect(tabs(tester).active, AppView.results);
   });
 
