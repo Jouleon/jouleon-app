@@ -1151,10 +1151,12 @@ web demo. Start with the example "Controlled buck 48 V → 12 V with a load step
   the first inductor and the switches of the first PWM. The gains are start values: tune them for
   your converter, or let the assistant design them.
 - **Let the assistant design it (since 3.8).** Ask, for example: "Design a PID controller for this
-  circuit, load 10 to 20 A." The kernel computes the gains for a buck or boost converter from input
+  circuit, 12 V at 10 to 20 A." The assistant reads L, C, the resistances and the switching
+  frequency from the circuit. The kernel computes the gains for a buck or boost converter from input
   and output voltage, load, L, C, resistances, switching frequency, sampling period and delay, with a
   phase margin of 60° and a gain margin of 2 (6 dB) unless you ask for others. The assistant
-  puts them into the circuit with the usual change card, and after the simulation it names
+  puts them into the circuit with the usual change card (a controller that is already there keeps
+  its script, connections and own parameters), and after the simulation it names
   overshoot, undershoot and settling time (into ±1 % of the set point) for every load step. The
   design assumes continuous conduction or a synchronous rectifier and small changes: a large load
   step that drives the duty cycle to its limit behaves differently, so look at the simulation. For
