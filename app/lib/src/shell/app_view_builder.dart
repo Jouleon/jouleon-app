@@ -15,6 +15,7 @@ import '../features/project/project_page.dart';
 import '../features/report/report_view.dart';
 import '../features/schematic/schematic_page.dart';
 import '../features/settings/settings_page.dart';
+import '../features/switching/switching_page.dart';
 import '../features/workspace/workspace_screen.dart';
 import 'app_view.dart';
 
@@ -37,6 +38,7 @@ Widget buildAppView(AppView view) => switch (view) {
   AppView.results => const ProjectResultsView(),
   AppView.schematic => const SchematicPage(),
   AppView.plot => const PlotPage(),
+  AppView.switching => const SwitchingPage(),
   AppView.field => const FieldPage(),
   AppView.magnetics => Builder(
     builder: (context) => MagneticsPage(

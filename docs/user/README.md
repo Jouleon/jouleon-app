@@ -161,7 +161,7 @@ file are desktop features.
 ### Web demo (no installation)
 
 The **web demo** runs Jouleon in the browser: conversation with typed commands
-([section 20](#commands)), the tabs "Project", "Results", "Schematic", "Plot", "Report" and "Help",
+([section 20](#commands)), the tabs "Project", "Results", "Schematic", "Plot", "Switching edge", "Report" and "Help",
 the loss balance (mode 1 and the other simulation modes of the templates), parameter sweep, own
 circuits in the schematic editor, opening and saving `.jouleon` files and the PDF report. To see a
 schematic with its curves, open the example "Controlled buck 48 V → 12 V with a load step"
@@ -566,6 +566,46 @@ tablet and phone.
 - **Phone and narrow windows.** The plots use the full width; the button "Signals" opens a sheet
   with data source, signal list, computed signals and notes.
 
+### Switching edges with real MOSFETs
+
+A simulation uses ideal switches: they turn on and off without a delay and have no capacitances.
+The view **"Switching edge"** ("+" menu) calculates a short window around one edge again with real
+MOSFETs and shows V_DS, I_D and V_GS.
+
+1. Simulate a schematic, or a project in the mode "Switching cycle" or "Steady state".
+2. On the Plot page, or above the curves of the run, press **"Switching edge"** and tap close to
+   an edge. Jouleon calculates the closest one at once. The arrows go to the edges before and
+   after it. The line below the edge names the run: the project or the schematic editor.
+3. Choose the MOSFET, the gate voltages, the gate resistors and the stray inductance, and press
+   **"Calculate"**.
+
+The chosen MOSFET replaces every MOSFET of the circuit, also the part of a project. The table
+shows the heat in each chip over the window and the peaks of V_DS, I_D and V_GS.
+
+- **Double-pulse test.** The second choice of the view needs no schematic. It turns a MOSFET in a
+  half bridge on and off at a fixed bus voltage and load current and shows E_on, E_off, the
+  recovery energy, the slopes and the peaks. "Ringing" is the loss after the edge that a datasheet
+  measurement does not count. "Loss per period" is the switching loss with hard switching. It is
+  less than the sum of the columns, because the energy at turn-off and the ringing overlap. For
+  zero-voltage switching it is too large.
+- **Your own MOSFET.** The built-in device is an example with invented values. "New MOSFET" takes
+  the values of a datasheet: two points of the transfer characteristic, the capacitance curves,
+  the internal gate resistance, R_DS(on), the body diode and the package. The fields start empty;
+  the grey numbers only show how to write a value. SPICE models of
+  manufacturers cannot be loaded. The devices are kept in `detailed_mosfets.json` on this
+  computer, not in the project.
+- **Stray inductance** comes from the layout and decides the overshoot. With two MOSFETs enter
+  half of the commutation loop for each, with a MOSFET and a diode all of it. Do not draw it in the
+  schematic: an ideal switch that interrupts the current of an inductor gives a voltage without a
+  limit.
+- **Dead time.** If the schematic has none, enter an extra dead time; real MOSFETs would otherwise
+  short the bus.
+- A drawn diode stays as drawn, without capacitance and reverse recovery. The turn-on loss of the
+  MOSFET is then too small.
+- Not possible yet: circuits with transformers or IGBTs. The recovery charge does not change with
+  the temperature: enter the datasheet value at your junction temperature. The losses of the
+  normal simulation do not use these results.
+
 ---
 
 ## 7. Inductor
@@ -963,7 +1003,7 @@ Limits of the amplifier models:
 |------|---------|-------|---------|
 | Program (MSI) | `%LOCALAPPDATA%\Programs\Jouleon` or the folder you chose | where you put the AppImage or tarball | installed app |
 | Settings, recent files, assistant settings (`assistant.json`, incl. a cloud API key) | `%APPDATA%\jouleon` | `~/.config/jouleon` (or `$XDG_CONFIG_HOME/jouleon`) | app-private storage, `config/` |
-| Downloaded models (`models/`), own part library (`user_library.json`) | `%LOCALAPPDATA%\jouleon` | `~/.local/share/jouleon` (or `$XDG_DATA_HOME/jouleon`) | app-private storage |
+| Downloaded models (`models/`), own part library (`user_library.json`), MOSFETs for real switching edges (`detailed_mosfets.json`) | `%LOCALAPPDATA%\jouleon` | `~/.local/share/jouleon` (or `$XDG_DATA_HOME/jouleon`) | app-private storage |
 | Error log (`logs/jouleon.log`, older entries in `jouleon.log.1` … `.3`) | `%LOCALAPPDATA%\jouleon\logs` | `~/.local/share/jouleon/logs` (or `$XDG_DATA_HOME/jouleon/logs`) | app-private storage, `logs/` |
 | Projects | where you save them (`.jouleon`) | where you save them (`.jouleon`) | where you save them with the file dialog |
 | Git workspace (section 19; default folder, or the folder you chose) | `%LOCALAPPDATA%\jouleon\workspaces\<name>` | `~/.local/share/jouleon/workspaces/<name>` | app-private storage, `workspaces/<name>` |

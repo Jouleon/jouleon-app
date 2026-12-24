@@ -11,6 +11,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 
 import '../../l10n/l10n.dart';
 import '../file_limits.dart';
+import '../features/switching/detailed_devices.dart';
 import '../features/assistant/assistant_service.dart';
 import '../features/assistant/browser_model.dart';
 import '../features/datasheet/datasheet_import.dart';
@@ -35,6 +36,7 @@ const webDemoViews = {
   AppView.results,
   AppView.schematic,
   AppView.plot,
+  AppView.switching,
   AppView.report,
   AppView.help,
 };
@@ -203,6 +205,17 @@ class EmptyUserLibraryStore implements UserLibraryStore {
   Future<void> save(String json) async {}
 }
 
+/// The devices of the user stay in memory: a demo page keeps nothing between visits.
+class MemoryDetailedDeviceStore implements DetailedDeviceStore {
+  String? _json;
+
+  @override
+  Future<String?> load() async => _json;
+
+  @override
+  Future<void> save(String json) async => _json = json;
+}
+
 /// The PDF report as a browser download instead of a save dialog.
 class BrowserReportApi extends ReportApi {
   const BrowserReportApi({this.download = downloadBytes});
@@ -264,6 +277,7 @@ List<Override> webDemoOverrides({
   recentFilesStoreProvider.overrideWithValue(MemoryRecentFilesStore()),
   languageStoreProvider.overrideWithValue(MemoryLanguageStore()),
   userLibraryStoreProvider.overrideWithValue(const EmptyUserLibraryStore()),
+  detailedDeviceStoreProvider.overrideWithValue(MemoryDetailedDeviceStore()),
   // No Git in the browser: never a workspace.
   workspaceConfigStoreProvider.overrideWithValue(
     const NoWorkspaceConfigStore(),

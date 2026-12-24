@@ -1,10 +1,12 @@
 // One-period waveforms of a switching / shooting run: signal picker plus the shared
 // [LinePlot]. The samples are decimated in Rust per view (`PeriodicWaveforms.decimate`);
 // Dart only maps them to the plot. No physics here.
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../rust/api.dart';
 import '../../widgets/line_plot.dart';
+import '../switching/pick_edge.dart';
 import 'results_providers.dart';
 import '../../../l10n/l10n.dart';
 
@@ -31,7 +33,7 @@ int defaultSignal(List<SignalInfo> signals) {
 
 /// Signal chips and the plot of the selected signals. Signals of one unit are shown together;
 /// picking a signal of another unit starts a new selection.
-class WaveformPanel extends StatefulWidget {
+class WaveformPanel extends ConsumerStatefulWidget {
   const WaveformPanel({super.key, required this.source, this.initialSelection});
 
   final WaveformSource source;
@@ -41,10 +43,13 @@ class WaveformPanel extends StatefulWidget {
   final List<int>? initialSelection;
 
   @override
-  State<WaveformPanel> createState() => _WaveformPanelState();
+  ConsumerState<WaveformPanel> createState() => _WaveformPanelState();
 }
 
-class _WaveformPanelState extends State<WaveformPanel> {
+class _WaveformPanelState extends ConsumerState<WaveformPanel> {
+  /// A tap on the plot opens the closest switching edge.
+  bool _pickEdge = false;
+
   late List<int> _selected = widget.source.signals.isEmpty
       ? []
       : widget.initialSelection ?? [defaultSignal(widget.source.signals)];
@@ -67,6 +72,7 @@ class _WaveformPanelState extends State<WaveformPanel> {
   Widget build(BuildContext context) {
     final src = widget.source;
     final signals = src.signals;
+    final edges = edgesOf(src);
     if (signals.isEmpty) return Text(context.l10n.resultsWaveformNoSignals);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -83,8 +89,21 @@ class _WaveformPanelState extends State<WaveformPanel> {
                 selected: _selected.contains(i),
                 onSelected: (_) => _toggle(i),
               ),
+            if (edges != null)
+              PickEdgeChip(
+                selected: _pickEdge,
+                onSelected: (v) => setState(() => _pickEdge = v),
+              ),
           ],
         ),
+        if (edges != null && _pickEdge)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              context.l10n.plotHintEdge,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
         const SizedBox(height: 8),
         SizedBox(
           height: 320,
@@ -97,6 +116,10 @@ class _WaveformPanelState extends State<WaveformPanel> {
             yUnit: signals[_selected.first].unit,
             sampleCount: src.sampleCount,
             autofocus: false,
+            onTap: edges != null && _pickEdge
+                ? (x, _, {required secondary}) =>
+                      lookAtEdge(context, ref, edges, x)
+                : null,
           ),
         ),
       ],

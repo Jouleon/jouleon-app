@@ -211,4 +211,66 @@ void main() {
     );
     expect(balanceWarnings(['a', 'b'], ['b']), hasLength(2));
   });
+
+  test('notes and errors of the real switching edges are German', () {
+    expect(
+      germanWarning(
+        'M1: the peak voltage of 1310 V is above the rating of 1200 V',
+      ),
+      'M1: Die Spannungsspitze von 1310 V liegt über der zulässigen Spannung '
+      'von 1200 V.',
+    );
+    expect(
+      germanWarning(
+        'HS turns on at the instant at which LS turns off: without a dead time '
+        'real MOSFETs can short the bus',
+      ),
+      startsWith('HS schaltet genau dann ein, wenn LS ausschaltet.'),
+    );
+    expect(
+      germanWarning('no stray inductance is given'),
+      startsWith('Es ist keine Streuinduktivität angegeben.'),
+    );
+    const german = {
+      'other MOSFET: the peak voltage of 1310 V is above the rating of 1200 V':
+          'Anderer MOSFET: Die Spannungsspitze',
+      'other MOSFET: its gate voltage rises to 6.2 V at the turn-on, above the '
+              'threshold voltage of 5.0 V: parasitic turn-on':
+          'Anderer MOSFET: Seine Gate-Spannung steigt beim Einschalten auf 6,2 V',
+      'the run ends 1.000e-7 s after the edge: the window is shorter than asked for':
+          'Die Simulation endet 100 ns nach der Flanke.',
+      'D1, D2: a drawn diode has no capacitance and no reverse recovery here; a '
+              'real one makes the turn-on loss larger':
+          'D1, D2: Eine gezeichnete Diode',
+      'S2: blocks a negative voltage in the ideal run; a real MOSFET conducts in '
+              'reverse there':
+          'S2: Der ideale Schalter sperrt hier',
+    };
+    const errors = {
+      'part: field source.title is empty':
+          'Titel des Datenblatts: Bitte ausfüllen.',
+      'part: invalid value in v_ds_max: must be finite and > 0 V, got 0':
+          'V_DS,max muss größer als 0 sein.',
+      'the device cannot carry 3000 A at v_gs = 15 V': 'Der MOSFET kann 3000 A bei einer Gate-Spannung von 15 V nicht führen.',
+      'part: invalid value in body.recovery: invalid parameter: q_rr = 1e-9 C must '
+              'be larger than i_rm²/(2·di_dt) = 0.000000036 C':
+          'Sperrverzögerung: Q_rr passt nicht zu I_rrm und di/dt: Es muss größer '
+          'sein als 36 nC.',
+      'double pulse: l_loop must be finite and > 0':
+          'Streuinduktivität der Schleife muss größer als 0 sein.',
+      'part: invalid value in model: invalid parameter: r_ds_on_25 must be finite '
+              'and > 0 Ω':
+          'Bauteilwerte: R_DS(on) muss größer als 0 sein.',
+      'detail window: t_dead must be finite and >= 0 s':
+          'Zusätzliche Totzeit muss mindestens 0 sein.',
+      'example-x: the description of an example part must say it is an example':
+          'Die Beschreibung eines Beispielteils',
+    };
+    for (final MapEntry(key: text, value: want) in german.entries) {
+      expect(germanWarning(text), startsWith(want), reason: text);
+    }
+    for (final MapEntry(key: text, value: want) in errors.entries) {
+      expect(germanError(text), startsWith(want), reason: text);
+    }
+  });
 }

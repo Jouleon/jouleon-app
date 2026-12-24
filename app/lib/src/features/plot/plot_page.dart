@@ -25,6 +25,7 @@ import '../results/results_format.dart' show resultDeviceLabel;
 import '../schematic/schematic_api.dart' show schematicApiProvider;
 import '../sweep/sweep_model.dart';
 import '../sweep/sweep_view.dart';
+import '../switching/pick_edge.dart';
 import 'plot_controller.dart';
 import 'plot_data_source.dart';
 import 'plot_export.dart';
@@ -762,6 +763,11 @@ class _PlotPageState extends ConsumerState<PlotPage> {
     final theme = Theme.of(context);
     final view = _view ?? (data.xStart, data.xEnd);
     final api = ref.read(plotExportApiProvider);
+    final edges = edgesOf(data);
+    // The tool is kept while another source is shown.
+    final tool = s.tool == PlotTool.edge && edges == null
+        ? PlotTool.cursorA
+        : s.tool;
     // One pane per unit, in order of first appearance.
     final units = <String>[];
     for (final line in shown) {
@@ -796,9 +802,19 @@ class _PlotPageState extends ConsumerState<PlotPage> {
               label: Text(l.plotToolNote),
             ),
           ],
-          selected: {s.tool},
-          onSelectionChanged: (v) => ctl.setTool(v.first),
+          emptySelectionAllowed: true,
+          selected: {if (tool != PlotTool.edge) tool},
+          // A second click on the chosen tool keeps it.
+          onSelectionChanged: (v) {
+            if (v.isNotEmpty) ctl.setTool(v.first);
+          },
         ),
+        if (edges != null)
+          PickEdgeChip(
+            selected: tool == PlotTool.edge,
+            onSelected: (on) =>
+                ctl.setTool(on ? PlotTool.edge : PlotTool.cursorA),
+          ),
         IconButton(
           key: const Key('plot.zoomCursors'),
           tooltip: l.plotZoomCursors,
@@ -861,8 +877,9 @@ class _PlotPageState extends ConsumerState<PlotPage> {
             ],
           ],
         ),
-        Text(switch (s.tool) {
+        Text(switch (tool) {
           PlotTool.note => l.plotHintNote,
+          PlotTool.edge => l.plotHintEdge,
           _ when narrow => l.plotHintTouch,
           _ => l.plotHintCursor,
         }, style: theme.textTheme.bodySmall),
@@ -895,7 +912,9 @@ class _PlotPageState extends ConsumerState<PlotPage> {
         cursorB: s.cursorB,
         onCursorMoved: (c, x) => ctl.setCursor(c == PlotCursor.a, x),
         onTap: (x, y, {required secondary}) {
-          switch (s.tool) {
+          switch (tool) {
+            case PlotTool.edge:
+              lookAtEdge(context, ref, edges!, x);
             case PlotTool.note:
               _noteDialog(
                 title: l.plotNoteAddTitle,

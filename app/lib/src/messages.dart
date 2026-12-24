@@ -233,6 +233,231 @@ String _detail(String d) {
   return d;
 }
 
+/// Name of an input of the switching edges as the page and the dialog show it.
+String _switchingInput(String s) =>
+    switch (s.replaceFirst(RegExp(r'^diode\.'), '')) {
+      'v_bus' => 'Busspannung',
+      'i_load' => 'Laststrom',
+      'l_loop' => 'Streuinduktivität der Schleife',
+      'r_loop' => 'Widerstand der Schleife',
+      'l_stray' => 'Streuinduktivität je MOSFET',
+      'r_g_on' => 'Gate-Widerstand ein',
+      'r_g_off' => 'Gate-Widerstand aus',
+      'r_g_int' => 'Interner Gate-Widerstand',
+      't_before' => 'Fenster davor',
+      't_after' => 'Fenster danach',
+      't_dead' => 'Zusätzliche Totzeit',
+      't_j' => 'Sperrschichttemperatur',
+      'v_ds_max' => 'V_DS,max',
+      'r_ds_on_25' => 'R_DS(on)',
+      'r_ds_on at t_j' => 'R_DS(on) bei dieser Temperatur',
+      'v_gs_on' => 'V_GS von R_DS(on)',
+      'v_f0' => 'V_F0',
+      'v_f0 at t_j' => 'V_F0 bei dieser Temperatur',
+      'r_f' => 'r_F',
+      'r_f at t_j' => 'r_F bei dieser Temperatur',
+      'i_f' => 'I_F',
+      'di_dt' => 'di/dt',
+      'q_rr' => 'Q_rr',
+      'i_rm' => 'I_rrm',
+      'l_d' => 'Drain',
+      'l_s' => 'Source',
+      'l_g' => 'Gate-Kreis',
+      'lambda' => 'Kanallängenmodulation',
+      'dibl' => 'Abfall von V_th je Volt V_DS',
+      final o => o,
+    };
+
+/// `tested MOSFET` and `other MOSFET` of the double pulse; other names are the user's.
+String _switchingDevice(String s) => switch (s) {
+  'tested MOSFET' => 'Geprüfter MOSFET',
+  'other MOSFET' => 'Anderer MOSFET',
+  _ => s,
+};
+
+/// Fields of a detailed MOSFET in the messages of `jouleon_library::DetailedMosfet`.
+String _deviceField(String s) => switch (s) {
+  'v_ds_max' => 'V_DS,max',
+  'transfer' => 'Übertragungskennlinie',
+  'capacitances' => 'Kapazitäten',
+  'body.recovery' => 'Sperrverzögerung',
+  'package' => 'Gehäuse',
+  'model' => 'Bauteilwerte',
+  _ => s,
+};
+
+/// Notes and errors of the real switching edges (`jouleon_io::detail` and
+/// `jouleon_core::circuit::detailed`).
+final List<_Rule> _switchingRules = [
+  (
+    RegExp(
+      r'^(.+): the peak voltage of (\S+) V is above the rating of (\S+) V$',
+    ),
+    (m) =>
+        '${_switchingDevice(_g(m, 1))}: Die Spannungsspitze von ${_g(m, 2)} V liegt über der '
+        'zulässigen Spannung von ${_g(m, 3)} V.',
+  ),
+  (
+    RegExp(r'^(.+) turns on at the instant at which (.+) turns off: without'),
+    (m) =>
+        '${_g(m, 1)} schaltet genau dann ein, wenn ${_g(m, 2)} ausschaltet. Ohne '
+        'Totzeit können reale MOSFETs die Versorgung kurzschließen.',
+  ),
+  (
+    RegExp(
+      r'^other MOSFET: its gate voltage rises to (\S+) V at the turn-on, above the '
+      r'threshold voltage of (\S+) V',
+    ),
+    (m) =>
+        'Anderer MOSFET: Seine Gate-Spannung steigt beim Einschalten auf '
+        '${_comma(_g(m, 1))} V, über die Schwellspannung von '
+        '${_comma(_g(m, 2))} V. Er schaltet kurz mit ein.',
+  ),
+  (
+    RegExp(r'^the run ends (\S+) s after the edge'),
+    (m) =>
+        'Die Simulation endet ${_seconds(_g(m, 1))} nach der Flanke. Das Fenster '
+        'ist deshalb kürzer als eingestellt.',
+  ),
+  (
+    RegExp(r'^(.+): a drawn diode has no capacitance'),
+    (m) =>
+        '${_g(m, 1)}: Eine gezeichnete Diode hat hier keine Kapazität und keine '
+        'Sperrverzögerung. Mit einer realen Diode ist der Einschaltverlust '
+        'größer.',
+  ),
+  (
+    RegExp(r'^(.+): blocks a negative voltage in the ideal run'),
+    (m) =>
+        '${_g(m, 1)}: Der ideale Schalter sperrt hier eine negative Spannung. Ein '
+        'realer MOSFET leitet rückwärts.',
+  ),
+  (
+    RegExp(r'^the device cannot carry (\S+) A at v_gs = (\S+) V'),
+    (m) =>
+        'Der MOSFET kann ${_comma(_g(m, 1))} A bei einer Gate-Spannung von '
+        '${_comma(_g(m, 2))} V nicht führen.',
+  ),
+  (
+    RegExp(r'^no stray inductance is given'),
+    (m) =>
+        'Es ist keine Streuinduktivität angegeben. Überschwingen und '
+        'Nachschwingen kommen nur von den Gehäusen.',
+  ),
+  (
+    RegExp(
+      r'^double pulse: (.+) not reached within t_window = (\S+) s after the gate '
+      r'command',
+    ),
+    (m) =>
+        'Doppelpuls: Die Flanke endet nicht innerhalb von ${_seconds(_g(m, 2))}. '
+        'Der Gate-Treiber ist zu schwach für dieses Bauteil.',
+  ),
+  (
+    RegExp(
+      r'^double pulse: the (tested|freewheeling) device does not block v_bus = '
+      r'(\S+) V at v_off = (\S+) V',
+    ),
+    (m) =>
+        'Doppelpuls: Der ${_g(m, 1) == 'tested' ? 'geprüfte' : 'andere'} MOSFET '
+        'sperrt ${_comma(_g(m, 2))} V bei einer Gate-Spannung von '
+        '${_comma(_g(m, 3))} V nicht.',
+  ),
+  (
+    RegExp(
+      r'^double pulse: the tested device cannot carry i_load = (\S+) A in the on '
+      r'state at v_gs = (\S+) V',
+    ),
+    (m) =>
+        'Doppelpuls: Der MOSFET kann ${_comma(_g(m, 1))} A bei einer '
+        'Gate-Spannung von ${_comma(_g(m, 2))} V nicht führen.',
+  ),
+  (
+    RegExp(r'^(?:double pulse|gate drive|package): (.+)$', dotAll: true),
+    (m) => _switchingDetail(_g(m, 1)),
+  ),
+  (
+    RegExp(r'^v_on must be > v_off'),
+    (m) =>
+        'Die Gate-Spannung im eingeschalteten Zustand muss größer sein als im '
+        'ausgeschalteten.',
+  ),
+  (
+    RegExp(r'^(.+): external plus internal gate resistance must be > 0 Ω$'),
+    (m) =>
+        '${_g(m, 1)}: Interner und äußerer Gate-Widerstand dürfen nicht beide 0 '
+        'sein.',
+  ),
+  (
+    RegExp(
+      r'^(.+): ideal switches, ideal diodes and transformers in the detailed',
+    ),
+    (m) =>
+        '${_g(m, 1)}: Transformatoren und IGBTs lassen sich noch nicht genauer '
+        'ansehen.',
+  ),
+  (
+    RegExp(r'^transfer points must rise in V_GS and in I_D$'),
+    (m) =>
+        'V_GS und I_D müssen beim zweiten Punkt größer sein als beim ersten.',
+  ),
+  (
+    RegExp(r'^q_rr = (\S+) C must be larger than i_rm²/\(2·di_dt\) = (\S+) C'),
+    (m) =>
+        'Q_rr passt nicht zu I_rrm und di/dt: Es muss größer sein als '
+        '${_si(_g(m, 2), 'C')}. Prüfen Sie auch die Einheit von di/dt (A/s).',
+  ),
+  (
+    RegExp(
+      r'^v_ds must be >= 0 V, C_rss <= C_oss and < C_iss \(at v_ds = (\S+) V\)$',
+    ),
+    (m) =>
+        'C_rss darf nicht größer sein als C_oss und muss kleiner sein als C_iss '
+        '(bei V_DS = ${_comma(_g(m, 1))} V).',
+  ),
+  (
+    RegExp(r'^\S+: voltages must be strictly increasing$'),
+    (m) => 'Die Spannungen müssen von Zeile zu Zeile steigen.',
+  ),
+  (
+    RegExp(r'^v_gs_on = (\S+) V must be above the threshold voltage (\S+) V'),
+    (m) =>
+        'Die Gate-Spannung von R_DS(on) (${_comma(_g(m, 1))} V) muss über der '
+        'Schwellspannung liegen (${_comma(_g(m, 2))} V).',
+  ),
+  (
+    RegExp(r'^alpha must be in \[1, 2\], got (\S+)$'),
+    (m) => 'Der Exponent der Kennlinie muss zwischen 1 und 2 liegen.',
+  ),
+  (
+    RegExp(
+      r'^(.+?)(?: \(\S+\))? must be finite(?: and (>=?) (\S+))?(?: \S+)?(?:, got .+)?$',
+    ),
+    (m) => _g(m, 2).isEmpty
+        ? '${_switchingInput(_g(m, 1))} muss eine Zahl sein.'
+        : '${_switchingInput(_g(m, 1))} muss ${_g(m, 2) == '>' ? 'größer als' : 'mindestens'} '
+              '${_g(m, 3)} sein.',
+  ),
+];
+
+String _si(String s, String unit) => switch (double.tryParse(s)) {
+  final x? => formatSi(x, unit),
+  null => '$s $unit',
+};
+
+String _seconds(String s) => _si(s, 's');
+
+String _switchingDetail(String s) => _switchingText(s) ?? s;
+
+/// German text of a message of the real switching edges; `null` for another one.
+String? _switchingText(String s) {
+  for (final (re, f) in _switchingRules) {
+    final m = re.firstMatch(s);
+    if (m != null) return f(m);
+  }
+  return null;
+}
+
 /// Whole messages and category prefixes (`IoError`, `jouleon_core::Error`, field solver).
 final List<_Rule> _rules = [
   (RegExp(r'^cancelled by the caller$'), (m) => 'Abgebrochen.'),
@@ -245,6 +470,51 @@ final List<_Rule> _rules = [
       r'^(?:duplicate part id: (.+)|id (.+) is already used by the built-in library)$',
     ),
     (m) => 'Die ID „${m.group(1) ?? _g(m, 2)}“ gibt es schon.',
+  ),
+  (
+    RegExp(
+      r'^(?:invalid parameter: )?.+: invalid value in (v_ds_max|transfer|capacitances|'
+      r'body\.recovery|package|model): (?:invalid parameter: )?(.*)$',
+      dotAll: true,
+    ),
+    (m) => _g(m, 1) == 'v_ds_max'
+        ? 'V_DS,max muss größer als 0 sein.'
+        : '${_deviceField(_g(m, 1))}: ${_switchingDetail(_g(m, 2))}',
+  ),
+  (
+    RegExp(r'^((?:double pulse|gate drive|package): .+)$', dotAll: true),
+    (m) => _switchingDetail(_g(m, 1)),
+  ),
+  (
+    RegExp(
+      r'^(?:not implemented yet: )?(.+: ideal switches, ideal diodes and transf.+)$',
+    ),
+    (m) => _switchingDetail(_g(m, 1)),
+  ),
+  (
+    RegExp(
+      r'^(?:detail window: )?((?:t_before|t_after|t_dead|l_stray|t_j) must be '
+      r'finite.+|the device cannot carry .+)$',
+    ),
+    (m) => _switchingDetail(_g(m, 1)),
+  ),
+  (
+    RegExp(
+      r'^(?:invalid parameter: )?.*: field (description|source\.(?:title|'
+      r'manufacturer|revision|page)) is empty$',
+    ),
+    (m) =>
+        '${switch (_g(m, 1)) {
+          'source.title' => 'Titel des Datenblatts',
+          'source.manufacturer' => 'Hersteller',
+          'source.revision' => 'Revision oder Datum des Datenblatts',
+          'source.page' => 'Seiten des Datenblatts',
+          _ => 'Beschreibung',
+        }}: Bitte ausfüllen.',
+  ),
+  (
+    RegExp(r'^(?:invalid parameter: )?.*: the description of an example part'),
+    (m) => 'Die Beschreibung eines Beispielteils muss das Wort „example“ enthalten.',
   ),
   (
     RegExp(r'^(?:invalid parameter: )?.*: field id is empty$'),
@@ -645,6 +915,7 @@ String? permeabilityDropWarning(String w) {
 /// `jouleon_io::loss_warning_message`). Numbers are reformatted for display only.
 String germanWarning(String w) {
   if (permeabilityDropWarning(w) case final p?) return p;
+  if (_switchingText(w) case final s?) return s;
   final fit = RegExp(
     r'^core loss outside the Steinmetz fit range: (frequency|peak flux density|core '
     r'temperature) (\S+) (Hz|T|°C) is outside \[(\S+), (\S+)\] (?:Hz|T|°C)',

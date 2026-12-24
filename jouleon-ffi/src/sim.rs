@@ -117,5 +117,7 @@ pub(crate) fn waveforms(r: PeriodicResult) -> PeriodicWaveforms {
         signals,
         result: r.solution.waveforms,
         more: Vec::new(),
+        circuit: Some(circuit),
+        edges: Default::default(),
     }
 }
