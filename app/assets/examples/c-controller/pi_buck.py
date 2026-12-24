@@ -13,7 +13,8 @@ import time
 import jouleon
 
 V_IN, F_SW, L, C = 48.0, 200e3, 4.7e-6, 200e-6     # V, Hz, H, F
-V_REF, KP, KI = 12.0, 0.008, 60.0                  # V, 1/V, 1/(V*s)
+# Slow on purpose: a larger KP or KI makes the LC filter ring at about 6 kHz (try 0.008 and 60).
+V_REF, KP, KI = 12.0, 0.002, 40.0                  # V, 1/V, 1/(V*s)
 T = 1.0 / F_SW
 
 
