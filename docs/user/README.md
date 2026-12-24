@@ -1156,8 +1156,10 @@ web demo. Start with the example "Controlled buck 48 V → 12 V with a load step
   and output voltage, load, L, C, resistances, switching frequency, sampling period and delay, with a
   phase margin of 60° and a gain margin of 2 (6 dB) unless you ask for others. The assistant
   puts them into the circuit with the usual change card (a controller that is already there keeps
-  its script, connections and own parameters), and after the simulation it names
-  overshoot, undershoot and settling time (into ±1 % of the set point) for every load step. The
+  its script, connections, sampling period and own parameters). The simulation then gives it
+  overshoot, undershoot and settling time (into ±1 % of the set point) for every load step; ask for
+  them if the answer leaves them out, as the local Qwen2.5 7B did in our trial. Compare the values
+  that it passed to the tool with your circuit. The
   design assumes continuous conduction or a synchronous rectifier and small changes: a large load
   step that drives the duty cycle to its limit behaves differently, so look at the simulation. For
   other converters write the gains yourself.
