@@ -42,7 +42,11 @@ void main() {
     );
   });
 
-  Future<_Store> open(WidgetTester tester, {List<int>? file, String? library}) async {
+  Future<_Store> open(
+    WidgetTester tester, {
+    List<int>? file,
+    String? library,
+  }) async {
     tester.view.physicalSize = const Size(1200, 1400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);

@@ -201,10 +201,7 @@ String _detail(String d) {
 /// Whole messages and category prefixes (`IoError`, `jouleon_core::Error`, field solver).
 final List<_Rule> _rules = [
   (RegExp(r'^cancelled by the caller$'), (m) => 'Abgebrochen.'),
-  (
-    RegExp(r'^PLECS file: (.*)$', dotAll: true),
-    (m) => _plecsDetail(_g(m, 1)),
-  ),
+  (RegExp(r'^PLECS file: (.*)$', dotAll: true), (m) => _plecsDetail(_g(m, 1))),
   (
     RegExp(
       r'^(?:duplicate part id: (.+)|id (.+) is already used by the built-in library)$',

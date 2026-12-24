@@ -169,8 +169,6 @@ class _PlecsImportFormState extends ConsumerState<PlecsImportForm> {
     super.dispose();
   }
 
-  
-
   /// The entered operating point, `null` if an entry is not a number.
   PlecsConditionsDto? _conditions() {
     final i = parseSi(_i.text);
@@ -359,10 +357,13 @@ class _PlecsImportFormState extends ConsumerState<PlecsImportForm> {
                 const SizedBox(height: 16),
                 Text(l.plecsValues, style: theme.textTheme.titleSmall),
                 if (_valuesError != null)
-                  Text(
-                    _valuesError!,
-                    key: const Key('plecs.valuesError'),
-                    style: error,
+                  Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      _valuesError!,
+                      key: const Key('plecs.valuesError'),
+                      style: error,
+                    ),
                   ),
                 Wrap(
                   spacing: 12,
@@ -426,12 +427,7 @@ class _PlecsImportFormState extends ConsumerState<PlecsImportForm> {
                       _reviewer,
                       width: 260,
                     ),
-                    _field(
-                      'revision',
-                      l.plecsRevision,
-                      _revision,
-                      width: 260,
-                    ),
+                    _field('revision', l.plecsRevision, _revision, width: 260),
                     _field('url', l.plecsUrl, _url, width: 420),
                   ],
                 ),
@@ -441,7 +437,14 @@ class _PlecsImportFormState extends ConsumerState<PlecsImportForm> {
           if (_error != null)
             Padding(
               padding: const EdgeInsets.only(top: 8),
-              child: Text(_error!, key: const Key('plecs.error'), style: error),
+              child: Semantics(
+                liveRegion: true,
+                child: Text(
+                  _error!,
+                  key: const Key('plecs.error'),
+                  style: error,
+                ),
+              ),
             ),
           const SizedBox(height: 12),
           Row(
