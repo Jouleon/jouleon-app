@@ -301,6 +301,11 @@ Map<HelpTopic, (String, List<HelpSection>)> buildHelpPages(
         doc: null,
         lines: [l.helpPlotCursorLine1],
       ),
+      (
+        heading: l.helpPlotEdgeHeading,
+        doc: '#switching-edges-with-real-mosfets',
+        lines: [l.helpPlotEdgeLine1, l.helpPlotEdgeLine2, l.helpPlotEdgeLine3],
+      ),
     ],
   ),
   HelpTopic.buck: (

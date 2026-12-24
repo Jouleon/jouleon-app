@@ -175,3 +175,9 @@ Quantity symbols (`T_j`, `R_th`, `V_DS`, `f_sw`, …) are not translated.
 | Faltung (Aliasing) / erscheint bei | aliasing / appears at | frequency of a tone after decimation |
 | Ausgangsschiene | output rail | |
 | Startwert (Rauschen) | seed | of the noise generator |
+| Schaltflanke | switching edge | one turn-on or turn-off of a switch |
+| Doppelpuls-Test | double-pulse test | |
+| Streuinduktivität / Kommutierungsschleife | stray inductance / commutation loop | |
+| Nachschwingen | ringing | after the edge |
+| Sperrverzögerung / Erholungsenergie | reverse recovery / recovery energy | E_rec |
+| Übertragungskennlinie | transfer characteristic | I_D over V_GS |

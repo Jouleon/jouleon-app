@@ -255,6 +255,9 @@ enum PlotTool {
 
   /// A click pins a note at that point.
   note,
+
+  /// A click opens the closest switching edge in the view of the switching edge.
+  edge,
 }
 
 /// Settings of the plot screen.

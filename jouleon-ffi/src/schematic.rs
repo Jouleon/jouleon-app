@@ -1575,6 +1575,7 @@ fn run_dto(
             signals,
             result: run.waveforms,
             more,
+            circuit: Some(run.netlist.circuit),
         },
     }
 }

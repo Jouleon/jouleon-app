@@ -211,4 +211,25 @@ void main() {
     );
     expect(balanceWarnings(['a', 'b'], ['b']), hasLength(2));
   });
+
+  test('notes and errors of the real switching edges are German', () {
+    expect(
+      germanWarning(
+        'M1: the peak voltage of 1310 V is above the rating of 1200 V',
+      ),
+      'M1: Die Spannungsspitze von 1310 V liegt über der zulässigen Spannung '
+      'von 1200 V.',
+    );
+    expect(
+      germanWarning(
+        'HS turns on at the instant at which LS turns off: without a dead time '
+        'real MOSFETs can short the bus',
+      ),
+      startsWith('HS schaltet genau dann ein, wenn LS ausschaltet.'),
+    );
+    expect(
+      germanWarning('no stray inductance is given'),
+      startsWith('Es ist keine Streuinduktivität angegeben.'),
+    );
+  });
 }

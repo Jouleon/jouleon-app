@@ -16,6 +16,9 @@ enum AppView {
   results(HelpTopic.project, minWidth: 520),
   schematic(HelpTopic.schematic, minWidth: 720),
   plot(HelpTopic.plot, minWidth: 640),
+
+  /// Real switching edges: closer look at an edge of a run, double-pulse test.
+  switching(HelpTopic.plot, minWidth: 640),
   field(HelpTopic.field, minWidth: 720),
   magnetics(HelpTopic.magnetics, minWidth: 560),
   mission(HelpTopic.mission, minWidth: 560),
@@ -63,6 +66,7 @@ String appViewLabel(AppLocalizations l, AppView view) => switch (view) {
   AppView.settings => l.navSettings,
   AppView.schematic => l.navSchematic,
   AppView.plot => l.navPlot,
+  AppView.switching => l.navSwitching,
   AppView.field => l.navField,
   AppView.magnetics => l.navMagnetics,
   AppView.mission => l.navMission,
@@ -82,6 +86,7 @@ IconData appViewIcon(AppView view) => switch (view) {
   AppView.settings => Icons.settings_outlined,
   AppView.schematic => Icons.schema_outlined,
   AppView.plot => Icons.show_chart,
+  AppView.switching => Icons.ssid_chart,
   AppView.field => Icons.grid_on,
   AppView.magnetics => Icons.radio_button_checked,
   AppView.mission => Icons.timeline,

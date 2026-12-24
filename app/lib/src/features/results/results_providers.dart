@@ -2,7 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../error_log.dart';
 import '../../rust/api.dart';
+import '../../rust/detail.dart';
 import '../plot/plot_data_source.dart';
+import '../switching/switching_edge_source.dart';
 
 /// Calls into `jouleon-ffi` used by the results screen; tests override [resultsApiProvider].
 ///
@@ -106,7 +108,8 @@ abstract interface class WaveformSource {
 
 /// [WaveformSource] backed by the opaque `PeriodicWaveforms` of jouleon-ffi; also the data of
 /// the plot screen ([PlotDataSource]).
-class RustWaveformSource implements WaveformSource, PlotDataSource {
+class RustWaveformSource
+    implements WaveformSource, PlotDataSource, SwitchingEdgeSource {
   RustWaveformSource(this._w) : signals = _w.signals;
 
   final PeriodicWaveforms _w;
@@ -145,6 +148,18 @@ class RustWaveformSource implements WaveformSource, PlotDataSource {
 
   @override
   ComputedSignal computeSignal(String expr) => _w.computeSignal(expr: expr);
+
+  @override
+  SwitchEdgeDto? edgeNear(double t) => switchingEdgeNear(run: _w, t: t);
+
+  @override
+  SwitchEdgeDto? edgeAt(int index) => switchingEdgeAt(run: _w, index: index);
+
+  @override
+  Future<EdgeDetailDto> lookCloser(
+    EdgeDetailSettingsDto settings,
+    RunControl control,
+  ) => switchingEdgeDetail(run: _w, settings: settings, control: control);
 
   @override
   void dispose() => _w.dispose();

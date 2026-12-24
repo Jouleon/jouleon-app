@@ -11,6 +11,7 @@ import 'dart:convert';
 import 'dart:ffi' as ffi;
 
 import 'dart_calls.dart';
+import 'detail.dart';
 import 'field_probe.dart';
 import 'frb_generated.dart';
 import 'magnetics.dart';
@@ -41,6 +42,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CrossPlatformFinalizerArg
   get rust_arc_decrement_strong_count_DartCallsPtr => wire
       ._rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDartCallsPtr;
+
+  CrossPlatformFinalizerArg
+  get rust_arc_decrement_strong_count_EdgeWaveformsPtr => wire
+      ._rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerEdgeWaveformsPtr;
 
   CrossPlatformFinalizerArg
   get rust_arc_decrement_strong_count_FieldControlPtr => wire
@@ -82,6 +87,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   DartCalls
   dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDartCalls(
+    dynamic raw,
+  );
+
+  @protected
+  EdgeWaveforms
+  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerEdgeWaveforms(
     dynamic raw,
   );
 
@@ -136,6 +147,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   DartCalls
   dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDartCalls(
+    dynamic raw,
+  );
+
+  @protected
+  EdgeWaveforms
+  dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerEdgeWaveforms(
     dynamic raw,
   );
 
@@ -205,6 +222,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   DartCalls
   dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDartCalls(
+    dynamic raw,
+  );
+
+  @protected
+  EdgeWaveforms
+  dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerEdgeWaveforms(
     dynamic raw,
   );
 
@@ -317,6 +340,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   B6StudyDto dco_decode_b_6_study_dto(dynamic raw);
 
   @protected
+  BodyDiodeDto dco_decode_body_diode_dto(dynamic raw);
+
+  @protected
   bool dco_decode_bool(dynamic raw);
 
   @protected
@@ -342,6 +368,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   B6StudyDto dco_decode_box_autoadd_b_6_study_dto(dynamic raw);
+
+  @protected
+  BodyDiodeDto dco_decode_box_autoadd_body_diode_dto(dynamic raw);
 
   @protected
   BuckInput dco_decode_box_autoadd_buck_input(dynamic raw);
@@ -377,10 +406,26 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   DesignTargetDto dco_decode_box_autoadd_design_target_dto(dynamic raw);
 
   @protected
+  DetailSourceDto dco_decode_box_autoadd_detail_source_dto(dynamic raw);
+
+  @protected
+  DetailedDeviceDto dco_decode_box_autoadd_detailed_device_dto(dynamic raw);
+
+  @protected
+  DoublePulseSettingsDto dco_decode_box_autoadd_double_pulse_settings_dto(
+    dynamic raw,
+  );
+
+  @protected
   DowellDto dco_decode_box_autoadd_dowell_dto(dynamic raw);
 
   @protected
   EddyTemplateDto dco_decode_box_autoadd_eddy_template_dto(dynamic raw);
+
+  @protected
+  EdgeDetailSettingsDto dco_decode_box_autoadd_edge_detail_settings_dto(
+    dynamic raw,
+  );
 
   @protected
   ElectrostaticTemplateDto dco_decode_box_autoadd_electrostatic_template_dto(
@@ -475,6 +520,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ProjectSweepDto dco_decode_box_autoadd_project_sweep_dto(dynamic raw);
 
   @protected
+  RecoveryPointDto dco_decode_box_autoadd_recovery_point_dto(dynamic raw);
+
+  @protected
   SchematicDto dco_decode_box_autoadd_schematic_dto(dynamic raw);
 
   @protected
@@ -506,6 +554,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SurrogateOptionsDto dco_decode_box_autoadd_surrogate_options_dto(dynamic raw);
+
+  @protected
+  SwitchEdgeDto dco_decode_box_autoadd_switch_edge_dto(dynamic raw);
 
   @protected
   TemplateInfoDto dco_decode_box_autoadd_template_info_dto(dynamic raw);
@@ -567,6 +618,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   BuckStudyDto dco_decode_buck_study_dto(dynamic raw);
+
+  @protected
+  CapacitanceRowDto dco_decode_capacitance_row_dto(dynamic raw);
 
   @protected
   CauerElementDto dco_decode_cauer_element_dto(dynamic raw);
@@ -674,10 +728,25 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   DesignTargetDto dco_decode_design_target_dto(dynamic raw);
 
   @protected
+  DetailSourceDto dco_decode_detail_source_dto(dynamic raw);
+
+  @protected
+  DetailedDeviceDto dco_decode_detailed_device_dto(dynamic raw);
+
+  @protected
+  DeviceFiguresDto dco_decode_device_figures_dto(dynamic raw);
+
+  @protected
   DeviceKind dco_decode_device_kind(dynamic raw);
 
   @protected
   DeviceLoss dco_decode_device_loss(dynamic raw);
+
+  @protected
+  DoublePulseDto dco_decode_double_pulse_dto(dynamic raw);
+
+  @protected
+  DoublePulseSettingsDto dco_decode_double_pulse_settings_dto(dynamic raw);
 
   @protected
   DowellDto dco_decode_dowell_dto(dynamic raw);
@@ -693,6 +762,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   EddyTemplateKind dco_decode_eddy_template_kind(dynamic raw);
+
+  @protected
+  EdgeDetailDto dco_decode_edge_detail_dto(dynamic raw);
+
+  @protected
+  EdgeDetailSettingsDto dco_decode_edge_detail_settings_dto(dynamic raw);
 
   @protected
   ElectrostaticMapsDto dco_decode_electrostatic_maps_dto(dynamic raw);
@@ -744,6 +819,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   FosterElementDto dco_decode_foster_element_dto(dynamic raw);
+
+  @protected
+  GateDriveDto dco_decode_gate_drive_dto(dynamic raw);
 
   @protected
   GmshBoundaryDto dco_decode_gmsh_boundary_dto(dynamic raw);
@@ -847,6 +925,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<BsatPointDto> dco_decode_list_bsat_point_dto(dynamic raw);
 
   @protected
+  List<CapacitanceRowDto> dco_decode_list_capacitance_row_dto(dynamic raw);
+
+  @protected
   List<CauerElementDto> dco_decode_list_cauer_element_dto(dynamic raw);
 
   @protected
@@ -880,6 +961,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<DesignCandidateDto> dco_decode_list_design_candidate_dto(dynamic raw);
+
+  @protected
+  List<DetailedDeviceDto> dco_decode_list_detailed_device_dto(dynamic raw);
+
+  @protected
+  List<DeviceFiguresDto> dco_decode_list_device_figures_dto(dynamic raw);
 
   @protected
   List<DeviceKind> dco_decode_list_device_kind(dynamic raw);
@@ -1233,6 +1320,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   B6StudyDto? dco_decode_opt_box_autoadd_b_6_study_dto(dynamic raw);
 
   @protected
+  BodyDiodeDto? dco_decode_opt_box_autoadd_body_diode_dto(dynamic raw);
+
+  @protected
   BuckStudyDto? dco_decode_opt_box_autoadd_buck_study_dto(dynamic raw);
 
   @protected
@@ -1250,6 +1340,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   DatasheetSourceDto? dco_decode_opt_box_autoadd_datasheet_source_dto(
     dynamic raw,
   );
+
+  @protected
+  DetailSourceDto? dco_decode_opt_box_autoadd_detail_source_dto(dynamic raw);
 
   @protected
   DowellDto? dco_decode_opt_box_autoadd_dowell_dto(dynamic raw);
@@ -1342,6 +1435,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ProjectSweepDto? dco_decode_opt_box_autoadd_project_sweep_dto(dynamic raw);
 
   @protected
+  RecoveryPointDto? dco_decode_opt_box_autoadd_recovery_point_dto(dynamic raw);
+
+  @protected
   SchematicDto? dco_decode_opt_box_autoadd_schematic_dto(dynamic raw);
 
   @protected
@@ -1368,6 +1464,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SurrogateEstimateDto? dco_decode_opt_box_autoadd_surrogate_estimate_dto(
     dynamic raw,
   );
+
+  @protected
+  SwitchEdgeDto? dco_decode_opt_box_autoadd_switch_edge_dto(dynamic raw);
 
   @protected
   TemplateInfoDto? dco_decode_opt_box_autoadd_template_info_dto(dynamic raw);
@@ -1483,6 +1582,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ProjectSweepPointDto dco_decode_project_sweep_point_dto(dynamic raw);
 
   @protected
+  PulseFiguresDto dco_decode_pulse_figures_dto(dynamic raw);
+
+  @protected
   RacPointDto dco_decode_rac_point_dto(dynamic raw);
 
   @protected
@@ -1493,6 +1595,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RecommendedModelDto dco_decode_recommended_model_dto(dynamic raw);
+
+  @protected
+  RecoveryPointDto dco_decode_recovery_point_dto(dynamic raw);
 
   @protected
   RunProgress dco_decode_run_progress(dynamic raw);
@@ -1615,6 +1720,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SweepPoint dco_decode_sweep_point(dynamic raw);
 
   @protected
+  SwitchEdgeDto dco_decode_switch_edge_dto(dynamic raw);
+
+  @protected
   TemplateChoiceDto dco_decode_template_choice_dto(dynamic raw);
 
   @protected
@@ -1679,6 +1787,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Topology dco_decode_topology(dynamic raw);
+
+  @protected
+  TransferPointDto dco_decode_transfer_point_dto(dynamic raw);
 
   @protected
   TransformerDto dco_decode_transformer_dto(dynamic raw);
@@ -1848,6 +1959,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  EdgeWaveforms
+  sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerEdgeWaveforms(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   FieldControl
   sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldControl(
     SseDeserializer deserializer,
@@ -1898,6 +2015,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   DartCalls
   sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDartCalls(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  EdgeWaveforms
+  sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerEdgeWaveforms(
     SseDeserializer deserializer,
   );
 
@@ -1955,6 +2078,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   DartCalls
   sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDartCalls(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  EdgeWaveforms
+  sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerEdgeWaveforms(
     SseDeserializer deserializer,
   );
 
@@ -2081,6 +2210,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   B6StudyDto sse_decode_b_6_study_dto(SseDeserializer deserializer);
 
   @protected
+  BodyDiodeDto sse_decode_body_diode_dto(SseDeserializer deserializer);
+
+  @protected
   bool sse_decode_bool(SseDeserializer deserializer);
 
   @protected
@@ -2116,6 +2248,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   B6StudyDto sse_decode_box_autoadd_b_6_study_dto(SseDeserializer deserializer);
+
+  @protected
+  BodyDiodeDto sse_decode_box_autoadd_body_diode_dto(
+    SseDeserializer deserializer,
+  );
 
   @protected
   BuckInput sse_decode_box_autoadd_buck_input(SseDeserializer deserializer);
@@ -2171,10 +2308,30 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  DetailSourceDto sse_decode_box_autoadd_detail_source_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  DetailedDeviceDto sse_decode_box_autoadd_detailed_device_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  DoublePulseSettingsDto sse_decode_box_autoadd_double_pulse_settings_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   DowellDto sse_decode_box_autoadd_dowell_dto(SseDeserializer deserializer);
 
   @protected
   EddyTemplateDto sse_decode_box_autoadd_eddy_template_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  EdgeDetailSettingsDto sse_decode_box_autoadd_edge_detail_settings_dto(
     SseDeserializer deserializer,
   );
 
@@ -2309,6 +2466,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  RecoveryPointDto sse_decode_box_autoadd_recovery_point_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   SchematicDto sse_decode_box_autoadd_schematic_dto(
     SseDeserializer deserializer,
   );
@@ -2350,6 +2512,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SurrogateOptionsDto sse_decode_box_autoadd_surrogate_options_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  SwitchEdgeDto sse_decode_box_autoadd_switch_edge_dto(
     SseDeserializer deserializer,
   );
 
@@ -2435,6 +2602,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   BuckStudyDto sse_decode_buck_study_dto(SseDeserializer deserializer);
+
+  @protected
+  CapacitanceRowDto sse_decode_capacitance_row_dto(
+    SseDeserializer deserializer,
+  );
 
   @protected
   CauerElementDto sse_decode_cauer_element_dto(SseDeserializer deserializer);
@@ -2572,10 +2744,29 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   DesignTargetDto sse_decode_design_target_dto(SseDeserializer deserializer);
 
   @protected
+  DetailSourceDto sse_decode_detail_source_dto(SseDeserializer deserializer);
+
+  @protected
+  DetailedDeviceDto sse_decode_detailed_device_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  DeviceFiguresDto sse_decode_device_figures_dto(SseDeserializer deserializer);
+
+  @protected
   DeviceKind sse_decode_device_kind(SseDeserializer deserializer);
 
   @protected
   DeviceLoss sse_decode_device_loss(SseDeserializer deserializer);
+
+  @protected
+  DoublePulseDto sse_decode_double_pulse_dto(SseDeserializer deserializer);
+
+  @protected
+  DoublePulseSettingsDto sse_decode_double_pulse_settings_dto(
+    SseDeserializer deserializer,
+  );
 
   @protected
   DowellDto sse_decode_dowell_dto(SseDeserializer deserializer);
@@ -2591,6 +2782,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   EddyTemplateKind sse_decode_eddy_template_kind(SseDeserializer deserializer);
+
+  @protected
+  EdgeDetailDto sse_decode_edge_detail_dto(SseDeserializer deserializer);
+
+  @protected
+  EdgeDetailSettingsDto sse_decode_edge_detail_settings_dto(
+    SseDeserializer deserializer,
+  );
 
   @protected
   ElectrostaticMapsDto sse_decode_electrostatic_maps_dto(
@@ -2654,6 +2853,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   FosterElementDto sse_decode_foster_element_dto(SseDeserializer deserializer);
+
+  @protected
+  GateDriveDto sse_decode_gate_drive_dto(SseDeserializer deserializer);
 
   @protected
   GmshBoundaryDto sse_decode_gmsh_boundary_dto(SseDeserializer deserializer);
@@ -2779,6 +2981,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<CapacitanceRowDto> sse_decode_list_capacitance_row_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<CauerElementDto> sse_decode_list_cauer_element_dto(
     SseDeserializer deserializer,
   );
@@ -2820,6 +3027,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<DesignCandidateDto> sse_decode_list_design_candidate_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<DetailedDeviceDto> sse_decode_list_detailed_device_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<DeviceFiguresDto> sse_decode_list_device_figures_dto(
     SseDeserializer deserializer,
   );
 
@@ -3291,6 +3508,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  BodyDiodeDto? sse_decode_opt_box_autoadd_body_diode_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   BuckStudyDto? sse_decode_opt_box_autoadd_buck_study_dto(
     SseDeserializer deserializer,
   );
@@ -3312,6 +3534,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   DatasheetSourceDto? sse_decode_opt_box_autoadd_datasheet_source_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  DetailSourceDto? sse_decode_opt_box_autoadd_detail_source_dto(
     SseDeserializer deserializer,
   );
 
@@ -3432,6 +3659,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  RecoveryPointDto? sse_decode_opt_box_autoadd_recovery_point_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   SchematicDto? sse_decode_opt_box_autoadd_schematic_dto(
     SseDeserializer deserializer,
   );
@@ -3458,6 +3690,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SurrogateEstimateDto? sse_decode_opt_box_autoadd_surrogate_estimate_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  SwitchEdgeDto? sse_decode_opt_box_autoadd_switch_edge_dto(
     SseDeserializer deserializer,
   );
 
@@ -3617,6 +3854,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  PulseFiguresDto sse_decode_pulse_figures_dto(SseDeserializer deserializer);
+
+  @protected
   RacPointDto sse_decode_rac_point_dto(SseDeserializer deserializer);
 
   @protected
@@ -3629,6 +3869,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RecommendedModelDto sse_decode_recommended_model_dto(
     SseDeserializer deserializer,
   );
+
+  @protected
+  RecoveryPointDto sse_decode_recovery_point_dto(SseDeserializer deserializer);
 
   @protected
   RunProgress sse_decode_run_progress(SseDeserializer deserializer);
@@ -3789,6 +4032,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SweepPoint sse_decode_sweep_point(SseDeserializer deserializer);
 
   @protected
+  SwitchEdgeDto sse_decode_switch_edge_dto(SseDeserializer deserializer);
+
+  @protected
   TemplateChoiceDto sse_decode_template_choice_dto(
     SseDeserializer deserializer,
   );
@@ -3871,6 +4117,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Topology sse_decode_topology(SseDeserializer deserializer);
+
+  @protected
+  TransferPointDto sse_decode_transfer_point_dto(SseDeserializer deserializer);
 
   @protected
   TransformerDto sse_decode_transformer_dto(SseDeserializer deserializer);
@@ -4096,6 +4345,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void
+  sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerEdgeWaveforms(
+    EdgeWaveforms self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void
   sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFieldControl(
     FieldControl self,
     SseSerializer serializer,
@@ -4154,6 +4410,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void
   sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDartCalls(
     DartCalls self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void
+  sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerEdgeWaveforms(
+    EdgeWaveforms self,
     SseSerializer serializer,
   );
 
@@ -4234,6 +4497,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void
   sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDartCalls(
     DartCalls self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void
+  sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerEdgeWaveforms(
+    EdgeWaveforms self,
     SseSerializer serializer,
   );
 
@@ -4386,6 +4656,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_b_6_study_dto(B6StudyDto self, SseSerializer serializer);
 
   @protected
+  void sse_encode_body_diode_dto(BodyDiodeDto self, SseSerializer serializer);
+
+  @protected
   void sse_encode_bool(bool self, SseSerializer serializer);
 
   @protected
@@ -4428,6 +4701,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_b_6_study_dto(
     B6StudyDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_body_diode_dto(
+    BodyDiodeDto self,
     SseSerializer serializer,
   );
 
@@ -4498,6 +4777,24 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_detail_source_dto(
+    DetailSourceDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_detailed_device_dto(
+    DetailedDeviceDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_double_pulse_settings_dto(
+    DoublePulseSettingsDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_dowell_dto(
     DowellDto self,
     SseSerializer serializer,
@@ -4506,6 +4803,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_eddy_template_dto(
     EddyTemplateDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_edge_detail_settings_dto(
+    EdgeDetailSettingsDto self,
     SseSerializer serializer,
   );
 
@@ -4672,6 +4975,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_recovery_point_dto(
+    RecoveryPointDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_schematic_dto(
     SchematicDto self,
     SseSerializer serializer,
@@ -4722,6 +5031,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_surrogate_options_dto(
     SurrogateOptionsDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_switch_edge_dto(
+    SwitchEdgeDto self,
     SseSerializer serializer,
   );
 
@@ -4820,6 +5135,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_buck_study_dto(BuckStudyDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_capacitance_row_dto(
+    CapacitanceRowDto self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_cauer_element_dto(
@@ -5011,10 +5332,40 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_detail_source_dto(
+    DetailSourceDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_detailed_device_dto(
+    DetailedDeviceDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_device_figures_dto(
+    DeviceFiguresDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_device_kind(DeviceKind self, SseSerializer serializer);
 
   @protected
   void sse_encode_device_loss(DeviceLoss self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_double_pulse_dto(
+    DoublePulseDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_double_pulse_settings_dto(
+    DoublePulseSettingsDto self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_dowell_dto(DowellDto self, SseSerializer serializer);
@@ -5034,6 +5385,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_eddy_template_kind(
     EddyTemplateKind self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_edge_detail_dto(EdgeDetailDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_edge_detail_settings_dto(
+    EdgeDetailSettingsDto self,
     SseSerializer serializer,
   );
 
@@ -5120,6 +5480,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     FosterElementDto self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_gate_drive_dto(GateDriveDto self, SseSerializer serializer);
 
   @protected
   void sse_encode_gmsh_boundary_dto(
@@ -5287,6 +5650,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_capacitance_row_dto(
+    List<CapacitanceRowDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_cauer_element_dto(
     List<CauerElementDto> self,
     SseSerializer serializer,
@@ -5337,6 +5706,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_design_candidate_dto(
     List<DesignCandidateDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_detailed_device_dto(
+    List<DetailedDeviceDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_device_figures_dto(
+    List<DeviceFiguresDto> self,
     SseSerializer serializer,
   );
 
@@ -5945,6 +6326,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_body_diode_dto(
+    BodyDiodeDto? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_buck_study_dto(
     BuckStudyDto? self,
     SseSerializer serializer,
@@ -5971,6 +6358,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_datasheet_source_dto(
     DatasheetSourceDto? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_detail_source_dto(
+    DetailSourceDto? self,
     SseSerializer serializer,
   );
 
@@ -6113,6 +6506,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_recovery_point_dto(
+    RecoveryPointDto? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_schematic_dto(
     SchematicDto? self,
     SseSerializer serializer,
@@ -6145,6 +6544,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_surrogate_estimate_dto(
     SurrogateEstimateDto? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_switch_edge_dto(
+    SwitchEdgeDto? self,
     SseSerializer serializer,
   );
 
@@ -6353,6 +6758,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_pulse_figures_dto(
+    PulseFiguresDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_rac_point_dto(RacPointDto self, SseSerializer serializer);
 
   @protected
@@ -6367,6 +6778,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_recommended_model_dto(
     RecommendedModelDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_recovery_point_dto(
+    RecoveryPointDto self,
     SseSerializer serializer,
   );
 
@@ -6575,6 +6992,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_sweep_point(SweepPoint self, SseSerializer serializer);
 
   @protected
+  void sse_encode_switch_edge_dto(SwitchEdgeDto self, SseSerializer serializer);
+
+  @protected
   void sse_encode_template_choice_dto(
     TemplateChoiceDto self,
     SseSerializer serializer,
@@ -6696,6 +7116,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_topology(Topology self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_transfer_point_dto(
+    TransferPointDto self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_transformer_dto(
@@ -7036,6 +7462,40 @@ class RustLibWire implements BaseWire {
       );
   late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDartCalls =
       _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDartCallsPtr
+          .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
+
+  void
+  rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerEdgeWaveforms(
+    ffi.Pointer<ffi.Void> ptr,
+  ) {
+    return _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerEdgeWaveforms(
+      ptr,
+    );
+  }
+
+  late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerEdgeWaveformsPtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
+        'frbgen_jouleon_rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerEdgeWaveforms',
+      );
+  late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerEdgeWaveforms =
+      _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerEdgeWaveformsPtr
+          .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
+
+  void
+  rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerEdgeWaveforms(
+    ffi.Pointer<ffi.Void> ptr,
+  ) {
+    return _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerEdgeWaveforms(
+      ptr,
+    );
+  }
+
+  late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerEdgeWaveformsPtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
+        'frbgen_jouleon_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerEdgeWaveforms',
+      );
+  late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerEdgeWaveforms =
+      _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerEdgeWaveformsPtr
           .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
 
   void

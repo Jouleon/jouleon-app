@@ -1378,6 +1378,8 @@ pub struct PeriodicWaveforms {
     pub(crate) result: jouleon_core::circuit::SwitchingResult,
     /// Samples of the signals after the element currents (controller), on the same time base.
     pub(crate) more: Vec<Vec<f64>>,
+    /// The circuit of the run, for a closer look at an edge ([`crate::detail`]).
+    pub(crate) circuit: Option<jouleon_core::circuit::Circuit>,
 }
 
 impl PeriodicWaveforms {
@@ -1482,7 +1484,7 @@ impl PeriodicWaveforms {
     }
 }
 
-fn series(d: crate::decimate::Decimated) -> DecimatedSeries {
+pub(crate) fn series(d: crate::decimate::Decimated) -> DecimatedSeries {
     let (y_min, y_max) = if d.y.is_empty() {
         (0.0, 0.0)
     } else {
