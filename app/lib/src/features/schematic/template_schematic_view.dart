@@ -147,20 +147,7 @@ class _CanvasState extends ConsumerState<_Canvas> {
     if (c != null && size != null) c.fit(size);
   });
 
-  Size? _size;
-
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) {
-      // The drawing follows the width of its pane until the user zooms or moves it.
-      final size = constraints.biggest;
-      if (_size != null &&
-          _size != size &&
-          (_canvasKey.currentState?.isFitted ?? false)) {
-        _fitSoon();
-      }
-      _size = size;
-      return SchematicCanvas(key: _canvasKey, readOnly: true);
-    },
-  );
+  Widget build(BuildContext context) =>
+      SchematicCanvas(key: _canvasKey, readOnly: true);
 }
