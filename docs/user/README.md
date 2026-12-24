@@ -575,26 +575,33 @@ MOSFETs and shows V_DS, I_D and V_GS.
 1. Simulate a schematic, or a project in the mode "Switching cycle" or "Steady state".
 2. On the Plot page, or above the curves of the run, press **"Switching edge"** and tap close to
    an edge. Jouleon calculates the closest one at once. The arrows go to the edges before and
-   after it.
+   after it. The line below the edge names the run: the project or the schematic editor.
 3. Choose the MOSFET, the gate voltages, the gate resistors and the stray inductance, and press
    **"Calculate"**.
 
-The table shows the heat in each chip over the window and the peaks of V_DS, I_D and V_GS.
+The chosen MOSFET replaces every MOSFET of the circuit, also the part of a project. The table
+shows the heat in each chip over the window and the peaks of V_DS, I_D and V_GS.
 
 - **Double-pulse test.** The second choice of the view needs no schematic. It turns a MOSFET in a
   half bridge on and off at a fixed bus voltage and load current and shows E_on, E_off, the
   recovery energy, the slopes and the peaks. "Ringing" is the loss after the edge that a datasheet
-  measurement does not count.
+  measurement does not count. "Loss per period" is the switching loss with hard switching. It is
+  less than the sum of the columns, because the energy at turn-off and the ringing overlap. For
+  zero-voltage switching it is too large.
 - **Your own MOSFET.** The built-in device is an example with invented values. "New MOSFET" takes
   the values of a datasheet: two points of the transfer characteristic, the capacitance curves,
-  the internal gate resistance, R_DS(on), the body diode and the package. SPICE models of
+  the internal gate resistance, R_DS(on), the body diode and the package. The fields start empty;
+  the grey numbers only show how to write a value. SPICE models of
   manufacturers cannot be loaded. The devices are kept in `detailed_mosfets.json` on this
   computer, not in the project.
-- **Stray inductance** comes from the layout and decides the overshoot. Do not draw it in the
+- **Stray inductance** comes from the layout and decides the overshoot. With two MOSFETs enter
+  half of the commutation loop for each, with a MOSFET and a diode all of it. Do not draw it in the
   schematic: an ideal switch that interrupts the current of an inductor gives a voltage without a
   limit.
 - **Dead time.** If the schematic has none, enter an extra dead time; real MOSFETs would otherwise
   short the bus.
+- A drawn diode stays as drawn, without capacitance and reverse recovery. The turn-on loss of the
+  MOSFET is then too small.
 - Not possible yet: circuits with transformers or IGBTs. The recovery charge does not change with
   the temperature: enter the datasheet value at your junction temperature. The losses of the
   normal simulation do not use these results.

@@ -131,29 +131,20 @@ class SwitchingState {
   final ({SwitchEdgeDto edge, EdgeDetailDto detail, Object inputs})? edgeResult;
   final ({DoublePulseDto test, Object inputs})? pulseResult;
 
-  /// Everything the calculation of [mode] depends on, to compare.
-  Object inputs(DetailedDeviceDto? device, SwitchEdgeDto? edge) =>
-      switch (mode) {
-        SwitchingMode.edge => (
-          edge,
-          device,
-          drive,
-          tJ,
-          tBefore,
-          tAfter,
-          tDead,
-          lStray,
-        ),
-        SwitchingMode.doublePulse => (
-          device,
-          drive,
-          tJ,
-          vBus,
-          iLoad,
-          lLoop,
-          rLoop,
-        ),
-      };
+  /// Everything the calculation of [mode] depends on, to compare; with [edge] also its run.
+  Object inputs(DetailedDeviceDto? device, ChosenEdge? edge) => switch (mode) {
+    SwitchingMode.edge => (
+      edge,
+      device,
+      drive,
+      tJ,
+      tBefore,
+      tAfter,
+      tDead,
+      lStray,
+    ),
+    SwitchingMode.doublePulse => (device, drive, tJ, vBus, iLoad, lLoop, rLoop),
+  };
 
   SwitchingState copyWith({
     SwitchingMode? mode,
@@ -239,14 +230,17 @@ class SwitchingController extends Notifier<SwitchingState> {
     return start(edge);
   }
 
-  /// Goes [step] edges on in the run of [from].
-  void step(ChosenEdge from, int step) {
-    final i = from.edge.index + step;
-    if (i < 0) return;
-    final next = from.source.edgeAt(i);
-    if (next != null) {
-      look((kind: from.kind, source: from.source, edge: next));
+  /// The edge after ([step] 1) or before (-1) [from] in its run. Edges at the same instant share
+  /// one window and count once.
+  static ChosenEdge? neighbour(ChosenEdge from, int step) {
+    for (var i = from.edge.index + step; i >= 0; i += step) {
+      final next = from.source.edgeAt(i);
+      if (next == null) return null;
+      if ((next.t - from.edge.t).abs() > 1e-12) {
+        return (kind: from.kind, source: from.source, edge: next);
+      }
     }
+    return null;
   }
 
   /// The chosen device; `null` while there is none.
@@ -262,7 +256,7 @@ class SwitchingController extends Notifier<SwitchingState> {
     if (device == null) return;
     final chosen = s.mode == SwitchingMode.edge ? shown : null;
     if (s.mode == SwitchingMode.edge && chosen == null) return;
-    final inputs = s.inputs(device, chosen?.edge);
+    final inputs = s.inputs(device, chosen);
     final token = ++_token;
     final control = _control = RunControl();
     state = s.copyWith(running: true, error: () => null);

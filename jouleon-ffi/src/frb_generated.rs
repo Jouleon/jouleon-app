@@ -10851,7 +10851,8 @@ impl SseDecode for crate::detail::DoublePulseDto {
         let mut var_figuresOff = <crate::detail::PulseFiguresDto>::sse_decode(deserializer);
         let mut var_eRec = <f64>::sse_decode(deserializer);
         let mut var_otherVDsPeak = <f64>::sse_decode(deserializer);
-        let mut var_aboveRating = <bool>::sse_decode(deserializer);
+        let mut var_loss = <f64>::sse_decode(deserializer);
+        let mut var_notes = <Vec<String>>::sse_decode(deserializer);
         return crate::detail::DoublePulseDto {
             turn_on: var_turnOn,
             turn_off: var_turnOff,
@@ -10859,7 +10860,8 @@ impl SseDecode for crate::detail::DoublePulseDto {
             figures_off: var_figuresOff,
             e_rec: var_eRec,
             other_v_ds_peak: var_otherVDsPeak,
-            above_rating: var_aboveRating,
+            loss: var_loss,
+            notes: var_notes,
         };
     }
 }
@@ -18533,7 +18535,8 @@ impl flutter_rust_bridge::IntoDart for crate::detail::DoublePulseDto {
             self.figures_off.into_into_dart().into_dart(),
             self.e_rec.into_into_dart().into_dart(),
             self.other_v_ds_peak.into_into_dart().into_dart(),
-            self.above_rating.into_into_dart().into_dart(),
+            self.loss.into_into_dart().into_dart(),
+            self.notes.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -24194,7 +24197,8 @@ impl SseEncode for crate::detail::DoublePulseDto {
         <crate::detail::PulseFiguresDto>::sse_encode(self.figures_off, serializer);
         <f64>::sse_encode(self.e_rec, serializer);
         <f64>::sse_encode(self.other_v_ds_peak, serializer);
-        <bool>::sse_encode(self.above_rating, serializer);
+        <f64>::sse_encode(self.loss, serializer);
+        <Vec<String>>::sse_encode(self.notes, serializer);
     }
 }
 

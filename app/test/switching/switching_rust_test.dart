@@ -35,6 +35,36 @@ class _Store implements DetailedDeviceStore {
 
 const _example = 'example-detailed-sic-1200v';
 
+/// Invented datasheet values as a German user types them.
+const _values = {
+  'v_ds_max': '1,2k',
+  'r_ds_on_25': '40m',
+  'v_gs_on': '15',
+  'r_ds_on_tc': '0,005',
+  'v_gs_1': '8',
+  'i_d_1': '35',
+  'v_gs_2': '11',
+  'i_d_2': '105',
+  'cap.0.0': '20',
+  'cap.0.1': '2,4n',
+  'cap.0.2': '1,9n',
+  'cap.0.3': '400p',
+  'cap.1.0': '10',
+  'cap.1.1': '2,1n',
+  'cap.1.2': '900p',
+  'cap.1.3': '100p',
+  'r_g_int': 'x',
+  'v_f0': '2,5',
+  'r_f': '20m',
+  'i_f': '30',
+  'di_dt': '2G',
+  'q_rr': '100n',
+  'i_rm': '12',
+  'l_d': '3n',
+  'l_s': '5n',
+  'l_g': '5n',
+};
+
 void main() {
   setUpAll(() async {
     await RustLib.init(
@@ -46,6 +76,7 @@ void main() {
     WidgetTester tester, {
     String? json,
     Widget home = const SwitchingPage(),
+    Locale locale = const Locale('de'),
   }) async {
     tester.view.physicalSize = const Size(1200, 1900);
     tester.view.devicePixelRatio = 1;
@@ -58,7 +89,7 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: l10nApp(home: home),
+        child: l10nApp(home: home, locale: locale),
       ),
     );
     await tester.pumpAndSettle();
@@ -165,14 +196,58 @@ void main() {
       expect(p.xStart, lessThan(0));
     }
 
-    // Next edge: calculated at once.
+    // Next edge: at another time, calculated at once.
     await tap(tester, 'switching.next');
     await finish(tester, c);
-    expect(c.read(switchingProvider).edgeResult!.edge.index, edge.index + 1);
+    final next = c.read(switchingProvider).edgeResult!.edge;
+    expect(next.t, greaterThan(edge.t + 1e-9));
 
-    // A new run: the picked edge is gone, the old curves are marked.
-    await simulate(tester, c);
+    // Cancelled: the old curves stay, a late result is dropped.
+    await tap(tester, 'switching.previous');
+    expect(c.read(switchingProvider).running, isTrue);
+    final cancel = find.byKey(const Key('switching.cancel'));
+    await tester.ensureVisible(cancel);
+    await tester.pump();
+    await tester.tap(cancel);
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 500)),
+    );
+    await tester.pumpAndSettle();
+    expect(c.read(switchingProvider).running, isFalse);
+    expect(c.read(switchingProvider).edgeResult!.edge, next);
     expect(find.byKey(const Key('switching.outdated')), findsOneWidget);
+
+    // A setting that changes while a run is in progress: the result has the old one.
+    await tap(tester, 'switching.start');
+    expect(c.read(switchingProvider).running, isTrue);
+    c
+        .read(switchingProvider.notifier)
+        .set(c.read(switchingProvider).copyWith(lStray: 20e-9));
+    await finish(tester, c);
+    expect(c.read(switchingProvider).edgeResult!.edge.t, closeTo(edge.t, 1e-9));
+    expect(find.byKey(const Key('switching.outdated')), findsOneWidget);
+    await tap(tester, 'switching.start');
+    await finish(tester, c);
+    expect(find.byKey(const Key('switching.outdated')), findsNothing);
+
+    // A new run: the curves are marked, also when the edge looks the same.
+    await tap(tester, 'switching.next');
+    await finish(tester, c);
+    final chosen = c.read(chosenEdgeProvider)!;
+    await simulate(tester, c);
+    final now = c.read(chosenEdgeProvider)!;
+    expect(identical(now.source, chosen.source), isFalse);
+    expect(find.byKey(const Key('switching.outdated')), findsOneWidget);
+
+    // An error clears the curves.
+    await enter(tester, 'switching.tAfter', '0');
+    await tap(tester, 'switching.start');
+    await finish(tester, c);
+    expect(
+      tester.widget<Text>(find.byKey(const Key('switching.error'))).data,
+      'Fenster danach muss größer als 0 sein.',
+    );
+    expect(find.byKey(const Key('switching.edgeResult')), findsNothing);
   });
 
   testWidgets('double pulse: energies, curves of both edges, errors', (
@@ -189,6 +264,12 @@ void main() {
     expect(r.figuresOn.energy, inExclusiveRange(20e-6, 2e-3));
     expect(r.figuresOff.vDsPeak, greaterThan(800));
     expect(find.byKey(const Key('switching.energies')), findsOneWidget);
+    // More than turn-on and recovery alone; the other MOSFET goes above its rating here.
+    expect(r.loss, greaterThan(r.figuresOn.energy + r.eRec));
+    expect(
+      find.textContaining('Anderer MOSFET: Die Spannungsspitze'),
+      findsOneWidget,
+    );
     LinePlot vds() =>
         tester.widget<LinePlot>(find.byKey(const Key('switching.plot.V_DS')));
     double last() =>
@@ -205,7 +286,7 @@ void main() {
     await finish(tester, c);
     expect(
       tester.widget<Text>(find.byKey(const Key('switching.error'))).data,
-      contains('l_loop muss größer als 0 sein'),
+      contains('Streuinduktivität der Schleife muss größer als 0 sein'),
     );
     expect(find.byKey(const Key('switching.pulseResult')), findsNothing);
   });
@@ -230,14 +311,19 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    // No value of another part gets the new name: the fields are empty.
     await enter(tester, 'switching.device.id', 'part-1');
-    await enter(tester, 'switching.device.r_g_int', 'x');
+    await save();
+    expect(error(), 'In den markierten Feldern fehlt eine Zahl.');
+    for (final MapEntry(:key, :value) in _values.entries) {
+      await enter(tester, 'switching.device.$key', value);
+    }
     await save();
     expect(error(), 'In den markierten Feldern fehlt eine Zahl.');
     await enter(tester, 'switching.device.r_g_int', '1,5');
     await save();
     // The datasheet is required for a real part.
-    expect(error(), isNot(contains('markierten')));
+    expect(error(), 'Titel des Datenblatts: Bitte ausfüllen.');
     for (final k in ['title', 'manufacturer', 'revision', 'page', 'by']) {
       await enter(tester, 'switching.device.$k', 'x');
     }
@@ -256,11 +342,22 @@ void main() {
     expect(c.read(switchingProvider).deviceId, 'part-1');
     final d = c.read(detailedDevicesProvider).value!.single;
     expect(d.rGInt, 1.5);
-    expect(d.body!.recovery, isNotNull);
+    expect(d.body!.recovery!.qRr, 100e-9);
+    // Two of the five offered rows are filled in.
+    expect(d.capacitances.map((r) => r.cOss), [1.9e-9, 900e-12]);
 
     // A name that is taken.
     await tap(tester, 'switching.device.new');
     await tester.pumpAndSettle();
+    for (final k in ['title', 'manufacturer', 'v_ds_max']) {
+      final f = find.byKey(Key('switching.device.$k'));
+      expect(tester.widget<TextField>(f).controller!.text, isEmpty, reason: k);
+    }
+    for (final MapEntry(:key, :value) in _values.entries) {
+      await enter(tester, 'switching.device.$key', value);
+    }
+    await enter(tester, 'switching.device.r_g_int', '1,5');
+    await enter(tester, 'switching.device.cap.0.0', '0');
     await enter(tester, 'switching.device.id', _example);
     await save();
     expect(error(), 'Die ID „$_example“ gibt es schon.');
@@ -270,6 +367,23 @@ void main() {
     await tap(tester, 'switching.device.edit');
     await tester.pumpAndSettle();
     await tap(tester, 'switching.device.hasBody');
+    // A wrong value among the hidden ones opens them.
+    await tap(tester, 'switching.device.more');
+    await tester.pumpAndSettle();
+    await enter(tester, 'switching.device.alpha', 'x');
+    final more = find.text('Weitere Werte');
+    await tester.ensureVisible(more);
+    await tester.pumpAndSettle();
+    await tester.tap(more);
+    await tester.pumpAndSettle();
+    final alpha = find.byKey(const Key('switching.device.alpha'));
+    expect(alpha.hitTestable(), findsNothing);
+    await save();
+    expect(error(), 'In den markierten Feldern fehlt eine Zahl.');
+    await tester.ensureVisible(alpha);
+    await tester.pumpAndSettle();
+    expect(alpha.hitTestable(), findsOneWidget);
+    await enter(tester, 'switching.device.alpha', '1,6');
     await save();
     expect(c.read(detailedDevicesProvider).value!.single.body, isNull);
 
@@ -295,6 +409,19 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the double pulse in English', (tester) async {
+    final (c, _) = await pump(tester, locale: const Locale('en'));
+    expect(find.text('$_example (example)'), findsWidgets);
+    await tester.tap(find.text('Double-pulse test'));
+    await tester.pumpAndSettle();
+    await enter(tester, 'switching.iLoad', '20.5');
+    await tap(tester, 'switching.start');
+    await finish(tester, c);
+    expect(c.read(switchingProvider).error, isNull);
+    expect(c.read(switchingProvider).iLoad, 20.5);
+    expect(find.textContaining('Loss per period'), findsOneWidget);
   });
 
   testWidgets('a file that cannot be read is not overwritten', (tester) async {

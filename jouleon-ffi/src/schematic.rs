@@ -1576,6 +1576,7 @@ fn run_dto(
             result: run.waveforms,
             more,
             circuit: Some(run.netlist.circuit),
+            edges: Default::default(),
         },
     }
 }

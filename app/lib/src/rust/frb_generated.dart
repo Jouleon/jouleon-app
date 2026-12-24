@@ -10877,8 +10877,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   DoublePulseDto dco_decode_double_pulse_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 7)
-      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
+    if (arr.length != 8)
+      throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
     return DoublePulseDto(
       turnOn:
           dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerEdgeWaveforms(
@@ -10892,7 +10892,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       figuresOff: dco_decode_pulse_figures_dto(arr[3]),
       eRec: dco_decode_f_64(arr[4]),
       otherVDsPeak: dco_decode_f_64(arr[5]),
-      aboveRating: dco_decode_bool(arr[6]),
+      loss: dco_decode_f_64(arr[6]),
+      notes: dco_decode_list_String(arr[7]),
     );
   }
 
@@ -17023,7 +17024,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_figuresOff = sse_decode_pulse_figures_dto(deserializer);
     var var_eRec = sse_decode_f_64(deserializer);
     var var_otherVDsPeak = sse_decode_f_64(deserializer);
-    var var_aboveRating = sse_decode_bool(deserializer);
+    var var_loss = sse_decode_f_64(deserializer);
+    var var_notes = sse_decode_list_String(deserializer);
     return DoublePulseDto(
       turnOn: var_turnOn,
       turnOff: var_turnOff,
@@ -17031,7 +17033,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       figuresOff: var_figuresOff,
       eRec: var_eRec,
       otherVDsPeak: var_otherVDsPeak,
-      aboveRating: var_aboveRating,
+      loss: var_loss,
+      notes: var_notes,
     );
   }
 
@@ -24515,7 +24518,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_pulse_figures_dto(self.figuresOff, serializer);
     sse_encode_f_64(self.eRec, serializer);
     sse_encode_f_64(self.otherVDsPeak, serializer);
-    sse_encode_bool(self.aboveRating, serializer);
+    sse_encode_f_64(self.loss, serializer);
+    sse_encode_list_String(self.notes, serializer);
   }
 
   @protected

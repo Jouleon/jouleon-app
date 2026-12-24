@@ -10,6 +10,7 @@ import '../../messages.dart';
 import '../../rust/detail.dart';
 import '../../units.dart';
 import '../../widgets/line_plot.dart';
+import '../plot/plot_controller.dart';
 import '../schematic/schematic_fields.dart';
 import 'detailed_devices.dart';
 import 'device_editor.dart';
@@ -26,7 +27,7 @@ class SwitchingPage extends ConsumerWidget {
     final chosen = ref.watch(chosenEdgeProvider);
     final device = ctl.device(ref.watch(detailedDeviceChoicesProvider));
     final edgeMode = s.mode == SwitchingMode.edge;
-    final now = s.inputs(device, chosen?.edge);
+    final now = s.inputs(device, chosen);
     return Scaffold(
       appBar: isCompact(context) || isInPane(context)
           ? null
@@ -142,7 +143,10 @@ class _EdgeRow extends ConsumerWidget {
         child: Text(l.switchingNoEdge, key: const Key('switching.noEdge')),
       );
     }
-    final ctl = ref.read(switchingProvider.notifier);
+    final previous = SwitchingController.neighbour(c, -1);
+    final next = SwitchingController.neighbour(c, 1);
+    VoidCallback? look(ChosenEdge? e) =>
+        e == null ? null : () => ref.read(switchingProvider.notifier).look(e);
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Row(
@@ -151,22 +155,32 @@ class _EdgeRow extends ConsumerWidget {
             key: const Key('switching.previous'),
             tooltip: l.switchingPrevious,
             icon: const Icon(Icons.chevron_left),
-            onPressed: c.edge.index == 0 ? null : () => ctl.step(c, -1),
+            onPressed: look(previous),
           ),
           Flexible(
-            child: Text(
-              _edgeText(l, c.edge),
-              key: const Key('switching.edge'),
-              style: Theme.of(context).textTheme.titleSmall,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  _edgeText(l, c.edge),
+                  key: const Key('switching.edge'),
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
+                Text(
+                  c.kind == PlotSourceKind.schematic
+                      ? l.plotSourceSchematic
+                      : l.plotSourceProject,
+                  key: const Key('switching.run'),
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
             ),
           ),
           IconButton(
             key: const Key('switching.next'),
             tooltip: l.switchingNext,
             icon: const Icon(Icons.chevron_right),
-            onPressed: c.edge.index + 1 >= c.edge.count
-                ? null
-                : () => ctl.step(c, 1),
+            onPressed: look(next),
           ),
         ],
       ),
@@ -192,10 +206,10 @@ class _DeviceRow extends ConsumerWidget {
     Future<void> edit({required bool isNew}) async {
       final id = await editDetailedDevice(
         context,
-        initial: device,
+        initial: isNew ? all.first : device,
         replaces: isNew ? null : device.id,
       );
-      if (id != null) {
+      if (id != null && context.mounted) {
         ctl.set(ref.read(switchingProvider).copyWith(deviceId: id));
       }
     }
@@ -573,6 +587,11 @@ Widget _table(Key key, List<String> head, List<List<String>> rows) =>
       ),
     );
 
+Widget _note(AppLocalizations l, String text) => Padding(
+  padding: const EdgeInsets.only(top: 4),
+  child: Text(l.switchingNote(localizedWarning(text))),
+);
+
 class _EdgeResult extends StatelessWidget {
   const _EdgeResult({required this.edge, required this.detail});
 
@@ -592,11 +611,7 @@ class _EdgeResult extends StatelessWidget {
           _edgeText(l, edge),
           style: Theme.of(context).textTheme.titleMedium,
         ),
-        for (final n in detail.notes)
-          Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Text(l.switchingNote(localizedWarning(n))),
-          ),
+        for (final n in detail.notes) _note(l, n),
         EdgePlots(curves: detail.waveforms),
         const SizedBox(height: 12),
         _table(
@@ -682,12 +697,11 @@ class _PulseResultState extends State<_PulseResult> {
           l.switchingOtherPeak(formatSi(t.otherVDsPeak, 'V')),
           key: const Key('switching.otherPeak'),
         ),
-        if (t.aboveRating)
-          Text(
-            l.switchingAboveRating,
-            key: const Key('switching.aboveRating'),
-            style: TextStyle(color: Theme.of(context).colorScheme.error),
-          ),
+        Text(
+          l.switchingPeriodLoss(formatSi(t.loss, 'J')),
+          key: const Key('switching.loss'),
+        ),
+        for (final n in t.notes) _note(l, n),
         const SizedBox(height: 12),
         SegmentedButton<bool>(
           key: const Key('switching.pulseEdge'),

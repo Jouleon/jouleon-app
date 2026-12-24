@@ -424,9 +424,11 @@ class DoublePulseDto {
   /// Largest voltage of the other device at the turn-on in V.
   final double otherVDsPeak;
 
-  /// The peak voltage of the tested device (turn-off) or of the other one (turn-on) is above
-  /// the rating.
-  final bool aboveRating;
+  /// Loss of a period with hard switching in J (`DoublePulseResult::loss`).
+  final double loss;
+
+  /// Notes in English, e.g. a voltage above the rating (`DoublePulseSetup::notes`).
+  final List<String> notes;
 
   const DoublePulseDto({
     required this.turnOn,
@@ -435,7 +437,8 @@ class DoublePulseDto {
     required this.figuresOff,
     required this.eRec,
     required this.otherVDsPeak,
-    required this.aboveRating,
+    required this.loss,
+    required this.notes,
   });
 
   @override
@@ -446,7 +449,8 @@ class DoublePulseDto {
       figuresOff.hashCode ^
       eRec.hashCode ^
       otherVDsPeak.hashCode ^
-      aboveRating.hashCode;
+      loss.hashCode ^
+      notes.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -459,7 +463,8 @@ class DoublePulseDto {
           figuresOff == other.figuresOff &&
           eRec == other.eRec &&
           otherVDsPeak == other.otherVDsPeak &&
-          aboveRating == other.aboveRating;
+          loss == other.loss &&
+          notes == other.notes;
 }
 
 /// Settings of [`double_pulse_run`].

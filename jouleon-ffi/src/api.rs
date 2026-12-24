@@ -1380,6 +1380,8 @@ pub struct PeriodicWaveforms {
     pub(crate) more: Vec<Vec<f64>>,
     /// The circuit of the run, for a closer look at an edge ([`crate::detail`]).
     pub(crate) circuit: Option<jouleon_core::circuit::Circuit>,
+    /// Its switching edges, listed at the first question ([`crate::detail`]).
+    pub(crate) edges: std::sync::OnceLock<Vec<jouleon_io::detail::GateEdge>>,
 }
 
 impl PeriodicWaveforms {

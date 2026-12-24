@@ -266,9 +266,10 @@ pub struct DoublePulseDto {
     pub e_rec: f64,
     /// Largest voltage of the other device at the turn-on in V.
     pub other_v_ds_peak: f64,
-    /// The peak voltage of the tested device (turn-off) or of the other one (turn-on) is above
-    /// the rating.
-    pub above_rating: bool,
+    /// Loss of a period with hard switching in J (`DoublePulseResult::loss`).
+    pub loss: f64,
+    /// Notes in English, e.g. a voltage above the rating (`DoublePulseSetup::notes`).
+    pub notes: Vec<String>,
 }
 
 /// Waveforms of a window: V_DS, I_D and V_GS of every device, 0 s at the edge. Opaque in Dart.
@@ -552,11 +553,13 @@ pub fn detailed_devices_to_json(devices: Vec<DetailedDeviceDto>) -> Result<Strin
     serde_json::to_string_pretty(&file).map_err(message)
 }
 
-fn edges(run: &PeriodicWaveforms) -> Vec<GateEdge> {
-    run.circuit
-        .as_ref()
-        .map(|c| gate_edges(c, &run.result))
-        .unwrap_or_default()
+fn edges(run: &PeriodicWaveforms) -> &[GateEdge] {
+    run.edges.get_or_init(|| {
+        run.circuit
+            .as_ref()
+            .map(|c| gate_edges(c, &run.result))
+            .unwrap_or_default()
+    })
 }
 
 fn edge_dto(all: &[GateEdge], k: usize) -> Option<SwitchEdgeDto> {
@@ -574,15 +577,15 @@ fn edge_dto(all: &[GateEdge], k: usize) -> Option<SwitchEdgeDto> {
 #[flutter_rust_bridge::frb(sync)]
 pub fn switching_edge_near(run: &PeriodicWaveforms, t: f64) -> Option<SwitchEdgeDto> {
     let all = edges(run);
-    let e = nearest_edge(&all, t, None)?;
+    let e = nearest_edge(all, t, None)?;
     let k = all.iter().position(|x| std::ptr::eq(x, e))?;
-    edge_dto(&all, k)
+    edge_dto(all, k)
 }
 
 /// Edge `index` of the MOSFETs in `run`; `None` if there is none.
 #[flutter_rust_bridge::frb(sync)]
 pub fn switching_edge_at(run: &PeriodicWaveforms, index: u32) -> Option<SwitchEdgeDto> {
-    edge_dto(&edges(run), index as usize)
+    edge_dto(edges(run), index as usize)
 }
 
 /// Calculates a window around an edge of `run` with real devices (`jouleon_io::detail::look_closer`),
@@ -665,7 +668,8 @@ pub fn double_pulse_run(settings: DoublePulseSettingsDto) -> Result<DoublePulseD
         figures_off: figures(&r.off),
         e_rec: r.e_rec,
         other_v_ds_peak: r.freewheel_v_peak,
-        above_rating: r.off.v_ds_peak.max(r.freewheel_v_peak) > setup.device.v_ds_max,
+        loss: r.loss(),
+        notes: setup.notes(&r).map_err(message)?,
         turn_on: waveforms(r.turn_on, 0.0, |_| true),
         turn_off: waveforms(r.turn_off, 0.0, |_| true),
     })
@@ -800,7 +804,8 @@ mod tests {
         let r = double_pulse_run(settings.clone()).unwrap();
         assert!(r.figures_on.energy > r.figures_off.energy && r.figures_off.energy > 0.0);
         assert!(r.figures_off.v_ds_peak > 800.0 && r.other_v_ds_peak > 800.0);
-        assert!(r.figures_off.v_ds_peak.max(r.other_v_ds_peak) < 1200.0 && !r.above_rating);
+        assert!(r.figures_off.v_ds_peak.max(r.other_v_ds_peak) < 1200.0 && r.notes.is_empty());
+        assert!(r.loss > r.figures_on.energy + r.e_rec);
         // A faster turn-on: only the other device goes above its rating of 1200 V.
         let fast = double_pulse_run(DoublePulseSettingsDto {
             drive: GateDriveDto {
@@ -811,7 +816,8 @@ mod tests {
         })
         .unwrap();
         assert!(fast.figures_off.v_ds_peak < 1200.0);
-        assert!(fast.other_v_ds_peak > 1200.0 && fast.above_rating);
+        assert!(fast.other_v_ds_peak > 1200.0);
+        assert!(fast.notes[0].starts_with("other MOSFET: the peak voltage"));
         // V_DS, I_D and V_GS of both devices.
         assert_eq!(r.turn_on.signals().len(), 6);
         assert!(r.turn_off.sample_count() > 100);
