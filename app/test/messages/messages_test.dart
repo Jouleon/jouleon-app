@@ -65,10 +65,7 @@ void main() {
       germanError('${file}has no turn-on loss'),
       'In der Datei fehlt: Einschaltenergie.',
     );
-    expect(
-      germanError(': field id is empty'),
-      'Bitte eine ID eintragen.',
-    );
+    expect(germanError(': field id is empty'), 'Bitte eine ID eintragen.');
     expect(germanError('${file}something new'), 'PLECS-Datei: something new');
     expect(germanError('duplicate part id: a'), 'Die ID „a“ gibt es schon.');
   });

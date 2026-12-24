@@ -3,6 +3,7 @@
 // worked out by hand from its tables.
 //
 // Needs the native library built first, see test/support/rust_library.dart.
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -13,6 +14,7 @@ import 'package:jouleon/src/features/datasheet/datasheet_import.dart';
 import 'package:jouleon/src/features/datasheet/plecs_import.dart';
 import 'package:jouleon/src/rust/api.dart';
 import 'package:jouleon/src/rust/frb_generated.dart';
+import 'package:jouleon/src/rust/plecs.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/l10n.dart';
@@ -46,6 +48,7 @@ void main() {
     WidgetTester tester, {
     List<int>? file,
     String? library,
+    Future<void>? dialog,
   }) async {
     tester.view.physicalSize = const Size(1200, 1400);
     tester.view.devicePixelRatio = 1;
@@ -55,9 +58,10 @@ void main() {
       ProviderScope(
         overrides: [
           userLibraryStoreProvider.overrideWithValue(store),
-          plecsPickerProvider.overrideWithValue(
-            () async => (name: 'part.xml', bytes: file ?? _example),
-          ),
+          plecsPickerProvider.overrideWithValue(() async {
+            await dialog;
+            return (name: 'part.xml', bytes: file ?? _example);
+          }),
         ],
         child: l10nApp(home: const Scaffold(body: DatasheetView())),
       ),
@@ -162,6 +166,25 @@ void main() {
     }
     final parts = userLibraryComponents(userLibraryJson: store.json!);
     expect(parts.map((p) => p.id), ['part-1', 'part-2']);
+  });
+
+  testWidgets('an import that started during the file dialog is kept', (
+    tester,
+  ) async {
+    final dialog = Completer<void>();
+    await open(tester, dialog: dialog.future);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(DatasheetView)),
+    );
+    final first = (
+      model: plecsRead(file: _example),
+      file: _example,
+      fileName: 'first.xml',
+    );
+    container.read(plecsDraftProvider.notifier).start(first);
+    dialog.complete();
+    await tester.pumpAndSettle();
+    expect(container.read(plecsDraftProvider)?.fileName, 'first.xml');
   });
 
   testWidgets('cancel saves nothing', (tester) async {

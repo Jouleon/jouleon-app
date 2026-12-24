@@ -360,12 +360,16 @@ class _UserLibraryCardState extends ConsumerState<UserLibraryCard> {
   bool _reading = false;
   String? _error;
 
+  /// Values still being checked are shown first; they end with "save" or "cancel" there.
+  /// Also asked after a file was read, because the app stays usable meanwhile.
+  bool _showRunning() {
+    if (!ref.read(partImportRunningProvider)) return false;
+    ViewHost.maybeOf(context)?.open(AppView.datasheet);
+    return true;
+  }
+
   Future<void> _import() async {
-    // Values still being checked are shown first; they end with "save" or "cancel" there.
-    if (ref.read(partImportRunningProvider)) {
-      ViewHost.maybeOf(context)?.open(AppView.datasheet);
-      return;
-    }
+    if (_showRunning()) return;
     final pdf = await ref.read(pdfPickerProvider)();
     if (pdf == null || !mounted) return;
     setState(() {
@@ -376,6 +380,7 @@ class _UserLibraryCardState extends ConsumerState<UserLibraryCard> {
       final r = await ref.read(datasheetServiceProvider).extract(pdf.bytes);
       if (!mounted) return;
       setState(() => _reading = false);
+      if (_showRunning()) return;
       // The values are checked in a tab, so the rest of the app stays usable.
       ref.read(datasheetDraftProvider.notifier).start((
         extract: r,
@@ -393,15 +398,11 @@ class _UserLibraryCardState extends ConsumerState<UserLibraryCard> {
   }
 
   Future<void> _importPlecs() async {
-    // An import in progress is shown first, as with a datasheet.
-    if (ref.read(partImportRunningProvider)) {
-      ViewHost.maybeOf(context)?.open(AppView.datasheet);
-      return;
-    }
+    if (_showRunning()) return;
     setState(() => _error = null);
     try {
       final file = await ref.read(plecsPickerProvider)();
-      if (file == null || !mounted) return;
+      if (file == null || !mounted || _showRunning()) return;
       final model = ref.read(plecsServiceProvider).read(file.bytes);
       ref.read(plecsDraftProvider.notifier).start((
         model: model,
