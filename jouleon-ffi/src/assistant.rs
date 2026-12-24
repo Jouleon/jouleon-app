@@ -268,7 +268,7 @@ pub(crate) fn block_on<F: std::future::Future>(future: F) -> F::Output {
 
     // Box::pin, not `pin!`: the macro expands to `super let`, which the bridge codegen cannot parse.
     // (Clippy before 1.101 does not know the second lint.)
-    #[allow(clippy::unknown_clippy_lints, clippy::unnecessary_box_pin)]
+    #[allow(unknown_lints, clippy::unnecessary_box_pin)]
     let mut future = Box::pin(future);
     let waker = Waker::from(Arc::new(Unpark(std::thread::current())));
     let mut cx = Context::from_waker(&waker);
