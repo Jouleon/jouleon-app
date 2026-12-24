@@ -152,7 +152,7 @@ fn v12_circuit_sweep_through_the_dtos() {
     );
     assert_eq!(a.values, Some(vec![500.0, 1000.0, 2000.0]));
     let json = project_file_to_json(file.clone()).unwrap();
-    assert!(json.contains("\"format_version\": 13"));
+    assert!(json.contains("\"format_version\": 14"));
     assert_eq!(project_file_from_json(json).unwrap(), file);
     assert_eq!(project_circuit_sweep_check(file.clone()), None);
     let old = project_circuit_sweep(file.clone(), &RunControl::new()).unwrap();

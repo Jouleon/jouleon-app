@@ -1,6 +1,8 @@
 // Simulation of the drawn schematic: settings, the cancellable run in Rust
 // (`schematic_simulate` on the bridge worker pool) and its results (probe waveforms in the
 // shared plot, average power per element). Every number comes from Rust; no physics here.
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -14,10 +16,13 @@ import '../../widgets/field_width.dart';
 import '../results/results_providers.dart';
 import '../results/results_view.dart' show RunProgressText;
 import '../results/waveform_panel.dart';
+import 'circuit_controller.dart';
+import 'controller_panel.dart';
 import 'schematic_api.dart';
 import 'schematic_controller.dart';
 import 'schematic_fields.dart';
 import 'schematic_model.dart';
+import 'schematic_project.dart';
 import 'schematic_texts.dart';
 import '../../../l10n/l10n.dart';
 
@@ -32,6 +37,7 @@ class SchematicRunState {
     this.hMax = 1e-6,
     this.period,
     this.dcStart = false,
+    this.controllerJson,
     this.result,
     this.waveforms,
     this.error,
@@ -62,6 +68,9 @@ class SchematicRunState {
   /// Transient from the DC operating point.
   final bool dcStart;
 
+  /// Controller of the transient (`SchematicSimDto.controllerJson`); `null`: open loop.
+  final String? controllerJson;
+
   final SchematicRunDto? result;
   final WaveformSource? waveforms;
   final String? error;
@@ -73,6 +82,7 @@ class SchematicRunState {
     hMax: hMax,
     period: period,
     dcStart: dcStart,
+    controllerJson: controllerJson,
   );
 
   /// Same run outcome, settings from [s] (the analysis of a project's own circuit).
@@ -83,6 +93,7 @@ class SchematicRunState {
     hMax: s.hMax,
     period: s.period,
     dcStart: s.dcStart,
+    controllerJson: s.controllerJson,
     result: result,
     waveforms: waveforms,
     error: error,
@@ -105,6 +116,7 @@ class SchematicRunState {
     hMax: hMax ?? this.hMax,
     period: clearPeriod ? null : (period ?? this.period),
     dcStart: dcStart ?? this.dcStart,
+    controllerJson: controllerJson,
     result: result,
     waveforms: waveforms,
     error: error,
@@ -128,6 +140,7 @@ class SchematicRunState {
     hMax: hMax,
     period: period,
     dcStart: dcStart,
+    controllerJson: controllerJson,
     result: result,
     waveforms: waveforms,
     error: error,
@@ -142,6 +155,7 @@ class SchematicRunState {
     hMax: hMax,
     period: period,
     dcStart: dcStart,
+    controllerJson: controllerJson,
   );
 }
 
@@ -232,10 +246,14 @@ class SchematicRunController extends Notifier<SchematicRunState> {
       _waveforms?.dispose();
     });
     if (followsEditor) {
-      ref.listen(
-        schematicProvider.select((s) => s.documentId),
-        (_, _) => clear(),
-      );
+      ref.listen(schematicProvider.select((s) => s.documentId), (_, _) {
+        clear();
+        // The controller belongs to the drawing that was replaced: its signals and switches
+        // are not those of the new one. A linked project brings its own.
+        if (state.controllerJson != null) {
+          state = state.withSettings(withController(state.settings, null));
+        }
+      });
     }
     return const SchematicRunState();
   }
@@ -288,6 +306,7 @@ class SchematicRunController extends Notifier<SchematicRunState> {
       hMax: state.hMax,
       period: effectivePeriod(doc),
       dcStart: state.dcStart,
+      controllerJson: state.controllerJson,
     );
     state = state.withRun(phase: SchematicRunPhase.running, runDoc: doc);
     try {
@@ -344,6 +363,7 @@ class SchematicRunController extends Notifier<SchematicRunState> {
               hMax: a.hMax,
               period: effectivePeriod(c.schematic),
               dcStart: a.dcStart,
+              controllerJson: a.controllerJson,
             ),
             junctionTemperature: c.junctionTemperature,
           ),
@@ -400,6 +420,15 @@ class SchematicRunController extends Notifier<SchematicRunState> {
     _control?.cancel();
     state = state.withRun(phase: SchematicRunPhase.cancelled);
   }
+}
+
+/// The button "Simulate": first the number field that is being typed in hands over its value,
+/// which it does when it loses the focus (the focus manager applies that in a microtask).
+void _simulateByButton(WidgetRef ref) {
+  FocusManager.instance.primaryFocus?.unfocus();
+  scheduleMicrotask(() {
+    if (ref.context.mounted) simulateSchematic(ref);
+  });
 }
 
 /// "Simulate" of the editor (button and F5): shows every check in full, also the missing
@@ -532,11 +561,21 @@ class SchematicRunPanel extends ConsumerWidget {
             else
               FilledButton.icon(
                 key: const Key('schematic.run.start'),
-                onPressed: () => simulateSchematic(ref),
+                onPressed: () => _simulateByButton(ref),
                 icon: const Icon(Icons.play_arrow),
                 label: Text(context.l10n.schematicRunStartButton),
               ),
           ],
+        ),
+        const SizedBox(height: 8),
+        ControllerSection(
+          schematic: doc,
+          settings: st.settings,
+          locked: running,
+          hint: ref.watch(schematicLinkedProvider)
+              ? null
+              : context.l10n.schematicControllerDrawingOnly,
+          onChanged: (v) => ctl.set(st.withSettings(v)),
         ),
         if (blocked)
           Padding(

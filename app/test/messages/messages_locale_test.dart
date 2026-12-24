@@ -13,6 +13,40 @@ void main() {
   group('German', () {
     setUp(() => setActiveLanguageCode('de'));
 
+    test('controller errors are translated, with their line', () {
+      expect(
+        localizedError(
+          'controller, line 7: there is no value "x" (at t = 1.000000e-3 s)',
+        ),
+        'Regler, Zeile 7: Den Wert „x“ gibt es nicht (bei t = 1 ms)',
+      );
+      expect(
+        localizedControllerError('output duty: choose at least one switch'),
+        'Tastgrad duty: Wähle mindestens einen Schalter',
+      );
+      // Rhai's own text stays.
+      expect(localizedControllerError("Expecting ';'"), "Expecting ';'");
+      for (final (message, german) in [
+        (
+          'a value is too large (at most 1000 entries in one expression); '
+              'fill a large memory in several steps',
+          'in mehreren Schritten',
+        ),
+        (
+          'this expression is too long or nested too deep; split it up, and '
+              'write a long chain of else if as a switch',
+          'als switch',
+        ),
+        ('zeros needs a number from 0 to 999', 'von 0 bis 999'),
+        (
+          'an array or map cannot be made a text; take its values',
+          'nicht in Text umwandeln',
+        ),
+      ]) {
+        expect(localizedControllerError(message), contains(german));
+      }
+    });
+
     test('errors, warnings and diagnostics are translated', () {
       expect(
         localizedError(rust),

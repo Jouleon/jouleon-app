@@ -1126,6 +1126,52 @@ A project can hold your own schematic instead of a converter template (project t
   sweep.
 - **Limits.** Load profiles and the optimizer are available for the templates only so far.
 
+### Digital controller as a script (since 3.6, project format 14)
+
+The gates of a circuit normally follow a fixed duty cycle. A controller closes the loop: once per
+sampling period it reads voltages and currents of the running simulation and sets the duty cycles,
+like the interrupt routine of a microcontroller. It works on the desktop, on Android and in the
+web demo. Start with the example "Controlled buck 48 V → 12 V with a load step".
+
+- **Add.** "Add a controller" below the simulation settings (schematic editor and project page)
+  offers a PI and a PID controller of the output voltage. They are connected to the net `out`,
+  the first inductor and the switches of the first PWM. The gains are start values: tune them for
+  your converter.
+- **Edit script.** The dialog has the script, the measured values (`v(net)`, `v(net, net)`,
+  `i(element)`), the duty cycles with the switches they set, the parameters, the sampling period
+  and the computation delay. Below it a line says whether the script and the connections are
+  right; a mistake is named with its line.
+- **The script** is written in [Rhai](https://rhai.rs/book/). `init(p)` returns the start
+  state, `control(m, p)` is called at every sample. `m` has the measured values and the time
+  `m.t`, `p` the parameters and the sampling period `p.t_s`, `this` keeps the state from sample to
+  sample. The result has the duty cycles from 0 to 1; every other number in it is plotted.
+
+  ```rust
+  fn init(p) { #{ integral: 0.25 } }
+
+  fn control(m, p) {
+      let e = p.v_ref - m.v_out;
+      this.integral = clamp(this.integral + p.ki * p.t_s * e, 0.0, 0.9);
+      #{ duty: clamp(this.integral + p.kp * e, 0.0, 0.9), error: e }
+  }
+  ```
+
+- **Timing.** Without your own values the controller samples once per PWM period, and the new
+  duty cycle acts one sampling period later, from the start of a PWM period on. For a half bridge
+  choose both switches; the complementary one is on for the rest of the period, less the
+  dead time.
+- **Results.** The signals `ctrl(…)` in the plot are the samples, the duty cycles and the extra
+  numbers of the script. The parameters are fields next to the simulation settings, so the gains
+  can be changed without opening the script. Without the tick at "Controller" the circuit runs open loop.
+- **Limits.** The controller works in the transient analysis only, and it does not simulate the
+  resolution of an ADC or of the PWM (round in the script if you need it). A script has no access
+  to files or the network, and it stops with an error if it takes too many steps or keeps too
+  much data. In the schematic editor a controller is saved only when the drawing belongs to a
+  project.
+- **C code.** On the desktop the start page has the card "Controller in C over Python". It saves an
+  example to a folder: a C controller, compiled by you, that runs in closed loop with the Python
+  package of Jouleon. The app itself does not run C code.
+
 ## 16. Magnetics designer
 
 The page "Magnetics" designs the storage inductor of a buck project.

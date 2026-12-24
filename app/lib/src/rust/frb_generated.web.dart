@@ -323,6 +323,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CircuitStudyDto dco_decode_box_autoadd_circuit_study_dto(dynamic raw);
 
   @protected
+  ControllerIssueDto dco_decode_box_autoadd_controller_issue_dto(dynamic raw);
+
+  @protected
   CustomSolveDto dco_decode_box_autoadd_custom_solve_dto(dynamic raw);
 
   @protected
@@ -555,6 +558,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ConductorKind dco_decode_conductor_kind(dynamic raw);
+
+  @protected
+  ControllerIssueDto dco_decode_controller_issue_dto(dynamic raw);
 
   @protected
   CoreMaterialDto dco_decode_core_material_dto(dynamic raw);
@@ -1161,6 +1167,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   CircuitStudyDto? dco_decode_opt_box_autoadd_circuit_study_dto(dynamic raw);
+
+  @protected
+  ControllerIssueDto? dco_decode_opt_box_autoadd_controller_issue_dto(
+    dynamic raw,
+  );
 
   @protected
   DatasheetSourceDto? dco_decode_opt_box_autoadd_datasheet_source_dto(
@@ -2001,6 +2012,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  ControllerIssueDto sse_decode_box_autoadd_controller_issue_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   CustomSolveDto sse_decode_box_autoadd_custom_solve_dto(
     SseDeserializer deserializer,
   );
@@ -2321,6 +2337,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ConductorKind sse_decode_conductor_kind(SseDeserializer deserializer);
+
+  @protected
+  ControllerIssueDto sse_decode_controller_issue_dto(
+    SseDeserializer deserializer,
+  );
 
   @protected
   CoreMaterialDto sse_decode_core_material_dto(SseDeserializer deserializer);
@@ -3105,6 +3126,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   CircuitStudyDto? sse_decode_opt_box_autoadd_circuit_study_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  ControllerIssueDto? sse_decode_opt_box_autoadd_controller_issue_dto(
     SseDeserializer deserializer,
   );
 
@@ -4193,6 +4219,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_controller_issue_dto(
+    ControllerIssueDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_custom_solve_dto(
     CustomSolveDto self,
     SseSerializer serializer,
@@ -4590,6 +4622,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_conductor_kind(ConductorKind self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_controller_issue_dto(
+    ControllerIssueDto self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_core_material_dto(
@@ -5624,6 +5662,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_circuit_study_dto(
     CircuitStudyDto? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_controller_issue_dto(
+    ControllerIssueDto? self,
     SseSerializer serializer,
   );
 

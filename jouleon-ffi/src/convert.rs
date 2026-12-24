@@ -320,7 +320,7 @@ pub(crate) fn to_project(d: &ProjectDto) -> Result<Project, String> {
             let c = s.circuit.as_ref().ok_or("study.circuit is missing")?;
             Study::Circuit {
                 schematic: crate::schematic::to_io(&c.schematic)?,
-                analysis: crate::schematic::analysis_to_io(&c.analysis),
+                analysis: crate::schematic::analysis_to_io(&c.analysis)?,
                 junction_temperature: c.junction_temperature,
             }
         }

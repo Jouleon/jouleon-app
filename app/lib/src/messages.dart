@@ -230,7 +230,17 @@ String withoutCalculationFailed(String text) {
 
 /// German text of an error thrown by a bridge call (a Rust `String` error) or by Dart I/O.
 String germanError(Object error) {
-  final s = _germanSymbolLabels(errorText(error));
+  final text = errorText(error);
+  final controller = RegExp(
+    r'^controller(?:, line (\d+))?: (.+)$',
+    dotAll: true,
+  ).firstMatch(text);
+  if (controller != null) {
+    final line = controller.group(1);
+    return 'Regler${line == null ? '' : ', Zeile $line'}: '
+        '${_controllerDetail(_g(controller, 2))}';
+  }
+  final s = _germanSymbolLabels(text);
   for (final (re, f) in _rules) {
     final m = re.firstMatch(s);
     if (m != null) return f(m);
@@ -239,6 +249,250 @@ String germanError(Object error) {
   if (d != s) return d.endsWith('.') ? d : '$d.';
   return 'Meldung des Rechenkerns: $s';
 }
+
+/// Text of a fault in a controller (`ControllerIssueDto.message`) in the interface language.
+String localizedControllerError(String message) =>
+    isGerman ? _controllerDetail(message) : message;
+
+/// Messages of `jouleon_io::controller`. The names of the script language stay as they are, and
+/// so does a syntax error in the script (Rhai's text).
+String _controllerDetail(String message) {
+  final at = RegExp(
+    r'^(.+) \(at t = (\S+) s\)$',
+    dotAll: true,
+  ).firstMatch(message);
+  if (at != null) {
+    final t = double.tryParse(_g(at, 2));
+    return '${_controllerDetail(_g(at, 1))} '
+        '(bei t = ${t == null ? '${_g(at, 2)} s' : formatSi(t, 's')})';
+  }
+  for (final (re, f) in _controllerRules) {
+    final m = re.firstMatch(message);
+    if (m != null) return f(m);
+  }
+  return message;
+}
+
+String _controllerKind(String s) => switch (s) {
+  'input' => 'Messwert',
+  'output' => 'Tastgrad',
+  'parameter' => 'Parameter',
+  _ => s,
+};
+
+final List<_Rule> _controllerRules = [
+  (
+    RegExp(r'^(input|output|parameter) "(.*)": a name has letters'),
+    (m) =>
+        '${_controllerKind(_g(m, 1))} „${_g(m, 2)}“: Ein Name besteht aus '
+        'Buchstaben ohne Umlaute, Ziffern und _ und beginnt mit einem Buchstaben',
+  ),
+  (
+    RegExp(r'^(input|output|parameter) "(.*)": this name is taken'),
+    (m) =>
+        '${_controllerKind(_g(m, 1))} „${_g(m, 2)}“: Diesen Namen benutzt '
+        'Jouleon selbst',
+  ),
+  (
+    RegExp(r'^(input|output|parameter) "(.*)" exists twice$'),
+    (m) => '${_controllerKind(_g(m, 1))} „${_g(m, 2)}“ ist doppelt vorhanden',
+  ),
+  (
+    RegExp(r'^t_sample = (\S+) s must'),
+    (m) => 'Die Abtastzeit muss größer als 0 sein (Wert: ${_g(m, 1)} s)',
+  ),
+  (
+    RegExp(r'^t_offset = (\S+) s must be in \[0, t_sample\)$'),
+    (m) =>
+        'Die erste Abtastung muss vor dem Ende der ersten Abtastzeit liegen '
+        '(Wert: ${_g(m, 1)} s)',
+  ),
+  (
+    RegExp(r'^t_offset = (\S+) s must be finite and at least 0$'),
+    (m) =>
+        'Der Zeitpunkt der ersten Abtastung darf nicht negativ sein '
+        '(Wert: ${_g(m, 1)} s)',
+  ),
+  (
+    RegExp(r'^t_delay = (\S+) s must be in \[0, (\d+)·t_sample\]$'),
+    (m) =>
+        'Die Rechenverzögerung darf höchstens ${_g(m, 2)} Abtastzeiten lang '
+        'sein (Wert: ${_g(m, 1)} s)',
+  ),
+  (
+    RegExp(r'^(\S+) is set twice$'),
+    (m) => 'Der Schalter ${_g(m, 1)} gehört zu mehr als einem Tastgrad',
+  ),
+  (
+    RegExp(r'^(\S+) has no gate signal$'),
+    (m) => '${_g(m, 1)} hat keine Ansteuerung',
+  ),
+  (
+    RegExp(r'^(\S+) has sine modulation, its duty is not free$'),
+    (m) => '${_g(m, 1)} hat eine Sinusmodulation, sein Tastgrad ist nicht frei',
+  ),
+  (
+    RegExp(r'^a controller only runs in the transient analysis'),
+    (m) =>
+        'Ein Regler läuft nur in der Transientenanalyse: Wähle die '
+        'Transiente, oder schalte den Regler aus',
+  ),
+  (
+    RegExp(r'^the script runs too long'),
+    (m) => 'Das Skript läuft zu lange (Endlosschleife?)',
+  ),
+  (
+    RegExp(r'^the state \(this\) is too large$'),
+    (m) => 'Der Speicher des Reglers (this) ist zu groß',
+  ),
+  (
+    RegExp(r'^a value is too large \(at most (\d+) entries in one expression'),
+    (m) =>
+        'Ein Wert ist zu groß (höchstens ${_g(m, 1)} Einträge in einem '
+        'Ausdruck). Fülle einen großen Speicher in mehreren Schritten',
+  ),
+  (
+    RegExp(r'^this expression is too long or nested too deep'),
+    (m) =>
+        'Dieser Ausdruck ist zu lang oder zu tief verschachtelt. Teile ihn '
+        'auf, und schreibe eine lange Kette von else if als switch',
+  ),
+  (
+    RegExp(r'^zeros needs a number from 0 to (\d+)$'),
+    (m) => 'zeros braucht eine Zahl von 0 bis ${_g(m, 1)}',
+  ),
+  (
+    RegExp(r'^an array or map cannot be made a text'),
+    (m) =>
+        'Eine Liste oder Map lässt sich nicht in Text umwandeln. Nimm ihre '
+        'Werte einzeln',
+  ),
+  (
+    RegExp(r'^a value is too large$'),
+    (m) => 'Ein Wert ist zu groß (höchstens 1000 Einträge)',
+  ),
+  (
+    RegExp(r'^arrays and maps are nested too deep$'),
+    (m) => 'Listen und Maps sind zu tief verschachtelt',
+  ),
+  (
+    RegExp(r'^a variable can hold numbers, texts, arrays and maps only$'),
+    (m) => 'Eine Variable kann nur Zahlen, Texte, Listen und Maps enthalten',
+  ),
+  (
+    RegExp(r'^index (\S+) is not in an array of (\d+) values$'),
+    (m) =>
+        'Die Stelle ${_g(m, 1)} gibt es nicht in einer Liste mit '
+        '${_g(m, 2)} Werten',
+  ),
+  (
+    RegExp(r'^t_delay = (\S+) s must be finite and at least 0$'),
+    (m) =>
+        'Die Rechenverzögerung darf nicht negativ sein (Wert: ${_g(m, 1)} s)',
+  ),
+  (
+    RegExp(r'^the script has (\d+) bytes, at most (\d+) are allowed$'),
+    (m) => 'Das Skript ist zu lang (${_g(m, 1)} Bytes, höchstens ${_g(m, 2)})',
+  ),
+  (
+    RegExp(r'^more than (\d+) entries of kind (\w+)$'),
+    (m) =>
+        'Mehr als ${_g(m, 1)} Einträge der Art '
+        '„${_controllerKind(_g(m, 2))}“',
+  ),
+  (
+    RegExp(r'^output (\S+): initial duty (\S+) is not in 0 to 1$'),
+    (m) =>
+        'Tastgrad ${_g(m, 1)}: Der Startwert ${_g(m, 2)} liegt nicht '
+        'zwischen 0 und 1',
+  ),
+  (
+    RegExp(r'^output (\S+): choose at least one switch$'),
+    (m) => 'Tastgrad ${_g(m, 1)}: Wähle mindestens einen Schalter',
+  ),
+  (
+    RegExp(r'^output (\S+): (.+?) is not a switch whose duty cycle can be set'),
+    (m) =>
+        'Tastgrad ${_g(m, 1)}: Der Tastgrad von ${_g(m, 2)} lässt sich nicht '
+        'stellen (kein Schalter, idealer Synchrongleichrichter oder '
+        'Sinusmodulation)',
+  ),
+  (
+    RegExp(r'^no output: the controller has to set'),
+    (m) => 'Der Regler muss den Tastgrad mindestens eines Schalters stellen',
+  ),
+  (
+    RegExp(r'^input (\S+): there is no net label or probe "(.*)"$'),
+    (m) =>
+        'Messwert ${_g(m, 1)}: Es gibt keinen Netznamen und keine Sonde '
+        '„${_g(m, 2)}“',
+  ),
+  (
+    RegExp(r'^input (\S+): there is no element "(.*)"$'),
+    (m) => 'Messwert ${_g(m, 1)}: Es gibt kein Bauelement „${_g(m, 2)}“',
+  ),
+  (
+    RegExp(r'^input (\S+): "(.*)" is no signal; write'),
+    (m) =>
+        'Messwert ${_g(m, 1)}: „${_g(m, 2)}“ ist kein Signal. Schreibe '
+        'v(Netz), v(Netz, Netz) oder i(Bauelement)',
+  ),
+  (
+    RegExp(r'^the script needs the function control'),
+    (m) =>
+        'Dem Skript fehlt die Funktion control(m, p) mit den Messwerten und '
+        'den Parametern',
+  ),
+  (
+    RegExp(r'^the function init has one argument'),
+    (m) => 'Die Funktion init hat genau ein Argument: init(p)',
+  ),
+  (
+    RegExp(r'^a function does not see code outside it'),
+    (m) =>
+        'Eine Funktion sieht keinen Code außerhalb von ihr. Schreibe ihn in '
+        'init(p) oder control(m, p)',
+  ),
+  (
+    RegExp(r'^there is no value "(.*)"$'),
+    (m) => 'Den Wert „${_g(m, 1)}“ gibt es nicht',
+  ),
+  (
+    RegExp(r'^clamp: the lower limit (\S+) is above the upper limit (\S+)$'),
+    (m) =>
+        'clamp: Die untere Grenze ${_g(m, 1)} liegt über der oberen '
+        '${_g(m, 2)}',
+  ),
+  (RegExp(r'^clamp needs three numbers$'), (m) => 'clamp braucht drei Zahlen'),
+  (
+    RegExp(r'^init\(p\) must return a map, e\.g\. (.+)$'),
+    (m) => 'init(p) muss eine Map zurückgeben, z. B. ${_g(m, 1)}',
+  ),
+  (
+    RegExp(r'^control\(m, p\) must return a map with (.+), e\.g\. (.+)$'),
+    (m) =>
+        'control(m, p) muss eine Map mit ${_g(m, 1)} zurückgeben, z. B. '
+        '${_g(m, 2)}',
+  ),
+  (
+    RegExp(r'^control\(m, p\) returned no number "(.*)"$'),
+    (m) => 'control(m, p) gab keine Zahl „${_g(m, 1)}“ zurück',
+  ),
+  (
+    RegExp(r'^control\(m, p\) returns more than (\d+) extra signals$'),
+    (m) => 'control(m, p) gibt mehr als ${_g(m, 1)} zusätzliche Signale zurück',
+  ),
+  (
+    RegExp(r'^control\(m, p\) must return "(.*)" at every sample'),
+    (m) =>
+        'control(m, p) muss „${_g(m, 1)}“ bei jeder Abtastung zurückgeben, '
+        'nicht nur manchmal',
+  ),
+  (
+    RegExp(r'^"(.*)" is not a finite number$'),
+    (m) => '„${_g(m, 1)}“ ist keine endliche Zahl',
+  ),
+];
 
 /// Display text of a model-validity warning of a loss balance in the interface language
 /// ([germanWarning] in German, Rust's English text otherwise).
