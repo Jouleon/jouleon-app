@@ -26,3 +26,13 @@ void downloadBytes(String name, Uint8List bytes, String mimeType) {
 void openInNewTab(String url) {
   web.window.open(url, '_blank', 'noopener');
 }
+
+/// Lets the browser ask before the page is reloaded or left while [unsaved] is `true`. Returns
+/// the function that ends this.
+void Function() askBeforeLeaving(bool Function() unsaved) {
+  final listener = (web.Event e) {
+    if (unsaved()) e.preventDefault();
+  }.toJS;
+  web.window.addEventListener('beforeunload', listener);
+  return () => web.window.removeEventListener('beforeunload', listener);
+}

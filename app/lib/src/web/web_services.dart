@@ -1,6 +1,6 @@
-// Services of the web demo (v2.5.0): the browser replaces the file system. Projects are opened
-// by upload and saved by download, the PDF report is a download, and nothing is stored between
-// visits. `main_web.dart` installs these through [webDemoOverrides].
+// Services of the web demo (v2.5.0): the browser replaces the file system. Projects, schematics
+// and SPICE netlists are opened by upload and saved by download, the PDF report and the plot
+// export are downloads, and nothing is stored between visits. `main_web.dart` installs these through [webDemoOverrides].
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -9,24 +9,28 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 
 import '../../l10n/l10n.dart';
+import '../file_limits.dart';
 import '../features/datasheet/datasheet_import.dart';
 import '../features/project/project_io.dart';
 import '../features/plot/plot_export.dart';
 import '../features/report/report_export.dart';
+import '../features/schematic/schematic_api.dart';
 import '../features/settings/language_settings.dart';
 import '../features/workspace/workspace_config.dart';
 import '../shell/app_view.dart';
 import '../shell/side_tabs.dart';
 import 'browser_file.dart';
 
-/// `true` in the web demo: the pages hide what needs the desktop app (own circuits from files,
-/// schematic editor, 2D field, assistant). Overridden by [webDemoOverrides].
+/// `true` in the web demo: the pages hide what needs the desktop app (assistant, saved
+/// conversations) and what the browser keeps for itself. Overridden by [webDemoOverrides].
 final webDemoProvider = Provider<bool>((ref) => false);
 
 /// The views of the web demo.
 const webDemoViews = {
   AppView.project,
   AppView.results,
+  AppView.schematic,
+  AppView.plot,
   AppView.report,
   AppView.help,
 };
@@ -39,40 +43,69 @@ const desktopAppDownloadUrl = 'https://github.com/jouleon/jouleon/releases';
 /// other builds get a placeholder.
 const benchmarkReportUrl = 'benchmark/';
 
+/// Asks the user for a file of a type; `null` if cancelled.
+typedef UploadFile = Future<XFile?> Function(XTypeGroup type);
+
+Future<XFile?> _uploadFile(XTypeGroup type) =>
+    openFile(acceptedTypeGroups: [type]);
+
+/// Text files of this visit: an uploaded file is kept under its name (the "path" of the pages), a
+/// saved one is kept in memory and downloaded under that name.
+class _BrowserTextFiles {
+  _BrowserTextFiles(this.download, this.upload);
+
+  final void Function(String name, Uint8List bytes, String mimeType) download;
+  final UploadFile upload;
+
+  /// Reads each file opened or saved in this visit, by name.
+  final Map<String, Future<String> Function()> _files = {};
+
+  /// Asks for a file of [type]; its name, or `null` if cancelled. The file is read in [read],
+  /// where the pages show an error (too large, not UTF-8).
+  Future<String?> pick(XTypeGroup type) async {
+    final file = await upload(type);
+    if (file == null) return null;
+    _files[file.name] = () async {
+      // Refused before it is read; same limit and message as Rust's.
+      checkFileSize(await file.length());
+      final text = await file.readAsString();
+      // Kept: the browser cannot read the file again once it changed on the disk.
+      _files[file.name] = () async => text;
+      return text;
+    };
+    return file.name;
+  }
+
+  Future<String> read(String path) async {
+    final file = _files[path];
+    if (file == null) throw StateError('$path is not open in this browser tab');
+    return file();
+  }
+
+  void write(String path, String contents, String mimeType) {
+    _files[path] = () async => contents;
+    download(path, utf8.encode(contents), mimeType);
+  }
+}
+
 /// Project files in the browser: "open" uploads a `.jouleon` file and keeps its text in memory
 /// under its file name (the "path" of the workspace); "save" downloads the text under that name.
 class BrowserProjectFileSystem implements ProjectFileSystem {
-  BrowserProjectFileSystem({this.download = downloadBytes});
+  BrowserProjectFileSystem({
+    void Function(String name, Uint8List bytes, String mimeType) download =
+        downloadBytes,
+    UploadFile upload = _uploadFile,
+  }) : _files = _BrowserTextFiles(download, upload);
 
-  /// The download function; tests replace it.
-  final void Function(String name, Uint8List bytes, String mimeType) download;
-
-  /// Text of every file opened or saved in this visit, by name.
-  final Map<String, String> _files = {};
+  final _BrowserTextFiles _files;
 
   @override
-  Future<String?> pickOpenPath() async {
-    final file = await openFile(
-      acceptedTypeGroups: [
-        XTypeGroup(
-          label: currentL10n.projectFileTypeLabel,
-          extensions: const [projectExtension],
-        ),
-      ],
-    );
-    if (file == null) return null;
-    // Same limit as `jouleon_io::MAX_FILE_BYTES` (file_limits.dart is not used here because
-    // it imports dart:io); Rust refuses a larger text with the same message anyway.
-    const maxFileBytes = 50 * 1024 * 1024;
-    final bytes = await file.length();
-    if (bytes > maxFileBytes) {
-      throw Exception(
-        'file too large: $bytes bytes, at most $maxFileBytes bytes (50 MiB) are read',
-      );
-    }
-    _files[file.name] = await file.readAsString();
-    return file.name;
-  }
+  Future<String?> pickOpenPath() => _files.pick(
+    XTypeGroup(
+      label: currentL10n.projectFileTypeLabel,
+      extensions: const [projectExtension],
+    ),
+  );
 
   @override
   Future<String?> pickSavePath({required String suggestedName}) async =>
@@ -81,17 +114,44 @@ class BrowserProjectFileSystem implements ProjectFileSystem {
       : '$suggestedName.$projectExtension';
 
   @override
-  Future<String> read(String path) async {
-    final text = _files[path];
-    if (text == null) throw StateError('$path is not open in this browser tab');
-    return text;
-  }
+  Future<String> read(String path) => _files.read(path);
 
   @override
-  Future<void> write(String path, String contents) async {
-    _files[path] = contents;
-    download(path, utf8.encode(contents), 'application/json');
-  }
+  Future<void> write(String path, String contents) async =>
+      _files.write(path, contents, 'application/json');
+}
+
+/// Schematic files and SPICE netlists in the browser: upload to open or import, download to save
+/// or export.
+class BrowserSchematicFileSystem implements SchematicFileSystem {
+  BrowserSchematicFileSystem({
+    void Function(String name, Uint8List bytes, String mimeType) download =
+        downloadBytes,
+    UploadFile upload = _uploadFile,
+  }) : _files = _BrowserTextFiles(download, upload);
+
+  final _BrowserTextFiles _files;
+
+  @override
+  Future<String?> pickOpen(SchematicFileKind kind) =>
+      _files.pick(schematicFileTypeGroup(kind));
+
+  /// The editor suggests a name with its extension; the browser asks for the place.
+  @override
+  Future<String?> pickSave(
+    SchematicFileKind kind, {
+    required String suggestedName,
+  }) async => suggestedName;
+
+  @override
+  Future<String> read(String path) => _files.read(path);
+
+  @override
+  Future<void> write(String path, String contents) async => _files.write(
+    path,
+    contents,
+    path.toLowerCase().endsWith('.json') ? 'application/json' : 'text/plain',
+  );
 }
 
 /// Recently used files of this visit only (nothing is stored in the browser).
@@ -190,6 +250,9 @@ List<Override> webDemoOverrides({
   sideTabsStoreProvider.overrideWithValue(const NoSideTabsStore()),
   projectFileSystemProvider.overrideWithValue(
     BrowserProjectFileSystem(download: download),
+  ),
+  schematicFileSystemProvider.overrideWithValue(
+    BrowserSchematicFileSystem(download: download),
   ),
   recentFilesStoreProvider.overrideWithValue(MemoryRecentFilesStore()),
   languageStoreProvider.overrideWithValue(MemoryLanguageStore()),

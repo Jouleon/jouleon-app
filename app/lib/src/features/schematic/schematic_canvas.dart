@@ -128,18 +128,16 @@ class SchematicCanvasState extends ConsumerState<SchematicCanvas> {
   /// Local (canvas) position of grid point [p], for tests and tooltips.
   Offset gridToLocal(GridPointDto p) => view.toScreen(p.x, p.y);
 
-  /// Fits the whole drawing into a canvas of [size].
-  void fit(Size size) {
+  /// Smallest box (grid units) around every symbol, pin, wire and junction; `null` if nothing
+  /// is drawn.
+  ({int l, int t, int r, int b})? _bounds() {
     final st = ref.read(schematicProvider);
     final pts = <GridPointDto>[
       for (final s in st.doc.symbols) ...[s.position, ..._ctl.api.pins(s)],
       for (final w in st.doc.wires) ...w.points,
       ...st.doc.junctions,
     ];
-    if (pts.isEmpty) {
-      setState(() => view = const SchematicView());
-      return;
-    }
+    if (pts.isEmpty) return null;
     var l = pts.first.x, r = l, t = pts.first.y, b = t;
     for (final p in pts) {
       l = math.min(l, p.x);
@@ -147,6 +145,58 @@ class SchematicCanvasState extends ConsumerState<SchematicCanvas> {
       t = math.min(t, p.y);
       b = math.max(b, p.y);
     }
+    return (l: l, t: t, r: r, b: b);
+  }
+
+  /// After this frame: fits a drawing that reaches beyond the canvas, so that an opened project
+  /// or example is seen whole. A drawing that is in view keeps its place.
+  void _fitIfCutSoon() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (!mounted) return;
+    final size = context.size;
+    final box = _bounds();
+    if (size == null || size.isEmpty || box == null) return;
+    final a = view.toScreen(box.l, box.t), b = view.toScreen(box.r, box.b);
+    if (a.dx < 0 || a.dy < 0 || b.dx > size.width || b.dy > size.height) {
+      fit(size);
+    }
+  });
+
+  /// Size of the last layout.
+  Size? _size;
+
+  /// The canvas got another size (window, split, a phone that shows the tab for the first time):
+  /// a fitted view follows it, and an untouched one is fitted if the drawing is cut. A view the
+  /// user zoomed or moved stays.
+  void _onLayout(Size size) {
+    final old = _size;
+    if (size == old) return;
+    _size = size;
+    // A line more or less above the canvas ("unsaved" in the banner after the first edit) must
+    // not rescale the drawing under the user's hand while it is still in view.
+    final slight =
+        old != null &&
+        size.width == old.width &&
+        (size.height - old.height).abs() < 48;
+    if (isFitted && !slight) {
+      _fitSoon();
+    } else if (isFitted || identical(view, const SchematicView())) {
+      _fitIfCutSoon();
+    }
+  }
+
+  void _fitSoon() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    final size = mounted ? context.size : null;
+    if (size != null && !size.isEmpty) fit(size);
+  });
+
+  /// Fits the whole drawing into a canvas of [size].
+  void fit(Size size) {
+    final box = _bounds();
+    if (box == null) {
+      setState(() => view = const SchematicView());
+      return;
+    }
+    final (:l, :t, :r, :b) = box;
     final w = (r - l + 4).toDouble(), h = (b - t + 4).toDouble();
     // Names and values stand right of the symbols in a fixed text size.
     final width = size.width - math.min(_labelRoom, size.width * 0.15);
@@ -504,13 +554,19 @@ class SchematicCanvasState extends ConsumerState<SchematicCanvas> {
   @override
   Widget build(BuildContext context) {
     final st = ref.watch(schematicProvider);
+    if (!widget.readOnly) {
+      // Another drawing was loaded, e.g. the circuit of a project just opened.
+      ref.listen(schematicProvider.select((s) => s.documentId), (_, _) {
+        _fitIfCutSoon();
+      });
+    }
     final api = ref.watch(schematicApiProvider);
     final colors = SchematicColors.of(Theme.of(context).colorScheme);
     final cursor = switch (st.tool) {
       SchematicTool.select => SystemMouseCursors.basic,
       _ => SystemMouseCursors.precise,
     };
-    return Focus(
+    final canvas = Focus(
       focusNode: focusNode,
       onKeyEvent: _onKey,
       child: MouseRegion(
@@ -577,6 +633,12 @@ class SchematicCanvasState extends ConsumerState<SchematicCanvas> {
           ),
         ),
       ),
+    );
+    return LayoutBuilder(
+      builder: (_, constraints) {
+        _onLayout(constraints.biggest);
+        return canvas;
+      },
     );
   }
 }

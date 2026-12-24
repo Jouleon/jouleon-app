@@ -108,6 +108,18 @@ final schematicApiProvider = Provider<SchematicApi>((ref) => SchematicApi());
 /// Kind of file of the editor's dialogs.
 enum SchematicFileKind { schematic, spice }
 
+/// Type filter of the file dialogs for [kind].
+XTypeGroup schematicFileTypeGroup(SchematicFileKind kind) => switch (kind) {
+  SchematicFileKind.schematic => XTypeGroup(
+    label: currentL10n.schematicFileTypeSchematic,
+    extensions: const ['jsch.json', 'json'],
+  ),
+  SchematicFileKind.spice => XTypeGroup(
+    label: currentL10n.schematicFileTypeSpice,
+    extensions: const ['cir', 'net', 'sp', 'spice', 'txt'],
+  ),
+};
+
 /// Open/save dialogs and file contents of the schematic editor. Tests inject a fake.
 abstract class SchematicFileSystem {
   /// Asks for a file of [kind] to open; `null` if cancelled.
@@ -127,21 +139,11 @@ abstract class SchematicFileSystem {
 class LocalSchematicFileSystem implements SchematicFileSystem {
   const LocalSchematicFileSystem();
 
-  static XTypeGroup _group(SchematicFileKind k) => switch (k) {
-    SchematicFileKind.schematic => XTypeGroup(
-      label: currentL10n.schematicFileTypeSchematic,
-      extensions: const ['jsch.json', 'json'],
-    ),
-    SchematicFileKind.spice => XTypeGroup(
-      label: currentL10n.schematicFileTypeSpice,
-      extensions: const ['cir', 'net', 'sp', 'spice', 'txt'],
-    ),
-  };
-
   @override
   Future<String?> pickOpen(SchematicFileKind kind) async => Platform.isAndroid
       ? AndroidPlatform.openDocument()
-      : (await openFile(acceptedTypeGroups: [_group(kind)]))?.path;
+      : (await openFile(acceptedTypeGroups: [schematicFileTypeGroup(kind)]))
+            ?.path;
 
   @override
   Future<String?> pickSave(
@@ -154,7 +156,7 @@ class LocalSchematicFileSystem implements SchematicFileSystem {
         )
       : (await getSaveLocation(
           suggestedName: suggestedName,
-          acceptedTypeGroups: [_group(kind)],
+          acceptedTypeGroups: [schematicFileTypeGroup(kind)],
         ))?.path;
 
   @override

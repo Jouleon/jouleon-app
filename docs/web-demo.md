@@ -1,6 +1,6 @@
 # Web demo (v2.5.0)
 
-The web demo runs the Jouleon app shell (conversation, commands and four tabs) in the browser,
+The web demo runs the Jouleon app shell (conversation, commands and six tabs) in the browser,
 without installation. The Rust core (`jouleon-ffi` with `jouleon-core`, `jouleon-library`, `jouleon-io`, `jouleon-fem2d`,
 `jouleon-ai`) is compiled to WebAssembly and called through the same `flutter_rust_bridge` API as
 on desktop, so every number comes from the same code. User guide:
@@ -10,17 +10,19 @@ on desktop, so every number comes from the same code. User guide:
 
 | In the demo | Desktop and Android only |
 |---|---|
-| Tabs project, results, report and help: templates, examples, all simulation modes of the templates, results, sweep | Schematic editor, own-circuit projects |
-| Open (upload) and save (download) `.jouleon` files | 2D field page, magnetics designer |
-| Typed commands (`f_sw 400k`, `/new`, `/show report`) | Load profile (mode 4), optimizer |
-| PDF report (download) | Git workspace, settings |
-| Language switch (German, English) | Assistant, saved conversations, datasheet import, MCP server |
+| Tabs project, results, report and help: templates, examples, all simulation modes of the templates, results, sweep | 2D field page, magnetics designer |
+| Schematic editor and own-circuit projects, also with a controller script | Load profile (mode 4), optimizer, measurement chain |
+| Plot page with the curves of the project and of the editor, CSV and image as download | Git workspace, settings |
+| Open (upload) and save (download) `.jouleon` files, schematics and SPICE netlists | Assistant, saved conversations, MCP server |
+| Typed commands (`f_sw 400k`, `/new`, `/show schematic`), PDF report (download), German and English | Datasheet import, own part library |
 
 Entry point: `app/lib/main_web.dart` with the shell `app/lib/src/web/web_shell.dart` (banner and
 the app shell `AssistantShell`). `webDemoViews` lists the tabs the demo has; commands and links
 to other pages answer that they are in the desktop app. The browser replaces the file system
 through Riverpod overrides
-(`app/lib/src/web/web_services.dart`): uploads, downloads, nothing stored between visits. The
+(`app/lib/src/web/web_services.dart`): uploads, downloads, nothing stored between visits.
+With unsaved changes the browser asks before the page is reloaded or left (`unsavedWorkProvider`
+in `web_shell.dart`), and its own right-click menu is off, because the schematic editor has one. The
 desktop entry point `app/lib/main.dart` is unchanged.
 
 On `wasm32` the bridge crate has no assistant backend (no llama.cpp, no HTTPS client) and no MCP
@@ -79,7 +81,10 @@ JOULEON_WEB_BROWSERS="chromium firefox" scripts/web/test.sh
 3. UI: open the buck example, which calculates (the high-side loss of the native reference
    appears), run the sweep, change a value and open the report with typed commands, export the PDF
    (a download starting with `%PDF-`).
-4. No request outside the page's origin during the whole run.
+4. Schematic and plot: the example "Controlled buck" opens with its schematic and is calculated,
+   the plot page has the curves of that run, and the browser asks before the page is left with a
+   changed project.
+5. No request outside the page's origin during the whole run.
 
 `JOULEON_WEB_PAGES=1` serves without the COOP/COEP headers, like GitHub Pages, so the service
 worker has to isolate the page; `JOULEON_WEB_BASE=/Jouleon/` serves a build made with that base
