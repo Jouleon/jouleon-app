@@ -109,7 +109,7 @@ pub(crate) fn cursor_span(x_a: f64, x_b: f64) -> CursorSpan {
     let dx = x_b - x_a;
     CursorSpan {
         dx,
-        inv_dx: (dx != 0.0 && dx.is_finite()).then(|| 1.0 / dx),
+        inv_dx: (dx != 0.0 && dx.is_finite()).then_some(1.0 / dx),
     }
 }
 
