@@ -122,12 +122,16 @@ String _plecsLaw(String s) => switch (s) {
 (String, String) _plecsAxis(String s) => switch (s) {
   'i' || 'the current' => ('Der Strom', ' A'),
   'v' || 'the voltage' => ('Die Spannung', ' V'),
-  'T' || 'the junction temperature' => ('Die Sperrschichttemperatur', ' °C'),
+  'T' => ('Die Sperrschichttemperatur', ' °C'),
   'first value' => ('Der 1. Wert', ''),
   'second value' => ('Der 2. Wert', ''),
   'third value' => ('Der 3. Wert', ''),
   _ => (s, ''),
 };
+
+/// A number of a Rust message with the German decimal comma.
+String _comma(String s) =>
+    double.tryParse(s) == null ? s : s.replaceAll('.', ',');
 
 /// Messages of `jouleon_io::plecs`, after `PLECS file: `.
 final List<_Rule> _plecsRules = [
@@ -139,15 +143,46 @@ final List<_Rule> _plecsRules = [
     (m) {
       final (name, unit) = _plecsAxis(_g(m, 3));
       final table = m.group(2) == null ? '' : ' der Tabelle „${_g(m, 2)}“';
-      return '${_plecsLaw(_g(m, 1))}: $name$table (${_g(m, 4)}$unit) liegt '
-          'außerhalb der Daten der Datei (${_g(m, 5)} bis ${_g(m, 6)}$unit).';
+      return '${_plecsLaw(_g(m, 1))}: $name$table (${_comma(_g(m, 4))}$unit) liegt '
+          'außerhalb der Daten der Datei '
+          '(${_comma(_g(m, 5))} bis ${_comma(_g(m, 6))}$unit).';
     },
   ),
   (
     RegExp(r'^(.+) = (\S+) is outside the range of the file, (\S+) to (\S+)$'),
+    (m) {
+      final (lo, hi) = (_comma(_g(m, 3)), _comma(_g(m, 4)));
+      final range = switch ((lo, hi)) {
+        ('-', '-') => '',
+        ('-', _) => ' (höchstens $hi)',
+        (_, '-') => ' (mindestens $lo)',
+        _ => ' ($lo bis $hi)',
+      };
+      return '${_g(m, 1)} = ${_comma(_g(m, 2))} liegt außerhalb des Bereichs '
+          'der Datei$range.';
+    },
+  ),
+  (
+    RegExp(r'^the junction temperature must be finite$'),
+    (m) => 'Die Sperrschichttemperatur muss eine endliche Zahl sein.',
+  ),
+  (
+    RegExp(r'^has no voltage rating: enter it$'),
+    (m) => 'Die Datei nennt keine Sperrspannung. Bitte V_DS,max eintragen.',
+  ),
+  (
+    RegExp(r'^has no on-state voltage above 25 °C at these conditions$'),
     (m) =>
-        '${_g(m, 1)} = ${_g(m, 2)} liegt außerhalb des Bereichs der Datei '
-        '(${_g(m, 3)} bis ${_g(m, 4)}).',
+        'Die Datei enthält für diesen Arbeitspunkt keine Durchlassspannung '
+        'über 25 °C.',
+  ),
+  (
+    RegExp(r'^has no (turn-on loss|turn-off loss|conduction loss)$'),
+    (m) => 'In der Datei fehlt: ${_plecsLaw(_g(m, 1))}.',
+  ),
+  (
+    RegExp(r'^larger than (\d+) bytes$'),
+    (m) => 'Die Datei ist zu groß (höchstens ${_g(m, 1)} Byte).',
   ),
   (
     RegExp(r'^(the current|the voltage) must be finite and > 0$'),
@@ -201,12 +236,27 @@ String _detail(String d) {
 /// Whole messages and category prefixes (`IoError`, `jouleon_core::Error`, field solver).
 final List<_Rule> _rules = [
   (RegExp(r'^cancelled by the caller$'), (m) => 'Abgebrochen.'),
-  (RegExp(r'^PLECS file: (.*)$', dotAll: true), (m) => _plecsDetail(_g(m, 1))),
+  (RegExp(
+      r'^(?:invalid parameter: )?PLECS file: (.*)$',
+      dotAll: true,
+    ), (m) => _plecsDetail(_g(m, 1))),
   (
     RegExp(
       r'^(?:duplicate part id: (.+)|id (.+) is already used by the built-in library)$',
     ),
     (m) => 'Die ID „${m.group(1) ?? _g(m, 2)}“ gibt es schon.',
+  ),
+  (
+    RegExp(r'^(?:invalid parameter: )?.*: field id is empty$'),
+    (m) => 'Bitte eine ID eintragen.',
+  ),
+  (
+    RegExp(
+      r'^(?:invalid parameter: )?(.*): example parts must not claim a datasheet',
+    ),
+    (m) =>
+        'Die ID „${_g(m, 1)}“ geht nicht: „example-“ ist für Beispielteile '
+        'reserviert.',
   ),
   (
     RegExp(

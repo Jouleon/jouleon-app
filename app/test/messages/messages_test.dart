@@ -46,6 +46,29 @@ void main() {
       germanError('${file}the voltage must be finite and > 0'),
       'Die Spannung muss größer als 0 sein.',
     );
+    // A note about a missing value, and a variable without a lower limit.
+    expect(
+      germanError(
+        'invalid parameter: ${file}conduction loss with the gate off: i = -7.5 '
+        'is outside the data of the file, -50 to -0.5',
+      ),
+      'Body-Diode: Der Strom (-7,5 A) liegt außerhalb der Daten der Datei '
+      '(-50 bis -0,5 A).',
+    );
+    expect(
+      germanError(
+        '${file}Vgon = 25.5 is outside the range of the file, - to 20',
+      ),
+      'Vgon = 25,5 liegt außerhalb des Bereichs der Datei (höchstens 20).',
+    );
+    expect(
+      germanError('${file}has no turn-on loss'),
+      'In der Datei fehlt: Einschaltenergie.',
+    );
+    expect(
+      germanError(': field id is empty'),
+      'Bitte eine ID eintragen.',
+    );
     expect(germanError('${file}something new'), 'PLECS-Datei: something new');
     expect(germanError('duplicate part id: a'), 'Die ID „a“ gibt es schon.');
   });

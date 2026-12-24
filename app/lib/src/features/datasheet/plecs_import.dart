@@ -382,7 +382,10 @@ class _PlecsImportFormState extends ConsumerState<PlecsImportForm> {
                   ],
                 ),
                 for (final n in _values?.notes ?? const <String>[])
-                  Text('• $n', style: theme.textTheme.bodySmall),
+                  Text(
+                    '• ${localizedError(n)}',
+                    style: theme.textTheme.bodySmall,
+                  ),
                 if (_model.comment.isNotEmpty) ...[
                   const SizedBox(height: 8),
                   ExpansionTile(
