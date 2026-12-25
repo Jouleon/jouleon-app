@@ -1039,7 +1039,7 @@
   "projectInductorFitUnbounded": "no limits",
   "projectInductorTurnsError": "Integer ≥ 1",
   "projectInductorEnabledTitle": "Inductor in the loss balance",
-  "projectInductorEnabledSubtitle": "Core and winding losses, winding temperature",
+  "projectInductorEnabledSubtitle": "Core and winding losses, winding temperature. The start values fit the buck example; the Magnetics page designs a matching inductor",
   "projectInductorLLabel": "L (information only)",
   "projectInductorLHelper": "empty = not given; the losses use ΔI_L",
   "projectInductorVeLabel": "V_e (effective core volume)",

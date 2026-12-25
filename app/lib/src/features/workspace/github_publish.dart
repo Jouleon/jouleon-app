@@ -70,6 +70,8 @@ Future<PublishedRelease> publishGitHubRelease(
             esr: file.simulation.esr,
             cOut: file.simulation.cOut,
           ),
+          esr: file.simulation.esr,
+          cOut: file.simulation.cOut,
           version: report.version(),
           date: report.now(),
           components: report.components(),

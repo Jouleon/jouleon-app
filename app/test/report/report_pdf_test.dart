@@ -205,19 +205,57 @@ void main() {
       ('de', 'S.', 'Datenblatt'),
     ]) {
       setActiveLanguageCode(lang);
-      for (final (revision, page, r, n) in [
-        ('Rev 23/Aug', 'p. 1', '23/Aug', '1'),
-        ('Rev. 2.2', 'pp. 5–7', '2.2', '5–7'),
-        ('Revision 3', 'S. 4', '3', '4'),
-        ('rev:B', 'Seite 4–6', 'B', '4–6'),
-        ('3', '4–6', '3', '4–6'),
-        // Not a prefix.
-        ('Review copy', 'Package drawing', 'Review copy', 'Package drawing'),
-        ('Rev', 'S7', 'Rev', '7'),
+      // The text brings its own prefix: printed as it is.
+      for (final (revision, page) in [
+        (
+          'Rev 23/Aug',
+          'p. 1 ratings; p. 2 electrical characteristics; p. 3 R_th,jc; p. 7 Fig. 13',
+        ),
+        ('Rev. 2.2', 'pp. 5–7'),
+        ('Revision 3', 'S. 4'),
+        ('rev:B', 'Seite 4–6'),
+        ('Rev', 'Fig. 4'),
       ]) {
-        expect(cite(revision, page), '$name: M, T, Rev. $r, $p $n');
+        expect(cite(revision, page), '$name: M, T, $revision, $page');
+      }
+      for (final (revision, page) in [
+        ('3', '4–6'),
+        ('Review copy', 'Package drawing'),
+      ]) {
+        expect(cite(revision, page), '$name: M, T, Rev. $revision, $p $page');
       }
     }
+  });
+
+  test('output capacitor: C_out and ESR among the inputs, its table with the share of '
+      'the total loss', () async {
+    final text = await textOf(
+      ReportData(
+        project: buckProject,
+        balance: const LossBalance(
+          warnings: [],
+          devices: [],
+          totalW: 4,
+          capacitor: CapacitorLoss(iRms: 8, esrW: 1, vRipple: 2.5),
+        ),
+        version: '0.1.0',
+        date: DateTime(2026, 11, 28),
+        components: components,
+        esr: 15.625e-3,
+        cOut: 180e-6,
+      ),
+    );
+    expectAll(text, [
+      'C_out (Ausgangskondensator)',
+      '180 µF',
+      'ESR des Ausgangskondensators',
+      '15,63 mΩ',
+      'Ausgangskondensator',
+      '8 A',
+      '1 W',
+      '2,5 V',
+      '25,0 %',
+    ]);
   });
 
   // In 3.9.0 the long datasheet source left the type column narrower than one word, and

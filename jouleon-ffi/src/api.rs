@@ -987,7 +987,7 @@ pub struct CapacitorLoss {
     /// Loss ESR·I_rms² in W; 0 without an ESR ([`SimulationDto::esr`]).
     pub esr_w: f64,
     /// Peak-to-peak output voltage ripple in V; `None` in the analytic mode without
-    /// [`SimulationDto::c_out`].
+    /// [`SimulationDto::c_out`], where the template has no nominal value for it.
     pub v_ripple: Option<f64>,
 }
 

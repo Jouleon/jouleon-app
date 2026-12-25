@@ -94,7 +94,7 @@ List<ReportSection> reportSections(ReportData data) {
     (
       heading: l.reportSectionInputs,
       header: [l.reportColumnQuantity, l.reportColumnValue],
-      rows: _inputRows(data.project, data.mode),
+      rows: _inputRows(data),
     ),
     (
       heading: l.reportSectionParts,
@@ -196,7 +196,7 @@ Future<Uint8List> buildReportPdf(
         _heading(currentL10n.reportSectionInputs),
         _table(
           [currentL10n.reportColumnQuantity, currentL10n.reportColumnValue],
-          _inputRows(p, data.mode),
+          _inputRows(data),
           numericFrom: 1,
         ),
         _heading(currentL10n.reportSectionParts),
@@ -329,7 +329,8 @@ String _value(double v, String unit, {bool prefix = true}) => switch (unit) {
   _ => prefix ? formatSi(v, unit) : '${formatSiInput(v, prefix: false)} $unit',
 };
 
-List<List<String>> _inputRows(ProjectDto p, SimulationModeDto mode) {
+List<List<String>> _inputRows(ReportData data) {
+  final ReportData(project: p, :mode) = data;
   final t = p.thermal;
   return [
     [currentL10n.reportRowProjectName, p.name],
@@ -345,6 +346,10 @@ List<List<String>> _inputRows(ProjectDto p, SimulationModeDto mode) {
         ],
       ] else
         [f.label, _value(f.get(p.study), f.unit, prefix: f.prefix)],
+    if (data.cOut case final c?)
+      [currentL10n.simulationCOutLabel, formatSi(c, 'F')],
+    if (data.esr case final r?)
+      [currentL10n.simulationEsrLabel, formatSi(r, 'Ω')],
     if (p.study.inductor case final i?) ...[
       [
         currentL10n.reportRowInductorL,

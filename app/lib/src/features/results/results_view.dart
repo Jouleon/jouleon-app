@@ -600,7 +600,7 @@ class LossBalanceBars extends StatelessWidget {
   );
 }
 
-/// Core and winding losses and the winding temperature of the buck inductor.
+/// Core and winding losses and the winding temperature of the inductor.
 class InductorLossView extends StatelessWidget {
   const InductorLossView({
     super.key,

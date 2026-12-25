@@ -55,7 +55,11 @@ List<ResultRow> compareBalances(
       c(a.inductor?.tWinding),
       c(b.inductor?.tWinding),
     ),
-    ResultRow(l.reportCapacitorTitle, esr(a.capacitor), esr(b.capacitor)),
+    ResultRow(
+      '${l.reportCapacitorTitle}: ${l.resultsCapacitorEsrLoss}',
+      esr(a.capacitor),
+      esr(b.capacitor),
+    ),
     ResultRow(
       l.compareResultsClamp,
       a.clampW == null ? null : w(a.clampW!),

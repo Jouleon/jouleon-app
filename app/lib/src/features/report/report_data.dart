@@ -11,16 +11,17 @@ String get examplePartMarker => currentL10n.reportExamplePartMarker;
 /// Whether [libraryId] names a generic example part (`example-*`) of the built-in library.
 bool isExamplePart(String libraryId) => libraryId.startsWith('example-');
 
-/// A prefix that the source text brings itself (`Rev 23/Aug`, `Revision 2.1`); the report puts
-/// its own in front. Only before white space or a digit, so `Review copy` stays whole.
-final _revisionPrefix = RegExp(
-  r'^rev(ision)?(\.\s*|:\s*|\s+|(?=\d))(?=\S)',
+/// A revision that brings its own prefix (`Rev 23/Aug`, `Revision 2.1`): printed as it is, the
+/// report adds none. `Review copy` is no such text.
+final _ownRevisionPrefix = RegExp(
+  r'^rev(ision)?(?![a-z])',
   caseSensitive: false,
 );
 
-/// The same for pages, English and German (`p. 1`, `pp. 5-7`, `page 3`, `S. 4`, `Seite 4`).
-final _pagePrefix = RegExp(
-  r'^(pp?|pages?|s|seiten?)(\.\s*|\s+|(?=\d))(?=\d)',
+/// The same for pages and figures, English and German (`p. 1 ratings; p. 3 R_th`, `pp. 5-7`,
+/// `S. 4`, `Seite 4`, `Fig. 7`).
+final _ownPagePrefix = RegExp(
+  r'^(pp?|pages?|s|seiten?|fig|figures?|abb)(\.\s*|\s+|(?=\d))(?=\d)',
   caseSensitive: false,
 );
 
@@ -31,12 +32,12 @@ String datasheetCitation(DatasheetSourceDto d) =>
       [
         '${d.manufacturer}, ${d.title}',
         if (d.documentNumber case final n?) n,
-        currentL10n.reportDatasheetRevision(
-          d.revision.trim().replaceFirst(_revisionPrefix, ''),
-        ),
-        currentL10n.reportDatasheetPage(
-          d.page.trim().replaceFirst(_pagePrefix, ''),
-        ),
+        _ownRevisionPrefix.hasMatch(d.revision.trim())
+            ? d.revision.trim()
+            : currentL10n.reportDatasheetRevision(d.revision.trim()),
+        _ownPagePrefix.hasMatch(d.page.trim())
+            ? d.page.trim()
+            : currentL10n.reportDatasheetPage(d.page.trim()),
         if (d.url case final u?) u,
       ].join(', '),
     );
@@ -62,6 +63,8 @@ class ReportData {
     required this.date,
     required this.components,
     this.mode = SimulationModeDto.analytic,
+    this.esr,
+    this.cOut,
     this.sweep,
   });
 
@@ -73,6 +76,10 @@ class ReportData {
 
   /// Simulation mode that [balance] comes from.
   final SimulationModeDto mode;
+
+  /// Series resistance in Ω and capacitance in F of the output capacitor in [balance]
+  /// (simulation settings of the file); null: not given.
+  final double? esr, cOut;
 
   /// Jouleon version (`coreVersion()`).
   final String version;

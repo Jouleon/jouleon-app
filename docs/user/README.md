@@ -656,9 +656,11 @@ instead of typing it:
 - **"From component data":** a winding on a core with an air gap (A_e, l_e, μ_r, total gap l_g,
   turns N, and optionally the window height of the gapped leg), A_L value and turns, round wire, wire pair, coaxial line, PCB trace above a ground
   plane, or a plate / MLCC capacitor (area, dielectric thickness, ε_r, layers).
-- **"From current ripple"** (buck L, flyback L_m) and **"From voltage ripple"** (C_out): the
+- **"From current ripple"** (inductor of buck, half bridge, boost, full bridge and
+  push-pull, flyback L_m) and **"From voltage ripple"** (C_out): the
   inductance for a peak-to-peak ripple ΔI, or the output capacitance for a ripple ΔV, at the
-  project's operating point (ideal components). The inductance at the CCM/DCM boundary is shown
+  project's operating point (ideal components; an ESR of the output capacitor adds to ΔV and is
+  not included). The inductance at the CCM/DCM boundary is shown
   too.
 
 At an air gap the field widens and the inductance rises. With the window height the calculator

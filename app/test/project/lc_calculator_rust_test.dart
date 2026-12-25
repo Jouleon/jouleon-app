@@ -159,7 +159,7 @@ void main() {
     final applied = await gappedCore(tester);
     await tester.tap(find.byKey(const Key('lc.calculate')));
     await tester.pump();
-    expect(find.textContaining('Ohne Streufluss gerechnet'), findsOneWidget);
+    expect(find.textContaining('Ohne Randfeld gerechnet'), findsOneWidget);
     final shown = tester.widget<Text>(find.byKey(const Key('lc.result'))).data!;
     await tester.tap(find.byKey(const Key('lc.apply')));
     await tester.pumpAndSettle();
@@ -177,7 +177,7 @@ void main() {
     await tester.pump();
     final f = 1 + 5.84e-3 / math.sqrt(8e-4) * math.log(2 * 56e-3 / 5.84e-3);
     expect(
-      find.textContaining('Streuflussfaktor F = ${formatSiAny(f, '')}'),
+      find.textContaining('Randfeldfaktor F = ${formatSiAny(f, '')}'),
       findsOneWidget,
     );
     await tester.tap(find.byKey(const Key('lc.apply')));
@@ -188,32 +188,33 @@ void main() {
     expect(applied.single, closeTo(l, 5e-4 * l));
   });
 
-  testWidgets('from a ripple target the value is rounded up: '
-      'C = 11.76·0.52941/(100 kHz·8.5 V) = 7.3246 µF gives 7.325 µF', (
-    tester,
-  ) async {
-    final applied = await open(
-      tester,
-      unit: 'F',
-      ripple: const LcRippleContext(
-        topology: 'boost',
-        values: {
-          'v_in': 400,
-          'v_out': 850,
-          'i_out': 11.76,
-          'f_sw': 100e3,
-          'i_ripple': 5,
-        },
-      ),
-    );
-    await type(tester, 'delta_v', '8.5');
-    await tester.tap(find.byKey(const Key('lc.calculate')));
-    await tester.pump();
-    await tester.tap(find.byKey(const Key('lc.apply')));
-    await tester.pumpAndSettle();
-    const exact = 11.76 * (1 - 400 / 850) / (100e3 * 8.5);
-    expect(applied.single, greaterThanOrEqualTo(exact));
-    expect(applied.single, lessThan(exact * 1.001));
-    expect(formatSi(applied.single, 'F'), '7,325 µF');
-  });
+  testWidgets(
+    'from a ripple target the value is rounded up: '
+    'C = 11.76·0.52941/(100 kHz·8.6 V) = 7.2394 µF gives 7.240 µF, not 7.239 µF',
+    (tester) async {
+      final applied = await open(
+        tester,
+        unit: 'F',
+        ripple: const LcRippleContext(
+          topology: 'boost',
+          values: {
+            'v_in': 400,
+            'v_out': 850,
+            'i_out': 11.76,
+            'f_sw': 100e3,
+            'i_ripple': 5,
+          },
+        ),
+      );
+      await type(tester, 'delta_v', '8.6');
+      await tester.tap(find.byKey(const Key('lc.calculate')));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('lc.apply')));
+      await tester.pumpAndSettle();
+      const exact = 11.76 * (1 - 400 / 850) / (100e3 * 8.6);
+      expect(applied.single, greaterThanOrEqualTo(exact));
+      expect(applied.single, lessThan(exact * 1.001));
+      expect(formatSi(applied.single, 'F'), '7,24 µF');
+    },
+  );
 }

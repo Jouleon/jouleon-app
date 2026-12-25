@@ -1700,7 +1700,7 @@ class CapacitorLoss {
   final double esrW;
 
   /// Peak-to-peak output voltage ripple in V; `None` in the analytic mode without
-  /// [`SimulationDto::c_out`].
+  /// [`SimulationDto::c_out`], where the template has no nominal value for it.
   final double? vRipple;
 
   const CapacitorLoss({required this.iRms, required this.esrW, this.vRipple});

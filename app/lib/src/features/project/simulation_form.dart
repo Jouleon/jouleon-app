@@ -49,6 +49,7 @@ class SimulationForm extends ConsumerWidget {
       double? value,
       SimulationDto Function(SimulationDto, double?) set, {
       String? helper,
+      String? Function(double value)? validator,
     }) => SiField(
       fieldKey: 'sim.$key',
       label: label,
@@ -58,6 +59,7 @@ class SimulationForm extends ConsumerWidget {
       missingError: missing.contains('sim.$key')
           ? context.l10n.simulationRequiredError
           : null,
+      validator: validator,
       onChanged: (v) => edit((s) => set(s, v)),
       onCleared: () => edit((s) => set(s, null)),
     );
@@ -112,8 +114,10 @@ class SimulationForm extends ConsumerWidget {
                   (s, v) => s.copyWith(cOut: () => v),
                   helper: requiredInputs.contains('sim.cOut')
                       ? context.l10n.simulationCOutHelper
-                      : circuit
-                      ? null
+                      : circuit ||
+                            topology == Topology.fullBridge ||
+                            topology == Topology.pushPull
+                      ? null // default: nominal value at the operating point
                       : context.l10n.simulationCOutAnalyticHelper,
                 ),
                 LcCalculatorButton(
@@ -135,6 +139,8 @@ class SimulationForm extends ConsumerWidget {
                 sim.esr,
                 (s, v) => s.copyWith(esr: () => v),
                 helper: context.l10n.simulationEsrHelper,
+                validator: (v) =>
+                    v >= 0 ? null : context.l10n.field2dInputMustBeNonNegative,
               ),
             ],
             if (circuit && topology == Topology.b6)

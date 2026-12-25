@@ -117,8 +117,9 @@ Future<ReportData> collectReportData(
   ReportSweep? sweep;
   final req = ref.read(lastSweepRequestProvider);
   // The sweep section is not an input of the balance: a sweep set up after the calculation
-  // still belongs to these inputs.
+  // still belongs to these inputs. The ESR changes the losses of every point.
   if (req != null &&
+      req.esr == simulation?.esr &&
       sameInputsButSweep(
         req.project,
         project,
@@ -138,6 +139,8 @@ Future<ReportData> collectReportData(
     project: projectAsStored(project),
     balance: balance,
     mode: simulation?.mode ?? SimulationModeDto.analytic,
+    esr: simulation?.esr,
+    cOut: simulation?.cOut,
     version: api.version(),
     date: api.now(),
     components: api.components(),
