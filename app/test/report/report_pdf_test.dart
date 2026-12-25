@@ -166,6 +166,52 @@ void main() {
     ]);
   });
 
+  // In 3.9.0 the long datasheet source left the type column narrower than one word, and
+  // "MOSFET" was broken into single letters.
+  test('long part and source texts leave the type column readable', () async {
+    setActiveLanguageCode('en');
+    final text = await textOf(
+      ReportData(
+        project: buckProject.copyWith(
+          parts: const [
+            PartDto(id: 'hs', libraryId: 'long', kind: DeviceKind.mosfet),
+            PartDto(id: 'ls', libraryId: 'long', kind: DeviceKind.mosfet),
+          ],
+        ),
+        balance: buckBalance,
+        version: '0.1.0',
+        date: DateTime(2026),
+        components: const [
+          ComponentInfo(
+            isExample: false,
+            id: 'long',
+            description:
+                'Maker 1200 V, 40 mΩ (15 V), TO-247-4; switching energies with '
+                'R_G = 4 Ω, V_GS = −5/+15 V at 25 °C',
+            technology: 'SiC',
+            kind: DeviceKind.mosfet,
+            origin: ComponentOriginDto.builtin,
+            datasheet: DatasheetSourceDto(
+              title: 'LONG40 1200 V 34 mΩ',
+              manufacturer: 'Maker Semiconductor (Brand)',
+              revision: '23/Aug',
+              page:
+                  '1 ratings; p. 2 electrical characteristics; p. 3 R_th,jc; '
+                  'p. 7 Fig. 13',
+              url: 'https://assets.example.com/LONG40MT12K_datasheet.pdf',
+            ),
+          ),
+        ],
+      ),
+    );
+    expectAll(text, [
+      'Role Type Library part Source',
+      'High-side switch MOSFET long',
+      'Low-side switch MOSFET long',
+      'https://assets.example.com/LONG40MT12K_datasheet.pdf',
+    ]);
+  });
+
   test('shared heat sink: T_sink, efficiency and R_th,sa appear', () async {
     final project = buckProject.copyWith(
       thermal: const ThermalDto(

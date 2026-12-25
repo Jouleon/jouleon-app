@@ -207,6 +207,7 @@ Future<Uint8List> buildReportPdf(
           ],
           _partRows(data),
           numericFrom: 99,
+          columnWidths: _partColumnWidths,
         ),
         _heading(currentL10n.reportSectionLossBalance),
         _totals(data.balance),
@@ -283,11 +284,23 @@ pw.Widget _heading(String s) => pw.Padding(
   child: _text(s, size: 14, bold: true),
 );
 
+/// Column widths of the parts tables (role or symbol, type, library part, source). The automatic
+/// widths follow the longest text: next to a datasheet source the type column got narrower than
+/// one word, and "MOSFET" was broken into single letters.
+const _partColumnWidths = <int, pw.TableColumnWidth>{
+  0: pw.FlexColumnWidth(1.7),
+  1: pw.FlexColumnWidth(1.1),
+  2: pw.FlexColumnWidth(2.2),
+  3: pw.FlexColumnWidth(5.5),
+};
+
 pw.Widget _table(
   List<String> header,
   List<List<String>> rows, {
   required int numericFrom,
+  Map<int, pw.TableColumnWidth>? columnWidths,
 }) => pw.TableHelper.fromTextArray(
+  columnWidths: columnWidths,
   headers: header,
   data: [for (final r in rows) r],
   headerStyle: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold),
@@ -887,6 +900,7 @@ Future<Uint8List> buildCircuitReportPdf(
               ],
               rows,
               numericFrom: 99,
+              columnWidths: _partColumnWidths,
             ),
             _heading(currentL10n.reportSectionThermal),
             _table(
