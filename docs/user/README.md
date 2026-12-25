@@ -594,11 +594,14 @@ shows the heat in each chip over the window and the peaks of V_DS, I_D and V_GS.
 - **Built-in MOSFETs.** `example-detailed-sic-1200v` has invented values. G3R40MT12K and G3F25MT06K
   have datasheet values; the line below the choice says where the result does not fit: at 175 °C the
   switching loss comes out about 40 % too low, for the G3F25MT06K also with large gate resistors.
+  With a small one (2.2 Ω) compare only the loss per period of the G3F25MT06K with the datasheet: the
+  calculated edge is too fast, so most of the turn-on loss appears as ringing instead of E_on, and the
+  overshoot is too high.
 - **Your own MOSFET.** "New MOSFET" takes the values of a datasheet: two points of the transfer
   characteristic, the capacitance curves, the internal gate resistance, R_DS(on), the body diode
   and the package. The fields start empty; the grey numbers only show how to write a value. SPICE
   models of manufacturers cannot be loaded. The devices are kept in `detailed_mosfets.json` on this
-  computer, not in the project.
+  computer, not in the project; in the web demo only until you close the page.
 - **Stray inductance** comes from the layout and decides the overshoot. With two MOSFETs enter
   half of the commutation loop for each, with a MOSFET and a diode all of it. Do not draw it in the
   schematic: an ideal switch that interrupts the current of an inductor gives a voltage without a
