@@ -16,6 +16,7 @@ import 'package:jouleon/src/features/project/project_controller.dart';
 import 'package:jouleon/src/features/project/project_edit.dart';
 import 'package:jouleon/src/features/settings/settings_page.dart';
 import 'package:jouleon/src/features/studies/study_files.dart';
+import 'package:jouleon/src/features/studies/study_widgets.dart';
 import 'package:jouleon/src/features/sweep/sweep_model.dart';
 import 'package:jouleon/src/rust/api.dart';
 import 'package:jouleon/src/rust/frb_generated.dart';
@@ -253,6 +254,21 @@ void main() {
       expect(back.values, cur.values);
       expect(back.interpolation, cur.interpolation);
     });
+  });
+
+  test('the change dialog rounds numbers, but never hides a difference', () {
+    ProjectChangeDto change(double? a, double? b) =>
+        ProjectChangeDto(path: 'x', oldNumber: a, newNumber: b);
+    expect(changeTexts(change(2, 0.00043604407874396823)), [
+      '2',
+      formatSiInput(0.0004360441, prefix: false),
+    ]);
+    expect(changeTexts(change(1234567, null)), [
+      formatSiInput(1234567, prefix: false),
+      '—',
+    ]);
+    final close = changeTexts(change(0.1, 0.1000000001));
+    expect(close.first, isNot(close.last));
   });
 
   group('Magnetik', () {
