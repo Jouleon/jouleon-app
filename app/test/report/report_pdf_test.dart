@@ -1,6 +1,8 @@
 // PDF report built from fixed Rust results: the text of the PDF must hold every input value,
 // the loss balance with units and the example-part marker. Expected text is written out by
 // hand. Rust is loaded only for the template registry (the device role names).
+import 'dart:io';
+
 import 'package:jouleon/l10n/l10n.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -33,6 +35,27 @@ const components = [
     origin: ComponentOriginDto.builtin,
   ),
 ];
+
+/// A real part whose description and datasheet source fill several lines.
+const longPart = ComponentInfo(
+  isExample: false,
+  id: 'long',
+  description:
+      'Maker 1200 V, 40 mΩ (15 V), TO-247-4; switching energies with '
+      'R_G = 4 Ω, V_GS = −5/+15 V at 25 °C',
+  technology: 'SiC',
+  kind: DeviceKind.mosfet,
+  origin: ComponentOriginDto.builtin,
+  datasheet: DatasheetSourceDto(
+    title: 'LONG40 1200 V 34 mΩ',
+    manufacturer: 'Maker Semiconductor (Brand)',
+    revision: '23/Aug',
+    page:
+        '1 ratings; p. 2 electrical characteristics; p. 3 R_th,jc; '
+        'p. 7 Fig. 13',
+    url: 'https://assets.example.com/LONG40MT12K_datasheet.pdf',
+  ),
+);
 
 ReportData buckReport({ReportSweep? sweep}) => ReportData(
   project: buckProject,
@@ -164,6 +187,63 @@ void main() {
       'Datenblatt: Maker, XYZ120 1200 V SiC MOSFET, DS-42, Rev. 3, S. 4–6, '
           'https://example.com/xyz120.pdf',
     ]);
+  });
+
+  // In 3.9.0 the long datasheet source left the type column narrower than one word, and
+  // "MOSFET" was broken into single letters.
+  test('long part and source texts leave the type column readable', () async {
+    setActiveLanguageCode('en');
+    final text = await textOf(
+      ReportData(
+        project: buckProject.copyWith(
+          parts: const [
+            PartDto(id: 'hs', libraryId: 'long', kind: DeviceKind.mosfet),
+            PartDto(id: 'ls', libraryId: 'long', kind: DeviceKind.mosfet),
+          ],
+        ),
+        balance: buckBalance,
+        version: '0.1.0',
+        date: DateTime(2026),
+        components: const [longPart],
+      ),
+    );
+    expectAll(text, [
+      'Role Type Library part Source',
+      'High-side switch MOSFET long',
+      'Low-side switch MOSFET long',
+      'https://assets.example.com/LONG40MT12K_datasheet.pdf',
+    ]);
+  });
+
+  test('the type column stays readable in the circuit report too', () async {
+    setActiveLanguageCode('en');
+    final project = projectFileFromJson(
+      json: File('assets/examples/controlled-buck.jouleon').readAsStringSync(),
+    ).project;
+    final bytes = await buildCircuitReportPdf(
+      CircuitReportData(
+        project: project.copyWith(
+          parts: const [
+            PartDto(
+              id: 'high_side',
+              libraryId: 'long',
+              kind: DeviceKind.mosfet,
+            ),
+            PartDto(id: 'low_side', libraryId: 'long', kind: DeviceKind.mosfet),
+          ],
+        ),
+        devices: const [],
+        elementPower: const [],
+        pSourcesW: 0,
+        windowStart: 0,
+        windowEnd: 1e-3,
+        version: '0.1.0',
+        date: DateTime(2026),
+        components: const [longPart],
+      ),
+      compress: false,
+    );
+    expectAll(pdfText(bytes), ['HS MOSFET long', 'LS MOSFET long']);
   });
 
   test('shared heat sink: T_sink, efficiency and R_th,sa appear', () async {

@@ -9,6 +9,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jouleon/src/features/results/results_providers.dart';
 import 'package:jouleon/src/features/results/results_view.dart';
+import 'package:jouleon/src/features/results/simulation_run.dart';
 import 'package:jouleon/src/features/results/waveform_panel.dart';
 import 'package:jouleon/src/rust/api.dart';
 import 'package:jouleon/src/widgets/line_plot.dart';
@@ -176,6 +177,78 @@ void main() {
     expect(text(tester, 'results.totalW'), '4 W');
     expect(find.byKey(const Key('waveform.error')), findsOneWidget);
   });
+
+  // "Calculate" on an unchanged project invalidates the provider of the same file (see
+  // conversation.dart); in 3.9.0 the second run's result was dropped and the results stayed
+  // on "running" for ever.
+  test(
+    'an invalidated run calculates again and shows the new result',
+    () async {
+      final api = ControlledApi();
+      final c = ProviderContainer(
+        overrides: [resultsApiProvider.overrideWithValue(api)],
+      );
+      addTearDown(c.dispose);
+      final p = simulationRunProvider(
+        ProjectFileDto(project: buckProject, simulation: shooting),
+      );
+      final sub = c.listen(p, (_, _) {});
+      addTearDown(sub.close);
+      await pumpEventQueue();
+      final first = FakeWaveforms();
+      api.runs.single.finish(shootingRun, first);
+      await pumpEventQueue();
+      expect(sub.read().phase, RunPhase.done);
+
+      c.invalidate(p);
+      expect(sub.read().phase, RunPhase.running);
+      await pumpEventQueue();
+      expect(api.runs, hasLength(2));
+      expect(first.disposed, isTrue);
+      final second = FakeWaveforms();
+      api.runs.last.finish(shootingRun, second);
+      await pumpEventQueue();
+      expect(sub.read().phase, RunPhase.done);
+      expect(sub.read().waveforms, same(second));
+      expect(sub.read().analytic, isNotNull);
+      expect(second.disposed, isFalse);
+    },
+  );
+
+  test(
+    'a run invalidated while it runs is stopped, only the new one counts',
+    () async {
+      final api = ControlledApi();
+      final c = ProviderContainer(
+        overrides: [resultsApiProvider.overrideWithValue(api)],
+      );
+      addTearDown(c.dispose);
+      final p = simulationRunProvider(
+        ProjectFileDto(project: buckProject, simulation: shooting),
+      );
+      final sub = c.listen(p, (_, _) {});
+      addTearDown(sub.close);
+      // Before the first start: nothing of that build may start any more.
+      c.invalidate(p);
+      sub.read();
+      await pumpEventQueue();
+      expect(api.runs, hasLength(1));
+
+      c.invalidate(p);
+      sub.read();
+      await pumpEventQueue();
+      expect(api.runs, hasLength(2));
+      expect(api.runs.first.cancelled, isTrue);
+      final late = FakeWaveforms();
+      api.runs.first.finish(shootingRun, late);
+      await pumpEventQueue();
+      expect(late.disposed, isTrue);
+      expect(sub.read().phase, RunPhase.running);
+      api.runs.last.finish(shootingRun);
+      await pumpEventQueue();
+      expect(sub.read().phase, RunPhase.done);
+    },
+  );
 
   testWidgets(
     'mode, iterations, residuals and the analytic comparison column',

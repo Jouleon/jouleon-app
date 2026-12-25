@@ -81,9 +81,11 @@ class SimulationRunController extends Notifier<SimulationRunState> {
   /// The project file this controller calculates.
   final ProjectFileDto file;
 
-  /// Bumped by [cancel] and [restart]; results of older runs are dropped.
+  /// Bumped by [cancel], [restart] and on dispose; results of older runs are dropped.
+  ///
+  /// Riverpod builds this same object again after `ref.invalidate` ("Calculate" on an
+  /// unchanged project), so nothing here may stay in a disposed state.
   int _token = 0;
-  bool _disposed = false;
 
   /// The run in progress, `null` when none is.
   RunHandle? _handle;
@@ -101,17 +103,19 @@ class SimulationRunController extends Notifier<SimulationRunState> {
   @override
   SimulationRunState build() {
     ref.onDispose(() {
-      _disposed = true;
       _token++;
       _handle?.cancel();
       _handle = null;
       _freeWaveforms();
     });
-    Future.microtask(_start);
+    final token = _token;
+    Future.microtask(() {
+      if (_current(token)) _start();
+    });
     return const SimulationRunState(phase: RunPhase.running);
   }
 
-  bool _current(int token) => !_disposed && token == _token;
+  bool _current(int token) => token == _token;
 
   Future<void> _start() async {
     final token = _token;
