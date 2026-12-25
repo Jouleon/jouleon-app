@@ -1,4 +1,4 @@
-// "Magnetics" page (magnetics designer, V20-APP-02): design inputs of the buck inductor of the
+// "Magnetics" page (magnetics designer, V20-APP-02): design inputs of the filter inductor of the
 // open project (core from the library, material from the library or own Steinmetz values with
 // μ_r and B_sat, turns, air gap, conductor), the evaluation (L, B̂, saturation margin, losses,
 // ΔT, fill) and the turns/gap proposal with confirmed apply.
@@ -166,8 +166,7 @@ class _MagneticsPageState extends ConsumerState<MagneticsPage> {
   void _setInductor(InductorDto i) =>
       ref.read(projectProvider.notifier).setInductor(i);
 
-  InductorDto? get _ind =>
-      ref.read(projectProvider).project.study.buck?.inductor;
+  InductorDto? get _ind => ref.read(projectProvider).project.study.inductor;
 
   void _editDesign(InductorDesignDto Function(InductorDesignDto) f) {
     final ind = _ind;
@@ -251,8 +250,7 @@ class _MagneticsPageState extends ConsumerState<MagneticsPage> {
   @override
   Widget build(BuildContext context) {
     final project = ref.watch(projectProvider.select((s) => s.project));
-    final buck = project.study.buck;
-    final ind = buck?.inductor;
+    final ind = project.study.inductor;
     final theme = Theme.of(context);
     final children = <Widget>[
       Text(
@@ -282,7 +280,7 @@ class _MagneticsPageState extends ConsumerState<MagneticsPage> {
     ];
     if (_transformer) {
       children.add(const TransformerDesigner());
-    } else if (buck == null) {
+    } else if (!studyHasInductor(topology: project.study.topology)) {
       children.add(
         EmptyState(
           key: const Key('magnetics.noBuck'),
@@ -385,7 +383,7 @@ class _MagneticsPageState extends ConsumerState<MagneticsPage> {
           _ResultView(result: _result!),
         ],
         const Divider(height: 32),
-        _proposalSection(buck, ind, project, theme),
+        _proposalSection(ind, project, theme),
       ]);
     }
     return ListView(
@@ -961,12 +959,12 @@ class _MagneticsPageState extends ConsumerState<MagneticsPage> {
   }
 
   Widget _proposalSection(
-    BuckStudyDto buck,
     InductorDto ind,
     ProjectDto project,
     ThemeData theme,
   ) {
-    final lDefault = _lTarget ?? buck.l ?? ind.l ?? 10e-6;
+    final lDefault =
+        _lTarget ?? studyInductance(project: project) ?? ind.l ?? 10e-6;
     final tAmb = project.thermal.tAmbient;
     final p = _proposal;
     return Column(

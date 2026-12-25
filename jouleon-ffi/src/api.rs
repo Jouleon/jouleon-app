@@ -571,6 +571,11 @@ pub struct StudyDto {
     /// Generic template study (values and part roles by registry key), `Some` iff
     /// `topology` is one of the v2.3.0 templates ([`template_registry`]).
     pub template: Option<TemplateStudyDto>,
+    /// Filter inductor whose core and winding losses are part of the balance (buck since
+    /// format v5; half bridge, boost, full bridge and push-pull since v15); `None`: ideal
+    /// inductor, not in the loss balance. An error for a topology without one
+    /// ([`study_has_inductor`]).
+    pub inductor: Option<InductorDto>,
     /// Schematic stored with a template study (format v11, `study.schematic`); `None` for
     /// none and always for Circuit (its schematic is [`CircuitStudyDto::schematic`]).
     pub schematic: Option<crate::schematic::SchematicDto>,
@@ -654,19 +659,16 @@ pub struct BuckStudyDto {
     pub high_side: String,
     /// [`PartDto::id`] of the low-side switch (kind Mosfet).
     pub low_side: String,
-    /// Output inductor whose core and winding losses are part of the balance (format v5);
-    /// `None`: ideal inductor, not in the loss balance.
-    pub inductor: Option<InductorDto>,
 }
 
 // ---------------------------------------------------------------------------------------------
-// Buck inductor (format v5 of `jouleon-io`, `jouleon_io::Inductor`)
+// Filter inductor (format v5 and v15 of `jouleon-io`, `jouleon_io::Inductor`)
 //
 // Plain structs and field-less enums as above: a variant is a `kind` enum plus the fields of
 // that variant; fields of other variants must be absent. Mapping in `crate::inductor`.
 // ---------------------------------------------------------------------------------------------
 
-/// Inductor of a buck study (mirrors `jouleon_io::Inductor`).
+/// Filter inductor of a study (mirrors `jouleon_io::Inductor`).
 #[derive(Debug, Clone, PartialEq)]
 pub struct InductorDto {
     /// Inductance in H (> 0), informational only (the losses use the operating point's
@@ -843,7 +845,7 @@ pub struct InductorThermalDto {
     pub c_th: Option<f64>,
 }
 
-/// Losses and temperature of the buck inductor (mirrors `jouleon_io::InductorResult`).
+/// Losses and temperature of the filter inductor (mirrors `jouleon_io::InductorResult`).
 #[derive(Debug, Clone, PartialEq)]
 pub struct InductorLoss {
     /// Core loss in W.
@@ -906,7 +908,31 @@ pub fn list_magnetic_materials() -> Vec<MagneticMaterialInfo> {
         .collect()
 }
 
-/// Default inductor for a buck study: the values of the example file
+/// Whether `topology` has a filter inductor that [`StudyDto::inductor`] can describe
+/// (`jouleon_io::Study::inductor_slot`): buck, half bridge, boost, full bridge, push-pull.
+#[flutter_rust_bridge::frb(sync)]
+pub fn study_has_inductor(topology: Topology) -> bool {
+    crate::convert::has_inductor(topology)
+}
+
+/// Inductance in H of the filter inductor that gives the ripple of the project's operating point
+/// (`jouleon_io::study_inductor_waveform`): the target of a turns / gap proposal. `None` for a
+/// study without a filter inductor or an operating point the core rejects.
+#[flutter_rust_bridge::frb(sync)]
+pub fn study_inductance(project: ProjectDto) -> Option<f64> {
+    let p = crate::convert::to_project(&project).ok()?;
+    Some(jouleon_io::study_inductor_waveform(&p).ok()?.l)
+}
+
+/// Whether `topology` has an output capacitor ([`LossBalance::capacitor`],
+/// [`SimulationDto::c_out`], [`SimulationDto::esr`]): buck, half bridge, boost, full bridge,
+/// flyback, push-pull.
+#[flutter_rust_bridge::frb(sync)]
+pub fn study_has_output_capacitor(topology: Topology) -> bool {
+    crate::convert::has_output_capacitor(topology)
+}
+
+/// Default inductor for a study: the values of the example file
 /// `crates/jouleon-io/tests/data/v5_buck_inductor_table.jouleon` (library material
 /// `example-ferrite`) without an AC factor (F_R ≡ 1).
 #[flutter_rust_bridge::frb(sync)]
@@ -953,6 +979,18 @@ pub struct B6StudyDto {
     pub diodes: Vec<String>,
 }
 
+/// Output capacitor at the operating point (mirrors `jouleon_io::CapacitorResult`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct CapacitorLoss {
+    /// RMS current in A.
+    pub i_rms: f64,
+    /// Loss ESR·I_rms² in W; 0 without an ESR ([`SimulationDto::esr`]).
+    pub esr_w: f64,
+    /// Peak-to-peak output voltage ripple in V; `None` in the analytic mode without
+    /// [`SimulationDto::c_out`].
+    pub v_ripple: Option<f64>,
+}
+
 /// Loss balance of one device.
 #[derive(Debug, Clone, PartialEq)]
 pub struct DeviceLoss {
@@ -986,20 +1024,23 @@ pub struct LossBalance {
     /// One entry per device, in study order (buck / half bridge: high side, low side;
     /// B6: six IGBTs, then six diodes).
     pub devices: Vec<DeviceLoss>,
-    /// Total loss in W: all devices plus, for a buck with an inductor, the inductor
-    /// (`jouleon_io::ProjectResult::total_loss`).
+    /// Total loss in W: all devices plus the inductor, the clamp and the output capacitor's ESR
+    /// loss where the project has them (`jouleon_io::ProjectResult::total_loss`).
     pub total_w: f64,
     /// Heat-sink temperature in °C for a shared heat sink, `None` for per-device paths.
     pub t_sink: Option<f64>,
     /// Efficiency, dimensionless (0 … 1); `None` while the core does not define it.
     pub efficiency: Option<f64>,
-    /// Losses and temperature of the buck inductor; `None` without an inductor. Included in
+    /// Losses and temperature of the filter inductor; `None` without an inductor. Included in
     /// `total_w` and `efficiency`.
     pub inductor: Option<InductorLoss>,
     /// Loss of the RCD clamp of a flyback in W (`jouleon_io::ProjectResult::clamp_loss`);
     /// `None` for every other study. Included in `total_w` and `efficiency`, so the devices,
-    /// the inductor and the clamp add up to the total.
+    /// the inductor, the capacitor and the clamp add up to the total.
     pub clamp_w: Option<f64>,
+    /// Current, ESR loss and voltage ripple of the output capacitor; `None` for a topology
+    /// without one. Its loss is included in `total_w` and `efficiency`.
+    pub capacitor: Option<CapacitorLoss>,
     /// Model validity warnings, display text (format v6, `jouleon_io::loss_warning_message`):
     /// inductor core outside its Steinmetz fit range or saturated, analytic buck beyond the
     /// CCM boundary, junction temperature above T_j,max.
@@ -1102,9 +1143,17 @@ pub fn project_validate(project: ProjectDto) -> Result<(), String> {
 
 /// Evaluates the project's study at its electro-thermal steady state via
 /// `jouleon_io::evaluate_document` (placements resolve to the embedded components first, then
-/// to the built-in library). Async on the Dart side.
-pub fn project_evaluate(project: ProjectDto) -> Result<LossBalance, String> {
-    let doc = crate::convert::to_document(&project)?;
+/// to the built-in library). `esr` in Ω and `c_out` in F: output capacitor of the file's
+/// simulation settings ([`SimulationDto::esr`], [`SimulationDto::c_out`]), for its loss and
+/// voltage ripple. Async on the Dart side.
+pub fn project_evaluate(
+    project: ProjectDto,
+    esr: Option<f64>,
+    c_out: Option<f64>,
+) -> Result<LossBalance, String> {
+    let mut doc = crate::convert::to_document(&project)?;
+    doc.project.simulation.esr = esr;
+    doc.project.simulation.c_out = c_out;
     let r = jouleon_io::evaluate_document(&doc).map_err(|e| e.to_string())?;
     Ok(crate::convert::balance(&doc.project, r))
 }
@@ -1195,12 +1244,16 @@ pub fn project_drop_unused_components(project: ProjectDto) -> Result<ProjectDto,
 /// Errors (whole sweep): inconsistent or structurally invalid project, `param` not part of the
 /// topology, non-finite `from`/`to`, `n` = 0 or `n` > 10 000. A calculation that fails at one
 /// value is reported in that [`SweepPoint::error`] and the sweep continues.
+///
+/// `esr` in Ω: series resistance of the output capacitor ([`SimulationDto::esr`]), its loss
+/// counts in every point.
 pub fn project_sweep(
     project: ProjectDto,
     param: SweepParam,
     from: f64,
     to: f64,
     n: u32,
+    esr: Option<f64>,
 ) -> Result<Vec<SweepPoint>, String> {
     if !(from.is_finite() && to.is_finite()) {
         return Err(format!("sweep range {from} … {to} is not finite"));
@@ -1210,7 +1263,8 @@ pub fn project_sweep(
             "number of sweep points must be 1 … {MAX_SWEEP_POINTS}, got {n}"
         ));
     }
-    let doc = crate::convert::to_document(&project)?;
+    let mut doc = crate::convert::to_document(&project)?;
+    doc.project.simulation.esr = esr;
     doc.validate().map_err(|e| e.to_string())?;
     let base = &doc.project;
     // Fails early if the topology has no such parameter.
@@ -1249,7 +1303,7 @@ pub fn project_sweep(
                     let p = crate::convert::with_param(base, param, value)?;
                     SweepPoint {
                         value,
-                        balance: Some(crate::convert::balance(&p, res)),
+                        balance: Some(crate::convert::balance(&p, *res)),
                         error: None,
                     }
                 }
@@ -1300,8 +1354,12 @@ pub struct SimulationDto {
     pub ss_tol: Option<f64>,
     /// Largest integration step in s (> 0).
     pub h_max: Option<f64>,
-    /// Buck / half bridge, modes 2 and 3: output capacitance in F (> 0), required there.
+    /// Output capacitance in F (> 0): required in modes 2 and 3 (full bridge and push-pull:
+    /// nominal value when `None`), for the output ripple and the schematic in mode 1.
     pub c_out: Option<f64>,
+    /// Equivalent series resistance of the output capacitor in Ω (≥ 0, format v15), used in
+    /// every mode; `None`: no ESR loss.
+    pub esr: Option<f64>,
     /// B6, modes 2 and 3: output (fundamental) frequency in Hz (> 0), required there.
     pub f_out: Option<f64>,
 }
@@ -4466,7 +4524,8 @@ mod tests {
         a.simulation.mode = SimulationModeDto::Analytic;
         let ra = project_run(a.clone()).unwrap();
         assert!(ra.periodic.is_none());
-        assert_eq!(ra.balance, project_evaluate(a.project).unwrap());
+        let (esr, c_out) = (a.simulation.esr, a.simulation.c_out);
+        assert_eq!(ra.balance, project_evaluate(a.project, esr, c_out).unwrap());
     }
 
     #[test]

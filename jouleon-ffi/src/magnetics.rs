@@ -55,7 +55,7 @@ pub struct BsatPointDto {
     pub b_sat: f64,
 }
 
-/// Magnetics design inputs of the buck inductor (mirrors `jouleon_io::InductorDesign`, file
+/// Magnetics design inputs of the filter inductor (mirrors `jouleon_io::InductorDesign`, file
 /// key `study.inductor.design`, format version 8).
 #[derive(Debug, Clone, PartialEq)]
 pub struct InductorDesignDto {
@@ -479,12 +479,12 @@ fn result_dto(r: &MagneticDesignResult) -> MagneticsResultDto {
     }
 }
 
-/// Evaluates the design of the buck inductor of `file` (`jouleon_io::evaluate_magnetics_design`).
+/// Evaluates the design of the filter inductor of `file` (`jouleon_io::evaluate_magnetics_design`).
 /// Async on the Dart side (an F_R from the field solver is solved again).
 ///
 /// # Errors
 ///
-/// No buck inductor with design inputs, unknown core or material, and the core's errors.
+/// No inductor with design inputs, unknown core or material, and the core's errors.
 pub fn magnetics_evaluate(file: ProjectFileDto) -> Result<MagneticsResultDto, String> {
     let doc = crate::sim::to_document(&file)?;
     jouleon_io::evaluate_magnetics_design(&doc)
@@ -547,7 +547,7 @@ fn proposal_dto(p: &DesignProposal) -> DesignProposalDto {
     }
 }
 
-/// Turns / gap proposal for the buck inductor of `file` (`jouleon_io::propose_magnetics_design`).
+/// Turns / gap proposal for the filter inductor of `file` (`jouleon_io::propose_magnetics_design`).
 /// Async on the Dart side.
 ///
 /// # Errors
@@ -577,7 +577,7 @@ pub fn magnetics_propose(
 ///
 /// # Errors
 ///
-/// The project has no buck inductor with design inputs.
+/// The project has no inductor with design inputs.
 #[flutter_rust_bridge::frb(sync)]
 pub fn magnetics_apply_candidate(
     file: ProjectFileDto,

@@ -13,6 +13,7 @@ import 'package:jouleon/src/features/magnetics/magnetics_page.dart';
 import 'package:jouleon/src/features/mission/mission_page.dart';
 import 'package:jouleon/src/features/optimizer/optimizer_page.dart';
 import 'package:jouleon/src/features/project/project_controller.dart';
+import 'package:jouleon/src/features/project/project_edit.dart';
 import 'package:jouleon/src/features/settings/settings_page.dart';
 import 'package:jouleon/src/features/studies/study_files.dart';
 import 'package:jouleon/src/features/sweep/sweep_model.dart';
@@ -312,11 +313,65 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(const Key('proposal.apply')));
         await tester.pumpAndSettle();
-        final after = c.read(projectProvider).project.study.buck!.inductor!;
+        final after = c.read(projectProvider).project.study.inductor!;
         expect(after.turns, isNot(equals(0)));
         expect(c.read(projectProvider).dirty, isTrue);
       },
     );
+
+    testWidgets('a boost gets its inductor design without a buck project', (
+      tester,
+    ) async {
+      final c = await pump(
+        tester,
+        MagneticsPage(onOpenField: () {}),
+        project: example('boost-converter'),
+      );
+      expect(find.byKey(const Key('magnetics.noBuck')), findsNothing);
+      // 1 A instead of 5 A and an air gap: the small example core carries it.
+      final p = c.read(projectProvider).project;
+      final t = p.study.template!.withValue('i_out', 1);
+      c
+          .read(projectProvider.notifier)
+          .update(p.copyWith(study: p.study.copyWith(template: t)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('magnetics.create')));
+      await tester.pumpAndSettle();
+      // l_g ≈ μ0·N²·A_e/L = 4π·10⁻⁷·10²·69 mm²/11.25 µH = 0.77 mm.
+      for (final (key, text) in [('turns', '10'), ('gap', '0.77')]) {
+        final field = find.byKey(Key('magnetics.$key'));
+        await tester.ensureVisible(field);
+        await tester.enterText(field, text);
+        await tester.pump();
+      }
+      await tester.ensureVisible(find.byKey(const Key('magnetics.evaluate')));
+      await tester.tap(find.byKey(const Key('magnetics.evaluate')));
+      await tester.pump();
+      await waitFor(
+        tester,
+        () => find.byKey(const Key('magnetics.result')).evaluate().isNotEmpty,
+      );
+      final s = c.read(projectProvider);
+      expect(s.project.study.topology, Topology.boost);
+      expect(s.project.study.inductor!.design, isNotNull);
+      // The stored schematic of the template is still there.
+      expect(s.project.study.schematic, isNotNull);
+      // I_L = 1 A·48 V/12 V = 4 A, ΔI = 4 A: a peak of 6 A.
+      final r = (await tester.runAsync(() => magneticsEvaluate(file: s.file)))!;
+      expect(r.iPeak, closeTo(6, 1e-9));
+      expect(r.l, closeTo(11.25e-6, 0.05 * 11.25e-6));
+    });
+
+    testWidgets('a topology without a filter inductor offers none', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        MagneticsPage(onOpenField: () {}),
+        project: example('flyback-converter'),
+      );
+      expect(find.byKey(const Key('magnetics.noBuck')), findsOneWidget);
+    });
 
     testWidgets('create a design and switch the conductor kind', (
       tester,
@@ -325,19 +380,16 @@ void main() {
       expect(find.byKey(const Key('magnetics.create')), findsOneWidget);
       await tester.tap(find.byKey(const Key('magnetics.create')));
       await tester.pumpAndSettle();
-      var d = c.read(projectProvider).project.study.buck!.inductor!.design!;
+      var d = c.read(projectProvider).project.study.inductor!.design!;
       expect(d.core, listMagneticCores().first.id);
       await tester.tap(find.text('Litze'));
       await tester.pumpAndSettle();
-      d = c.read(projectProvider).project.study.buck!.inductor!.design!;
+      d = c.read(projectProvider).project.study.inductor!.design!;
       expect(d.conductor.kind, ConductorKind.litz);
       expect(find.byKey(const Key('magnetics.strands')), findsOneWidget);
       // Saved and read back through Rust unchanged (format 8 design section).
       final json = c.read(projectProvider.notifier).toJson();
-      expect(
-        projectFileFromJson(json: json).project.study.buck!.inductor!.design,
-        d,
-      );
+      expect(projectFileFromJson(json: json).project.study.inductor!.design, d);
     });
   });
 

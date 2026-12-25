@@ -327,7 +327,7 @@ class MissionDeviceDto {
 
 /// Result of [`mission_run_controlled`].
 class MissionOutput {
-  /// One entry per heat source, in study order (the buck inductor last, id `inductor`).
+  /// One entry per heat source, in study order (the filter inductor last, id `inductor`).
   final List<MissionDeviceDto> devices;
 
   /// Ambient temperature in °C over s, decimated.

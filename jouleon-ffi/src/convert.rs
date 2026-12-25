@@ -122,6 +122,26 @@ pub(crate) fn topology_of(t: TemplateTopology) -> Topology {
     }
 }
 
+/// Whether the template of `t` has a filter inductor (`jouleon_io::Study::inductor_slot`).
+pub(crate) fn has_inductor(t: Topology) -> bool {
+    template_topology(t).is_some_and(|t| {
+        jouleon_io::template_default_project(t)
+            .study
+            .inductor_slot()
+            .is_some()
+    })
+}
+
+/// Whether the template of `t` has an output capacitor (`jouleon_io::study_capacitor_current`).
+pub(crate) fn has_output_capacitor(t: Topology) -> bool {
+    template_topology(t).is_some_and(|t| {
+        matches!(
+            jouleon_io::study_capacitor_current(&jouleon_io::template_default_project(t)),
+            Ok(Some(_))
+        )
+    })
+}
+
 /// `true` for the v2.3.0 templates, which the DTO carries generically ([`TemplateStudyDto`]).
 fn is_generic(t: Topology) -> bool {
     !matches!(
@@ -339,11 +359,7 @@ pub(crate) fn to_project(d: &ProjectDto) -> Result<Project, String> {
             },
             high_side: b.high_side.clone(),
             low_side: b.low_side.clone(),
-            inductor: b
-                .inductor
-                .as_ref()
-                .map(crate::inductor::to_io)
-                .transpose()?,
+            inductor: None,
             schematic: None,
         },
         (Topology::HalfBridge, None, Some(h), None) => Study::HalfBridge {
@@ -356,6 +372,7 @@ pub(crate) fn to_project(d: &ProjectDto) -> Result<Project, String> {
             },
             high_side: h.high_side.clone(),
             low_side: h.low_side.clone(),
+            inductor: None,
             schematic: None,
         },
         (Topology::B6, None, None, Some(b)) => Study::B6 {
@@ -378,6 +395,12 @@ pub(crate) fn to_project(d: &ProjectDto) -> Result<Project, String> {
     };
     if let (Some(slot), Some(sch)) = (study.template_schematic_mut(), &s.schematic) {
         *slot = Some(crate::schematic::to_io(sch)?);
+    }
+    if let Some(l) = &s.inductor {
+        *study
+            .inductor_slot()
+            .ok_or_else(|| format!("study.inductor: {:?} has no filter inductor", s.topology))? =
+            Some(crate::inductor::to_io(l)?);
     }
     Ok(Project {
         name: d.name.clone(),
@@ -460,6 +483,7 @@ pub(crate) fn from_project(p: &Project) -> ProjectDto {
         b6: None,
         circuit: None,
         template: None,
+        inductor: p.study.inductor().map(crate::inductor::from_io),
         schematic: p.study.template_schematic().map(crate::schematic::from_io),
     };
     let study = match &p.study {
@@ -467,7 +491,6 @@ pub(crate) fn from_project(p: &Project) -> ProjectDto {
             operating_point: op,
             high_side,
             low_side,
-            inductor,
             ..
         } => StudyDto {
             buck: Some(BuckStudyDto {
@@ -482,7 +505,6 @@ pub(crate) fn from_project(p: &Project) -> ProjectDto {
                 f_sw: op.f_sw,
                 high_side: high_side.clone(),
                 low_side: low_side.clone(),
-                inductor: inductor.as_ref().map(crate::inductor::from_io),
             }),
             ..empty(Topology::Buck)
         },
@@ -616,6 +638,11 @@ pub(crate) fn balance(p: &Project, r: ProjectResult) -> LossBalance {
         efficiency: r.efficiency,
         inductor: r.inductor.as_ref().map(crate::inductor::loss),
         clamp_w: r.clamp_loss,
+        capacitor: r.capacitor.map(|c| crate::api::CapacitorLoss {
+            i_rms: c.i_rms,
+            esr_w: c.p_esr,
+            v_ripple: c.v_ripple,
+        }),
         warnings: r
             .warnings
             .iter()

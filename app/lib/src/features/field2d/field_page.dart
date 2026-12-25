@@ -1,6 +1,6 @@
 // context.l10n.field2dTitle page: a field template with its SI inputs, the field image (triangles coloured by
 // value, legend, region outlines, zoom/pan), the R_ac(f) / F_R(f) sweep over a log frequency
-// axis, and "Apply to project" into the buck inductor of the open project.
+// axis, and "Apply to project" into the filter inductor of the open project.
 //
 // Every number comes from jouleon-fem2d through jouleon-ffi; Dart formats and plots.
 import 'dart:async';
@@ -567,8 +567,10 @@ class _SweepResults extends ConsumerWidget {
     if (!s.info.eddy) return const SizedBox.shrink();
     final theme = Theme.of(context);
     final sw = s.sweep;
-    final isBuck = ref.watch(
-      projectProvider.select((p) => p.project.study.topology == Topology.buck),
+    final hasInductor = studyHasInductor(
+      topology: ref.watch(
+        projectProvider.select((p) => p.project.study.topology),
+      ),
     );
     void apply(ApplyKind kind) {
       final ok = ref.read(fieldProvider.notifier).apply(kind);
@@ -646,18 +648,18 @@ class _SweepResults extends ConsumerWidget {
             children: [
               FilledButton.icon(
                 key: const Key('field.apply.table'),
-                onPressed: isBuck ? () => apply(ApplyKind.table) : null,
+                onPressed: hasInductor ? () => apply(ApplyKind.table) : null,
                 icon: const Icon(Icons.input),
                 label: Text(context.l10n.field2dApplyTable),
               ),
               if (sw.template == FieldTemplate.foilWinding)
                 OutlinedButton.icon(
                   key: const Key('field.apply.fem2d'),
-                  onPressed: isBuck ? () => apply(ApplyKind.fem2d) : null,
+                  onPressed: hasInductor ? () => apply(ApplyKind.fem2d) : null,
                   icon: const Icon(Icons.functions),
                   label: Text(context.l10n.field2dApplyFem2d),
                 ),
-              if (!isBuck)
+              if (!hasInductor)
                 Text(
                   context.l10n.field2dBuckOnly,
                   style: theme.textTheme.bodySmall,

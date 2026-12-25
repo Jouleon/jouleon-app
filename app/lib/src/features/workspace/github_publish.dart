@@ -65,7 +65,11 @@ Future<PublishedRelease> publishGitHubRelease(
       final pdf = await report.build(
         ReportData(
           project: projectAsStored(file.project),
-          balance: await results.evaluate(file.project),
+          balance: await results.evaluate(
+            file.project,
+            esr: file.simulation.esr,
+            cOut: file.simulation.cOut,
+          ),
           version: report.version(),
           date: report.now(),
           components: report.components(),

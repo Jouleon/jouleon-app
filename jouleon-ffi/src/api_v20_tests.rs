@@ -36,15 +36,7 @@ fn v8_files_round_trip_byte_identical() {
     let o = project_file_from_json(OPTIMIZER.into()).unwrap();
     assert!(o.project.optimizer.is_some());
     let i = project_file_from_json(INDUCTOR_DESIGN.into()).unwrap();
-    let design = i
-        .project
-        .study
-        .buck
-        .unwrap()
-        .inductor
-        .unwrap()
-        .design
-        .unwrap();
+    let design = i.project.study.inductor.unwrap().design.unwrap();
     assert_eq!(design.core, "example-ee-core");
     assert_eq!(design.conductor.kind, ConductorKind::Round);
     assert_eq!(design.gap, 0.00133);
@@ -76,8 +68,7 @@ fn every_conductor_kind_round_trips() {
         },
     ];
     for c in conductors {
-        let b = f.project.study.buck.as_mut().unwrap();
-        let ind = b.inductor.as_mut().unwrap();
+        let ind = f.project.study.inductor.as_mut().unwrap();
         let d = ind.design.as_mut().unwrap();
         d.conductor = c.clone();
         d.mu_r = Some(2000.0);
@@ -89,8 +80,9 @@ fn every_conductor_kind_round_trips() {
         assert_eq!(project_file_from_json(json).unwrap(), f);
     }
     // A conductor DTO without the fields of its kind is an error, not a silent default.
-    let b = f.project.study.buck.as_mut().unwrap();
-    b.inductor
+    f.project
+        .study
+        .inductor
         .as_mut()
         .unwrap()
         .design
@@ -285,14 +277,7 @@ fn magnetics_designer_equals_io() {
     assert_eq!(c.gap, q.candidates[0].l_g);
 
     let applied = magnetics_apply_candidate(dto.clone(), c.turns, c.gap).unwrap();
-    let ind = applied
-        .project
-        .study
-        .buck
-        .clone()
-        .unwrap()
-        .inductor
-        .unwrap();
+    let ind = applied.project.study.inductor.clone().unwrap();
     assert_eq!(ind.turns, c.turns);
     assert_eq!(ind.design.unwrap().gap, c.gap);
     let diff = project_file_diff(dto, applied).unwrap();
@@ -386,4 +371,45 @@ fn custom_thermal_matches_the_heated_cylinder() {
         &FieldControl::new(),
     )
     .is_err());
+}
+
+/// jouleon/jouleon#398, #399: the inductor of a boost and the ESR of its output capacitor go
+/// through the DTOs and into the balance.
+#[test]
+fn boost_inductor_and_output_capacitor() {
+    let text = include_str!("../tests/shared/jouleon-io/data/v14_boost.jouleon");
+    let mut f = project_file_from_json(text.into()).unwrap();
+    assert!(study_has_inductor(Topology::Boost) && !study_has_inductor(Topology::Dab));
+    assert!(study_has_output_capacitor(Topology::Flyback));
+    assert!(!study_has_output_capacitor(Topology::B6));
+    // L = V_in·D/(ΔI·f) = 400·(9/17)/(5·1e5) = 423.529 µH.
+    let l = study_inductance(f.project.clone()).unwrap();
+    assert!((l - 400.0 * (9.0 / 17.0) / 5e5).abs() < 1e-9, "{l}");
+    let plain = project_run(f.clone()).unwrap().balance;
+    let c = plain.capacitor.unwrap();
+    // I_out = 11.76 A, I_L = 24.99 A: √((8/17)·(24.99² + 5²/12) − 11.76²) = 12.5126 A; no ESR,
+    // no loss.
+    assert!((c.i_rms - 12.5126).abs() < 1e-3 && c.esr_w == 0.0, "{c:?}");
+
+    f.project.study.inductor = Some(inductor_new());
+    f.simulation.esr = Some(5e-3);
+    let json = project_file_to_json(f.clone()).unwrap();
+    assert_eq!(project_file_from_json(json.clone()).unwrap(), f);
+    let run = project_run(f.clone()).unwrap().balance;
+    // The analytic results view and the sweep have the ESR loss, too.
+    let (esr, c_out) = (f.simulation.esr, f.simulation.c_out);
+    assert_eq!(
+        project_evaluate(f.project.clone(), esr, c_out).unwrap(),
+        run
+    );
+    let pts = project_sweep(f.project, SweepParam::LoadCurrent, 11.76, 11.76, 1, esr).unwrap();
+    assert_eq!(pts[0].balance.as_ref().unwrap().total_w, run.total_w);
+    let want =
+        jouleon_io::evaluate_document(&jouleon_io::ProjectDocument::from_json(&json).unwrap())
+            .unwrap();
+    assert_eq!(run.total_w, want.total_loss);
+    assert_eq!(run.capacitor.unwrap().esr_w, want.capacitor.unwrap().p_esr);
+    let ind = run.inductor.unwrap().total_w;
+    assert_eq!(ind, want.inductor.unwrap().total());
+    assert!((run.total_w - plain.total_w - ind - run.capacitor.unwrap().esr_w).abs() < 1e-9);
 }

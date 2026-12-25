@@ -104,7 +104,9 @@ Future<ReportData> collectReportData(
   final api = ref.read(reportApiProvider);
   final LossBalance balance;
   if (simulation == null || simulation.mode == SimulationModeDto.analytic) {
-    balance = await ref.read(lossBalanceProvider(project).future);
+    balance = await ref.read(
+      lossBalanceProvider(balanceRequest(project, simulation)).future,
+    );
   } else {
     // The run that the results show; the report never shows analytic numbers for it.
     final file = ProjectFileDto(project: project, simulation: simulation);

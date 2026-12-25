@@ -189,6 +189,37 @@ void main() {
     ]);
   });
 
+  // The library writes "Rev 23/Aug" and "p. 1"; until 3.9.0 the report put its own prefix in
+  // front of that ("Rev. Rev 23/Aug, p. p. 1").
+  test('revision and page have their prefix once, in both languages', () {
+    String cite(String revision, String page) => datasheetCitation(
+      DatasheetSourceDto(
+        title: 'T',
+        manufacturer: 'M',
+        revision: revision,
+        page: page,
+      ),
+    );
+    for (final (lang, p, name) in [
+      ('en', 'p.', 'Datasheet'),
+      ('de', 'S.', 'Datenblatt'),
+    ]) {
+      setActiveLanguageCode(lang);
+      for (final (revision, page, r, n) in [
+        ('Rev 23/Aug', 'p. 1', '23/Aug', '1'),
+        ('Rev. 2.2', 'pp. 5–7', '2.2', '5–7'),
+        ('Revision 3', 'S. 4', '3', '4'),
+        ('rev:B', 'Seite 4–6', 'B', '4–6'),
+        ('3', '4–6', '3', '4–6'),
+        // Not a prefix.
+        ('Review copy', 'Package drawing', 'Review copy', 'Package drawing'),
+        ('Rev', 'S7', 'Rev', '7'),
+      ]) {
+        expect(cite(revision, page), '$name: M, T, Rev. $r, $p $n');
+      }
+    }
+  });
+
   // In 3.9.0 the long datasheet source left the type column narrower than one word, and
   // "MOSFET" was broken into single letters.
   test('long part and source texts leave the type column readable', () async {

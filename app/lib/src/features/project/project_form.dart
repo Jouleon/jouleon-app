@@ -279,7 +279,7 @@ class ProjectForm extends ConsumerWidget {
       if (generic) const TemplatePartPickers() else const _PartPickers(),
       heading(context.l10n.projectSectionThermal),
       const ThermalEditor(),
-      if (p.study.topology == Topology.buck) ...[
+      if (studyHasInductor(topology: p.study.topology)) ...[
         heading(context.l10n.projectSectionInductor),
         const InductorForm(),
       ],
@@ -305,13 +305,7 @@ class _BuckRippleInputState extends ConsumerState<_BuckRippleInput> {
     final cur = ref.read(projectProvider).project;
     final ctl = ref.read(projectProvider.notifier);
     ctl.update(
-      cur.copyWith(
-        study: StudyDto(
-          topology: Topology.buck,
-          buck: f(cur.study.buck!),
-          schematic: cur.study.schematic,
-        ),
-      ),
+      cur.copyWith(study: cur.study.copyWith(buck: f(cur.study.buck!))),
     );
   }
 

@@ -87,15 +87,7 @@ fn v12_keys_survive_load_and_save() {
         assert_eq!(lp.rainflow_hysteresis, Some(1.5));
         assert_eq!(lp.lifetime.unwrap().kind, LifetimeModelKind::Bayerer);
         assert_eq!(lp.lifetime.unwrap().d_bond, Some(300e-6));
-        let ind = dto
-            .project
-            .study
-            .buck
-            .as_ref()
-            .unwrap()
-            .inductor
-            .as_ref()
-            .unwrap();
+        let ind = dto.project.study.inductor.as_ref().unwrap();
         assert_eq!(ind.thermal.c_th, Some(25.0));
         assert!(ind.design.as_ref().unwrap().mu_bias.is_some());
         assert_eq!(ind.core.steinmetz_t.is_some(), inline);
@@ -135,15 +127,7 @@ fn inconsistent_variant_fields_are_reported() {
     assert!(e.contains("transformer.excitation"), "{e}");
 
     let mut f = project_file_from_json(v12_document(false).to_json().unwrap()).unwrap();
-    let ind = f
-        .project
-        .study
-        .buck
-        .as_mut()
-        .unwrap()
-        .inductor
-        .as_mut()
-        .unwrap();
+    let ind = f.project.study.inductor.as_mut().unwrap();
     ind.design.as_mut().unwrap().mu_bias.as_mut().unwrap().h = vec![0.0];
     let e = project_file_to_json(f).unwrap_err();
     assert!(e.contains("mu_bias"), "{e}");

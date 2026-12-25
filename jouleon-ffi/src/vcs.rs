@@ -1129,7 +1129,7 @@ mod tests {
     #[test]
     fn values_walk_objects_and_id_arrays() {
         let rows = values(
-            r#"{"format_version": 14, "name": "B", "parts": [{"id": "hs", "kind": "mosfet"}],
+            r#"{"format_version": 15, "name": "B", "parts": [{"id": "hs", "kind": "mosfet"}],
                 "study": {"operating_point": {"f_sw": 200000.0}}, "list": [1, 2]}"#,
         )
         .unwrap();

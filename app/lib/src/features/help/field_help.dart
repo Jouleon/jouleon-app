@@ -195,7 +195,13 @@ final Map<String, FieldHelp Function(AppLocalizations)> _help = {
     l.helpFieldSimCOutMeaning,
     'F',
     FieldBounds.positive,
-    range: l.helpFieldRangePositiveRequired,
+    range: l.helpFieldRangePositiveOrEmpty,
+  ),
+  'sim.esr': (l) => _h(
+    l.helpFieldSimEsrMeaning,
+    'Ω',
+    FieldBounds.nonNegative,
+    range: l.helpFieldRangeNonNegativeOrEmpty,
   ),
   'sim.fOut': (l) => _h(
     l.helpFieldSimFOutMeaning,

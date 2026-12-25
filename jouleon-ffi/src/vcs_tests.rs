@@ -32,7 +32,7 @@ impl Drop for Tmp {
     }
 }
 
-const BUCK: &str = r#"{"format_version": 14, "name": "Buck 48 V to 12 V", "units": "si",
+const BUCK: &str = r#"{"format_version": 15, "name": "Buck 48 V to 12 V", "units": "si",
  "parts": [{"id": "high_side", "library_id": "example-si-100v", "kind": "mosfet"},
            {"id": "low_side", "library_id": "example-si-100v", "kind": "mosfet"}],
  "thermal": {"type": "per_device", "t_ambient": 40.0,

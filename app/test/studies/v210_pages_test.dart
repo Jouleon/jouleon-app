@@ -282,7 +282,7 @@ void main() {
         project: example('buck-inductor-design'),
       );
       InductorDesignDto design() =>
-          c.read(projectProvider).project.study.buck!.inductor!.design!;
+          c.read(projectProvider).project.study.inductor!.design!;
       expect(design().muBias, isNull);
       await tapKey(tester, 'magnetics.muBias');
       expect(design().muBias!.kind, PermeabilityBiasKind.rolloff);
@@ -327,7 +327,6 @@ void main() {
       final back = projectFileFromJson(json: json)
           .project
           .study
-          .buck!
           .inductor!
           .design!;
       expect(back.muBias!.kind, PermeabilityBiasKind.rolloff);
@@ -367,8 +366,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      InductorDto ind() =>
-          c.read(projectProvider).project.study.buck!.inductor!;
+      InductorDto ind() => c.read(projectProvider).project.study.inductor!;
       expect(ind().thermal.cTh, isNull);
       final f = find.byKey(const Key('project.inductor.cTh'));
       await tester.ensureVisible(f);

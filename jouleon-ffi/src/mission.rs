@@ -309,7 +309,7 @@ pub(crate) const MAX_CYCLES: usize = 500;
 /// Result of [`mission_run_controlled`].
 #[derive(Debug, Clone, PartialEq)]
 pub struct MissionOutput {
-    /// One entry per heat source, in study order (the buck inductor last, id `inductor`).
+    /// One entry per heat source, in study order (the filter inductor last, id `inductor`).
     pub devices: Vec<MissionDeviceDto>,
     /// Ambient temperature in °C over s, decimated.
     pub t_ambient: DecimatedSeries,

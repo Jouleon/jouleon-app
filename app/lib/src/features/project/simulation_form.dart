@@ -102,7 +102,7 @@ class SimulationForm extends ConsumerWidget {
           key: ValueKey(sim.mode),
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (circuit && topology != Topology.b6)
+            if (studyHasOutputCapacitor(topology: topology)) ...[
               withLcCalculator(
                 option(
                   'cOut',
@@ -112,7 +112,9 @@ class SimulationForm extends ConsumerWidget {
                   (s, v) => s.copyWith(cOut: () => v),
                   helper: requiredInputs.contains('sim.cOut')
                       ? context.l10n.simulationCOutHelper
-                      : null,
+                      : circuit
+                      ? null
+                      : context.l10n.simulationCOutAnalyticHelper,
                 ),
                 LcCalculatorButton(
                   fieldKey: 'sim.cOut',
@@ -126,6 +128,15 @@ class SimulationForm extends ConsumerWidget {
                   },
                 ),
               ),
+              option(
+                'esr',
+                context.l10n.simulationEsrLabel,
+                'Ω',
+                sim.esr,
+                (s, v) => s.copyWith(esr: () => v),
+                helper: context.l10n.simulationEsrHelper,
+              ),
+            ],
             if (circuit && topology == Topology.b6)
               option(
                 'fOut',

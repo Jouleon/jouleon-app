@@ -12,19 +12,31 @@ import '../switching/switching_edge_source.dart';
 class ResultsApi {
   const ResultsApi();
 
-  /// Loss balance of [project] at its operating point (see `project_evaluate`).
-  Future<LossBalance> evaluate(ProjectDto project) =>
-      projectEvaluate(project: project);
+  /// Loss balance of [project] at its operating point (see `project_evaluate`), with the output
+  /// capacitor [esr] (Ω) and [cOut] (F) of its simulation settings.
+  Future<LossBalance> evaluate(
+    ProjectDto project, {
+    double? esr,
+    double? cOut,
+  }) => projectEvaluate(project: project, esr: esr, cOut: cOut);
 
   /// Linear sweep of [param] from [from] to [to] (unit of [param], ends inclusive) in [n]
-  /// points (see `project_sweep`).
+  /// points (see `project_sweep`); [esr] in Ω as for [evaluate].
   Future<List<SweepPoint>> sweep(
     ProjectDto project,
     SweepParam param,
     double from,
     double to,
-    int n,
-  ) => projectSweep(project: project, param: param, from: from, to: to, n: n);
+    int n, {
+    double? esr,
+  }) => projectSweep(
+    project: project,
+    param: param,
+    from: from,
+    to: to,
+    n: n,
+    esr: esr,
+  );
 
   /// Starts the evaluation of [file] in its own simulation mode with cancel and progress
   /// (see `project_run_controlled`): loss balance and, in the switching / shooting modes, the
@@ -178,11 +190,21 @@ Future<T> _logged<T>(Future<T> f, String where) =>
 // Errors are shown to the user right away; a retry would only repeat the same message.
 Duration? _noRetry(int _, Object _) => null;
 
+/// Inputs of the closed-form evaluation: the project and, of the simulation settings, the output
+/// capacitor (series resistance [esr] in Ω, capacitance [cOut] in F).
+typedef BalanceRequest = ({ProjectDto project, double? esr, double? cOut});
+
+/// [BalanceRequest] of [project] with the simulation settings [simulation] of its file.
+BalanceRequest balanceRequest(ProjectDto project, SimulationDto? simulation) =>
+    (project: project, esr: simulation?.esr, cOut: simulation?.cOut);
+
 /// Loss balance of a project, evaluated in Rust.
 final lossBalanceProvider = FutureProvider.autoDispose
-    .family<LossBalance, ProjectDto>(
-      (ref, project) => _logged(
-        ref.watch(resultsApiProvider).evaluate(project),
+    .family<LossBalance, BalanceRequest>(
+      (ref, r) => _logged(
+        ref
+            .watch(resultsApiProvider)
+            .evaluate(r.project, esr: r.esr, cOut: r.cOut),
         'loss balance',
       ),
       retry: _noRetry,
@@ -195,6 +217,7 @@ typedef SweepRequest = ({
   double from,
   double to,
   int n,
+  double? esr,
 });
 
 /// Points of a sweep, calculated in Rust.
@@ -203,7 +226,7 @@ final sweepProvider = FutureProvider.autoDispose
       (ref, r) => _logged(
         ref
             .watch(resultsApiProvider)
-            .sweep(r.project, r.param, r.from, r.to, r.n),
+            .sweep(r.project, r.param, r.from, r.to, r.n, esr: r.esr),
         'sweep',
       ),
       retry: _noRetry,

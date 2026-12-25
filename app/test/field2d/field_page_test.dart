@@ -165,17 +165,14 @@ void main() {
 
     // The default project is a buck without inductor: applying adds the default inductor
     // with the sweep's F_R table.
-    expect(
-      container.read(projectProvider).project.study.buck!.inductor,
-      isNull,
-    );
+    expect(container.read(projectProvider).project.study.inductor, isNull);
     await tester.tap(find.byKey(const Key('field.apply.table')));
     await tester.pump();
     expect(
       find.text('F_R-Tabelle in die Drossel des Projekts übernommen.'),
       findsOne,
     );
-    final ind = container.read(projectProvider).project.study.buck!.inductor!;
+    final ind = container.read(projectProvider).project.study.inductor!;
     final ac = ind.winding.acFactor;
     expect(ac.kind, AcFactorKind.table);
     expect(ac.frequencies, freqs);
@@ -183,7 +180,7 @@ void main() {
     expect(ind.core.material, 'example-ferrite');
     // It survives the round trip through the project file (Rust).
     final json = container.read(projectProvider.notifier).toJson();
-    final back = projectFileFromJson(json: json).project.study.buck!.inductor!;
+    final back = projectFileFromJson(json: json).project.study.inductor!;
     expect(back.winding.acFactor.factors, ac.factors);
     expect(container.read(projectProvider).dirty, isTrue);
     // Only the foil winding offers the field-solver specification.
@@ -207,7 +204,6 @@ void main() {
         .read(projectProvider)
         .project
         .study
-        .buck!
         .inductor!
         .winding
         .acFactor;
@@ -219,11 +215,11 @@ void main() {
     projectFileValidate(file: container.read(projectProvider).file);
   });
 
-  testWidgets('apply is disabled for a project that is not a buck', (
+  testWidgets('apply is disabled for a project without a filter inductor', (
     tester,
   ) async {
     await pumpPage(tester);
-    container.read(projectProvider.notifier).newProject(Topology.halfBridge);
+    container.read(projectProvider.notifier).newProject(Topology.flyback);
     await tester.tap(find.byKey(const Key('field.sweep')));
     await tester.pumpAndSettle();
     expect(

@@ -391,7 +391,7 @@ class ProjectSweepController extends Notifier<StudyRun<ProjectSweepResult>> {
         ? st.project.optimizer
         : null;
     final api = ref.read(sweepApiProvider);
-    _rememberForReport(st.project, sweep);
+    _rememberForReport(st.file, sweep);
     return runStudy<ProjectSweepResult>(
       call: (c) async => (
         project: st.project,
@@ -408,7 +408,8 @@ class ProjectSweepController extends Notifier<StudyRun<ProjectSweepResult>> {
 
   /// The PDF report shows a 1-D linear sweep of a template project with its full loss balance
   /// (`project_sweep`); record such a sweep for it.
-  void _rememberForReport(ProjectDto project, ProjectSweepDto sweep) {
+  void _rememberForReport(ProjectFileDto file, ProjectSweepDto sweep) {
+    final project = file.project;
     if (sweep.axes.length != 1) return;
     final a = sweep.axes.single;
     final param = a.parameter == null ? null : sweepParamOf(a.parameter!);
@@ -428,6 +429,7 @@ class ProjectSweepController extends Notifier<StudyRun<ProjectSweepResult>> {
       from: a.lower,
       to: a.upper,
       n: a.points,
+      esr: file.simulation.esr,
     ));
   }
 }

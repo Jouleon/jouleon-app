@@ -15,7 +15,7 @@ import 'schematic.dart';
 import 'transformer.dart';
 
 // These functions are ignored because they are not marked as `pub`: `check_map_args`, `datasheet`, `from_samples`, `series`, `signal`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// Version of the Rust core.
 String coreVersion() => RustLib.instance.api.crateApiCoreVersion();
@@ -45,7 +45,24 @@ CursorSpan plotCursorSpan({required double xA, required double xB}) =>
 List<MagneticMaterialInfo> listMagneticMaterials() =>
     RustLib.instance.api.crateApiListMagneticMaterials();
 
-/// Default inductor for a buck study: the values of the example file
+/// Whether `topology` has a filter inductor that [`StudyDto::inductor`] can describe
+/// (`jouleon_io::Study::inductor_slot`): buck, half bridge, boost, full bridge, push-pull.
+bool studyHasInductor({required Topology topology}) =>
+    RustLib.instance.api.crateApiStudyHasInductor(topology: topology);
+
+/// Inductance in H of the filter inductor that gives the ripple of the project's operating point
+/// (`jouleon_io::study_inductor_waveform`): the target of a turns / gap proposal. `None` for a
+/// study without a filter inductor or an operating point the core rejects.
+double? studyInductance({required ProjectDto project}) =>
+    RustLib.instance.api.crateApiStudyInductance(project: project);
+
+/// Whether `topology` has an output capacitor ([`LossBalance::capacitor`],
+/// [`SimulationDto::c_out`], [`SimulationDto::esr`]): buck, half bridge, boost, full bridge,
+/// flyback, push-pull.
+bool studyHasOutputCapacitor({required Topology topology}) =>
+    RustLib.instance.api.crateApiStudyHasOutputCapacitor(topology: topology);
+
+/// Default inductor for a study: the values of the example file
 /// `crates/jouleon-io/tests/data/v5_buck_inductor_table.jouleon` (library material
 /// `example-ferrite`) without an AC factor (F_R ≡ 1).
 InductorDto inductorNew() => RustLib.instance.api.crateApiInductorNew();
@@ -82,9 +99,18 @@ void projectValidate({required ProjectDto project}) =>
 
 /// Evaluates the project's study at its electro-thermal steady state via
 /// `jouleon_io::evaluate_document` (placements resolve to the embedded components first, then
-/// to the built-in library). Async on the Dart side.
-Future<LossBalance> projectEvaluate({required ProjectDto project}) =>
-    RustLib.instance.api.crateApiProjectEvaluate(project: project);
+/// to the built-in library). `esr` in Ω and `c_out` in F: output capacitor of the file's
+/// simulation settings ([`SimulationDto::esr`], [`SimulationDto::c_out`]), for its loss and
+/// voltage ripple. Async on the Dart side.
+Future<LossBalance> projectEvaluate({
+  required ProjectDto project,
+  double? esr,
+  double? cOut,
+}) => RustLib.instance.api.crateApiProjectEvaluate(
+  project: project,
+  esr: esr,
+  cOut: cOut,
+);
 
 /// The components embedded in `project`, for display (layout of [`list_components`]: MOSFETs,
 /// IGBT records, then the antiparallel diode of every IGBT record; origin
@@ -137,18 +163,23 @@ ProjectDto projectDropUnusedComponents({required ProjectDto project}) =>
 /// Errors (whole sweep): inconsistent or structurally invalid project, `param` not part of the
 /// topology, non-finite `from`/`to`, `n` = 0 or `n` > 10 000. A calculation that fails at one
 /// value is reported in that [`SweepPoint::error`] and the sweep continues.
+///
+/// `esr` in Ω: series resistance of the output capacitor ([`SimulationDto::esr`]), its loss
+/// counts in every point.
 Future<List<SweepPoint>> projectSweep({
   required ProjectDto project,
   required SweepParam param,
   required double from,
   required double to,
   required int n,
+  double? esr,
 }) => RustLib.instance.api.crateApiProjectSweep(
   project: project,
   param: param,
   from: from,
   to: to,
   n: n,
+  esr: esr,
 );
 
 /// New project file for `topology`: [`project_new`] with the analytic mode and no options.
@@ -1623,10 +1654,6 @@ class BuckStudyDto {
   /// [`PartDto::id`] of the low-side switch (kind Mosfet).
   final String lowSide;
 
-  /// Output inductor whose core and winding losses are part of the balance (format v5);
-  /// `None`: ideal inductor, not in the loss balance.
-  final InductorDto? inductor;
-
   const BuckStudyDto({
     required this.vIn,
     required this.vOut,
@@ -1636,7 +1663,6 @@ class BuckStudyDto {
     required this.fSw,
     required this.highSide,
     required this.lowSide,
-    this.inductor,
   });
 
   @override
@@ -1648,8 +1674,7 @@ class BuckStudyDto {
       l.hashCode ^
       fSw.hashCode ^
       highSide.hashCode ^
-      lowSide.hashCode ^
-      inductor.hashCode;
+      lowSide.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1663,8 +1688,34 @@ class BuckStudyDto {
           l == other.l &&
           fSw == other.fSw &&
           highSide == other.highSide &&
-          lowSide == other.lowSide &&
-          inductor == other.inductor;
+          lowSide == other.lowSide;
+}
+
+/// Output capacitor at the operating point (mirrors `jouleon_io::CapacitorResult`).
+class CapacitorLoss {
+  /// RMS current in A.
+  final double iRms;
+
+  /// Loss ESR·I_rms² in W; 0 without an ESR ([`SimulationDto::esr`]).
+  final double esrW;
+
+  /// Peak-to-peak output voltage ripple in V; `None` in the analytic mode without
+  /// [`SimulationDto::c_out`].
+  final double? vRipple;
+
+  const CapacitorLoss({required this.iRms, required this.esrW, this.vRipple});
+
+  @override
+  int get hashCode => iRms.hashCode ^ esrW.hashCode ^ vRipple.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is CapacitorLoss &&
+          runtimeType == other.runtimeType &&
+          iRms == other.iRms &&
+          esrW == other.esrW &&
+          vRipple == other.vRipple;
 }
 
 /// One Cauer stage.
@@ -3843,7 +3894,7 @@ class InductanceCurveDto {
           newtonIterations == other.newtonIterations;
 }
 
-/// Inductor of a buck study (mirrors `jouleon_io::Inductor`).
+/// Filter inductor of a study (mirrors `jouleon_io::Inductor`).
 class InductorDto {
   /// Inductance in H (> 0), informational only (the losses use the operating point's
   /// ripple); `None` if not given.
@@ -3907,7 +3958,7 @@ class InductorDto {
           design == other.design;
 }
 
-/// Losses and temperature of the buck inductor (mirrors `jouleon_io::InductorResult`).
+/// Losses and temperature of the filter inductor (mirrors `jouleon_io::InductorResult`).
 class InductorLoss {
   /// Core loss in W.
   final double coreW;
@@ -4066,8 +4117,8 @@ class LossBalance {
   /// B6: six IGBTs, then six diodes).
   final List<DeviceLoss> devices;
 
-  /// Total loss in W: all devices plus, for a buck with an inductor, the inductor
-  /// (`jouleon_io::ProjectResult::total_loss`).
+  /// Total loss in W: all devices plus the inductor, the clamp and the output capacitor's ESR
+  /// loss where the project has them (`jouleon_io::ProjectResult::total_loss`).
   final double totalW;
 
   /// Heat-sink temperature in °C for a shared heat sink, `None` for per-device paths.
@@ -4076,14 +4127,18 @@ class LossBalance {
   /// Efficiency, dimensionless (0 … 1); `None` while the core does not define it.
   final double? efficiency;
 
-  /// Losses and temperature of the buck inductor; `None` without an inductor. Included in
+  /// Losses and temperature of the filter inductor; `None` without an inductor. Included in
   /// `total_w` and `efficiency`.
   final InductorLoss? inductor;
 
   /// Loss of the RCD clamp of a flyback in W (`jouleon_io::ProjectResult::clamp_loss`);
   /// `None` for every other study. Included in `total_w` and `efficiency`, so the devices,
-  /// the inductor and the clamp add up to the total.
+  /// the inductor, the capacitor and the clamp add up to the total.
   final double? clampW;
+
+  /// Current, ESR loss and voltage ripple of the output capacitor; `None` for a topology
+  /// without one. Its loss is included in `total_w` and `efficiency`.
+  final CapacitorLoss? capacitor;
 
   /// Model validity warnings, display text (format v6, `jouleon_io::loss_warning_message`):
   /// inductor core outside its Steinmetz fit range or saturated, analytic buck beyond the
@@ -4098,6 +4153,7 @@ class LossBalance {
     this.efficiency,
     this.inductor,
     this.clampW,
+    this.capacitor,
     required this.warnings,
   });
 
@@ -4109,6 +4165,7 @@ class LossBalance {
       efficiency.hashCode ^
       inductor.hashCode ^
       clampW.hashCode ^
+      capacitor.hashCode ^
       warnings.hashCode;
 
   @override
@@ -4122,6 +4179,7 @@ class LossBalance {
           efficiency == other.efficiency &&
           inductor == other.inductor &&
           clampW == other.clampW &&
+          capacitor == other.capacitor &&
           warnings == other.warnings;
 }
 
@@ -4876,8 +4934,13 @@ class SimulationDto {
   /// Largest integration step in s (> 0).
   final double? hMax;
 
-  /// Buck / half bridge, modes 2 and 3: output capacitance in F (> 0), required there.
+  /// Output capacitance in F (> 0): required in modes 2 and 3 (full bridge and push-pull:
+  /// nominal value when `None`), for the output ripple and the schematic in mode 1.
   final double? cOut;
+
+  /// Equivalent series resistance of the output capacitor in Ω (≥ 0, format v15), used in
+  /// every mode; `None`: no ESR loss.
+  final double? esr;
 
   /// B6, modes 2 and 3: output (fundamental) frequency in Hz (> 0), required there.
   final double? fOut;
@@ -4890,6 +4953,7 @@ class SimulationDto {
     this.ssTol,
     this.hMax,
     this.cOut,
+    this.esr,
     this.fOut,
   });
 
@@ -4902,6 +4966,7 @@ class SimulationDto {
       ssTol.hashCode ^
       hMax.hashCode ^
       cOut.hashCode ^
+      esr.hashCode ^
       fOut.hashCode;
 
   @override
@@ -4916,6 +4981,7 @@ class SimulationDto {
           ssTol == other.ssTol &&
           hMax == other.hMax &&
           cOut == other.cOut &&
+          esr == other.esr &&
           fOut == other.fOut;
 }
 
@@ -5047,6 +5113,12 @@ class StudyDto {
   /// `topology` is one of the v2.3.0 templates ([`template_registry`]).
   final TemplateStudyDto? template;
 
+  /// Filter inductor whose core and winding losses are part of the balance (buck since
+  /// format v5; half bridge, boost, full bridge and push-pull since v15); `None`: ideal
+  /// inductor, not in the loss balance. An error for a topology without one
+  /// ([`study_has_inductor`]).
+  final InductorDto? inductor;
+
   /// Schematic stored with a template study (format v11, `study.schematic`); `None` for
   /// none and always for Circuit (its schematic is [`CircuitStudyDto::schematic`]).
   final SchematicDto? schematic;
@@ -5058,6 +5130,7 @@ class StudyDto {
     this.b6,
     this.circuit,
     this.template,
+    this.inductor,
     this.schematic,
   });
 
@@ -5069,6 +5142,7 @@ class StudyDto {
       b6.hashCode ^
       circuit.hashCode ^
       template.hashCode ^
+      inductor.hashCode ^
       schematic.hashCode;
 
   @override
@@ -5082,6 +5156,7 @@ class StudyDto {
           b6 == other.b6 &&
           circuit == other.circuit &&
           template == other.template &&
+          inductor == other.inductor &&
           schematic == other.schematic;
 }
 
