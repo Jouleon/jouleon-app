@@ -11,6 +11,19 @@ String get examplePartMarker => currentL10n.reportExamplePartMarker;
 /// Whether [libraryId] names a generic example part (`example-*`) of the built-in library.
 bool isExamplePart(String libraryId) => libraryId.startsWith('example-');
 
+/// A prefix that the source text brings itself (`Rev 23/Aug`, `Revision 2.1`); the report puts
+/// its own in front. Only before white space or a digit, so `Review copy` stays whole.
+final _revisionPrefix = RegExp(
+  r'^rev(ision)?(\.\s*|:\s*|\s+|(?=\d))(?=\S)',
+  caseSensitive: false,
+);
+
+/// The same for pages, English and German (`p. 1`, `pp. 5-7`, `page 3`, `S. 4`, `Seite 4`).
+final _pagePrefix = RegExp(
+  r'^(pp?|pages?|s|seiten?)(\.\s*|\s+|(?=\d))(?=\d)',
+  caseSensitive: false,
+);
+
 /// Citation of the datasheet a real library part's values come from (AGENTS.md rule 9), e.g.
 /// `Datenblatt: Infineon, IKW40N120H3, Rev. 2.2, S. 5–7, https://…`.
 String datasheetCitation(DatasheetSourceDto d) =>
@@ -18,8 +31,12 @@ String datasheetCitation(DatasheetSourceDto d) =>
       [
         '${d.manufacturer}, ${d.title}',
         if (d.documentNumber case final n?) n,
-        currentL10n.reportDatasheetRevision(d.revision),
-        currentL10n.reportDatasheetPage(d.page),
+        currentL10n.reportDatasheetRevision(
+          d.revision.trim().replaceFirst(_revisionPrefix, ''),
+        ),
+        currentL10n.reportDatasheetPage(
+          d.page.trim().replaceFirst(_pagePrefix, ''),
+        ),
         if (d.url case final u?) u,
       ].join(', '),
     );
