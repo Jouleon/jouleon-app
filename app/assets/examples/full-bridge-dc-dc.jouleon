@@ -1,46 +1,46 @@
 {
   "format_version": 15,
-  "name": "Example: isolated full-bridge DC-DC converter 400 V → 48 V, 20 A, 100 kHz",
+  "name": "Example: isolated full-bridge DC-DC converter 800 V → 400 V, 25 A, 100 kHz (SiC)",
   "units": "si",
   "parts": [
     {
       "id": "primary_a_upper",
-      "library_id": "example-gan-650v",
+      "library_id": "G3R40MT12K",
       "kind": "mosfet"
     },
     {
       "id": "primary_a_lower",
-      "library_id": "example-gan-650v",
+      "library_id": "G3R40MT12K",
       "kind": "mosfet"
     },
     {
       "id": "primary_b_upper",
-      "library_id": "example-gan-650v",
+      "library_id": "G3R40MT12K",
       "kind": "mosfet"
     },
     {
       "id": "primary_b_lower",
-      "library_id": "example-gan-650v",
+      "library_id": "G3R40MT12K",
       "kind": "mosfet"
     },
     {
       "id": "rectifier_a_upper",
-      "library_id": "example-si-100v",
+      "library_id": "G3F25MT06K",
       "kind": "mosfet"
     },
     {
       "id": "rectifier_a_lower",
-      "library_id": "example-si-100v",
+      "library_id": "G3F25MT06K",
       "kind": "mosfet"
     },
     {
       "id": "rectifier_b_upper",
-      "library_id": "example-si-100v",
+      "library_id": "G3F25MT06K",
       "kind": "mosfet"
     },
     {
       "id": "rectifier_b_lower",
-      "library_id": "example-si-100v",
+      "library_id": "G3F25MT06K",
       "kind": "mosfet"
     }
   ],
@@ -85,12 +85,12 @@
   "study": {
     "type": "full_bridge",
     "operating_point": {
-      "v_in": 400.0,
-      "v_out": 48.0,
-      "i_out": 20.0,
-      "n": 4.0,
+      "v_in": 800.0,
+      "v_out": 400.0,
+      "i_out": 25.0,
+      "n": 1.6,
       "l_lk": 5e-6,
-      "i_ripple": 4.0,
+      "i_ripple": 5.0,
       "f_sw": 100000.0
     },
     "primary": [
@@ -114,7 +114,7 @@
           "params": {
             "waveform": {
               "Dc": {
-                "value": 400.0
+                "value": 800.0
               }
             }
           },
@@ -134,7 +134,7 @@
             "gate": {
               "f_sw": 100000.0,
               "duty": 0.5,
-              "phase": 0.7513594992685011,
+              "phase": 0.9182941709714086,
               "t_dead": 0.0,
               "complementary": false
             }
@@ -156,7 +156,7 @@
             "gate": {
               "f_sw": 100000.0,
               "duty": 0.5,
-              "phase": 0.7513594992685011,
+              "phase": 0.9182941709714086,
               "t_dead": 0.0,
               "complementary": true
             }
@@ -220,16 +220,16 @@
             "l_m": 0.005,
             "windings": [
               {
-                "turns": 4.0,
+                "turns": 1.6,
                 "r": 0.0,
                 "l_leak": 2.5e-6,
-                "i0": -5.0
+                "i0": -15.625
               },
               {
                 "turns": 1.0,
                 "r": 0.0,
-                "l_leak": 1.5625e-7,
-                "i0": 20.0
+                "l_leak": 9.765624999999998e-7,
+                "i0": 25.0
               }
             ]
           },
@@ -308,7 +308,7 @@
           "name": "R_sn",
           "kind": "resistor",
           "params": {
-            "r": 117.80972450961725
+            "r": 736.3107781851077
           },
           "position": {
             "x": 34,
@@ -321,7 +321,7 @@
           "name": "C_sn",
           "kind": "capacitor",
           "params": {
-            "c": 9.006327434874468e-11,
+            "c": 1.4410123895799154e-11,
             "v0": 0.0
           },
           "position": {
@@ -335,8 +335,8 @@
           "name": "L_out",
           "kind": "inductor",
           "params": {
-            "l": 0.00003089463521786232,
-            "i0": 20.0
+            "l": 0.00007811862258892466,
+            "i0": 25.0
           },
           "position": {
             "x": 40,
@@ -349,8 +349,8 @@
           "name": "C_out",
           "kind": "capacitor",
           "params": {
-            "c": 5.208333333333333e-6,
-            "v0": 47.771899853700205
+            "c": 7.8125e-7,
+            "v0": 398.7629209714086
           },
           "position": {
             "x": 46,
@@ -365,7 +365,7 @@
           "params": {
             "waveform": {
               "Dc": {
-                "value": 20.0
+                "value": 25.0
               }
             }
           },
