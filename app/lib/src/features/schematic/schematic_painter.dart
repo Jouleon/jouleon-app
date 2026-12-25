@@ -540,9 +540,8 @@ class SchematicPainter extends CustomPainter {
         }
       case SchematicSymbolKind.voltageSource:
         c.drawCircle(Offset.zero, 1, pen);
-        c.drawLine(const Offset(-0.25, -0.5), const Offset(0.25, -0.5), pen);
-        c.drawLine(const Offset(0, -0.75), const Offset(0, -0.25), pen);
-        c.drawLine(const Offset(-0.25, 0.5), const Offset(0.25, 0.5), pen);
+        _plus(c, const Offset(0, -0.5), 0.25, pen);
+        _minus(c, sym, const Offset(0, 0.5), 0.25, pen);
       case SchematicSymbolKind.currentSource:
         c.drawCircle(Offset.zero, 1, pen);
         c.drawLine(const Offset(0, -0.6), const Offset(0, 0.6), pen);
@@ -562,21 +561,14 @@ class SchematicPainter extends CustomPainter {
       case SchematicSymbolKind.diode:
         _diode(c, Offset.zero, 1, pen, fill);
       case SchematicSymbolKind.mosfet || SchematicSymbolKind.igbt:
-        c.drawLine(const Offset(0, -1), const Offset(0, -0.6), pen);
-        c.drawLine(const Offset(0, 1), const Offset(0, 0.6), pen);
-        c.drawLine(const Offset(0, -0.6), const Offset(-0.4, -0.6), pen);
-        c.drawLine(const Offset(0, 0.6), const Offset(-0.4, 0.6), pen);
-        c.drawLine(const Offset(-0.4, -0.8), const Offset(-0.4, 0.8), pen);
-        c.drawLine(const Offset(-0.65, -0.6), const Offset(-0.65, 0.6), pen);
-        c.drawLine(const Offset(-0.65, 0), const Offset(-1.1, 0), pen);
-        c.drawPath(
-          Path()
-            ..moveTo(-0.1, 0.45)
-            ..lineTo(-0.1, 0.75)
-            ..lineTo(-0.35, 0.6)
-            ..close(),
-          fill,
-        );
+        // Gate electrode and its lead, the same for both.
+        c.drawLine(const Offset(-0.7, -0.6), const Offset(-0.7, 0.6), pen);
+        c.drawLine(const Offset(-0.7, 0), const Offset(-1.1, 0), pen);
+        if (sym.kind == SchematicSymbolKind.mosfet) {
+          _mosfetChannel(c, pen, fill);
+        } else {
+          _igbtChannel(c, pen, fill);
+        }
         final anti = sym.param(
           sym.kind == SchematicSymbolKind.mosfet ? 'body_diode' : 'diode',
         );
@@ -595,15 +587,9 @@ class SchematicPainter extends CustomPainter {
           SchematicSymbolKind.transformer4:
         _transformer(c, api.pinOffsets(sym.kind), pen, fill);
       case SchematicSymbolKind.vcvs || SchematicSymbolKind.vccs:
-        _controlled(
-          c,
-          api.pinOffsets(sym.kind),
-          sym.kind == SchematicSymbolKind.vccs,
-          pen,
-          fill,
-        );
+        _controlled(c, sym, api.pinOffsets(sym.kind), pen, fill);
       case SchematicSymbolKind.opAmp:
-        _opAmp(c, api.pinOffsets(sym.kind), pen);
+        _opAmp(c, sym, api.pinOffsets(sym.kind), pen);
       case SchematicSymbolKind.ground:
         c.drawLine(Offset.zero, const Offset(0, 0.5), pen);
         c.drawLine(const Offset(-0.7, 0.5), const Offset(0.7, 0.5), pen);
@@ -623,6 +609,84 @@ class SchematicPainter extends CustomPainter {
     }
   }
 
+  /// "+" centred at [at] in the symbol frame, arms of length [h]; the same at any rotation.
+  void _plus(Canvas c, Offset at, double h, Paint pen) {
+    c.drawLine(at - Offset(h, 0), at + Offset(h, 0), pen);
+    c.drawLine(at - Offset(0, h), at + Offset(0, h), pen);
+  }
+
+  /// "−" centred at [at] in the frame of [sym], half its length [h]. Horizontal on screen at
+  /// every rotation: turned with the symbol by 90° it would read as "|".
+  void _minus(
+    Canvas c,
+    SchematicSymbolDto sym,
+    Offset at,
+    double h,
+    Paint pen,
+  ) {
+    final d = sym.rotation % 180 == 0 ? Offset(h, 0) : Offset(0, h);
+    c.drawLine(at - d, at + d, pen);
+  }
+
+  /// Right of the gate of an n-channel enhancement MOSFET (IEC 60617): the channel in three
+  /// pieces (normally off), drain at the top, source at the bottom, the substrate connected
+  /// to the source with its arrow pointing to the channel. An arrow away from the channel
+  /// would be a p-channel device.
+  void _mosfetChannel(Canvas c, Paint pen, Paint fill) {
+    const x = -0.45, y = 0.6;
+    for (final m in const [-y, 0.0, y]) {
+      c.drawLine(Offset(x, m - 0.2), Offset(x, m + 0.2), pen);
+    }
+    c.drawPath(
+      Path()
+        ..moveTo(0, -1)
+        ..lineTo(0, -y)
+        ..lineTo(x, -y)
+        ..moveTo(0, 1)
+        ..lineTo(0, y)
+        ..lineTo(x, y)
+        ..moveTo(0, y)
+        ..lineTo(0, 0)
+        ..lineTo(x, 0),
+      pen,
+    );
+    _arrowHead(c, const Offset(x + 0.03, 0), const Offset(-1, 0), fill);
+  }
+
+  /// Right of the gate of an n-channel IGBT: collector at the top and emitter at the bottom
+  /// leave the bar at an angle as at a bipolar transistor, the arrow on the emitter points
+  /// outwards, in the direction of the current.
+  void _igbtChannel(Canvas c, Paint pen, Paint fill) {
+    const x = -0.45, y0 = 0.35, y1 = 0.8;
+    c.drawLine(const Offset(x, -y1), const Offset(x, y1), pen);
+    c.drawPath(
+      Path()
+        ..moveTo(0, -1)
+        ..lineTo(0, -y1)
+        ..lineTo(x, -y0)
+        ..moveTo(0, 1)
+        ..lineTo(0, y1)
+        ..lineTo(x, y0),
+      pen,
+    );
+    const d = Offset(-x, y1 - y0);
+    _arrowHead(c, const Offset(-0.04, y1 - 0.04), d / d.distance, fill);
+  }
+
+  /// Filled arrow head with its tip at [tip], pointing along the unit vector [dir].
+  void _arrowHead(Canvas c, Offset tip, Offset dir, Paint fill) {
+    final base = tip - dir * 0.3;
+    final side = Offset(-dir.dy, dir.dx) * 0.15;
+    c.drawPath(
+      Path()
+        ..moveTo(tip.dx, tip.dy)
+        ..lineTo((base + side).dx, (base + side).dy)
+        ..lineTo((base - side).dx, (base - side).dy)
+        ..close(),
+      fill,
+    );
+  }
+
   static bool _ownLeads(SchematicSymbolKind k) =>
       k == SchematicSymbolKind.vcvs ||
       k == SchematicSymbolKind.vccs ||
@@ -634,8 +698,8 @@ class SchematicPainter extends CustomPainter {
   /// the diamond's left corner region.
   void _controlled(
     Canvas c,
+    SchematicSymbolDto sym,
     List<SchematicPinDto> pins,
-    bool current,
     Paint pen,
     Paint fill,
   ) {
@@ -657,7 +721,7 @@ class SchematicPainter extends CustomPainter {
         ..close(),
       pen,
     );
-    if (current) {
+    if (sym.kind == SchematicSymbolKind.vccs) {
       c.drawLine(const Offset(0, -0.55), const Offset(0, 0.55), pen);
       c.drawPath(
         Path()
@@ -668,9 +732,8 @@ class SchematicPainter extends CustomPainter {
         fill,
       );
     } else {
-      c.drawLine(const Offset(-0.2, -0.45), const Offset(0.2, -0.45), pen);
-      c.drawLine(const Offset(0, -0.65), const Offset(0, -0.25), pen);
-      c.drawLine(const Offset(-0.2, 0.45), const Offset(0.2, 0.45), pen);
+      _plus(c, const Offset(0, -0.45), 0.2, pen);
+      _minus(c, sym, const Offset(0, 0.45), 0.2, pen);
     }
     // Control pins: short horizontal leads ending in small open terminals, marked + and −.
     for (final (k, p) in pins.skip(2).indexed) {
@@ -678,16 +741,24 @@ class SchematicPainter extends CustomPainter {
       final end = Offset(p.x + 0.7, y);
       c.drawLine(Offset(p.x.toDouble(), y), end, pen);
       c.drawCircle(end, 0.1, pen);
-      final mx = p.x + 0.45, my = y + (y < 0 ? 0.3 : -0.3);
-      c.drawLine(Offset(mx - 0.12, my), Offset(mx + 0.12, my), pen);
-      if (k == 0) c.drawLine(Offset(mx, my - 0.12), Offset(mx, my + 0.12), pen);
+      final mark = Offset(p.x + 0.45, y + (y < 0 ? 0.3 : -0.3));
+      if (k == 0) {
+        _plus(c, mark, 0.12, pen);
+      } else {
+        _minus(c, sym, mark, 0.12, pen);
+      }
     }
   }
 
   /// Ideal operational amplifier in the symbol frame, from the Rust pin table (`out`, `ref`,
   /// `in_plus`, `in_minus`): a triangle pointing to the output, the inputs marked "+" and
   /// "−", a lead from the output reference pin into the triangle.
-  void _opAmp(Canvas c, List<SchematicPinDto> pins, Paint pen) {
+  void _opAmp(
+    Canvas c,
+    SchematicSymbolDto sym,
+    List<SchematicPinDto> pins,
+    Paint pen,
+  ) {
     const x0 = -2.0, x1 = 2.0, h = 2.0;
     c.drawPath(
       Path()
@@ -713,9 +784,12 @@ class SchematicPainter extends CustomPainter {
     for (final (k, p) in pins.skip(2).indexed) {
       final y = p.y.toDouble();
       c.drawLine(Offset(p.x.toDouble(), y), Offset(x0, y), pen);
-      final mx = x0 + 0.4;
-      c.drawLine(Offset(mx - 0.15, y), Offset(mx + 0.15, y), pen);
-      if (k == 0) c.drawLine(Offset(mx, y - 0.15), Offset(mx, y + 0.15), pen);
+      final mark = Offset(x0 + 0.4, y);
+      if (k == 0) {
+        _plus(c, mark, 0.15, pen);
+      } else {
+        _minus(c, sym, mark, 0.15, pen);
+      }
     }
   }
 
@@ -727,7 +801,7 @@ class SchematicPainter extends CustomPainter {
   /// Transformer in the symbol frame, from the Rust pin table (two pins per winding, the first
   /// of each pair is the dotted end `a_k`): the first winding is the coil on the left, the
   /// other windings are coils on the right, a core of two lines between them. A coil sits on
-  /// the axis x = ±1 between its two pins; its arcs bulge away from the core, a dot marks the
+  /// the axis x = ±1 between its two pins; its arcs bulge towards the core, a dot marks the
   /// dotted end.
   void _transformer(
     Canvas c,
@@ -755,13 +829,13 @@ class SchematicPainter extends CustomPainter {
           ..lineTo(cx, y1),
         pen,
       );
-      // Coil: half circles of 0.5 grid units, bulging away from the core.
+      // Coil: half circles of 0.5 grid units, bulging towards the core.
       final arcs = math.max(1, ((y1 - y0) / 0.5).round());
       final h = (y1 - y0) / arcs;
       for (var j = 0; j < arcs; j++) {
         c.drawArc(
           Rect.fromLTWH(cx - h / 2, y0 + j * h, h, h),
-          left ? math.pi / 2 : -math.pi / 2,
+          left ? -math.pi / 2 : math.pi / 2,
           math.pi,
           false,
           pen,
