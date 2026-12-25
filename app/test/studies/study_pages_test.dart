@@ -319,6 +319,56 @@ void main() {
       },
     );
 
+    testWidgets('the design goes into the loss balance after confirm', (
+      tester,
+    ) async {
+      final c = await pump(
+        tester,
+        MagneticsPage(onOpenField: () {}),
+        project: example('buck-inductor-design'),
+      );
+      // Another core than the one of the loss balance: only the design knows it.
+      final ctl = c.read(projectProvider.notifier);
+      final old = c.read(projectProvider).project.study.inductor!;
+      ctl.setInductor(old.copyWith(vE: 1e-6, aE: 1e-5));
+      final before = c.read(projectProvider).project;
+      expect(find.byKey(const Key('magnetics.applyToLosses')), findsNothing);
+      await tester.tap(find.byKey(const Key('magnetics.evaluate')));
+      await tester.pump();
+      final button = find.byKey(const Key('magnetics.applyToLosses'));
+      await waitFor(tester, () => button.evaluate().isNotEmpty);
+
+      Future<void> open() async {
+        await tester.ensureVisible(button);
+        await tester.tap(button);
+        await tester.pump();
+        await waitFor(
+          tester,
+          () => find.byType(AlertDialog).evaluate().isNotEmpty,
+        );
+        await tester.pumpAndSettle();
+      }
+
+      await open();
+      expect(find.byKey(const Key('proposal.dialog')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('proposal.cancel')));
+      await tester.pumpAndSettle();
+      expect(c.read(projectProvider).project, before);
+
+      await open();
+      await tester.tap(find.byKey(const Key('proposal.apply')));
+      await tester.pumpAndSettle();
+      final after = c.read(projectProvider).project.study.inductor!;
+      // V_e and A_e of example-ee-core.
+      expect(after.vE, closeTo(6142e-9, 1e-12));
+      expect(after.aE, closeTo(83e-6, 1e-12));
+      expect(after.design, before.study.inductor!.design);
+
+      // A second transfer has nothing to change.
+      await open();
+      expect(find.byKey(const Key('proposal.dialog')), findsNothing);
+    });
+
     testWidgets('a boost gets its inductor design without a buck project', (
       tester,
     ) async {

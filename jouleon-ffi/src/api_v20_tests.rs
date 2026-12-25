@@ -286,9 +286,87 @@ fn magnetics_designer_equals_io() {
         .all(|d| d.path == "study.inductor.turns" || d.path == "study.inductor.design.gap"));
 }
 
+/// Expected values by hand from the example's design (example-ee-core: A_e = 83 mm²,
+/// V_e = 6142 mm³, MLT = 56 mm, h_w = 20 mm; 10 turns of 2.1 mm wire, 2.2 mm insulated):
+/// R_dc,20 = ρ20·N·MLT/(π·d²/4) = 2.788 mΩ; 2 layers of 5 turns; Dowell 1966 (sec. 5):
+/// h = (√π/2)·d, η = 5·h/h_w.
+#[test]
+fn design_goes_into_the_loss_balance() {
+    let mut dto = project_file_from_json(INDUCTOR_DESIGN.into()).unwrap();
+    let original = dto.project.study.inductor.clone().unwrap();
+    {
+        // An inductor whose loss balance knows nothing of the design.
+        let ind = dto.project.study.inductor.as_mut().unwrap();
+        ind.v_e = 1e-6;
+        ind.a_e = 1e-5;
+        ind.winding.r_dc_20 = 0.1;
+        ind.winding.ac_factor.kind = AcFactorKind::None;
+        ind.winding.ac_factor.dowell = None;
+        ind.thermal.r_th = 1.0;
+    }
+    let next = magnetics_apply_to_loss_balance(dto.clone()).unwrap();
+    let ind = next.project.study.inductor.clone().unwrap();
+    let close = |a: f64, b: f64| assert!((a / b - 1.0).abs() < 1e-12, "{a} vs {b}");
+    let d: f64 = 2.1e-3;
+    let pi = std::f64::consts::PI;
+    close(ind.a_e, 83e-6);
+    close(ind.v_e, 6142e-9);
+    close(
+        ind.winding.r_dc_20,
+        1.0 / 58e6 * 10.0 * 0.056 / (pi / 4.0 * d * d),
+    );
+    let dowell = ind.winding.ac_factor.dowell.clone().unwrap();
+    assert_eq!(ind.winding.ac_factor.kind, AcFactorKind::Dowell);
+    assert_eq!(dowell.layers, 2);
+    close(dowell.thickness, pi.sqrt() / 2.0 * d);
+    close(dowell.porosity, 5.0 * pi.sqrt() / 2.0 * d / 0.02);
+    // The rest stays: turns, material, α_T, the design inputs, the operating point.
+    assert_eq!(ind.turns, original.turns);
+    assert_eq!(ind.core, original.core);
+    assert_eq!(ind.winding.alpha_t, original.winding.alpha_t);
+    assert_eq!(ind.design, original.design);
+    assert_eq!(next.project.study.buck, dto.project.study.buck);
+
+    // The loss balance now agrees with the designer (within the harmonic counts and the
+    // inductance that sets the flux swing), and a second transfer changes nothing.
+    let r = magnetics_evaluate(next.clone()).unwrap();
+    assert_eq!(ind.l, Some(r.l_secant));
+    let loss = project_evaluate(next.project.clone(), None, None)
+        .unwrap()
+        .inductor
+        .unwrap();
+    assert!((loss.total_w / r.p_total - 1.0).abs() < 0.01);
+    assert!((loss.t_winding - r.t).abs() < 0.5);
+    let again = magnetics_apply_to_loss_balance(next.clone()).unwrap();
+    assert!(project_file_diff(next, again).unwrap().is_empty());
+}
+
+#[test]
+fn transfer_keeps_measured_factors_and_the_heat_sink() {
+    let mut dto = project_file_from_json(INDUCTOR_DESIGN.into()).unwrap();
+    {
+        let ind = dto.project.study.inductor.as_mut().unwrap();
+        ind.winding.ac_factor = AcFactorDto {
+            kind: AcFactorKind::Table,
+            frequencies: vec![1e5, 1e6],
+            factors: vec![2.0, 5.0],
+            dowell: None,
+            fem2d: None,
+        };
+        ind.thermal.reference = ThermalReferenceDto::Heatsink;
+        ind.thermal.r_th = 3.0;
+    }
+    let old = dto.project.study.inductor.clone().unwrap();
+    let next = magnetics_apply_to_loss_balance(dto).unwrap();
+    let ind = next.project.study.inductor.unwrap();
+    assert_eq!(ind.winding.ac_factor, old.winding.ac_factor);
+    assert_eq!(ind.thermal, old.thermal);
+}
+
 #[test]
 fn magnetics_without_design_is_an_error() {
     assert!(magnetics_evaluate(project_file_new(Topology::Buck)).is_err());
+    assert!(magnetics_apply_to_loss_balance(project_file_new(Topology::Buck)).is_err());
 }
 
 #[test]

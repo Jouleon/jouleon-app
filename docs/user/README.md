@@ -1306,6 +1306,11 @@ ripple ΔI_L.
   current, core loss (iGSE), winding loss (Dowell, or an F_R table from the field page), fill
   factor, current density and the temperature rise ΔT (natural-convection surface model after
   McLyman). Validity notes warn about operating points outside the models' range.
+- **"Use in loss balance …"** below the results copies the design to the project's inductor
+  (section 7): core volume and cross-section, L, R_dc, the Dowell winding model and the thermal
+  resistance ΔT/P of the design point. It shows the changes first and applies them only after you
+  confirm. An F_R table or field-solver factor stays, and so does the thermal resistance of an
+  inductor on the heat sink. Repeat it after you change the design.
 - **"Calculate proposal"** searches turns and air gap for a target inductance and lists the
   candidates by total loss; "Apply …" shows the changes to the project and applies them only
   after you confirm.
