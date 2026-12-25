@@ -261,15 +261,7 @@ class ProjectController extends Notifier<ProjectState> {
     } catch (_) {
       if (s.schematic == null) return f;
       return ProjectFileDto(
-        project: f.project.copyWith(
-          study: StudyDto(
-            topology: s.topology,
-            buck: s.buck,
-            halfBridge: s.halfBridge,
-            b6: s.b6,
-            template: s.template,
-          ),
-        ),
+        project: f.project.copyWith(study: s.copyWith(schematic: () => null)),
         simulation: f.simulation,
       );
     }
@@ -871,33 +863,25 @@ class ProjectController extends Notifier<ProjectState> {
     );
   }
 
-  /// Sets (or with `null` removes) the inductor of a buck study; does nothing for other
-  /// topologies.
+  /// Sets (or with `null` removes) the filter inductor of the study; does nothing for a
+  /// topology without one ([studyHasInductor]).
   void setInductor(InductorDto? inductor) {
-    final b = state.project.study.buck;
-    if (b == null) return;
-    update(
-      state.project.copyWith(
-        study: StudyDto(
-          topology: Topology.buck,
-          buck: b.withInductor(inductor),
-          schematic: state.project.study.schematic,
-        ),
-      ),
-    );
+    final s = state.project.study;
+    if (!studyHasInductor(topology: s.topology)) return;
+    update(state.project.copyWith(study: s.copyWith(inductor: () => inductor)));
   }
 
-  /// "Apply to project" of the field page: writes [ac] as F_R(f) of the buck inductor,
+  /// "Apply to project" of the field page: writes [ac] as F_R(f) of the inductor,
   /// adding the default inductor (`inductor_new`) if the study has none. Returns `false` (and
-  /// changes nothing) if the project is not a buck study or a read-only version.
+  /// changes nothing) if the topology has no filter inductor or for a read-only version.
   bool applyAcFactor(AcFactorDto ac) {
-    final b = state.project.study.buck;
+    final s = state.project.study;
     if (state.readOnly) {
       _refuseEdit();
       return false;
     }
-    if (b == null) return false;
-    final ind = b.inductor ?? inductorNew();
+    if (!studyHasInductor(topology: s.topology)) return false;
+    final ind = s.inductor ?? inductorNew();
     clearFieldErrors('inductor.');
     setInductor(ind.withAcFactor(ac));
     return true;

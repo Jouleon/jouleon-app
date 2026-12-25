@@ -50,9 +50,10 @@ class ResultsView extends ConsumerWidget {
     // No report without a balance.
     final bool reportable;
     if (sim == null || sim.mode == SimulationModeDto.analytic) {
-      balanceSection = _AnalyticBalance(project: project);
+      final request = balanceRequest(project, sim);
+      balanceSection = _AnalyticBalance(request: request);
       reportable = ref.watch(
-        lossBalanceProvider(project).select((b) => !b.hasError),
+        lossBalanceProvider(request).select((b) => !b.hasError),
       );
     } else {
       final file = ProjectFileDto(project: project, simulation: sim);
@@ -99,14 +100,14 @@ class ResultsView extends ConsumerWidget {
 }
 
 class _AnalyticBalance extends ConsumerWidget {
-  const _AnalyticBalance({required this.project});
+  const _AnalyticBalance({required this.request});
 
-  final ProjectDto project;
+  final BalanceRequest request;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final balance = ref.watch(lossBalanceProvider(project));
+    final balance = ref.watch(lossBalanceProvider(request));
     return balance.when(
       loading: () => const Padding(
         padding: EdgeInsets.all(24),
@@ -463,6 +464,10 @@ class LossBalanceView extends StatelessWidget {
             comparisonLabel: comparisonLabel,
           ),
         ],
+        if (b.capacitor case final c?) ...[
+          const SizedBox(height: 20),
+          CapacitorView(result: c, total: b.totalW),
+        ],
         const SizedBox(height: 20),
         LossBalanceBars(key: const Key('results.bars'), balance: b),
         const SizedBox(height: 20),
@@ -595,7 +600,7 @@ class LossBalanceBars extends StatelessWidget {
   );
 }
 
-/// Core and winding losses and the winding temperature of the buck inductor.
+/// Core and winding losses and the winding temperature of the inductor.
 class InductorLossView extends StatelessWidget {
   const InductorLossView({
     super.key,
@@ -678,6 +683,66 @@ class InductorLossView extends StatelessWidget {
               style: TextStyle(color: theme.colorScheme.error),
             ),
           ),
+      ],
+    );
+  }
+}
+
+/// Output capacitor of a balance: RMS current, ESR loss with its share of [total] (only with
+/// an ESR in the project) and the output voltage ripple (where the capacitance is known).
+class CapacitorView extends StatelessWidget {
+  const CapacitorView({super.key, required this.result, required this.total});
+
+  final CapacitorLoss result;
+
+  /// Total loss of the balance in W (for the share).
+  final double total;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final l = context.l10n;
+    Widget item(String key, String label, String value) => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: theme.textTheme.labelMedium),
+        Text(value, key: Key(key), style: theme.textTheme.titleMedium),
+      ],
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(l.resultsCapacitorTitle, style: theme.textTheme.titleMedium),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 32,
+          runSpacing: 8,
+          children: [
+            item(
+              'results.capacitor.iRms',
+              l.resultsCapacitorCurrent,
+              formatSi(result.iRms, 'A'),
+            ),
+            if (result.esrW > 0) ...[
+              item(
+                'results.capacitor.esr',
+                l.resultsCapacitorEsrLoss,
+                formatSi(result.esrW, 'W'),
+              ),
+              item(
+                'results.capacitor.share',
+                l.resultsTableShare,
+                formatPercent(displayShare(result.esrW, total)),
+              ),
+            ],
+            if (result.vRipple case final v?)
+              item(
+                'results.capacitor.ripple',
+                l.resultsCapacitorRipple,
+                formatSi(v, 'V'),
+              ),
+          ],
+        ),
       ],
     );
   }

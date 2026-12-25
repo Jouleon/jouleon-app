@@ -79,29 +79,27 @@ void main() {
     expect(find.byKey(const Key('optimizer.empty')), findsNothing);
   });
 
-  testWidgets('magnetics without a buck: new buck project, then a design', (
-    tester,
-  ) async {
-    final c = await pumpApp(tester);
-    c.read(projectProvider.notifier).newProject(Topology.halfBridge);
-    await tester.pumpAndSettle();
-    await openView(tester, AppView.magnetics);
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('magnetics.noBuck')), findsOneWidget);
-    expect(find.byKey(const Key('magnetics.openExample')), findsOneWidget);
+  testWidgets(
+    'magnetics without a filter inductor: new buck project, then a design',
+    (tester) async {
+      final c = await pumpApp(tester);
+      c.read(projectProvider.notifier).newProject(Topology.flyback);
+      await tester.pumpAndSettle();
+      await openView(tester, AppView.magnetics);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('magnetics.noBuck')), findsOneWidget);
+      expect(find.byKey(const Key('magnetics.openExample')), findsOneWidget);
 
-    await tester.tap(find.byKey(const Key('magnetics.newBuck')));
-    await tester.pumpAndSettle();
-    expect(c.read(projectProvider).project.study.topology, Topology.buck);
-    expect(find.byKey(const Key('magnetics.noBuck')), findsNothing);
-    expect(find.byKey(const Key('magnetics.noDesign')), findsOneWidget);
-    await tester.tap(find.byKey(const Key('magnetics.create')));
-    await tester.pumpAndSettle();
-    expect(
-      c.read(projectProvider).project.study.buck!.inductor!.design,
-      isNotNull,
-    );
-  });
+      await tester.tap(find.byKey(const Key('magnetics.newBuck')));
+      await tester.pumpAndSettle();
+      expect(c.read(projectProvider).project.study.topology, Topology.buck);
+      expect(find.byKey(const Key('magnetics.noBuck')), findsNothing);
+      expect(find.byKey(const Key('magnetics.noDesign')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('magnetics.create')));
+      await tester.pumpAndSettle();
+      expect(c.read(projectProvider).project.study.inductor!.design, isNotNull);
+    },
+  );
 
   testWidgets('empty load profile offers the drive-cycle example', (
     tester,

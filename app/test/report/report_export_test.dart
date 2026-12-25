@@ -11,6 +11,7 @@ import 'package:jouleon/src/features/report/report_pdf.dart';
 import 'package:jouleon/src/features/results/results_providers.dart';
 import 'package:jouleon/src/features/results/results_view.dart';
 import 'package:jouleon/src/features/project/project_controller.dart';
+import 'package:jouleon/src/features/project/project_edit.dart';
 import 'package:jouleon/src/features/sweep/sweep_model.dart';
 import 'package:jouleon/src/rust/api.dart';
 import 'package:jouleon/src/rust/optimizer.dart';
@@ -190,6 +191,49 @@ void main() {
       pdfText(report.written['/reports/out.pdf']!),
       contains('Parameter-Sweep'),
     );
+  });
+
+  testWidgets('a sweep at another ESR is not reported', (tester) async {
+    late WidgetRef ref;
+    final container = ProviderContainer(
+      overrides: [
+        resultsApiProvider.overrideWithValue(FakeResultsApi()),
+        reportApiProvider.overrideWithValue(FakeReportApi()),
+      ],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: Consumer(
+          builder: (_, r, _) {
+            ref = r;
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+    container.read(projectProvider.notifier).update(buckProject);
+    final open = container.read(projectProvider);
+    final at5m = open.simulation.copyWith(esr: () => 0.005);
+    container.read(lastSweepRequestProvider.notifier).set((
+      project: open.project,
+      param: SweepParam.loadCurrent,
+      from: 10,
+      to: 50,
+      n: 5,
+      esr: 0.005,
+    ));
+    Future<ReportData> collect(SimulationDto s) async =>
+        (await tester.runAsync(() => collectReportData(ref, open.project, s)))!;
+
+    expect((await collect(at5m)).sweep, isNotNull);
+    expect(
+      (await collect(at5m.copyWith(esr: () => 0.006))).sweep,
+      isNull,
+      reason: 'other ESR, other losses at every point',
+    );
+    expect((await collect(at5m.copyWith(esr: () => null))).sweep, isNull);
   });
 
   testWidgets('cancelled dialog writes nothing', (tester) async {

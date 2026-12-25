@@ -30,6 +30,19 @@ void main() {
   });
 
   group('formatSi', () {
+    test('roundSignificant gives the number that formatSi shows', () {
+      expect(roundSignificant(4.2402437e-4), 4.24e-4);
+      expect(roundSignificant(7.3246e-6), 7.325e-6);
+      expect(roundSignificant(7.3242e-6), 7.324e-6);
+      expect(roundSignificant(7.3242e-6, up: true), 7.325e-6);
+      expect(roundSignificant(9.9991e-6, up: true), 1e-5);
+      expect(roundSignificant(-7.3242e-6, up: true), -7.325e-6);
+      // Rounding noise of a round value is no reason to go one step up.
+      expect(roundSignificant(1.1250000000000001e-5, up: true), 1.125e-5);
+      expect(roundSignificant(0, up: true), 0);
+      expect(roundSignificant(double.infinity), double.infinity);
+    });
+
     test('engineering prefixes', () {
       expect(formatSi(0.85, 'W'), '850 mW');
       expect(formatSi(2e5, 'Hz'), '200 kHz');

@@ -145,7 +145,7 @@ void main() {
     expect(s.project.name, title);
     expect(s.path, isNull); // unsaved copy: "Speichern" asks for a path
     expect(s.dirty, isFalse);
-    expect(s.project.study.buck!.inductor, isNotNull);
+    expect(s.project.study.inductor, isNotNull);
     expect(find.byKey(const Key('start.panel')), findsNothing);
 
     await openView(tester, AppView.project);

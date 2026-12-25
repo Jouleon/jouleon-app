@@ -345,7 +345,8 @@ If half the ripple is larger than I_out, the converter runs in discontinuous con
 (DCM). The analytical mode assumes forced continuous conduction and says so in a warning; use the
 switching-cycle or steady-state mode (section 5) for the real DCM behaviour.
 
-The buck is the only topology with an **inductor** model (section 7).
+Buck, half bridge, boost, full bridge and push-pull can have an **inductor** model with core and
+winding losses (section 7).
 
 ### Half-bridge DC-DC ("Half bridge (DC-DC)")
 
@@ -469,8 +470,16 @@ for the full bridge and the push-pull it is optional, empty = a value derived fr
 point) or the fundamental output frequency **f_out** (B6; f_sw must be an integer multiple of
 f_out). DAB, CLLC and bidirectional CLL simulate between two fixed DC voltages and need neither.
 In the circuit modes every part needs its own cooling path ("Per part"); a shared
-heat sink is calculated in the analytical mode only. The
-"Advanced solver options" set the relative tolerance, the steady-state
+heat sink is calculated in the analytical mode only.
+
+**Output capacitor.** Buck, half bridge, boost, full bridge, flyback and push-pull take the
+capacitance C_out in every mode, and optionally its series resistance **ESR**. The results then show
+the RMS current of the capacitor, its loss ESR·I_rms² (part of the total loss and the efficiency)
+and the output voltage ripple including the voltage across the ESR. The ESR is one value for all
+frequencies and temperatures; read it from the datasheet at the ripple frequency. The capacitor
+loss is not part of a load profile.
+
+The "Advanced solver options" set the relative tolerance, the steady-state
 tolerance, the maximum time step h_max (empty = 1/(100·f_sw)), the simulated time t_stop and the
 maximum number of periods; leave them empty for the defaults.
 
@@ -521,7 +530,8 @@ After "Calculate" the tab "Results" shows:
   "Recovery", "Total", junction temperature T_j and share of the
   total ("Share"). Each loss column uses one SI prefix, chosen from its largest value
   (`0.4998 W` above `7.526 W` instead of `499.8 mW`), so the values line up.
-- The inductor losses (buck with inductor, section 7).
+- The inductor losses (section 7).
+- The output capacitor: RMS current, ESR loss and voltage ripple (section 5).
 
 **"Validity notes".** Jouleon always calculates, but it tells you when a
 model is used outside its valid range, for example core losses outside the Steinmetz fit range of
@@ -618,13 +628,18 @@ shows the heat in each chip over the window and the peaks of V_DS, I_D and V_GS.
 
 ## 7. Inductor
 
-Buck projects can include the output inductor in the loss balance ("Drossel in der
-Verlustbilanz"). Inputs:
+Projects of the buck, half bridge, boost, full bridge and push-pull can include their filter
+inductor in the loss balance: the output inductor, or the input inductor of the boost. Its current
+follows from the operating point (for the boost I_L = I_out·V_out/V_in; at the full bridge and the
+push-pull the ripple has twice the switching frequency), so ΔI_L must be above 0. The coupled
+inductor of the flyback has no loss model. Inputs:
 
 - **Core:** effective volume V_e (m³), effective cross-section A_e (m²), number of turns N, and
   either a core material from the library ("Core material from library", with its frequency and
   flux-density fit range shown) or your own Steinmetz parameters k, α, β ("Custom
-  Steinmetz parameters"; f in Hz, B̂ in T, k in W/m³).
+  Steinmetz parameters"; f in Hz, B̂ in T, k in W/m³). `example-*` materials have invented values,
+  `magnetics-*` materials those of the manufacturer's catalogue; the line below the choice says
+  where they do not hold.
 - **Winding:** DC resistance R_dc,20 at 20 °C, temperature coefficient α_T (empty = copper,
   3.93·10⁻³ 1/K) and the AC factor **F_R(f) = R_ac/R_dc**: none (F_R = 1), a Dowell model, a
   table, or a field calculation. Tables and field calculations come from the field page
@@ -641,14 +656,21 @@ and resonant L and C of the templates, C_out of the simulation section) computes
 instead of typing it:
 
 - **"From component data":** a winding on a core with an air gap (A_e, l_e, μ_r, total gap l_g,
-  turns N), A_L value and turns, round wire, wire pair, coaxial line, PCB trace above a ground
+  turns N, and optionally the window height of the gapped leg), A_L value and turns, round wire, wire pair, coaxial line, PCB trace above a ground
   plane, or a plate / MLCC capacitor (area, dielectric thickness, ε_r, layers).
-- **"From current ripple"** (buck L, flyback L_m) and **"From voltage ripple"** (C_out): the
+- **"From current ripple"** (inductor of buck, half bridge, boost, full bridge and
+  push-pull, flyback L_m) and **"From voltage ripple"** (C_out): the
   inductance for a peak-to-peak ripple ΔI, or the output capacitance for a ripple ΔV, at the
-  project's operating point (ideal components). The inductance at the CCM/DCM boundary is shown
+  project's operating point (ideal components; an ESR of the output capacitor adds to ΔV and is
+  not included). The inductance at the CCM/DCM boundary is shown
   too.
 
-"Apply" writes the value into the field. The numbers come from the same tools the assistant
+At an air gap the field widens and the inductance rises. With the window height the calculator
+applies McLyman's fringing factor F and shows it, as the magnetics designer (section 16) does with
+"fringing factor (McLyman)"; without it a note says that fringing is left out.
+
+"Apply" writes the value into the field as shown, with four significant digits. A value from a ripple
+target is rounded up, so the ripple stays within the target. The numbers come from the same tools the assistant
 uses (`lc_from_parameters`, `converter_filter_design`).
 
 ---
@@ -703,7 +725,7 @@ interlocking bodies can show small drawing errors.
 
 **R_ac(f) sweep.** For eddy-current templates, "Calculate R_ac(f)" solves a logarithmic frequency
 range and plots R'_ac (Ω/m) and F_R = R_ac/R_dc. **"Apply to project"** writes the F_R(f)
-table into the inductor of the open buck project; for the foil winding it stores the field
+table into the inductor of the open project (section 7); for the foil winding it stores the field
 calculation itself, which is then solved again at every project calculation.
 
 
@@ -1266,12 +1288,20 @@ web demo. Start with the example "Controlled buck 48 V → 12 V with a load step
 
 ## 16. Magnetics designer
 
-The page "Magnetics" designs the storage inductor of a buck project.
+The page "Magnetics" designs the filter inductor of a buck, half bridge, boost, full bridge or
+push-pull project. The target inductance of a proposal is preset to the one that gives the project's
+ripple ΔI_L.
 
-- **Inputs.** Core from the library ("Core (library)"; the built-in cores are generic
-  `example-*` cores, add your own data for real parts), material (library or your own Steinmetz
+- **Inputs.** Core from the library ("Core (library)"), material (library or your own Steinmetz
   parameters with μ_r and B_sat(T)), air gap l_g with optional fringing factor ("Randfeld
   (McLyman)"), conductor (round wire, foil or litz), layers and porosity.
+- **Real cores and materials.** `example-*` entries have invented values. `magnetics-*` entries come
+  from the catalogues of Magnetics: powder toroids of 27 to 165 mm, powder and ferrite E cores, PQ
+  cores, the powders Kool Mµ, Kool Mµ MAX, High Flux and XFlux with 26µ and 60µ, and the ferrite R.
+  Take a powder material with `-e-` for a powder E core, without it for a toroid, and the ferrite for
+  a ferrite core; Jouleon does not check this. The lines below the choice name the limits of the
+  data. For powder E cores the calculated inductance is too low, at 26µ by 20 to 33 %.
+  The losses are typical values, not the maximum of a datasheet.
 - **"Evaluate"** shows L (reluctance model), B̂ and B_dc, the saturation margin at the peak
   current, core loss (iGSE), winding loss (Dowell, or an F_R table from the field page), fill
   factor, current density and the temperature rise ΔT (natural-convection surface model after
@@ -1297,7 +1327,7 @@ step with the current junction temperature.
   and a rainflow table of the temperature cycles ΔT_j (ASTM E1049-85), the input for lifetime
   estimates. The run is cancellable; when it finishes, the page scrolls to the results.
 - The thermal model is the project's thermal setup; a shared heat sink can be given a heat
-  capacity. The buck inductor is not part of the mode 4 simulation yet.
+  capacity. The inductor (section 7) is one more heat source of the profile.
 
 ## 18. Optimizer
 

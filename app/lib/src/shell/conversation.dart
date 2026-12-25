@@ -456,7 +456,9 @@ class Conversation extends Notifier<List<ConversationEntry>> {
         fireImmediately: true,
       );
     } else if (file.simulation.mode == SimulationModeDto.analytic) {
-      final p = lossBalanceProvider(file.project);
+      final p = lossBalanceProvider(
+        balanceRequest(file.project, file.simulation),
+      );
       if (again) ref.invalidate(p);
       _run = ref.listen<AsyncValue<LossBalance>>(
         p,

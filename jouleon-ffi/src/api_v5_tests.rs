@@ -16,7 +16,7 @@ fn v5_files_round_trip_with_the_inductor() {
     for json in [V5_TABLE, V5_SHOOTING, V5_HEATSINK] {
         let expected = jouleon_io::ProjectFile::from_json(json).unwrap();
         let dto = project_file_from_json(json.into()).unwrap();
-        let ind = dto.project.study.buck.as_ref().unwrap().inductor.as_ref();
+        let ind = dto.project.study.inductor.as_ref();
         assert!(ind.is_some(), "inductor lost on open");
         let out = project_file_to_json(dto.clone()).unwrap();
         assert_eq!(jouleon_io::ProjectFile::from_json(&out).unwrap(), expected);
@@ -67,15 +67,7 @@ fn every_ac_factor_variant_round_trips() {
     };
     for ac in [fem2d, dowell, none] {
         let mut f = base.clone();
-        let ind = f
-            .project
-            .study
-            .buck
-            .as_mut()
-            .unwrap()
-            .inductor
-            .as_mut()
-            .unwrap();
+        let ind = f.project.study.inductor.as_mut().unwrap();
         ind.winding.ac_factor = ac;
         ind.core = CoreMaterialDto {
             kind: CoreMaterialKind::Steinmetz,
@@ -99,27 +91,11 @@ fn every_ac_factor_variant_round_trips() {
     }
     // Fields of another variant are rejected.
     let mut bad = base.clone();
-    let ind = bad
-        .project
-        .study
-        .buck
-        .as_mut()
-        .unwrap()
-        .inductor
-        .as_mut()
-        .unwrap();
+    let ind = bad.project.study.inductor.as_mut().unwrap();
     ind.winding.ac_factor.kind = AcFactorKind::None;
     assert!(project_file_validate(bad).is_err());
     let mut bad = base;
-    let ind = bad
-        .project
-        .study
-        .buck
-        .as_mut()
-        .unwrap()
-        .inductor
-        .as_mut()
-        .unwrap();
+    let ind = bad.project.study.inductor.as_mut().unwrap();
     ind.core.k = Some(1.0);
     assert!(project_file_validate(bad).is_err());
 }
@@ -152,7 +128,7 @@ fn inductor_new_and_materials() {
     assert_eq!(ind.winding.ac_factor.kind, AcFactorKind::None);
     // The default inductor evaluates in the default buck project.
     let mut f = project_file_new(Topology::Buck);
-    f.project.study.buck.as_mut().unwrap().inductor = Some(ind);
+    f.project.study.inductor = Some(ind);
     let r = project_run(f).unwrap();
     assert!(r.balance.inductor.is_some());
 }

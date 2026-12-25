@@ -93,7 +93,7 @@ fn dto_round_trip_is_lossless() {
 fn evaluate_equals_jouleon_io_exactly() {
     for (t, p) in examples() {
         let expected = jouleon_io::evaluate(&p).unwrap();
-        let b = project_evaluate(from_project(&p)).unwrap();
+        let b = project_evaluate(from_project(&p), None, None).unwrap();
         assert_eq!(b.total_w, expected.total_loss, "{t:?}");
         assert_eq!(b.t_sink, expected.t_sink);
         assert_eq!(b.efficiency, expected.efficiency);
@@ -107,14 +107,14 @@ fn evaluate_equals_jouleon_io_exactly() {
             assert_eq!(d.library_id, p.part(&d.id).unwrap().library_id);
         }
     }
-    let b6 = project_evaluate(project_new(Topology::B6)).unwrap();
+    let b6 = project_evaluate(project_new(Topology::B6), None, None).unwrap();
     assert_eq!(b6.devices.len(), 12);
     assert_eq!(b6.devices[0].role, "igbt_a_upper");
     assert_eq!(b6.devices[0].kind, DeviceKind::Igbt);
     assert_eq!(b6.devices[11].role, "diode_c_lower");
     assert_eq!(b6.devices[11].kind, DeviceKind::Diode);
     assert!(b6.t_sink.is_some());
-    let buck = project_evaluate(project_new(Topology::Buck)).unwrap();
+    let buck = project_evaluate(project_new(Topology::Buck), None, None).unwrap();
     assert_eq!(buck.devices[1].role, "low_side");
     assert_eq!(buck.t_sink, None);
 }
@@ -153,14 +153,14 @@ fn sweep_endpoints_equal_single_evaluates() {
     ];
     for (t, param, from, to) in cases {
         let dto = project_new(t);
-        let pts = project_sweep(dto.clone(), param, from, to, 7).unwrap();
+        let pts = project_sweep(dto.clone(), param, from, to, 7, None).unwrap();
         assert_eq!(pts.len(), 7);
         assert_eq!((pts[0].value, pts[6].value), (from, to));
         assert!(pts.windows(2).all(|w| w[1].value > w[0].value));
         let base = to_project(&dto).unwrap();
         for (pt, x) in [(&pts[0], from), (&pts[6], to)] {
             let p = with_param(&base, param, x).unwrap();
-            let single = project_evaluate(from_project(&p)).unwrap();
+            let single = project_evaluate(from_project(&p), None, None).unwrap();
             assert_eq!(pt.balance.as_ref(), Some(&single), "{t:?} {param:?} {x}");
             assert_eq!(pt.error, None);
         }
@@ -171,6 +171,7 @@ fn sweep_endpoints_equal_single_evaluates() {
         3.0,
         9.0,
         1,
+        None,
     )
     .unwrap();
     assert_eq!(one.len(), 1);
@@ -212,7 +213,7 @@ fn bad_input_gives_err() {
     d.study.topology = Topology::B6;
     assert!(project_validate(d.clone()).is_err());
     assert!(project_to_json(d.clone()).is_err());
-    assert!(project_evaluate(d).is_err());
+    assert!(project_evaluate(d, None, None).is_err());
 
     let mut d = project_new(Topology::Buck);
     d.thermal.r_sink_ambient = Some(0.5);
@@ -234,7 +235,7 @@ fn bad_input_gives_err() {
     let mut d = project_new(Topology::Buck);
     d.parts[0].id = "renamed".into();
     assert!(project_validate(d.clone()).is_err());
-    assert!(project_sweep(d, SweepParam::LoadCurrent, 0.0, 1.0, 3).is_err());
+    assert!(project_sweep(d, SweepParam::LoadCurrent, 0.0, 1.0, 3, None).is_err());
 
     let mut d = project_new(Topology::Buck);
     d.study.buck.as_mut().unwrap().f_sw = f64::NAN;
@@ -243,21 +244,21 @@ fn bad_input_gives_err() {
     let mut d = project_new(Topology::Buck);
     d.parts[0].library_id = "no-such-part".into();
     assert!(project_validate(d.clone()).is_ok());
-    assert!(project_evaluate(d).is_err());
+    assert!(project_evaluate(d, None, None).is_err());
 
     let mut d = project_new(Topology::HalfBridge);
     d.study.half_bridge.as_mut().unwrap().v_out = 900.0;
-    assert!(project_evaluate(d).is_err());
+    assert!(project_evaluate(d, None, None).is_err());
 
     let buck = project_new(Topology::Buck);
-    let sweep = |param, from, to, n| project_sweep(buck.clone(), param, from, to, n);
+    let sweep = |param, from, to, n| project_sweep(buck.clone(), param, from, to, n, None);
     assert!(sweep(SweepParam::LoadCurrent, 0.0, 1.0, 0).is_err());
     assert!(sweep(SweepParam::LoadCurrent, 0.0, 1.0, 10_001).is_err());
     assert!(sweep(SweepParam::LoadCurrent, f64::NAN, 1.0, 3).is_err());
     assert!(sweep(SweepParam::LoadCurrent, 0.0, f64::INFINITY, 3).is_err());
     assert!(sweep(SweepParam::ModulationIndex, 0.1, 1.0, 3).is_err());
     let b6 = project_new(Topology::B6);
-    assert!(project_sweep(b6, SweepParam::RippleCurrent, 0.0, 1.0, 3).is_err());
+    assert!(project_sweep(b6, SweepParam::RippleCurrent, 0.0, 1.0, 3, None).is_err());
 
     // A point outside the core's valid range (v_out > v_in) fails alone; the others evaluate.
     let pts = sweep(SweepParam::OutputVoltage, 12.0, 60.0, 2).unwrap();

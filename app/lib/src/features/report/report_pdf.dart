@@ -94,7 +94,7 @@ List<ReportSection> reportSections(ReportData data) {
     (
       heading: l.reportSectionInputs,
       header: [l.reportColumnQuantity, l.reportColumnValue],
-      rows: _inputRows(data.project, data.mode),
+      rows: _inputRows(data),
     ),
     (
       heading: l.reportSectionParts,
@@ -118,6 +118,8 @@ List<ReportSection> reportSections(ReportData data) {
           ],
         if (b.inductor case final i?)
           [l.shellReportInductor, _w(i.totalW), formatCelsius(i.tWinding)],
+        if (b.capacitor case final c? when c.esrW > 0)
+          [l.reportCapacitorTitle, _w(c.esrW), ''],
         [l.resultsTotalLoss, _w(b.totalW), ''],
       ],
     ),
@@ -194,7 +196,7 @@ Future<Uint8List> buildReportPdf(
         _heading(currentL10n.reportSectionInputs),
         _table(
           [currentL10n.reportColumnQuantity, currentL10n.reportColumnValue],
-          _inputRows(p, data.mode),
+          _inputRows(data),
           numericFrom: 1,
         ),
         _heading(currentL10n.reportSectionParts),
@@ -217,6 +219,10 @@ Future<Uint8List> buildReportPdf(
         if (data.balance.inductor case final i?) ...[
           pw.SizedBox(height: 8),
           _inductorTable(i, data.balance.totalW),
+        ],
+        if (data.balance.capacitor case final c?) ...[
+          pw.SizedBox(height: 8),
+          _capacitorTable(c, data.balance.totalW),
         ],
         pw.SizedBox(height: 12),
         _bars(data.balance),
@@ -323,7 +329,8 @@ String _value(double v, String unit, {bool prefix = true}) => switch (unit) {
   _ => prefix ? formatSi(v, unit) : '${formatSiInput(v, prefix: false)} $unit',
 };
 
-List<List<String>> _inputRows(ProjectDto p, SimulationModeDto mode) {
+List<List<String>> _inputRows(ReportData data) {
+  final ReportData(project: p, :mode) = data;
   final t = p.thermal;
   return [
     [currentL10n.reportRowProjectName, p.name],
@@ -339,7 +346,14 @@ List<List<String>> _inputRows(ProjectDto p, SimulationModeDto mode) {
         ],
       ] else
         [f.label, _value(f.get(p.study), f.unit, prefix: f.prefix)],
-    if (p.study.buck?.inductor case final i?) ...[
+    // A file can keep both from an earlier topology; they count only with a capacitor.
+    if (data.balance.capacitor != null) ...[
+      if (data.cOut case final c?)
+        [currentL10n.simulationCOutLabel, formatSi(c, 'F')],
+      if (data.esr case final r?)
+        [currentL10n.simulationEsrLabel, formatSi(r, 'Ω')],
+    ],
+    if (p.study.inductor case final i?) ...[
       [
         currentL10n.reportRowInductorL,
         i.l == null ? currentL10n.reportInductorLNotGiven : formatSi(i.l!, 'H'),
@@ -586,6 +600,27 @@ pw.Widget _inductorTable(InductorLoss i, double total) => pw.Column(
         color: PdfColors.red800,
       ),
   ],
+);
+
+/// Current, ESR loss and ripple voltage of the output capacitor.
+pw.Widget _capacitorTable(CapacitorLoss c, double total) => _table(
+  [
+    currentL10n.reportCapacitorTitle,
+    currentL10n.resultsCapacitorCurrent,
+    currentL10n.resultsCapacitorEsrLoss,
+    currentL10n.resultsCapacitorRipple,
+    currentL10n.reportTableShare,
+  ],
+  [
+    [
+      '',
+      formatSi(c.iRms, 'A'),
+      _w(c.esrW),
+      c.vRipple == null ? '–' : formatSi(c.vRipple!, 'V'),
+      formatPercent(displayShare(c.esrW, total)),
+    ],
+  ],
+  numericFrom: 1,
 );
 
 pw.Widget _legendItem(String label, PdfColor color) => pw.Row(

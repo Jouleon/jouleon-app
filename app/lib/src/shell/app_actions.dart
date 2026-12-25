@@ -68,6 +68,10 @@ Map<String, Object?> resultForAssistant(LossBalance b) => {
     'inductor_loss_w': i.totalW,
     't_winding_c': i.tWinding,
   },
+  if (b.capacitor case final c?) ...{
+    'capacitor_i_rms_a': c.iRms,
+    if (c.esrW > 0) 'capacitor_loss_w': c.esrW,
+  },
   't_sink_c': ?b.tSink,
   'warnings': b.warnings,
 };

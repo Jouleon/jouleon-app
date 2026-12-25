@@ -3,6 +3,19 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:jouleon/src/messages.dart';
 
 void main() {
+  test('inductor without a ripple current, negative ESR', () {
+    expect(
+      germanError(
+        'the inductor needs a ripple current i_ripple > 0 A (it fixes the inductance)',
+      ),
+      'die Drossel braucht ΔI_L > 0 A (daraus folgt die Induktivität).',
+    );
+    expect(
+      germanError('simulation.esr = -0.005 Ω must not be negative'),
+      'der ESR des Ausgangskondensators ist negativ (-0,005 Ω).',
+    );
+  });
+
   test('known error forms are translated, the detail is kept', () {
     expect(germanError('cancelled by the caller'), 'Abgebrochen.');
     expect(

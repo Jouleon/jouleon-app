@@ -27,16 +27,16 @@ List<MagneticCoreInfo> listMagneticCores() =>
 InductorDesignDto inductorDesignNew() =>
     RustLib.instance.api.crateMagneticsInductorDesignNew();
 
-/// Evaluates the design of the buck inductor of `file` (`jouleon_io::evaluate_magnetics_design`).
+/// Evaluates the design of the filter inductor of `file` (`jouleon_io::evaluate_magnetics_design`).
 /// Async on the Dart side (an F_R from the field solver is solved again).
 ///
 /// # Errors
 ///
-/// No buck inductor with design inputs, unknown core or material, and the core's errors.
+/// No inductor with design inputs, unknown core or material, and the core's errors.
 Future<MagneticsResultDto> magneticsEvaluate({required ProjectFileDto file}) =>
     RustLib.instance.api.crateMagneticsMagneticsEvaluate(file: file);
 
-/// Turns / gap proposal for the buck inductor of `file` (`jouleon_io::propose_magnetics_design`).
+/// Turns / gap proposal for the filter inductor of `file` (`jouleon_io::propose_magnetics_design`).
 /// Async on the Dart side.
 ///
 /// # Errors
@@ -56,7 +56,7 @@ Future<DesignProposalDto> magneticsPropose({
 ///
 /// # Errors
 ///
-/// The project has no buck inductor with design inputs.
+/// The project has no inductor with design inputs.
 ProjectFileDto magneticsApplyCandidate({
   required ProjectFileDto file,
   required int turns,
@@ -274,7 +274,7 @@ class DesignTargetDto {
           tMax == other.tMax;
 }
 
-/// Magnetics design inputs of the buck inductor (mirrors `jouleon_io::InductorDesign`, file
+/// Magnetics design inputs of the filter inductor (mirrors `jouleon_io::InductorDesign`, file
 /// key `study.inductor.design`, format version 8).
 class InductorDesignDto {
   /// Library id of the core shape (see [`list_magnetic_cores`]).

@@ -11,6 +11,20 @@ String get examplePartMarker => currentL10n.reportExamplePartMarker;
 /// Whether [libraryId] names a generic example part (`example-*`) of the built-in library.
 bool isExamplePart(String libraryId) => libraryId.startsWith('example-');
 
+/// A revision that brings its own prefix (`Rev 23/Aug`, `Revision 2.1`): printed as it is, the
+/// report adds none. `Review copy` is no such text.
+final _ownRevisionPrefix = RegExp(
+  r'^rev(ision)?(?![a-z])',
+  caseSensitive: false,
+);
+
+/// The same for pages and figures, English and German (`p. 1 ratings; p. 3 R_th`, `pp. 5-7`,
+/// `S. 4`, `Seite 4`, `Fig. 7`, `Tabelle 2`).
+final _ownPagePrefix = RegExp(
+  r'^(pp?|pages?|s|seiten?|fig|figures?|abb|abbildung|bild|tab|tables?|tabelle)(\.\s*|\s+|(?=\d))(?=\d)',
+  caseSensitive: false,
+);
+
 /// Citation of the datasheet a real library part's values come from (AGENTS.md rule 9), e.g.
 /// `Datenblatt: Infineon, IKW40N120H3, Rev. 2.2, S. 5–7, https://…`.
 String datasheetCitation(DatasheetSourceDto d) =>
@@ -18,8 +32,12 @@ String datasheetCitation(DatasheetSourceDto d) =>
       [
         '${d.manufacturer}, ${d.title}',
         if (d.documentNumber case final n?) n,
-        currentL10n.reportDatasheetRevision(d.revision),
-        currentL10n.reportDatasheetPage(d.page),
+        _ownRevisionPrefix.hasMatch(d.revision.trim())
+            ? d.revision.trim()
+            : currentL10n.reportDatasheetRevision(d.revision.trim()),
+        _ownPagePrefix.hasMatch(d.page.trim())
+            ? d.page.trim()
+            : currentL10n.reportDatasheetPage(d.page.trim()),
         if (d.url case final u?) u,
       ].join(', '),
     );
@@ -45,6 +63,8 @@ class ReportData {
     required this.date,
     required this.components,
     this.mode = SimulationModeDto.analytic,
+    this.esr,
+    this.cOut,
     this.sweep,
   });
 
@@ -56,6 +76,10 @@ class ReportData {
 
   /// Simulation mode that [balance] comes from.
   final SimulationModeDto mode;
+
+  /// Series resistance in Ω and capacitance in F of the output capacitor in [balance]
+  /// (simulation settings of the file); null: not given.
+  final double? esr, cOut;
 
   /// Jouleon version (`coreVersion()`).
   final String version;

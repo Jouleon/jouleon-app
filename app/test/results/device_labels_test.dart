@@ -29,11 +29,13 @@ void main() {
     expect(partDisplayLabel(buckProject, 'ls'), 'Low-side switch (MOSFET)');
     expect(resultDeviceLabel(buckProject, 'hs'), 'High-side switch (MOSFET)');
     expect(resultDeviceLabel(buckProject, 'inductor'), 'Inductor');
+    expect(resultDeviceLabel(buckProject, 'capacitor'), 'Output capacitor');
     // A device the project does not have keeps its id.
     expect(resultDeviceLabel(buckProject, 'gone'), 'gone');
     setActiveLanguageCode('de');
     expect(resultDeviceLabel(buckProject, 'hs'), 'Oberer Schalter (MOSFET)');
     expect(resultDeviceLabel(buckProject, 'inductor'), 'Drossel');
+    expect(resultDeviceLabel(buckProject, 'capacitor'), 'Ausgangskondensator');
   });
 
   test('a B6 names device and leg from the study lists', () {

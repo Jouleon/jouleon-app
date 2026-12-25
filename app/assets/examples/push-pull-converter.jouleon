@@ -1,5 +1,5 @@
 {
-  "format_version": 14,
+  "format_version": 15,
   "name": "Example: push-pull converter 24 V → 12 V, 10 A, 100 kHz",
   "units": "si",
   "parts": [
@@ -291,7 +291,7 @@
           "name": "C_out",
           "kind": "capacitor",
           "params": {
-            "c": 0.0001,
+            "c": 0.000010416666666666666,
             "v0": 12.0
           },
           "position": {

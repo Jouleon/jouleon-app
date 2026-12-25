@@ -186,6 +186,21 @@ String formatLifetime(double seconds) {
   return '${_decimal(_significant(value, 3))} $unit';
 }
 
+/// [value] rounded to [digits] significant digits, the number that [formatSi] shows: to the
+/// nearest one, or with [up] to the next larger magnitude (a value that already has these
+/// digits stays, up to rounding noise of 1e-9).
+double roundSignificant(double value, {int digits = 4, bool up = false}) {
+  if (!value.isFinite || value == 0) return value;
+  final text = value.toStringAsExponential(digits - 1);
+  final nearest = double.parse(text);
+  if (!up || nearest.abs() >= value.abs() * (1 - 1e-9)) return nearest;
+  // One more in the last digit: the mantissa as an integer, so no binary rounding.
+  final [mantissa, exponent] = text.split('e');
+  final last = int.parse(mantissa.replaceAll('.', ''));
+  final next = last + (value < 0 ? -1 : 1);
+  return double.parse('${next}e${int.parse(exponent) - (digits - 1)}');
+}
+
 /// Formats an SI [value] in [unit] with an engineering prefix and [digits] significant digits,
 /// e.g. `formatSi(0.85, 'W')` gives `850 mW`, `formatSi(2e5, 'Hz')` gives `200 kHz`.
 ///

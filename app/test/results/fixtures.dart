@@ -101,7 +101,11 @@ class FakeResultsApi extends ResultsApi {
   final sweeps = <(SweepParam, double, double, int)>[];
 
   @override
-  Future<LossBalance> evaluate(ProjectDto project) async {
+  Future<LossBalance> evaluate(
+    ProjectDto project, {
+    double? esr,
+    double? cOut,
+  }) async {
     if (evaluateError != null) throw evaluateError!;
     return balance;
   }
@@ -112,8 +116,9 @@ class FakeResultsApi extends ResultsApi {
     SweepParam param,
     double from,
     double to,
-    int n,
-  ) async {
+    int n, {
+    double? esr,
+  }) async {
     sweeps.add((param, from, to, n));
     return [
       for (var i = 0; i < n; i++)

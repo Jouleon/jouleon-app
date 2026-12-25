@@ -100,7 +100,11 @@ class _Results extends ResultsApi {
   const _Results();
 
   @override
-  Future<LossBalance> evaluate(ProjectDto project) async => buckBalance;
+  Future<LossBalance> evaluate(
+    ProjectDto project, {
+    double? esr,
+    double? cOut,
+  }) async => buckBalance;
 }
 
 class _Report extends ReportApi {

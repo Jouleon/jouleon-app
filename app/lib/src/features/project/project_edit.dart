@@ -131,6 +131,29 @@ extension ThermalDtoEdit on ThermalDto {
   );
 }
 
+extension StudyDtoEdit on StudyDto {
+  /// Copy with the given parts replaced; everything else of the study stays, above all the
+  /// inductor and the stored template schematic (format v11). [inductor] and [schematic] are
+  /// passed as functions so that `() => null` removes one.
+  StudyDto copyWith({
+    BuckStudyDto? buck,
+    HalfBridgeStudyDto? halfBridge,
+    B6StudyDto? b6,
+    TemplateStudyDto? template,
+    InductorDto? Function()? inductor,
+    SchematicDto? Function()? schematic,
+  }) => StudyDto(
+    topology: topology,
+    buck: buck ?? this.buck,
+    halfBridge: halfBridge ?? this.halfBridge,
+    b6: b6 ?? this.b6,
+    circuit: circuit,
+    template: template ?? this.template,
+    inductor: inductor != null ? inductor() : this.inductor,
+    schematic: schematic != null ? schematic() : this.schematic,
+  );
+}
+
 extension BuckStudyDtoEdit on BuckStudyDto {
   BuckStudyDto copyWith({
     double? vIn,
@@ -148,20 +171,6 @@ extension BuckStudyDtoEdit on BuckStudyDto {
     fSw: fSw ?? this.fSw,
     highSide: highSide,
     lowSide: lowSide,
-    inductor: inductor,
-  );
-
-  /// Copy with [inductor] replaced (`null` removes the inductor).
-  BuckStudyDto withInductor(InductorDto? inductor) => BuckStudyDto(
-    vIn: vIn,
-    vOut: vOut,
-    iOut: iOut,
-    iRipple: iRipple,
-    l: l,
-    fSw: fSw,
-    highSide: highSide,
-    lowSide: lowSide,
-    inductor: inductor,
   );
 }
 
@@ -342,13 +351,10 @@ class StudyField {
   final bool prefix;
 }
 
-// The stored template schematic (format v11) is kept on every edit.
-StudyDto _buck(StudyDto s, BuckStudyDto b) =>
-    StudyDto(topology: s.topology, buck: b, schematic: s.schematic);
-StudyDto _hb(StudyDto s, HalfBridgeStudyDto h) =>
-    StudyDto(topology: s.topology, halfBridge: h, schematic: s.schematic);
-StudyDto _b6(StudyDto s, B6StudyDto b) =>
-    StudyDto(topology: s.topology, b6: b, schematic: s.schematic);
+// The inductor and the stored template schematic (format v11) are kept on every edit.
+StudyDto _buck(StudyDto s, BuckStudyDto b) => s.copyWith(buck: b);
+StudyDto _hb(StudyDto s, HalfBridgeStudyDto h) => s.copyWith(halfBridge: h);
+StudyDto _b6(StudyDto s, B6StudyDto b) => s.copyWith(b6: b);
 
 /// Numeric inputs per topology, in display order.
 final Map<Topology, List<StudyField>> studyFields = {
@@ -519,6 +525,7 @@ extension SimulationDtoEdit on SimulationDto {
     double? Function()? ssTol,
     double? Function()? hMax,
     double? Function()? cOut,
+    double? Function()? esr,
     double? Function()? fOut,
   }) => SimulationDto(
     mode: mode ?? this.mode,
@@ -528,6 +535,7 @@ extension SimulationDtoEdit on SimulationDto {
     ssTol: ssTol != null ? ssTol() : this.ssTol,
     hMax: hMax != null ? hMax() : this.hMax,
     cOut: cOut != null ? cOut() : this.cOut,
+    esr: esr != null ? esr() : this.esr,
     fOut: fOut != null ? fOut() : this.fOut,
   );
 }
@@ -572,15 +580,9 @@ extension TemplateStudyDtoEdit on TemplateStudyDto {
 }
 
 extension TemplateProjectEdit on ProjectDto {
-  /// Copy whose generic template study is [t]; the stored schematic stays. Does nothing for
-  /// a project without a generic template study.
-  ProjectDto withTemplate(TemplateStudyDto t) => copyWith(
-    study: StudyDto(
-      topology: study.topology,
-      template: t,
-      schematic: study.schematic,
-    ),
-  );
+  /// Copy whose generic template study is [t]; the inductor and the stored schematic stay.
+  ProjectDto withTemplate(TemplateStudyDto t) =>
+      copyWith(study: study.copyWith(template: t));
 
   /// Sets the device class of part placement [partId] together with its library id.
   ProjectDto withPartKind(String partId, DeviceKind kind, String libraryId) =>

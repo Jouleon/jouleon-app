@@ -104,7 +104,9 @@ Future<ReportData> collectReportData(
   final api = ref.read(reportApiProvider);
   final LossBalance balance;
   if (simulation == null || simulation.mode == SimulationModeDto.analytic) {
-    balance = await ref.read(lossBalanceProvider(project).future);
+    balance = await ref.read(
+      lossBalanceProvider(balanceRequest(project, simulation)).future,
+    );
   } else {
     // The run that the results show; the report never shows analytic numbers for it.
     final file = ProjectFileDto(project: project, simulation: simulation);
@@ -115,8 +117,9 @@ Future<ReportData> collectReportData(
   ReportSweep? sweep;
   final req = ref.read(lastSweepRequestProvider);
   // The sweep section is not an input of the balance: a sweep set up after the calculation
-  // still belongs to these inputs.
+  // still belongs to these inputs. The ESR changes the losses of every point.
   if (req != null &&
+      req.esr == simulation?.esr &&
       sameInputsButSweep(
         req.project,
         project,
@@ -136,6 +139,8 @@ Future<ReportData> collectReportData(
     project: projectAsStored(project),
     balance: balance,
     mode: simulation?.mode ?? SimulationModeDto.analytic,
+    esr: simulation?.esr,
+    cOut: simulation?.cOut,
     version: api.version(),
     date: api.now(),
     components: api.components(),

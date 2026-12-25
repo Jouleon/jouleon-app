@@ -189,6 +189,77 @@ void main() {
     ]);
   });
 
+  // The library writes "Rev 23/Aug" and "p. 1"; until 3.9.0 the report put its own prefix in
+  // front of that ("Rev. Rev 23/Aug, p. p. 1").
+  test('revision and page have their prefix once, in both languages', () {
+    String cite(String revision, String page) => datasheetCitation(
+      DatasheetSourceDto(
+        title: 'T',
+        manufacturer: 'M',
+        revision: revision,
+        page: page,
+      ),
+    );
+    for (final (lang, p, name) in [
+      ('en', 'p.', 'Datasheet'),
+      ('de', 'S.', 'Datenblatt'),
+    ]) {
+      setActiveLanguageCode(lang);
+      // The text brings its own prefix: printed as it is.
+      for (final (revision, page) in [
+        (
+          'Rev 23/Aug',
+          'p. 1 ratings; p. 2 electrical characteristics; p. 3 R_th,jc; p. 7 Fig. 13',
+        ),
+        ('Rev. 2.2', 'pp. 5–7'),
+        ('Revision 3', 'S. 4'),
+        ('rev:B', 'Seite 4–6'),
+        ('Rev', 'Fig. 4'),
+        ('Rev 1', 'Abbildung 3'),
+        ('Rev 1', 'Table 2'),
+      ]) {
+        expect(cite(revision, page), '$name: M, T, $revision, $page');
+      }
+      for (final (revision, page) in [
+        ('3', '4–6'),
+        ('Review copy', 'Package drawing'),
+      ]) {
+        expect(cite(revision, page), '$name: M, T, Rev. $revision, $p $page');
+      }
+    }
+  });
+
+  test('output capacitor: C_out and ESR among the inputs, its table with the share of '
+      'the total loss', () async {
+    final text = await textOf(
+      ReportData(
+        project: buckProject,
+        balance: const LossBalance(
+          warnings: [],
+          devices: [],
+          totalW: 4,
+          capacitor: CapacitorLoss(iRms: 8, esrW: 1, vRipple: 2.5),
+        ),
+        version: '0.1.0',
+        date: DateTime(2026, 11, 28),
+        components: components,
+        esr: 15.625e-3,
+        cOut: 180e-6,
+      ),
+    );
+    expectAll(text, [
+      'C_out (Ausgangskondensator)',
+      '180 µF',
+      'ESR des Ausgangskondensators',
+      '15,63 mΩ',
+      'Ausgangskondensator',
+      '8 A',
+      '1 W',
+      '2,5 V',
+      '25,0 %',
+    ]);
+  });
+
   // In 3.9.0 the long datasheet source left the type column narrower than one word, and
   // "MOSFET" was broken into single letters.
   test('long part and source texts leave the type column readable', () async {

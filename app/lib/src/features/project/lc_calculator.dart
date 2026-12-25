@@ -158,6 +158,7 @@ final _models = <_Model>[
     _Input('l_e', (l) => l.lcInputLe, 'm'),
     _Input('mu_r', (l) => l.lcInputMuR, ''),
     _Input('l_g', (l) => l.lcInputLg, 'm'),
+    _Input('fringing_window', (l) => l.lcInputFringingWindow, 'm'),
     _Input('turns', (l) => l.lcInputTurns, '', integer: true),
   ]),
   _Model('inductance_factor', (l) => l.lcModelInductanceFactor, [
@@ -288,11 +289,19 @@ class _LcCalculatorDialogState extends State<LcCalculatorDialog> {
           ? (out['l_h'] ?? out['l_m_h'])
           : (out['c_f'] ?? out['c_out_f']);
       final crit = out['l_crit_h'];
+      final fringing = out['fringing_factor'];
+      final exact = (key as num?)?.toDouble();
       setState(() {
-        _value = (key as num?)?.toDouble();
+        // The field gets the value as shown, not 14 digits of it. From a ripple target it is
+        // rounded up: a larger L or C keeps the ripple within the target.
+        _value = exact == null ? null : roundSignificant(exact, up: _byRipple);
         _error = _value == null ? l10n.lcNoResult : null;
         _detail = _inductance && crit is num
             ? l10n.lcCriticalInductance(formatSi(crit.toDouble(), 'H'))
+            : args['fringing_window'] != null && fringing is num
+            ? l10n.lcFringingFactor(formatSiAny(fringing.toDouble(), ''))
+            : !_byRipple && ((args['l_g'] as num?) ?? 0) > 0
+            ? l10n.lcNoFringing
             : null;
       });
     } catch (e) {
@@ -313,6 +322,7 @@ class _LcCalculatorDialogState extends State<LcCalculatorDialog> {
       unit: i.unit,
       prefix: !i.integer && unitTakesPrefix(i.unit),
       width: 260,
+      optional: i.key == 'fringing_window',
       onChanged: (v) => setState(() {
         values[i.key] = v;
         _value = null;
@@ -402,7 +412,11 @@ class _LcCalculatorDialogState extends State<LcCalculatorDialog> {
                   style: theme.textTheme.titleMedium,
                 ),
               if (_detail != null)
-                Text(_detail!, style: theme.textTheme.bodySmall),
+                Text(
+                  _detail!,
+                  key: const Key('lc.detail'),
+                  style: theme.textTheme.bodySmall,
+                ),
               if (_error != null)
                 Text(
                   _error!,

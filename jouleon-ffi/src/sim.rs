@@ -36,6 +36,7 @@ pub(crate) fn to_simulation(d: &SimulationDto) -> Simulation {
         ss_tol: d.ss_tol,
         h_max: d.h_max,
         c_out: d.c_out,
+        esr: d.esr,
         f_out: d.f_out,
     }
 }
@@ -49,6 +50,7 @@ pub(crate) fn from_simulation(s: &Simulation) -> SimulationDto {
         ss_tol: s.ss_tol,
         h_max: s.h_max,
         c_out: s.c_out,
+        esr: s.esr,
         f_out: s.f_out,
     }
 }

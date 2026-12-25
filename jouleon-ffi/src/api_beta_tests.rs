@@ -20,7 +20,9 @@ fn v6_file_round_trips_with_l_fit_range_and_warnings() {
         jouleon_core::topology::BuckOperatingPoint::from_inductance(48.0, 12.0, 20.0, 15e-6, 200e3)
             .unwrap();
     assert_eq!(b.i_ripple, core.i_ripple);
-    let fit = b
+    let fit = dto
+        .project
+        .study
         .inductor
         .as_ref()
         .unwrap()
@@ -56,8 +58,7 @@ fn v6_file_round_trips_with_l_fit_range_and_warnings() {
 #[test]
 fn library_material_takes_no_fit_range_and_sweep_replaces_l() {
     let mut dto = project_file_from_json(V6_L_FIT.into()).unwrap();
-    let b = dto.project.study.buck.as_mut().unwrap();
-    let core = &mut b.inductor.as_mut().unwrap().core;
+    let core = &mut dto.project.study.inductor.as_mut().unwrap().core;
     core.kind = CoreMaterialKind::Library;
     (core.k, core.alpha, core.beta) = (None, None, None);
     core.material = Some("example-ferrite".into());
@@ -66,8 +67,8 @@ fn library_material_takes_no_fit_range_and_sweep_replaces_l() {
     let p = project_new(Topology::Buck);
     let mut q = p.clone();
     q.study.buck.as_mut().unwrap().l = Some(15e-6);
-    let pts = project_sweep(q, SweepParam::RippleCurrent, 2.0, 3.0, 2).unwrap();
-    let r = project_sweep(p, SweepParam::RippleCurrent, 2.0, 3.0, 2).unwrap();
+    let pts = project_sweep(q, SweepParam::RippleCurrent, 2.0, 3.0, 2, None).unwrap();
+    let r = project_sweep(p, SweepParam::RippleCurrent, 2.0, 3.0, 2, None).unwrap();
     assert_eq!(pts, r);
 }
 

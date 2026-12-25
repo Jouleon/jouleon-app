@@ -64,6 +64,9 @@ Quantity symbols (`T_j`, `R_th`, `V_DS`, `f_sw`, …) are not translated.
 | Schaltfrequenz | switching frequency | `f_sw` |
 | Tastverhältnis | duty cycle | `D` |
 | Welligkeit / Stromwelligkeit | ripple / current ripple | |
+| Ausgangswelligkeit | output ripple | voltage, peak to peak |
+| Ersatzserienwiderstand (ESR) | equivalent series resistance (ESR) | |
+| Randfeld (am Luftspalt) | fringing (field) | "Streufluss" is leakage flux |
 | Lückbetrieb (DCM) / kontinuierlicher Betrieb (CCM) | discontinuous / continuous conduction mode | |
 | Totzeit | dead time | |
 | Schaltzyklus | switching cycle | simulation mode |

@@ -1,4 +1,5 @@
-// Inductor section of the project editor (buck, format v5): core, winding, F_R(f) source and
+// Inductor section of the project editor (buck since format v5, half bridge, boost, full bridge
+// and push-pull since v15): core, winding, F_R(f) source and
 // thermal path. Values are stored unchanged in the project; ranges are checked by Rust when
 // it calculates. F_R tables and field-solver specifications come from the "Field 2D" page.
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -60,7 +61,7 @@ String fitRangeSummary(SteinmetzFitRangeDto r) {
       : parts.join(', ');
 }
 
-/// Inductor editor of a buck study: on/off switch plus the inductor's inputs.
+/// Editor of the study's filter inductor: on/off switch plus the inductor's inputs.
 class InductorForm extends ConsumerWidget {
   const InductorForm({super.key});
 
@@ -72,13 +73,12 @@ class InductorForm extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ind = ref.watch(
-      projectProvider.select((s) => s.project.study.buck?.inductor),
+      projectProvider.select((s) => s.project.study.inductor),
     );
     final materials = ref.watch(magneticMaterialsProvider);
     final ctl = ref.read(projectProvider.notifier);
     final theme = Theme.of(context);
-    InductorDto cur() =>
-        ref.read(projectProvider).project.study.buck!.inductor!;
+    InductorDto cur() => ref.read(projectProvider).project.study.inductor!;
     void edit(InductorDto Function(InductorDto) f) => ctl.setInductor(f(cur()));
 
     final toggle = SwitchListTile(
@@ -173,6 +173,12 @@ class InductorForm extends ConsumerWidget {
                 isExpanded: true,
                 decoration: InputDecoration(
                   labelText: context.l10n.projectInductorCoreMaterialLabel,
+                  // Where the data come from and where they do not fit.
+                  helperText: materials
+                      .where((m) => m.id == core.material)
+                      .firstOrNull
+                      ?.description,
+                  helperMaxLines: 4,
                 ),
                 items: [
                   if (!known && core.material != null)

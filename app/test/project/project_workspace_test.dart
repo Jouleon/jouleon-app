@@ -304,7 +304,8 @@ void main() {
   ) async {
     await pumpApp(tester);
     expect(state(tester).simulation.mode, SimulationModeDto.analytic);
-    expect(find.byKey(const Key('project.sim.cOut')), findsNothing);
+    // The output capacitor belongs to every mode (voltage ripple, ESR loss).
+    expect(find.byKey(const Key('project.sim.cOut')), findsOneWidget);
 
     Future<void> mode(String name) async {
       final f = find.byKey(Key('sim.mode.$name'));
@@ -345,7 +346,7 @@ void main() {
     await shortcut(tester, LogicalKeyboardKey.keyS);
     final json = fs.files['/p/mode.jouleon']!;
     expect(json, contains('"mode": "shooting"'));
-    expect(json, contains('"format_version": 14'));
+    expect(json, contains('"format_version": 15'));
     final f = projectFileFromJson(json: json);
     expect(f.simulation.mode, SimulationModeDto.shooting);
     expect(f.simulation.cOut, closeTo(1e-4, 1e-18));

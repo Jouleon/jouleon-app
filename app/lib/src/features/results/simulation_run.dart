@@ -123,7 +123,11 @@ class SimulationRunController extends Notifier<SimulationRunState> {
     if (periodic) {
       // Analytic comparison (fast), next to the run.
       _api
-          .evaluate(file.project)
+          .evaluate(
+            file.project,
+            esr: file.simulation.esr,
+            cOut: file.simulation.cOut,
+          )
           .then(
             (b) {
               if (_current(token)) state = state.copyWith(analytic: b);

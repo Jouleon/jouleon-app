@@ -104,6 +104,18 @@ final List<_Rule> _detailRules = [
     (m) => 'der Buck-Arbeitspunkt braucht ΔI_L oder L',
   ),
   (
+    RegExp(
+      r'^the inductor needs a ripple current i_ripple > 0 A '
+      r'\(it fixes the inductance\)$',
+    ),
+    (m) => 'die Drossel braucht ΔI_L > 0 A (daraus folgt die Induktivität)',
+  ),
+  (
+    RegExp(r'^simulation\.esr = (\S+) Ω must not be negative$'),
+    (m) =>
+        'der ESR des Ausgangskondensators ist negativ (${_comma(_g(m, 1))} Ω)',
+  ),
+  (
     RegExp(r'^the sweep needs at least one frequency$'),
     (m) => 'der Sweep braucht mindestens eine Frequenz',
   ),

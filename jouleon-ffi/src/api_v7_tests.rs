@@ -46,9 +46,12 @@ fn v7_run_equals_io_evaluate_document() {
         assert_eq!((d.id.as_str(), d.t_j), (e.part.as_str(), e.t_j));
     }
     assert_eq!(run.balance.devices[0].library_id, EMBEDDED_ID);
-    assert_eq!(project_evaluate(dto.project.clone()).unwrap(), run.balance);
+    assert_eq!(
+        project_evaluate(dto.project.clone(), None, None).unwrap(),
+        run.balance
+    );
     // The sweep resolves the embedded component at every point.
-    let pts = project_sweep(dto.project, SweepParam::LoadCurrent, 20.0, 20.0, 1).unwrap();
+    let pts = project_sweep(dto.project, SweepParam::LoadCurrent, 20.0, 20.0, 1, None).unwrap();
     assert_eq!(
         pts[0].balance.as_ref().unwrap().total_w,
         expected.total_loss
@@ -103,7 +106,7 @@ fn embed_copies_a_user_record_and_drop_unused_removes_it() {
     let mut used = e.clone();
     used.parts[0].library_id = EMBEDDED_ID.into();
     assert_eq!(project_drop_unused_components(used.clone()).unwrap(), used);
-    assert!(project_evaluate(used).is_ok());
+    assert!(project_evaluate(used, None, None).is_ok());
     // Errors: unknown id, invalid library, an id of a built-in example part.
     assert!(project_embed_component(p.clone(), lib, "nope".into()).is_err());
     assert!(project_embed_component(p.clone(), "{".into(), EMBEDDED_ID.into()).is_err());
@@ -179,11 +182,11 @@ fn own_record_of_a_builtin_part_replaces_it_in_the_choices() {
 
 #[test]
 fn newer_version_is_recognised() {
-    let newer = USER_COMPONENT.replacen("\"format_version\": 14", "\"format_version\": 99", 1);
+    let newer = USER_COMPONENT.replacen("\"format_version\": 15", "\"format_version\": 99", 1);
     assert!(project_json_is_newer_version(newer.clone()));
     assert!(project_file_from_json(newer).is_err());
     assert!(!project_json_is_newer_version(USER_COMPONENT.into()));
     assert!(!project_json_is_newer_version("nope".into()));
-    let old = USER_COMPONENT.replacen("\"format_version\": 14", "\"format_version\": 0", 1);
+    let old = USER_COMPONENT.replacen("\"format_version\": 15", "\"format_version\": 0", 1);
     assert!(!project_json_is_newer_version(old));
 }

@@ -28,7 +28,7 @@ class ResultRow {
 }
 
 /// The results of two loss balances as rows: total loss, efficiency, heat-sink temperature,
-/// inductor and clamp, then per device its loss and junction temperature. Devices are matched
+/// inductor, capacitor and clamp, then per device its loss and junction temperature. Devices are matched
 /// by id; [a] belongs to project [pa], [b] to [pb]. Only display text, no arithmetic.
 List<ResultRow> compareBalances(
   ProjectDto pa,
@@ -40,6 +40,7 @@ List<ResultRow> compareBalances(
   String w(double v) => formatSi(v, 'W');
   String? pct(double? v) => v == null ? null : formatPercent(v);
   String? c(double? v) => v == null ? null : formatCelsius(v);
+  String? esr(CapacitorLoss? c) => c == null || c.esrW == 0 ? null : w(c.esrW);
   final rows = <ResultRow>[
     ResultRow(l.compareResultsTotal, w(a.totalW), w(b.totalW)),
     ResultRow(l.compareResultsEfficiency, pct(a.efficiency), pct(b.efficiency)),
@@ -53,6 +54,11 @@ List<ResultRow> compareBalances(
       l.compareResultsInductorT,
       c(a.inductor?.tWinding),
       c(b.inductor?.tWinding),
+    ),
+    ResultRow(
+      '${l.reportCapacitorTitle}: ${l.resultsCapacitorEsrLoss}',
+      esr(a.capacitor),
+      esr(b.capacitor),
     ),
     ResultRow(
       l.compareResultsClamp,

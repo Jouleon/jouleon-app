@@ -69,7 +69,9 @@ class _ReportViewState extends ConsumerState<ReportView> {
       );
     }
     // Keeps the balance of the report while the view is there.
-    if (!circuit && !simulated) ref.watch(lossBalanceProvider(project));
+    if (!circuit && !simulated && file != null) {
+      ref.watch(lossBalanceProvider(balanceRequest(project, file.simulation)));
+    }
     if (_project != project || _calculation != calculation || _run != run) {
       _run = run;
       _project = project;

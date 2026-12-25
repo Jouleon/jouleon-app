@@ -18,19 +18,26 @@ String formatPercent(double fraction) =>
 double displayShare(double part, double total) =>
     total > 0 ? part / total : double.nan;
 
-/// Device id of the buck inductor in the per-device results of the load profile and the
+/// Device id of the output capacitor in the sweep outputs (`loss:capacitor`).
+const capacitorDeviceId = 'capacitor';
+
+/// Device id of the inductor in the per-device results of the load profile and the
 /// sweep (`jouleon_io::INDUCTOR_DEVICE`).
 const inductorDeviceId = 'inductor';
 
 /// Readable name of the per-device result [id] of project [p] (load-profile results, sweep
 /// outputs `loss:<id>`): the part placement as the part pickers name it ([partDisplayLabel],
-/// e.g. "High-side switch (MOSFET)", "IGBT · Leg A upper"), "Inductor" for the buck inductor.
+/// e.g. "High-side switch (MOSFET)", "IGBT · Leg A upper"), "Inductor" for the inductor and
+/// "Output capacitor" for the output capacitor.
 /// An own circuit names its devices by their schematic part names, which stay as they are;
 /// so does an id the project does not have (a result of an earlier topology).
 String resultDeviceLabel(ProjectDto p, String id) {
   if (p.study.topology == Topology.circuit) return id;
   if (id == inductorDeviceId && !p.parts.any((x) => x.id == id)) {
     return currentL10n.missionInductorDevice;
+  }
+  if (id == capacitorDeviceId && !p.parts.any((x) => x.id == id)) {
+    return currentL10n.reportCapacitorTitle;
   }
   return partDisplayLabel(p, id);
 }

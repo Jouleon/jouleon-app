@@ -2,11 +2,13 @@
 // `cargo build -p jouleon-ffi`): on/off, SI inputs, core material, and that a format-5 file
 // keeps its inductor through open → edit → save.
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jouleon/src/features/project/project_controller.dart';
+import 'package:jouleon/src/features/project/project_edit.dart';
 import 'package:jouleon/src/features/project/project_form.dart';
 import 'package:jouleon/src/features/results/results_view.dart';
 import 'package:jouleon/src/rust/api.dart';
@@ -36,7 +38,7 @@ Future<void> pumpForm(WidgetTester tester) async {
 }
 
 InductorDto? inductor() =>
-    container.read(projectProvider).project.study.buck!.inductor;
+    container.read(projectProvider).project.study.inductor;
 
 void main() {
   setUpAll(() async {
@@ -172,8 +174,8 @@ void main() {
     final reread = projectFileFromJson(json: saved);
     final original = projectFileFromJson(json: json);
     // Same inductor as the original file (only the current was edited).
-    final a = reread.project.study.buck!.inductor!;
-    final b = original.project.study.buck!.inductor!;
+    final a = reread.project.study.inductor!;
+    final b = original.project.study.inductor!;
     expect(a.winding.acFactor.frequencies, b.winding.acFactor.frequencies);
     expect(a.winding.acFactor.factors, b.winding.acFactor.factors);
     expect((a.vE, a.aE, a.turns, a.l), (b.vE, b.aE, b.turns, b.l));
@@ -218,6 +220,52 @@ void main() {
     expect(t('results.inductor.winding'), formatSi(expected.windingW, 'W'));
     expect(t('results.inductor.total'), formatSi(expected.totalW, 'W'));
     expect(t('results.inductor.tWinding'), formatCelsius(expected.tWinding));
+  });
+
+  testWidgets('a boost takes inductor and ESR, and both are in its balance', (
+    tester,
+  ) async {
+    await pumpForm(tester);
+    const path = 'assets/examples/boost-converter.jouleon';
+    final ctl = container.read(projectProvider.notifier);
+    ctl.open(File(path).readAsStringSync(), path);
+    await tester.pump();
+    final before = (await tester.runAsync(
+      () => projectRun(file: container.read(projectProvider).file),
+    ))!.balance;
+    expect(before.inductor, isNull);
+    expect(before.capacitor!.esrW, 0);
+
+    await tester.ensureVisible(find.byKey(const Key('inductor.enabled')));
+    await tester.tap(find.byKey(const Key('inductor.enabled')));
+    await tester.pump();
+    final esr = find.byKey(const Key('project.sim.esr'));
+    await tester.ensureVisible(esr);
+    await tester.enterText(esr, '5m');
+    await tester.enterText(find.byKey(const Key('project.sim.cOut')), '180u');
+    await tester.pump();
+    final file = container.read(projectProvider).file;
+    expect(file.project.study.inductor, isNotNull);
+    expect(file.simulation.esr, 5e-3);
+    // An edit of the operating point keeps the inductor.
+    final t = file.project.study.template!;
+    ctl.update(
+      file.project.copyWith(
+        study: file.project.study.copyWith(template: t.withValue('i_out', 4)),
+      ),
+    );
+    expect(inductor(), isNotNull);
+
+    final b = (await tester.runAsync(() => projectRun(file: file)))!.balance;
+    // I_C² = D·I_out² + (1 − D)·((I_L − I_out)² + ΔI²/12), D = 0.75, I_L = 20 A.
+    final i2 = 0.75 * 25 + 0.25 * (15 * 15 + 16 / 12);
+    expect(b.capacitor!.iRms, closeTo(math.sqrt(i2), 1e-9));
+    expect(b.capacitor!.esrW, closeTo(5e-3 * i2, 1e-9));
+    expect(
+      b.totalW,
+      closeTo(before.totalW + b.inductor!.totalW + b.capacitor!.esrW, 1e-9),
+    );
+    expect(b.efficiency!, lessThan(before.efficiency!));
   });
 
   testWidgets('a v6 Steinmetz fit range is shown and kept when k is edited', (

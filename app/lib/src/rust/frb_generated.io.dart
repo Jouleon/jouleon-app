@@ -379,6 +379,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BuckStudyDto dco_decode_box_autoadd_buck_study_dto(dynamic raw);
 
   @protected
+  CapacitorLoss dco_decode_box_autoadd_capacitor_loss(dynamic raw);
+
+  @protected
   ChatPromptDto dco_decode_box_autoadd_chat_prompt_dto(dynamic raw);
 
   @protected
@@ -621,6 +624,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   CapacitanceRowDto dco_decode_capacitance_row_dto(dynamic raw);
+
+  @protected
+  CapacitorLoss dco_decode_capacitor_loss(dynamic raw);
 
   @protected
   CauerElementDto dco_decode_cauer_element_dto(dynamic raw);
@@ -1324,6 +1330,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   BuckStudyDto? dco_decode_opt_box_autoadd_buck_study_dto(dynamic raw);
+
+  @protected
+  CapacitorLoss? dco_decode_opt_box_autoadd_capacitor_loss(dynamic raw);
 
   @protected
   ChatPromptDto? dco_decode_opt_box_autoadd_chat_prompt_dto(dynamic raw);
@@ -2263,6 +2272,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  CapacitorLoss sse_decode_box_autoadd_capacitor_loss(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   ChatPromptDto sse_decode_box_autoadd_chat_prompt_dto(
     SseDeserializer deserializer,
   );
@@ -2607,6 +2621,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CapacitanceRowDto sse_decode_capacitance_row_dto(
     SseDeserializer deserializer,
   );
+
+  @protected
+  CapacitorLoss sse_decode_capacitor_loss(SseDeserializer deserializer);
 
   @protected
   CauerElementDto sse_decode_cauer_element_dto(SseDeserializer deserializer);
@@ -3514,6 +3531,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   BuckStudyDto? sse_decode_opt_box_autoadd_buck_study_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  CapacitorLoss? sse_decode_opt_box_autoadd_capacitor_loss(
     SseDeserializer deserializer,
   );
 
@@ -4723,6 +4745,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_capacitor_loss(
+    CapacitorLoss self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_chat_prompt_dto(
     ChatPromptDto self,
     SseSerializer serializer,
@@ -5141,6 +5169,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     CapacitanceRowDto self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_capacitor_loss(CapacitorLoss self, SseSerializer serializer);
 
   @protected
   void sse_encode_cauer_element_dto(
@@ -6334,6 +6365,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_buck_study_dto(
     BuckStudyDto? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_capacitor_loss(
+    CapacitorLoss? self,
     SseSerializer serializer,
   );
 

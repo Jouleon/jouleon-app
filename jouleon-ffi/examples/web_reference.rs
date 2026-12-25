@@ -39,13 +39,14 @@ fn main() -> Result<(), String> {
             .unwrap_or("?")
             .to_string();
         let file = project_file_from_json(text)?;
-        let b = project_evaluate(file.project.clone())?;
+        let b = project_evaluate(file.project.clone(), None, None)?;
         let sweep = project_sweep(
             file.project,
             SweepParam::SwitchingFrequency,
             SWEEP_FROM_HZ,
             SWEEP_TO_HZ,
             SWEEP_POINTS,
+            None,
         )?;
         let mut case = balance(&b);
         case["id"] = json!(id);
