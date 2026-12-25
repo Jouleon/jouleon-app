@@ -18,8 +18,7 @@ String formatPercent(double fraction) =>
 double displayShare(double part, double total) =>
     total > 0 ? part / total : double.nan;
 
-/// Device id of the output capacitor in the sweep outputs (`loss:capacitor`,
-/// `jouleon_io::CAPACITOR_DEVICE`).
+/// Device id of the output capacitor in the sweep outputs (`loss:capacitor`).
 const capacitorDeviceId = 'capacitor';
 
 /// Device id of the inductor in the per-device results of the load profile and the

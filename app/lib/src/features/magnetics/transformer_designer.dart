@@ -308,6 +308,16 @@ class _TransformerDesignerState extends ConsumerState<TransformerDesigner> {
               style: theme.textTheme.bodySmall,
             ),
           ),
+        for (final m in materials)
+          if (m.id == t.material)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(
+                m.description,
+                key: const Key('transformer.materialInfo'),
+                style: theme.textTheme.bodySmall,
+              ),
+            ),
       ],
     );
   }

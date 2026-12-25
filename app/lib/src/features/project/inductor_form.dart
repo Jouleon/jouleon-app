@@ -173,6 +173,12 @@ class InductorForm extends ConsumerWidget {
                 isExpanded: true,
                 decoration: InputDecoration(
                   labelText: context.l10n.projectInductorCoreMaterialLabel,
+                  // Where the data come from and where they do not fit.
+                  helperText: materials
+                      .where((m) => m.id == core.material)
+                      .firstOrNull
+                      ?.description,
+                  helperMaxLines: 4,
                 ),
                 items: [
                   if (!known && core.material != null)

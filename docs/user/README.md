@@ -637,7 +637,9 @@ inductor of the flyback has no loss model. Inputs:
 - **Core:** effective volume V_e (m³), effective cross-section A_e (m²), number of turns N, and
   either a core material from the library ("Core material from library", with its frequency and
   flux-density fit range shown) or your own Steinmetz parameters k, α, β ("Custom
-  Steinmetz parameters"; f in Hz, B̂ in T, k in W/m³).
+  Steinmetz parameters"; f in Hz, B̂ in T, k in W/m³). `example-*` materials have invented values,
+  `magnetics-*` materials those of the manufacturer's catalogue; the line below the choice says
+  where they do not hold.
 - **Winding:** DC resistance R_dc,20 at 20 °C, temperature coefficient α_T (empty = copper,
   3.93·10⁻³ 1/K) and the AC factor **F_R(f) = R_ac/R_dc**: none (F_R = 1), a Dowell model, a
   table, or a field calculation. Tables and field calculations come from the field page
@@ -1290,10 +1292,16 @@ The page "Magnetics" designs the filter inductor of a buck, half bridge, boost, 
 push-pull project. The target inductance of a proposal is preset to the one that gives the project's
 ripple ΔI_L.
 
-- **Inputs.** Core from the library ("Core (library)"; the built-in cores are generic
-  `example-*` cores, add your own data for real parts), material (library or your own Steinmetz
+- **Inputs.** Core from the library ("Core (library)"), material (library or your own Steinmetz
   parameters with μ_r and B_sat(T)), air gap l_g with optional fringing factor ("Randfeld
   (McLyman)"), conductor (round wire, foil or litz), layers and porosity.
+- **Real cores and materials.** `example-*` entries have invented values. `magnetics-*` entries come
+  from the catalogues of Magnetics: powder toroids of 27 to 165 mm, powder and ferrite E cores, PQ
+  cores, the powders Kool Mµ, Kool Mµ MAX, High Flux and XFlux with 26µ and 60µ, and the ferrite R.
+  Take a powder material with `-e-` for a powder E core, without it for a toroid, and the ferrite for
+  a ferrite core; Jouleon does not check this. The lines below the choice name the limits of the
+  data. For powder E cores the calculated inductance is too low, at 26µ by 20 to 33 %.
+  The losses are typical values, not the maximum of a datasheet.
 - **"Evaluate"** shows L (reluctance model), B̂ and B_dc, the saturation margin at the peak
   current, core loss (iGSE), winding loss (Dowell, or an F_R table from the field page), fill
   factor, current density and the temperature rise ΔT (natural-convection surface model after

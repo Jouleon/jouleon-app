@@ -112,7 +112,8 @@ final List<_Rule> _detailRules = [
   ),
   (
     RegExp(r'^simulation\.esr = (\S+) Ω must not be negative$'),
-    (m) => 'der ESR des Ausgangskondensators ist negativ (${_g(m, 1)} Ω)',
+    (m) =>
+        'der ESR des Ausgangskondensators ist negativ (${_comma(_g(m, 1))} Ω)',
   ),
   (
     RegExp(r'^the sweep needs at least one frequency$'),

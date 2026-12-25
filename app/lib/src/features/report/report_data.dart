@@ -19,9 +19,9 @@ final _ownRevisionPrefix = RegExp(
 );
 
 /// The same for pages and figures, English and German (`p. 1 ratings; p. 3 R_th`, `pp. 5-7`,
-/// `S. 4`, `Seite 4`, `Fig. 7`).
+/// `S. 4`, `Seite 4`, `Fig. 7`, `Tabelle 2`).
 final _ownPagePrefix = RegExp(
-  r'^(pp?|pages?|s|seiten?|fig|figures?|abb)(\.\s*|\s+|(?=\d))(?=\d)',
+  r'^(pp?|pages?|s|seiten?|fig|figures?|abb|abbildung|bild|tab|tables?|tabelle)(\.\s*|\s+|(?=\d))(?=\d)',
   caseSensitive: false,
 );
 

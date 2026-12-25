@@ -190,7 +190,7 @@ void main() {
 
   testWidgets(
     'from a ripple target the value is rounded up: '
-    'C = 11.76·0.52941/(100 kHz·8.6 V) = 7.2394 µF gives 7.240 µF, not 7.239 µF',
+    'C = 11.76·0.52941/(100 kHz·8.6 V) = 7.2394 µF gives 7.24 µF, not 7.239 µF',
     (tester) async {
       final applied = await open(
         tester,

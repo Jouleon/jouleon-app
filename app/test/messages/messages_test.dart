@@ -12,7 +12,7 @@ void main() {
     );
     expect(
       germanError('simulation.esr = -0.005 Ω must not be negative'),
-      'der ESR des Ausgangskondensators ist negativ (-0.005 Ω).',
+      'der ESR des Ausgangskondensators ist negativ (-0,005 Ω).',
     );
   });
 

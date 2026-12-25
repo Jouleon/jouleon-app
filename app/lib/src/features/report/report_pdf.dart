@@ -346,10 +346,13 @@ List<List<String>> _inputRows(ReportData data) {
         ],
       ] else
         [f.label, _value(f.get(p.study), f.unit, prefix: f.prefix)],
-    if (data.cOut case final c?)
-      [currentL10n.simulationCOutLabel, formatSi(c, 'F')],
-    if (data.esr case final r?)
-      [currentL10n.simulationEsrLabel, formatSi(r, 'Ω')],
+    // A file can keep both from an earlier topology; they count only with a capacitor.
+    if (data.balance.capacitor != null) ...[
+      if (data.cOut case final c?)
+        [currentL10n.simulationCOutLabel, formatSi(c, 'F')],
+      if (data.esr case final r?)
+        [currentL10n.simulationEsrLabel, formatSi(r, 'Ω')],
+    ],
     if (p.study.inductor case final i?) ...[
       [
         currentL10n.reportRowInductorL,

@@ -502,6 +502,17 @@ class _MagneticsPageState extends ConsumerState<MagneticsPage> {
               style: theme.textTheme.bodySmall,
             ),
           ),
+        if (!ownMaterial)
+          for (final m in materials)
+            if (m.id == ind.core.material)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                  m.description,
+                  key: const Key('magnetics.materialInfo'),
+                  style: theme.textTheme.bodySmall,
+                ),
+              ),
         if (ownMaterial) ...[
           const SizedBox(height: 8),
           Wrap(

@@ -215,6 +215,8 @@ void main() {
         ('Revision 3', 'S. 4'),
         ('rev:B', 'Seite 4–6'),
         ('Rev', 'Fig. 4'),
+        ('Rev 1', 'Abbildung 3'),
+        ('Rev 1', 'Table 2'),
       ]) {
         expect(cite(revision, page), '$name: M, T, $revision, $page');
       }
