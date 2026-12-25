@@ -214,7 +214,7 @@ next to the conversation (on a phone: in place of it); how tabs and conversation
 | "B6 inverter on a common heat sink" | 600 V, 100 A peak, 16 kHz, six IGBTs and six diodes on one heat sink |
 | "Boost converter 12 V → 48 V" | 5 A, 200 kHz, MOSFET switch and synchronous rectifier |
 | "Dual active bridge 800 V → 400 V" | 100 kHz, phase shift 30°, SiC primary, GaN secondary |
-| "Isolated full-bridge converter 400 V → 48 V" | 20 A, 100 kHz, transformer with leakage inductance, synchronous rectifier |
+| "Isolated full-bridge converter 800 V → 400 V" | 25 A (10 kW), 100 kHz, SiC MOSFETs G3R40MT12K (primary) and G3F25MT06K (synchronous rectifier), transformer with leakage inductance |
 | "Flyback converter 48 V → 12 V" | 2 A, 100 kHz, RCD clamp with its own row in the loss table |
 | "Push-pull converter 24 V → 12 V" | 10 A, 100 kHz, centre-tapped primary and secondary |
 | "CLLC converter 400 V ↔ 380 V" | symmetric bidirectional resonant converter, 140 kHz, forward; the direction can be switched |
