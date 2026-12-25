@@ -367,6 +367,31 @@ void main() {
       // A second transfer has nothing to change.
       await open();
       expect(find.byKey(const Key('proposal.dialog')), findsNothing);
+      await tester.tap(find.byType(TextButton).last);
+      await tester.pumpAndSettle();
+
+      // The example's design has the inductance of its ripple; a small gap does not.
+      final note = find.byKey(const Key('magnetics.applyToLosses.ripple'));
+      expect(note, findsNothing);
+      await tester.ensureVisible(find.byKey(const Key('magnetics.gap')));
+      await tester.enterText(find.byKey(const Key('magnetics.gap')), '0.5');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('magnetics.evaluate')));
+      await tester.tap(find.byKey(const Key('magnetics.evaluate')));
+      await tester.pump();
+      await waitFor(tester, () => note.evaluate().isNotEmpty);
+
+      // A change while the dialog is open is not overwritten.
+      await open();
+      final changed = c.read(projectProvider).project.study.inductor!;
+      ctl.setInductor(changed.copyWith(turns: 12));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('proposal.apply')));
+      await tester.pumpAndSettle();
+      expect(find.byType(SnackBar), findsOneWidget);
+      final kept = c.read(projectProvider).project.study.inductor!;
+      expect((kept.turns, kept.l), (12, changed.l));
     });
 
     testWidgets('a boost gets its inductor design without a buck project', (

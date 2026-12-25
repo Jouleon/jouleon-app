@@ -597,14 +597,16 @@ pub fn magnetics_apply_candidate(
 /// geometry are copied:
 ///
 /// - `v_e`, `a_e`: of the design's core;
-/// - `l`: secant inductance over the current swing (H; informational, the ripple current of the
-///   operating point stays);
+/// - `l`: secant inductance over the current swing (H). Informational: the loss balance takes the
+///   flux swing from the voltages and the ripple current of the operating point, which stays, so
+///   the core losses agree only when the design has the inductance of that ripple;
 /// - `winding.r_dc_20`: DC resistance of the winding layout at 20 °C (Ω);
 /// - `winding.ac_factor`: Dowell model of the winding layout (for litz with the layer count
 ///   rounded to an integer, `WindingLayout::dowell`); a table or a field-solver factor stays,
 ///   because the design uses it as well;
-/// - `thermal.r_th`: equivalent resistance ΔT/P of the design point to ambient (K/W). An
-///   inductor on the heat sink keeps its resistance, and so does a design without loss.
+/// - `thermal.r_th`: ratio ΔT/P of the designer's two results to ambient (K/W), exact at the
+///   design point only (McLyman: ΔT ∝ P^0.833). An inductor on the heat sink keeps its
+///   resistance, and so does a design without loss.
 ///
 /// Turns, core material, α_T and c_T are shared by the design and the loss balance already.
 /// Show the change with `project_file_diff` and apply it only after the user confirms. Async on

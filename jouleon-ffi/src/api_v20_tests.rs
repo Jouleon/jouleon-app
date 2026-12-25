@@ -320,6 +320,8 @@ fn design_goes_into_the_loss_balance() {
     assert_eq!(dowell.layers, 2);
     close(dowell.thickness, pi.sqrt() / 2.0 * d);
     close(dowell.porosity, 5.0 * pi.sqrt() / 2.0 * d / 0.02);
+    // The example stores the resistance of its design point by hand, 16.67 K/W.
+    assert!((ind.thermal.r_th / 16.67 - 1.0).abs() < 1e-3);
     // The rest stays: turns, material, α_T, the design inputs, the operating point.
     assert_eq!(ind.turns, original.turns);
     assert_eq!(ind.core, original.core);
@@ -339,6 +341,38 @@ fn design_goes_into_the_loss_balance() {
     assert!((loss.t_winding - r.t).abs() < 0.5);
     let again = magnetics_apply_to_loss_balance(next.clone()).unwrap();
     assert!(project_file_diff(next, again).unwrap().is_empty());
+}
+
+/// Boost with one layer of litz, 7 strands of 0.5 mm: R_dc,20 = ρ20·N·MLT/(7·π·d²/4); the
+/// layer count of the stored Dowell model is √7 = 2.65 rounded to 3 (Bartoli et al. 1996).
+#[test]
+fn litz_design_of_a_boost_goes_into_the_loss_balance() {
+    let mut dto = project_file_new(Topology::Boost);
+    let mut ind = project_file_from_json(INDUCTOR_DESIGN.into())
+        .unwrap()
+        .project
+        .study
+        .inductor
+        .unwrap();
+    let design = ind.design.as_mut().unwrap();
+    design.layers = Some(1);
+    design.conductor = ConductorDto {
+        kind: ConductorKind::Litz,
+        d: None,
+        d_outer: Some(1.8e-3),
+        thickness: None,
+        width: None,
+        insulation: None,
+        strands: Some(7),
+        d_strand: Some(0.5e-3),
+    };
+    ind.winding.r_dc_20 = 0.0;
+    dto.project.study.inductor = Some(ind);
+    let next = magnetics_apply_to_loss_balance(dto).unwrap();
+    let w = next.project.study.inductor.unwrap().winding;
+    let a_cu = 7.0 * std::f64::consts::PI / 4.0 * 0.5e-3f64.powi(2);
+    assert!((w.r_dc_20 / (1.0 / 58e6 * 10.0 * 0.056 / a_cu) - 1.0).abs() < 1e-12);
+    assert_eq!(w.ac_factor.dowell.unwrap().layers, 3);
 }
 
 #[test]

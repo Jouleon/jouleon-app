@@ -266,7 +266,15 @@ class _MagneticsPageState extends ConsumerState<MagneticsPage> {
         title: context.l10n.magneticsLossApplyConfirmTitle,
         changes: changes,
       );
-      if (ok) ref.read(projectProvider.notifier).update(next.project);
+      if (!ok || !mounted) return;
+      // The assistant or an input field may have changed the project in the meantime.
+      if (ref.read(projectProvider).project != file.project) {
+        messenger.showSnackBar(
+          SnackBar(content: Text(context.l10n.magneticsLossApplyChanged)),
+        );
+        return;
+      }
+      ref.read(projectProvider.notifier).update(next.project);
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(localizedError(e))));
     } finally {
@@ -426,6 +434,18 @@ class _MagneticsPageState extends ConsumerState<MagneticsPage> {
               ),
             ],
           ),
+          if (_rippleInductance(project, _result!) case final l?)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                context.l10n.magneticsLossApplyRipple(
+                  formatSi(_result!.lSecant, 'H'),
+                  formatSi(l, 'H'),
+                ),
+                key: const Key('magnetics.applyToLosses.ripple'),
+                style: theme.textTheme.bodySmall,
+              ),
+            ),
         ],
         const Divider(height: 32),
         _proposalSection(ind, project, theme),
@@ -1185,6 +1205,13 @@ class _MagneticsPageState extends ConsumerState<MagneticsPage> {
       ],
     );
   }
+}
+
+/// Inductance in H that the project's ripple current stands for when the design [r] is more
+/// than 2 % away from it; `null` when they agree or the project has no ripple.
+double? _rippleInductance(ProjectDto project, MagneticsResultDto r) {
+  final l = studyInductance(project: project);
+  return l == null || (r.lSecant - l).abs() <= 0.02 * l ? null : l;
 }
 
 String _percent(double v) => '${formatFixedDecimals(100 * v, 1)} %';
