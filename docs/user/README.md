@@ -280,9 +280,12 @@ close a changed project, Jouleon asks whether to save it. Files from older Joule
 converted when opened; a file from a newer version is refused with a message to update Jouleon.
 
 Parts named `example-*` are **generic example parts**, not real products. Their values are
-plausible but do not come from a datasheet. Use them to learn the program, and use real parts
-(from your own library, see [section 10](#10-datasheet-import-and-your-own-part-library)) for
-design decisions.
+plausible but do not come from a datasheet. Use them to learn the program, and use real parts for
+design decisions: from your own library (see
+[section 10](#10-datasheet-import-and-your-own-part-library)) or the built-in SiC MOSFETs
+**G3R40MT12K** (1200 V) and **G3F25MT06K** (650 V) of Navitas GeneSiC. Their values come from the
+datasheets. The switching energies hold for the gate resistor, the gate voltages and the 25 °C that
+the description names.
 
 **Language.** "Settings" → "Language" offers "System", "Deutsch" and
 "English". The choice applies immediately and is remembered in the settings. With "System"
@@ -588,11 +591,13 @@ shows the heat in each chip over the window and the peaks of V_DS, I_D and V_GS.
   measurement does not count. "Loss per period" is the switching loss with hard switching. It is
   less than the sum of the columns, because the energy at turn-off and the ringing overlap. For
   zero-voltage switching it is too large.
-- **Your own MOSFET.** The built-in device is an example with invented values. "New MOSFET" takes
-  the values of a datasheet: two points of the transfer characteristic, the capacitance curves,
-  the internal gate resistance, R_DS(on), the body diode and the package. The fields start empty;
-  the grey numbers only show how to write a value. SPICE models of
-  manufacturers cannot be loaded. The devices are kept in `detailed_mosfets.json` on this
+- **Built-in MOSFETs.** `example-detailed-sic-1200v` has invented values. G3R40MT12K and G3F25MT06K
+  have datasheet values; the line below the choice says where the result does not fit: at 175 °C the
+  switching loss comes out about 40 % too low, for the G3F25MT06K also with large gate resistors.
+- **Your own MOSFET.** "New MOSFET" takes the values of a datasheet: two points of the transfer
+  characteristic, the capacitance curves, the internal gate resistance, R_DS(on), the body diode
+  and the package. The fields start empty; the grey numbers only show how to write a value. SPICE
+  models of manufacturers cannot be loaded. The devices are kept in `detailed_mosfets.json` on this
   computer, not in the project.
 - **Stray inductance** comes from the layout and decides the overshoot. With two MOSFETs enter
   half of the commutation loop for each, with a MOSFET and a diode all of it. Do not draw it in the
@@ -845,7 +850,8 @@ them with the datasheet, enter your name and save.
 
 The part pickers under "Parts" list three kinds of components:
 
-- the built-in library parts (`example-*` are the generic example parts),
+- the built-in library parts (`example-*` are the generic example parts, G3R40MT12K and G3F25MT06K
+  are real MOSFETs),
 - parts of your own library, marked **"user library"**,
 - parts stored in the open project, marked **"own part"**.
 
@@ -861,7 +867,9 @@ custom part in the project" on the start page shows such a project.
   choose your part again.
 - A copy that no placement uses any more stays selectable while the project is open; **saving
   drops unused copies**, so the file holds only the parts it uses.
-- A part in your library cannot reuse the id of a built-in part.
+- A new part in your library cannot have the id of a built-in part. If you saved your own
+  G3R40MT12K or G3F25MT06K with an older version, your part counts and the built-in one is not
+  listed; a project that already uses the built-in part keeps it.
 
 ---
 
