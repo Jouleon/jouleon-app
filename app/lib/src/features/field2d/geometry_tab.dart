@@ -1510,9 +1510,8 @@ class _SolveSection extends ConsumerWidget {
                   prefix: false,
                   integer: true,
                   value: s.curvePoints.toDouble(),
-                  onChanged: (v) => ctl.setCurvePoints(
-                    v.round().clamp(1, maxInductanceCurvePoints),
-                  ),
+                  max: maxInductanceCurvePoints,
+                  onChanged: (v) => ctl.setCurvePoints(v.round()),
                   onError: ctl.setFieldError,
                 ),
               ),

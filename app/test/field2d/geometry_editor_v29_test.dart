@@ -583,6 +583,12 @@ void main() {
       expect(shown('curveMax'), '10');
       expect(shown('curvePoints'), '8');
       expect(find.textContaining('L(I) an 8 '), findsOneWidget);
+      // More points than the solver takes are an error, not silently 64.
+      await enter(tester, 'field.geo.curvePoints', '65');
+      expect(find.text('Muss ≤ 64 sein'), findsOneWidget);
+      expect(enabled(tester, 'geo.solve'), isFalse);
+      await enter(tester, 'field.geo.curvePoints', '64');
+      expect(enabled(tester, 'geo.solve'), isTrue);
       // An invalid number goes with its field and does not block the next calculation.
       await enter(tester, 'field.geo.curvePoints', '0');
       expect(enabled(tester, 'geo.solve'), isFalse);
@@ -592,6 +598,22 @@ void main() {
       expect(enabled(tester, 'geo.solve'), isTrue);
       await tapKey(tester, 'geo.solve');
       expect(api.solveRequests.single.$2.kind, CustomSolveKind.eddyCurrent);
+    });
+
+    testWidgets('an invalid number does not outlive its closed page', (
+      tester,
+    ) async {
+      await pumpGeometry(tester);
+      await enter(tester, 'field.geo.current', 'x');
+      expect(container.read(geometryProvider).valid, isFalse);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: l10nApp(home: const SizedBox()),
+        ),
+      );
+      await tester.pump();
+      expect(container.read(geometryProvider).valid, isTrue);
     });
 
     testWidgets('another transient drive shows the values of its own fields', (

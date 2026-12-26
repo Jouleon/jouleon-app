@@ -35,6 +35,7 @@ class FieldNumberField extends ConsumerStatefulWidget {
     required this.onChanged,
     this.prefix = true,
     this.integer = false,
+    this.max,
     this.positive = true,
     this.signed = false,
     this.onError,
@@ -50,6 +51,9 @@ class FieldNumberField extends ConsumerStatefulWidget {
 
   /// Only whole numbers ≥ 1.
   final bool integer;
+
+  /// Largest allowed value, null without limit.
+  final int? max;
 
   /// Only values > 0 (all inputs of the templates except a gap).
   final bool positive;
@@ -105,6 +109,8 @@ class _FieldNumberFieldState extends ConsumerState<FieldNumberField> {
       error = context.l10n.field2dInputNotANumber;
     } else if (widget.integer && (v < 1 || v != v.roundToDouble())) {
       error = context.l10n.field2dInputIntegerMin1;
+    } else if (widget.max case final max? when v > max) {
+      error = context.l10n.field2dInputMustBeAtMost(max);
     } else if (!widget.signed && (widget.positive ? v <= 0 : v < 0)) {
       error = widget.positive
           ? context.l10n.field2dInputMustBePositive
