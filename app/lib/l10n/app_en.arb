@@ -18,6 +18,7 @@
   "settingsCircuitTabsLabel": "Open schematic and plot with every project",
   "settingsCircuitTabsHint": "Both open as tabs behind the shown one. A tab you close stays closed in this project.",
   "settingsMcpDesktopOnly": "The MCP server for AI agents is only available in the desktop app.",
+  "settingsMcpTitle": "MCP server",
   "settingsMcpEnableTitle": "Enable MCP server",
   "settingsMcpEnableSubtitle": "AI agents (e.g. Claude Code) read the open project and call Jouleon tools. Reachable on this computer only (127.0.0.1) and only with the token below; agents cannot change the project.",
   "settingsMcpPortLabel": "Port",

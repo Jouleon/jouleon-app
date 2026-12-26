@@ -135,7 +135,10 @@ class CircuitTabsCard extends ConsumerWidget {
       child: SwitchListTile(
         key: const Key('settings.circuitTabs'),
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        title: OutlineHeading(l10n.settingsCircuitTabsLabel, level: 2),
+        title: Text(
+          l10n.settingsCircuitTabsLabel,
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
         subtitle: Text(l10n.settingsCircuitTabsHint),
         value: ref.watch(sideTabsProvider.select((s) => s.circuitTabs)),
         onChanged: ref.read(sideTabsProvider.notifier).setCircuitTabs,
@@ -191,14 +194,11 @@ class _McpSettingsCardState extends ConsumerState<McpSettingsCard> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            OutlineHeading(l10n.settingsMcpTitle, level: 2),
             SwitchListTile(
               key: const Key('mcp.enabled'),
               contentPadding: EdgeInsets.zero,
-              title: OutlineHeading(
-                l10n.settingsMcpEnableTitle,
-                level: 2,
-                style: theme.textTheme.bodyLarge,
-              ),
+              title: Text(l10n.settingsMcpEnableTitle),
               subtitle: Text(l10n.settingsMcpEnableSubtitle),
               value: s.running,
               onChanged: s.busy || (!s.running && !portValid)

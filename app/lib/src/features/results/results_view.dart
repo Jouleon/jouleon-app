@@ -66,16 +66,19 @@ class ResultsView extends ConsumerWidget {
       padding: const EdgeInsets.all(16),
       children: [
         // Title and export button side by side; the button wraps below on phones.
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 12,
-          runSpacing: 4,
-          children: [
-            OutlineHeading(context.l10n.resultsLossBalanceTitle),
-            if (reportable)
-              ReportExportButton(project: project, simulation: sim),
-          ],
+        Align(
+          alignment: Alignment.topLeft,
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 12,
+            runSpacing: 4,
+            children: [
+              OutlineHeading(context.l10n.resultsLossBalanceTitle),
+              if (reportable)
+                ReportExportButton(project: project, simulation: sim),
+            ],
+          ),
         ),
         const SizedBox(height: 12),
         Align(alignment: Alignment.topLeft, child: balanceSection),
