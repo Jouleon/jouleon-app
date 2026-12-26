@@ -189,13 +189,19 @@ Future<bool> confirmProjectChanges(
                         c.l10n.studiesProposalColumnField,
                         style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
-                      Text(
-                        c.l10n.studiesProposalColumnOld,
-                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      Padding(
+                        padding: const EdgeInsets.only(left: 8),
+                        child: Text(
+                          c.l10n.studiesProposalColumnOld,
+                          style: const TextStyle(fontWeight: FontWeight.bold),
+                        ),
                       ),
-                      Text(
-                        c.l10n.studiesProposalColumnNew,
-                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      Padding(
+                        padding: const EdgeInsets.only(left: 8),
+                        child: Text(
+                          c.l10n.studiesProposalColumnNew,
+                          style: const TextStyle(fontWeight: FontWeight.bold),
+                        ),
                       ),
                     ],
                   ),
@@ -206,8 +212,11 @@ Future<bool> confirmProjectChanges(
                           ch.path,
                           key: Key('proposal.change.${ch.path}'),
                         ),
-                        Text(_changeValue(ch.oldNumber, ch.oldValue)),
-                        Text(_changeValue(ch.newNumber, ch.newValue)),
+                        for (final v in changeTexts(ch))
+                          Padding(
+                            padding: const EdgeInsets.only(left: 8),
+                            child: Text(v),
+                          ),
                       ],
                     ),
                 ],
@@ -233,9 +242,19 @@ Future<bool> confirmProjectChanges(
   return ok ?? false;
 }
 
-String _changeValue(double? n, String? text) {
-  if (n != null) return formatSiInput(n, prefix: false);
-  return text ?? '—';
+/// Old and new value of [ch] for the dialog: numbers with 7 significant digits, or with all of
+/// them when both would look the same.
+@visibleForTesting
+List<String> changeTexts(ProjectChangeDto ch) {
+  List<String> texts(double Function(double) round) => [
+    for (final (n, text) in [
+      (ch.oldNumber, ch.oldValue),
+      (ch.newNumber, ch.newValue),
+    ])
+      n != null ? formatSiInput(round(n), prefix: false) : text ?? '—',
+  ];
+  final short = texts((n) => double.parse(n.toStringAsPrecision(7)));
+  return short.first == short.last ? texts((n) => n) : short;
 }
 
 /// Progress bar of a heavy run with "Cancel" (polls the Rust `FieldControl`).

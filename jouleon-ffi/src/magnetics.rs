@@ -12,7 +12,7 @@ use jouleon_core::losses::{
 };
 use jouleon_io::{InductorDesign, ProjectParameter};
 
-use crate::api::ProjectFileDto;
+use crate::api::{AcFactorKind, ProjectFileDto, ThermalReferenceDto};
 
 /// Variant of a [`ConductorDto`] (mirrors `jouleon_core::losses::Conductor`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -590,4 +590,53 @@ pub fn magnetics_apply_candidate(
     jouleon_io::set_parameter(&mut doc.project, ProjectParameter::AirGap, gap)
         .map_err(|e| e.to_string())?;
     crate::sim::from_document(&doc)
+}
+
+/// Copy of `file` whose loss balance (mode 1, load profile, optimizer) uses the inductor of its
+/// magnetics design. Only results of `jouleon_io::evaluate_magnetics_design` and the core's
+/// geometry are copied:
+///
+/// - `v_e`, `a_e`: of the design's core;
+/// - `l`: secant inductance over the current swing (H). Informational: the loss balance takes the
+///   flux swing from the voltages and the ripple current of the operating point, which stays, so
+///   the core losses agree only when the design has the inductance of that ripple;
+/// - `winding.r_dc_20`: DC resistance of the winding layout at 20 °C (Ω);
+/// - `winding.ac_factor`: Dowell model of the winding layout (for litz with the layer count
+///   rounded to an integer, `WindingLayout::dowell`); a table or a field-solver factor stays,
+///   because the design uses it as well;
+/// - `thermal.r_th`: ratio ΔT/P of the designer's two results to ambient (K/W), exact at the
+///   design point only (McLyman: ΔT ∝ P^0.833). An inductor on the heat sink keeps its
+///   resistance, and so does a design without loss.
+///
+/// Turns, core material, α_T and c_T are shared by the design and the loss balance already.
+/// Show the change with `project_file_diff` and apply it only after the user confirms. Async on
+/// the Dart side (an F_R from the field solver is solved again).
+///
+/// # Errors
+///
+/// Those of [`magnetics_evaluate`].
+pub fn magnetics_apply_to_loss_balance(file: ProjectFileDto) -> Result<ProjectFileDto, String> {
+    let doc = crate::sim::to_document(&file)?;
+    let (design, ..) =
+        jouleon_io::magnetics_design_inputs(&doc.project).map_err(|e| e.to_string())?;
+    let r = jouleon_io::evaluate_magnetics_design(&doc).map_err(|e| e.to_string())?;
+    let mut next = file;
+    let Some(ind) = next.project.study.inductor.as_mut() else {
+        return Err("the project has no inductor".into());
+    };
+    ind.v_e = design.core.v_e;
+    ind.a_e = design.core.a_e;
+    ind.l = Some(r.l_secant);
+    ind.winding.r_dc_20 = r.layout.r_dc_20;
+    if matches!(
+        ind.winding.ac_factor.kind,
+        AcFactorKind::None | AcFactorKind::Dowell
+    ) {
+        ind.winding.ac_factor =
+            crate::inductor::ac_from_io(&jouleon_io::AcFactor::Dowell(r.layout.dowell));
+    }
+    if ind.thermal.reference == ThermalReferenceDto::Ambient && r.p_total > 0.0 {
+        ind.thermal.r_th = r.delta_t / r.p_total;
+    }
+    Ok(next)
 }

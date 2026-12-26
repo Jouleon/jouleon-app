@@ -41,6 +41,10 @@ class MagneticsApi {
   Future<MagneticsResultDto> evaluate(ProjectFileDto f) =>
       magneticsEvaluate(file: f);
 
+  /// Copy of the project whose loss balance uses the inductor of the design.
+  Future<ProjectFileDto> applyToLosses(ProjectFileDto f) =>
+      magneticsApplyToLossBalance(file: f);
+
   Future<DesignProposalDto> propose(ProjectFileDto f, DesignTargetDto t) =>
       magneticsPropose(file: f, target: t);
 
@@ -247,6 +251,37 @@ class _MagneticsPageState extends ConsumerState<MagneticsPage> {
     }
   }
 
+  /// Copies the evaluated design into the inductor of the loss balance after a confirmation.
+  Future<void> _applyToLosses() async {
+    final file = ref.read(projectProvider).file;
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _busy = true);
+    try {
+      final next = await ref.read(magneticsApiProvider).applyToLosses(file);
+      final changes = projectFileDiff(old: file, new_: next);
+      if (!mounted) return;
+      setState(() => _busy = false);
+      final ok = await confirmProjectChanges(
+        context,
+        title: context.l10n.magneticsLossApplyConfirmTitle,
+        changes: changes,
+      );
+      if (!ok || !mounted) return;
+      // The assistant or an input field may have changed the project in the meantime.
+      if (ref.read(projectProvider).project != file.project) {
+        messenger.showSnackBar(
+          SnackBar(content: Text(context.l10n.magneticsLossApplyChanged)),
+        );
+        return;
+      }
+      ref.read(projectProvider.notifier).update(next.project);
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(localizedError(e))));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final project = ref.watch(projectProvider.select((s) => s.project));
@@ -381,6 +416,36 @@ class _MagneticsPageState extends ConsumerState<MagneticsPage> {
             const SizedBox(height: 8),
           ],
           _ResultView(result: _result!),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 12,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              FilledButton.tonalIcon(
+                key: const Key('magnetics.applyToLosses'),
+                onPressed: _busy ? null : _applyToLosses,
+                icon: const Icon(Icons.input),
+                label: Text(context.l10n.magneticsLossApplyButton),
+              ),
+              Text(
+                context.l10n.magneticsLossApplyHint,
+                style: theme.textTheme.bodySmall,
+              ),
+            ],
+          ),
+          if (_rippleInductance(project, _result!) case final l?)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                context.l10n.magneticsLossApplyRipple(
+                  formatSi(_result!.lSecant, 'H'),
+                  formatSi(l, 'H'),
+                ),
+                key: const Key('magnetics.applyToLosses.ripple'),
+                style: theme.textTheme.bodySmall,
+              ),
+            ),
         ],
         const Divider(height: 32),
         _proposalSection(ind, project, theme),
@@ -1140,6 +1205,13 @@ class _MagneticsPageState extends ConsumerState<MagneticsPage> {
       ],
     );
   }
+}
+
+/// Inductance in H that the project's ripple current stands for when the design [r] is more
+/// than 2 % away from it; `null` when they agree or the project has no ripple.
+double? _rippleInductance(ProjectDto project, MagneticsResultDto r) {
+  final l = studyInductance(project: project);
+  return l == null || (r.lSecant - l).abs() <= 0.02 * l ? null : l;
 }
 
 String _percent(double v) => '${formatFixedDecimals(100 * v, 1)} %';

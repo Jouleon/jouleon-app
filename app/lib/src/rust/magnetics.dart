@@ -67,6 +67,34 @@ ProjectFileDto magneticsApplyCandidate({
   gap: gap,
 );
 
+/// Copy of `file` whose loss balance (mode 1, load profile, optimizer) uses the inductor of its
+/// magnetics design. Only results of `jouleon_io::evaluate_magnetics_design` and the core's
+/// geometry are copied:
+///
+/// - `v_e`, `a_e`: of the design's core;
+/// - `l`: secant inductance over the current swing (H). Informational: the loss balance takes the
+///   flux swing from the voltages and the ripple current of the operating point, which stays, so
+///   the core losses agree only when the design has the inductance of that ripple;
+/// - `winding.r_dc_20`: DC resistance of the winding layout at 20 °C (Ω);
+/// - `winding.ac_factor`: Dowell model of the winding layout (for litz with the layer count
+///   rounded to an integer, `WindingLayout::dowell`); a table or a field-solver factor stays,
+///   because the design uses it as well;
+/// - `thermal.r_th`: ratio ΔT/P of the designer's two results to ambient (K/W), exact at the
+///   design point only (McLyman: ΔT ∝ P^0.833). An inductor on the heat sink keeps its
+///   resistance, and so does a design without loss.
+///
+/// Turns, core material, α_T and c_T are shared by the design and the loss balance already.
+/// Show the change with `project_file_diff` and apply it only after the user confirms. Async on
+/// the Dart side (an F_R from the field solver is solved again).
+///
+/// # Errors
+///
+/// Those of [`magnetics_evaluate`].
+Future<ProjectFileDto> magneticsApplyToLossBalance({
+  required ProjectFileDto file,
+}) =>
+    RustLib.instance.api.crateMagneticsMagneticsApplyToLossBalance(file: file);
+
 /// Saturation flux density at one temperature.
 class BsatPointDto {
   /// Core temperature in °C.

@@ -16,6 +16,7 @@ import 'package:jouleon/src/features/project/project_controller.dart';
 import 'package:jouleon/src/features/project/project_edit.dart';
 import 'package:jouleon/src/features/settings/settings_page.dart';
 import 'package:jouleon/src/features/studies/study_files.dart';
+import 'package:jouleon/src/features/studies/study_widgets.dart';
 import 'package:jouleon/src/features/sweep/sweep_model.dart';
 import 'package:jouleon/src/rust/api.dart';
 import 'package:jouleon/src/rust/frb_generated.dart';
@@ -255,6 +256,21 @@ void main() {
     });
   });
 
+  test('the change dialog rounds numbers, but never hides a difference', () {
+    ProjectChangeDto change(double? a, double? b) =>
+        ProjectChangeDto(path: 'x', oldNumber: a, newNumber: b);
+    expect(changeTexts(change(2, 0.00043604407874396823)), [
+      '2',
+      formatSiInput(0.0004360441, prefix: false),
+    ]);
+    expect(changeTexts(change(1234567, null)), [
+      formatSiInput(1234567, prefix: false),
+      '—',
+    ]);
+    final close = changeTexts(change(0.1, 0.1000000001));
+    expect(close.first, isNot(close.last));
+  });
+
   group('Magnetik', () {
     testWidgets(
       'evaluate shows Rust results; candidate applied after confirm',
@@ -318,6 +334,81 @@ void main() {
         expect(c.read(projectProvider).dirty, isTrue);
       },
     );
+
+    testWidgets('the design goes into the loss balance after confirm', (
+      tester,
+    ) async {
+      final c = await pump(
+        tester,
+        MagneticsPage(onOpenField: () {}),
+        project: example('buck-inductor-design'),
+      );
+      // Another core than the one of the loss balance: only the design knows it.
+      final ctl = c.read(projectProvider.notifier);
+      final old = c.read(projectProvider).project.study.inductor!;
+      ctl.setInductor(old.copyWith(vE: 1e-6, aE: 1e-5));
+      final before = c.read(projectProvider).project;
+      expect(find.byKey(const Key('magnetics.applyToLosses')), findsNothing);
+      await tester.tap(find.byKey(const Key('magnetics.evaluate')));
+      await tester.pump();
+      final button = find.byKey(const Key('magnetics.applyToLosses'));
+      await waitFor(tester, () => button.evaluate().isNotEmpty);
+
+      Future<void> open() async {
+        await tester.ensureVisible(button);
+        await tester.tap(button);
+        await tester.pump();
+        await waitFor(
+          tester,
+          () => find.byType(AlertDialog).evaluate().isNotEmpty,
+        );
+        await tester.pumpAndSettle();
+      }
+
+      await open();
+      expect(find.byKey(const Key('proposal.dialog')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('proposal.cancel')));
+      await tester.pumpAndSettle();
+      expect(c.read(projectProvider).project, before);
+
+      await open();
+      await tester.tap(find.byKey(const Key('proposal.apply')));
+      await tester.pumpAndSettle();
+      final after = c.read(projectProvider).project.study.inductor!;
+      // V_e and A_e of example-ee-core.
+      expect(after.vE, closeTo(6142e-9, 1e-12));
+      expect(after.aE, closeTo(83e-6, 1e-12));
+      expect(after.design, before.study.inductor!.design);
+
+      // A second transfer has nothing to change.
+      await open();
+      expect(find.byKey(const Key('proposal.dialog')), findsNothing);
+      await tester.tap(find.byType(TextButton).last);
+      await tester.pumpAndSettle();
+
+      // The example's design has the inductance of its ripple; a small gap does not.
+      final note = find.byKey(const Key('magnetics.applyToLosses.ripple'));
+      expect(note, findsNothing);
+      await tester.ensureVisible(find.byKey(const Key('magnetics.gap')));
+      await tester.enterText(find.byKey(const Key('magnetics.gap')), '0.5');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('magnetics.evaluate')));
+      await tester.tap(find.byKey(const Key('magnetics.evaluate')));
+      await tester.pump();
+      await waitFor(tester, () => note.evaluate().isNotEmpty);
+
+      // A change while the dialog is open is not overwritten.
+      await open();
+      final changed = c.read(projectProvider).project.study.inductor!;
+      ctl.setInductor(changed.copyWith(turns: 12));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('proposal.apply')));
+      await tester.pumpAndSettle();
+      expect(find.byType(SnackBar), findsOneWidget);
+      final kept = c.read(projectProvider).project.study.inductor!;
+      expect((kept.turns, kept.l), (12, changed.l));
+    });
 
     testWidgets('a boost gets its inductor design without a buck project', (
       tester,
