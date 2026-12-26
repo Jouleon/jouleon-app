@@ -14,6 +14,7 @@ import '../../units.dart';
 import '../../widgets/colormap.dart';
 import '../../widgets/field_3d_view.dart';
 import '../../widgets/log_frequency_plot.dart';
+import '../../widgets/outline_page.dart';
 import '../project/project_controller.dart';
 import 'field_controller.dart';
 import 'field_probe.dart';
@@ -213,20 +214,27 @@ class FieldPage extends StatelessWidget {
   );
 }
 
+/// Heading of a part of a field tab, with room above; an entry of the page's outline.
+Widget fieldHeading(String title) => Padding(
+  padding: const EdgeInsets.only(top: 20, bottom: 4),
+  child: OutlineHeading(title, level: 2),
+);
+
 /// Two-pane layout of a field tab: [inputs] left (340 px) and [results] right on the desktop,
 /// stacked in one scrolling column below the desktop width.
+///
+/// The single column has an outline of its headings ([OutlineHeading]) at the right edge.
+/// [stacked]: its contents, if they are not just [inputs] and [results] one after the other.
 Widget fieldTabLayout(
   BuildContext context, {
-  required Widget inputs,
+  required List<Widget> inputs,
   required List<Widget> results,
+  List<Widget>? stacked,
 }) {
   if (!isExpanded(context)) {
-    return SingleChildScrollView(
+    return OutlinePage(
       padding: EdgeInsets.all(isCompact(context) ? 12 : 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [inputs, const Divider(height: 32), ...results],
-      ),
+      children: stacked ?? [...inputs, const Divider(height: 32), ...results],
     );
   }
   return Padding(
@@ -234,7 +242,15 @@ Widget fieldTabLayout(
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SizedBox(width: 340, child: SingleChildScrollView(child: inputs)),
+        SizedBox(
+          width: 340,
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: inputs,
+            ),
+          ),
+        ),
         const VerticalDivider(width: 32),
         Expanded(
           child: SingleChildScrollView(
@@ -255,18 +271,14 @@ class FieldTemplatesTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
     final results = [
-      Text(
-        context.l10n.field2dFieldImageTitle,
-        style: theme.textTheme.titleLarge,
-      ),
+      OutlineHeading(context.l10n.field2dFieldImageTitle),
       const SizedBox(height: 8),
       const _FieldImage(),
       const SizedBox(height: 24),
       const _SweepResults(),
     ];
-    return fieldTabLayout(context, inputs: const _Inputs(), results: results);
+    return fieldTabLayout(context, inputs: const [_Inputs()], results: results);
   }
 }
 
@@ -279,10 +291,6 @@ class _Inputs extends ConsumerWidget {
     final ctl = ref.read(fieldProvider.notifier);
     final theme = Theme.of(context);
     final info = s.info;
-    Widget heading(String t) => Padding(
-      padding: const EdgeInsets.only(top: 20, bottom: 4),
-      child: Text(t, style: theme.textTheme.titleMedium),
-    );
     final quantities = info.eddy
         ? const [FieldQuantityDto.currentDensity, FieldQuantityDto.lossDensity]
         : const [FieldQuantityDto.electricField, FieldQuantityDto.potential];
@@ -291,7 +299,7 @@ class _Inputs extends ConsumerWidget {
       key: ValueKey(s.template),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(context.l10n.field2dTitle, style: theme.textTheme.titleLarge),
+        OutlineHeading(context.l10n.field2dTitle),
         const SizedBox(height: 12),
         DropdownButtonFormField<FieldTemplate>(
           key: const Key('field.template'),
@@ -319,7 +327,7 @@ class _Inputs extends ConsumerWidget {
           fieldTemplateDescription(context.l10n, s.template),
           style: theme.textTheme.bodySmall,
         ),
-        heading(context.l10n.field2dGeometryAndMaterial),
+        fieldHeading(context.l10n.field2dGeometryAndMaterial),
         for (final p in info.params)
           FieldNumberField(
             fieldKey: p.key,
@@ -331,7 +339,7 @@ class _Inputs extends ConsumerWidget {
             value: s.currentValues[p.key]!,
             onChanged: (v) => ctl.setValue(p.key, v),
           ),
-        heading(context.l10n.field2dFieldImageTitle),
+        fieldHeading(context.l10n.field2dFieldImageTitle),
         if (info.eddy) ...[
           FieldNumberField(
             fieldKey: 'frequency',
@@ -397,7 +405,7 @@ class _Inputs extends ConsumerWidget {
           ),
         ),
         if (info.eddy) ...[
-          heading(context.l10n.field2dSweepTitle),
+          fieldHeading(context.l10n.field2dSweepTitle),
           FieldNumberField(
             fieldKey: 'fMin',
             label: context.l10n.field2dFMinLabel,
@@ -625,10 +633,7 @@ class _SweepResults extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          context.l10n.field2dSweepResultsTitle,
-          style: theme.textTheme.titleLarge,
-        ),
+        OutlineHeading(context.l10n.field2dSweepResultsTitle),
         const SizedBox(height: 8),
         if (s.sweepError != null)
           Text(

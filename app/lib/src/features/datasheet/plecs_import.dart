@@ -12,6 +12,7 @@ import '../../messages.dart';
 import '../../rust/plecs.dart';
 import '../../units.dart';
 import 'datasheet_import.dart';
+import '../../widgets/outline_page.dart';
 
 /// The bridge calls; replaced by a fake in widget tests.
 abstract interface class PlecsService {
@@ -320,7 +321,8 @@ class _PlecsImportFormState extends ConsumerState<PlecsImportForm> {
           ),
           const SizedBox(height: 12),
           Expanded(
-            child: ListView(
+            child: OutlinePage(
+              padding: EdgeInsets.zero,
               children: [
                 if (!_model.isMosfet)
                   Text(
@@ -328,7 +330,10 @@ class _PlecsImportFormState extends ConsumerState<PlecsImportForm> {
                     key: const Key('plecs.notMosfet'),
                     style: error,
                   ),
-                Text(l.plecsConditions, style: theme.textTheme.titleSmall),
+                OutlineHeading(
+                  l.plecsConditions,
+                  style: theme.textTheme.titleSmall,
+                ),
                 Text(l.plecsConditionsHint, style: theme.textTheme.bodySmall),
                 const SizedBox(height: 8),
                 Wrap(
@@ -355,7 +360,10 @@ class _PlecsImportFormState extends ConsumerState<PlecsImportForm> {
                   ],
                 ),
                 const SizedBox(height: 16),
-                Text(l.plecsValues, style: theme.textTheme.titleSmall),
+                OutlineHeading(
+                  l.plecsValues,
+                  style: theme.textTheme.titleSmall,
+                ),
                 if (_valuesError != null)
                   Semantics(
                     liveRegion: true,
@@ -397,7 +405,10 @@ class _PlecsImportFormState extends ConsumerState<PlecsImportForm> {
                   ),
                 ],
                 const SizedBox(height: 16),
-                Text(l.datasheetRecord, style: theme.textTheme.titleSmall),
+                OutlineHeading(
+                  l.datasheetRecord,
+                  style: theme.textTheme.titleSmall,
+                ),
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 12,

@@ -402,16 +402,20 @@ class FieldMapViewState extends State<FieldMapView> {
                       child: Stack(
                         children: [
                           Positioned.fill(
-                            child: CustomPaint(
-                              key: const Key('field.image'),
-                              painter: FieldMapPainter(
-                                geometry: _g,
-                                scale: tr.scale,
-                                origin: tr.origin,
-                                outlineColor: theme.colorScheme.onSurface
-                                    .withValues(alpha: 0.8),
-                                isoLineColor: Colors.white.withValues(
-                                  alpha: 0.75,
+                            // The page around the image can change and scroll
+                            // without drawing the triangles again.
+                            child: RepaintBoundary(
+                              child: CustomPaint(
+                                key: const Key('field.image'),
+                                painter: FieldMapPainter(
+                                  geometry: _g,
+                                  scale: tr.scale,
+                                  origin: tr.origin,
+                                  outlineColor: theme.colorScheme.onSurface
+                                      .withValues(alpha: 0.8),
+                                  isoLineColor: Colors.white.withValues(
+                                    alpha: 0.75,
+                                  ),
                                 ),
                               ),
                             ),

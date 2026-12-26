@@ -19,6 +19,7 @@ import '../../rust/magnetics.dart';
 import '../../rust/params.dart';
 import '../../rust/transformer.dart';
 import '../../units.dart';
+import '../../widgets/outline_page.dart';
 import '../project/inductor_form.dart' show acFactorSummary;
 import '../project/project_controller.dart';
 import '../project/project_edit.dart';
@@ -288,12 +289,11 @@ class _MagneticsPageState extends ConsumerState<MagneticsPage> {
     final ind = project.study.inductor;
     final theme = Theme.of(context);
     final children = <Widget>[
-      Text(
+      OutlineHeading(
         _transformer
             ? context.l10n.magneticsTitleTransformer
             : context.l10n.magneticsTitle,
         key: const Key('magnetics.title'),
-        style: theme.textTheme.titleLarge,
       ),
       const SizedBox(height: 8),
       SegmentedButton<bool>(
@@ -451,7 +451,7 @@ class _MagneticsPageState extends ConsumerState<MagneticsPage> {
         _proposalSection(ind, project, theme),
       ]);
     }
-    return ListView(
+    return OutlinePage(
       key: const Key('magnetics.page'),
       padding: const EdgeInsets.all(16),
       children: children,
@@ -488,10 +488,7 @@ class _MagneticsPageState extends ConsumerState<MagneticsPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          context.l10n.magneticsCoreSectionTitle,
-          style: theme.textTheme.titleMedium,
-        ),
+        OutlineHeading(context.l10n.magneticsCoreSectionTitle, level: 2),
         const SizedBox(height: 8),
         Wrap(
           spacing: 12,
@@ -729,10 +726,7 @@ class _MagneticsPageState extends ConsumerState<MagneticsPage> {
         const SizedBox(height: 8),
         _steinmetzTInputs(d),
         const SizedBox(height: 16),
-        Text(
-          context.l10n.magneticsWindingSectionTitle,
-          style: theme.textTheme.titleMedium,
-        ),
+        OutlineHeading(context.l10n.magneticsWindingSectionTitle, level: 2),
         const SizedBox(height: 8),
         Wrap(
           spacing: 12,
@@ -1046,10 +1040,7 @@ class _MagneticsPageState extends ConsumerState<MagneticsPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          context.l10n.magneticsProposalTitle,
-          style: theme.textTheme.titleMedium,
-        ),
+        OutlineHeading(context.l10n.magneticsProposalTitle, level: 2),
         const SizedBox(height: 8),
         Wrap(
           spacing: 12,

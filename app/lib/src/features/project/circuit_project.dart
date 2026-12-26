@@ -11,6 +11,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../rust/api.dart';
 import '../../rust/schematic.dart';
 import '../../units.dart';
+import '../../widgets/outline_page.dart';
 import '../report/report_export.dart';
 import '../results/results_view.dart' show RunProgressText;
 import '../schematic/controller_panel.dart';
@@ -116,10 +117,7 @@ class CircuitStudyForm extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 16),
-        Text(
-          context.l10n.projectCircuitSimulationTitle,
-          style: theme.textTheme.titleMedium,
-        ),
+        OutlineHeading(context.l10n.projectCircuitSimulationTitle, level: 2),
         const SizedBox(height: 8),
         DropdownButton<SchematicAnalysis>(
           key: const Key('project.circuit.analysis'),

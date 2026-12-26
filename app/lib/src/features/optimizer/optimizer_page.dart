@@ -18,6 +18,7 @@ import '../../rust/optimizer.dart';
 import '../../rust/params.dart';
 import '../../units.dart';
 import '../../widgets/empty_state.dart';
+import '../../widgets/outline_page.dart';
 import '../project/project_controller.dart';
 import '../project/project_edit.dart';
 import '../studies/study_run.dart';
@@ -161,7 +162,7 @@ class _OptimizerPageState extends ConsumerState<OptimizerPage> {
     final s = project.optimizer;
     final theme = Theme.of(context);
     final children = <Widget>[
-      Text(context.l10n.optimizerTitle, style: theme.textTheme.titleLarge),
+      OutlineHeading(context.l10n.optimizerTitle),
       const SizedBox(height: 8),
     ];
     if (s == null) {
@@ -200,10 +201,7 @@ class _OptimizerPageState extends ConsumerState<OptimizerPage> {
               context.l10n.projectMissingInputsHint,
             ),
           ),
-        Text(
-          context.l10n.optimizerGridHeading,
-          style: theme.textTheme.titleMedium,
-        ),
+        OutlineHeading(context.l10n.optimizerGridHeading, level: 2),
         const SizedBox(height: 8),
         const SweepPanel(kind: SweepPanelKind.optimizer),
         const Divider(height: 32),
@@ -215,7 +213,7 @@ class _OptimizerPageState extends ConsumerState<OptimizerPage> {
         ),
       ]);
     }
-    return ListView(
+    return OutlinePage(
       key: const Key('optimizer.page'),
       padding: const EdgeInsets.all(16),
       children: children,
@@ -241,10 +239,7 @@ class _OptimizerPageState extends ConsumerState<OptimizerPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          context.l10n.optimizerParametersHeading,
-          style: theme.textTheme.titleMedium,
-        ),
+        OutlineHeading(context.l10n.optimizerParametersHeading, level: 2),
         for (var k = 0; k < s.parameters.length; k++)
           Padding(
             padding: const EdgeInsets.only(top: 8),
@@ -482,10 +477,7 @@ class _OptimizeSection extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          context.l10n.optimizerOptimizeHeading,
-          style: theme.textTheme.titleMedium,
-        ),
+        OutlineHeading(context.l10n.optimizerOptimizeHeading, level: 2),
         const SizedBox(height: 8),
         SurrogateOptionsPanel(enabled: !running),
         const SizedBox(height: 8),

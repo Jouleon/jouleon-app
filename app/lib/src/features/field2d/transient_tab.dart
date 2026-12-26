@@ -15,6 +15,7 @@ import '../../platform.dart';
 import '../../platform_android.dart';
 import '../../rust/api.dart';
 import '../../units.dart';
+import '../../widgets/outline_page.dart';
 import '../results/results_providers.dart' show WaveformSource;
 import '../results/waveform_panel.dart';
 import 'field_controller.dart';
@@ -322,7 +323,7 @@ class TransientTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) => fieldTabLayout(
     context,
-    inputs: const _TransientInputs(),
+    inputs: const [_TransientInputs()],
     results: const [_TransientResults()],
   );
 }
@@ -345,10 +346,6 @@ class _TransientInputs extends ConsumerWidget {
             steps,
             s.result?.summary.triangles ?? limits.maxTriangles,
           );
-    Widget heading(String t) => Padding(
-      padding: const EdgeInsets.only(top: 20, bottom: 4),
-      child: Text(t, style: theme.textTheme.titleMedium),
-    );
     Widget number(
       String key,
       String label,
@@ -372,10 +369,7 @@ class _TransientInputs extends ConsumerWidget {
       key: ValueKey(s.template),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          context.l10n.field2dTransientTitle,
-          style: theme.textTheme.titleLarge,
-        ),
+        OutlineHeading(context.l10n.field2dTransientTitle),
         const SizedBox(height: 12),
         DropdownButtonFormField<TransientTemplateKind>(
           key: const Key('transient.template'),
@@ -400,7 +394,7 @@ class _TransientInputs extends ConsumerWidget {
         ),
         const SizedBox(height: 4),
         Text(s.info.description, style: theme.textTheme.bodySmall),
-        heading(context.l10n.field2dGeometryAndMaterial),
+        fieldHeading(context.l10n.field2dGeometryAndMaterial),
         for (final p in s.info.params)
           number(
             p.key,
@@ -417,7 +411,7 @@ class _TransientInputs extends ConsumerWidget {
           s.lengthZ,
           ctl.setLengthZ,
         ),
-        heading(context.l10n.field2dTransientDriveHeading),
+        fieldHeading(context.l10n.field2dTransientDriveHeading),
         DropdownButtonFormField<TransientDriveKind>(
           key: const Key('transient.drive'),
           initialValue: s.drive,
@@ -465,7 +459,7 @@ class _TransientInputs extends ConsumerWidget {
             s.rSeries,
             ctl.setRSeries,
           ),
-        heading(context.l10n.field2dTransientTimeHeading),
+        fieldHeading(context.l10n.field2dTransientTimeHeading),
         number(
           'tStop',
           context.l10n.field2dTransientEndLabel,
@@ -574,10 +568,7 @@ class _TransientResults extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          context.l10n.field2dTransientWaveforms,
-          style: theme.textTheme.titleLarge,
-        ),
+        OutlineHeading(context.l10n.field2dTransientWaveforms),
         const SizedBox(height: 8),
         if (s.error != null)
           Text(

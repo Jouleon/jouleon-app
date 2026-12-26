@@ -14,6 +14,7 @@ import 'assistant_settings.dart';
 import 'claude_code.dart';
 import 'gemini_nano.dart';
 import 'model_download.dart';
+import '../../widgets/outline_page.dart';
 
 /// Asks for a `.gguf` model file; `null` if cancelled. Replaced in widget tests.
 typedef ModelFilePicker = Future<String?> Function();
@@ -166,7 +167,6 @@ class _AssistantSettingsCardState extends ConsumerState<AssistantSettingsCard> {
     final state = ref.watch(assistantProvider);
     final s = state.settings;
     final l10n = context.l10n;
-    final theme = Theme.of(context);
     // The stored settings arrive after the first build.
     ref.listen(assistantProvider.select((st) => st.settings), (prev, next) {
       void sync(TextEditingController c, String v) {
@@ -200,10 +200,7 @@ class _AssistantSettingsCardState extends ConsumerState<AssistantSettingsCard> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              l10n.assistantSettingsTitle,
-              style: theme.textTheme.titleMedium,
-            ),
+            OutlineHeading(l10n.assistantSettingsTitle, level: 2),
             const SizedBox(height: 12),
             SegmentedButton<AssistantMode>(
               key: const Key('assistant.mode'),
