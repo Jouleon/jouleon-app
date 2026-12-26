@@ -221,21 +221,25 @@ class _OutlinePageState extends State<OutlinePage> {
     child: Stack(
       children: [
         Positioned.fill(
-          child: SingleChildScrollView(
-            controller: _scroll,
-            // On a desktop the marks are always there, next to the scrollbar.
-            padding: isDesktopPlatform
-                ? widget.padding.copyWith(
-                    right: math.max(widget.padding.right, 28),
-                  )
-                : widget.padding,
-            child: Column(
-              key: _column,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final c in widget.children)
-                  RepaintBoundary(key: _boundaryKey(c), child: c),
-              ],
+          // Tab walks through the page first and then to the outline beside it.
+          child: FocusTraversalGroup(
+            child: SingleChildScrollView(
+              controller: _scroll,
+              // On a desktop the marks are always there, next to the scrollbar.
+              padding: widget.padding.copyWith(
+                right: math.max(
+                  widget.padding.right,
+                  isDesktopPlatform ? 28 : 12,
+                ),
+              ),
+              child: Column(
+                key: _column,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final c in widget.children)
+                    RepaintBoundary(key: _boundaryKey(c), child: c),
+                ],
+              ),
             ),
           ),
         ),

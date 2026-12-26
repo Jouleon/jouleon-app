@@ -9,6 +9,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -65,6 +66,9 @@ class _OutlineRailState extends State<OutlineRail> {
   bool _byKeys = false;
 
   bool _scrolling = false;
+
+  /// The touch on the marks only stops the moving page.
+  bool _stopping = false;
   bool _focused = false;
   Timer? _fade;
   Timer? _close;
@@ -109,8 +113,15 @@ class _OutlineRailState extends State<OutlineRail> {
   int get _current =>
       widget.current.value.clamp(0, widget.entries.length - 1).toInt();
 
+  /// Only a finger brings the marks up, not a page that moves to an input by itself.
   void _onScroll() {
     if (!mounted || !_touch) return;
+    if (widget.scroll.position.userScrollDirection != ScrollDirection.idle) {
+      _bringUp();
+    }
+  }
+
+  void _bringUp() {
     _fade?.cancel();
     _fade = Timer(_linger, () {
       if (mounted) setState(() => _scrolling = false);
@@ -122,6 +133,10 @@ class _OutlineRailState extends State<OutlineRail> {
         setState(() => _scrolling = true);
       }
     });
+  }
+
+  void _onMarksTap() {
+    if (!_stopping) _show();
   }
 
   void _show({bool byKeys = false}) {
@@ -267,6 +282,11 @@ class _OutlineRailState extends State<OutlineRail> {
                       behavior: touch && !_open
                           ? HitTestBehavior.translucent
                           : HitTestBehavior.deferToChild,
+                      // This comes before the page under the marks stops.
+                      onPointerDown: (_) => _stopping =
+                          touch &&
+                          widget.scroll.hasClients &&
+                          widget.scroll.position.isScrollingNotifier.value,
                       onPointerSignal: _onWheel,
                       onPointerPanZoomUpdate: _onTrackpad,
                       child: touch
@@ -299,12 +319,13 @@ class _OutlineRailState extends State<OutlineRail> {
     int from(int i) => i * entries.length ~/ count;
     return GestureDetector(
       behavior: touch ? HitTestBehavior.translucent : HitTestBehavior.opaque,
-      onTap: _show,
+      onTap: _onMarksTap,
       child: IgnorePointer(
         child: Container(
           margin: const EdgeInsets.symmetric(vertical: 6),
-          // Wider than the marks on a phone, so that a finger finds them.
-          padding: EdgeInsets.fromLTRB(touch ? 20 : 6, 10, touch ? 3 : 0, 10),
+          // A little wider than the marks on a phone, so that a finger finds them, but no wider
+          // than the space beside the page's buttons.
+          padding: EdgeInsets.fromLTRB(touch ? 5 : 6, 10, touch ? 3 : 0, 10),
           decoration: _focused
               ? BoxDecoration(
                   border: Border.all(color: colors.primary, width: 2),
@@ -410,7 +431,10 @@ class _OutlineRailState extends State<OutlineRail> {
                         onTap: () {
                           widget.onJump(i);
                           // A phone's card covers the text it leads to.
-                          if (_touch) _hide();
+                          if (_touch) {
+                            _hide();
+                            _bringUp();
+                          }
                         },
                         child: Ink(
                           decoration: BoxDecoration(
