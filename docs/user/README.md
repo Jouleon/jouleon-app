@@ -1191,6 +1191,35 @@ scrolling tool row, a strip of symbols, the canvas, and the buttons "Plan", "Pro
   separated by `;` or new lines (SI prefixes allowed, e.g. `0, 0; 1µ, 5`). Invalid text turns
   the field red with a message and is not applied.
 
+### Schematic from a photo of a drawing
+
+"File" › "Import hand-drawn circuit…" in the editor, or "Schematic from a photo" on the start
+page, turns the photo of a circuit on paper or a whiteboard into a schematic.
+
+1. **Photo.** Take one (phone, tablet) or choose a picture. A dark pen on white paper, taken
+   straight from above and without shadows, works best. Turn the photo or cut it to the circuit
+   before you place parts. Draw a dot where crossing wires are connected.
+2. **Parts.** Choose "Part" and tap each symbol, or drag a frame around it. "Cover writing" hides text
+   that would be taken for a wire. With the cloud assistant set up, "Read with Claude" finds the parts and
+   their values; Jouleon asks each time before it sends the photo.
+3. **Wires.** Jouleon follows the wires in the photo on your device, without AI, and draws each
+   net in its own colour over the photo. "Connect pins" adds a wire by hand.
+4. **Questions.** What is not clear is listed as a question: gaps, crossings without a dot,
+   the direction of a diode, values that are missing or not readable, a missing ground. Nothing
+   is corrected silently, and a value that is not in the drawing is marked as a starting value.
+   Compare the result with the photo.
+5. **Take over.** "To the schematic" opens the circuit in the editor. If it matches a converter
+   template, a project of this template is offered instead, with its loss and temperature
+   calculation.
+
+Read in this way are sources, resistors, capacitors, inductors, transformers, diodes, MOSFETs,
+IGBTs and switches; a part of another kind is shown as a question. The photo is not saved in the
+project. A gate wire is left out: you set the control of a switch in its properties.
+
+"File" › "Recognise converter…" makes the same comparison with the ten templates for any
+schematic, also an imported SPICE netlist. It names near misses too, for example a buck with
+switch and diode swapped.
+
 ### Own circuit as a project (since 2.1)
 
 A project can hold your own schematic instead of a converter template (project type

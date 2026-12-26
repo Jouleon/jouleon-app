@@ -1,6 +1,6 @@
 # Jouleon privacy policy
 
-Last updated: 24 December 2026 · applies to Jouleon 1.1.0 and later on Android, Windows and Linux,
+Last updated: 26 December 2026 · applies to Jouleon 1.1.0 and later on Android, Windows and Linux,
 and to the web demo.
 
 Jouleon is an electro-thermal loss simulation for power electronics. It works **offline by
@@ -20,6 +20,9 @@ default**.
 - Settings, the list of recent files, your own part library, downloaded assistant models and an
   error log are stored in the app's private storage. Uninstalling the app deletes them; they are not included in Android backups or device transfers.
 - Calculations run entirely on your device.
+- Photos of hand-drawn circuits that you take or choose for the import are processed on your
+  device and not saved by Jouleon. A photo leaves the device only if you let Claude read it, see
+  "Cloud assistant" below.
 - Error reports: the error log stays on your device. After a crash, Jouleon reads what Android
   recorded about it (exit reason and the app's own system log entries) and writes it to the
   error log. Nothing is sent automatically. Only if you tap "Share log" or "Report on GitHub"
@@ -61,6 +64,8 @@ All are off until you set them up in *Settings*.
    On desktop you can choose "Claude subscription" instead of an API key: the same data is then
    passed to your own installed Claude Code program, which sends it to Anthropic under your
    Claude plan and Anthropic's terms. Jouleon does not see, store or forward your Claude sign-in.
+   "Read with Claude" in the import of a hand-drawn circuit sends the photo the same way. The app
+   asks each time; the photo is drawn anew before, so that it holds no place, time or camera data.
 3. **Git workspace.** If you connect a workspace to a Git host or server of your choice (for
    example GitHub), Jouleon sends your projects, your own part library and the author name and
    e-mail address you entered to that host, and fetches changes from it. In automatic mode this
