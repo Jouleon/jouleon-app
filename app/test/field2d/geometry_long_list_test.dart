@@ -244,6 +244,30 @@ void main() {
     expect(find.byKey(const Key('geo.conductor.5')), findsNothing);
   });
 
+  testWidgets('an invalid text that is gone does not block the calculation', (
+    tester,
+  ) async {
+    await _pump(tester);
+    await _tap(tester, 'geo.shape.add.polygon');
+    for (final (key, text) in [
+      ('field.geo.shape.$_wires.vertices', '0, 0; 1'),
+      // Input of an optional number.
+      ('field.geo.material.1.sigma', 'x'),
+    ]) {
+      final input = find.byKey(Key(key));
+      await tester.ensureVisible(input);
+      await tester.enterText(input, text);
+      await _settle(tester);
+      expect(_state().valid, isFalse, reason: key);
+      // Takes a conductor with it, so all cards are built again with the last valid values.
+      final id = _state().model.shapes.first.id;
+      _container.read(geometryProvider.notifier).deleteShape(id);
+      await _settle(tester);
+      expect(_state().fieldErrors, isEmpty, reason: key);
+      expect(_state().valid, isTrue, reason: key);
+    }
+  });
+
   testWidgets('added entries do not pile up as open cards', (tester) async {
     await _pump(tester);
     await _tap(tester, 'geo.shape.2.open');

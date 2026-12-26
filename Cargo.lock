@@ -3004,7 +3004,7 @@ dependencies = [
 
 [[package]]
 name = "jouleon-ffi"
-version = "3.10.0"
+version = "3.10.1"
 dependencies = [
  "flutter_rust_bridge",
  "jouleon-ai",

@@ -756,8 +756,12 @@ circles and polygons (lengths in m, entered with SI prefixes like the other form
 λ) and optionally a role: conductor of a coil (solid or stranded with turns), or electrode
 (voltage or ground). A shape inside another one cuts a hole into it; partly overlapping shapes
 are an error that names both shapes. The preview updates while you type, errors show next to the
-table. "Calculate" gives the inductance and resistance (or, for electrodes, the capacitance
-matrix) with a field map. Models are saved as JSON files (`.json`), not inside the project.
+table. Since 3.10.1 a list of more than eight shapes, or more than eight conductors, shows closed
+rows: tap a row to open its inputs, the arrow in the card closes it. At first you see eight rows;
+"Show all" adds the rest. A new entry and an entry with an error open by themselves. The card of a
+conductor then lists only its own shapes until you tap its "Show all". "Calculate" gives the
+inductance and resistance (or, for electrodes, the capacitance matrix) with a field map. Models are
+saved as JSON files (`.json`), not inside the project.
 Since 2.9.0:
 
 - **Model kind:** planar (cross-section with a depth l_z) or **axisymmetric** (the r–z half
@@ -1615,6 +1619,12 @@ The assistant is **not needed**: without it everything works in the tabs and wit
 - The arrows at the right end give the tabs the whole window and take it back. Drag the divider to
   change the width, double-click it for the automatic width.
 - The open tabs are remembered for each saved project on this device.
+- A page with several sections has an outline at its right edge (since 3.10.1): one short mark per
+  heading. Point at the marks to see the titles and click one to jump there; Tab reaches the outline
+  after the page, Enter opens it, Esc closes it. On a phone or tablet the marks show while you
+  scroll; tap them to open the titles. The 2D field and the measurement chain have the outline only
+  when the page is narrow and shows one column. Schematic, plot, switching edges and versions have
+  none.
 
 | Key | Action |
 |-----|--------|
