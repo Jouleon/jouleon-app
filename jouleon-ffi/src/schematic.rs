@@ -342,7 +342,7 @@ pub struct SchematicRunDto {
 // Mapping
 // ---------------------------------------------------------------------------------------------
 
-fn kind_to_io(k: SchematicSymbolKind) -> SymbolKind {
+pub(crate) fn kind_to_io(k: SchematicSymbolKind) -> SymbolKind {
     match k {
         SchematicSymbolKind::Resistor => SymbolKind::Resistor,
         SchematicSymbolKind::Capacitor => SymbolKind::Capacitor,
@@ -365,7 +365,7 @@ fn kind_to_io(k: SchematicSymbolKind) -> SymbolKind {
     }
 }
 
-fn kind_from_io(k: SymbolKind) -> SchematicSymbolKind {
+pub(crate) fn kind_from_io(k: SymbolKind) -> SchematicSymbolKind {
     match k {
         SymbolKind::Resistor => SchematicSymbolKind::Resistor,
         SymbolKind::Capacitor => SchematicSymbolKind::Capacitor,

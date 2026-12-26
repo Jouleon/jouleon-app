@@ -29,6 +29,7 @@ mod plot;
 mod run;
 pub mod schematic;
 mod sim;
+pub mod sketch;
 pub mod transformer;
 mod vcs;
 

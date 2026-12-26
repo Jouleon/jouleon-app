@@ -281,7 +281,7 @@ pub(crate) fn block_on<F: std::future::Future>(future: F) -> F::Output {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn cloud_backend(config: &AssistantConfigDto) -> Result<Box<dyn LlmBackend>, String> {
+pub(crate) fn cloud_backend(config: &AssistantConfigDto) -> Result<Box<dyn LlmBackend>, String> {
     use jouleon_llm::cloud::{CloudBackend, CloudConsent, CloudOptions};
     let consent = if config.cloud_consent {
         CloudConsent::UserOptedIn
@@ -306,7 +306,7 @@ fn cloud_backend(config: &AssistantConfigDto) -> Result<Box<dyn LlmBackend>, Str
 
 /// The web demo (v2.5.0) has no assistant: no HTTPS client in the browser build.
 #[cfg(target_arch = "wasm32")]
-fn cloud_backend(_config: &AssistantConfigDto) -> Result<Box<dyn LlmBackend>, String> {
+pub(crate) fn cloud_backend(_config: &AssistantConfigDto) -> Result<Box<dyn LlmBackend>, String> {
     Err("the assistant is only available in the desktop and Android app".into())
 }
 
