@@ -97,6 +97,7 @@ class GeometryState {
     this.selected,
     this.generation = 0,
     this.loads = 0,
+    this.added = 0,
     this.bhRevision = 0,
     this.fieldErrors = const {},
     this.checking = false,
@@ -135,6 +136,9 @@ class GeometryState {
 
   /// Number of models loaded so far (new, open): changes when another model is shown.
   final int loads;
+
+  /// Number of shapes and conductors added with their buttons: the new one is shown open.
+  final int added;
 
   /// Increased when B-H rows are removed or replaced, to re-create their inputs.
   final int bhRevision;
@@ -197,6 +201,7 @@ class GeometryState {
     int? Function()? selected,
     int? generation,
     int? loads,
+    int? added,
     int? bhRevision,
     Set<String>? fieldErrors,
     bool? checking,
@@ -226,6 +231,7 @@ class GeometryState {
     selected: selected != null ? selected() : this.selected,
     generation: generation ?? this.generation,
     loads: loads ?? this.loads,
+    added: added ?? this.added,
     bhRevision: bhRevision ?? this.bhRevision,
     fieldErrors: fieldErrors ?? this.fieldErrors,
     checking: checking ?? this.checking,
@@ -384,7 +390,11 @@ class GeometryController extends Notifier<GeometryState> {
       kind: kind,
       material: mats.isEmpty ? null : mats.first.name,
     );
-    state = state.copyWith(nextId: id + 1, selected: () => id);
+    state = state.copyWith(
+      nextId: id + 1,
+      selected: () => id,
+      added: state.added + 1,
+    );
     _edit(state.model.copyWith(shapes: [...state.model.shapes, shape]));
   }
 
@@ -420,6 +430,9 @@ class GeometryController extends Notifier<GeometryState> {
           )
           .dropShapeRefs(gone.name),
     );
+    if (state.model.conductors.length < m.conductors.length) {
+      _conductorsMoved();
+    }
   }
 
   void select(int? id) => state = state.copyWith(selected: () => id);
@@ -446,8 +459,14 @@ class GeometryController extends Notifier<GeometryState> {
       );
     } else {
       _edit(m.dropShapeRefsFromConductors(name));
-      state = state.copyWith(generation: state.generation + 1);
+      _conductorsMoved();
     }
+  }
+
+  /// The conductors after a deleted one have other positions, by which their inputs are known.
+  void _conductorsMoved() {
+    _dropErrors('geo.conductor.');
+    state = state.copyWith(generation: state.generation + 1);
   }
 
   String _uniqueConductorName(String base) {
@@ -468,6 +487,7 @@ class GeometryController extends Notifier<GeometryState> {
       (s) => m.conductorsOf(s.name).isEmpty,
       orElse: () => m.shapes.first,
     );
+    state = state.copyWith(added: state.added + 1);
     _edit(
       m.copyWith(
         conductors: [

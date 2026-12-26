@@ -231,6 +231,55 @@ void main() {
     expect(find.byKey(const Key('geo.conductor.1.open')), findsOneWidget);
   });
 
+  testWidgets('open conductors stay open when another one is deleted', (
+    tester,
+  ) async {
+    await _pump(tester);
+    await _tap(tester, 'geo.conductor.5.open');
+    await _tap(tester, 'geo.conductor.1.open');
+    await _tap(tester, 'geo.conductor.1.delete');
+    expect(_state().model.conductors[4].name, 'wire_5');
+    expect(find.byKey(const Key('geo.conductor.4')), findsOneWidget);
+    expect(find.byKey(const Key('geo.conductor.1')), findsNothing);
+    expect(find.byKey(const Key('geo.conductor.5')), findsNothing);
+  });
+
+  testWidgets('added entries do not pile up as open cards', (tester) async {
+    await _pump(tester);
+    await _tap(tester, 'geo.shape.2.open');
+    for (var i = 0; i < 4; i++) {
+      await _tap(tester, 'geo.shape.add.circle');
+    }
+    Finder card(int id) => find.byKey(Key('geo.shape.$id'));
+    expect(card(2), findsOneWidget, reason: 'opened by the user');
+    expect(card(_wires + 2), findsNothing);
+    expect(card(_wires + 3), findsOneWidget);
+    // A conductor made on a shape's card is far below it and stays closed.
+    final name = _state().model.shapes.last.name;
+    _container.read(geometryProvider.notifier).setShapeConductor(name, true);
+    await _settle(tester);
+    expect(_state().model.conductors, hasLength(_wires + 1));
+    expect(find.byKey(const Key('geo.conductor.$_wires')), findsNothing);
+  });
+
+  testWidgets('a list built by hand closes its cards beyond eight', (
+    tester,
+  ) async {
+    await _pump(tester);
+    await _tap(tester, 'geo.new');
+    while (_state().model.shapes.length < 12) {
+      await _tap(tester, 'geo.shape.add.circle');
+    }
+    final ids = [for (final s in _state().model.shapes) s.id];
+    expect(
+      [
+        for (final id in ids)
+          if (find.byKey(Key('geo.shape.$id')).evaluate().isNotEmpty) id,
+      ],
+      [ids.last],
+    );
+  });
+
   testWidgets('another model starts with its few entries open', (tester) async {
     await _pump(tester);
     await _tap(tester, 'geo.new');

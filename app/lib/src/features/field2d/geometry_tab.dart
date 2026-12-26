@@ -406,6 +406,7 @@ class _ShapesSection extends ConsumerWidget {
           key: ValueKey(('geo.shapes', s.loads)),
           keyPrefix: 'geo.shape',
           ids: [for (final x in shapes) x.id],
+          added: s.added,
           mustOpen: (id) =>
               s.hasErrorIn('geo.shape.$id.') ||
               _namesShape(
@@ -499,8 +500,8 @@ class _ConductorsSection extends ConsumerWidget {
           key: ValueKey(('geo.conductors', s.loads)),
           keyPrefix: 'geo.conductor',
           ids: [for (var i = 0; i < m.conductors.length; i++) i],
-          // The ids are positions: they move up when a conductor is deleted.
-          idsMove: true,
+          names: [for (final c in m.conductors) c.name],
+          added: s.added,
           mustOpen: (i) => s.hasErrorIn('geo.conductor.$i.'),
           row: (i) => LongListRow(
             title: m.conductors[i].name,
