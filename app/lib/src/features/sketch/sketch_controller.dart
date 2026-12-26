@@ -84,6 +84,11 @@ class SketchApi {
   }
 }
 
+/// Its own client: ending a reading does not end a turn of the assistant.
+final _claudeCodeProvider = Provider<ClaudeCodeClient>(
+  (ref) => ClaudeCodeClient(),
+);
+
 final sketchApiProvider = Provider<SketchApi>((ref) => const SketchApi());
 
 /// What a tap or a drag in the photo does.
@@ -112,6 +117,7 @@ class SketchState {
     this.draft,
     this.title = '',
     this.review,
+    this.reviewed,
     this.tool = SketchTool.select,
     this.addKind = SchematicSymbolKind.resistor,
     this.selectedPart,
@@ -139,6 +145,9 @@ class SketchState {
 
   /// The last answer of Rust; it may be older than [draft] while [reviewing].
   final SketchReviewDto? review;
+
+  /// The draft that [review] answers.
+  final SketchDraftDto? reviewed;
 
   final SketchTool tool;
 
@@ -168,6 +177,20 @@ class SketchState {
 
   bool get hasParts => draft?.parts.isNotEmpty ?? false;
 
+  /// What the last answer says about part [index] of the draft; `null` if there is no such
+  /// part or the answer does not know it yet.
+  SketchPartViewDto? viewAt(int index) {
+    final part = index < 0 ? null : draft?.parts.elementAtOrNull(index);
+    final seen = reviewed?.parts;
+    if (part == null || seen == null) return null;
+    final same = seen.elementAtOrNull(index);
+    // A part that was just renamed is known by its place.
+    final i = same?.name == part.name || same?.area == part.area
+        ? index
+        : seen.indexWhere((p) => p.name == part.name);
+    return i < 0 ? null : review?.parts.elementAtOrNull(i);
+  }
+
   /// Questions to answer before the circuit is taken over.
   int get questions =>
       review?.issues
@@ -181,6 +204,7 @@ class SketchState {
     SketchDraftDto? draft,
     String? title,
     SketchReviewDto? Function()? review,
+    SketchDraftDto? reviewed,
     SketchTool? tool,
     SchematicSymbolKind? addKind,
     int? Function()? selectedPart,
@@ -198,6 +222,7 @@ class SketchState {
     draft: draft ?? this.draft,
     title: title ?? this.title,
     review: review != null ? review() : this.review,
+    reviewed: reviewed ?? this.reviewed,
     tool: tool ?? this.tool,
     addKind: addKind ?? this.addKind,
     selectedPart: selectedPart != null ? selectedPart() : this.selectedPart,
@@ -224,11 +249,14 @@ class SketchController extends Notifier<SketchState> {
   final _redo = <_Step>[];
   static const _maxUndo = 100;
 
+  /// Photos that undo keeps (each turn or cut is a new one).
+  static const _maxPhotos = 8;
+
   /// Number of the last change; the answer to an older one is dropped.
   var _seq = 0;
 
-  /// Rust is following the wires.
-  var _asking = false;
+  /// Ends when Rust has answered for the last draft; `null` while nothing is asked.
+  Future<void>? _asking;
 
   /// The running reading and what ends it outside of Rust.
   RunControl? _control;
@@ -288,11 +316,30 @@ class SketchController extends Notifier<SketchState> {
     }
   }
 
-  Future<void> _setPhoto(ui.Image photo, {bool undoable = false}) async {
+  /// A photo that the camera app took while Android had ended Jouleon.
+  Future<void> recoverPhoto() async {
+    try {
+      final bytes = await ref.read(sketchPhotoSourceProvider).lostPhoto();
+      if (bytes != null && ref.mounted && state.photo == null) {
+        await openPhoto(bytes);
+      }
+    } catch (e, st) {
+      _fail(e, st, 'recover photo');
+    }
+  }
+
+  Future<void> _setPhoto(
+    ui.Image photo, {
+    bool undoable = false,
+    List<SketchRectDto> texts = const [],
+  }) async {
     final image = await _api.image(photo);
     if (!ref.mounted) return;
     if (undoable) {
       _remember();
+      while ({for (final s in _undo) s.photo}.length > _maxPhotos) {
+        _undo.removeAt(0);
+      }
     } else {
       _undo.clear();
       _redo.clear();
@@ -305,7 +352,7 @@ class SketchController extends Notifier<SketchState> {
         width: photo.width,
         height: photo.height,
         parts: const [],
-        texts: const [],
+        texts: texts,
         crossings: const [],
         joins: const [],
         accepted: const [],
@@ -319,20 +366,59 @@ class SketchController extends Notifier<SketchState> {
   }
 
   /// Turns the photo by 90° clockwise; only before there are parts.
-  Future<void> rotatePhoto() => _change((p) => redrawPhoto(p, quarterTurns: 1));
+  Future<void> rotatePhoto() => _change(
+    (p) => redrawPhoto(p, quarterTurns: 1),
+    (r, p) => ui.Rect.fromLTRB(
+      p.height - r.bottom,
+      r.left,
+      p.height - r.top,
+      r.right,
+    ),
+  );
 
-  /// Cuts the photo to [box] (px); only before there are parts.
-  Future<void> cropPhoto(ui.Rect box) =>
-      _change((p) => redrawPhoto(p, crop: box));
+  /// Shortest side in px that a photo can be cut to.
+  static const minCrop = 32.0;
 
-  Future<void> _change(Future<ui.Image> Function(ui.Image) f) async {
+  /// Cuts the photo to [box] (px); only before there are parts. A box beside the photo or one
+  /// smaller than [minCrop] is a slip of the hand and changes nothing.
+  Future<void> cropPhoto(ui.Rect box) async {
+    final photo = state.photo;
+    if (photo == null) return;
+    final size = ui.Rect.fromLTWH(
+      0,
+      0,
+      photo.width.toDouble(),
+      photo.height.toDouble(),
+    );
+    final part = box.intersect(size);
+    if (part.width < minCrop || part.height < minCrop) return;
+    final corner = ui.Offset(
+      part.left.floorToDouble(),
+      part.top.floorToDouble(),
+    );
+    await _change(
+      (p) => redrawPhoto(p, crop: part),
+      (r, _) => r.intersect(part).shift(-corner),
+    );
+  }
+
+  /// Replaces the photo by [f] of it; [place] tells where a box of the old photo is in the new
+  /// one (empty: outside).
+  Future<void> _change(
+    Future<ui.Image> Function(ui.Image) f,
+    ui.Rect Function(ui.Rect r, ui.Image old) place,
+  ) async {
     final photo = state.photo;
     if (photo == null || state.hasParts || state.loading || state.reading) {
       return;
     }
     state = state.copyWith(loading: true);
     try {
-      await _setPhoto(await f(photo), undoable: true);
+      final texts = [
+        for (final t in state.draft!.texts)
+          if (place(t.rect, photo) case final r when !r.isEmpty) r.dto,
+      ];
+      await _setPhoto(await f(photo), undoable: true, texts: texts);
     } catch (e, st) {
       _fail(e, st, 'change photo');
     } finally {
@@ -355,7 +441,7 @@ class SketchController extends Notifier<SketchState> {
         image,
         settings,
         control,
-        claudeCode: () => ref.read(claudeCodeProvider),
+        claudeCode: () => ref.read(_claudeCodeProvider),
         onCancel: (f) => _cancelOutside = f,
       );
       if (!ref.mounted || _control != control) return;
@@ -405,7 +491,7 @@ class SketchController extends Notifier<SketchState> {
   void setTitle(String title) {
     if (title == state.title) return;
     state = state.copyWith(title: title);
-    if (state.hasParts) unawaited(_reviewNow());
+    if (state.hasParts) _reviewNow();
   }
 
   void selectPart(int? index) => state = state.copyWith(
@@ -448,7 +534,7 @@ class SketchController extends Notifier<SketchState> {
       canUndo: true,
       canRedo: false,
     );
-    unawaited(_reviewNow());
+    _reviewNow();
   }
 
   void _edit(SketchDraftDto Function(SketchDraftDto d) f) {
@@ -476,35 +562,45 @@ class SketchController extends Notifier<SketchState> {
       canUndo: _undo.isNotEmpty,
       canRedo: _redo.isNotEmpty,
     );
-    unawaited(_reviewNow());
+    _reviewNow();
   }
 
   /// Asks Rust about the draft. While an answer is on its way, further changes only mark that
   /// one more is needed, so that quick edits do not queue up.
-  Future<void> _reviewNow() async {
+  void _reviewNow() {
     _seq++;
     if (!state.hasParts) {
       state = state.copyWith(review: () => null, reviewing: false);
       return;
     }
     state = state.copyWith(reviewing: true);
-    if (_asking) return;
-    _asking = true;
+    _asking ??= _ask();
+  }
+
+  /// Waits until the answer fits the draft.
+  Future<void> settled() => _asking ?? Future.value();
+
+  Future<void> _ask() async {
     try {
       while (ref.mounted && state.reviewing) {
         final seq = _seq;
+        final draft = state.draft!;
         SketchReviewDto? r;
         try {
-          r = await _api.review(state.image!, state.draft!, state.title);
+          r = await _api.review(state.image!, draft, state.title);
           if (!ref.mounted || seq != _seq) continue;
         } catch (e, st) {
           if (!ref.mounted || seq != _seq) continue;
           _fail(e, st, 'review sketch');
         }
-        state = state.copyWith(review: () => r, reviewing: false);
+        state = state.copyWith(
+          review: () => r,
+          reviewed: draft,
+          reviewing: false,
+        );
       }
     } finally {
-      _asking = false;
+      _asking = null;
     }
   }
 
@@ -533,6 +629,24 @@ class SketchController extends Notifier<SketchState> {
     );
   }
 
+  /// [to] for a box that was [from]: moved out of the photo it stops at the edge, resized it is
+  /// cut there.
+  ui.Rect _changed(ui.Rect from, ui.Rect to) {
+    final moved =
+        (from.width - to.width).abs() < 0.5 &&
+        (from.height - to.height).abs() < 0.5;
+    if (!moved) return _inPhoto(to);
+    final d = state.draft!;
+    return _inPhoto(
+      ui.Rect.fromLTWH(
+        to.left.clamp(0, math.max(0, d.width - to.width)),
+        to.top.clamp(0, math.max(0, d.height - to.height)),
+        to.width,
+        to.height,
+      ),
+    );
+  }
+
   /// Adds a part of [SketchState.addKind] with box [area] (px) and selects it.
   void addPart(ui.Rect area) {
     final d = state.draft;
@@ -556,16 +670,29 @@ class SketchController extends Notifier<SketchState> {
   void addText(ui.Rect area) =>
       _edit((d) => d.copyWith(texts: [...d.texts, _inPhoto(area).dto]));
 
-  void setPart(int index, SketchPartDto part) =>
-      _edit((d) => d.withPart(index, part));
+  /// Replaces part [index]; what the user accepted about the old kind or value is asked again.
+  void setPart(int index, SketchPartDto part) => _edit((d) {
+    final old = d.parts[index];
+    final changed = d.withPart(index, part);
+    return part.kind != old.kind
+        ? changed.withoutAnswers(old.name)
+        : part.text != old.text || part.value != old.value
+        ? changed.withoutAnswers(old.name, code: 'value_')
+        : changed;
+  });
 
   /// Moves or resizes the box of part [index].
-  void setPartArea(int index, ui.Rect area) => _edit(
-    (d) => d.withPart(index, d.parts[index].copyWith(area: _inPhoto(area).dto)),
-  );
+  void setPartArea(int index, ui.Rect area) => _edit((d) {
+    final p = d.parts[index];
+    return d.withPart(index, p.copyWith(area: _changed(p.area.rect, area).dto));
+  });
 
   void setTextArea(int index, ui.Rect area) {
-    _edit((d) => d.copyWith(texts: [...d.texts]..[index] = _inPhoto(area).dto));
+    _edit(
+      (d) => d.copyWith(
+        texts: [...d.texts]..[index] = _changed(d.texts[index].rect, area).dto,
+      ),
+    );
     selectText(index);
   }
 

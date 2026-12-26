@@ -4896,7 +4896,7 @@
   "@sketchReadSetup": {"description": "Dialog text when the cloud assistant is not set up."},
   "sketchConsentTitle": "Foto an Claude senden?",
   "@sketchConsentTitle": {"description": "Dialog title: consent before the photo is sent to the cloud."},
-  "sketchConsentText": "Das Foto geht zum Lesen an Anthropic. Aufnahmeort, Zeit und Kameradaten sind darin nicht enthalten. Schneide vorher weg, was nicht zur Schaltung gehört.\n\nClaude kann sich irren. Vergleiche danach jedes Bauteil und jede Leitung mit dem Foto.",
+  "sketchConsentText": "Das Foto geht zum Lesen an Anthropic. Aufnahmeort, Zeit und Kameradaten sind darin nicht enthalten.",
   "@sketchConsentText": {"description": "Dialog text: consent before the photo is sent to the cloud."},
   "sketchConsentReplaces": "Die Bauteile, die schon da sind, werden ersetzt. Rückgängig holt sie zurück.",
   "@sketchConsentReplaces": {"description": "Added to the consent text when there are parts already."},
@@ -5117,5 +5117,11 @@
   "helpSketchLine2": "Unter „Fragen“ steht alles, was nicht eindeutig ist: Lücken, Kreuzungen ohne Punkt, fehlende Werte, fehlende Masse. Nichts davon wird still korrigiert. Vergleiche das Ergebnis mit dem Foto, bevor du es übernimmst.",
   "@helpSketchLine2": {"description": "Help page of the schematic editor, import of a photo, line 2: open questions."},
   "helpSketchLine3": "„Datei“ › „Wandler erkennen“ vergleicht jede Schaltung mit den Vorlagen von Jouleon, zum Beispiel Buck oder Boost, und bietet bei einem Treffer ein Projekt dieser Vorlage an.",
-  "@helpSketchLine3": {"description": "Help page of the schematic editor, import of a photo, line 3: recognising a converter."}
+  "@helpSketchLine3": {"description": "Help page of the schematic editor, import of a photo, line 3: recognising a converter."},
+  "sketchConsentCrop": "Schneide vorher weg, was nicht zur Schaltung gehört.",
+  "@sketchConsentCrop": {"description": "Dialog text: consent before the photo is sent, advice while the photo can still be cut."},
+  "sketchConsentCheck": "Claude kann sich irren. Vergleiche danach jedes Bauteil und jede Leitung mit dem Foto.",
+  "@sketchConsentCheck": {"description": "Dialog text: consent before the photo is sent, last paragraph."},
+  "sketchReviewFailed": "Die Schaltung ließ sich nicht auswerten. Mach die letzte Änderung rückgängig.",
+  "@sketchReviewFailed": {"description": "List of questions when the drawing could not be evaluated; an error message says why."}
 }

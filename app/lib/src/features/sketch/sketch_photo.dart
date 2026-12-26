@@ -39,6 +39,10 @@ abstract class SketchPhotoSource {
 
   /// A new photo from the camera app.
   Future<Uint8List?> takePhoto();
+
+  /// The photo of a [takePhoto] or [pick] whose answer was lost, because Android had ended the
+  /// app in the meantime.
+  Future<Uint8List?> lostPhoto();
 }
 
 /// The dialogs and the camera app of the system.
@@ -77,7 +81,17 @@ class SystemPhotoSource implements SketchPhotoSource {
       source: source,
       requestFullMetadata: false,
     );
-    if (file == null) return null;
+    return file == null ? null : _take(file);
+  }
+
+  @override
+  Future<Uint8List?> lostPhoto() async {
+    if (!_android) return null;
+    final file = (await ImagePicker().retrieveLostData()).file;
+    return file == null ? null : _take(file);
+  }
+
+  Future<Uint8List> _take(XFile file) async {
     try {
       checkFileSize(await file.length());
       return await file.readAsBytes();
@@ -113,8 +127,12 @@ Future<ui.Image> decodePhoto(Uint8List bytes) async {
   );
   try {
     final image = (await codec.getNextFrame()).image;
-    // Transparent places become paper.
-    return await redrawPhoto(image);
+    try {
+      // Transparent places become paper.
+      return await redrawPhoto(image);
+    } finally {
+      image.dispose();
+    }
   } finally {
     codec.dispose();
   }

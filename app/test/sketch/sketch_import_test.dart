@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated_io.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jouleon/l10n/l10n.dart';
 import 'package:jouleon/src/features/assistant/assistant_controller.dart';
 import 'package:jouleon/src/features/assistant/assistant_settings.dart';
 import 'package:jouleon/src/features/assistant/claude_code.dart';
@@ -114,6 +115,12 @@ class FakePhotos implements SketchPhotoSource {
 
   @override
   Future<Uint8List?> takePhoto() async => null;
+
+  /// The photo of a camera app that outlived the app.
+  Uint8List? lost;
+
+  @override
+  Future<Uint8List?> lostPhoto() async => lost;
 }
 
 /// The real tracing; the reading answers with [parts] or [error].
@@ -190,6 +197,7 @@ void main() {
   Future<void> open(
     WidgetTester tester, {
     Uint8List? photo,
+    Uint8List? lost,
     SketchApi api = const SketchApi(),
     AssistantSettings settings = const AssistantSettings(),
     Future<bool> Function(SchematicDto)? onSchematic,
@@ -200,7 +208,9 @@ void main() {
     final bytes = photo ?? (await tester.runAsync(drawing))!;
     container = ProviderContainer(
       overrides: [
-        sketchPhotoSourceProvider.overrideWithValue(FakePhotos(bytes)),
+        sketchPhotoSourceProvider.overrideWithValue(
+          FakePhotos(bytes)..lost = lost,
+        ),
         sketchApiProvider.overrideWithValue(api),
         assistantProvider.overrideWith(() => _Assistant(settings)),
       ],
@@ -222,7 +232,13 @@ void main() {
       ),
     );
     await tester.tap(find.text('open'));
-    await tester.pumpAndSettle();
+    if (lost == null) {
+      await tester.pumpAndSettle();
+    } else {
+      // The progress circle of the photo never settles.
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+    }
   }
 
   Future<void> pick(WidgetTester tester) async {
@@ -335,6 +351,26 @@ void main() {
     ctl().undo();
     await until(tester, idle);
     expect(state().draft!.parts[1].area.rect, before);
+
+    // Moved out of the photo it keeps its size at the edge, to be found again.
+    ctl().setPartArea(1, before.shift(const Offset(2000, 0)));
+    expect(state().draft!.parts[1].area.rect.right, 1200);
+    expect(
+      state().draft!.parts[1].area.rect.width,
+      closeTo(before.width, 0.01),
+    );
+    ctl().undo();
+    await until(tester, idle);
+
+    // Another mouse button only moves the photo.
+    ctl().setTool(SketchTool.part, kind: SchematicSymbolKind.resistor);
+    await tester.tapAt(
+      at(tester, 400, 400),
+      buttons: kSecondaryButton,
+      kind: PointerDeviceKind.mouse,
+    );
+    expect(state().draft!.parts, hasLength(2));
+    ctl().setTool(SketchTool.select);
 
     // Delete and escape work on the canvas.
     ctl().selectPart(1);
@@ -492,6 +528,17 @@ void main() {
       expect(api.calls, 1);
       expect(state().draft!.parts, hasLength(7));
       expect(state().review!.templates.first.topology, Topology.buck);
+      // A second reading asks again, now without the advice to cut the photo.
+      await tester.tap(find.byKey(const Key('sketch.read')));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining(currentL10n.sketchConsentReplaces),
+        findsOneWidget,
+      );
+      expect(find.textContaining(currentL10n.sketchConsentCrop), findsNothing);
+      await tester.tap(find.byKey(const Key('sketch.consent.cancel')));
+      await tester.pumpAndSettle();
+      expect(api.calls, 1);
       // Undo gives the photo without parts back.
       ctl().undo();
       await tester.pump();
@@ -499,7 +546,7 @@ void main() {
       expect(state().review, isNull);
     });
 
-    testWidgets('can be cancelled and shows its error', (tester) async {
+    testWidgets('can be cancelled, which is no error', (tester) async {
       final wait = Completer<void>();
       final api = FakeReading(parts: buckParts(), wait: wait);
       await open(tester, api: api, settings: allowed);
@@ -558,11 +605,120 @@ void main() {
     expect(find.byType(SketchImportPage), findsNothing);
   });
 
+  testWidgets('a value that is still being typed is taken over', (
+    tester,
+  ) async {
+    SchematicDto? taken;
+    await open(
+      tester,
+      api: FakeReading(parts: buckParts()),
+      onSchematic: (s) async {
+        taken = s;
+        return true;
+      },
+    );
+    await pick(tester);
+    await ctl().read();
+    await until(tester, idle);
+    final r1 = state().draft!.parts.indexWhere((p) => p.name == 'R1');
+    ctl().selectPart(r1);
+    await tester.tap(find.byKey(const Key('sketch.tab.parts')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('sketch.value')), '4,7');
+    await tester.tap(find.byKey(const Key('sketch.take')));
+    await until(tester, () => taken != null || !state().reviewing);
+    await tester.pumpAndSettle();
+    final r = taken!.symbols.firstWhere((s) => s.name == 'R1');
+    expect(r.params.single.value, 4.7);
+    expect(find.byKey(const Key('sketch.page')), findsNothing);
+  });
+
+  testWidgets('an accepted question is asked again for another part', (
+    tester,
+  ) async {
+    await open(tester);
+    await pick(tester);
+    const area = Rect.fromLTRB(1070, 350, 1130, 450);
+    ctl().addPart(area);
+    await until(tester, idle);
+    SketchIssueDto? missing(String name) => state().review!.issues
+        .where((i) => i.key == 'value_missing:$name')
+        .firstOrNull;
+    ctl().accept(missing('R1')!);
+    await until(tester, idle);
+    expect(missing('R1'), isNull);
+
+    // Another part with the same name.
+    ctl().selectPart(0);
+    ctl().deleteSelection();
+    ctl().addPart(area);
+    await until(tester, idle);
+    expect(state().draft!.parts.single.name, 'R1');
+    expect(missing('R1'), isNotNull);
+
+    // The same part with a new name, and a part whose name only starts the same.
+    ctl().accept(missing('R1')!);
+    ctl().renamePart(0, 'R12');
+    await until(tester, idle);
+    expect(missing('R12'), isNotNull);
+    ctl().accept(missing('R12')!);
+    expect(state().draft!.withoutAnswers('R1').accepted, hasLength(1));
+
+    // New writing: whether it can be read is a new question.
+    ctl().setPart(0, state().draft!.parts[0].copyWith(text: () => '?'));
+    expect(state().draft!.accepted, isEmpty);
+    await until(tester, idle);
+  });
+
+  testWidgets('an unlikely value is shown as it was read', (tester) async {
+    await open(tester);
+    await pick(tester);
+    ctl().addPart(const Rect.fromLTRB(1070, 350, 1130, 450));
+    ctl().setTool(SketchTool.part, kind: SchematicSymbolKind.capacitor);
+    ctl().addPart(const Rect.fromLTRB(820, 350, 880, 450));
+    ctl().setPart(1, state().draft!.parts[1].copyWith(text: () => '100F'));
+    await until(tester, idle);
+    final issue = state().review!.issues.firstWhere(
+      (i) => i.code == 'value_unlikely',
+    );
+    final text = issueText(issue, state());
+    expect(text, isNot(issue.message));
+    expect(text, allOf(contains('C1'), contains('100F'), contains('100 F')));
+  });
+
+  testWidgets('pins of a deleted part cannot be connected', (tester) async {
+    await open(tester, api: FakeReading(parts: buckParts()));
+    await pick(tester);
+    await ctl().read();
+    await until(tester, idle);
+    final names = [for (final p in state().draft!.parts) p.name];
+    final pins = {
+      for (final (i, n) in names.indexed) n: state().review!.parts[i].pins,
+    };
+    // The first part goes; the answer of Rust still counts it.
+    ctl().selectPart(0);
+    ctl().deleteSelection();
+    expect(state().reviewing, isTrue);
+    ctl().setTool(SketchTool.connect);
+    final pin = pins[names[1]]!.first;
+    await tester.tapAt(at(tester, pin.at.x, pin.at.y));
+    expect(state().connectFrom, SketchPinDto(part_: names[1], pin: pin.name));
+    await until(tester, idle);
+  });
+
+  testWidgets('a photo that was lost with the app is shown', (tester) async {
+    final photo = (await tester.runAsync(drawing))!;
+    await open(tester, lost: photo);
+    await until(tester, () => state().photo != null && !state().loading);
+    expect(state().photo!.width, 1200);
+  });
+
   testWidgets('photos are turned and cut before there are parts', (
     tester,
   ) async {
     await open(tester);
     await pick(tester);
+    ctl().addText(const Rect.fromLTRB(120, 180, 220, 210));
     await tester.runAsync(ctl().rotatePhoto);
     await tester.pump();
     expect((state().photo!.width, state().photo!.height), (800, 1200));
@@ -570,13 +726,27 @@ void main() {
     // The upper left corner is now the upper right one: V1 plus at (100, 200) is at (600, 100).
     final px = (await tester.runAsync(() => photoPixels(state().photo!)))!;
     expect(px[(110 * 800 + 598) * 4], lessThan(100));
+    // What was covered stays covered.
+    expect(
+      state().draft!.texts.single.rect,
+      const Rect.fromLTRB(590, 120, 620, 220),
+    );
+    // A box beside the photo is a slip of the hand.
+    await tester.runAsync(
+      () => ctl().cropPhoto(const Rect.fromLTRB(-300, 100, -100, 400)),
+    );
+    expect((state().photo!.width, state().photo!.height), (800, 1200));
     await tester.runAsync(
       () => ctl().cropPhoto(const Rect.fromLTRB(100, 200, 500.7, 900)),
     );
     expect((state().photo!.width, state().photo!.height), (400, 700));
+    expect(state().draft!.texts, isEmpty);
     ctl().undo();
+    expect(state().draft!.texts, hasLength(1));
     ctl().undo();
     expect(state().photo!.width, 1200);
+    ctl().undo();
+    expect(state().draft!.texts, isEmpty);
     expect(state().canUndo, isFalse);
   });
 
@@ -602,13 +772,16 @@ void main() {
   }
 
   test('every code of Rust has a text of its own', () {
-    // The codes of `jouleon_io::sketch::IssueCode`, except `unchecked` (never with a photo).
+    // The codes of `jouleon_io::sketch::IssueCode`, except `unchecked` (never with a photo)
+    // and `value_unlikely` (needs a value: 'an unlikely value is shown as it was read').
     const s = SketchState();
     for (final code in [
       'unknown_part', 'part_name', 'unsure', 'polarity', 'windings', //
       'open_pin', 'gap', 'crossing', 'shorted_part', 'side_contact', //
       'nets_differ', 'touching_parts', 'paper_pattern', 'small_photo', //
-      'value_unreadable', 'value_missing', 'starting_parameters', //
+      'value_unreadable',
+      'value_missing',
+      'starting_parameters', //
       'draft_entry', 'no_ground', 'gate_wire', //
     ]) {
       final text = issueText(

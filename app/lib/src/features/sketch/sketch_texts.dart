@@ -36,7 +36,7 @@ String issueText(SketchIssueDto issue, SketchState s) {
   final name = issue.part_ ?? '';
   final index = s.draft?.parts.indexWhere((p) => p.name == name) ?? -1;
   final part = index < 0 ? null : s.draft!.parts[index];
-  final view = index < 0 ? null : s.review?.parts.elementAtOrNull(index);
+  final view = s.viewAt(index);
   final written = part?.text ?? '';
   // What the key names behind the code: `M1.drain`, `C1/R1`.
   final detail = issue.key.substring(issue.key.indexOf(':') + 1);
@@ -100,7 +100,7 @@ String issueText(SketchIssueDto issue, SketchState s) {
 /// Names of the devices that have the starting parameters of the editor.
 List<String> _startingParts(SketchState s) => [
   for (final (i, p) in (s.draft?.parts ?? const <SketchPartDto>[]).indexed)
-    if (s.review?.parts.elementAtOrNull(i) case final v?
+    if (s.viewAt(i) case final v?
         when v.valueSource == SketchValueSource.default_ && v.unit == null)
       p.name,
 ];

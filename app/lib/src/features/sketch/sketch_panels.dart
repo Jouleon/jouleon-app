@@ -51,6 +51,8 @@ class SketchIssueList extends ConsumerWidget {
             ? l.sketchIssuesNoParts
             : st.reviewing
             ? l.sketchReviewing
+            : st.review == null
+            ? l.sketchReviewFailed
             : l.sketchIssuesNone,
       );
     }
@@ -259,7 +261,7 @@ class SketchPartList extends ConsumerWidget {
         subtitle: Text(
           [
             sketchKindName(p.kind),
-            ?_valueText(context, p, st.review?.parts.elementAtOrNull(i)),
+            ?_valueText(context, p, st.viewAt(i)),
           ].join(' · '),
         ),
         trailing: Icon(selected ? Icons.close : Icons.chevron_right),
@@ -319,7 +321,7 @@ class SketchPartForm extends ConsumerWidget {
     final st = ref.watch(sketchProvider);
     final part = st.draft?.parts.elementAtOrNull(index);
     if (part == null) return const SizedBox.shrink();
-    final view = st.review?.parts.elementAtOrNull(index);
+    final view = st.viewAt(index);
     final ctl = ref.read(sketchProvider.notifier);
     final transformer = part.kind == SchematicSymbolKind.transformer;
     final unit = view?.unit;
@@ -567,7 +569,7 @@ class SketchResult extends ConsumerWidget {
       children: [
         TemplateMatchCards(
           matches: r.templates,
-          onOpen: st.reviewing ? null : onTemplate,
+          onOpen: st.reading ? null : onTemplate,
         ),
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),

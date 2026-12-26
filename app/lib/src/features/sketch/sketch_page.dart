@@ -11,6 +11,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../l10n/l10n.dart';
 import '../../layout.dart';
+import '../../rust/api.dart' show Topology;
 import '../../rust/schematic.dart';
 import '../../rust/sketch.dart';
 import '../../shell/app_view.dart';
@@ -64,6 +65,18 @@ class SketchImportPage extends ConsumerStatefulWidget {
 
 class _SketchImportPageState extends ConsumerState<SketchImportPage> {
   final _canvas = GlobalKey<SketchCanvasState>();
+
+  /// The circuit is being taken over.
+  var _taking = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // After the first build: the state must not change during it.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_ctl.recoverPhoto());
+    });
+  }
 
   SketchController get _ctl => ref.read(sketchProvider.notifier);
 
@@ -135,9 +148,12 @@ class _SketchImportPageState extends ConsumerState<SketchImportPage> {
     final ok = await _ask(
       key: 'consent',
       title: l.sketchConsentTitle,
-      text: again
-          ? '${l.sketchConsentText}\n\n${l.sketchConsentReplaces}'
-          : l.sketchConsentText,
+      text: [
+        l.sketchConsentText,
+        // With parts in it the photo can no longer be cut.
+        again ? l.sketchConsentReplaces : l.sketchConsentCrop,
+        l.sketchConsentCheck,
+      ].join('\n\n'),
       cancel: l.sketchCancel,
       ok: l.sketchConsentOk,
     );
@@ -158,14 +174,27 @@ class _SketchImportPageState extends ConsumerState<SketchImportPage> {
     );
   }
 
-  Future<void> _takeSchematic() async {
-    final st = ref.read(sketchProvider);
-    final schematic = st.review?.schematic;
-    if (schematic == null || st.reviewing) return;
-    if (!await _confirmQuestions() || !mounted) return;
-    final take = widget.onSchematic ?? _newCircuit;
-    if (await take(schematic) && mounted) Navigator.of(context).pop();
+  /// Hands the finished circuit to [take] and closes the import if that returns `true`. Before,
+  /// the field that is being typed in hands over its value (it does so when it loses the focus,
+  /// in a microtask), and Rust answers for it.
+  Future<void> _takeOver(Future<bool> Function(SketchReviewDto r) take) async {
+    if (_taking) return;
+    _taking = true;
+    try {
+      FocusManager.instance.primaryFocus?.unfocus();
+      await Future<void>.microtask(() {});
+      await _ctl.settled();
+      if (!mounted) return;
+      final review = ref.read(sketchProvider).review;
+      if (review == null || !await _confirmQuestions() || !mounted) return;
+      if (await take(review) && mounted) Navigator.of(context).pop();
+    } finally {
+      _taking = false;
+    }
   }
+
+  Future<void> _takeSchematic() =>
+      _takeOver((r) => (widget.onSchematic ?? _newCircuit)(r.schematic));
 
   Future<bool> _newCircuit(SchematicDto schematic) async {
     final confirm = ref.read(projectActionsProvider).confirmDiscard;
@@ -176,12 +205,13 @@ class _SketchImportPageState extends ConsumerState<SketchImportPage> {
     return true;
   }
 
-  Future<void> _takeTemplate(TemplateMatchDto match) async {
-    if (!await _confirmQuestions() || !mounted) return;
-    if (await openTemplateMatch(ref, match) && mounted) {
-      Navigator.of(context).pop();
-    }
-  }
+  Future<void> _takeTemplate(Topology topology) => _takeOver((r) async {
+    // The last change may have ended the match; the cards show that.
+    final match = r.templates
+        .where((m) => m.topology == topology && m.differences.isEmpty)
+        .firstOrNull;
+    return match != null && await openTemplateMatch(ref, match);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -251,7 +281,7 @@ class _SketchImportPageState extends ConsumerState<SketchImportPage> {
   }
 
   static bool _canTake(SketchState st) =>
-      st.review != null && !st.reviewing && !st.reading;
+      st.hasParts && (st.review != null || st.reviewing) && !st.reading;
 
   Widget _start(BuildContext context, SketchState st) {
     final l = context.l10n;
@@ -546,7 +576,9 @@ class _SketchImportPageState extends ConsumerState<SketchImportPage> {
                   ),
                 ),
                 SketchPartList(onShow: _show),
-                SketchResult(onTemplate: (m) => unawaited(_takeTemplate(m))),
+                SketchResult(
+                  onTemplate: (m) => unawaited(_takeTemplate(m.topology)),
+                ),
               ],
             ),
           ),

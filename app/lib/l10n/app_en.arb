@@ -2592,7 +2592,7 @@
   "sketchReading": "Claude is reading the photo …",
   "sketchReadSetup": "This needs the cloud assistant. Set it up under Settings › Assistant. You can also tap the parts in the photo yourself: choose “Part” and tap each symbol.",
   "sketchConsentTitle": "Send the photo to Claude?",
-  "sketchConsentText": "The photo is sent to Anthropic to be read. It does not contain place, time or camera data. Cut away first what does not belong to the circuit.\n\nClaude can be wrong. Compare every part and every wire with the photo afterwards.",
+  "sketchConsentText": "The photo is sent to Anthropic to be read. It does not contain place, time or camera data.",
   "sketchConsentReplaces": "The parts that are there are replaced. Undo brings them back.",
   "sketchConsentOk": "Send",
   "sketchTake": "To the schematic",
@@ -2702,5 +2702,8 @@
   "helpSketchHeading": "Schematic from a photo",
   "helpSketchLine1": "“File” › “Import hand-drawn circuit…” turns the photo of a drawn circuit into a schematic. Choose “Part” and tap each symbol, or let Claude read the photo. Jouleon follows the wires itself.",
   "helpSketchLine2": "“Questions” lists everything that is not clear: gaps, crossings without a dot, missing values, a missing ground. None of it is corrected silently. Compare the result with the photo before you take it over.",
-  "helpSketchLine3": "“File” › “Recognise converter” compares any circuit with the templates of Jouleon, for example buck or boost, and offers a project of the template it matches."
+  "helpSketchLine3": "“File” › “Recognise converter” compares any circuit with the templates of Jouleon, for example buck or boost, and offers a project of the template it matches.",
+  "sketchConsentCrop": "Cut away first what does not belong to the circuit.",
+  "sketchConsentCheck": "Claude can be wrong. Compare every part and every wire with the photo afterwards.",
+  "sketchReviewFailed": "The circuit could not be evaluated. Undo the last change."
 }

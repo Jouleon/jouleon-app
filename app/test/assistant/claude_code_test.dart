@@ -357,6 +357,21 @@ void main() {
       },
     );
 
+    test('cancel also ends a turn that is just starting', () async {
+      final started = Completer<ClaudeProcess>();
+      final p = FakeProcess();
+      final log = <Launch>[];
+      final c = client(log: log, onLaunch: (_) => started.future);
+      final reply = c.generate(executable: 'e', model: 'm', request: request);
+      while (log.isEmpty) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      c.cancel();
+      started.complete(p);
+      expect((await reply).error, isNotNull);
+      expect(p.killed, isTrue);
+    });
+
     test('cancel kills the running process and cleans up', () async {
       final p = FakeProcess();
       final log = <Launch>[];

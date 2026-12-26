@@ -130,6 +130,9 @@ class ClaudeCodeClient {
   /// Processes of the running turn and status check; [cancel] ends them.
   final Set<ClaudeProcess> _running = {};
 
+  /// Counts [cancel], for a turn whose process is still being started.
+  int _cancels = 0;
+
   /// Name of the system prompt file in the turn's temporary directory.
   static const systemPromptFileName = 'system-prompt.txt';
 
@@ -347,11 +350,15 @@ class ClaudeCodeClient {
     Uint8List? png,
   }) async {
     Directory? dir;
+    final cancels = _cancels;
     try {
       dir = await _createTempDir();
       final slash = _windows ? r'\' : '/';
       final systemFile = '${dir.path}$slash$systemPromptFileName';
       await File(systemFile).writeAsString(request.system, flush: true);
+      if (_cancels != cancels) {
+        return const PlatformReplyDto(text: '', error: 'cancelled');
+      }
       final p = await _launch(
         executable,
         turnArguments(
@@ -366,6 +373,7 @@ class ClaudeCodeClient {
             : pictureMessage(request.prompt, png),
       );
       _running.add(p);
+      if (_cancels != cancels) p.kill();
       try {
         return parseTurn(await p.done);
       } finally {
@@ -428,6 +436,7 @@ class ClaudeCodeClient {
 
   /// Ends the running turn or status check (the assistant's cancel button, a closed session).
   void cancel() {
+    _cancels++;
     for (final p in _running.toList()) {
       p.kill();
     }

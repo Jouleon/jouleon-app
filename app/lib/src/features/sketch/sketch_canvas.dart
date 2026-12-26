@@ -59,6 +59,9 @@ class SketchCanvasState extends ConsumerState<SketchCanvas> {
   Offset _last = Offset.zero;
   bool _dragging = false;
   bool _touch = false;
+
+  /// The press is a finger or the first mouse button; the others only move the photo.
+  bool _primary = false;
   _Drag? _drag;
 
   /// Fixed corner of a box that is resized, photo px.
@@ -209,7 +212,8 @@ class SketchCanvasState extends ConsumerState<SketchCanvas> {
     _pointer = e.pointer;
     _down = _last = p;
     _dragging = false;
-    _start(p, pan: !_touch && e.buttons != kPrimaryButton);
+    _primary = _touch || e.buttons == kPrimaryButton;
+    _start(p, pan: !_primary);
   }
 
   void _pointerMove(PointerMoveEvent e) {
@@ -257,7 +261,7 @@ class SketchCanvasState extends ConsumerState<SketchCanvas> {
     setState(_endDrag);
     if (_st.draft == null || _st.reading) return;
     if (!dragged) {
-      if (e.kind == PointerDeviceKind.touch || drag != null) _tap(_down);
+      if (_primary) _tap(_down);
       return;
     }
     if (box == null || drag == _Drag.pan) return;
@@ -270,13 +274,13 @@ class SketchCanvasState extends ConsumerState<SketchCanvas> {
         case SketchTool.text:
           _ctl.addText(box);
         case SketchTool.crop:
-          _ctl.setTool(SketchTool.select);
           _ctl.cropPhoto(box);
         case _:
           break;
       }
     } else if (onText) {
-      _ctl.setTextArea(_st.selectedText!, box);
+      // Deleted during the drag: nothing to move.
+      if (_st.selectedText case final i?) _ctl.setTextArea(i, box);
     } else if (_st.selectedPart case final i?) {
       _ctl.setPartArea(i, box);
     }
@@ -317,17 +321,16 @@ class SketchCanvasState extends ConsumerState<SketchCanvas> {
   }
 
   SketchPinDto? _pinAt(Offset p) {
-    final (d, r) = (_st.draft, _st.review);
-    if (d == null || r == null) return null;
+    final d = _st.draft;
+    if (d == null) return null;
     SketchPinDto? best;
     var distance = _touch ? 32.0 : 20.0;
-    for (final (i, part) in r.parts.indexed) {
-      if (i >= d.parts.length) break;
-      for (final q in part.pins) {
+    for (final (i, part) in d.parts.indexed) {
+      for (final q in _st.viewAt(i)?.pins ?? const <SketchPinViewDto>[]) {
         final x = (toScreen(q.at.offset) - p).distance;
         if (x < distance) {
           distance = x;
-          best = SketchPinDto(part_: d.parts[i].name, pin: q.name);
+          best = SketchPinDto(part_: part.name, pin: q.name);
         }
       }
     }
@@ -526,13 +529,12 @@ class _SketchPainter extends CustomPainter {
     }
 
     if (review != null) {
-      for (final (i, p) in review.parts.indexed) {
-        for (final q in p.pins) {
+      for (final (i, p) in draft.parts.indexed) {
+        for (final q in state.viewAt(i)?.pins ?? const <SketchPinViewDto>[]) {
           final at = _at(q.at.offset);
           final net = q.net;
-          final name = i < draft.parts.length ? draft.parts[i].name : '';
           final from = state.connectFrom;
-          if (from != null && from.part_ == name && from.pin == q.name) {
+          if (from != null && from.part_ == p.name && from.pin == q.name) {
             canvas.drawCircle(at, 11, _stroke(scheme.primary, 3));
           }
           canvas
@@ -571,7 +573,7 @@ class _SketchPainter extends CustomPainter {
   Offset? _pin(SketchPinDto p) {
     final i = state.draft!.parts.indexWhere((q) => q.name == p.part_);
     if (i < 0) return null;
-    final pins = state.review?.parts.elementAtOrNull(i)?.pins;
+    final pins = state.viewAt(i)?.pins;
     final at = pins?.where((q) => q.name == p.pin).firstOrNull?.at;
     return at == null ? null : _at(at.offset);
   }

@@ -92,9 +92,11 @@ extension SketchDraftCopy on SketchDraftDto {
     final old = parts[index].name;
     final d = withPart(index, parts[index].copyWith(name: name));
     if (parts.where((p) => p.name == old).length > 1) return d;
-    return d._mapPins(
-      (p) => p.part_ == old ? SketchPinDto(part_: name, pin: p.pin) : p,
-    );
+    return d
+        .withoutAnswers(old)
+        ._mapPins(
+          (p) => p.part_ == old ? SketchPinDto(part_: name, pin: p.pin) : p,
+        );
   }
 
   /// Takes part [index] out, with everything said about its pins.
@@ -102,7 +104,20 @@ extension SketchDraftCopy on SketchDraftDto {
     final old = parts[index].name;
     final d = copyWith(parts: [...parts]..removeAt(index));
     if (parts.where((p) => p.name == old).length > 1) return d;
-    return d._mapPins((p) => p.part_ == old ? null : p);
+    return d.withoutAnswers(old)._mapPins((p) => p.part_ == old ? null : p);
+  }
+
+  /// Forgets what the user accepted about the part [name], so that a changed part or another one
+  /// that gets this name is asked about again. [code]: only questions whose code starts with it.
+  SketchDraftDto withoutAnswers(String name, {String code = ''}) {
+    // Keys of Rust: `value_missing:R1`, `open_pin:R1 a`, `gap:A.a/B.b`, `nets_differ:A.a=B.b`.
+    final about = RegExp('[:/=]${RegExp.escape(name)}(?=[./= ]|\$)');
+    return copyWith(
+      accepted: [
+        for (final k in accepted)
+          if (!k.startsWith(code) || !about.hasMatch(k)) k,
+      ],
+    );
   }
 }
 
