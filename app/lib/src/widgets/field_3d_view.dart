@@ -608,15 +608,19 @@ class Field3dViewState extends State<Field3dView> {
                         );
                       }
                     }),
-                    child: CustomPaint(
-                      key: const Key('field.view3d.image'),
-                      size: size,
-                      painter: Field3dPainter(
-                        body: body,
-                        yaw: _yaw,
-                        pitch: _pitch,
-                        scale: scale,
-                        origin: origin,
+                    // The page around the body can change and scroll without sorting
+                    // the triangles again.
+                    child: RepaintBoundary(
+                      child: CustomPaint(
+                        key: const Key('field.view3d.image'),
+                        size: size,
+                        painter: Field3dPainter(
+                          body: body,
+                          yaw: _yaw,
+                          pitch: _pitch,
+                          scale: scale,
+                          origin: origin,
+                        ),
                       ),
                     ),
                   ),
