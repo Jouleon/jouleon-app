@@ -211,6 +211,11 @@ Map<HelpTopic, (String, List<HelpSection>)> buildHelpPages(
         doc: '#15-schematic-editor',
         lines: [l.helpSchematicFilesLine1, l.helpSchematicFilesLine2],
       ),
+      (
+        heading: l.helpSketchHeading,
+        doc: '#schematic-from-a-photo-of-a-drawing',
+        lines: [l.helpSketchLine1, l.helpSketchLine2, l.helpSketchLine3],
+      ),
     ],
   ),
   HelpTopic.magnetics: (

@@ -124,6 +124,16 @@ void main() {
     expect(find.text('5. Bericht'), findsOneWidget);
   });
 
+  testWidgets('a photo of a drawing can be imported from the start page', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await tester.ensureVisible(find.byKey(const Key('start.sketch')));
+    await tester.tap(find.byKey(const Key('start.sketch')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('sketch.pick')), findsOneWidget);
+  });
+
   testWidgets('opening an example and calculating shows its results', (
     tester,
   ) async {

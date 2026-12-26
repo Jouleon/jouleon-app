@@ -21,6 +21,7 @@ import 'package:jouleon/src/features/schematic/schematic_preview.dart';
 import 'package:jouleon/src/features/schematic/schematic_run.dart';
 import 'package:jouleon/src/features/schematic/schematic_texts.dart';
 import 'package:jouleon/src/messages.dart';
+import 'package:jouleon/src/rust/api.dart' show Topology;
 import 'package:jouleon/src/rust/frb_generated.dart';
 import 'package:jouleon/src/rust/schematic.dart';
 import 'package:jouleon/src/units.dart';
@@ -293,7 +294,9 @@ void main() {
       'save',
       'saveAs',
       'importSpice',
+      'importSketch',
       'exportSpice',
+      'recognise',
       'toProject',
     ]) {
       expect(find.byKey(Key('schematic.$k')), findsOneWidget, reason: k);
@@ -711,6 +714,49 @@ void main() {
     await tester.tap(find.byKey(const Key('schematic.unsaved.cancel')));
     await tester.pumpAndSettle();
     expect(c.read(schematicProvider).doc.symbols, hasLength(4));
+  });
+
+  testWidgets('File › Recognise converter offers a project of the template', (
+    tester,
+  ) async {
+    final c = await pumpEditor(tester);
+    Future<void> recognise() async {
+      await tester.tap(find.byKey(const Key('schematic.file')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('schematic.recognise')));
+      await tester.pumpAndSettle();
+    }
+
+    // An empty drawing matches nothing.
+    await recognise();
+    expect(find.text(currentL10n.sketchTemplateNone), findsOneWidget);
+    await tester.tap(find.text(currentL10n.sketchClose));
+    await tester.pumpAndSettle();
+
+    fs.files['/b.jsch.json'] = File(
+      '../jouleon-ffi/tests/shared/jouleon-io/data/schematic_buck.jsch.json',
+    ).readAsStringSync();
+    fs.nextOpen = '/b.jsch.json';
+    await tester.tap(find.byKey(const Key('schematic.file')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('schematic.open')));
+    await tester.pumpAndSettle();
+    await recognise();
+    await tester.tap(find.byKey(const Key('sketch.template.buck.open')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('schematic.recognised')), findsNothing);
+    expect(c.read(projectProvider).project.study.topology, Topology.buck);
+  });
+
+  testWidgets('File › Import hand-drawn circuit opens the import', (
+    tester,
+  ) async {
+    await pumpEditor(tester);
+    await tester.tap(find.byKey(const Key('schematic.file')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('schematic.importSketch')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('sketch.pick')), findsOneWidget);
   });
 
   testWidgets('the buck fixture simulates and shows probe and losses', (

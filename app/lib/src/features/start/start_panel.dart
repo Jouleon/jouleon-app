@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../l10n/l10n.dart';
 import '../../platform.dart';
 import '../../shell/app_view.dart';
+import '../sketch/sketch_page.dart';
 import 'c_controller_example.dart';
 
 /// One bundled example project (`assets/examples/`, a copy of `examples/projects/`).
@@ -262,11 +263,23 @@ class _StartPanelState extends ConsumerState<StartPanel> {
             ),
           ),
           const SizedBox(height: 12),
-          FilledButton.tonalIcon(
-            key: const Key('start.new'),
-            onPressed: widget.onNew,
-            icon: const Icon(Icons.add),
-            label: Text(context.l10n.startNewButton),
+          Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            children: [
+              FilledButton.tonalIcon(
+                key: const Key('start.new'),
+                onPressed: widget.onNew,
+                icon: const Icon(Icons.add),
+                label: Text(context.l10n.startNewButton),
+              ),
+              FilledButton.tonalIcon(
+                key: const Key('start.sketch'),
+                onPressed: () => openSketchImport(context),
+                icon: const Icon(Icons.draw_outlined),
+                label: Text(context.l10n.startSketchButton),
+              ),
+            ],
           ),
           if (widget.prompts case final prompts?) ...[
             const SizedBox(height: 24),
