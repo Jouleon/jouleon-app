@@ -756,8 +756,10 @@ circles and polygons (lengths in m, entered with SI prefixes like the other form
 λ) and optionally a role: conductor of a coil (solid or stranded with turns), or electrode
 (voltage or ground). A shape inside another one cuts a hole into it; partly overlapping shapes
 are an error that names both shapes. The preview updates while you type, errors show next to the
-table. "Calculate" gives the inductance and resistance (or, for electrodes, the capacitance
-matrix) with a field map. Models are saved as JSON files (`.json`), not inside the project.
+table. With more than eight shapes or conductors, as in a wound inductor, each one is a closed
+row: tap it to open its inputs. "Show all" lists the rest; an entry with an error opens by itself.
+"Calculate" gives the inductance and resistance (or, for electrodes, the capacitance matrix) with
+a field map. Models are saved as JSON files (`.json`), not inside the project.
 Since 2.9.0:
 
 - **Model kind:** planar (cross-section with a depth l_z) or **axisymmetric** (the r–z half
@@ -1615,6 +1617,10 @@ The assistant is **not needed**: without it everything works in the tabs and wit
 - The arrows at the right end give the tabs the whole window and take it back. Drag the divider to
   change the width, double-click it for the automatic width.
 - The open tabs are remembered for each saved project on this device.
+- A page with several sections has an outline at its right edge (since 3.10.1): one short mark per
+  heading. Point at the marks to see the titles and click one to jump there. On a phone the marks
+  show while you scroll; tap them to open the titles. Schematic, plot, switching edges and versions
+  have no outline.
 
 | Key | Action |
 |-----|--------|
