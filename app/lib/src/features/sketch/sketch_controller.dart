@@ -183,11 +183,12 @@ class SketchState {
     final part = index < 0 ? null : draft?.parts.elementAtOrNull(index);
     final seen = reviewed?.parts;
     if (part == null || seen == null) return null;
-    final same = seen.elementAtOrNull(index);
-    // A part that was just renamed is known by its place.
-    final i = same?.name == part.name || same?.area == part.area
-        ? index
-        : seen.indexWhere((p) => p.name == part.name);
+    var i = seen.indexWhere((p) => p.name == part.name && p.area == part.area);
+    // Just renamed: known by its place. Just moved: known by its name, if only one has it.
+    if (i < 0 && seen.elementAtOrNull(index)?.area == part.area) i = index;
+    if (i < 0 && seen.where((p) => p.name == part.name).length == 1) {
+      i = seen.indexWhere((p) => p.name == part.name);
+    }
     return i < 0 ? null : review?.parts.elementAtOrNull(i);
   }
 
@@ -254,6 +255,9 @@ class SketchController extends Notifier<SketchState> {
 
   /// Number of the last change; the answer to an older one is dropped.
   var _seq = 0;
+
+  /// A field shows a text that is no number; the draft still has the old value.
+  bool invalidInput = false;
 
   /// Ends when Rust has answered for the last draft; `null` while nothing is asked.
   Future<void>? _asking;

@@ -387,6 +387,7 @@ class SketchPartForm extends ConsumerWidget {
                 ? null
                 : view.value,
             onCommit: (v) => set(part.copyWith(value: () => v)),
+            onInvalid: (invalid) => ctl.invalidInput = invalid,
           ),
         if (hasDirection(part.kind)) ...[
           Text(l.sketchEndSide(firstPinName(part.kind))),

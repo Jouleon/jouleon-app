@@ -123,6 +123,23 @@ class FakePhotos implements SketchPhotoSource {
   Future<Uint8List?> lostPhoto() async => lost;
 }
 
+/// The real tracing, held back until [hold] completes, or failing with [failure].
+class HeldReview extends SketchApi {
+  Completer<void>? hold;
+  Exception? failure;
+
+  @override
+  Future<SketchReviewDto> review(
+    SketchImage image,
+    SketchDraftDto draft,
+    String title,
+  ) async {
+    await hold?.future;
+    if (failure != null) throw failure!;
+    return super.review(image, draft, title);
+  }
+}
+
 /// The real tracing; the reading answers with [parts] or [error].
 class FakeReading extends SketchApi {
   FakeReading({this.parts = const [], this.error, this.wait});
@@ -633,6 +650,71 @@ void main() {
     expect(find.byKey(const Key('sketch.page')), findsNothing);
   });
 
+  testWidgets('a typed text that is no number stops the take-over', (
+    tester,
+  ) async {
+    var taken = false;
+    await open(tester, onSchematic: (_) async => taken = true);
+    await pick(tester);
+    setParts(buckParts());
+    await until(tester, idle);
+    ctl().selectPart(state().draft!.parts.indexWhere((p) => p.name == 'R1'));
+    await tester.tap(find.byKey(const Key('sketch.tab.parts')));
+    await tester.pumpAndSettle();
+    final value = find.byKey(const Key('sketch.value'));
+    await tester.enterText(value, '4k7x');
+    await tester.tap(find.byKey(const Key('sketch.take')));
+    await tester.pumpAndSettle();
+    expect(taken, isFalse);
+    expect(
+      find.text(currentL10n.schematicFieldNotANumberError),
+      findsOneWidget,
+    );
+    await tester.enterText(value, '4,7k');
+    await tester.tap(find.byKey(const Key('sketch.take')));
+    await until(tester, () => taken);
+  });
+
+  testWidgets('nothing can be changed while the circuit is taken over', (
+    tester,
+  ) async {
+    final api = HeldReview();
+    var taken = 0;
+    await open(tester, api: api, onSchematic: (_) async => ++taken > 0);
+    await pick(tester);
+    setParts(buckParts());
+    await until(tester, idle);
+    final hold = api.hold = Completer<void>();
+    ctl().setTitle('Other');
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('sketch.take')));
+    await tester.pump();
+    // No second press, no dialog above the page that is about to close.
+    await tester.tap(find.byKey(const Key('sketch.take')));
+    await tester.tap(find.byKey(const Key('sketch.read')), warnIfMissed: false);
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byKey(const Key('sketch.setup')), findsNothing);
+    expect(taken, 0);
+    hold.complete();
+    await until(tester, () => taken > 0);
+    await tester.pumpAndSettle();
+    expect(taken, 1);
+    expect(find.byKey(const Key('sketch.page')), findsNothing);
+  });
+
+  testWidgets(
+    'a drawing that could not be evaluated is not without questions',
+    (tester) async {
+      await open(tester, api: HeldReview()..failure = Exception('too much'));
+      await pick(tester);
+      ctl().addPart(const Rect.fromLTRB(1070, 350, 1130, 450));
+      await until(tester, () => !state().reviewing);
+      expect(find.text(currentL10n.sketchReviewFailed), findsOneWidget);
+      expect(find.text(currentL10n.sketchIssuesNone), findsNothing);
+      expect(find.byKey(const Key('sketch.error')), findsOneWidget);
+    },
+  );
+
   testWidgets('an accepted question is asked again for another part', (
     tester,
   ) async {
@@ -666,6 +748,18 @@ void main() {
 
     // New writing: whether it can be read is a new question.
     ctl().setPart(0, state().draft!.parts[0].copyWith(text: () => '?'));
+    expect(state().draft!.accepted, isEmpty);
+    await until(tester, idle);
+
+    // Another kind: every question is a new one.
+    ctl().accept(
+      state().review!.issues.firstWhere((i) => i.code == 'open_pin'),
+    );
+    expect(state().draft!.accepted, hasLength(1));
+    ctl().setPart(
+      0,
+      state().draft!.parts[0].copyWith(kind: () => SchematicSymbolKind.diode),
+    );
     expect(state().draft!.accepted, isEmpty);
     await until(tester, idle);
   });

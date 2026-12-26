@@ -16,6 +16,7 @@ class SiField extends StatefulWidget {
     required this.onCommit,
     this.hint,
     this.optional = false,
+    this.onInvalid,
   });
 
   final String label;
@@ -34,6 +35,9 @@ class SiField extends StatefulWidget {
 
   /// An empty field is allowed (commits `null`).
   final bool optional;
+
+  /// Called when the input turns out to be no number (`true`) and when that is over (`false`).
+  final void Function(bool invalid)? onInvalid;
 
   @override
   State<SiField> createState() => _SiFieldState();
@@ -61,12 +65,21 @@ class _SiFieldState extends State<SiField> {
     super.didUpdateWidget(old);
     if (old.value != widget.value && !_focus.hasFocus) {
       _text.text = _format(widget.value);
+      if (_error != null) widget.onInvalid?.call(false);
       _error = null;
     }
   }
 
+  void _setError(String? error) {
+    if ((error == null) != (_error == null)) {
+      widget.onInvalid?.call(error != null);
+    }
+    setState(() => _error = error);
+  }
+
   @override
   void dispose() {
+    if (_error != null) widget.onInvalid?.call(false);
     _text.dispose();
     _focus.dispose();
     super.dispose();
@@ -75,16 +88,16 @@ class _SiFieldState extends State<SiField> {
   void _commit() {
     final t = _text.text.trim();
     if (t.isEmpty && widget.optional) {
-      setState(() => _error = null);
+      _setError(null);
       if (widget.value != null) widget.onCommit(null);
       return;
     }
     final v = parseInput(t, widget.unit);
     if (v == null || !v.isFinite) {
-      setState(() => _error = context.l10n.schematicFieldNotANumberError);
+      _setError(context.l10n.schematicFieldNotANumberError);
       return;
     }
-    setState(() => _error = null);
+    _setError(null);
     if (v != widget.value) widget.onCommit(v);
   }
 

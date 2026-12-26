@@ -179,17 +179,19 @@ class _SketchImportPageState extends ConsumerState<SketchImportPage> {
   /// in a microtask), and Rust answers for it.
   Future<void> _takeOver(Future<bool> Function(SketchReviewDto r) take) async {
     if (_taking) return;
-    _taking = true;
+    setState(() => _taking = true);
     try {
       FocusManager.instance.primaryFocus?.unfocus();
       await Future<void>.microtask(() {});
+      // The field says what is wrong with it.
+      if (!mounted || _ctl.invalidInput) return;
       await _ctl.settled();
       if (!mounted) return;
       final review = ref.read(sketchProvider).review;
       if (review == null || !await _confirmQuestions() || !mounted) return;
       if (await take(review) && mounted) Navigator.of(context).pop();
     } finally {
-      _taking = false;
+      if (mounted) setState(() => _taking = false);
     }
   }
 
@@ -221,7 +223,7 @@ class _SketchImportPageState extends ConsumerState<SketchImportPage> {
     return PopScope(
       canPop: !st.hasParts,
       onPopInvokedWithResult: (popped, _) async {
-        if (popped) return;
+        if (popped || _taking) return;
         final leave = await _ask(
           key: 'leave',
           title: l.sketchLeaveTitle,
@@ -255,33 +257,40 @@ class _SketchImportPageState extends ConsumerState<SketchImportPage> {
               ),
           ],
         ),
+        // While the circuit is taken over nothing can be changed any more.
         body: SafeArea(
-          child: Column(
-            children: [
-              if (st.error case final error?)
-                MaterialBanner(
-                  key: const Key('sketch.error'),
-                  content: SelectableText(error),
-                  leading: const Icon(Icons.error_outline),
-                  actions: [
-                    TextButton(
-                      onPressed: _ctl.clearError,
-                      child: Text(l.sketchClose),
-                    ),
-                  ],
+          child: AbsorbPointer(
+            absorbing: _taking,
+            child: Column(
+              children: [
+                if (st.error case final error?)
+                  MaterialBanner(
+                    key: const Key('sketch.error'),
+                    content: SelectableText(error),
+                    leading: const Icon(Icons.error_outline),
+                    actions: [
+                      TextButton(
+                        onPressed: _ctl.clearError,
+                        child: Text(l.sketchClose),
+                      ),
+                    ],
+                  ),
+                Expanded(
+                  child: st.photo == null ? _start(context, st) : _work(st),
                 ),
-              Expanded(
-                child: st.photo == null ? _start(context, st) : _work(st),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 
-  static bool _canTake(SketchState st) =>
-      st.hasParts && (st.review != null || st.reviewing) && !st.reading;
+  bool _canTake(SketchState st) =>
+      !_taking &&
+      st.hasParts &&
+      (st.review != null || st.reviewing) &&
+      !st.reading;
 
   Widget _start(BuildContext context, SketchState st) {
     final l = context.l10n;
