@@ -35,6 +35,7 @@ class FieldNumberField extends ConsumerStatefulWidget {
     required this.onChanged,
     this.prefix = true,
     this.integer = false,
+    this.max,
     this.positive = true,
     this.signed = false,
     this.onError,
@@ -50,6 +51,9 @@ class FieldNumberField extends ConsumerStatefulWidget {
 
   /// Only whole numbers ≥ 1.
   final bool integer;
+
+  /// Largest allowed value, null without limit.
+  final int? max;
 
   /// Only values > 0 (all inputs of the templates except a gap).
   final bool positive;
@@ -70,6 +74,33 @@ class _FieldNumberFieldState extends ConsumerState<FieldNumberField> {
   );
   String? _error;
 
+  /// Error bookkeeping of the owning tab at the time [_error] was reported, null without error.
+  void Function(String key, bool hasError)? _reportedTo;
+
+  @override
+  void didUpdateWidget(FieldNumberField old) {
+    super.didUpdateWidget(old);
+    // Fields without keys in a row share their states when the row changes (another solve kind
+    // or drive): this state now belongs to another input and shows that input's value.
+    if (old.fieldKey == widget.fieldKey) return;
+    _withdrawError(old.fieldKey);
+    _error = null;
+    _controller.text = formatInput(
+      widget.value,
+      widget.unit,
+      prefix: widget.prefix,
+    );
+  }
+
+  /// The invalid text of [key] is gone, so its error must not block the calculation any more.
+  /// After the frame, because providers must not change while widgets are built.
+  void _withdrawError(String key) {
+    final report = _reportedTo;
+    _reportedTo = null;
+    if (report == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) => report(key, false));
+  }
+
   void _changed(String text) {
     // Lengths are typed in mm ([inputUnit]); the value stays in m.
     final v = parseInput(text, widget.unit);
@@ -78,6 +109,8 @@ class _FieldNumberFieldState extends ConsumerState<FieldNumberField> {
       error = context.l10n.field2dInputNotANumber;
     } else if (widget.integer && (v < 1 || v != v.roundToDouble())) {
       error = context.l10n.field2dInputIntegerMin1;
+    } else if (widget.max case final max? when v > max) {
+      error = context.l10n.field2dInputMustBeAtMost(max);
     } else if (!widget.signed && (widget.positive ? v <= 0 : v < 0)) {
       error = widget.positive
           ? context.l10n.field2dInputMustBePositive
@@ -89,11 +122,13 @@ class _FieldNumberFieldState extends ConsumerState<FieldNumberField> {
     final onError =
         widget.onError ?? ref.read(fieldProvider.notifier).setFieldError;
     onError(widget.fieldKey, error != null);
+    _reportedTo = error == null ? null : onError;
     if (error == null) widget.onChanged(v!);
   }
 
   @override
   void dispose() {
+    _withdrawError(widget.fieldKey);
     _controller.dispose();
     super.dispose();
   }

@@ -698,6 +698,8 @@
   "@field2dInputNotANumber": {"description": "Error under a numeric input."},
   "field2dInputIntegerMin1": "Ganzzahl ≥ 1",
   "@field2dInputIntegerMin1": {"description": "Error under an integer input."},
+  "field2dInputMustBeAtMost": "Muss ≤ {max} sein",
+  "@field2dInputMustBeAtMost": {"description": "Error under a numeric input above its limit.", "placeholders": {"max": {"type": "int"}}},
   "field2dInputMustBePositive": "Muss > 0 sein",
   "@field2dInputMustBePositive": {"description": "Error under a numeric input that must be positive."},
   "field2dInputMustBeNonNegative": "Muss ≥ 0 sein",

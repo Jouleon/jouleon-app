@@ -349,6 +349,7 @@
   "field2dTemplateMicrostripDescription": "Strip of zero thickness on a substrate above ground (C', ε_eff, Z0). jouleon-fem2d does not provide a field map for this template yet.",
   "field2dInputNotANumber": "Not a number",
   "field2dInputIntegerMin1": "Integer ≥ 1",
+  "field2dInputMustBeAtMost": "Must be ≤ {max}",
   "field2dInputMustBePositive": "Must be > 0",
   "field2dInputMustBeNonNegative": "Must be ≥ 0",
   "field2dQuantityCurrentDensity": "Current density |J|",
