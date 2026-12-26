@@ -70,6 +70,13 @@ class GeometryTab extends ConsumerWidget {
 // Inputs
 // ---------------------------------------------------------------------------------------------
 
+/// The invalid text of input [key] is gone with its widget, so its error must not block the
+/// calculation any more. After the frame, because providers must not change while widgets are built.
+void _withdrawError(
+  String key,
+  void Function(String key, bool hasError) report,
+) => WidgetsBinding.instance.addPostFrameCallback((_) => report(key, false));
+
 /// Text field for an optional number with SI prefixes (empty: `null`, i.e. solver default).
 class _OptionalNumber extends StatefulWidget {
   const _OptionalNumber({
@@ -102,6 +109,7 @@ class _OptionalNumberState extends State<_OptionalNumber> {
 
   @override
   void dispose() {
+    if (_error != null) _withdrawError(widget.fieldKey, widget.onError);
     _c.dispose();
     super.dispose();
   }
@@ -202,6 +210,7 @@ class _VerticesInputState extends State<_VerticesInput> {
 
   @override
   void dispose() {
+    if (_error != null) _withdrawError(widget.fieldKey, widget.onError);
     _c.dispose();
     super.dispose();
   }
