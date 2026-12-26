@@ -21,10 +21,12 @@ import '../../widgets/colormap.dart';
 import '../../widgets/field_3d_view.dart';
 import '../../widgets/field_width.dart';
 import '../../widgets/line_plot.dart';
+import '../../widgets/outline_page.dart';
 import 'field_page.dart';
 import 'field_probe.dart';
 import 'geometry_controller.dart';
 import 'geometry_model.dart';
+import 'long_list.dart';
 import 'transient_tab.dart';
 import '../../../l10n/l10n.dart';
 
@@ -35,17 +37,33 @@ class GeometryTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) => fieldTabLayout(
     context,
-    inputs: const _Editor(),
-    results: const [
-      _PreviewAndCheck(),
-      SizedBox(height: 24),
-      _SolveSection(),
+    inputs: const [_FilesSection(), ..._modelInputs],
+    results: const [_PreviewAndCheck(), SizedBox(height: 24), ..._solve],
+    // One column: the preview comes first, so that a model shows without scrolling.
+    stacked: const [
+      _FilesSection(),
+      SizedBox(height: 20),
+      _PreviewAndCheck(headingLevel: 2),
+      ..._modelInputs,
       Divider(height: 48),
-      _TransientSection(),
-      Divider(height: 48),
-      _GmshSection(),
+      ..._solve,
     ],
   );
+
+  static const _modelInputs = [
+    _MaterialsSection(),
+    _ShapesSection(),
+    _ConductorsSection(),
+    _ModelSection(),
+  ];
+
+  static const _solve = [
+    _SolveSection(),
+    Divider(height: 48),
+    _TransientSection(),
+    Divider(height: 48),
+    _GmshSection(),
+  ];
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -213,25 +231,20 @@ class _VerticesInputState extends State<_VerticesInput> {
   );
 }
 
-class _Editor extends ConsumerWidget {
-  const _Editor();
+/// New, open, save and the DXF import, with the messages of the last file.
+class _FilesSection extends ConsumerWidget {
+  const _FilesSection();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(geometryProvider);
     final ctl = ref.read(geometryProvider.notifier);
     final theme = Theme.of(context);
-    final m = s.model;
-    Widget heading(String t) => Padding(
-      padding: const EdgeInsets.only(top: 20, bottom: 4),
-      child: Text(t, style: theme.textTheme.titleMedium),
-    );
-    final shapeNames = [for (final x in m.shapes) x.name];
     return Column(
       key: ValueKey(s.generation),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(context.l10n.field2dGeoTitle, style: theme.textTheme.titleLarge),
+        OutlineHeading(context.l10n.field2dGeoTitle),
         const SizedBox(height: 8),
         Wrap(
           spacing: 8,
@@ -340,7 +353,24 @@ class _Editor extends ConsumerWidget {
             context.l10n.field2dGeoNote(n),
             style: theme.textTheme.bodySmall,
           ),
-        heading(context.l10n.field2dGeoMaterialsHeading),
+      ],
+    );
+  }
+}
+
+class _MaterialsSection extends ConsumerWidget {
+  const _MaterialsSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(geometryProvider);
+    final ctl = ref.read(geometryProvider.notifier);
+    final m = s.model;
+    return Column(
+      key: ValueKey(s.generation),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        fieldHeading(context.l10n.field2dGeoMaterialsHeading),
         for (final (i, mat) in m.materials.indexed)
           _MaterialCard(index: i, material: mat),
         Align(
@@ -352,9 +382,54 @@ class _Editor extends ConsumerWidget {
             label: Text(context.l10n.field2dGeoAddMaterialButton),
           ),
         ),
-        heading(context.l10n.field2dGeoShapesHeading),
-        for (final shape in m.shapes)
-          _ShapeCard(key: ValueKey(shape.id), shape: shape),
+      ],
+    );
+  }
+}
+
+class _ShapesSection extends ConsumerWidget {
+  const _ShapesSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(geometryProvider);
+    final ctl = ref.read(geometryProvider.notifier);
+    final shapes = s.model.shapes;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        fieldHeading(
+          longListTitle(context.l10n.field2dGeoShapesHeading, shapes.length),
+        ),
+        LongList(
+          // Another file starts with its entries closed again.
+          key: ValueKey(('geo.shapes', s.loads)),
+          keyPrefix: 'geo.shape',
+          ids: [for (final x in shapes) x.id],
+          mustOpen: (id) =>
+              s.hasErrorIn('geo.shape.$id.') ||
+              _namesShape(
+                s.checkError,
+                shapes.firstWhere((x) => x.id == id).name,
+              ),
+          row: (i) => LongListRow(
+            color: switch (shapes[i].material) {
+              final m? => materialColor(m),
+              null => null,
+            },
+            title: shapes[i].name,
+            detail: [
+              _shapeKindLabel(shapes[i].kind),
+              shapes[i].material ?? context.l10n.field2dGeoVoid,
+            ].join(' · '),
+          ),
+          onOpen: ctl.select,
+          card: (i, onClose) => _ShapeCard(
+            key: ValueKey((s.generation, shapes[i].id)),
+            shape: shapes[i],
+            onClose: onClose,
+          ),
+        ),
         Wrap(
           spacing: 4,
           children: [
@@ -383,13 +458,61 @@ class _Editor extends ConsumerWidget {
               ),
           ],
         ),
-        heading(context.l10n.field2dGeoConductorsHeading),
+      ],
+    );
+  }
+}
+
+class _ConductorsSection extends ConsumerWidget {
+  const _ConductorsSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(geometryProvider);
+    final ctl = ref.read(geometryProvider.notifier);
+    final theme = Theme.of(context);
+    final m = s.model;
+    String detail(GeoConductor c) => [
+      c.coilName,
+      switch ((m.axisymmetric, c.positive)) {
+        (true, true) => '+φ',
+        (true, false) => '−φ',
+        (false, true) => '+z',
+        (false, false) => '−z',
+      },
+      if (c.turns case final n?) 'N = ${formatSiInput(n, prefix: false)}',
+    ].join(' · ');
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        fieldHeading(
+          longListTitle(
+            context.l10n.field2dGeoConductorsHeading,
+            m.conductors.length,
+          ),
+        ),
         Text(
           context.l10n.field2dGeoConductorsHint,
           style: theme.textTheme.bodySmall,
         ),
-        for (final (i, c) in m.conductors.indexed)
-          _ConductorCard(index: i, conductor: c),
+        LongList(
+          key: ValueKey(('geo.conductors', s.loads)),
+          keyPrefix: 'geo.conductor',
+          ids: [for (var i = 0; i < m.conductors.length; i++) i],
+          // The ids are positions: they move up when a conductor is deleted.
+          idsMove: true,
+          mustOpen: (i) => s.hasErrorIn('geo.conductor.$i.'),
+          row: (i) => LongListRow(
+            title: m.conductors[i].name,
+            detail: detail(m.conductors[i]),
+          ),
+          card: (i, onClose) => _ConductorCard(
+            key: ValueKey((s.generation, i)),
+            index: i,
+            conductor: m.conductors[i],
+            onClose: onClose,
+          ),
+        ),
         Align(
           alignment: Alignment.centerLeft,
           child: TextButton.icon(
@@ -399,7 +522,27 @@ class _Editor extends ConsumerWidget {
             label: Text(context.l10n.field2dGeoAddConductorButton),
           ),
         ),
-        heading(context.l10n.field2dGeoModelHeading),
+      ],
+    );
+  }
+}
+
+/// Model kind, mesh, air box and boundary conditions.
+class _ModelSection extends ConsumerWidget {
+  const _ModelSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(geometryProvider);
+    final ctl = ref.read(geometryProvider.notifier);
+    final theme = Theme.of(context);
+    final m = s.model;
+    final shapeNames = [for (final x in m.shapes) x.name];
+    return Column(
+      key: ValueKey(s.generation),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        fieldHeading(context.l10n.field2dGeoModelHeading),
         SegmentedButton<bool>(
           key: const Key('geo.modelKind'),
           segments: [
@@ -530,10 +673,18 @@ class _Editor extends ConsumerWidget {
 
 /// A conductor: name, coil, direction, solid or stranded, and its shapes.
 class _ConductorCard extends ConsumerWidget {
-  const _ConductorCard({required this.index, required this.conductor});
+  const _ConductorCard({
+    super.key,
+    required this.index,
+    required this.conductor,
+    this.onClose,
+  });
 
   final int index;
   final GeoConductor conductor;
+
+  /// Shows the conductor as a row of the long list again; `null`: it is always open.
+  final VoidCallback? onClose;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -583,6 +734,7 @@ class _ConductorCard extends ConsumerWidget {
                   onPressed: () => ctl.deleteConductor(index),
                   icon: const Icon(Icons.delete_outline),
                 ),
+                if (onClose != null) LongListCloseButton(k, onClose!),
               ],
             ),
             const SizedBox(height: 8),
@@ -628,31 +780,76 @@ class _ConductorCard extends ConsumerWidget {
               context.l10n.field2dGeoConductorShapesLabel,
               style: Theme.of(context).textTheme.bodySmall,
             ),
-            Wrap(
-              spacing: 6,
-              runSpacing: 4,
-              children: [
-                for (final sh in m.shapes)
-                  FilterChip(
-                    key: Key('$k.shape.${sh.name}'),
-                    label: Text(sh.name),
-                    selected: c.shapes.contains(sh.name),
-                    onSelected: (v) => set(
-                      (x) => x.copyWith(
-                        shapes: v
-                            ? [...x.shapes, sh.name]
-                            : [
-                                for (final n in x.shapes)
-                                  if (n != sh.name) n,
-                              ],
-                      ),
-                    ),
-                  ),
-              ],
+            _ConductorShapes(
+              keyPrefix: k,
+              names: [for (final sh in m.shapes) sh.name],
+              chosen: c.shapes,
+              onChanged: (v) => set((x) => x.copyWith(shapes: v)),
             ),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// The shapes of a conductor as chips. With many shapes in the model only the chosen ones, and a
+/// button that shows the others.
+class _ConductorShapes extends StatefulWidget {
+  const _ConductorShapes({
+    required this.keyPrefix,
+    required this.names,
+    required this.chosen,
+    required this.onChanged,
+  });
+
+  final String keyPrefix;
+  final List<String> names, chosen;
+  final ValueChanged<List<String>> onChanged;
+
+  @override
+  State<_ConductorShapes> createState() => _ConductorShapesState();
+}
+
+class _ConductorShapesState extends State<_ConductorShapes> {
+  bool _all = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final w = widget;
+    final chosen = w.chosen.toSet();
+    final many = w.names.length > longListMin;
+    return Wrap(
+      spacing: 6,
+      runSpacing: 4,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        for (final n in w.names)
+          if (!many || _all || chosen.contains(n))
+            FilterChip(
+              key: Key('${w.keyPrefix}.shape.$n'),
+              label: Text(n),
+              selected: chosen.contains(n),
+              onSelected: (v) => w.onChanged(
+                v
+                    ? [...w.chosen, n]
+                    : [
+                        for (final x in w.chosen)
+                          if (x != n) x,
+                      ],
+              ),
+            ),
+        if (many)
+          TextButton(
+            key: Key('${w.keyPrefix}.shapes.all'),
+            onPressed: () => setState(() => _all = !_all),
+            child: Text(
+              _all
+                  ? context.l10n.field2dGeoShowFewer
+                  : context.l10n.field2dGeoShowAll(w.names.length),
+            ),
+          ),
+      ],
     );
   }
 }
@@ -906,10 +1103,17 @@ String _electrodeLabel(GeoElectrode e) => switch (e) {
   GeoElectrode.ground => currentL10n.field2dGeoElectrodeGround,
 };
 
+/// Whether the message [error] of the model check names shape [name].
+bool _namesShape(String? error, String name) =>
+    error != null && error.contains("'$name'");
+
 class _ShapeCard extends ConsumerWidget {
-  const _ShapeCard({super.key, required this.shape});
+  const _ShapeCard({super.key, required this.shape, this.onClose});
 
   final GeoShape shape;
+
+  /// Shows the shape as a row of the long list again; `null`: it is always open.
+  final VoidCallback? onClose;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -939,7 +1143,7 @@ class _ShapeCard extends ConsumerWidget {
     );
     // Inline: the Rust message of the model check when it names this shape.
     final err = s.checkError;
-    final mine = err != null && err.contains("'${shape.name}'");
+    final mine = _namesShape(err, shape.name);
     final selected = s.selected == id;
     final conductors = s.model.conductorsOf(shape.name).toList();
     return Card(
@@ -978,6 +1182,7 @@ class _ShapeCard extends ConsumerWidget {
                     onPressed: () => ctl.deleteShape(id),
                     icon: const Icon(Icons.delete_outline),
                   ),
+                  if (onClose != null) LongListCloseButton(k, onClose!),
                 ],
               ),
               switch (shape.kind) {
@@ -1113,7 +1318,7 @@ class _ShapeCard extends ConsumerWidget {
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
                   child: Text(
-                    err,
+                    err!,
                     key: Key('$k.error'),
                     style: TextStyle(color: theme.colorScheme.error),
                   ),
@@ -1289,7 +1494,10 @@ class GeometryPreviewPainter extends CustomPainter {
 }
 
 class _PreviewAndCheck extends ConsumerWidget {
-  const _PreviewAndCheck();
+  const _PreviewAndCheck({this.headingLevel = 1});
+
+  /// 2 where the preview is a part of the model inputs (one column).
+  final int headingLevel;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -1312,9 +1520,9 @@ class _PreviewAndCheck extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
+        OutlineHeading(
           context.l10n.field2dGeoPreviewHeading,
-          style: theme.textTheme.titleLarge,
+          level: headingLevel,
         ),
         const SizedBox(height: 8),
         SizedBox(
@@ -1324,16 +1532,18 @@ class _PreviewAndCheck extends ConsumerWidget {
               border: Border.all(color: theme.colorScheme.outlineVariant),
             ),
             child: ClipRect(
-              child: CustomPaint(
-                key: const Key('geo.preview'),
-                painter: GeometryPreviewPainter(
-                  s.model,
-                  s.selected,
-                  theme.colorScheme.outline,
-                  theme.colorScheme.onSurface,
-                  theme.colorScheme.surface,
+              child: RepaintBoundary(
+                child: CustomPaint(
+                  key: const Key('geo.preview'),
+                  painter: GeometryPreviewPainter(
+                    s.model,
+                    s.selected,
+                    theme.colorScheme.outline,
+                    theme.colorScheme.onSurface,
+                    theme.colorScheme.surface,
+                  ),
+                  child: const SizedBox.expand(),
                 ),
-                child: const SizedBox.expand(),
               ),
             ),
           ),
@@ -1406,10 +1616,7 @@ class _SolveSection extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          context.l10n.field2dGeoSolveHeading,
-          style: theme.textTheme.titleLarge,
-        ),
+        OutlineHeading(context.l10n.field2dGeoSolveHeading),
         const SizedBox(height: 8),
         Wrap(
           spacing: 12,
@@ -1710,7 +1917,7 @@ class _SolveResult extends StatelessWidget {
               ),
           ],
         ],
-        const SizedBox(height: 8),
+        fieldHeading(context.l10n.field2dFieldImageTitle),
         Row(
           children: [
             Expanded(
@@ -1878,10 +2085,7 @@ class _TransientSection extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          context.l10n.field2dGeoTransientHeading,
-          style: theme.textTheme.titleLarge,
-        ),
+        OutlineHeading(context.l10n.field2dGeoTransientHeading),
         const SizedBox(height: 4),
         Text(
           geo.model.axisymmetric
@@ -2148,7 +2352,7 @@ class _GmshSection extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(context.l10n.field2dGmshTitle, style: theme.textTheme.titleLarge),
+        OutlineHeading(context.l10n.field2dGmshTitle),
         const SizedBox(height: 4),
         Text(context.l10n.field2dGmshHint, style: theme.textTheme.bodySmall),
         const SizedBox(height: 8),
@@ -2212,10 +2416,12 @@ class _GmshSection extends ConsumerWidget {
           const SizedBox(height: 8),
           SizedBox(
             height: 260,
-            child: CustomPaint(
-              key: const Key('gmsh.preview'),
-              painter: GmshPreviewPainter(p, theme.colorScheme.onSurface),
-              child: const SizedBox.expand(),
+            child: RepaintBoundary(
+              child: CustomPaint(
+                key: const Key('gmsh.preview'),
+                painter: GmshPreviewPainter(p, theme.colorScheme.onSurface),
+                child: const SizedBox.expand(),
+              ),
             ),
           ),
           const SizedBox(height: 8),
@@ -2661,11 +2867,7 @@ class _Boundaries extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SizedBox(height: 8),
-        Text(
-          context.l10n.field2dGeoBoundariesHeading,
-          style: theme.textTheme.titleSmall,
-        ),
+        fieldHeading(context.l10n.field2dGeoBoundariesHeading),
         Text(
           context.l10n.field2dGeoBoundariesHint,
           style: theme.textTheme.bodySmall,

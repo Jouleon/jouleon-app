@@ -14,6 +14,7 @@ import '../../rust/api.dart';
 import '../../units.dart';
 import '../../widgets/colormap.dart';
 import '../../widgets/field_3d_view.dart';
+import '../../widgets/outline_page.dart';
 import 'field_controller.dart';
 import 'field_page.dart';
 import '../../../l10n/l10n.dart';
@@ -390,7 +391,7 @@ class ThermalTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) => fieldTabLayout(
     context,
-    inputs: const _ThermalInputs(),
+    inputs: const [_ThermalInputs()],
     results: const [_ThermalResults()],
   );
 }
@@ -403,10 +404,6 @@ class _ThermalInputs extends ConsumerWidget {
     final s = ref.watch(thermalProvider);
     final ctl = ref.read(thermalProvider.notifier);
     final theme = Theme.of(context);
-    Widget heading(String t) => Padding(
-      padding: const EdgeInsets.only(top: 20, bottom: 4),
-      child: Text(t, style: theme.textTheme.titleMedium),
-    );
     Widget number(
       String key,
       String label,
@@ -432,10 +429,7 @@ class _ThermalInputs extends ConsumerWidget {
       key: ValueKey(s.template),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          context.l10n.field2dThermalTitle,
-          style: theme.textTheme.titleLarge,
-        ),
+        OutlineHeading(context.l10n.field2dThermalTitle),
         const SizedBox(height: 12),
         DropdownButtonFormField<ThermalTemplateKind>(
           key: const Key('thermal.template'),
@@ -460,7 +454,7 @@ class _ThermalInputs extends ConsumerWidget {
         ),
         const SizedBox(height: 4),
         Text(s.info.description, style: theme.textTheme.bodySmall),
-        heading(context.l10n.field2dThermalGeometryHeading),
+        fieldHeading(context.l10n.field2dThermalGeometryHeading),
         for (final p in s.info.params)
           number(
             p.key,
@@ -471,7 +465,7 @@ class _ThermalInputs extends ConsumerWidget {
             prefix: p.prefix,
             signed: p.signed,
           ),
-        heading(context.l10n.field2dThermalBoundaryHeading),
+        fieldHeading(context.l10n.field2dThermalBoundaryHeading),
         number(
           'h',
           context.l10n.field2dThermalHLabel,
@@ -489,7 +483,7 @@ class _ThermalInputs extends ConsumerWidget {
           prefix: false,
           signed: true,
         ),
-        heading(context.l10n.field2dThermalSourceHeading),
+        fieldHeading(context.l10n.field2dThermalSourceHeading),
         DropdownButtonFormField<ThermalSourceKind>(
           key: const Key('thermal.source'),
           initialValue: s.source,
@@ -550,7 +544,7 @@ class _ThermalInputs extends ConsumerWidget {
             ),
           ),
         ],
-        heading(context.l10n.field2dThermalMeshHeading),
+        fieldHeading(context.l10n.field2dThermalMeshHeading),
         number(
           'fineness',
           context.l10n.field2dThermalFinenessLabel,
@@ -622,10 +616,7 @@ class _ThermalResults extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          context.l10n.field2dThermalResultsHeading,
-          style: theme.textTheme.titleLarge,
-        ),
+        OutlineHeading(context.l10n.field2dThermalResultsHeading),
         const SizedBox(height: 8),
         if (s.error != null)
           Text(

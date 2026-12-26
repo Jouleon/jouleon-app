@@ -96,6 +96,7 @@ class GeometryState {
     this.nextId = 3,
     this.selected,
     this.generation = 0,
+    this.loads = 0,
     this.bhRevision = 0,
     this.fieldErrors = const {},
     this.checking = false,
@@ -131,6 +132,9 @@ class GeometryState {
 
   /// Increased when the model is replaced (new, open) or rows move, to re-create the inputs.
   final int generation;
+
+  /// Number of models loaded so far (new, open): changes when another model is shown.
+  final int loads;
 
   /// Increased when B-H rows are removed or replaced, to re-create their inputs.
   final int bhRevision;
@@ -179,6 +183,10 @@ class GeometryState {
 
   bool get valid => fieldErrors.isEmpty;
 
+  /// Whether an input whose key starts with [prefix] has an invalid text.
+  bool hasErrorIn(String prefix) =>
+      fieldErrors.any((k) => k.startsWith(prefix));
+
   /// Whether the chosen formulation solves the model (F3/F4 not axisymmetric).
   bool get solveAllowed =>
       customSolveAllowed(solveKind, axisymmetric: model.axisymmetric);
@@ -188,6 +196,7 @@ class GeometryState {
     int? nextId,
     int? Function()? selected,
     int? generation,
+    int? loads,
     int? bhRevision,
     Set<String>? fieldErrors,
     bool? checking,
@@ -216,6 +225,7 @@ class GeometryState {
     nextId: nextId ?? this.nextId,
     selected: selected != null ? selected() : this.selected,
     generation: generation ?? this.generation,
+    loads: loads ?? this.loads,
     bhRevision: bhRevision ?? this.bhRevision,
     fieldErrors: fieldErrors ?? this.fieldErrors,
     checking: checking ?? this.checking,
@@ -744,6 +754,7 @@ class GeometryController extends Notifier<GeometryState> {
       model: m.copyWith(shapes: shapes),
       nextId: shapes.length,
       generation: state.generation + 1,
+      loads: state.loads + 1,
       bhRevision: state.bhRevision + 1,
       solveKind: state.solveKind,
       quantity: state.quantity,
