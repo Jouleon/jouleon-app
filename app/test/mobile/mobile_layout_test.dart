@@ -17,6 +17,7 @@ import 'package:jouleon/src/features/results/results_view.dart';
 import 'package:jouleon/src/rust/api.dart';
 import 'package:jouleon/src/rust/frb_generated.dart';
 import 'package:jouleon/src/shell/app_view.dart';
+import 'package:jouleon/src/widgets/outline_rail.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../assistant/fakes.dart';
@@ -556,6 +557,58 @@ void main() {
       await tap(tester, 'assistant.optIn.cancel');
     });
   }
+
+  testWidgets('the long pages have an outline of their sections', (
+    tester,
+  ) async {
+    await pumpApp(tester, const Size(412, 915));
+    List<String> outline(AppView view) => [
+      for (final rail in tester.widgetList<OutlineRail>(
+        find.descendant(
+          of: find.byKey(Key('view.${view.name}')),
+          matching: find.byType(OutlineRail),
+        ),
+      ))
+        for (final e in rail.entries) e.title,
+    ];
+    await openView(tester, AppView.project);
+    await calculate(tester);
+    for (final (view, titles) in [
+      (AppView.project, ['Arbeitspunkt', 'Bauteile', 'Thermik', 'Simulation']),
+      (AppView.results, ['Verlustbilanz', 'Parameter-Sweep']),
+      (AppView.magnetics, ['Kern und Material', 'Wicklung und Luftspalt']),
+      (AppView.mission, ['Lastprofil', 'Profil']),
+      (AppView.optimizer, ['Parameter', 'Rasterauswertung', 'Optimierung']),
+      (AppView.measurement, ['Testsignal', 'Sensor', 'Wandler (ADC)']),
+      (AppView.help, ['Eingaben', 'Bericht', 'Dateien']),
+      (AppView.settings, ['Einstellungen', 'Sprache', 'Assistent']),
+      (AppView.report, ['Eingaben', 'Bauteile', 'Verlustbilanz']),
+      (AppView.field, ['Feld 2D', 'Geometrie und Material', 'Feldbild']),
+    ]) {
+      await openView(tester, view);
+      if (const {
+        AppView.magnetics,
+        AppView.mission,
+        AppView.optimizer,
+      }.contains(view)) {
+        // Before its data is created the page is an empty state with one heading.
+        expect(outline(view), isEmpty, reason: view.name);
+        await tap(tester, '${view.name}.create');
+      }
+      await letRustRun(tester, rounds: 5);
+      final found = outline(view);
+      expect(found.length, greaterThan(1), reason: view.name);
+      expect(found, containsAllInOrder(titles), reason: view.name);
+    }
+    for (final (tab, titles) in [
+      ('thermal', ['Randbedingung', 'Temperaturfeld']),
+      ('transient', ['Anregung', 'Kurvenformen']),
+      ('geometry', ['Vorschau', 'Formen', 'Leiter und Spulen', 'Rechnen']),
+    ]) {
+      await tapFieldTab(tester, tab);
+      expect(outline(AppView.field), containsAllInOrder(titles), reason: tab);
+    }
+  });
 
   for (final MapEntry(key: name, value: size) in landscapes.entries) {
     testWidgets('$name: one column, every view fits', (tester) async {

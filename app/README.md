@@ -70,6 +70,11 @@ or `0` for the whole map. Rust decimates the map to at most 10 000 triangles. "A
 project" writes the F_R(f) table (or, for the foil winding, the field-solver
 specification) into the buck inductor of the open project.
 
+Pages with several sections (this one, project, results, magnetics, settings, ...) use
+`lib/src/widgets/outline_page.dart`: each `OutlineHeading` is an entry of the outline at the right
+edge, which jumps to it. Long lists of the free geometry (more than eight shapes or conductors)
+are closed rows (`long_list.dart`); build only what is open, a wound core has over 70 of each.
+
 Frame timing of a 10 000-triangle field image:
 
 ```bash

@@ -11,6 +11,7 @@ import '../../about.dart';
 import '../../platform.dart';
 import '../../shell/saved_conversations.dart';
 import '../../shell/side_tabs.dart';
+import '../../widgets/outline_page.dart';
 import '../assistant/assistant_settings_card.dart';
 import '../datasheet/datasheet_import.dart';
 import '../mcp/mcp_controller.dart';
@@ -23,51 +24,52 @@ class SettingsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    // A column in a scroll view instead of a lazy ListView: the cards are few, and all of them
-    // stay in the tree (and findable) however far down they are. Every card has the same
+    // An [OutlinePage] keeps all cards in the tree (and findable) however far down they are. Every card has the same
     // width (at most [settingsCardWidth]); the most used settings come first.
-    return SingleChildScrollView(
+    return OutlinePage(
       padding: const EdgeInsets.all(24),
-      child: Align(
-        alignment: Alignment.topLeft,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: settingsCardWidth),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                l10n.settingsTitle,
-                style: Theme.of(context).textTheme.headlineSmall,
-              ),
-              const SizedBox(height: 16),
-              const LanguageCard(),
-              const SizedBox(height: 16),
-              const CircuitTabsCard(),
-              const SizedBox(height: 16),
-              const AssistantSettingsCard(),
-              const SizedBox(height: 16),
-              const SavedConversationsCard(),
-              const SizedBox(height: 16),
-              const UserLibraryCard(),
-              const SizedBox(height: 16),
-              // Git workspace (sync, versions, branches); the web demo has no Git.
-              if (!kIsWeb) ...[
-                const WorkspaceCard(),
-                const SizedBox(height: 16),
-              ],
-              if (isDesktopPlatform)
-                const McpSettingsCard()
-              else
-                Text(
-                  l10n.settingsMcpDesktopOnly,
-                  key: const Key('settings.desktopOnly'),
+      children: [
+        Align(
+          alignment: Alignment.topLeft,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: settingsCardWidth),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                OutlineHeading(
+                  l10n.settingsTitle,
+                  style: Theme.of(context).textTheme.headlineSmall,
                 ),
-              const SizedBox(height: 16),
-              const Align(alignment: Alignment.topLeft, child: AboutButton()),
-            ],
+                const SizedBox(height: 16),
+                const LanguageCard(),
+                const SizedBox(height: 16),
+                const CircuitTabsCard(),
+                const SizedBox(height: 16),
+                const AssistantSettingsCard(),
+                const SizedBox(height: 16),
+                const SavedConversationsCard(),
+                const SizedBox(height: 16),
+                const UserLibraryCard(),
+                const SizedBox(height: 16),
+                // Git workspace (sync, versions, branches); the web demo has no Git.
+                if (!kIsWeb) ...[
+                  const WorkspaceCard(),
+                  const SizedBox(height: 16),
+                ],
+                if (isDesktopPlatform)
+                  const McpSettingsCard()
+                else
+                  Text(
+                    l10n.settingsMcpDesktopOnly,
+                    key: const Key('settings.desktopOnly'),
+                  ),
+                const SizedBox(height: 16),
+                const Align(alignment: Alignment.topLeft, child: AboutButton()),
+              ],
+            ),
           ),
         ),
-      ),
+      ],
     );
   }
 }
@@ -90,10 +92,7 @@ class LanguageCard extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              l10n.settingsLanguageLabel,
-              style: theme.textTheme.titleMedium,
-            ),
+            OutlineHeading(l10n.settingsLanguageLabel, level: 2),
             const SizedBox(height: 12),
             SegmentedButton<AppLanguage>(
               key: const Key('settings.language'),
@@ -136,10 +135,7 @@ class CircuitTabsCard extends ConsumerWidget {
       child: SwitchListTile(
         key: const Key('settings.circuitTabs'),
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        title: Text(
-          l10n.settingsCircuitTabsLabel,
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
+        title: OutlineHeading(l10n.settingsCircuitTabsLabel, level: 2),
         subtitle: Text(l10n.settingsCircuitTabsHint),
         value: ref.watch(sideTabsProvider.select((s) => s.circuitTabs)),
         onChanged: ref.read(sideTabsProvider.notifier).setCircuitTabs,
@@ -198,7 +194,11 @@ class _McpSettingsCardState extends ConsumerState<McpSettingsCard> {
             SwitchListTile(
               key: const Key('mcp.enabled'),
               contentPadding: EdgeInsets.zero,
-              title: Text(l10n.settingsMcpEnableTitle),
+              title: OutlineHeading(
+                l10n.settingsMcpEnableTitle,
+                level: 2,
+                style: theme.textTheme.bodyLarge,
+              ),
               subtitle: Text(l10n.settingsMcpEnableSubtitle),
               value: s.running,
               onChanged: s.busy || (!s.running && !portValid)

@@ -7,6 +7,7 @@ import '../../../l10n/l10n.dart';
 import '../../about.dart';
 import '../../crash_report.dart' show openExternalProvider;
 import '../../layout.dart';
+import '../../widgets/outline_page.dart';
 
 /// What a help page is about.
 enum HelpTopic {
@@ -413,7 +414,9 @@ class HelpPage extends StatelessWidget {
       appBar: isInPane(context)
           ? null
           : AppBar(title: Text(l10n.helpPageTitle(title)), actions: [about]),
-      body: ListView(
+      body: OutlinePage(
+        // Another help page starts at its top.
+        key: ValueKey(topic),
         padding: const EdgeInsets.all(24),
         children: [
           if (onTopic != null) ...[
@@ -440,7 +443,7 @@ class HelpPage extends StatelessWidget {
           _GuideLink(anchor: '', label: l10n.helpGuideFullLabel),
           const SizedBox(height: 16),
           for (final s in sections) ...[
-            Text(s.heading, style: theme.textTheme.titleMedium),
+            OutlineHeading(s.heading, level: 2),
             const SizedBox(height: 6),
             if (s.doc != null) _GuideLink(anchor: s.doc!),
             for (final l in s.lines)

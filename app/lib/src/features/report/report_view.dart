@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../l10n/l10n.dart';
 import '../../messages.dart';
 import '../../rust/api.dart';
+import '../../widgets/outline_page.dart';
 import '../project/project_controller.dart';
 import '../results/results_providers.dart';
 import '../results/simulation_run.dart';
@@ -87,56 +88,53 @@ class _ReportViewState extends ConsumerState<ReportView> {
               file?.simulation,
             ).then(reportSections);
     }
-    return SingleChildScrollView(
+    return OutlinePage(
       padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 12,
-            runSpacing: 8,
-            children: [
-              Text(project.name, style: theme.textTheme.titleLarge),
-              circuit
-                  ? ReportExportButton.circuit(project: project)
-                  : ReportExportButton(
-                      project: project,
-                      simulation: file?.simulation,
-                    ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Text(l.shellReportHint, style: theme.textTheme.bodySmall),
-          FutureBuilder(
-            future: _sections,
-            builder: (context, s) => switch (s) {
-              AsyncSnapshot(:final error?) => Padding(
-                padding: const EdgeInsets.only(top: 16),
-                child: Text(
-                  localizedError(error),
-                  style: TextStyle(color: theme.colorScheme.error),
-                ),
+      children: [
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 12,
+          runSpacing: 8,
+          children: [
+            OutlineHeading(project.name),
+            circuit
+                ? ReportExportButton.circuit(project: project)
+                : ReportExportButton(
+                    project: project,
+                    simulation: file?.simulation,
+                  ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        Text(l.shellReportHint, style: theme.textTheme.bodySmall),
+        FutureBuilder(
+          future: _sections,
+          builder: (context, s) => switch (s) {
+            AsyncSnapshot(:final error?) => Padding(
+              padding: const EdgeInsets.only(top: 16),
+              child: Text(
+                localizedError(error),
+                style: TextStyle(color: theme.colorScheme.error),
               ),
-              AsyncSnapshot(:final data?) => Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [for (final x in data) ..._section(theme, x)],
-              ),
-              _ => const Padding(
-                padding: EdgeInsets.only(top: 16),
-                child: LinearProgressIndicator(),
-              ),
-            },
-          ),
-        ],
-      ),
+            ),
+            AsyncSnapshot(:final data?) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [for (final x in data) ..._section(theme, x)],
+            ),
+            _ => const Padding(
+              padding: EdgeInsets.only(top: 16),
+              child: LinearProgressIndicator(),
+            ),
+          },
+        ),
+      ],
     );
   }
 
   List<Widget> _section(ThemeData theme, ReportSection s) => [
     const SizedBox(height: 20),
-    Text(s.heading, style: theme.textTheme.titleMedium),
+    OutlineHeading(s.heading, level: 2),
     const SizedBox(height: 4),
     Table(
       border: TableBorder(

@@ -8,6 +8,7 @@ import '../features/schematic/schematic_project.dart';
 import '../features/start/start_panel.dart' show startVisibleProvider;
 import 'conversation.dart';
 import 'conversation_store.dart';
+import '../widgets/outline_page.dart';
 
 /// Shows the saved conversation [c] with the project it is about. Nothing happens if the user
 /// wants to keep an unsaved project; if the file is gone, the conversation shows without it.
@@ -105,7 +106,7 @@ class SavedConversationsCard extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(l.shellChats, style: theme.textTheme.titleMedium),
+            OutlineHeading(l.shellChats, level: 2),
             const SizedBox(height: 8),
             Text(l.shellChatsHint, style: theme.textTheme.bodySmall),
             const SizedBox(height: 8),

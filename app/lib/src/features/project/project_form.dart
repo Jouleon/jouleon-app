@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../rust/api.dart';
 import '../../units.dart';
+import '../../widgets/outline_page.dart';
 import '../../widgets/segment_label.dart';
 import '../../messages.dart';
 import '../help/field_help.dart';
@@ -192,10 +193,9 @@ class ProjectForm extends ConsumerWidget {
     final s = ref.watch(projectProvider);
     final ctl = ref.read(projectProvider.notifier);
     final p = s.project;
-    final theme = Theme.of(context);
     Widget heading(String t) => Padding(
       padding: const EdgeInsets.only(top: 24, bottom: 4),
-      child: Text(t, style: theme.textTheme.titleMedium),
+      child: OutlineHeading(t, level: 2),
     );
 
     return Column(

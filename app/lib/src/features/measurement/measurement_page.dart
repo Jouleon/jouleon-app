@@ -19,6 +19,7 @@ import '../../messages.dart';
 import '../../rust/measurement.dart';
 import '../../units.dart';
 import '../../widgets/line_plot.dart';
+import '../../widgets/outline_page.dart';
 import '../studies/study_widgets.dart' show SiField;
 import '../../layout.dart';
 import '../../../l10n/l10n.dart';
@@ -308,13 +309,10 @@ class MeasurementPage extends ConsumerWidget {
                 ],
               );
             }
-            return SingleChildScrollView(
+            return OutlinePage(
               key: const Key('measurement.inputs'),
               padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [inputs, const SizedBox(height: 24), results],
-              ),
+              children: [inputs, const SizedBox(height: 24), results],
             );
           },
         ),
@@ -362,7 +360,7 @@ class _Inputs extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(title, style: theme.textTheme.titleMedium),
+              OutlineHeading(title, level: 2),
               if (hint != null) ...[
                 const SizedBox(height: 4),
                 Text(hint, style: theme.textTheme.bodySmall),
@@ -585,7 +583,7 @@ class _Results extends StatelessWidget {
     final phase = Float64List.fromList([for (final p in r.response) p.phase]);
     final tEnd = x.isEmpty ? (t.isEmpty ? 1.0 : t.last) : x.last;
     return [
-      Text(l10n.measurementFiguresHeading, style: theme.textTheme.titleMedium),
+      OutlineHeading(l10n.measurementFiguresHeading, level: 2),
       const SizedBox(height: 4),
       Table(
         key: const Key('measurement.figures'),
@@ -612,7 +610,7 @@ class _Results extends StatelessWidget {
         ),
       ],
       const SizedBox(height: 16),
-      Text(l10n.measurementTonesHeading, style: theme.textTheme.titleMedium),
+      OutlineHeading(l10n.measurementTonesHeading, level: 2),
       SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         child: DataTable(
@@ -646,7 +644,7 @@ class _Results extends StatelessWidget {
         ),
       ),
       const SizedBox(height: 16),
-      Text(l10n.measurementTimeHeading, style: theme.textTheme.titleMedium),
+      OutlineHeading(l10n.measurementTimeHeading, level: 2),
       if (r.samplesTotal > t.length)
         Text(
           l10n.measurementSamplesShown(t.length, r.samplesTotal),
@@ -675,7 +673,7 @@ class _Results extends StatelessWidget {
         ),
       ),
       const SizedBox(height: 16),
-      Text(l10n.measurementResponseHeading, style: theme.textTheme.titleMedium),
+      OutlineHeading(l10n.measurementResponseHeading, level: 2),
       Text(l10n.measurementResponseHint, style: theme.textTheme.bodySmall),
       SizedBox(
         height: 240,

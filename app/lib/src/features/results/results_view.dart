@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../rust/api.dart';
 import '../../units.dart';
+import '../../widgets/outline_page.dart';
 import '../../widgets/stacked_bar_chart.dart';
 import '../report/report_export.dart';
 import '../sweep/sweep_model.dart';
@@ -44,7 +45,6 @@ class ResultsView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
     final sim = simulation;
     final Widget balanceSection;
     // No report without a balance.
@@ -62,39 +62,35 @@ class ResultsView extends ConsumerWidget {
         simulationRunProvider(file).select((s) => s.phase == RunPhase.done),
       );
     }
-    return SingleChildScrollView(
+    return OutlinePage(
       padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Title and export button side by side; the button wraps below on phones.
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 12,
-            runSpacing: 4,
-            children: [
-              Text(
-                context.l10n.resultsLossBalanceTitle,
-                style: theme.textTheme.titleLarge,
-              ),
-              if (reportable)
-                ReportExportButton(project: project, simulation: sim),
-            ],
-          ),
-          const SizedBox(height: 12),
-          balanceSection,
-          const SizedBox(height: 32),
-          Text(
-            sim == null || sim.mode == SimulationModeDto.analytic
-                ? context.l10n.resultsSweepTitle
-                : context.l10n.resultsSweepTitleAnalytic,
-            style: theme.textTheme.titleLarge,
-          ),
-          const SizedBox(height: 12),
-          const SweepPanel(kind: SweepPanelKind.project),
-        ],
-      ),
+      children: [
+        // Title and export button side by side; the button wraps below on phones.
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 12,
+          runSpacing: 4,
+          children: [
+            OutlineHeading(context.l10n.resultsLossBalanceTitle),
+            if (reportable)
+              ReportExportButton(project: project, simulation: sim),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Align(alignment: Alignment.topLeft, child: balanceSection),
+        const SizedBox(height: 32),
+        OutlineHeading(
+          sim == null || sim.mode == SimulationModeDto.analytic
+              ? context.l10n.resultsSweepTitle
+              : context.l10n.resultsSweepTitleAnalytic,
+        ),
+        const SizedBox(height: 12),
+        const Align(
+          alignment: Alignment.topLeft,
+          child: SweepPanel(kind: SweepPanelKind.project),
+        ),
+      ],
     );
   }
 }
@@ -230,10 +226,7 @@ class ModeResults extends ConsumerWidget {
           expandedAlignment: Alignment.centerLeft,
           shape: const Border(),
           collapsedShape: const Border(),
-          title: Text(
-            context.l10n.resultsRunDetailsTitle,
-            style: theme.textTheme.titleMedium,
-          ),
+          title: OutlineHeading(context.l10n.resultsRunDetailsTitle, level: 2),
           subtitle: Text(
             context.l10n.resultsRunDetailsSubtitle,
             style: theme.textTheme.bodySmall,
@@ -241,10 +234,7 @@ class ModeResults extends ConsumerWidget {
           children: [RunStatsView(run: run)],
         ),
         const SizedBox(height: 24),
-        Text(
-          context.l10n.resultsWaveformsTitle,
-          style: theme.textTheme.titleMedium,
-        ),
+        OutlineHeading(context.l10n.resultsWaveformsTitle, level: 2),
         const SizedBox(height: 8),
         if (s.waveforms != null)
           WaveformPanel(source: s.waveforms!)
@@ -634,10 +624,7 @@ class InductorLossView extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          context.l10n.resultsInductorTitle,
-          style: theme.textTheme.titleMedium,
-        ),
+        OutlineHeading(context.l10n.resultsInductorTitle, level: 2),
         const SizedBox(height: 8),
         Wrap(
           spacing: 32,
@@ -712,7 +699,7 @@ class CapacitorView extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(l.resultsCapacitorTitle, style: theme.textTheme.titleMedium),
+        OutlineHeading(l.resultsCapacitorTitle, level: 2),
         const SizedBox(height: 8),
         Wrap(
           spacing: 32,

@@ -12,6 +12,7 @@ import '../../../l10n/l10n.dart';
 import '../../crash_report.dart' show openExternalProvider;
 import '../../platform.dart';
 import '../../rust/api.dart';
+import '../../widgets/outline_page.dart';
 import '../assistant/assistant_settings.dart' show jouleonDataDir;
 import '../datasheet/datasheet_import.dart' show userLibraryProvider;
 import 'background_sync.dart' show backgroundSyncProvider;
@@ -306,7 +307,7 @@ class _WorkspaceCardState extends ConsumerState<WorkspaceCard> {
     _syncFields(s);
     final st = s.status;
     final children = <Widget>[
-      Text(l.workspaceCardTitle, style: theme.textTheme.titleMedium),
+      OutlineHeading(l.workspaceCardTitle, level: 2),
       const SizedBox(height: 8),
     ];
     if (!s.active) {

@@ -14,6 +14,7 @@ import '../../rust/api.dart';
 import '../../rust/magnetics.dart';
 import '../../rust/transformer.dart';
 import '../../units.dart';
+import '../../widgets/outline_page.dart';
 import '../project/project_controller.dart';
 import '../project/project_edit.dart';
 import '../results/results_view.dart' show BalanceWarnings;
@@ -237,10 +238,7 @@ class _TransformerDesignerState extends ConsumerState<TransformerDesigner> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          context.l10n.magneticsCoreSectionTitle,
-          style: theme.textTheme.titleMedium,
-        ),
+        OutlineHeading(context.l10n.magneticsCoreSectionTitle, level: 2),
         const SizedBox(height: 8),
         Wrap(
           spacing: 12,
@@ -336,9 +334,9 @@ class _TransformerDesignerState extends ConsumerState<TransformerDesigner> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
+        OutlineHeading(
           context.l10n.magneticsTransformerWindingsTitle,
-          style: theme.textTheme.titleMedium,
+          level: 2,
         ),
         const SizedBox(height: 8),
         for (final (k, w) in t.windings.indexed)
@@ -552,10 +550,7 @@ class _TransformerDesignerState extends ConsumerState<TransformerDesigner> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          context.l10n.magneticsTransformerBuildTitle,
-          style: theme.textTheme.titleMedium,
-        ),
+        OutlineHeading(context.l10n.magneticsTransformerBuildTitle, level: 2),
         const SizedBox(height: 8),
         for (final (j, s) in t.sections.indexed)
           Padding(
@@ -682,9 +677,9 @@ class _TransformerDesignerState extends ConsumerState<TransformerDesigner> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
+        OutlineHeading(
           context.l10n.magneticsTransformerExcitationTitle,
-          style: theme.textTheme.titleMedium,
+          level: 2,
         ),
         const SizedBox(height: 8),
         Wrap(

@@ -14,6 +14,7 @@ import 'project_controller.dart';
 import 'project_form.dart';
 import 'new_project_templates.dart';
 import 'project_io.dart';
+import '../../widgets/outline_page.dart';
 import '../schematic/schematic_api.dart';
 import '../schematic/schematic_controller.dart';
 import '../schematic/schematic_project.dart';
@@ -732,18 +733,20 @@ class ProjectInputView extends ConsumerWidget {
           ),
         ),
         Expanded(
-          child: SingleChildScrollView(
+          child: OutlinePage(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-            // A released version takes no input; the form still scrolls (the scroll view
-            // above the absorbing subtree gets the drags) and "Calculate" works.
-            child: ExcludeFocus(
-              excluding: s.readOnly,
-              child: AbsorbPointer(
-                key: const Key('project.form.lock'),
-                absorbing: s.readOnly,
-                child: const ProjectForm(),
+            children: [
+              // A released version takes no input; the form still scrolls (the scroll view
+              // above the absorbing subtree gets the drags) and "Calculate" works.
+              ExcludeFocus(
+                excluding: s.readOnly,
+                child: AbsorbPointer(
+                  key: const Key('project.form.lock'),
+                  absorbing: s.readOnly,
+                  child: const ProjectForm(),
+                ),
               ),
-            ),
+            ],
           ),
         ),
       ],

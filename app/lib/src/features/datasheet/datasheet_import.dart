@@ -17,6 +17,7 @@ import '../../messages.dart';
 import '../../rust/api.dart';
 import '../../shell/app_view.dart';
 import '../../units.dart';
+import '../../widgets/outline_page.dart';
 import '../assistant/assistant_controller.dart';
 import '../assistant/assistant_settings.dart';
 import '../workspace/sync_controller.dart';
@@ -427,7 +428,7 @@ class _UserLibraryCardState extends ConsumerState<UserLibraryCard> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(t['library'], style: theme.textTheme.titleMedium),
+            OutlineHeading(t['library'], level: 2),
             const SizedBox(height: 4),
             Text(t['libraryHint']),
             Text(t['libraryNotInProjects'], style: theme.textTheme.bodySmall),
@@ -792,9 +793,10 @@ class _DatasheetImportFormState extends ConsumerState<DatasheetImportForm> {
           ),
           const SizedBox(height: 12),
           Expanded(
-            child: ListView(
+            child: OutlinePage(
+              padding: EdgeInsets.zero,
               children: [
-                Text(t['meta'], style: theme.textTheme.titleSmall),
+                OutlineHeading(t['meta'], style: theme.textTheme.titleSmall),
                 Wrap(
                   spacing: 12,
                   runSpacing: 8,
@@ -812,7 +814,10 @@ class _DatasheetImportFormState extends ConsumerState<DatasheetImportForm> {
                 const SizedBox(height: 16),
                 Row(
                   children: [
-                    Text(t['values'], style: theme.textTheme.titleSmall),
+                    OutlineHeading(
+                      t['values'],
+                      style: theme.textTheme.titleSmall,
+                    ),
                     const Spacer(),
                     if (assistantOn)
                       OutlinedButton.icon(
@@ -837,7 +842,7 @@ class _DatasheetImportFormState extends ConsumerState<DatasheetImportForm> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                Text(t['record'], style: theme.textTheme.titleSmall),
+                OutlineHeading(t['record'], style: theme.textTheme.titleSmall),
                 Wrap(
                   spacing: 12,
                   runSpacing: 8,

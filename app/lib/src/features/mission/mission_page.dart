@@ -15,6 +15,7 @@ import '../../rust/mission.dart';
 import '../../rust/params.dart';
 import '../../units.dart';
 import '../../widgets/line_plot.dart';
+import '../../widgets/outline_page.dart';
 import '../../widgets/segment_label.dart';
 import '../project/project_controller.dart';
 import '../project/project_edit.dart';
@@ -77,15 +78,14 @@ class MissionPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final project = ref.watch(projectProvider.select((s) => s.project));
     final profile = project.loadProfile;
-    final theme = Theme.of(context);
     void setProfile(LoadProfileDto? p) => ref
         .read(projectProvider.notifier)
         .update(project.copyWith(loadProfile: () => p));
-    return ListView(
+    return OutlinePage(
       key: const Key('mission.page'),
       padding: const EdgeInsets.all(16),
       children: [
-        Text(context.l10n.missionTitle, style: theme.textTheme.titleLarge),
+        OutlineHeading(context.l10n.missionTitle),
         const SizedBox(height: 4),
         Text(context.l10n.missionIntro),
         const SizedBox(height: 12),
@@ -530,8 +530,9 @@ class _ProfileEditor extends ConsumerWidget {
           ],
         ),
         const SizedBox(height: 12),
-        Text(
+        OutlineHeading(
           context.l10n.missionProfileHeading,
+          level: 2,
           style: theme.textTheme.titleSmall,
         ),
         _ProfilePlot(profile: p, infos: infos),
@@ -866,7 +867,11 @@ class _MissionResultsState extends ConsumerState<_MissionResults> {
             ],
           ),
           const SizedBox(height: 12),
-          Text('T_j(t) [°C]', style: theme.textTheme.titleSmall),
+          OutlineHeading(
+            'T_j(t) [°C]',
+            level: 2,
+            style: theme.textTheme.titleSmall,
+          ),
           SizedBox(
             height: 260,
             child: _seriesPlot('mission.tjPlot', r, [
@@ -874,7 +879,11 @@ class _MissionResultsState extends ConsumerState<_MissionResults> {
             ], formatCelsius),
           ),
           const SizedBox(height: 12),
-          Text('P(t) [W]', style: theme.textTheme.titleSmall),
+          OutlineHeading(
+            'P(t) [W]',
+            level: 2,
+            style: theme.textTheme.titleSmall,
+          ),
           SizedBox(
             height: 220,
             child: _seriesPlot('mission.lossPlot', r, [
@@ -882,8 +891,9 @@ class _MissionResultsState extends ConsumerState<_MissionResults> {
             ], (v) => formatSi(v, 'W')),
           ),
           const SizedBox(height: 12),
-          Text(
+          OutlineHeading(
             context.l10n.missionRainflowHeading,
+            level: 2,
             style: theme.textTheme.titleSmall,
           ),
           _RainflowTable(devices: r.devices, label: label),
