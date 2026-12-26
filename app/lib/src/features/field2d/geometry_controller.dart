@@ -660,6 +660,7 @@ class GeometryController extends Notifier<GeometryState> {
   void setModel(GeoModel Function(GeoModel) f) => _edit(f(state.model));
 
   void setFieldError(String key, bool hasError) {
+    if (!ref.mounted) return;
     if (state.fieldErrors.contains(key) == hasError) return;
     final e = {...state.fieldErrors};
     hasError ? e.add(key) : e.remove(key);
@@ -973,6 +974,7 @@ class GeoTransientController extends Notifier<GeoTransientState> {
   void setH(double v) => state = state.copyWith(h: v);
 
   void setFieldError(String key, bool hasError) {
+    if (!ref.mounted) return;
     if (state.fieldErrors.contains(key) == hasError) return;
     final e = {...state.fieldErrors};
     hasError ? e.add(key) : e.remove(key);
@@ -1396,6 +1398,7 @@ class GmshController extends Notifier<GmshState> {
   void setQuantity(FieldQuantityDto q) => state = state.copyWith(quantity: q);
 
   void setFieldError(String key, bool hasError) {
+    if (!ref.mounted) return;
     if (state.fieldErrors.contains(key) == hasError) return;
     final e = {...state.fieldErrors};
     hasError ? e.add(key) : e.remove(key);

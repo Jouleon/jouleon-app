@@ -340,6 +340,7 @@ class ThermalController extends Notifier<ThermalState> {
   void setScale(ColorScale s) => state = state.copyWith(scale: s);
 
   void setFieldError(String key, bool hasError) {
+    if (!ref.mounted) return;
     if (state.fieldErrors.contains(key) == hasError) return;
     final e = {...state.fieldErrors};
     hasError ? e.add(key) : e.remove(key);

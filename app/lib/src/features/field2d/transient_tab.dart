@@ -260,6 +260,7 @@ class TransientController extends Notifier<TransientState> {
   void setRefinement(int r) => state = state.copyWith(refinement: r);
 
   void setFieldError(String key, bool hasError) {
+    if (!ref.mounted) return;
     if (state.fieldErrors.contains(key) == hasError) return;
     final e = {...state.fieldErrors};
     hasError ? e.add(key) : e.remove(key);

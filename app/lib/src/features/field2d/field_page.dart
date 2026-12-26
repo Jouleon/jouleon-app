@@ -70,6 +70,33 @@ class _FieldNumberFieldState extends ConsumerState<FieldNumberField> {
   );
   String? _error;
 
+  /// Error bookkeeping of the owning tab at the time [_error] was reported, null without error.
+  void Function(String key, bool hasError)? _reportedTo;
+
+  @override
+  void didUpdateWidget(FieldNumberField old) {
+    super.didUpdateWidget(old);
+    // Fields without keys in a row share their states when the row changes (another solve kind
+    // or drive): this state now belongs to another input and shows that input's value.
+    if (old.fieldKey == widget.fieldKey) return;
+    _withdrawError(old.fieldKey);
+    _error = null;
+    _controller.text = formatInput(
+      widget.value,
+      widget.unit,
+      prefix: widget.prefix,
+    );
+  }
+
+  /// The invalid text of [key] is gone, so its error must not block the calculation any more.
+  /// After the frame, because providers must not change while widgets are built.
+  void _withdrawError(String key) {
+    final report = _reportedTo;
+    _reportedTo = null;
+    if (report == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) => report(key, false));
+  }
+
   void _changed(String text) {
     // Lengths are typed in mm ([inputUnit]); the value stays in m.
     final v = parseInput(text, widget.unit);
@@ -89,11 +116,13 @@ class _FieldNumberFieldState extends ConsumerState<FieldNumberField> {
     final onError =
         widget.onError ?? ref.read(fieldProvider.notifier).setFieldError;
     onError(widget.fieldKey, error != null);
+    _reportedTo = error == null ? null : onError;
     if (error == null) widget.onChanged(v!);
   }
 
   @override
   void dispose() {
+    _withdrawError(widget.fieldKey);
     _controller.dispose();
     super.dispose();
   }

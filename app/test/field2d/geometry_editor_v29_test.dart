@@ -16,6 +16,7 @@ import 'package:jouleon/src/features/field2d/geometry_model.dart';
 import 'package:jouleon/src/features/field2d/geometry_tab.dart';
 import 'package:jouleon/src/rust/api.dart';
 import 'package:jouleon/src/rust/frb_generated.dart';
+import 'package:jouleon/src/units.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/l10n.dart';
@@ -566,6 +567,53 @@ void main() {
       );
       expect(find.text('15 A'), findsOneWidget);
       expect(find.text('L_app'), findsWidgets);
+    });
+
+    testWidgets('another solve kind shows the values of its own fields', (
+      tester,
+    ) async {
+      final api = await pumpGeometry(tester);
+      String shown(String key) => tester
+          .widget<TextField>(find.byKey(Key('field.geo.$key')))
+          .controller!
+          .text;
+      expect(shown('current'), '1');
+      await pick(tester, 'geo.solveKind', 'Nichtlineare L(I) (B-H-Kurve)');
+      // The defaults of GeometryState, not the coil current of the row before.
+      expect(shown('curveMax'), '10');
+      expect(shown('curvePoints'), '8');
+      expect(find.textContaining('L(I) an 8 '), findsOneWidget);
+      // An invalid number goes with its field and does not block the next calculation.
+      await enter(tester, 'field.geo.curvePoints', '0');
+      expect(enabled(tester, 'geo.solve'), isFalse);
+      await pick(tester, 'geo.solveKind', "Wirbelstrom R', L'");
+      expect(shown('current'), '1');
+      expect(shown('frequency'), '100k');
+      expect(enabled(tester, 'geo.solve'), isTrue);
+      await tapKey(tester, 'geo.solve');
+      expect(api.solveRequests.single.$2.kind, CustomSolveKind.eddyCurrent);
+    });
+
+    testWidgets('another transient drive shows the values of its own fields', (
+      tester,
+    ) async {
+      await pumpGeometry(tester);
+      String shown(String key) => tester
+          .widget<TextField>(find.byKey(Key('field.geo.transient.$key')))
+          .controller!
+          .text;
+      final start = container.read(geoTransientProvider);
+      expect(start.drive, TransientDriveKind.voltageStep);
+      expect(start.rSeries, isNot(start.frequency));
+      final r = shown('rSeries');
+      final notifier = container.read(geoTransientProvider.notifier);
+      notifier.setDrive(TransientDriveKind.currentSine);
+      await tester.pumpAndSettle();
+      expect(shown('frequency'), isNot(r));
+      expect(parseSi(shown('frequency')), start.frequency);
+      notifier.setDrive(TransientDriveKind.voltageStep);
+      await tester.pumpAndSettle();
+      expect(shown('rSeries'), r);
     });
 
     testWidgets('F6: heat flux map, T_max/T_min and heat flow per boundary', (

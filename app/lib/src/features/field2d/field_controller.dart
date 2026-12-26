@@ -685,6 +685,7 @@ class FieldController extends Notifier<FieldState> {
 
   /// Marks input field [key] as (not) holding an invalid number.
   void setFieldError(String key, bool hasError) {
+    if (!ref.mounted) return;
     if (state.fieldErrors.contains(key) == hasError) return;
     final e = {...state.fieldErrors};
     hasError ? e.add(key) : e.remove(key);
