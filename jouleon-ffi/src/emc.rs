@@ -59,8 +59,11 @@ pub struct EmcEdgesDto {
     pub l_stray: f64,
     /// Gate drive of every MOSFET.
     pub drive: GateDriveDto,
-    /// Every MOSFET of the circuit.
+    /// Every MOSFET of the circuit that `own_devices` does not name.
     pub device: DetailedDeviceDto,
+    /// Names of the MOSFETs with values of their own, which come from the project or a tool. The
+    /// values stay in the JSON; a name that is left out loses them.
+    pub own_devices: Vec<String>,
 }
 
 /// Settings of the EMC analysis (`jouleon_io::emc::EmcSettings`).
@@ -237,6 +240,7 @@ pub fn emc_settings_from_json(json: Option<String>) -> Result<EmcSettingsDto, St
             l_stray: e.l_stray,
             drive: drive_to_dto(&e.drive),
             device: detailed_device_dto(&e.device),
+            own_devices: e.devices.iter().map(|d| d.element.clone()).collect(),
         }),
         settle_periods: u32::try_from(s.settle_periods).unwrap_or(u32::MAX),
     })
@@ -273,7 +277,12 @@ pub fn emc_settings_to_json(
                 Some(o) if detailed_device_dto(&o.device) == e.device => o.device.clone(),
                 _ => detailed_device_from_dto(e.device),
             },
-            devices: old_edges.map_or_else(Vec::new, |o| o.devices.clone()),
+            devices: old_edges
+                .into_iter()
+                .flat_map(|o| &o.devices)
+                .filter(|d| e.own_devices.contains(&d.element))
+                .cloned()
+                .collect(),
         }),
         settle_periods: settings.settle_periods as usize,
     };

@@ -194,6 +194,7 @@ class EmcController extends Notifier<EmcState> {
         lStray: from.lStray,
         drive: from.drive,
         device: device,
+        ownDevices: const [],
       );
     }
     setSettings(s.with_(edges: () => edges));
@@ -339,11 +340,13 @@ extension EmcEdgesCopy on EmcEdgesDto {
     double? lStray,
     GateDriveDto? drive,
     DetailedDeviceDto? device,
+    List<String>? ownDevices,
   }) => EmcEdgesDto(
     tDead: tDead ?? this.tDead,
     tJ: tJ ?? this.tJ,
     lStray: lStray ?? this.lStray,
     drive: drive ?? this.drive,
     device: device ?? this.device,
+    ownDevices: ownDevices ?? this.ownDevices,
   );
 }

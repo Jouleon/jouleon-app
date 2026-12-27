@@ -554,8 +554,33 @@ final List<_Rule> _emcRules = [
         'Zwischen zwei Schaltflanken gibt es keine Pause von ${formatSi(double.parse(_g(m, 1)), 's')}; die Auswertung kann nirgends beginnen.',
   ),
   (
-    RegExp(r'^"(.*)" is not a disturbance voltage \(dBµV or dBm at 50 Ω\)$'),
-    (m) => '„${_g(m, 1)}“ ist keine Störspannung (dBµV oder dBm an 50 Ω).',
+    RegExp(
+      r'^"(.*)" is not a disturbance voltage in dBµV, dBmV or dBm \(at 50 Ω\)$',
+    ),
+    (m) =>
+        '„${_g(m, 1)}“ ist keine Störspannung in dBµV, dBmV oder dBm (an 50 Ω).',
+  ),
+  (
+    RegExp(r'^unknown limit "(.*)"$'),
+    (m) =>
+        'Diese Version kennt den Grenzwert „${_g(m, 1)}“ nicht. Entfernen Sie ihn.',
+  ),
+  (
+    RegExp(
+      r'conducted emission: (\d+) settling periods of \S+ s need at least',
+    ),
+    (m) =>
+        '${_g(m, 1)} Einschwingperioden brauchen zu viele Zeitschritte. Wählen Sie weniger.',
+  ),
+  (
+    RegExp(r'is above the quasi-peak limit at (\S+) Hz'),
+    (m) =>
+        'Der Mittelwert-Grenzwert liegt bei ${formatSi(double.parse(_g(m, 1)), 'Hz')} über dem Quasi-Spitzen-Grenzwert. Sind die Spalten vertauscht?',
+  ),
+  (
+    RegExp(r'limit line: the frequencies must ascend and span a range$'),
+    (m) =>
+        'Die Grenzwerttabelle braucht mindestens zwei ansteigende Frequenzen.',
   ),
   (
     RegExp(r'^the lines have different numbers of values \((\d+) and (\d+)\)$'),

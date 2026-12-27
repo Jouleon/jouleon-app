@@ -103,8 +103,12 @@ class EmcEdgesDto {
   /// Gate drive of every MOSFET.
   final GateDriveDto drive;
 
-  /// Every MOSFET of the circuit.
+  /// Every MOSFET of the circuit that `own_devices` does not name.
   final DetailedDeviceDto device;
+
+  /// Names of the MOSFETs with values of their own, which come from the project or a tool. The
+  /// values stay in the JSON; a name that is left out loses them.
+  final List<String> ownDevices;
 
   const EmcEdgesDto({
     required this.tDead,
@@ -112,6 +116,7 @@ class EmcEdgesDto {
     required this.lStray,
     required this.drive,
     required this.device,
+    required this.ownDevices,
   });
 
   @override
@@ -120,7 +125,8 @@ class EmcEdgesDto {
       tJ.hashCode ^
       lStray.hashCode ^
       drive.hashCode ^
-      device.hashCode;
+      device.hashCode ^
+      ownDevices.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -131,7 +137,8 @@ class EmcEdgesDto {
           tJ == other.tJ &&
           lStray == other.lStray &&
           drive == other.drive &&
-          device == other.device;
+          device == other.device &&
+          ownDevices == other.ownDevices;
 }
 
 /// Settings of the EMC analysis (`jouleon_io::emc::EmcSettings`).

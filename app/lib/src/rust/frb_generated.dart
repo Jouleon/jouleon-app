@@ -11907,14 +11907,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   EmcEdgesDto dco_decode_emc_edges_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 5)
-      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
     return EmcEdgesDto(
       tDead: dco_decode_f_64(arr[0]),
       tJ: dco_decode_f_64(arr[1]),
       lStray: dco_decode_f_64(arr[2]),
       drive: dco_decode_gate_drive_dto(arr[3]),
       device: dco_decode_detailed_device_dto(arr[4]),
+      ownDevices: dco_decode_list_String(arr[5]),
     );
   }
 
@@ -18764,12 +18765,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_lStray = sse_decode_f_64(deserializer);
     var var_drive = sse_decode_gate_drive_dto(deserializer);
     var var_device = sse_decode_detailed_device_dto(deserializer);
+    var var_ownDevices = sse_decode_list_String(deserializer);
     return EmcEdgesDto(
       tDead: var_tDead,
       tJ: var_tJ,
       lStray: var_lStray,
       drive: var_drive,
       device: var_device,
+      ownDevices: var_ownDevices,
     );
   }
 
@@ -27132,6 +27135,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_f_64(self.lStray, serializer);
     sse_encode_gate_drive_dto(self.drive, serializer);
     sse_encode_detailed_device_dto(self.device, serializer);
+    sse_encode_list_String(self.ownDevices, serializer);
   }
 
   @protected

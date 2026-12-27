@@ -1,3 +1,4 @@
+import 'dart:convert';
 // The EMC view against the real Rust library: insert an artificial network, calculate, compare
 // with limits and a measured file, and keep the settings with the project. The levels are
 // verified in `jouleon-core` and `jouleon-io` (ngspice); here they must reach the page.
@@ -244,6 +245,58 @@ void main() {
     await tester.pumpAndSettle();
     await shot(tester, 'emc-real');
   }, timeout: const Timeout(Duration(minutes: 3)));
+
+  testWidgets('limits of another network, unknown limits, own MOSFET values', (
+    tester,
+  ) async {
+    final c = await pump(tester);
+    final project = jsonDecode(
+      File(
+        '../jouleon-ffi/tests/shared/jouleon-io/data/v16_emc_half_bridge.jouleon',
+      ).readAsStringSync(),
+    );
+    final emc = project['study']['analysis']['emc'] as Map<String, dynamic>;
+    // The limits are for 50 µH, the network has 5 µH. The third comes from a newer version.
+    emc['limits'] = [
+      'cispr11-group1-class-a',
+      'cispr11-group1-class-b',
+      'cispr99-class-z',
+    ];
+    final device = emc['edges']['device'];
+    emc['edges']['devices'] = [
+      {'element': 'Q1', 'device': device},
+      {'element': 'gone', 'device': device},
+    ];
+    c.read(projectProvider.notifier).open(jsonEncode(project), 'emc.jouleon');
+    expect(c.read(schematicProjectLinkProvider).followProject(), isTrue);
+    await tester.pumpAndSettle();
+
+    await calculate(tester, c);
+    expect(c.read(emcProvider).result, isNull);
+    expect(find.textContaining('kennt den Grenzwert'), findsOneWidget);
+    Future<void> remove(String key) async {
+      final chip = find.byKey(Key(key));
+      await tester.ensureVisible(chip);
+      tester.widget<InputChip>(chip).onDeleted!();
+      await tester.pumpAndSettle();
+      expect(chip, findsNothing);
+    }
+
+    await remove('emc.limit.cispr99-class-z');
+    await tap(tester, 'emc.edges.values');
+    await tester.pumpAndSettle();
+    await remove('emc.ownDevice.gone');
+    expect(stored(c).edges!.ownDevices, ['Q1']);
+
+    await tester.tap(find.text('Ideale Schalter'));
+    await tester.pumpAndSettle();
+    await calculate(tester, c);
+    expect(c.read(emcProvider).error, isNull);
+    expect(
+      find.textContaining('für eine Netznachbildung mit 50 µH'),
+      findsNWidgets(2),
+    );
+  });
 
   testWidgets('a drawing gets its network here, and the tab shows up', (
     tester,

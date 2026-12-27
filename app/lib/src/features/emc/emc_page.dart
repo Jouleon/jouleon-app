@@ -327,6 +327,7 @@ class _Limits extends ConsumerWidget {
     final s = ref.watch(emcSettingsProvider);
     final ctl = ref.read(emcProvider.notifier);
     final shown = ref.watch(emcLimitsProvider);
+    final builtin = ref.watch(emcBuiltinLimitsProvider);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -337,7 +338,7 @@ class _Limits extends ConsumerWidget {
           runSpacing: 4,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            for (final x in ref.watch(emcBuiltinLimitsProvider))
+            for (final x in builtin)
               FilterChip(
                 key: Key('emc.limit.${x.id}'),
                 label: Text(limitName(x.id, x.name)),
@@ -352,6 +353,23 @@ class _Limits extends ConsumerWidget {
                   ),
                 ),
               ),
+            // Of a project from a newer version: the calculation refuses it.
+            for (final id in s.limits)
+              if (!builtin.any((x) => x.id == id))
+                InputChip(
+                  key: Key('emc.limit.$id'),
+                  label: Text(l.emcLimitUnknown(id)),
+                  selected: true,
+                  deleteButtonTooltipMessage: l.emcLimitRemove,
+                  onDeleted: () => ctl.setSettings(
+                    s.with_(
+                      limits: [
+                        for (final other in s.limits)
+                          if (other != id) other,
+                      ],
+                    ),
+                  ),
+                ),
             for (final x in s.ownLimits)
               InputChip(
                 key: Key('emc.limit.${x.id}'),
@@ -473,6 +491,31 @@ class _Edges extends ConsumerWidget {
                   settings.with_(edges: () => e.with_(device: d)),
                 ),
               ),
+              if (e.ownDevices.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text(l.emcOwnDevices, style: theme.bodySmall),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    for (final name in e.ownDevices)
+                      InputChip(
+                        key: Key('emc.ownDevice.$name'),
+                        label: Text(name),
+                        deleteButtonTooltipMessage: l.emcOwnDeviceRemove,
+                        onDeleted: () => ctl.setSettings(
+                          settings.with_(
+                            edges: () => e.with_(
+                              ownDevices: [
+                                for (final n in e.ownDevices)
+                                  if (n != name) n,
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
               const SizedBox(height: 12),
               Wrap(
                 spacing: 12,
@@ -698,9 +741,10 @@ class _Result extends StatelessWidget {
         ],
         const SizedBox(height: 16),
         Text(l.emcNotesTitle, style: theme.textTheme.titleSmall),
+        // Two limits may both give a note of one kind.
         for (final n in result.notes)
           Padding(
-            key: Key('emc.note.${n.kind}'),
+            key: Key(['emc.note', n.kind, ...n.parts].join('.')),
             padding: const EdgeInsets.only(top: 4),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,

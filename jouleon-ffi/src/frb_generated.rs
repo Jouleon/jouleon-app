@@ -11826,12 +11826,14 @@ impl SseDecode for crate::emc::EmcEdgesDto {
         let mut var_lStray = <f64>::sse_decode(deserializer);
         let mut var_drive = <crate::detail::GateDriveDto>::sse_decode(deserializer);
         let mut var_device = <crate::detail::DetailedDeviceDto>::sse_decode(deserializer);
+        let mut var_ownDevices = <Vec<String>>::sse_decode(deserializer);
         return crate::emc::EmcEdgesDto {
             t_dead: var_tDead,
             t_j: var_tJ,
             l_stray: var_lStray,
             drive: var_drive,
             device: var_device,
+            own_devices: var_ownDevices,
         };
     }
 }
@@ -20410,6 +20412,7 @@ impl flutter_rust_bridge::IntoDart for crate::emc::EmcEdgesDto {
             self.l_stray.into_into_dart().into_dart(),
             self.drive.into_into_dart().into_dart(),
             self.device.into_into_dart().into_dart(),
+            self.own_devices.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -26581,6 +26584,7 @@ impl SseEncode for crate::emc::EmcEdgesDto {
         <f64>::sse_encode(self.l_stray, serializer);
         <crate::detail::GateDriveDto>::sse_encode(self.drive, serializer);
         <crate::detail::DetailedDeviceDto>::sse_encode(self.device, serializer);
+        <Vec<String>>::sse_encode(self.own_devices, serializer);
     }
 }
 

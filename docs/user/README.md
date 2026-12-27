@@ -652,7 +652,8 @@ shows the whole way.
   duration, nothing rings and the ESL of capacitors does not act. Use them for the range below some
   MHz only: above it the levels can be far too high or far too low, mostly too low in the
   differential mode. "Real edges" calculates whole periods
-  with the MOSFET you choose, which replaces every MOSFET of the circuit. The gate resistors and the
+  with the MOSFET you choose, which replaces every MOSFET of the circuit (except
+  those with values of their own in the project; the list shows them). The gate resistors and the
   stray inductance work as in the view "Switching edge". Circuits with transformers or IGBTs work
   with ideal switches only.
 - **Measured curve.** "Load measured curve (CSV)" lays a measurement over the calculation. The first
