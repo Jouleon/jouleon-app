@@ -1193,8 +1193,8 @@ scrolling tool row, a strip of symbols, the canvas, and the buttons "Plan", "Pro
 
 ### Schematic from a photo of a drawing
 
-"File" › "Import hand-drawn circuit…" in the editor, or "Schematic from a photo" on the start
-page, turns the photo of a circuit on paper or a whiteboard into a schematic.
+Since 3.11.0: "File" › "Import hand-drawn circuit…" in the editor, or "Schematic from a photo" on
+the start page, turns the photo of a circuit on paper or a whiteboard into a schematic.
 
 1. **Photo.** Take one (phone, tablet) or choose a picture. A dark pen on white paper, taken
    straight from above and without shadows, works best. Turn the photo or cut it to the circuit
@@ -1216,7 +1216,7 @@ Read in this way are sources, resistors, capacitors, inductors, transformers, di
 IGBTs and switches; a part of another kind is shown as a question. The photo is not saved in the
 project. A gate wire is left out: you set the control of a switch in its properties.
 
-"File" › "Recognise converter…" makes the same comparison with the ten templates for any
+"File" › "Recognise converter…" (since 3.11.0) makes the same comparison with the ten templates for any
 schematic, also an imported SPICE netlist. It names near misses too, for example a buck with
 switch and diode swapped.
 
