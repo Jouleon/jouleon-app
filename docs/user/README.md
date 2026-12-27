@@ -1207,7 +1207,7 @@ the start page, turns the photo of a circuit on paper or a whiteboard into a sch
 2. **Parts.** There are three ways, and you can correct every part afterwards:
    - "Find parts" (since 3.12.0) looks for the symbols on your device, without an internet
      connection. A small neural network in Jouleon does this; it takes about a second on a desktop
-     computer and longer on a phone. It finds kinds and directions and covers the writing, but does
+     computer and longer on a phone or in the web demo. It finds kinds and directions and covers the writing, but does
      not read names and values. It makes mistakes: of seven symbols about one is missed or taken for
      another kind, and in most photos it also sees one or two parts where there are none. Many of the
      mistakes are shown as a question, but not all, so compare the result with the photo. A part it
