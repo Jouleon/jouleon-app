@@ -687,7 +687,7 @@ Since 3.13.0 the lower part of the view "EMC" leads from a level above the limit
   assistant adds a damping branch (a resistor in series with a capacitor) and shows the distance that is
   left.
 - **"Frequency response of the filter".** Insertion loss of the common and the differential mode and the output impedance
-  of the drawn filter, with its parasitic values, between impedances of your choice (default 50 Ω). The
+  of the drawn filter, with its parasitic values, between 50 Ω on both sides. The
   curves can be saved as CSV. The insertion loss between 50 Ω is a value to compare filters; the
   calculation above decides how much a filter helps your converter.
 - **Losses of the filter.** "Losses of inductors and capacitors" (here and in the project of an own circuit) takes the winding,
