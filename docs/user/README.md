@@ -679,7 +679,7 @@ Since 3.13.0 the lower part of the view "EMC" leads from a level above the limit
 - **"Filter assistant".** It estimates a filter from the margin to the limit: capacitors between the lines
   (C_X), capacitors from each line to the reference (C_Y), a common-mode choke and, if needed, an inductor
   in each line. The largest C_Y follows from the leakage current that your safety standard allows, or you
-  enter the capacitance. "Design filter" draws the filter between the artificial network and the converter
+  enter the capacitance; capacitors to the reference that you have already drawn count too. "Design filter" draws the filter between the artificial network and the converter
   and calculates again **with the same edges**; the chart shows both curves. "Put into the schematic" keeps
   it. The parasitic values are assumptions until you enter those of the parts you buy.
 - **Stability.** A converter with a control loop draws constant power, so its input behaves like a
@@ -691,8 +691,9 @@ Since 3.13.0 the lower part of the view "EMC" leads from a level above the limit
   curves can be saved as CSV. The insertion loss between 50 Ω is a value to compare filters; the
   calculation above decides how much a filter helps your converter.
 - **Losses of the filter.** "Losses of inductors and capacitors" (here and in the project of an own circuit) takes the winding,
-  the core, the ESR and the thermal resistance of each part. Losses and temperatures count in the total
-  and in the report. A message appears when the core of a choke saturates.
+  the core, the ESR and the thermal resistance of each part. Losses and temperatures appear in a table of
+  their own and in the report; the view "EMC" also shows the sum with the semiconductors and its share of the
+  input power. A message appears when the core of a choke is close to saturation.
 - **"Disturbance against switching losses".** Calculates every gate resistor with every switching frequency
   and shows losses against the margin to the limit. Filled points are the best ones: no other point has
   lower losses and more margin at the same time. "Use" puts a point into the project.
