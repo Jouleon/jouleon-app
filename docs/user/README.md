@@ -968,8 +968,10 @@ claude mcp add --transport http jouleon http://127.0.0.1:<port>/mcp \
   --header "Authorization: Bearer <token>"
 ```
 
-`jouleon mcp --http --port <port>` prints a new token at start; `--token <token>` or the environment
-variable `JOULEON_MCP_TOKEN` sets one, `--no-token` turns the check off (loopback addresses only).
+`jouleon mcp --http --port <port>` prints a new token at start. The environment variable
+`JOULEON_MCP_TOKEN` sets one; `--token <token>` does too, but other users of the computer can see it in the
+list of processes. `--no-token` turns the check off (loopback addresses only). The server accepts at most
+128 connections and 100 sessions at the same time.
 
 Without the app, Claude Desktop uses the MCP package and Claude Code the command-line program `jouleon`
 (`jouleon mcp`); both offer the same tools and are part of every release from 3.11.1 on. The guide
