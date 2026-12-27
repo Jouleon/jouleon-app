@@ -18,11 +18,13 @@ use std::collections::HashMap;
 use jouleon_core::circuit::{
     Circuit, NodeId, OpAmpModel, Pwm, SineModulation, TransformerCore, Waveform,
 };
+use jouleon_core::emc::ArtificialNetwork;
 use jouleon_core::losses::SteinmetzParams;
 use jouleon_io::schematic::{
-    pin_offsets, transform, transformer_pin_offsets, AntiparallelDiode, Diagnostic, GridPoint,
-    Rotation, Schematic, SchematicError, Severity, Symbol, SymbolData, SymbolKind, SymbolWinding,
-    Wire,
+    parasitic_parameter, parasitic_parameter_unit, parasitic_parameters, pin_offsets,
+    set_parasitic_parameter, transform, transformer_pin_offsets, AntiparallelDiode, Diagnostic,
+    GridPoint, Rotation, Schematic, SchematicError, Severity, Symbol, SymbolData, SymbolKind,
+    SymbolWinding, Wire,
 };
 use jouleon_io::{
     simulate_schematic, CircuitAnalysis, CircuitAnalysisMode, CircuitController, ControllerTemplate,
@@ -73,6 +75,9 @@ pub enum SchematicSymbolKind {
     /// Operational amplifier, pins `out`, `ref`, `in_plus`, `in_minus`: ideal, or with the
     /// flag `single_pole` finite open-loop gain, one pole and an output resistance.
     OpAmp,
+    /// Artificial network (LISN) in both supply lines, pins `supply_1`, `supply_2`, `out_1`,
+    /// `out_2`, `pe`.
+    Lisn,
     /// Ground (node 0), one pin.
     Ground,
     /// Net label, one pin.
@@ -270,6 +275,9 @@ pub struct SchematicSimDto {
     /// `study.analysis.controller` of the project file (`jouleon_io::CircuitController`);
     /// `None`: open loop.
     pub controller_json: Option<String>,
+    /// Settings of the EMC analysis as JSON (`crate::emc::emc_settings_from_json`); `None`: the
+    /// defaults. The other analyses do not use them.
+    pub emc_json: Option<String>,
 }
 
 /// What is wrong with a controller, for display at its script.
@@ -359,6 +367,7 @@ pub(crate) fn kind_to_io(k: SchematicSymbolKind) -> SymbolKind {
         SchematicSymbolKind::Vcvs => SymbolKind::Vcvs,
         SchematicSymbolKind::Vccs => SymbolKind::Vccs,
         SchematicSymbolKind::OpAmp => SymbolKind::OpAmp,
+        SchematicSymbolKind::Lisn => SymbolKind::Lisn,
         SchematicSymbolKind::Ground => SymbolKind::Ground,
         SchematicSymbolKind::NetLabel => SymbolKind::NetLabel,
         SchematicSymbolKind::Probe => SymbolKind::Probe,
@@ -380,6 +389,7 @@ pub(crate) fn kind_from_io(k: SymbolKind) -> SchematicSymbolKind {
         SymbolKind::Vcvs => SchematicSymbolKind::Vcvs,
         SymbolKind::Vccs => SchematicSymbolKind::Vccs,
         SymbolKind::OpAmp => SchematicSymbolKind::OpAmp,
+        SymbolKind::Lisn => SchematicSymbolKind::Lisn,
         SymbolKind::Ground => SchematicSymbolKind::Ground,
         SymbolKind::NetLabel => SchematicSymbolKind::NetLabel,
         SymbolKind::Probe => SchematicSymbolKind::Probe,
@@ -482,7 +492,18 @@ const TRANSFORMER_CORE: [Def; 6] = [
     ("core_v_e", "m³", false, Some("core")),
 ];
 
+/// The parameters of the part, then its parasitics for the EMC analysis (0: not given).
 fn defs(kind: SchematicSymbolKind, waveform: Option<SourceWaveformKind>) -> Vec<Def> {
+    let mut v = part_defs(kind, waveform);
+    v.extend(
+        parasitic_parameters(kind_to_io(kind))
+            .iter()
+            .map(|&key| (key, parasitic_parameter_unit(key), false, None)),
+    );
+    v
+}
+
+fn part_defs(kind: SchematicSymbolKind, waveform: Option<SourceWaveformKind>) -> Vec<Def> {
     let unit = match kind {
         SchematicSymbolKind::CurrentSource => "A",
         _ => "V",
@@ -570,6 +591,13 @@ fn defs(kind: SchematicSymbolKind, waveform: Option<SourceWaveformKind>) -> Vec<
             ("a_ol", "", false, Some("single_pole")),
             ("gbw", "Hz", false, Some("single_pole")),
             ("r_out", "Ω", false, Some("single_pole")),
+        ],
+        SchematicSymbolKind::Lisn => vec![
+            ("l", "H", false, None),
+            ("c_supply", "F", false, None),
+            ("c_couple", "F", false, None),
+            ("r_measure", "Ω", false, None),
+            ("r_bleed", "Ω", false, None),
         ],
         SchematicSymbolKind::Ground
         | SchematicSymbolKind::NetLabel
@@ -780,6 +808,13 @@ fn symbol_data(s: &SchematicSymbolDto) -> Result<SymbolData, String> {
                 None
             },
         },
+        SchematicSymbolKind::Lisn => SymbolData::Lisn(ArtificialNetwork {
+            l: p.get("l")?,
+            c_supply: p.get("c_supply")?,
+            c_couple: p.get("c_couple")?,
+            r_measure: p.get("r_measure")?,
+            r_bleed: p.get("r_bleed")?,
+        }),
         SchematicSymbolKind::Ground => SymbolData::Ground,
         SchematicSymbolKind::NetLabel => SymbolData::NetLabel { net: s.net.clone() },
         SchematicSymbolKind::Probe => SymbolData::Probe,
@@ -787,14 +822,21 @@ fn symbol_data(s: &SchematicSymbolDto) -> Result<SymbolData, String> {
 }
 
 fn symbol_to_io(s: &SchematicSymbolDto) -> Result<Symbol, String> {
-    Ok(Symbol {
+    let mut out = Symbol {
         name: s.name.clone(),
         data: symbol_data(s)?,
         position: GridPoint::new(s.x, s.y),
         rotation: rotation(s.rotation)?,
         mirror: s.mirror,
         part: (!s.part.trim().is_empty()).then(|| s.part.clone()),
-    })
+        parasitics: Default::default(),
+    };
+    for key in parasitic_parameters(out.kind()) {
+        if let Some(p) = s.params.iter().find(|p| p.key == *key) {
+            set_parasitic_parameter(&mut out, key, p.value)?;
+        }
+    }
+    Ok(out)
 }
 
 fn param(key: &str, value: f64) -> SchematicParamDto {
@@ -1018,9 +1060,23 @@ fn symbol_from_io(s: &Symbol) -> SchematicSymbolDto {
                 ]);
             }
         }
+        SymbolData::Lisn(an) => {
+            out.params = vec![
+                param("l", an.l),
+                param("c_supply", an.c_supply),
+                param("c_couple", an.c_couple),
+                param("r_measure", an.r_measure),
+                param("r_bleed", an.r_bleed),
+            ];
+        }
         SymbolData::Ground | SymbolData::Probe => {}
         SymbolData::NetLabel { net } => out.net = net.clone(),
     }
+    out.params.extend(
+        parasitic_parameters(s.kind())
+            .iter()
+            .map(|key| param(key, parasitic_parameter(s, key).unwrap_or(0.0))),
+    );
     out
 }
 
@@ -1273,6 +1329,7 @@ fn prefix(kind: SchematicSymbolKind) -> &'static str {
         SchematicSymbolKind::Vcvs => "E",
         SchematicSymbolKind::Vccs => "G",
         SchematicSymbolKind::OpAmp => "U",
+        SchematicSymbolKind::Lisn => "LISN",
         SchematicSymbolKind::Probe => "P",
         SchematicSymbolKind::Ground | SchematicSymbolKind::NetLabel => "",
     }
@@ -1341,6 +1398,7 @@ fn default_data(kind: SchematicSymbolKind) -> SymbolData {
         SchematicSymbolKind::Vcvs => SymbolData::Vcvs { gain: 10.0 },
         SchematicSymbolKind::Vccs => SymbolData::Vccs { gm: 1e-3 },
         SchematicSymbolKind::OpAmp => SymbolData::OpAmp { model: None },
+        SchematicSymbolKind::Lisn => SymbolData::Lisn(ArtificialNetwork::LINE_50_UH),
         SchematicSymbolKind::Ground => SymbolData::Ground,
         SchematicSymbolKind::NetLabel => SymbolData::NetLabel { net: "net".into() },
         SchematicSymbolKind::Probe => SymbolData::Probe,
@@ -1374,6 +1432,7 @@ pub fn schematic_new_symbol(
         rotation: Rotation::R0,
         mirror: false,
         part: None,
+        parasitics: Default::default(),
     });
     // Starting values of the optional groups, so that switching them on gives a valid part.
     let extra: &[(&str, f64)] = match kind {
@@ -1936,6 +1995,11 @@ pub(crate) fn analysis_to_io(d: &SchematicSimDto) -> Result<CircuitAnalysis, Str
             .as_deref()
             .map(controller_from_json)
             .transpose()?,
+        emc: d
+            .emc_json
+            .as_deref()
+            .map(crate::emc::settings_from_json)
+            .transpose()?,
     })
 }
 
@@ -1952,6 +2016,7 @@ pub(crate) fn analysis_from_io(a: &CircuitAnalysis) -> SchematicSimDto {
         period: a.period,
         dc_start: a.dc_start,
         controller_json: a.controller.as_ref().map(controller_to_json),
+        emc_json: a.emc.as_ref().map(crate::emc::settings_to_json),
     }
 }
 
@@ -1986,6 +2051,7 @@ mod tests {
             period: None,
             dc_start: false,
             controller_json: Some(json.clone()),
+            emc_json: None,
         };
         let io = analysis_to_io(&settings).unwrap();
         assert_eq!(analysis_from_io(&io), settings);
@@ -2024,6 +2090,7 @@ mod tests {
             d,
             SchematicSimDto {
                 controller_json: Some(bad),
+                emc_json: None,
                 ..settings
             },
             &RunControl::new(),
@@ -2086,6 +2153,7 @@ mod tests {
             rotation: Rotation::R90,
             mirror: true,
             part: None,
+            parasitics: Default::default(),
         }
     }
 
@@ -2417,6 +2485,7 @@ mod tests {
                 period: Some(10e-6),
                 dc_start: false,
                 controller_json: None,
+                emc_json: None,
             },
             &control,
         )
@@ -2452,6 +2521,7 @@ mod tests {
                 period: Some(10e-6),
                 dc_start: false,
                 controller_json: None,
+                emc_json: None,
             },
             &RunControl::new(),
         )
@@ -2511,6 +2581,7 @@ mod tests {
             period: None,
             dc_start: false,
             controller_json: None,
+            emc_json: None,
         };
         let e = schematic_simulate(buck(), sim.clone(), &control)
             .err()
@@ -2548,6 +2619,7 @@ mod tests {
             period: Some(1e-5),
             dc_start: true,
             controller_json: None,
+            emc_json: None,
         };
         f.project.study.circuit = Some(CircuitStudyDto {
             schematic: schematic.clone(),

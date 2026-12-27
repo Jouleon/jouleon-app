@@ -43,6 +43,7 @@ class ExampleProject {
     'cllc-converter' => l.startExampleCllcTitle,
     'bidirectional-cll' => l.startExampleBidirectionalCllTitle,
     'controlled-buck' => l.startExampleControlledBuckTitle,
+    'emc-half-bridge' => l.startExampleEmcTitle,
     _ => id,
   };
 
@@ -63,6 +64,7 @@ class ExampleProject {
     'cllc-converter' => l.startExampleCllcText,
     'bidirectional-cll' => l.startExampleBidirectionalCllText,
     'controlled-buck' => l.startExampleControlledBuckText,
+    'emc-half-bridge' => l.startExampleEmcText,
     _ => '',
   };
 }
@@ -84,6 +86,7 @@ const exampleProjects = [
   ExampleProject(id: 'push-pull-converter'),
   ExampleProject(id: 'cllc-converter'),
   ExampleProject(id: 'bidirectional-cll'),
+  ExampleProject(id: 'emc-half-bridge', page: AppView.emc),
 ];
 
 /// The example with file name [id] (`buck-optimizer`); `null` if there is none.

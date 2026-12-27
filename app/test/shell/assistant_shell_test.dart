@@ -56,6 +56,11 @@ void main() {
                 app.results.lastOrNull?.phase == ResultPhase.done),
       );
       if (project().calculated == null) {
+        // The EMC page works on the drawing and needs no results; the run brings the plot to the
+        // front.
+        if (e.page == AppView.emc) {
+          expect(app.tabs.active, AppView.emc);
+        }
         await app.openByMenu(AppView.project);
         await app.tapAndCalculate('project.calculate');
       }
@@ -68,7 +73,7 @@ void main() {
         expect(find.byKey(Key('result.${result.id}.total')), findsOneWidget);
       }
       // The page the example is about is in front, its results are one tab away.
-      if (e.page != AppView.project) {
+      if (e.page != AppView.project && e.page != AppView.emc) {
         expect(app.tabs.active, e.page);
       }
       await app.tap('tab.results');

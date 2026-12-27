@@ -37,6 +37,7 @@ const webDemoViews = {
   AppView.schematic,
   AppView.plot,
   AppView.switching,
+  AppView.emc,
   AppView.report,
   AppView.help,
 };

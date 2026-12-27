@@ -307,4 +307,21 @@ void main() {
       expect(germanError(text), startsWith(want), reason: text);
     }
   });
+
+  test('messages of the EMC analysis', () {
+    for (final MapEntry(key: text, value: want) in {
+      '"I [dBµA]" is not a disturbance voltage in dBµV, dBmV or dBm (at 50 Ω)':
+          '„I [dBµA]“ ist keine Störspannung',
+      'unknown limit "cispr99"': 'Diese Version kennt den Grenzwert „cispr99“',
+      'invalid parameter: conducted emission: 50 settling periods of 0.0001 s need at '
+              'least 3060000 time steps, more than 3000000: use fewer settling periods':
+          '50 Einschwingperioden brauchen zu viele Zeitschritte.',
+      'own-x: invalid value in average: is above the quasi-peak limit at 150000 Hz': 'Der Mittelwert-Grenzwert liegt bei 150 kHz über dem Quasi-Spitzen-Grenzwert.',
+      'own-x: invalid value in quasi_peak: invalid parameter: limit line: the frequencies '
+              'must ascend and span a range':
+          'Die Grenzwerttabelle braucht mindestens zwei ansteigende Frequenzen.',
+    }.entries) {
+      expect(germanError(text), startsWith(want), reason: text);
+    }
+  });
 }

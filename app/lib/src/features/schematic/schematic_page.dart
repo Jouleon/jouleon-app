@@ -1099,7 +1099,17 @@ class _SymbolProperties extends ConsumerWidget {
           ),
         ],
         for (final d in defs)
-          if (d.enabledBy == null || (s.param(d.enabledBy!) ?? 0) != 0)
+          if (d.enabledBy == null || (s.param(d.enabledBy!) ?? 0) != 0) ...[
+            if (parasiticKeys.contains(d.key) &&
+                d == defs.firstWhere((x) => parasiticKeys.contains(x.key)))
+              Padding(
+                padding: const EdgeInsets.only(top: 16),
+                child: Text(
+                  context.l10n.schematicParasiticsHint,
+                  key: const Key('schematic.prop.parasitics'),
+                  style: theme.textTheme.bodySmall,
+                ),
+              ),
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: d.flag
@@ -1122,6 +1132,7 @@ class _SymbolProperties extends ConsumerWidget {
                       },
                     ),
             ),
+          ],
         if (s.waveform == SourceWaveformKind.pwl) ...[
           const SizedBox(height: 8),
           // Text that is not a list of pairs is marked and not applied.

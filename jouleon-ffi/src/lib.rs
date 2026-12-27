@@ -13,6 +13,7 @@ pub mod dart_calls;
 mod datasheet;
 pub mod decimate;
 pub mod detail;
+pub mod emc;
 mod field;
 pub mod field_probe;
 mod field_v12;

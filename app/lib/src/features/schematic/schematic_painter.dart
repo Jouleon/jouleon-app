@@ -411,7 +411,7 @@ class SchematicPainter extends CustomPainter {
     if (sym.mirror) canvas.scale(-1, 1);
     // Leads from each pin of the Rust pin table half-way to the symbol origin (a transformer
     // and the controlled kinds draw their own leads: their pins are on several sides, see
-    // [_transformer], [_controlled] and [_opAmp]).
+    // [_transformer], [_controlled], [_opAmp] and [_lisn]).
     if (!_isTransformer(sym.kind) && !_ownLeads(sym.kind)) {
       for (final p in api.pinOffsets(sym.kind)) {
         canvas.drawLine(
@@ -590,6 +590,8 @@ class SchematicPainter extends CustomPainter {
         _controlled(c, sym, api.pinOffsets(sym.kind), pen, fill);
       case SchematicSymbolKind.opAmp:
         _opAmp(c, sym, api.pinOffsets(sym.kind), pen);
+      case SchematicSymbolKind.lisn:
+        _lisn(c, api.pinOffsets(sym.kind), pen);
       case SchematicSymbolKind.ground:
         c.drawLine(Offset.zero, const Offset(0, 0.5), pen);
         c.drawLine(const Offset(-0.7, 0.5), const Offset(0.7, 0.5), pen);
@@ -690,7 +692,8 @@ class SchematicPainter extends CustomPainter {
   static bool _ownLeads(SchematicSymbolKind k) =>
       k == SchematicSymbolKind.vcvs ||
       k == SchematicSymbolKind.vccs ||
-      k == SchematicSymbolKind.opAmp;
+      k == SchematicSymbolKind.opAmp ||
+      k == SchematicSymbolKind.lisn;
 
   /// Controlled source (VCVS, VCCS) in the symbol frame, from the Rust pin table (output pins
   /// 1, 2 on the vertical axis, control pins 3, 4 on the left): a diamond with "+"/"−" (VCVS)
@@ -790,6 +793,51 @@ class SchematicPainter extends CustomPainter {
       } else {
         _minus(c, sym, mark, 0.15, pen);
       }
+    }
+  }
+
+  /// Artificial network in the symbol frame, from the Rust pin table (`supply_1`, `supply_2`,
+  /// `out_1`, `out_2`, `pe`): a box with an inductor in each line and, between the lines, the
+  /// measuring resistors to the reference `pe`.
+  void _lisn(Canvas c, List<SchematicPinDto> pins, Paint pen) {
+    const half = 2.4, bottom = 3.0;
+    c.drawRect(const Rect.fromLTRB(-half, -bottom, half, bottom), pen);
+    for (var line = 0; line < 2; line++) {
+      final supply = pins[line], out = pins[line + 2];
+      final y = supply.y.toDouble();
+      c.drawLine(Offset(supply.x.toDouble(), y), Offset(-1, y), pen);
+      c.drawLine(Offset(1, y), Offset(out.x.toDouble(), y), pen);
+      for (var k = 0; k < 4; k++) {
+        c.drawArc(
+          Rect.fromLTWH(-1 + k * 0.5, y - 0.25, 0.5, 0.5),
+          math.pi,
+          math.pi,
+          false,
+          pen,
+        );
+      }
+      // The measuring resistor from the side of the equipment to the reference.
+      final d = -y.sign;
+      c.drawLine(Offset(1.6, y), Offset(1.6, y + 0.4 * d), pen);
+      c.drawRect(
+        Rect.fromPoints(Offset(1.35, y + 0.4 * d), Offset(1.85, y + 1.5 * d)),
+        pen,
+      );
+      c.drawLine(Offset(1.6, y + 1.5 * d), const Offset(1.6, 0), pen);
+    }
+    final pe = pins[4];
+    c.drawPath(
+      Path()
+        ..moveTo(1.6, 0)
+        ..lineTo(0, 0)
+        ..lineTo(0, 0.6)
+        ..moveTo(0, bottom)
+        ..lineTo(pe.x.toDouble(), pe.y.toDouble()),
+      pen,
+    );
+    // The reference inside, drawn as earth: the wire to the pin would cross line 2.
+    for (final (y, w) in const [(0.6, 0.5), (0.8, 0.32), (1.0, 0.14)]) {
+      c.drawLine(Offset(-w, y), Offset(w, y), pen);
     }
   }
 

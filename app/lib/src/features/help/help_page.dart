@@ -18,6 +18,7 @@ enum HelpTopic {
   mission,
   optimizer,
   plot,
+  emc,
   buck,
   measurement,
   settings,
@@ -311,6 +312,30 @@ Map<HelpTopic, (String, List<HelpSection>)> buildHelpPages(
         heading: l.helpPlotEdgeHeading,
         doc: '#switching-edges-with-real-mosfets',
         lines: [l.helpPlotEdgeLine1, l.helpPlotEdgeLine2, l.helpPlotEdgeLine3],
+      ),
+    ],
+  ),
+  HelpTopic.emc: (
+    l.helpEmcTitle,
+    [
+      (
+        heading: l.helpFirstStepsHeading,
+        doc: '#conducted-emission-emc',
+        lines: [
+          l.helpEmcFirstStepsLine1,
+          l.helpEmcFirstStepsLine2,
+          l.helpEmcFirstStepsLine3,
+        ],
+      ),
+      (
+        heading: l.helpEmcReadHeading,
+        doc: null,
+        lines: [l.helpEmcReadLine1, l.helpEmcReadLine2, l.helpEmcReadLine3],
+      ),
+      (
+        heading: l.helpEmcMeasureHeading,
+        doc: null,
+        lines: [l.helpEmcMeasureLine1],
       ),
     ],
   ),

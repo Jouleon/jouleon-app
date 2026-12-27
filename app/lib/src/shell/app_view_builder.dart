@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../features/buck/buck_page.dart';
 import '../features/datasheet/datasheet_import.dart' show DatasheetView;
+import '../features/emc/emc_page.dart';
 import '../features/field2d/field_page.dart';
 import '../features/help/help_page.dart';
 import '../features/magnetics/magnetics_page.dart';
@@ -39,6 +40,7 @@ Widget buildAppView(AppView view) => switch (view) {
   AppView.schematic => const SchematicPage(),
   AppView.plot => const PlotPage(),
   AppView.switching => const SwitchingPage(),
+  AppView.emc => const EmcPage(),
   AppView.field => const FieldPage(),
   AppView.magnetics => Builder(
     builder: (context) => MagneticsPage(

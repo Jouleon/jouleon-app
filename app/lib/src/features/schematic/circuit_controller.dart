@@ -135,4 +135,16 @@ SchematicSimDto withController(SchematicSimDto s, String? json) =>
       period: s.period,
       dcStart: s.dcStart,
       controllerJson: json,
+      emcJson: s.emcJson,
     );
+
+/// [s] with the settings [json] of the EMC view (`null`: the defaults).
+SchematicSimDto withEmc(SchematicSimDto s, String? json) => SchematicSimDto(
+  analysis: s.analysis,
+  tStop: s.tStop,
+  hMax: s.hMax,
+  period: s.period,
+  dcStart: s.dcStart,
+  controllerJson: s.controllerJson,
+  emcJson: json,
+);

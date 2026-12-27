@@ -78,6 +78,7 @@ class CircuitStudyForm extends ConsumerWidget {
       period: period != null ? period() : a.period,
       dcStart: dcStart ?? a.dcStart,
       controllerJson: a.controllerJson,
+      emcJson: a.emcJson,
     );
 
     final transient = a.analysis == SchematicAnalysis.transient;

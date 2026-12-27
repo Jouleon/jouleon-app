@@ -14,7 +14,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'params.dart';
 import 'transformer.dart';
 
-// These functions are ignored because they are not marked as `pub`: `analysis_from_io`, `analysis_to_io`, `anti_params`, `anti`, `circuit_document`, `circuit_key_unit`, `controller_from_json`, `controller_signal_name`, `controller_to_json`, `default_data`, `defs`, `device_dto`, `diagnostic`, `element_power_dto`, `flag`, `flag`, `from_io`, `gate_params`, `gate`, `get`, `grid`, `held`, `index`, `kind_from_io`, `kind_of`, `kind_to_io`, `new`, `param`, `pins_of`, `point`, `prefix`, `rotation`, `run_dto`, `schematic_error`, `signals`, `study_schematic`, `symbol_data`, `symbol_from_io`, `symbol_to_io`, `to_io`, `transformer_core`, `waveform_params`, `waveform`, `winding`
+// These functions are ignored because they are not marked as `pub`: `analysis_from_io`, `analysis_to_io`, `anti_params`, `anti`, `circuit_document`, `circuit_key_unit`, `controller_from_json`, `controller_signal_name`, `controller_to_json`, `default_data`, `defs`, `device_dto`, `diagnostic`, `element_power_dto`, `flag`, `flag`, `from_io`, `gate_params`, `gate`, `get`, `grid`, `held`, `index`, `kind_from_io`, `kind_of`, `kind_to_io`, `new`, `param`, `part_defs`, `pins_of`, `point`, `prefix`, `rotation`, `run_dto`, `schematic_error`, `signals`, `study_schematic`, `symbol_data`, `symbol_from_io`, `symbol_to_io`, `to_io`, `transformer_core`, `waveform_params`, `waveform`, `winding`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Params`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `hash`, `hash`
 
@@ -895,6 +895,10 @@ class SchematicSimDto {
   /// `None`: open loop.
   final String? controllerJson;
 
+  /// Settings of the EMC analysis as JSON (`crate::emc::emc_settings_from_json`); `None`: the
+  /// defaults. The other analyses do not use them.
+  final String? emcJson;
+
   const SchematicSimDto({
     required this.analysis,
     required this.tStop,
@@ -902,6 +906,7 @@ class SchematicSimDto {
     this.period,
     required this.dcStart,
     this.controllerJson,
+    this.emcJson,
   });
 
   @override
@@ -911,7 +916,8 @@ class SchematicSimDto {
       hMax.hashCode ^
       period.hashCode ^
       dcStart.hashCode ^
-      controllerJson.hashCode;
+      controllerJson.hashCode ^
+      emcJson.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -923,7 +929,8 @@ class SchematicSimDto {
           hMax == other.hMax &&
           period == other.period &&
           dcStart == other.dcStart &&
-          controllerJson == other.controllerJson;
+          controllerJson == other.controllerJson &&
+          emcJson == other.emcJson;
 }
 
 /// A placed symbol (mirrors `jouleon_io::schematic::Symbol`).
@@ -1067,6 +1074,10 @@ enum SchematicSymbolKind {
   /// Operational amplifier, pins `out`, `ref`, `in_plus`, `in_minus`: ideal, or with the
   /// flag `single_pole` finite open-loop gain, one pole and an output resistance.
   opAmp,
+
+  /// Artificial network (LISN) in both supply lines, pins `supply_1`, `supply_2`, `out_1`,
+  /// `out_2`, `pe`.
+  lisn,
 
   /// Ground (node 0), one pin.
   ground,

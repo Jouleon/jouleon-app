@@ -446,8 +446,10 @@ class ProjectController extends Notifier<ProjectState> {
 
   /// Sets the analysis settings of an own-circuit project; does nothing for other
   /// topologies.
-  void setCircuitAnalysis(SchematicSimDto analysis) =>
-      _editCircuit((c) => c.copyWith(analysis: analysis));
+  void setCircuitAnalysis(SchematicSimDto analysis) {
+    if (state.project.study.circuit?.analysis == analysis) return;
+    _editCircuit((c) => c.copyWith(analysis: analysis));
+  }
 
   /// Fixed junction temperature in °C of every library part, or `null` for the
   /// electro-thermal coupling through the thermal setup (format v10).
