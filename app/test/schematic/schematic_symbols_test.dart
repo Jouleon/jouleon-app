@@ -103,6 +103,20 @@ void main() {
     return _Drawing(bytes!);
   }
 
+  test(
+    'artificial network: resistors to the reference, earth clear of line 2',
+    () async {
+      final d = await draw(SchematicSymbolKind.lisn);
+      // Coils on both lines, the resistor boxes between them.
+      expect(d.ink(0, -2), isTrue);
+      expect(d.ink(1.35, -1), isTrue);
+      expect(d.ink(1.35, 1), isTrue);
+      // Earth in the middle, a gap below it, then the coil of line 2.
+      expect(d.ink(0, 0.6), isTrue);
+      expect(d.ink(0, 1.3), isFalse);
+    },
+  );
+
   test('MOSFET: n-channel, normally off', () async {
     final d = await draw(SchematicSymbolKind.mosfet);
     // The channel is broken between drain, substrate and source.

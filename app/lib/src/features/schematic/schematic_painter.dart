@@ -830,12 +830,15 @@ class SchematicPainter extends CustomPainter {
       Path()
         ..moveTo(1.6, 0)
         ..lineTo(0, 0)
-        ..lineTo(0, 1.4)
+        ..lineTo(0, 0.6)
         ..moveTo(0, bottom)
         ..lineTo(pe.x.toDouble(), pe.y.toDouble()),
       pen,
     );
-    c.drawLine(const Offset(-0.5, 1.4), const Offset(0.5, 1.4), pen);
+    // The reference inside, drawn as earth: the wire to the pin would cross line 2.
+    for (final (y, w) in const [(0.6, 0.5), (0.8, 0.32), (1.0, 0.14)]) {
+      c.drawLine(Offset(-w, y), Offset(w, y), pen);
+    }
   }
 
   static bool _isTransformer(SchematicSymbolKind k) =>
