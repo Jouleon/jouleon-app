@@ -49,9 +49,12 @@ String issueText(SketchIssueDto issue, SketchState s) {
   }
 
   return switch (issue.code) {
-    'unknown_part' => l.sketchIssueUnknownPart(
-      part?.label == null ? name : '$name (${part!.label})',
-    ),
+    'unknown_part' => l.sketchIssueUnknownPart(switch (part?.label) {
+      null => name,
+      // The label of the search on the device (`jouleon_io::sketch::find_parts`).
+      'bipolar transistor' => '$name (${l.sketchBipolarTransistor})',
+      final label => '$name ($label)',
+    }),
     'part_name' => l.sketchIssuePartName(name),
     'unsure' => l.sketchIssueUnsure(name),
     'polarity' when part?.kind == SchematicSymbolKind.transformer =>

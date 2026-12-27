@@ -15,6 +15,7 @@ import 'package:jouleon/src/features/assistant/assistant_controller.dart';
 import 'package:jouleon/src/features/assistant/assistant_settings.dart';
 import 'package:jouleon/src/features/assistant/claude_code.dart';
 import 'package:jouleon/src/features/project/project_controller.dart';
+import 'package:jouleon/src/error_log.dart';
 import 'package:jouleon/src/features/sketch/sketch_canvas.dart';
 import 'package:jouleon/src/features/sketch/sketch_controller.dart';
 import 'package:jouleon/src/features/sketch/sketch_model.dart';
@@ -138,6 +139,15 @@ class HeldReview extends SketchApi {
     if (failure != null) throw failure!;
     return super.review(image, draft, title);
   }
+}
+
+/// Keeps where errors were reported.
+class RecordingReporter extends ErrorReporter {
+  final places = <String>[];
+
+  @override
+  Future<void> reportFfi(Object error, StackTrace? stack, String where) async =>
+      places.add(where);
 }
 
 /// The real tracing; the reading answers with [parts] or [error].
@@ -659,6 +669,89 @@ void main() {
       await tester.pump();
       expect((state().hasParts, state().error), (false, null));
     });
+
+    testWidgets('a failure is told and goes into the error log', (
+      tester,
+    ) async {
+      final before = ErrorReporter.instance;
+      final log = ErrorReporter.instance = RecordingReporter();
+      addTearDown(() => ErrorReporter.instance = before);
+      await open(tester, api: FakeReading(error: 'a fault'));
+      await pick(tester);
+      await ctl().findParts();
+      await tester.pump();
+      expect(state().error, currentL10n.sketchFindFailedError('a fault'));
+      expect(log.places, ['find parts']);
+    });
+
+    testWidgets('a new photo that cannot be read ends the search', (
+      tester,
+    ) async {
+      final wait = Completer<void>();
+      await open(
+        tester,
+        api: FakeReading(parts: buckParts(), wait: wait),
+      );
+      await pick(tester);
+      final finding = ctl().findParts();
+      await tester.pump();
+      await tester.runAsync(() => ctl().openPhoto(Uint8List.fromList([1, 2])));
+      expect(state().error, currentL10n.sketchPhotoUnreadableError);
+      expect(state().reading, isFalse);
+      wait.complete();
+      await finding;
+      expect(state().hasParts, isFalse);
+    });
+  });
+
+  test('terminals and bipolar transistors have texts of their own', () {
+    SketchPartDto part(SchematicSymbolKind? kind, String? label) =>
+        SketchPartDto(
+          name: 'A',
+          kind: kind,
+          area: const SketchRectDto(x0: 0, y0: 0, x1: 10, y1: 10),
+          dotsReversed: const [],
+          label: label,
+        );
+    String text(String code, SketchPartDto p) => issueText(
+      SketchIssueDto(
+        key: '$code:A',
+        code: code,
+        level: SketchIssueLevel.check,
+        message: 'from Rust',
+        part_: 'A',
+      ),
+      SketchState(
+        draft: SketchDraftDto(
+          width: 100,
+          height: 100,
+          parts: [p],
+          texts: const [],
+          crossings: const [],
+          joins: const [],
+          accepted: const [],
+          readNets: const [],
+        ),
+      ),
+    );
+    final l = currentL10n;
+    expect(
+      text('value_missing', part(SchematicSymbolKind.netLabel, null)),
+      l.sketchIssueTerminalName('A'),
+    );
+    expect(
+      text('value_missing', part(SchematicSymbolKind.resistor, null)),
+      l.sketchIssueValueMissing('A'),
+    );
+    // The label is that of jouleon_io::sketch::find_parts.
+    expect(
+      text('unknown_part', part(null, 'bipolar transistor')),
+      l.sketchIssueUnknownPart('A (${l.sketchBipolarTransistor})'),
+    );
+    expect(
+      text('unknown_part', part(null, 'lamp')),
+      l.sketchIssueUnknownPart('A (lamp)'),
+    );
   });
 
   testWidgets('a picture that cannot be read is an error, not a crash', (

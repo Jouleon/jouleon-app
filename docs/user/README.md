@@ -1206,9 +1206,12 @@ the start page, turns the photo of a circuit on paper or a whiteboard into a sch
    before you place parts. Draw a dot where crossing wires are connected.
 2. **Parts.** There are three ways, and you can correct every part afterwards:
    - "Find parts" (since 3.12.0) looks for the symbols on your device, without an internet
-     connection, in a few seconds. It finds kinds and directions but does not read values. It makes
-     mistakes, on average one in seven symbols. Many of them are shown as a question, but not all, so
-     compare the result with the photo. A part it missed you add by hand.
+     connection. A small neural network in Jouleon does this; it takes about a second on a desktop
+     computer and longer on a phone. It finds kinds and directions and covers the writing, but does
+     not read names and values. It makes mistakes: of seven symbols about one is missed or taken for
+     another kind, and in most photos it also sees one or two parts where there are none. Many of the
+     mistakes are shown as a question, but not all, so compare the result with the photo. A part it
+     missed you add by hand.
    - Choose "Part" and tap a symbol, or drag a frame around it. "Cover writing" hides text that
      would be taken for a wire.
    - With the cloud assistant set up, "Read with Claude" finds the parts and their values; Jouleon

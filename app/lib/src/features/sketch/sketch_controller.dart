@@ -312,7 +312,7 @@ class SketchController extends Notifier<SketchState> {
   /// Starts over with the picture file [bytes].
   Future<void> openPhoto(Uint8List bytes) async {
     _stopReading();
-    state = state.copyWith(loading: true, error: () => null);
+    state = state.copyWith(loading: true, reading: false, error: () => null);
     try {
       final ui.Image photo;
       try {
@@ -482,6 +482,10 @@ class SketchController extends Notifier<SketchState> {
     } catch (e, st) {
       // Cancelled by the user: nothing to report.
       if (ref.mounted && _control == control) {
+        // The search on the device needs no network and no account: its failure is a fault of ours.
+        if (!cloud && e is! SketchMessage) {
+          ErrorReporter.instance.reportFfi(e, st, 'find parts');
+        }
         _fail(
           e is SketchMessage
               ? e
@@ -503,7 +507,8 @@ class SketchController extends Notifier<SketchState> {
     }
   }
 
-  /// Ends the running reading.
+  /// Ends the running reading. A search on the device runs to its end (about a second), but its
+  /// result is dropped.
   void cancelReading() {
     _stopReading();
     state = state.copyWith(reading: false);

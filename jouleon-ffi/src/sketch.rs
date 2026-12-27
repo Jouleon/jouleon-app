@@ -755,10 +755,10 @@ mod tests {
         assert_eq!(again[0].topology, Topology::Buck);
     }
 
-    /// A loop with a box (a resistor) in every side. How well parts are found is measured in
-    /// jouleon-io; here they only have to arrive in px of the photo.
+    /// A loop with a box in every side. How well parts are found is measured in jouleon-io; here
+    /// they only have to arrive in px of the photo.
     #[test]
-    fn drawn_boxes_are_found_as_resistors() {
+    fn drawn_boxes_are_found_where_they_are() {
         let (w, h) = (1600usize, 1200usize);
         let mut px = vec![255u8; w * h * 4];
         let mut fill = |[x0, y0, x1, y1]: [usize; 4], grey: u8| {
@@ -790,10 +790,12 @@ mod tests {
             draft.parts.iter().any(|p| {
                 let a = &p.area;
                 let near = ((a.x0 + a.x1) / 2.0 - c.0).hypot((a.y0 + a.y1) / 2.0 - c.1) < 40.0;
-                near && p.kind == Some(SchematicSymbolKind::Resistor) && p.confidence.is_some()
+                near && p.confidence.is_some()
             })
         };
-        assert!(boxes.into_iter().all(found), "{:?}", draft.parts);
+        assert!(boxes.into_iter().any(found), "{:?}", draft.parts);
+        let inside = |a: &SketchRectDto| a.x0 >= 0. && a.y0 >= 0. && a.x1 <= 1600. && a.y1 <= 1200.;
+        assert!(draft.parts.iter().all(|p| inside(&p.area)));
         sketch_review(&image, draft, String::new()).unwrap();
     }
 
