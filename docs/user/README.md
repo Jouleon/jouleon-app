@@ -968,14 +968,16 @@ claude mcp add --transport http jouleon http://127.0.0.1:<port>/mcp \
   --header "Authorization: Bearer <token>"
 ```
 
-`jouleon mcp --http --port <port>` prints a new token at start; `--token <token>` or the environment
-variable `JOULEON_MCP_TOKEN` sets one, `--no-token` turns the check off (loopback addresses only).
+`jouleon mcp --http --port <port>` prints a new token at start. The environment variable
+`JOULEON_MCP_TOKEN` sets one; `--token <token>` does too, but other users of the computer can see it in the
+list of processes. `--no-token` turns the check off (loopback addresses only). The server accepts at most
+128 connections and 100 sessions at the same time.
 
 Without the app, Claude Desktop uses the MCP package and Claude Code the command-line program `jouleon`
-(`jouleon mcp`); both offer the same tools and are part of every release from 3.12 on. The guide
+(`jouleon mcp`); both offer the same tools and are part of every release from 3.11.1 on. The guide
 [Jouleon in Claude](https://github.com/jouleon/jouleon/wiki/MCP-Server) shows each way step by step.
 
-**New circuits (since 3.12).** Agents can also create a circuit of their own: `schematic_create` turns a
+**New circuits (since 3.11.1).** Agents can also create a circuit of their own: `schematic_create` turns a
 netlist into a schematic with probes. The agent saves it as `*.jsch.json`, and you open it in the schematic
 editor ("File" › "Open …").
 
