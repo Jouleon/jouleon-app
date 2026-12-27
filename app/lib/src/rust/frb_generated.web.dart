@@ -27,6 +27,7 @@ import 'params.dart';
 import 'passives.dart';
 import 'plecs.dart';
 import 'schematic.dart';
+import 'sketch.dart';
 import 'transformer.dart';
 
 abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
@@ -68,6 +69,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CrossPlatformFinalizerArg
   get rust_arc_decrement_strong_count_RunControlPtr => wire
       .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunControl;
+
+  CrossPlatformFinalizerArg
+  get rust_arc_decrement_strong_count_SketchImagePtr => wire
+      .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSketchImage;
 
   CrossPlatformFinalizerArg
   get rust_arc_decrement_strong_count_SurrogateControlPtr => wire
@@ -125,6 +130,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   RunControl
   dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunControl(
+    dynamic raw,
+  );
+
+  @protected
+  SketchImage
+  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSketchImage(
     dynamic raw,
   );
 
@@ -189,6 +200,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  SketchImage
+  dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSketchImage(
+    dynamic raw,
+  );
+
+  @protected
   SurrogateControl
   dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSurrogateControl(
     dynamic raw,
@@ -209,6 +226,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   FutureOr<PlatformReplyDto> Function(PlatformPromptDto)
   dco_decode_DartFn_Inputs_platform_prompt_dto_Output_platform_reply_dto_AnyhowException(
+    dynamic raw,
+  );
+
+  @protected
+  FutureOr<PlatformReplyDto> Function(PlatformPromptDto, Uint8List)
+  dco_decode_DartFn_Inputs_platform_prompt_dto_list_prim_u_8_strict_Output_platform_reply_dto_AnyhowException(
     dynamic raw,
   );
 
@@ -260,6 +283,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   RunControl
   dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunControl(
+    dynamic raw,
+  );
+
+  @protected
+  SketchImage
+  dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSketchImage(
     dynamic raw,
   );
 
@@ -538,6 +567,24 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SchematicSymbolKind dco_decode_box_autoadd_schematic_symbol_kind(dynamic raw);
+
+  @protected
+  SketchDraftDto dco_decode_box_autoadd_sketch_draft_dto(dynamic raw);
+
+  @protected
+  SketchJoinDto dco_decode_box_autoadd_sketch_join_dto(dynamic raw);
+
+  @protected
+  SketchPinDto dco_decode_box_autoadd_sketch_pin_dto(dynamic raw);
+
+  @protected
+  SketchPointDto dco_decode_box_autoadd_sketch_point_dto(dynamic raw);
+
+  @protected
+  SketchSide dco_decode_box_autoadd_sketch_side(dynamic raw);
+
+  @protected
+  SketchValueSource dco_decode_box_autoadd_sketch_value_source(dynamic raw);
 
   @protected
   SourceWaveformKind dco_decode_box_autoadd_source_waveform_kind(dynamic raw);
@@ -930,6 +977,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<bool> dco_decode_list_bool(dynamic raw);
+
+  @protected
   List<BsatPointDto> dco_decode_list_bsat_point_dto(dynamic raw);
 
   @protected
@@ -1155,6 +1205,42 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<SimulationModeDto> dco_decode_list_simulation_mode_dto(dynamic raw);
 
   @protected
+  List<SketchCrossingDto> dco_decode_list_sketch_crossing_dto(dynamic raw);
+
+  @protected
+  List<SketchIssueDto> dco_decode_list_sketch_issue_dto(dynamic raw);
+
+  @protected
+  List<SketchJoinDto> dco_decode_list_sketch_join_dto(dynamic raw);
+
+  @protected
+  List<SketchLineDto> dco_decode_list_sketch_line_dto(dynamic raw);
+
+  @protected
+  List<SketchNetDto> dco_decode_list_sketch_net_dto(dynamic raw);
+
+  @protected
+  List<SketchPartDto> dco_decode_list_sketch_part_dto(dynamic raw);
+
+  @protected
+  List<SketchPartViewDto> dco_decode_list_sketch_part_view_dto(dynamic raw);
+
+  @protected
+  List<SketchPinDto> dco_decode_list_sketch_pin_dto(dynamic raw);
+
+  @protected
+  List<SketchPinViewDto> dco_decode_list_sketch_pin_view_dto(dynamic raw);
+
+  @protected
+  List<SketchPointDto> dco_decode_list_sketch_point_dto(dynamic raw);
+
+  @protected
+  List<SketchReadNetDto> dco_decode_list_sketch_read_net_dto(dynamic raw);
+
+  @protected
+  List<SketchRectDto> dco_decode_list_sketch_rect_dto(dynamic raw);
+
+  @protected
   List<SurrogatePointDto> dco_decode_list_surrogate_point_dto(dynamic raw);
 
   @protected
@@ -1175,7 +1261,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<TemplateHintDto> dco_decode_list_template_hint_dto(dynamic raw);
+
+  @protected
   List<TemplateInfoDto> dco_decode_list_template_info_dto(dynamic raw);
+
+  @protected
+  List<TemplateMatchDto> dco_decode_list_template_match_dto(dynamic raw);
 
   @protected
   List<TemplateParameterDto> dco_decode_list_template_parameter_dto(
@@ -1457,6 +1549,23 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  SketchJoinDto? dco_decode_opt_box_autoadd_sketch_join_dto(dynamic raw);
+
+  @protected
+  SketchPinDto? dco_decode_opt_box_autoadd_sketch_pin_dto(dynamic raw);
+
+  @protected
+  SketchPointDto? dco_decode_opt_box_autoadd_sketch_point_dto(dynamic raw);
+
+  @protected
+  SketchSide? dco_decode_opt_box_autoadd_sketch_side(dynamic raw);
+
+  @protected
+  SketchValueSource? dco_decode_opt_box_autoadd_sketch_value_source(
+    dynamic raw,
+  );
+
+  @protected
   SourceWaveformKind? dco_decode_opt_box_autoadd_source_waveform_kind(
     dynamic raw,
   );
@@ -1680,6 +1789,57 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SimulationRun dco_decode_simulation_run(dynamic raw);
 
   @protected
+  SketchCrossingDto dco_decode_sketch_crossing_dto(dynamic raw);
+
+  @protected
+  SketchDraftDto dco_decode_sketch_draft_dto(dynamic raw);
+
+  @protected
+  SketchIssueDto dco_decode_sketch_issue_dto(dynamic raw);
+
+  @protected
+  SketchIssueLevel dco_decode_sketch_issue_level(dynamic raw);
+
+  @protected
+  SketchJoinDto dco_decode_sketch_join_dto(dynamic raw);
+
+  @protected
+  SketchLineDto dco_decode_sketch_line_dto(dynamic raw);
+
+  @protected
+  SketchNetDto dco_decode_sketch_net_dto(dynamic raw);
+
+  @protected
+  SketchPartDto dco_decode_sketch_part_dto(dynamic raw);
+
+  @protected
+  SketchPartViewDto dco_decode_sketch_part_view_dto(dynamic raw);
+
+  @protected
+  SketchPinDto dco_decode_sketch_pin_dto(dynamic raw);
+
+  @protected
+  SketchPinViewDto dco_decode_sketch_pin_view_dto(dynamic raw);
+
+  @protected
+  SketchPointDto dco_decode_sketch_point_dto(dynamic raw);
+
+  @protected
+  SketchReadNetDto dco_decode_sketch_read_net_dto(dynamic raw);
+
+  @protected
+  SketchRectDto dco_decode_sketch_rect_dto(dynamic raw);
+
+  @protected
+  SketchReviewDto dco_decode_sketch_review_dto(dynamic raw);
+
+  @protected
+  SketchSide dco_decode_sketch_side(dynamic raw);
+
+  @protected
+  SketchValueSource dco_decode_sketch_value_source(dynamic raw);
+
+  @protected
   SourceWaveformKind dco_decode_source_waveform_kind(dynamic raw);
 
   @protected
@@ -1743,7 +1903,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   TemplateGroupDto dco_decode_template_group_dto(dynamic raw);
 
   @protected
+  TemplateHintDto dco_decode_template_hint_dto(dynamic raw);
+
+  @protected
   TemplateInfoDto dco_decode_template_info_dto(dynamic raw);
+
+  @protected
+  TemplateMatchDto dco_decode_template_match_dto(dynamic raw);
 
   @protected
   TemplateParameterDto dco_decode_template_parameter_dto(dynamic raw);
@@ -2006,6 +2172,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  SketchImage
+  sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSketchImage(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   SurrogateControl
   sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSurrogateControl(
     SseDeserializer deserializer,
@@ -2062,6 +2234,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   RunControl
   sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunControl(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  SketchImage
+  sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSketchImage(
     SseDeserializer deserializer,
   );
 
@@ -2125,6 +2303,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   RunControl
   sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunControl(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  SketchImage
+  sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSketchImage(
     SseDeserializer deserializer,
   );
 
@@ -2503,6 +2687,34 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SchematicSymbolKind sse_decode_box_autoadd_schematic_symbol_kind(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  SketchDraftDto sse_decode_box_autoadd_sketch_draft_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  SketchJoinDto sse_decode_box_autoadd_sketch_join_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  SketchPinDto sse_decode_box_autoadd_sketch_pin_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  SketchPointDto sse_decode_box_autoadd_sketch_point_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  SketchSide sse_decode_box_autoadd_sketch_side(SseDeserializer deserializer);
+
+  @protected
+  SketchValueSource sse_decode_box_autoadd_sketch_value_source(
     SseDeserializer deserializer,
   );
 
@@ -2995,6 +3207,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<bool> sse_decode_list_bool(SseDeserializer deserializer);
+
+  @protected
   List<BsatPointDto> sse_decode_list_bsat_point_dto(
     SseDeserializer deserializer,
   );
@@ -3296,6 +3511,66 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<SketchCrossingDto> sse_decode_list_sketch_crossing_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<SketchIssueDto> sse_decode_list_sketch_issue_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<SketchJoinDto> sse_decode_list_sketch_join_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<SketchLineDto> sse_decode_list_sketch_line_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<SketchNetDto> sse_decode_list_sketch_net_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<SketchPartDto> sse_decode_list_sketch_part_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<SketchPartViewDto> sse_decode_list_sketch_part_view_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<SketchPinDto> sse_decode_list_sketch_pin_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<SketchPinViewDto> sse_decode_list_sketch_pin_view_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<SketchPointDto> sse_decode_list_sketch_point_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<SketchReadNetDto> sse_decode_list_sketch_read_net_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<SketchRectDto> sse_decode_list_sketch_rect_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<SurrogatePointDto> sse_decode_list_surrogate_point_dto(
     SseDeserializer deserializer,
   );
@@ -3324,7 +3599,17 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<TemplateHintDto> sse_decode_list_template_hint_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<TemplateInfoDto> sse_decode_list_template_info_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<TemplateMatchDto> sse_decode_list_template_match_dto(
     SseDeserializer deserializer,
   );
 
@@ -3698,6 +3983,31 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  SketchJoinDto? sse_decode_opt_box_autoadd_sketch_join_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  SketchPinDto? sse_decode_opt_box_autoadd_sketch_pin_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  SketchPointDto? sse_decode_opt_box_autoadd_sketch_point_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  SketchSide? sse_decode_opt_box_autoadd_sketch_side(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  SketchValueSource? sse_decode_opt_box_autoadd_sketch_value_source(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   SourceWaveformKind? sse_decode_opt_box_autoadd_source_waveform_kind(
     SseDeserializer deserializer,
   );
@@ -3985,6 +4295,63 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SimulationRun sse_decode_simulation_run(SseDeserializer deserializer);
 
   @protected
+  SketchCrossingDto sse_decode_sketch_crossing_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  SketchDraftDto sse_decode_sketch_draft_dto(SseDeserializer deserializer);
+
+  @protected
+  SketchIssueDto sse_decode_sketch_issue_dto(SseDeserializer deserializer);
+
+  @protected
+  SketchIssueLevel sse_decode_sketch_issue_level(SseDeserializer deserializer);
+
+  @protected
+  SketchJoinDto sse_decode_sketch_join_dto(SseDeserializer deserializer);
+
+  @protected
+  SketchLineDto sse_decode_sketch_line_dto(SseDeserializer deserializer);
+
+  @protected
+  SketchNetDto sse_decode_sketch_net_dto(SseDeserializer deserializer);
+
+  @protected
+  SketchPartDto sse_decode_sketch_part_dto(SseDeserializer deserializer);
+
+  @protected
+  SketchPartViewDto sse_decode_sketch_part_view_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  SketchPinDto sse_decode_sketch_pin_dto(SseDeserializer deserializer);
+
+  @protected
+  SketchPinViewDto sse_decode_sketch_pin_view_dto(SseDeserializer deserializer);
+
+  @protected
+  SketchPointDto sse_decode_sketch_point_dto(SseDeserializer deserializer);
+
+  @protected
+  SketchReadNetDto sse_decode_sketch_read_net_dto(SseDeserializer deserializer);
+
+  @protected
+  SketchRectDto sse_decode_sketch_rect_dto(SseDeserializer deserializer);
+
+  @protected
+  SketchReviewDto sse_decode_sketch_review_dto(SseDeserializer deserializer);
+
+  @protected
+  SketchSide sse_decode_sketch_side(SseDeserializer deserializer);
+
+  @protected
+  SketchValueSource sse_decode_sketch_value_source(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   SourceWaveformKind sse_decode_source_waveform_kind(
     SseDeserializer deserializer,
   );
@@ -4072,7 +4439,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   TemplateGroupDto sse_decode_template_group_dto(SseDeserializer deserializer);
 
   @protected
+  TemplateHintDto sse_decode_template_hint_dto(SseDeserializer deserializer);
+
+  @protected
   TemplateInfoDto sse_decode_template_info_dto(SseDeserializer deserializer);
+
+  @protected
+  TemplateMatchDto sse_decode_template_match_dto(SseDeserializer deserializer);
 
   @protected
   TemplateParameterDto sse_decode_template_parameter_dto(
@@ -4411,6 +4784,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void
+  sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSketchImage(
+    SketchImage self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void
   sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSurrogateControl(
     SurrogateControl self,
     SseSerializer serializer,
@@ -4481,6 +4861,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void
+  sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSketchImage(
+    SketchImage self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void
   sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSurrogateControl(
     SurrogateControl self,
     SseSerializer serializer,
@@ -4504,6 +4891,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void
   sse_encode_DartFn_Inputs_platform_prompt_dto_Output_platform_reply_dto_AnyhowException(
     FutureOr<PlatformReplyDto> Function(PlatformPromptDto) self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void
+  sse_encode_DartFn_Inputs_platform_prompt_dto_list_prim_u_8_strict_Output_platform_reply_dto_AnyhowException(
+    FutureOr<PlatformReplyDto> Function(PlatformPromptDto, Uint8List) self,
     SseSerializer serializer,
   );
 
@@ -4563,6 +4957,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void
   sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunControl(
     RunControl self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void
+  sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSketchImage(
+    SketchImage self,
     SseSerializer serializer,
   );
 
@@ -5031,6 +5432,42 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_schematic_symbol_kind(
     SchematicSymbolKind self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_sketch_draft_dto(
+    SketchDraftDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_sketch_join_dto(
+    SketchJoinDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_sketch_pin_dto(
+    SketchPinDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_sketch_point_dto(
+    SketchPointDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_sketch_side(
+    SketchSide self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_sketch_value_source(
+    SketchValueSource self,
     SseSerializer serializer,
   );
 
@@ -5677,6 +6114,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_bool(List<bool> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_bsat_point_dto(
     List<BsatPointDto> self,
     SseSerializer serializer,
@@ -6067,6 +6507,78 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_sketch_crossing_dto(
+    List<SketchCrossingDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_sketch_issue_dto(
+    List<SketchIssueDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_sketch_join_dto(
+    List<SketchJoinDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_sketch_line_dto(
+    List<SketchLineDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_sketch_net_dto(
+    List<SketchNetDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_sketch_part_dto(
+    List<SketchPartDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_sketch_part_view_dto(
+    List<SketchPartViewDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_sketch_pin_dto(
+    List<SketchPinDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_sketch_pin_view_dto(
+    List<SketchPinViewDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_sketch_point_dto(
+    List<SketchPointDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_sketch_read_net_dto(
+    List<SketchReadNetDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_sketch_rect_dto(
+    List<SketchRectDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_surrogate_point_dto(
     List<SurrogatePointDto> self,
     SseSerializer serializer,
@@ -6103,8 +6615,20 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_template_hint_dto(
+    List<TemplateHintDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_template_info_dto(
     List<TemplateInfoDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_template_match_dto(
+    List<TemplateMatchDto> self,
     SseSerializer serializer,
   );
 
@@ -6563,6 +7087,36 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_sketch_join_dto(
+    SketchJoinDto? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_sketch_pin_dto(
+    SketchPinDto? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_sketch_point_dto(
+    SketchPointDto? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_sketch_side(
+    SketchSide? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_sketch_value_source(
+    SketchValueSource? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_source_waveform_kind(
     SourceWaveformKind? self,
     SseSerializer serializer,
@@ -6944,6 +7498,87 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_simulation_run(SimulationRun self, SseSerializer serializer);
 
   @protected
+  void sse_encode_sketch_crossing_dto(
+    SketchCrossingDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_sketch_draft_dto(
+    SketchDraftDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_sketch_issue_dto(
+    SketchIssueDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_sketch_issue_level(
+    SketchIssueLevel self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_sketch_join_dto(SketchJoinDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_sketch_line_dto(SketchLineDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_sketch_net_dto(SketchNetDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_sketch_part_dto(SketchPartDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_sketch_part_view_dto(
+    SketchPartViewDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_sketch_pin_dto(SketchPinDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_sketch_pin_view_dto(
+    SketchPinViewDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_sketch_point_dto(
+    SketchPointDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_sketch_read_net_dto(
+    SketchReadNetDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_sketch_rect_dto(SketchRectDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_sketch_review_dto(
+    SketchReviewDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_sketch_side(SketchSide self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_sketch_value_source(
+    SketchValueSource self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_source_waveform_kind(
     SourceWaveformKind self,
     SseSerializer serializer,
@@ -7052,8 +7687,20 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_template_hint_dto(
+    TemplateHintDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_template_info_dto(
     TemplateInfoDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_template_match_dto(
+    TemplateMatchDto self,
     SseSerializer serializer,
   );
 
@@ -7555,6 +8202,22 @@ class RustLibWire implements BaseWire {
       );
 
   void
+  rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSketchImage(
+    int ptr,
+  ) => wasmModule
+      .rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSketchImage(
+        ptr,
+      );
+
+  void
+  rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSketchImage(
+    int ptr,
+  ) => wasmModule
+      .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSketchImage(
+        ptr,
+      );
+
+  void
   rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSurrogateControl(
     int ptr,
   ) => wasmModule
@@ -7670,6 +8333,16 @@ extension type RustLibWasmModule._(JSObject _) implements JSObject {
 
   external void
   rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunControl(
+    int ptr,
+  );
+
+  external void
+  rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSketchImage(
+    int ptr,
+  );
+
+  external void
+  rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSketchImage(
     int ptr,
   );
 

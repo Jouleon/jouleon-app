@@ -33,6 +33,9 @@ flutter_rust_bridge = "=2.13.0"
 # Built-in assistant (P6-APP-01): conversation loop, tool calls and number guard.
 jouleon-ai = { workspace = true }
 serde_json = { workspace = true }
+# The photo of a drawing as PNG for the language model (`src/sketch.rs`). MIT OR Apache-2.0, pure
+# Rust; already in the dependency tree.
+png = "0.18"
 # Serde names of the datasheet enums in the import dialog view (`src/datasheet.rs`).
 serde = { workspace = true }
 

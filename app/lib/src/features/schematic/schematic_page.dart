@@ -15,9 +15,12 @@ import '../../error_log.dart';
 import '../../layout.dart';
 import '../../messages.dart';
 import '../../rust/schematic.dart';
+import '../../rust/sketch.dart';
 import '../../shell/app_view.dart';
 import '../../units.dart';
 import '../project/project_controller.dart';
+import '../sketch/sketch_page.dart';
+import '../sketch/sketch_panels.dart' show TemplateMatchCards;
 import 'schematic_api.dart';
 import 'schematic_canvas.dart';
 import 'schematic_controller.dart';
@@ -156,6 +159,53 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
     } catch (e, st) {
       _error(e, st, 'import SPICE');
     }
+  }
+
+  /// Opens the import of a photo of a hand-drawn circuit; its schematic replaces the drawing.
+  Future<void> importSketch() => openSketchImport(
+    context,
+    onSchematic: (d) async {
+      if (!await _confirmDiscard()) return false;
+      _ctl.load(d, dirty: true);
+      _fitSoon();
+      canvasKey.currentState?.focusSoon();
+      return true;
+    },
+  );
+
+  /// Compares the circuit with the converter templates and offers a project of a match.
+  Future<void> recogniseConverter() async {
+    final List<TemplateMatchDto> matches;
+    try {
+      matches = schematicTemplates(schematic: ref.read(schematicProvider).doc);
+    } catch (e, st) {
+      _error(e, st, 'recognise converter');
+      return;
+    }
+    final match = await showDialog<TemplateMatchDto>(
+      context: context,
+      builder: (c) => AlertDialog(
+        key: const Key('schematic.recognised'),
+        content: SizedBox(
+          width: 420,
+          child: matches.isEmpty
+              ? Text(c.l10n.sketchTemplateNone)
+              : SingleChildScrollView(
+                  child: TemplateMatchCards(
+                    matches: matches,
+                    onOpen: (m) => Navigator.pop(c, m),
+                  ),
+                ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c),
+            child: Text(c.l10n.sketchClose),
+          ),
+        ],
+      ),
+    );
+    if (match != null && mounted) await openTemplateMatch(ref, match);
   }
 
   Future<void> exportSpice() async {
@@ -497,10 +547,23 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
         importSpice,
       ),
       item(
+        'importSketch',
+        Icons.draw_outlined,
+        l10n.schematicToolbarImportSketch,
+        importSketch,
+      ),
+      item(
         'exportSpice',
         Icons.output,
         l10n.schematicToolbarExportSpice,
         exportSpice,
+      ),
+      const Divider(height: 1),
+      item(
+        'recognise',
+        Icons.troubleshoot_outlined,
+        l10n.schematicMenuRecognise,
+        recogniseConverter,
       ),
       if (!linked) ...[
         const Divider(height: 1),

@@ -2,6 +2,7 @@
 // reply and status parsing, error mapping, cancel and temp-directory cleanup with a fake
 // process, and the settings switch (desktop only).
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -264,6 +265,62 @@ void main() {
       expect(Directory(l.cwd).existsSync(), isFalse);
     });
 
+    test('a picture goes in as a message of a JSON stream', () async {
+      final log = <Launch>[];
+      final r =
+          await client(
+            log: log,
+            onLaunch: (_) => FakeProcess(
+              ok(
+                '{"type":"system","subtype":"init"}\n'
+                '{"type":"assistant","message":{"content":[]}}\n'
+                '{"type":"result","is_error":false,"result":"{\\"parts\\": []}"}\n'
+                '{"type":"system","subtype":"end"}\n',
+              ),
+            ),
+          ).generate(
+            executable: '/home/u/.local/bin/claude',
+            model: 'claude-opus-5-5',
+            request: request,
+            png: Uint8List.fromList([1, 2, 3]),
+          );
+      expect(r.error, isNull);
+      expect(r.text, '{"parts": []}');
+      final l = log.single;
+      expect(l.arguments.take(6), [
+        '-p',
+        '--input-format',
+        'stream-json',
+        '--output-format',
+        'stream-json',
+        '--verbose',
+      ]);
+      // Everything after the formats is the isolated turn without a picture.
+      expect(
+        l.arguments.skip(6),
+        ClaudeCodeClient.turnArguments(
+          model: 'claude-opus-5-5',
+          systemPromptFile:
+              l.arguments[l.arguments.indexOf('--system-prompt-file') + 1],
+        ).skip(3),
+      );
+      // One line, the picture before the text.
+      expect(l.stdin!.trimRight(), isNot(contains('\n')));
+      final message = jsonDecode(l.stdin!) as Map<String, Object?>;
+      expect(message['type'], 'user');
+      expect((message['message']! as Map)['content'], [
+        {
+          'type': 'image',
+          'source': {
+            'type': 'base64',
+            'media_type': 'image/png',
+            'data': base64Encode([1, 2, 3]),
+          },
+        },
+        {'type': 'text', 'text': request.prompt},
+      ]);
+    });
+
     test(
       'errors: not signed in, usage limit, other, no JSON, no start',
       () async {
@@ -299,6 +356,21 @@ void main() {
         expect(noStart.error, contains('gone'));
       },
     );
+
+    test('cancel also ends a turn that is just starting', () async {
+      final started = Completer<ClaudeProcess>();
+      final p = FakeProcess();
+      final log = <Launch>[];
+      final c = client(log: log, onLaunch: (_) => started.future);
+      final reply = c.generate(executable: 'e', model: 'm', request: request);
+      while (log.isEmpty) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      c.cancel();
+      started.complete(p);
+      expect((await reply).error, isNotNull);
+      expect(p.killed, isTrue);
+    });
 
     test('cancel kills the running process and cleans up', () async {
       final p = FakeProcess();

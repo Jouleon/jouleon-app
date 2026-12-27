@@ -11,6 +11,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -129,19 +130,26 @@ class ClaudeCodeClient {
   /// Processes of the running turn and status check; [cancel] ends them.
   final Set<ClaudeProcess> _running = {};
 
+  /// Counts [cancel], for a turn whose process is still being started.
+  int _cancels = 0;
+
   /// Name of the system prompt file in the turn's temporary directory.
   static const systemPromptFileName = 'system-prompt.txt';
 
   /// The arguments of one isolated turn: print mode with JSON output, the given model and
   /// system prompt, no built-in tools, no MCP servers, no permission prompts, no saved session,
-  /// no user/project settings (hooks, plugins), one turn. The prompt comes on stdin.
+  /// no user/project settings (hooks, plugins), one turn. The prompt comes on stdin; with a
+  /// [picture] as a stream of JSON messages ([pictureMessage]), the only input that takes one.
   static List<String> turnArguments({
     required String model,
     required String systemPromptFile,
+    bool picture = false,
   }) => [
     '-p',
+    if (picture) ...['--input-format', 'stream-json'],
     '--output-format',
-    'json',
+    // Input and output formats go together; print mode streams only with `--verbose`.
+    if (picture) ...['stream-json', '--verbose'] else 'json',
     if (model.trim().isNotEmpty) ...['--model', model.trim()],
     '--system-prompt-file',
     systemPromptFile,
@@ -308,7 +316,30 @@ class ClaudeCodeClient {
     );
   }
 
-  /// Generates the reply to [request] with [model] on [executable]. Never throws: failures come
+  /// The user message on stdin for a turn with a picture: the [png] first, then [prompt].
+  static String pictureMessage(String prompt, Uint8List png) {
+    final message = jsonEncode({
+      'type': 'user',
+      'message': {
+        'role': 'user',
+        'content': [
+          {
+            'type': 'image',
+            'source': {
+              'type': 'base64',
+              'media_type': 'image/png',
+              'data': base64Encode(png),
+            },
+          },
+          {'type': 'text', 'text': prompt},
+        ],
+      },
+    });
+    return '$message\n';
+  }
+
+  /// Generates the reply to [request] with [model] on [executable]; [png] is shown to the model
+  /// with it. Never throws: failures come
   /// back in [PlatformReplyDto.error], which the Rust loop reports as the turn's error. The
   /// turn runs in a new empty temporary directory (no project `CLAUDE.md` or settings are
   /// picked up), which is deleted afterwards.
@@ -316,21 +347,33 @@ class ClaudeCodeClient {
     required String executable,
     required String model,
     required PlatformPromptDto request,
+    Uint8List? png,
   }) async {
     Directory? dir;
+    final cancels = _cancels;
     try {
       dir = await _createTempDir();
       final slash = _windows ? r'\' : '/';
       final systemFile = '${dir.path}$slash$systemPromptFileName';
       await File(systemFile).writeAsString(request.system, flush: true);
+      if (_cancels != cancels) {
+        return const PlatformReplyDto(text: '', error: 'cancelled');
+      }
       final p = await _launch(
         executable,
-        turnArguments(model: model, systemPromptFile: systemFile),
+        turnArguments(
+          model: model,
+          systemPromptFile: systemFile,
+          picture: png != null,
+        ),
         workingDirectory: dir.path,
         environment: _childEnvironment(executable),
-        stdin: request.prompt,
+        stdin: png == null
+            ? request.prompt
+            : pictureMessage(request.prompt, png),
       );
       _running.add(p);
+      if (_cancels != cancels) p.kill();
       try {
         return parseTurn(await p.done);
       } finally {
@@ -351,7 +394,8 @@ class ClaudeCodeClient {
     }
   }
 
-  /// Maps the output of `claude -p --output-format json` to a reply or an error.
+  /// Maps the output of `claude -p` (one JSON object, or the `result` line of a stream) to a reply
+  /// or an error.
   static PlatformReplyDto parseTurn(ClaudeExit r) {
     final json = _decodeObject(r.stdout);
     if (json != null) {
@@ -392,6 +436,7 @@ class ClaudeCodeClient {
 
   /// Ends the running turn or status check (the assistant's cancel button, a closed session).
   void cancel() {
+    _cancels++;
     for (final p in _running.toList()) {
       p.kill();
     }
@@ -404,14 +449,18 @@ class ClaudeCodeClient {
       final v = jsonDecode(t);
       return v is Map<String, Object?> ? v : null;
     } catch (_) {
-      // `--output-format json` writes one object; take the last line that is one.
+      // `--output-format json` writes one object, `stream-json` one per line, the result last:
+      // take the last result, else the last line that is an object.
+      Map<String, Object?>? last;
       for (final line in t.split('\n').reversed) {
         try {
           final v = jsonDecode(line.trim());
-          if (v is Map<String, Object?>) return v;
+          if (v is! Map<String, Object?>) continue;
+          if (v['type'] == 'result') return v;
+          last ??= v;
         } catch (_) {}
       }
-      return null;
+      return last;
     }
   }
 
