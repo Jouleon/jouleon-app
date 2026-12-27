@@ -1430,7 +1430,7 @@ works as before. Desktop (Windows, Linux) and Android; the web demo has no Git.
 
 What is in a workspace: `projects/<name>.jouleon` (one file per project), `library/parts/`
 (one file per part of your own library) and `jouleon-workspace.json`. Results are never
-committed; they are recalculated after a sync. File layout:
+committed; they are recalculated after a sync. One file may have at most 100 MB. File layout:
 [project-format.md, "Git workspaces"](https://github.com/jouleon/jouleon/blob/main/docs/project-format.md#git-workspaces).
 
 ### Create, clone or connect a workspace
@@ -1462,7 +1462,8 @@ Jouleon forget the workspace; its folder stays on the disk.
 
 A remote on a Git host needs a sign-in to push (and to clone a private repository); a remote in
 a folder needs none ("Local remote: no sign-in needed."). The card shows "Signed in at
-github.com." or "Not signed in at …".
+github.com." or "Not signed in at …". A server of your own needs an `https://` address for the
+sign-in; over plain `http://` Jouleon sends no credentials, except to this computer.
 
 - **"Sign in with a token"**: for any host. Enter the host (e.g. `gitlab.com`), optionally your
   user name, and a **personal access token** with read and write access to the repository
