@@ -12,6 +12,7 @@ import '../../rust/schematic.dart';
 import '../../shell/app_view.dart';
 import '../../units.dart';
 import '../../widgets/empty_state.dart';
+import '../project/passive_losses.dart';
 import '../results/results_view.dart' show RunProgressText;
 import '../schematic/schematic_api.dart';
 import '../schematic/schematic_controller.dart';
@@ -20,6 +21,8 @@ import '../schematic/schematic_model.dart';
 import '../schematic/schematic_run.dart';
 import '../switching/detailed_devices.dart';
 import 'emc_controller.dart';
+import 'emc_filter.dart';
+import 'emc_trade_off.dart';
 import 'emission_chart.dart';
 
 class EmcPage extends ConsumerWidget {
@@ -36,10 +39,7 @@ class EmcPage extends ConsumerWidget {
         .where((x) => x.kind == SchematicSymbolKind.lisn)
         .firstOrNull;
     final limits = ref.watch(emcLimitsProvider);
-    final now = emcInputs(
-      doc,
-      ref.watch(schematicRunProvider.select((r) => r.settings)),
-    );
+    final now = watchEmcInputs(ref);
     final small = Theme.of(context).textTheme.bodySmall;
     return Scaffold(
       appBar: isCompact(context) || isInPane(context)
@@ -79,7 +79,25 @@ class EmcPage extends ConsumerWidget {
             const SizedBox(height: 16),
             const _Limits(),
             const SizedBox(height: 16),
-            _Edges(settings: settings),
+            _Edges(settings: settings, doc: doc),
+            const SizedBox(height: 8),
+            ExpansionTile(
+              key: const Key('emc.passives'),
+              tilePadding: EdgeInsets.zero,
+              childrenPadding: const EdgeInsets.only(bottom: 8),
+              shape: const Border(),
+              expandedCrossAxisAlignment: CrossAxisAlignment.start,
+              title: Text(l.passiveTitle),
+              children: [
+                CircuitPassivesForm(
+                  schematic: doc,
+                  passivesJson: ref.watch(
+                    schematicRunProvider.select((r) => r.passivesJson),
+                  ),
+                  onChanged: ctl.setPassives,
+                ),
+              ],
+            ),
             const SizedBox(height: 16),
             Wrap(
               spacing: 8,
@@ -128,7 +146,10 @@ class EmcPage extends ConsumerWidget {
             const SizedBox(height: 12),
             const LinearProgressIndicator(),
             const SizedBox(height: 4),
-            RunProgressText(progress: () => ctl.progress),
+            if (s.task == EmcTask.tradeOff)
+              const _TradeOffProgress()
+            else
+              RunProgressText(progress: () => ctl.progress),
           ],
           if (s.error != null)
             Padding(
@@ -166,6 +187,13 @@ class EmcPage extends ConsumerWidget {
                         on ? {...s.traces, t} : ({...s.traces}..remove(t)),
                       ),
                     ),
+                if (s.before != null)
+                  InputChip(
+                    key: const Key('emc.before'),
+                    label: Text(l.emcBefore),
+                    deleteButtonTooltipMessage: l.emcBeforeRemove,
+                    onDeleted: ctl.removeBefore,
+                  ),
                 if (s.measurement != null)
                   InputChip(
                     key: const Key('emc.measurement'),
@@ -181,6 +209,7 @@ class EmcPage extends ConsumerWidget {
                   ? Center(child: Text(l.emcNoTrace))
                   : EmissionChart(
                       result: s.result,
+                      before: s.before,
                       traces: s.traces,
                       limits: limits,
                       measured: s.measurement?.curves ?? const [],
@@ -190,10 +219,39 @@ class EmcPage extends ConsumerWidget {
               Text(l.emcMeasurementSkipped(m.skipped), style: small),
             if (s.result case final r?) _Result(result: r),
           ],
+          if (network != null) ...[
+            const SizedBox(height: 24),
+            Text(
+              l.emcFilterTitle,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 12),
+            EmcFilterAssistant(inputs: now),
+            const SizedBox(height: 24),
+            EmcFilterResponse(inputs: now),
+            const SizedBox(height: 24),
+            EmcTradeOff(inputs: now),
+          ],
         ],
       ),
     );
   }
+}
+
+/// Finished calculations of the comparison.
+class _TradeOffProgress extends ConsumerWidget {
+  const _TradeOffProgress();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => StreamBuilder<void>(
+    stream: Stream.periodic(const Duration(milliseconds: 250)),
+    builder: (context, _) => switch (ref.read(emcProvider.notifier).points) {
+      (final finished, final total) when total > 0 => Text(
+        context.l10n.emcTradeOffProgress(finished, total),
+      ),
+      _ => const SizedBox.shrink(),
+    },
+  );
 }
 
 /// Asks for the unit of the frequencies of a file: its factor to Hz, `null` if cancelled.
@@ -412,11 +470,12 @@ class _Limits extends ConsumerWidget {
   }
 }
 
-/// Ideal switches or real edges with their MOSFET, gate drive and stray inductance.
+/// Ideal switches or real edges with their MOSFET and IGBT, gate drive and stray inductance.
 class _Edges extends ConsumerWidget {
-  const _Edges({required this.settings});
+  const _Edges({required this.settings, required this.doc});
 
   final EmcSettingsDto settings;
+  final SchematicDto doc;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -424,6 +483,10 @@ class _Edges extends ConsumerWidget {
     final theme = Theme.of(context).textTheme;
     final ctl = ref.read(emcProvider.notifier);
     final e = settings.edges;
+    final hasMosfet = doc.symbols.any(
+      (x) => x.kind == SchematicSymbolKind.mosfet,
+    );
+    final hasIgbt = doc.symbols.any((x) => x.kind == SchematicSymbolKind.igbt);
     Widget field(
       String key,
       String label,
@@ -476,7 +539,14 @@ class _Edges extends ConsumerWidget {
             childrenPadding: const EdgeInsets.only(bottom: 8),
             shape: const Border(),
             expandedCrossAxisAlignment: CrossAxisAlignment.start,
-            title: Text(detailedDeviceLabel(l, e.device)),
+            title: Text(
+              [
+                // Neither in the drawing: show what is stored.
+                if (e.device case final d? when hasMosfet || !hasIgbt)
+                  detailedDeviceLabel(l, d),
+                if (e.igbt case final x? when hasIgbt || !hasMosfet) x.id,
+              ].join(', '),
+            ),
             subtitle: Text(
               l.emcEdgesSummary(
                 formatSi(e.drive.rGOn, 'Ω', digits: 3),
@@ -485,12 +555,20 @@ class _Edges extends ConsumerWidget {
               ),
             ),
             children: [
-              _Device(
-                edges: e,
-                onChanged: (d) => ctl.setSettings(
-                  settings.with_(edges: () => e.with_(device: d)),
+              if (hasMosfet || e.device != null)
+                _Device(
+                  edges: e,
+                  onChanged: (d) => ctl.setSettings(
+                    settings.with_(edges: () => e.with_(device: d)),
+                  ),
                 ),
-              ),
+              if (hasIgbt || e.igbt != null)
+                _Igbt(
+                  edges: e,
+                  onChanged: (x) => ctl.setSettings(
+                    settings.with_(edges: () => e.with_(igbt: x)),
+                  ),
+                ),
               if (e.ownDevices.isNotEmpty) ...[
                 const SizedBox(height: 8),
                 Text(l.emcOwnDevices, style: theme.bodySmall),
@@ -507,6 +585,31 @@ class _Edges extends ConsumerWidget {
                             edges: () => e.with_(
                               ownDevices: [
                                 for (final n in e.ownDevices)
+                                  if (n != name) n,
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+              if (e.ownIgbts.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text(l.emcOwnIgbts, style: theme.bodySmall),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    for (final name in e.ownIgbts)
+                      InputChip(
+                        key: Key('emc.ownIgbt.$name'),
+                        label: Text(name),
+                        deleteButtonTooltipMessage: l.emcOwnDeviceRemove,
+                        onDeleted: () => ctl.setSettings(
+                          settings.with_(
+                            edges: () => e.with_(
+                              ownIgbts: [
+                                for (final n in e.ownIgbts)
                                   if (n != name) n,
                               ],
                             ),
@@ -556,6 +659,20 @@ class _Edges extends ConsumerWidget {
                     e.tJ,
                     (v) => e.with_(tJ: v),
                   ),
+                  SizedBox(
+                    width: 190,
+                    child: SiField(
+                      key: const Key('emc.rTh'),
+                      label: l.emcRTh,
+                      unit: 'K/W',
+                      value: e.rTh,
+                      optional: true,
+                      hint: l.emcRThHint,
+                      onCommit: (v) => ctl.setSettings(
+                        settings.with_(edges: () => e.with_(rTh: () => v)),
+                      ),
+                    ),
+                  ),
                   field(
                     'lStray',
                     l.switchingStrayPerDevice,
@@ -574,6 +691,7 @@ class _Edges extends ConsumerWidget {
               ),
               const SizedBox(height: 4),
               Text(l.switchingStrayHintEdge, style: theme.bodySmall),
+              Text(l.emcRThText, style: theme.bodySmall),
             ],
           ),
         ],
@@ -607,9 +725,9 @@ class _Device extends ConsumerWidget {
     final d = edges.device;
     // The circuit keeps its own copy of the device, which may be on no list of this computer.
     final all = [
-      d,
+      ?d,
       for (final x in ref.watch(detailedDeviceChoicesProvider))
-        if (x.id != d.id) x,
+        if (x.id != d?.id) x,
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -617,9 +735,9 @@ class _Device extends ConsumerWidget {
         SizedBox(
           width: 320,
           child: DropdownButtonFormField<String>(
-            key: ValueKey(('emc.device', d.id)),
+            key: ValueKey(('emc.device', d?.id)),
             isExpanded: true,
-            initialValue: d.id,
+            initialValue: d?.id,
             decoration: InputDecoration(labelText: l.switchingDevice),
             items: [
               for (final x in all)
@@ -642,6 +760,50 @@ class _Device extends ConsumerWidget {
   }
 }
 
+class _Igbt extends ConsumerWidget {
+  const _Igbt({required this.edges, required this.onChanged});
+
+  final EmcEdgesDto edges;
+  final ValueChanged<EmcIgbtDto> onChanged;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final d = edges.igbt;
+    final all = [
+      ?d,
+      for (final x in ref.watch(emcIgbtsProvider))
+        if (x.id != d?.id) x,
+    ];
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 320,
+            child: DropdownButtonFormField<String>(
+              key: ValueKey(('emc.igbt', d?.id)),
+              isExpanded: true,
+              initialValue: d?.id,
+              decoration: InputDecoration(labelText: context.l10n.emcIgbt),
+              items: [
+                for (final x in all)
+                  DropdownMenuItem(
+                    value: x.id,
+                    child: Text(x.id, overflow: TextOverflow.ellipsis),
+                  ),
+              ],
+              onChanged: (id) => onChanged(all.firstWhere((x) => x.id == id)),
+            ),
+          ),
+          if (d != null && d.description.isNotEmpty)
+            Text(d.description, style: Theme.of(context).textTheme.bodySmall),
+        ],
+      ),
+    );
+  }
+}
+
 /// Text of a note of the calculation in the language of [l].
 String emissionNoteText(AppLocalizations l, EmissionNoteDto n) {
   final parts = n.parts.join(', ');
@@ -650,6 +812,16 @@ String emissionNoteText(AppLocalizations l, EmissionNoteDto n) {
     'ideal_edges' => l.emcNoteIdealEdges,
     'no_case_capacitance' => l.emcNoteNoCase,
     'no_winding_capacitance' => l.emcNoteNoWinding(parts),
+    'no_interwinding_capacitance' => l.emcNoteNoInterwinding(parts),
+    'constant_permeability' => l.emcNoteConstantPermeability(parts),
+    'saturation' => l.emcNoteSaturation(
+      parts,
+      formatSi(value, 'T', digits: 3),
+      formatSi(n.limit ?? 0, 'T', digits: 3),
+    ),
+    'temperature_not_settled' => l.emcNoteTemperature(
+      formatFixedDecimals(value, 1),
+    ),
     'no_series_inductance' => l.emcNoteNoEsl(parts),
     'series_inductance_ignored' => l.emcNoteEslIgnored(parts),
     'no_loop_inductance' => l.emcNoteNoLoop,
@@ -739,6 +911,8 @@ class _Result extends StatelessWidget {
           const SizedBox(height: 4),
           Text(l.emcMarginsHint, style: theme.textTheme.bodySmall),
         ],
+        if (result.devices.isNotEmpty || result.passives.isNotEmpty)
+          _Losses(result: result),
         const SizedBox(height: 16),
         Text(l.emcNotesTitle, style: theme.textTheme.titleSmall),
         // Two limits may both give a note of one kind.
@@ -764,6 +938,54 @@ class _Result extends StatelessWidget {
               style: theme.textTheme.bodySmall,
             ),
           ),
+      ],
+    );
+  }
+}
+
+/// Losses of the devices with real edges and of the passive parts, in the same calculation.
+class _Losses extends StatelessWidget {
+  const _Losses({required this.result});
+
+  final EmissionResultDto result;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final theme = Theme.of(context).textTheme;
+    final r = result;
+    return Column(
+      key: const Key('emc.losses'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 16),
+        Text(l.emcLossTitle, style: theme.titleSmall),
+        for (final d in r.devices)
+          Text(
+            l.emcLossDevice(
+              d.element,
+              formatSi(d.pW, 'W', digits: 3),
+              formatCelsius(d.tJ),
+            ),
+            key: Key('emc.losses.${d.element}'),
+          ),
+        if (r.passives.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          PassiveLossTable(losses: r.passives),
+        ],
+        // Ideal switches have no losses: a sum would look like that of the converter.
+        if (r.devices.isNotEmpty) ...[
+          const SizedBox(height: 4),
+          Text(l.emcLossSum(formatSi(r.lossW, 'W', digits: 3))),
+          if ((r.lossShare, r.supplyP) case (final share?, final p?))
+            Text(
+              l.emcLossShare(
+                '${formatFixedDecimals(100 * share, 1)} %',
+                formatSi(p, 'W', digits: 3),
+              ),
+              style: theme.bodySmall,
+            ),
+        ],
       ],
     );
   }

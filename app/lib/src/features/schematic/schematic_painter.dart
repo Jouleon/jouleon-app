@@ -267,6 +267,7 @@ class SchematicPainter extends CustomPainter {
         net: state.placeKind == SchematicSymbolKind.netLabel ? 'net' : '',
         pwlT: Float64List(0),
         pwlV: Float64List(0),
+        permeability: const [],
         part_: '',
       );
       _symbol(canvas, ghost, colors.selected.withValues(alpha: 0.6), 1);
@@ -411,7 +412,7 @@ class SchematicPainter extends CustomPainter {
     if (sym.mirror) canvas.scale(-1, 1);
     // Leads from each pin of the Rust pin table half-way to the symbol origin (a transformer
     // and the controlled kinds draw their own leads: their pins are on several sides, see
-    // [_transformer], [_controlled], [_opAmp] and [_lisn]).
+    // [_transformer], [_controlled], [_opAmp], [_lisn] and [_cmChoke]).
     if (!_isTransformer(sym.kind) && !_ownLeads(sym.kind)) {
       for (final p in api.pinOffsets(sym.kind)) {
         canvas.drawLine(
@@ -592,6 +593,8 @@ class SchematicPainter extends CustomPainter {
         _opAmp(c, sym, api.pinOffsets(sym.kind), pen);
       case SchematicSymbolKind.lisn:
         _lisn(c, api.pinOffsets(sym.kind), pen);
+      case SchematicSymbolKind.cmChoke:
+        _cmChoke(c, api.pinOffsets(sym.kind), pen, fill);
       case SchematicSymbolKind.ground:
         c.drawLine(Offset.zero, const Offset(0, 0.5), pen);
         c.drawLine(const Offset(-0.7, 0.5), const Offset(0.7, 0.5), pen);
@@ -693,7 +696,8 @@ class SchematicPainter extends CustomPainter {
       k == SchematicSymbolKind.vcvs ||
       k == SchematicSymbolKind.vccs ||
       k == SchematicSymbolKind.opAmp ||
-      k == SchematicSymbolKind.lisn;
+      k == SchematicSymbolKind.lisn ||
+      k == SchematicSymbolKind.cmChoke;
 
   /// Controlled source (VCVS, VCCS) in the symbol frame, from the Rust pin table (output pins
   /// 1, 2 on the vertical axis, control pins 3, 4 on the left): a diamond with "+"/"−" (VCVS)
@@ -839,6 +843,38 @@ class SchematicPainter extends CustomPainter {
     for (final (y, w) in const [(0.6, 0.5), (0.8, 0.32), (1.0, 0.14)]) {
       c.drawLine(Offset(-w, y), Offset(w, y), pen);
     }
+  }
+
+  /// Common-mode choke in the symbol frame, from the Rust pin table (`a1`, `b1`, `a2`, `b2`): a coil
+  /// in each line, two core lines between them, dots at the `a` ends. A current that flows the same
+  /// way through both lines magnetises the core.
+  void _cmChoke(Canvas c, List<SchematicPinDto> pins, Paint pen, Paint fill) {
+    for (var line = 0; line < 2; line++) {
+      final a = pins[2 * line], b = pins[2 * line + 1];
+      final y = a.y / 2, dir = (b.x - a.x).sign.toDouble();
+      c.drawPath(
+        Path()
+          ..moveTo(a.x.toDouble(), a.y.toDouble())
+          ..lineTo(-dir, a.y.toDouble())
+          ..lineTo(-dir, y)
+          ..moveTo(b.x.toDouble(), b.y.toDouble())
+          ..lineTo(dir, b.y.toDouble())
+          ..lineTo(dir, y),
+        pen,
+      );
+      for (var k = 0; k < 4; k++) {
+        c.drawArc(
+          Rect.fromLTWH(-1 + k * 0.5, y - 0.25, 0.5, 0.5),
+          y < 0 ? 0 : math.pi,
+          math.pi,
+          false,
+          pen,
+        );
+      }
+      c.drawCircle(Offset(-1.4 * dir, y), 0.12, fill);
+    }
+    c.drawLine(const Offset(-1.1, -0.15), const Offset(1.1, -0.15), pen);
+    c.drawLine(const Offset(-1.1, 0.15), const Offset(1.1, 0.15), pen);
   }
 
   static bool _isTransformer(SchematicSymbolKind k) =>

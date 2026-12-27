@@ -6,6 +6,7 @@
 // properties and the simulation. The
 // document format, pins, checks, SPICE conversion and the simulation are Rust's
 // (jouleon-ffi `schematic`); this page edits and presents.
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -1117,7 +1118,7 @@ class _SymbolProperties extends ConsumerWidget {
                       key: Key('schematic.prop.${d.key}'),
                       dense: true,
                       contentPadding: EdgeInsets.zero,
-                      title: Text(paramLabel(d.key)),
+                      title: Text(paramLabel(d.key, kind: s.kind)),
                       value: (s.param(d.key) ?? 0) != 0,
                       onChanged: (v) =>
                           update(s.withParam(d.key, v == true ? 1 : 0)),
@@ -1133,6 +1134,8 @@ class _SymbolProperties extends ConsumerWidget {
                     ),
             ),
           ],
+        if (s.kind == SchematicSymbolKind.cmChoke)
+          _ChokeMaterial(symbol: s, onChanged: update),
         if (s.waveform == SourceWaveformKind.pwl) ...[
           const SizedBox(height: 8),
           // Text that is not a list of pairs is marked and not applied.
@@ -1172,6 +1175,79 @@ class _SymbolProperties extends ConsumerWidget {
     );
   }
 }
+
+/// Permeability of the core of a common-mode choke: constant, that of a built-in material, or the
+/// curve that came with the circuit.
+class _ChokeMaterial extends StatelessWidget {
+  const _ChokeMaterial({required this.symbol, required this.onChanged});
+
+  final SchematicSymbolDto symbol;
+  final ValueChanged<SchematicSymbolDto> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final curve = symbol.permeability;
+    final materials = _chokeMaterials;
+    final known = materials
+        .where((m) => listEquals(m.permeability, curve))
+        .firstOrNull;
+    final value = curve.isEmpty ? '' : known?.id ?? 'own';
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          DropdownButtonFormField<String>(
+            key: ValueKey(('schematic.prop.material', value)),
+            isExpanded: true,
+            initialValue: value,
+            decoration: InputDecoration(labelText: l.schematicChokeMaterial),
+            items: [
+              DropdownMenuItem(
+                value: '',
+                child: Text(
+                  l.schematicChokeConstant,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              if (value == 'own')
+                DropdownMenuItem(
+                  value: 'own',
+                  child: Text(
+                    l.schematicChokeOwnCurve(curve.length),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              for (final m in materials)
+                DropdownMenuItem(
+                  value: m.id,
+                  child: Text(m.id, overflow: TextOverflow.ellipsis),
+                ),
+            ],
+            onChanged: (id) {
+              final m = materials.where((m) => m.id == id).firstOrNull;
+              if (m == null && id != '') return;
+              final next = symbol.copyWith(
+                permeability: m?.permeability ?? const [],
+              );
+              onChanged(
+                m == null ? next : next.withParam('core_b_sat', m.bSat),
+              );
+            },
+          ),
+          const SizedBox(height: 4),
+          Text(
+            l.schematicChokeMaterialHint,
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+final List<ChokeMaterialDto> _chokeMaterials = chokeMaterials();
 
 /// Text field that commits on Enter or when it loses focus.
 class CommitTextField extends StatefulWidget {

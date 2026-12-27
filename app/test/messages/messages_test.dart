@@ -1,5 +1,6 @@
 // German display texts of Rust errors and warnings (translation only, no Rust needed).
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jouleon/l10n/l10n.dart';
 import 'package:jouleon/src/messages.dart';
 
 void main() {
@@ -36,6 +37,38 @@ void main() {
       'Berechnung fehlgeschlagen: Das Gleichungssystem ist singulär '
       '(offener Knoten?).',
     );
+  });
+
+  test('messages of the EMC filter are translated', () {
+    setActiveLanguageCode('de');
+    addTearDown(() => setActiveLanguageCode('en'));
+    for (final (en, de) in [
+      (
+        'the schematic has no net "bus"',
+        'Der Schaltplan hat kein Netz „bus“. Wählen Sie die Netze am Wandler neu.',
+      ),
+      (
+        'the comparison with the switching losses needs a limit',
+        'Der Vergleich mit den Schaltverlusten braucht einen Grenzwert.',
+      ),
+      (
+        'the calculated levels already keep 12.3 dB from the limits: no filter needed',
+        'Die berechneten Pegel haben schon 12,3 dB Abstand zum Grenzwert. Für diese Reserve '
+            'braucht es kein Filter.',
+      ),
+      (
+        'the losses heat a device above 400 °C with the thermal resistance of 30 K/W',
+        'Mit R_th = 30 K/W erwärmen die Verluste einen Halbleiter über 400 °C. Geben Sie einen '
+            'kleineren Wert ein.',
+      ),
+      (
+        'passives: no part named "C9"',
+        'Für „C9“ gibt es Verlustdaten, aber kein Bauteil im Schaltplan. Entfernen Sie die '
+            'Daten.',
+      ),
+    ]) {
+      expect(germanError(en), de);
+    }
   });
 
   test('messages of the PLECS import are translated with units', () {

@@ -106,7 +106,7 @@ class SchematicApi {
 final schematicApiProvider = Provider<SchematicApi>((ref) => SchematicApi());
 
 /// Kind of file of the editor's dialogs.
-enum SchematicFileKind { schematic, spice }
+enum SchematicFileKind { schematic, spice, csv }
 
 /// Type filter of the file dialogs for [kind].
 XTypeGroup schematicFileTypeGroup(SchematicFileKind kind) => switch (kind) {
@@ -118,6 +118,7 @@ XTypeGroup schematicFileTypeGroup(SchematicFileKind kind) => switch (kind) {
     label: currentL10n.schematicFileTypeSpice,
     extensions: const ['cir', 'net', 'sp', 'spice', 'txt'],
   ),
+  SchematicFileKind.csv => const XTypeGroup(label: 'CSV', extensions: ['csv']),
 };
 
 /// Open/save dialogs and file contents of the schematic editor. Tests inject a fake.

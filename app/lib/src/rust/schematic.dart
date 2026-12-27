@@ -12,11 +12,12 @@ import 'optimizer.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 import 'params.dart';
+import 'passive_loss.dart';
 import 'transformer.dart';
 
-// These functions are ignored because they are not marked as `pub`: `analysis_from_io`, `analysis_to_io`, `anti_params`, `anti`, `circuit_document`, `circuit_key_unit`, `controller_from_json`, `controller_signal_name`, `controller_to_json`, `default_data`, `defs`, `device_dto`, `diagnostic`, `element_power_dto`, `flag`, `flag`, `from_io`, `gate_params`, `gate`, `get`, `grid`, `held`, `index`, `kind_from_io`, `kind_of`, `kind_to_io`, `new`, `param`, `part_defs`, `pins_of`, `point`, `prefix`, `rotation`, `run_dto`, `schematic_error`, `signals`, `study_schematic`, `symbol_data`, `symbol_from_io`, `symbol_to_io`, `to_io`, `transformer_core`, `waveform_params`, `waveform`, `winding`
+// These functions are ignored because they are not marked as `pub`: `analysis_from_io`, `analysis_to_io`, `anti_params`, `anti`, `choke_core`, `circuit_document`, `circuit_key_unit`, `controller_from_json`, `controller_signal_name`, `controller_to_json`, `default_data`, `defs`, `device_dto`, `diagnostic`, `element_power_dto`, `flag`, `flag`, `from_core`, `from_io`, `gate_params`, `gate`, `get`, `grid`, `held`, `index`, `kind_from_io`, `kind_of`, `kind_to_io`, `new`, `param`, `part_defs`, `pins_of`, `point`, `prefix`, `rotation`, `run_dto`, `schematic_error`, `signals`, `study_schematic`, `symbol_data`, `symbol_from_io`, `symbol_to_io`, `to_core`, `to_io`, `transformer_core`, `waveform_params`, `waveform`, `winding`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Params`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `hash`, `hash`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `hash`, `hash`
 
 /// An empty schematic (no title, no symbols).
 SchematicDto schematicNew() =>
@@ -96,6 +97,10 @@ List<SchematicParamDef> schematicParamDefs({
   kind: kind,
   waveform: waveform,
 );
+
+/// The built-in core materials for common-mode chokes (`jouleon_library::builtin_choke_materials`).
+List<ChokeMaterialDto> chokeMaterials() =>
+    RustLib.instance.api.crateSchematicChokeMaterials();
 
 /// A new symbol of `kind` at (`x`, `y`) with default parameters (editor starting values,
 /// e.g. 1 kΩ, 10 V DC) and the first free name `<prefix><n>` not in `taken_names` (R1, C2,
@@ -230,6 +235,45 @@ List<String> schematicControllerSignals({required SchematicDto schematic}) =>
       schematic: schematic,
     );
 
+/// Core material of a common-mode choke (`jouleon_library::ChokeMaterial`).
+class ChokeMaterialDto {
+  /// Unique id.
+  final String id;
+
+  /// Description in English.
+  final String description;
+
+  /// Permeability over the frequency.
+  final List<PermeabilityDto> permeability;
+
+  /// Saturation flux density in T at the highest temperature of its table.
+  final double bSat;
+
+  const ChokeMaterialDto({
+    required this.id,
+    required this.description,
+    required this.permeability,
+    required this.bSat,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      description.hashCode ^
+      permeability.hashCode ^
+      bSat.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ChokeMaterialDto &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          description == other.description &&
+          permeability == other.permeability &&
+          bSat == other.bSat;
+}
+
 /// Losses and junction temperature of one device (mirrors `jouleon_io::CircuitDeviceResult`).
 class CircuitDeviceDto {
   /// Device name: the symbol name, or `<name>.diode` for the diode of an IGBT symbol.
@@ -307,6 +351,13 @@ class CircuitProjectRunDto {
   /// One entry per device of a symbol with a library part, in symbol order.
   final List<CircuitDeviceDto> devices;
 
+  /// Losses of the passive parts with data and of every common-mode choke.
+  final List<PassiveLossDto> passives;
+
+  /// Part of the losses of `passives` in W that the simulated circuit does not contain: the supply
+  /// delivers it on top of `p_sources_w`.
+  final double pPassivesOutsideW;
+
   /// Power delivered by the independent sources over the window in W.
   final double pSourcesW;
 
@@ -326,6 +377,8 @@ class CircuitProjectRunDto {
   const CircuitProjectRunDto({
     required this.run,
     required this.devices,
+    required this.passives,
+    required this.pPassivesOutsideW,
     required this.pSourcesW,
     this.tAmbient,
     this.tSink,
@@ -337,6 +390,8 @@ class CircuitProjectRunDto {
   int get hashCode =>
       run.hashCode ^
       devices.hashCode ^
+      passives.hashCode ^
+      pPassivesOutsideW.hashCode ^
       pSourcesW.hashCode ^
       tAmbient.hashCode ^
       tSink.hashCode ^
@@ -350,6 +405,8 @@ class CircuitProjectRunDto {
           runtimeType == other.runtimeType &&
           run == other.run &&
           devices == other.devices &&
+          passives == other.passives &&
+          pPassivesOutsideW == other.pPassivesOutsideW &&
           pSourcesW == other.pSourcesW &&
           tAmbient == other.tAmbient &&
           tSink == other.tSink &&
@@ -478,6 +535,36 @@ class GridPointDto {
           runtimeType == other.runtimeType &&
           x == other.x &&
           y == other.y;
+}
+
+/// A point of a permeability curve (mirrors `jouleon_core::emc::PermeabilityPoint`).
+class PermeabilityDto {
+  /// Frequency in Hz.
+  final double f;
+
+  /// Real part µ' of the relative permeability, dimensionless.
+  final double muRe;
+
+  /// Imaginary part µ'' of the relative permeability, dimensionless.
+  final double muIm;
+
+  const PermeabilityDto({
+    required this.f,
+    required this.muRe,
+    required this.muIm,
+  });
+
+  @override
+  int get hashCode => f.hashCode ^ muRe.hashCode ^ muIm.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PermeabilityDto &&
+          runtimeType == other.runtimeType &&
+          f == other.f &&
+          muRe == other.muRe &&
+          muIm == other.muIm;
 }
 
 /// Analysis of [`schematic_simulate`].
@@ -899,6 +986,10 @@ class SchematicSimDto {
   /// defaults. The other analyses do not use them.
   final String? emcJson;
 
+  /// Data for the losses of passive parts, the JSON array `study.analysis.passives` of the project
+  /// file (`crate::passive_loss`); `None`: none.
+  final String? passivesJson;
+
   const SchematicSimDto({
     required this.analysis,
     required this.tStop,
@@ -907,6 +998,7 @@ class SchematicSimDto {
     required this.dcStart,
     this.controllerJson,
     this.emcJson,
+    this.passivesJson,
   });
 
   @override
@@ -917,7 +1009,8 @@ class SchematicSimDto {
       period.hashCode ^
       dcStart.hashCode ^
       controllerJson.hashCode ^
-      emcJson.hashCode;
+      emcJson.hashCode ^
+      passivesJson.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -930,7 +1023,8 @@ class SchematicSimDto {
           period == other.period &&
           dcStart == other.dcStart &&
           controllerJson == other.controllerJson &&
-          emcJson == other.emcJson;
+          emcJson == other.emcJson &&
+          passivesJson == other.passivesJson;
 }
 
 /// A placed symbol (mirrors `jouleon_io::schematic::Symbol`).
@@ -968,6 +1062,10 @@ class SchematicSymbolDto {
   /// Values of a piecewise-linear source in V or A, one per `pwl_t`; empty otherwise.
   final Float64List pwlV;
 
+  /// Permeability of the core of a common-mode choke over the frequency; empty for a constant one
+  /// and for other kinds.
+  final List<PermeabilityDto> permeability;
+
   /// Library part of a diode, MOSFET or IGBT symbol in a project: the id of a placement in
   /// the project's parts ([`crate::api::PartDto::id`], project format v10); the empty
   /// string for none (the ideal element as given).
@@ -985,6 +1083,7 @@ class SchematicSymbolDto {
     this.waveform,
     required this.pwlT,
     required this.pwlV,
+    required this.permeability,
     required this.part_,
   });
 
@@ -1001,6 +1100,7 @@ class SchematicSymbolDto {
       waveform.hashCode ^
       pwlT.hashCode ^
       pwlV.hashCode ^
+      permeability.hashCode ^
       part_.hashCode;
 
   @override
@@ -1019,6 +1119,7 @@ class SchematicSymbolDto {
           waveform == other.waveform &&
           pwlT == other.pwlT &&
           pwlV == other.pwlV &&
+          permeability == other.permeability &&
           part_ == other.part_;
 }
 
@@ -1078,6 +1179,10 @@ enum SchematicSymbolKind {
   /// Artificial network (LISN) in both supply lines, pins `supply_1`, `supply_2`, `out_1`,
   /// `out_2`, `pe`.
   lisn,
+
+  /// Common-mode choke in both lines, pins `a1`, `b1`, `a2`, `b2`; the `a` pin of each winding
+  /// is its dotted end.
+  cmChoke,
 
   /// Ground (node 0), one pin.
   ground,

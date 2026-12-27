@@ -24,6 +24,7 @@ String kindName(SchematicSymbolKind k) => switch (k) {
   SchematicSymbolKind.vccs => currentL10n.schematicKindVccs,
   SchematicSymbolKind.opAmp => currentL10n.schematicKindOpAmp,
   SchematicSymbolKind.lisn => currentL10n.schematicKindLisn,
+  SchematicSymbolKind.cmChoke => currentL10n.schematicKindCmChoke,
   SchematicSymbolKind.ground => currentL10n.schematicKindGround,
   SchematicSymbolKind.netLabel => currentL10n.schematicKindNetLabel,
   SchematicSymbolKind.probe => currentL10n.schematicKindProbe,
@@ -60,7 +61,10 @@ String analysisName(SchematicAnalysis a) => switch (a) {
 final RegExp _windingKey = RegExp(r'^w(\d)_(turns|r|l_leak|i0)$');
 
 /// Label of parameter [key] (keys of `schematic_param_defs`).
-String paramLabel(String key) {
+String paramLabel(String key, {SchematicSymbolKind? kind}) {
+  if (key == 'core' && kind == SchematicSymbolKind.cmChoke) {
+    return currentL10n.schematicParamChokeCore;
+  }
   final w = _windingKey.firstMatch(key);
   if (w != null) {
     final k = int.parse(w.group(1)!);
@@ -82,6 +86,9 @@ String _paramLabel(String key) => switch (key) {
   'core_beta' => 'β',
   'core_a_e' => 'A_e',
   'core_v_e' => 'V_e',
+  'core_turns' => currentL10n.schematicParamCoreTurns,
+  'core_b_sat' => 'B_sat',
+  'l_leak' => currentL10n.schematicParamLeakage,
   'r' => 'R',
   'c' => 'C',
   'l' => 'L',
@@ -132,12 +139,14 @@ String _paramLabel(String key) => switch (key) {
   'esl' => currentL10n.schematicParamEsl,
   'c_par' => currentL10n.schematicParamCPar,
   'c_case' => currentL10n.schematicParamCCase,
+  'c_winding' => currentL10n.schematicParamCWinding,
+  'r_par' => currentL10n.schematicParamRPar,
   _ => key,
 };
 
 /// The parameters that only the EMC analysis uses (`jouleon_io::schematic::Parasitics`); 0 means
 /// not given.
-const parasiticKeys = {'esr', 'esl', 'c_par', 'c_case'};
+const parasiticKeys = {'esr', 'esl', 'c_par', 'r_par', 'c_case', 'c_winding'};
 
 /// Key of the parameter that is the main value of [s] in the drawing (`r` of a resistor,
 /// `value` of a DC source, `l_m` of a transformer), `null` for a symbol without one (ground,
@@ -156,7 +165,8 @@ String? mainParamKey(SchematicSymbolDto s) => switch (s.kind) {
   },
   SchematicSymbolKind.transformer ||
   SchematicSymbolKind.transformer3 ||
-  SchematicSymbolKind.transformer4 => 'l_m',
+  SchematicSymbolKind.transformer4 ||
+  SchematicSymbolKind.cmChoke => 'l_m',
   SchematicSymbolKind.vcvs => 'gain',
   SchematicSymbolKind.vccs => 'gm',
   SchematicSymbolKind.lisn => 'l',

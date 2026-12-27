@@ -136,6 +136,7 @@ SchematicSimDto withController(SchematicSimDto s, String? json) =>
       dcStart: s.dcStart,
       controllerJson: json,
       emcJson: s.emcJson,
+      passivesJson: s.passivesJson,
     );
 
 /// [s] with the settings [json] of the EMC view (`null`: the defaults).
@@ -147,4 +148,25 @@ SchematicSimDto withEmc(SchematicSimDto s, String? json) => SchematicSimDto(
   dcStart: s.dcStart,
   controllerJson: s.controllerJson,
   emcJson: json,
+  passivesJson: s.passivesJson,
 );
+
+/// [s] with the data [json] for the losses of passive parts (`null`: none).
+SchematicSimDto withPassives(SchematicSimDto s, String? json) =>
+    SchematicSimDto(
+      analysis: s.analysis,
+      tStop: s.tStop,
+      hMax: s.hMax,
+      period: s.period,
+      dcStart: s.dcStart,
+      controllerJson: s.controllerJson,
+      emcJson: s.emcJson,
+      passivesJson: json,
+    );
+
+/// The settings [json] of the EMC view without the filter, which names nets of one drawing.
+String? withoutFilter(String? json) {
+  if (json == null) return null;
+  final m = jsonDecode(json) as Map<String, dynamic>;
+  return m.remove('filter') == null ? json : jsonEncode(m);
+}

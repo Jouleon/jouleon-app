@@ -29,6 +29,7 @@ extension SymbolEdit on SchematicSymbolDto {
     List<SchematicParamDto>? params,
     String? net,
     String? part,
+    List<PermeabilityDto>? permeability,
   }) => SchematicSymbolDto(
     name: name ?? this.name,
     kind: kind,
@@ -41,6 +42,7 @@ extension SymbolEdit on SchematicSymbolDto {
     waveform: waveform,
     pwlT: pwlT,
     pwlV: pwlV,
+    permeability: permeability ?? this.permeability,
     part_: part ?? part_,
   );
 
@@ -90,6 +92,7 @@ extension SymbolEdit on SchematicSymbolDto {
         waveform: waveform,
         pwlT: Float64List.fromList(t),
         pwlV: Float64List.fromList(v),
+        permeability: permeability,
         part_: part_,
       );
 }

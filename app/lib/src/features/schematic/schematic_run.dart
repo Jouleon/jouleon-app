@@ -10,6 +10,7 @@ import '../../error_log.dart';
 import '../../messages.dart';
 import '../../platform_android.dart';
 import '../../rust/api.dart';
+import '../../rust/passive_loss.dart';
 import '../../rust/schematic.dart';
 import '../../units.dart';
 import '../../widgets/field_width.dart';
@@ -39,6 +40,7 @@ class SchematicRunState {
     this.dcStart = false,
     this.controllerJson,
     this.emcJson,
+    this.passivesJson,
     this.result,
     this.waveforms,
     this.error,
@@ -75,6 +77,9 @@ class SchematicRunState {
   /// Settings of the EMC view (`SchematicSimDto.emcJson`); `null`: the defaults.
   final String? emcJson;
 
+  /// Data for the losses of passive parts (`SchematicSimDto.passivesJson`); `null`: none.
+  final String? passivesJson;
+
   final SchematicRunDto? result;
   final WaveformSource? waveforms;
   final String? error;
@@ -88,6 +93,7 @@ class SchematicRunState {
     dcStart: dcStart,
     controllerJson: controllerJson,
     emcJson: emcJson,
+    passivesJson: passivesJson,
   );
 
   /// Same run outcome, settings from [s] (the analysis of a project's own circuit).
@@ -100,6 +106,7 @@ class SchematicRunState {
     dcStart: s.dcStart,
     controllerJson: s.controllerJson,
     emcJson: s.emcJson,
+    passivesJson: s.passivesJson,
     result: result,
     waveforms: waveforms,
     error: error,
@@ -124,6 +131,7 @@ class SchematicRunState {
     dcStart: dcStart ?? this.dcStart,
     controllerJson: controllerJson,
     emcJson: emcJson,
+    passivesJson: passivesJson,
     result: result,
     waveforms: waveforms,
     error: error,
@@ -149,6 +157,7 @@ class SchematicRunState {
     dcStart: dcStart,
     controllerJson: controllerJson,
     emcJson: emcJson,
+    passivesJson: passivesJson,
     result: result,
     waveforms: waveforms,
     error: error,
@@ -165,6 +174,7 @@ class SchematicRunState {
     dcStart: dcStart,
     controllerJson: controllerJson,
     emcJson: emcJson,
+    passivesJson: passivesJson,
   );
 }
 
@@ -178,9 +188,17 @@ class CircuitProjectExtras {
     required this.tSink,
     required this.thermalIterations,
     this.warnings = const [],
+    this.passives = const [],
+    this.pPassivesOutsideW = 0,
   });
 
   final List<CircuitDeviceDto> devices;
+
+  /// Losses of the passive parts.
+  final List<PassiveLossDto> passives;
+
+  /// Part of these losses in W that the circuit does not hold, so that [pSourcesW] lacks it.
+  final double pPassivesOutsideW;
 
   /// Power delivered by the sources in W.
   final double pSourcesW;
@@ -262,6 +280,14 @@ class SchematicRunController extends Notifier<SchematicRunState> {
         if (state.controllerJson != null) {
           state = state.withSettings(withController(state.settings, null));
         }
+        // So do the loss data of its parts and the nets of its filter.
+        if (state.passivesJson != null) {
+          state = state.withSettings(withPassives(state.settings, null));
+        }
+        final emc = withoutFilter(state.emcJson);
+        if (emc != state.emcJson) {
+          state = state.withSettings(withEmc(state.settings, emc));
+        }
       });
     }
     return const SchematicRunState();
@@ -317,6 +343,7 @@ class SchematicRunController extends Notifier<SchematicRunState> {
       dcStart: state.dcStart,
       controllerJson: state.controllerJson,
       emcJson: state.emcJson,
+      passivesJson: state.passivesJson,
     );
     state = state.withRun(phase: SchematicRunPhase.running, runDoc: doc);
     try {
@@ -375,6 +402,7 @@ class SchematicRunController extends Notifier<SchematicRunState> {
               dcStart: a.dcStart,
               controllerJson: a.controllerJson,
               emcJson: a.emcJson,
+              passivesJson: a.passivesJson,
             ),
             junctionTemperature: c.junctionTemperature,
           ),
@@ -410,6 +438,8 @@ class SchematicRunController extends Notifier<SchematicRunState> {
           tSink: r.tSink,
           thermalIterations: r.thermalIterations,
           warnings: r.warnings,
+          passives: r.passives,
+          pPassivesOutsideW: r.pPassivesOutsideW,
         ),
       );
     } catch (e, st) {

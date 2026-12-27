@@ -494,6 +494,86 @@ String? _switchingText(String s) {
 /// Messages of the EMC analysis (`jouleon_io::emc`, `jouleon_core::emc`).
 final List<_Rule> _emcRules = [
   (
+    RegExp(r'^emc\.filter\.converter: needs the names of two nets$'),
+    (m) => 'Wählen Sie zwei verschiedene Netze am Wandler.',
+  ),
+  (
+    RegExp(r'^the schematic has no net "(.*)"$'),
+    (m) =>
+        'Der Schaltplan hat kein Netz „${_g(m, 1)}“. Wählen Sie die Netze am Wandler neu.',
+  ),
+  (
+    RegExp(r'^the artificial network is not connected$'),
+    (m) => 'Die Netznachbildung ist nicht angeschlossen.',
+  ),
+  (
+    RegExp(
+      r'^there is no filter between the artificial network and the nets (.+) and (.+)$',
+    ),
+    (m) =>
+        'Zwischen der Netznachbildung und den Netzen ${_g(m, 1)} und ${_g(m, 2)} ist kein Filter.',
+  ),
+  (
+    RegExp(
+      r'^the comparison with the switching losses needs (real edges|a limit)',
+    ),
+    (m) => _g(m, 1) == 'a limit'
+        ? 'Der Vergleich mit den Schaltverlusten braucht einen Grenzwert.'
+        : 'Der Vergleich mit den Schaltverlusten braucht reale Flanken.',
+  ),
+  (
+    RegExp(r'^nothing in the circuit has a gate$'),
+    (m) => 'In der Schaltung hat kein Bauteil ein Gate.',
+  ),
+  (
+    RegExp(
+      r'^(.+): the switching frequency cannot change next to a source with a period',
+    ),
+    (m) =>
+        '${_g(m, 1)}: Die Schaltfrequenz lässt sich neben einer Quelle mit eigener Periode nicht ändern.',
+  ),
+  (
+    RegExp(r'^(\d+) points, at most (\d+)$'),
+    (m) => '${_g(m, 1)} Rechnungen sind zu viele, höchstens ${_g(m, 2)}.',
+  ),
+  (
+    RegExp(r'^the limits cover no line of the (?:calculated )?spectrum$'),
+    (m) => 'Keine Spektrallinie liegt im Bereich der Grenzwerte.',
+  ),
+  (
+    RegExp(r'^the filter assistant needs a limit$'),
+    (m) => 'Der Filter-Assistent braucht einen Grenzwert.',
+  ),
+  (
+    RegExp(
+      r'^the calculated levels already keep (\S+) dB from the limits: no filter needed$',
+    ),
+    (m) =>
+        'Die berechneten Pegel haben schon ${formatFixedDecimals(double.parse(_g(m, 1)), 1)} dB Abstand zum Grenzwert. Für diese Reserve braucht es kein Filter.',
+  ),
+  (
+    RegExp(
+      r'^the losses heat a device above (\S+) °C with the thermal resistance of (\S+) K/W$',
+    ),
+    (m) =>
+        'Mit R_th = ${_si(_g(m, 2), 'K/W')} erwärmen die Verluste einen Halbleiter über ${_g(m, 1)} °C. Geben Sie einen kleineren Wert ein.',
+  ),
+  (
+    RegExp(r'^passives: no part named "(.*)"$'),
+    (m) =>
+        'Für „${_g(m, 1)}“ gibt es Verlustdaten, aber kein Bauteil im Schaltplan. Entfernen Sie die Daten.',
+  ),
+  (
+    RegExp(r'^passives: the data of "(.*)" are for another kind of part$'),
+    (m) =>
+        'Die Verlustdaten von „${_g(m, 1)}“ gehören zu einem anderen Bauteiltyp. Entfernen Sie sie.',
+  ),
+  (
+    RegExp(r'the thermal reference of a passive part is the ambient$'),
+    (m) =>
+        'Der Wärmewiderstand einer Spule gilt hier immer gegen die Umgebung.',
+  ),
+  (
     RegExp(r'^the schematic already has an artificial network$'),
     (m) => 'Der Schaltplan hat schon eine Netznachbildung.',
   ),
@@ -1297,7 +1377,7 @@ final List<_Rule> _schematicRules = [
 /// (`jouleon_io::schematic::Symbol::label`, the kind in snake case with spaces).
 final RegExp _symbolAt = RegExp(
   r'\b(resistor|capacitor|inductor|voltage source|current source|switch|diode|mosfet|igbt|'
-  r'transformer|vcvs|vccs|op amp|ground|net label|probe) at (\(-?\d+, -?\d+\))',
+  r'transformer|vcvs|vccs|op amp|lisn|cm choke|ground|net label|probe) at (\(-?\d+, -?\d+\))',
 );
 
 /// [message] with every `<kind> at (x, y)` symbol label in German (`Masse bei (19, 15)`).
@@ -1317,6 +1397,8 @@ String _germanSymbolLabels(String message) =>
         'vcvs' => 'VCVS',
         'vccs' => 'VCCS',
         'op amp' => 'OPV',
+        'lisn' => 'Netznachbildung',
+        'cm choke' => 'Gleichtaktdrossel',
         'ground' => 'Masse',
         'net label' => 'Netzname',
         _ => 'Messpunkt',

@@ -204,6 +204,8 @@ CircuitReportData collectCircuitReportData(WidgetRef ref, ProjectDto project) {
     date: api.now(),
     components: [...api.components(), ...embedded],
     sweep: sweep,
+    passives: x?.passives ?? const [],
+    pPassivesOutsideW: x?.pPassivesOutsideW ?? 0,
   );
 }
 

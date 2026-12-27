@@ -759,6 +759,7 @@ mod tests {
                 dc_start: false,
                 controller_json: None,
                 emc_json: None,
+                passives_json: None,
             },
             &RunControl::new(),
         )
