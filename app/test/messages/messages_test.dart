@@ -48,6 +48,37 @@ void main() {
         'Der Schaltplan hat kein Netz „bus“. Wählen Sie die Netze am Wandler neu.',
       ),
       (
+        'the drawn capacitors to the reference (4.700 nF per line) already take the largest '
+            'allowed capacitance of 0.500 nF',
+        'Die gezeichneten Kondensatoren zum Bezug haben schon 4,7 nF je Leitung, erlaubt sind '
+            '500 pF. Für das Filter bleibt nichts übrig.',
+      ),
+      (
+        'invalid parameter: leakage_ratio must be between 0 and 1, got 2',
+        'Der Streuanteil der Drossel muss zwischen 0 und 1 liegen.',
+      ),
+      (
+        'no datasheet values for the IGBT Q1',
+        'Für den IGBT Q1 fehlen Werte für reale Flanken.',
+      ),
+      (
+        'Q1: the chosen IGBT has no diode, but a diode is drawn at it',
+        'Am IGBT Q1 ist eine Diode gezeichnet, der gewählte IGBT hat aber keine.',
+      ),
+      (
+        'invalid parameter: insertion loss at 1000 Hz: no signal passes the filter',
+        'Bei 1 kHz kommt kein Signal durch das Filter. Prüfen Sie, ob beide Leitungen '
+            'verbunden sind.',
+      ),
+      (
+        'passives: "C1" has two entries',
+        'Für „C1“ gibt es zwei Einträge mit Verlustdaten.',
+      ),
+      (
+        'C1: the run has no current of this part',
+        'Die Simulation enthält keinen Strom von C1.',
+      ),
+      (
         'the comparison with the switching losses needs a limit',
         'Der Vergleich mit den Schaltverlusten braucht einen Grenzwert.',
       ),

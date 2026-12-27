@@ -522,6 +522,66 @@ final List<_Rule> _emcRules = [
         : 'Der Vergleich mit den Schaltverlusten braucht reale Flanken.',
   ),
   (
+    RegExp(
+      r'^the drawn capacitors to the reference \((\S+) nF per line\) already '
+      r'take the largest allowed capacitance of (\S+) nF$',
+    ),
+    (m) =>
+        'Die gezeichneten Kondensatoren zum Bezug haben schon ${formatSi(1e-9 * double.parse(_g(m, 1)), 'F')} je Leitung, erlaubt sind ${formatSi(1e-9 * double.parse(_g(m, 2)), 'F')}. Für das Filter bleibt nichts übrig.',
+  ),
+  (
+    RegExp(r'^c_y_max = \S+ F must be finite and > 0$'),
+    (m) => 'C_Y je Leitung muss größer als 0 sein.',
+  ),
+  (
+    RegExp(
+      r'^(?:invalid parameter: )?leakage_ratio must be between 0 and 1, got ',
+    ),
+    (m) => 'Der Streuanteil der Drossel muss zwischen 0 und 1 liegen.',
+  ),
+  (
+    RegExp(r'^unknown choke material "(.*)"$'),
+    (m) => 'Diese Version kennt das Kernmaterial „${_g(m, 1)}“ nicht.',
+  ),
+  (
+    RegExp(r'^no filter was calculated$'),
+    (m) => 'Es wurde kein Filter berechnet.',
+  ),
+  (
+    RegExp(
+      r'^(?:.*: )?insertion loss at (\S+) Hz: no signal passes the filter$',
+    ),
+    (m) =>
+        'Bei ${formatSi(double.parse(_g(m, 1)), 'Hz')} kommt kein Signal durch das Filter. Prüfen Sie, ob beide Leitungen verbunden sind.',
+  ),
+  (
+    RegExp(
+      r'^(?:invalid parameter: )?filter: the two lines are the same node$',
+    ),
+    (m) => 'Beide Leitungen des Filters liegen auf demselben Netz.',
+  ),
+  (
+    RegExp(r'^(?:invalid parameter: )?filter: a line is the reference'),
+    (m) => 'Eine Leitung des Filters ist zugleich der Bezug. Gleichtakt und Gegentakt gibt es dann nicht.',
+  ),
+  (
+    RegExp(r'^no datasheet values for the IGBT (.+)$'),
+    (m) => 'Für den IGBT ${_g(m, 1)} fehlen Werte für reale Flanken.',
+  ),
+  (
+    RegExp(r'^(.+): the chosen IGBT has no diode, but a diode is drawn at it$'),
+    (m) =>
+        'Am IGBT ${_g(m, 1)} ist eine Diode gezeichnet, der gewählte IGBT hat aber keine.',
+  ),
+  (
+    RegExp(r'^passives: "(.*)" has two entries$'),
+    (m) => 'Für „${_g(m, 1)}“ gibt es zwei Einträge mit Verlustdaten.',
+  ),
+  (
+    RegExp(r'^(?:.+: )?(.+): the run has no current of this part$'),
+    (m) => 'Die Simulation enthält keinen Strom von ${_g(m, 1)}.',
+  ),
+  (
     RegExp(r'^nothing in the circuit has a gate$'),
     (m) => 'In der Schaltung hat kein Bauteil ein Gate.',
   ),
