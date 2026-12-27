@@ -1204,9 +1204,15 @@ the start page, turns the photo of a circuit on paper or a whiteboard into a sch
 1. **Photo.** Take one (phone, tablet) or choose a picture. A dark pen on white paper, taken
    straight from above and without shadows, works best. Turn the photo or cut it to the circuit
    before you place parts. Draw a dot where crossing wires are connected.
-2. **Parts.** Choose "Part" and tap each symbol, or drag a frame around it. "Cover writing" hides text
-   that would be taken for a wire. With the cloud assistant set up, "Read with Claude" finds the parts and
-   their values; Jouleon asks each time before it sends the photo.
+2. **Parts.** There are three ways, and you can correct every part afterwards:
+   - "Find parts" (since 3.12.0) looks for the symbols on your device, without an internet
+     connection, in a few seconds. It finds kinds and directions but does not read values. It makes
+     mistakes, on average one in seven symbols. Many of them are shown as a question, but not all, so
+     compare the result with the photo. A part it missed you add by hand.
+   - Choose "Part" and tap a symbol, or drag a frame around it. "Cover writing" hides text that
+     would be taken for a wire.
+   - With the cloud assistant set up, "Read with Claude" finds the parts and their values; Jouleon
+     asks each time before it sends the photo.
 3. **Wires.** Jouleon follows the wires in the photo on your device, without AI, and draws each
    net in its own colour over the photo. "Connect pins" adds a wire by hand.
 4. **Questions.** What is not clear is listed as a question: gaps, crossings without a dot,

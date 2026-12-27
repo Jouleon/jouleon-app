@@ -80,6 +80,8 @@ String issueText(SketchIssueDto issue, SketchState s) {
           : l.sketchIssuePaperSquared,
     'small_photo' => l.sketchIssueSmallPhoto,
     'value_unreadable' => l.sketchIssueValueUnreadable(name, written),
+    'value_missing' when part?.kind == SchematicSymbolKind.netLabel =>
+      l.sketchIssueTerminalName(name),
     'value_missing' => l.sketchIssueValueMissing(name),
     'value_unlikely' when view?.value != null && view?.unit != null =>
       l.sketchIssueValueUnlikely(

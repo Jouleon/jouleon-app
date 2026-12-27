@@ -148,7 +148,27 @@ class FakeReading extends SketchApi {
   final String? error;
   final Completer<void>? wait;
   int calls = 0;
+  int finds = 0;
   bool cancelled = false;
+
+  @override
+  Future<SketchDraftDto> findParts(SketchImage image) async {
+    finds++;
+    await wait?.future;
+    if (error != null) throw error!;
+    return _draft();
+  }
+
+  SketchDraftDto _draft() => SketchDraftDto(
+    width: 1200,
+    height: 800,
+    parts: parts,
+    texts: const [],
+    crossings: const [],
+    joins: const [],
+    accepted: const [],
+    readNets: const [],
+  );
 
   @override
   Future<SketchDraftDto> read(
@@ -162,16 +182,7 @@ class FakeReading extends SketchApi {
     onCancel(() => cancelled = true);
     await wait?.future;
     if (error != null) throw error!;
-    return SketchDraftDto(
-      width: 1200,
-      height: 800,
-      parts: parts,
-      texts: const [],
-      crossings: const [],
-      joins: const [],
-      accepted: const [],
-      readNets: const [],
-    );
+    return _draft();
   }
 }
 
@@ -592,6 +603,61 @@ void main() {
       expect(state().error, contains('no circuit was read: a cat'));
       expect(state().error, isNot(contains('backend error')));
       expect(find.byKey(const Key('sketch.error')), findsOneWidget);
+    });
+  });
+
+  group('finding the parts on the device', () {
+    testWidgets('needs no consent and asks only before it replaces parts', (
+      tester,
+    ) async {
+      final api = FakeReading(parts: buckParts());
+      await open(tester, api: api);
+      await pick(tester);
+      await tester.tap(find.byKey(const Key('sketch.find')));
+      await until(tester, idle);
+      expect((api.finds, api.calls), (1, 0));
+      expect(state().review!.templates.first.topology, Topology.buck);
+
+      await tester.tap(find.byKey(const Key('sketch.find')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('sketch.again.cancel')));
+      await tester.pumpAndSettle();
+      expect(api.finds, 1);
+      await tester.tap(find.byKey(const Key('sketch.find')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('sketch.again.ok')));
+      await until(tester, () => api.finds == 2 && idle());
+    });
+
+    testWidgets('says so when there are none, and keeps the draft', (
+      tester,
+    ) async {
+      await open(tester, api: FakeReading());
+      await pick(tester);
+      setParts([buckParts().last]);
+      await ctl().findParts();
+      await tester.pump();
+      expect(state().error, currentL10n.sketchNothingFound);
+      expect(state().draft!.parts, hasLength(1));
+      expect(state().reading, isFalse);
+    });
+
+    testWidgets('can be cancelled and does not mention Claude', (tester) async {
+      final wait = Completer<void>();
+      await open(
+        tester,
+        api: FakeReading(parts: buckParts(), wait: wait),
+      );
+      await pick(tester);
+      final finding = ctl().findParts();
+      await tester.pump();
+      expect(find.text(currentL10n.sketchFinding), findsOneWidget);
+      expect(find.text(currentL10n.sketchReading), findsNothing);
+      await tester.tap(find.byKey(const Key('sketch.read.cancel')));
+      wait.complete();
+      await finding;
+      await tester.pump();
+      expect((state().hasParts, state().error), (false, null));
     });
   });
 

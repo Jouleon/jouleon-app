@@ -4,9 +4,9 @@
 //! This module is a `rust_input` of `flutter_rust_bridge` (see `app/flutter_rust_bridge.yaml`);
 //! the generated Dart code lives in `app/lib/src/rust/sketch.dart`.
 //!
-//! Only mapping. Tracing, pins, values, questions, layout and the recognition of converters are
-//! `jouleon-io`; reading the photo with a language model is `jouleon_ai::sketch`. Coordinates are px
-//! of the photo given to [`SketchImage::new`].
+//! Only mapping. Finding the parts, tracing, pins, values, questions, layout and the recognition
+//! of converters are `jouleon-io`; reading the photo with a language model is
+//! `jouleon_ai::sketch`. Coordinates are px of the photo given to [`SketchImage::new`].
 
 use std::sync::{Mutex, PoisonError};
 
@@ -14,8 +14,8 @@ use flutter_rust_bridge::DartFnFuture;
 use jouleon_ai::sketch::{read_sketch, MAX_PICTURE_EDGE};
 use jouleon_ai::{LlmBackend, Picture};
 use jouleon_io::sketch::{
-    review, trace_draft, CrossingChoice, DraftPart, GrayImage, IssueLevel, PinRef, Point, Rect,
-    Side, SketchDraft, Trace, ValueSource,
+    find_parts, review, trace_draft, CrossingChoice, DraftPart, GrayImage, IssueLevel, PinRef,
+    Point, Rect, Side, SketchDraft, Trace, ValueSource,
 };
 use jouleon_io::{recognise_templates, template_project, SymbolParameter, TemplateHint};
 
@@ -575,6 +575,13 @@ pub fn schematic_templates(schematic: SchematicDto) -> Result<Vec<TemplateMatchD
     Ok(templates(&s, &|_, _| false))
 }
 
+/// Finds the parts and the writing in the photo on this device (jouleon/jouleon#409); the photo
+/// goes nowhere. Boxes, kinds and directions only: values are not read. Async on the Dart side
+/// (one to two seconds on a desktop computer). No parts if nothing is found.
+pub fn sketch_find_parts(image: &SketchImage) -> SketchDraftDto {
+    from_draft(&find_parts(&image.image), image)
+}
+
 /// Shows the photo to `backend`; the draft comes back in px of the photo.
 fn read(
     image: &SketchImage,
@@ -746,6 +753,48 @@ mod tests {
         // The schematic alone is recognised, too.
         let again = schematic_templates(r.schematic).unwrap();
         assert_eq!(again[0].topology, Topology::Buck);
+    }
+
+    /// A loop with a box (a resistor) in every side. How well parts are found is measured in
+    /// jouleon-io; here they only have to arrive in px of the photo.
+    #[test]
+    fn drawn_boxes_are_found_as_resistors() {
+        let (w, h) = (1600usize, 1200usize);
+        let mut px = vec![255u8; w * h * 4];
+        let mut fill = |[x0, y0, x1, y1]: [usize; 4], grey: u8| {
+            for y in y0..y1 {
+                for x in x0..x1 {
+                    px[(y * w + x) * 4..][..3].fill(grey);
+                }
+            }
+        };
+        fill([400, 300, 1206, 306], 20);
+        fill([400, 900, 1206, 906], 20);
+        fill([400, 300, 406, 906], 20);
+        fill([1200, 300, 1206, 906], 20);
+        let boxes = [
+            [700, 273, 900, 333],
+            [700, 873, 900, 933],
+            [373, 500, 433, 700],
+            [1173, 500, 1233, 700],
+        ];
+        for b in boxes {
+            fill(b, 20);
+            fill([b[0] + 6, b[1] + 6, b[2] - 6, b[3] - 6], 255);
+        }
+        let image = SketchImage::new(w as u32, h as u32, px).unwrap();
+        let draft = sketch_find_parts(&image);
+        assert_eq!((draft.width, draft.height), (1600, 1200));
+        let found = |b: [usize; 4]| {
+            let c = ((b[0] + b[2]) as f64 / 2.0, (b[1] + b[3]) as f64 / 2.0);
+            draft.parts.iter().any(|p| {
+                let a = &p.area;
+                let near = ((a.x0 + a.x1) / 2.0 - c.0).hypot((a.y0 + a.y1) / 2.0 - c.1) < 40.0;
+                near && p.kind == Some(SchematicSymbolKind::Resistor) && p.confidence.is_some()
+            })
+        };
+        assert!(boxes.into_iter().all(found), "{:?}", draft.parts);
+        sketch_review(&image, draft, String::new()).unwrap();
     }
 
     #[test]

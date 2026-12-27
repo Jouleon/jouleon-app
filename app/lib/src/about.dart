@@ -1,9 +1,9 @@
 // About dialog (version, licence, "Report on GitHub" and the log) and the licence notices of bundled third-party code.
 //
 // Flutter's own packages register their licences in `LicenseRegistry` automatically; the
-// notices bundled as assets (llama.cpp, the report fonts) are added by
-// [registerBundledLicenses], so the licence page of the About dialog lists everything that
-// ships with the app.
+// notices bundled as assets (llama.cpp, the training data of the part recognition, the report
+// fonts) are added by [registerBundledLicenses], so the licence page of the About dialog lists
+// everything that ships with the app.
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:material_ui/material_ui.dart';
@@ -17,6 +17,10 @@ import 'rust/api.dart';
 /// Licence notices bundled as assets: (packages, asset path).
 const bundledLicenses = [
   (['llama.cpp', 'ggml'], 'assets/licenses/LICENSE-llama.cpp.txt'),
+  (
+    ['CGHD (training data of the part recognition)'],
+    'assets/licenses/NOTICE-CGHD.txt',
+  ),
   (['Noto Sans (report font)'], 'assets/fonts/OFL-NotoSans.txt'),
   (['Noto Sans Math (report font)'], 'assets/fonts/OFL-NotoSansMath.txt'),
 ];

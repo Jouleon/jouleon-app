@@ -35,6 +35,12 @@ Future<SketchReviewDto> sketchReview({
 List<TemplateMatchDto> schematicTemplates({required SchematicDto schematic}) =>
     RustLib.instance.api.crateSketchSchematicTemplates(schematic: schematic);
 
+/// Finds the parts and the writing in the photo on this device (jouleon/jouleon#409); the photo
+/// goes nowhere. Boxes, kinds and directions only: values are not read. Async on the Dart side
+/// (one to two seconds on a desktop computer). No parts if nothing is found.
+Future<SketchDraftDto> sketchFindParts({required SketchImage image}) =>
+    RustLib.instance.api.crateSketchSketchFindParts(image: image);
+
 /// Reads parts, writing and connections with the cloud model of `config` (the user's API key). The
 /// photo leaves the device: `config.cloud_consent` must be the user's consent. `control` cancels.
 /// Errors: no consent, no key, network, no circuit in the photo.

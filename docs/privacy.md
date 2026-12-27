@@ -21,7 +21,7 @@ default**.
   error log are stored in the app's private storage. Uninstalling the app deletes them; they are not included in Android backups or device transfers.
 - Calculations run entirely on your device.
 - Photos of hand-drawn circuits that you take or choose for the import are processed on your
-  device and not saved by Jouleon. On Android the camera app and the gallery hand a photo over as a
+  device, also when Jouleon looks for the parts in them ("Find parts"), and not saved by Jouleon. On Android the camera app and the gallery hand a photo over as a
   temporary file in the app's private storage, which Jouleon deletes after reading it. A photo
   leaves the device only if you let Claude read it, see "Cloud assistant" below.
 - Error reports: the error log stays on your device. After a crash, Jouleon reads what Android

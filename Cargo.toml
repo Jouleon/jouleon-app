@@ -50,6 +50,9 @@ debug = false
 
 [profile.dev.package.jouleon-surrogate]
 opt-level = 3
+# The convolutions of the part recognition: about 20x slower unoptimised.
+[profile.dev.package.jouleon-sketch-parts]
+opt-level = 3
 [profile.dev.package.burn-flex]
 opt-level = 3
 [profile.dev.package.burn-autodiff]

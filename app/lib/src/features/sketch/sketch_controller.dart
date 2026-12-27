@@ -40,6 +40,10 @@ class SketchApi {
     String title,
   ) => sketchReview(image: image, draft: draft, title: title);
 
+  /// Finds the parts on this device; the photo goes nowhere.
+  Future<SketchDraftDto> findParts(SketchImage image) =>
+      sketchFindParts(image: image);
+
   /// Shows the photo to the user's cloud model ([AssistantSettings.cloudAllowed]). [onCancel]
   /// gets what ends work outside of Rust.
   Future<SketchDraftDto> read(
@@ -126,6 +130,7 @@ class SketchState {
     this.loading = false,
     this.reviewing = false,
     this.reading = false,
+    this.cloud = false,
     this.error,
     this.canUndo = false,
     this.canRedo = false,
@@ -167,8 +172,11 @@ class SketchState {
   final bool loading;
   final bool reviewing;
 
-  /// The cloud model reads the photo.
+  /// The parts are being found, by the cloud model or on this device.
   final bool reading;
+
+  /// While [reading]: it is the cloud model.
+  final bool cloud;
 
   /// Last error, in the language of the app.
   final String? error;
@@ -214,6 +222,7 @@ class SketchState {
     bool? loading,
     bool? reviewing,
     bool? reading,
+    bool? cloud,
     String? Function()? error,
     bool? canUndo,
     bool? canRedo,
@@ -232,6 +241,7 @@ class SketchState {
     loading: loading ?? this.loading,
     reviewing: reviewing ?? this.reviewing,
     reading: reading ?? this.reading,
+    cloud: cloud ?? this.cloud,
     error: error != null ? error() : this.error,
     canUndo: canUndo ?? this.canUndo,
     canRedo: canRedo ?? this.canRedo,
@@ -430,25 +440,44 @@ class SketchController extends Notifier<SketchState> {
     }
   }
 
-  // --- Reading by the cloud model.
+  // --- Finding the parts.
+
+  /// Finds the parts on this device; they replace those of the draft (undo brings them back).
+  /// Without any the draft stays as it is and the user is told.
+  Future<void> findParts() => _read(
+    (image, _) => _api.findParts(image),
+    cloud: false,
+    failed: currentL10n.sketchFindFailedError,
+  );
 
   /// Lets the cloud model of the assistant settings read the photo; its parts replace those of
   /// the draft (undo brings them back). The caller has the user's consent for this photo.
-  Future<void> read() async {
+  Future<void> read() => _read(
+    (image, control) => _api.read(
+      image,
+      ref.read(assistantProvider).settings,
+      control,
+      claudeCode: () => ref.read(_claudeCodeProvider),
+      onCancel: (f) => _cancelOutside = f,
+    ),
+    cloud: true,
+    failed: currentL10n.sketchReadFailedError,
+  );
+
+  Future<void> _read(
+    Future<SketchDraftDto> Function(SketchImage image, RunControl control)
+    find, {
+    required bool cloud,
+    required String Function(String reason) failed,
+  }) async {
     final image = state.image;
     if (image == null || state.reading || state.loading) return;
     final control = _control = RunControl();
-    state = state.copyWith(reading: true, error: () => null);
+    state = state.copyWith(reading: true, cloud: cloud, error: () => null);
     try {
-      final settings = ref.read(assistantProvider).settings;
-      final d = await _api.read(
-        image,
-        settings,
-        control,
-        claudeCode: () => ref.read(_claudeCodeProvider),
-        onCancel: (f) => _cancelOutside = f,
-      );
+      final d = await find(image, control);
       if (!ref.mounted || _control != control) return;
+      if (d.parts.isEmpty) throw SketchMessage(currentL10n.sketchNothingFound);
       _commit(d, selectedPart: null);
     } catch (e, st) {
       // Cancelled by the user: nothing to report.
@@ -457,7 +486,7 @@ class SketchController extends Notifier<SketchState> {
           e is SketchMessage
               ? e
               : SketchMessage(
-                  currentL10n.sketchReadFailedError(
+                  failed(
                     errorText(e).replaceFirst(RegExp('^backend error: '), ''),
                   ),
                 ),

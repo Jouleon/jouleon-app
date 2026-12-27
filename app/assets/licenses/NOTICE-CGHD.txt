@@ -1,0 +1,11 @@
+Part recognition in photos of hand-drawn circuits ("Find parts")
+
+The recogniser was trained by the Jouleon project, from random weights, on photos and annotations of the dataset
+
+CGHD – Circuit Graph Hand-Drawn
+F. Thoma, J. Bayer, Y. Li, A. Dengel: "A Public Ground-Truth Dataset for Handwritten Circuit Diagram Images", ICDAR 2021 workshops
+https://zenodo.org/records/17469897 (also at https://huggingface.co/datasets/lowercaseonly/cghd)
+
+published by its authors on Zenodo under Creative Commons Attribution 4.0 International (CC BY 4.0), https://creativecommons.org/licenses/by/4.0/
+
+Changes for the training: converted to grey, reduced, shadows removed, classes joined, some symbols replaced by drawn ones. Symbols and circuits drawn by a program were added. No photo of the dataset ships with Jouleon. The authors of the dataset do not endorse Jouleon.

@@ -1,8 +1,8 @@
 // Import of a hand-drawn circuit from a photo (jouleon/jouleon#407): the photo with what was
-// found in it on one side, questions, parts and the resulting schematic on the other. The user
-// places the parts, or lets the cloud model of the assistant read them after agreeing to send
-// this photo; the wires are followed on the device. The circuit goes into the schematic editor
-// or, for a recognised converter, into a new project of its template.
+// found in it on one side, questions, parts and the resulting schematic on the other. The parts
+// are found on the device, placed by the user, or read by the cloud model of the assistant after
+// the user agreed to send this photo; the wires are followed on the device. The circuit goes into
+// the schematic editor or, for a recognised converter, into a new project of its template.
 import 'dart:async';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -125,6 +125,23 @@ class _SketchImportPageState extends ConsumerState<SketchImportPage> {
       return;
     }
     await _ctl.choosePhoto(camera: camera);
+  }
+
+  /// Finds the parts on the device. The photo stays here, so only parts that would be replaced are
+  /// a reason to ask.
+  Future<void> _find() async {
+    final l = context.l10n;
+    if (ref.read(sketchProvider).hasParts &&
+        !await _ask(
+          key: 'again',
+          title: l.sketchFindAgainTitle,
+          text: l.sketchConsentReplaces,
+          cancel: l.sketchKeep,
+          ok: l.sketchFindButton,
+        )) {
+      return;
+    }
+    if (mounted) await _ctl.findParts();
   }
 
   /// Asks for this photo each time: it leaves the device.
@@ -406,7 +423,11 @@ class _SketchImportPageState extends ConsumerState<SketchImportPage> {
               children: [
                 const CircularProgressIndicator(),
                 if (st.reading) ...[
-                  Text(context.l10n.sketchReading),
+                  Text(
+                    st.cloud
+                        ? context.l10n.sketchReading
+                        : context.l10n.sketchFinding,
+                  ),
                   TextButton(
                     key: const Key('sketch.read.cancel'),
                     onPressed: _ctl.cancelReading,
@@ -463,11 +484,27 @@ class _SketchImportPageState extends ConsumerState<SketchImportPage> {
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         children: [
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: st.hasParts
+                ? FilledButton.tonalIcon(
+                    key: const Key('sketch.find'),
+                    onPressed: idle ? _find : null,
+                    icon: const Icon(Icons.center_focus_strong_outlined),
+                    label: Text(l.sketchFindButton),
+                  )
+                : FilledButton.icon(
+                    key: const Key('sketch.find'),
+                    onPressed: idle ? _find : null,
+                    icon: const Icon(Icons.center_focus_strong_outlined),
+                    label: Text(l.sketchFindButton),
+                  ),
+          ),
           // The web demo has no cloud model.
           if (!kIsWeb)
             Padding(
               padding: const EdgeInsets.only(right: 8),
-              child: FilledButton.tonalIcon(
+              child: OutlinedButton.icon(
                 key: const Key('sketch.read'),
                 onPressed: idle ? _read : null,
                 icon: const Icon(Icons.auto_awesome_outlined),
