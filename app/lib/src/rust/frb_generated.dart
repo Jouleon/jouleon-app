@@ -12623,8 +12623,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   EmissionResultDto dco_decode_emission_result_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 17)
-      throw Exception('unexpected arr length: expect 17 but see ${arr.length}');
+    if (arr.length != 18)
+      throw Exception('unexpected arr length: expect 18 but see ${arr.length}');
     return EmissionResultDto(
       f0: dco_decode_f_64(arr[0]),
       f: dco_decode_list_prim_f_64_strict(arr[1]),
@@ -12639,10 +12639,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       devices: dco_decode_list_emission_device_dto(arr[10]),
       passives: dco_decode_list_passive_loss_dto(arr[11]),
       lossW: dco_decode_f_64(arr[12]),
-      lossShare: dco_decode_opt_box_autoadd_f_64(arr[13]),
-      supplyV: dco_decode_opt_box_autoadd_f_64(arr[14]),
-      supplyP: dco_decode_opt_box_autoadd_f_64(arr[15]),
-      computeTimeS: dco_decode_opt_box_autoadd_f_64(arr[16]),
+      inputW: dco_decode_opt_box_autoadd_f_64(arr[13]),
+      lossShare: dco_decode_opt_box_autoadd_f_64(arr[14]),
+      supplyV: dco_decode_opt_box_autoadd_f_64(arr[15]),
+      supplyP: dco_decode_opt_box_autoadd_f_64(arr[16]),
+      computeTimeS: dco_decode_opt_box_autoadd_f_64(arr[17]),
     );
   }
 
@@ -12824,8 +12825,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   FilterProposalDto dco_decode_filter_proposal_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 18)
-      throw Exception('unexpected arr length: expect 18 but see ${arr.length}');
+    if (arr.length != 19)
+      throw Exception('unexpected arr length: expect 19 but see ${arr.length}');
     return FilterProposalDto(
       schematic: dco_decode_schematic_dto(arr[0]),
       settings: dco_decode_schematic_sim_dto(arr[1]),
@@ -12842,9 +12843,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       cX: dco_decode_f_64(arr[12]),
       cY: dco_decode_f_64(arr[13]),
       cYMax: dco_decode_f_64(arr[14]),
-      cConverter: dco_decode_opt_box_autoadd_f_64(arr[15]),
-      dampingR: dco_decode_opt_box_autoadd_f_64(arr[16]),
-      dampingC: dco_decode_opt_box_autoadd_f_64(arr[17]),
+      cYDrawn: dco_decode_f_64(arr[15]),
+      cConverter: dco_decode_opt_box_autoadd_f_64(arr[16]),
+      dampingR: dco_decode_opt_box_autoadd_f_64(arr[17]),
+      dampingC: dco_decode_opt_box_autoadd_f_64(arr[18]),
     );
   }
 
@@ -12852,8 +12854,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   FilterResponseDto dco_decode_filter_response_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 12)
-      throw Exception('unexpected arr length: expect 12 but see ${arr.length}');
+    if (arr.length != 13)
+      throw Exception('unexpected arr length: expect 13 but see ${arr.length}');
     return FilterResponseDto(
       parts: dco_decode_list_String(arr[0]),
       link: dco_decode_list_String(arr[1]),
@@ -12867,6 +12869,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       zMaxima: dco_decode_list_resonance_dto(arr[9]),
       stabilityMargin: dco_decode_opt_box_autoadd_f_64(arr[10]),
       stabilityReserve: dco_decode_f_64(arr[11]),
+      notes: dco_decode_list_emission_note_dto(arr[12]),
     );
   }
 
@@ -15044,8 +15047,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   PassiveLossDto dco_decode_passive_loss_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 11)
-      throw Exception('unexpected arr length: expect 11 but see ${arr.length}');
+    if (arr.length != 12)
+      throw Exception('unexpected arr length: expect 12 but see ${arr.length}');
     return PassiveLossDto(
       symbol: dco_decode_String(arr[0]),
       windingW: dco_decode_f_64(arr[1]),
@@ -15057,7 +15060,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       bMax: dco_decode_opt_box_autoadd_f_64(arr[7]),
       bSat: dco_decode_opt_box_autoadd_f_64(arr[8]),
       saturates: dco_decode_bool(arr[9]),
-      warnings: dco_decode_list_String(arr[10]),
+      nearlySaturates: dco_decode_bool(arr[10]),
+      warnings: dco_decode_list_String(arr[11]),
     );
   }
 
@@ -19898,6 +19902,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_devices = sse_decode_list_emission_device_dto(deserializer);
     var var_passives = sse_decode_list_passive_loss_dto(deserializer);
     var var_lossW = sse_decode_f_64(deserializer);
+    var var_inputW = sse_decode_opt_box_autoadd_f_64(deserializer);
     var var_lossShare = sse_decode_opt_box_autoadd_f_64(deserializer);
     var var_supplyV = sse_decode_opt_box_autoadd_f_64(deserializer);
     var var_supplyP = sse_decode_opt_box_autoadd_f_64(deserializer);
@@ -19916,6 +19921,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       devices: var_devices,
       passives: var_passives,
       lossW: var_lossW,
+      inputW: var_inputW,
       lossShare: var_lossShare,
       supplyV: var_supplyV,
       supplyP: var_supplyP,
@@ -20160,6 +20166,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_cX = sse_decode_f_64(deserializer);
     var var_cY = sse_decode_f_64(deserializer);
     var var_cYMax = sse_decode_f_64(deserializer);
+    var var_cYDrawn = sse_decode_f_64(deserializer);
     var var_cConverter = sse_decode_opt_box_autoadd_f_64(deserializer);
     var var_dampingR = sse_decode_opt_box_autoadd_f_64(deserializer);
     var var_dampingC = sse_decode_opt_box_autoadd_f_64(deserializer);
@@ -20179,6 +20186,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       cX: var_cX,
       cY: var_cY,
       cYMax: var_cYMax,
+      cYDrawn: var_cYDrawn,
       cConverter: var_cConverter,
       dampingR: var_dampingR,
       dampingC: var_dampingC,
@@ -20202,6 +20210,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_zMaxima = sse_decode_list_resonance_dto(deserializer);
     var var_stabilityMargin = sse_decode_opt_box_autoadd_f_64(deserializer);
     var var_stabilityReserve = sse_decode_f_64(deserializer);
+    var var_notes = sse_decode_list_emission_note_dto(deserializer);
     return FilterResponseDto(
       parts: var_parts,
       link: var_link,
@@ -20215,6 +20224,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       zMaxima: var_zMaxima,
       stabilityMargin: var_stabilityMargin,
       stabilityReserve: var_stabilityReserve,
+      notes: var_notes,
     );
   }
 
@@ -23824,6 +23834,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_bMax = sse_decode_opt_box_autoadd_f_64(deserializer);
     var var_bSat = sse_decode_opt_box_autoadd_f_64(deserializer);
     var var_saturates = sse_decode_bool(deserializer);
+    var var_nearlySaturates = sse_decode_bool(deserializer);
     var var_warnings = sse_decode_list_String(deserializer);
     return PassiveLossDto(
       symbol: var_symbol,
@@ -23836,6 +23847,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       bMax: var_bMax,
       bSat: var_bSat,
       saturates: var_saturates,
+      nearlySaturates: var_nearlySaturates,
       warnings: var_warnings,
     );
   }
@@ -28775,6 +28787,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_list_emission_device_dto(self.devices, serializer);
     sse_encode_list_passive_loss_dto(self.passives, serializer);
     sse_encode_f_64(self.lossW, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.inputW, serializer);
     sse_encode_opt_box_autoadd_f_64(self.lossShare, serializer);
     sse_encode_opt_box_autoadd_f_64(self.supplyV, serializer);
     sse_encode_opt_box_autoadd_f_64(self.supplyP, serializer);
@@ -28957,6 +28970,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_f_64(self.cX, serializer);
     sse_encode_f_64(self.cY, serializer);
     sse_encode_f_64(self.cYMax, serializer);
+    sse_encode_f_64(self.cYDrawn, serializer);
     sse_encode_opt_box_autoadd_f_64(self.cConverter, serializer);
     sse_encode_opt_box_autoadd_f_64(self.dampingR, serializer);
     sse_encode_opt_box_autoadd_f_64(self.dampingC, serializer);
@@ -28980,6 +28994,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_list_resonance_dto(self.zMaxima, serializer);
     sse_encode_opt_box_autoadd_f_64(self.stabilityMargin, serializer);
     sse_encode_f_64(self.stabilityReserve, serializer);
+    sse_encode_list_emission_note_dto(self.notes, serializer);
   }
 
   @protected
@@ -32073,6 +32088,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_box_autoadd_f_64(self.bMax, serializer);
     sse_encode_opt_box_autoadd_f_64(self.bSat, serializer);
     sse_encode_bool(self.saturates, serializer);
+    sse_encode_bool(self.nearlySaturates, serializer);
     sse_encode_list_String(self.warnings, serializer);
   }
 

@@ -58,6 +58,8 @@ pub struct PassiveLossDto {
     pub b_sat: Option<f64>,
     /// True if the flux density is above the saturation flux density.
     pub saturates: bool,
+    /// True from 80 % of `b_sat` up to it.
+    pub nearly_saturates: bool,
     /// Warnings in English.
     pub warnings: Vec<String>,
 }
@@ -86,6 +88,7 @@ pub(crate) fn loss_dto(p: &PassiveLoss) -> PassiveLossDto {
         b_max: p.b_max,
         b_sat: p.b_sat,
         saturates: p.saturates(),
+        nearly_saturates: p.nearly_saturates() && !p.saturates(),
         warnings: p
             .warnings
             .iter()

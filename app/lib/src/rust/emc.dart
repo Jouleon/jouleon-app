@@ -98,8 +98,9 @@ Future<EmissionResultDto> emissionAnalyse({
   control: control,
 );
 
-/// Names of the nets of `schematic`, for the choice of [`EmcFilterDto`]; `0` is the ground. Empty
-/// for a schematic with errors.
+/// Names of the nets of `schematic` that a part is connected to, for the choice of
+/// [`EmcFilterDto`]; `0` is the ground. Nodes inside a part, such as the measuring point of the
+/// artificial network, are not among them. Empty for a schematic with errors.
 List<String> emissionNets({required SchematicDto schematic}) =>
     RustLib.instance.api.crateEmcEmissionNets(schematic: schematic);
 
@@ -675,9 +676,12 @@ class EmissionResultDto {
   /// Losses of `devices` and `passives` together in W.
   final double lossW;
 
-  /// `loss_w` as a part of the input power, dimensionless: the power of the DC supply and the losses
-  /// of passive parts that the calculated circuit does not contain. `None` without a DC supply that
-  /// delivers power. It is not 1 − efficiency: drawn resistors and diodes are not in it.
+  /// Input power in W: the power of the DC supply and the losses of passive parts that the calculated
+  /// circuit does not contain. `None` without a DC supply that delivers power.
+  final double? inputW;
+
+  /// `loss_w` as a part of `input_w`, dimensionless. It is not 1 − efficiency: drawn resistors and
+  /// diodes are not in it.
   final double? lossShare;
 
   /// Mean voltage of the DC supply in V; `None` for another supply.
@@ -703,6 +707,7 @@ class EmissionResultDto {
     required this.devices,
     required this.passives,
     required this.lossW,
+    this.inputW,
     this.lossShare,
     this.supplyV,
     this.supplyP,
@@ -724,6 +729,7 @@ class EmissionResultDto {
       devices.hashCode ^
       passives.hashCode ^
       lossW.hashCode ^
+      inputW.hashCode ^
       lossShare.hashCode ^
       supplyV.hashCode ^
       supplyP.hashCode ^
@@ -747,6 +753,7 @@ class EmissionResultDto {
           devices == other.devices &&
           passives == other.passives &&
           lossW == other.lossW &&
+          inputW == other.inputW &&
           lossShare == other.lossShare &&
           supplyV == other.supplyV &&
           supplyP == other.supplyP &&
@@ -939,6 +946,9 @@ class FilterProposalDto {
   /// Largest allowed capacitance from one line to the reference in F.
   final double cYMax;
 
+  /// Part of `c_y_max` in F that the circuit without the filter already takes.
+  final double cYDrawn;
+
   /// Capacitance between the lines at the converter in F.
   final double? cConverter;
 
@@ -964,6 +974,7 @@ class FilterProposalDto {
     required this.cX,
     required this.cY,
     required this.cYMax,
+    required this.cYDrawn,
     this.cConverter,
     this.dampingR,
     this.dampingC,
@@ -986,6 +997,7 @@ class FilterProposalDto {
       cX.hashCode ^
       cY.hashCode ^
       cYMax.hashCode ^
+      cYDrawn.hashCode ^
       cConverter.hashCode ^
       dampingR.hashCode ^
       dampingC.hashCode;
@@ -1010,6 +1022,7 @@ class FilterProposalDto {
           cX == other.cX &&
           cY == other.cY &&
           cYMax == other.cYMax &&
+          cYDrawn == other.cYDrawn &&
           cConverter == other.cConverter &&
           dampingR == other.dampingR &&
           dampingC == other.dampingC;
@@ -1054,6 +1067,9 @@ class FilterResponseDto {
   /// The margin in dB below which the filter can make the control oscillate.
   final double stabilityReserve;
 
+  /// What to know about the permeability curves of its chokes.
+  final List<EmissionNoteDto> notes;
+
   const FilterResponseDto({
     required this.parts,
     required this.link,
@@ -1067,6 +1083,7 @@ class FilterResponseDto {
     required this.zMaxima,
     this.stabilityMargin,
     required this.stabilityReserve,
+    required this.notes,
   });
 
   @override
@@ -1082,7 +1099,8 @@ class FilterResponseDto {
       z.hashCode ^
       zMaxima.hashCode ^
       stabilityMargin.hashCode ^
-      stabilityReserve.hashCode;
+      stabilityReserve.hashCode ^
+      notes.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1100,7 +1118,8 @@ class FilterResponseDto {
           z == other.z &&
           zMaxima == other.zMaxima &&
           stabilityMargin == other.stabilityMargin &&
-          stabilityReserve == other.stabilityReserve;
+          stabilityReserve == other.stabilityReserve &&
+          notes == other.notes;
 }
 
 /// Local minimum or maximum of a curve.

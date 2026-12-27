@@ -132,7 +132,10 @@ class _EmcTradeOffState extends ConsumerState<EmcTradeOff> {
               key: const Key('emc.tradeOff.outdated'),
               style: TextStyle(color: Theme.of(context).colorScheme.tertiary),
             ),
-          _Points(points: r.value, onAdopt: ctl.adoptPoint),
+          _Points(
+            points: r.value,
+            onAdopt: ref.watch(emcReadOnlyProvider) ? null : ctl.adoptPoint,
+          ),
         ],
       ],
     );
@@ -143,7 +146,9 @@ class _Points extends StatelessWidget {
   const _Points({required this.points, required this.onAdopt});
 
   final List<TradeOffPointDto> points;
-  final ValueChanged<TradeOffPointDto> onAdopt;
+
+  /// `null`: the project takes no changes.
+  final ValueChanged<TradeOffPointDto>? onAdopt;
 
   @override
   Widget build(BuildContext context) {
@@ -246,7 +251,9 @@ class _Points extends StatelessWidget {
                     DataCell(
                       TextButton(
                         key: Key('emc.tradeOff.$k.adopt'),
-                        onPressed: p.worst == null ? null : () => onAdopt(p),
+                        onPressed: p.worst == null || onAdopt == null
+                            ? null
+                            : () => onAdopt!(p),
                         child: Text(l.emcTradeOffAdopt),
                       ),
                     ),

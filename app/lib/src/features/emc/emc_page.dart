@@ -804,39 +804,6 @@ class _Igbt extends ConsumerWidget {
   }
 }
 
-/// Text of a note of the calculation in the language of [l].
-String emissionNoteText(AppLocalizations l, EmissionNoteDto n) {
-  final parts = n.parts.join(', ');
-  final value = n.value ?? 0;
-  return switch (n.kind) {
-    'ideal_edges' => l.emcNoteIdealEdges,
-    'no_case_capacitance' => l.emcNoteNoCase,
-    'no_winding_capacitance' => l.emcNoteNoWinding(parts),
-    'no_interwinding_capacitance' => l.emcNoteNoInterwinding(parts),
-    'constant_permeability' => l.emcNoteConstantPermeability(parts),
-    'saturation' => l.emcNoteSaturation(
-      parts,
-      formatSi(value, 'T', digits: 3),
-      formatSi(n.limit ?? 0, 'T', digits: 3),
-    ),
-    'temperature_not_settled' => l.emcNoteTemperature(
-      formatFixedDecimals(value, 1),
-    ),
-    'no_series_inductance' => l.emcNoteNoEsl(parts),
-    'series_inductance_ignored' => l.emcNoteEslIgnored(parts),
-    'no_loop_inductance' => l.emcNoteNoLoop,
-    'ideal_diodes' => l.emcNoteIdealDiodes(parts),
-    'neighbour_lines' => l.emcNoteNeighbour(formatSi(value, 'Hz', digits: 3)),
-    'other_network' => l.emcNoteOtherNetwork(
-      limitName('', parts),
-      formatSi(value, 'H', digits: 3),
-    ),
-    'not_settled' => l.emcNoteNotSettled(formatFixedDecimals(value, 1)),
-    'controller_ignored' => l.emcNoteController,
-    _ => n.text,
-  };
-}
-
 /// Margins to the limits and what the calculation does not know.
 class _Result extends StatelessWidget {
   const _Result({required this.result});
@@ -977,7 +944,7 @@ class _Losses extends StatelessWidget {
         if (r.devices.isNotEmpty) ...[
           const SizedBox(height: 4),
           Text(l.emcLossSum(formatSi(r.lossW, 'W', digits: 3))),
-          if ((r.lossShare, r.supplyP) case (final share?, final p?))
+          if ((r.lossShare, r.inputW) case (final share?, final p?))
             Text(
               l.emcLossShare(
                 '${formatFixedDecimals(100 * share, 1)} %',

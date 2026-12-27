@@ -12520,6 +12520,7 @@ impl SseDecode for crate::emc::EmissionResultDto {
         let mut var_devices = <Vec<crate::emc::EmissionDeviceDto>>::sse_decode(deserializer);
         let mut var_passives = <Vec<crate::passive_loss::PassiveLossDto>>::sse_decode(deserializer);
         let mut var_lossW = <f64>::sse_decode(deserializer);
+        let mut var_inputW = <Option<f64>>::sse_decode(deserializer);
         let mut var_lossShare = <Option<f64>>::sse_decode(deserializer);
         let mut var_supplyV = <Option<f64>>::sse_decode(deserializer);
         let mut var_supplyP = <Option<f64>>::sse_decode(deserializer);
@@ -12538,6 +12539,7 @@ impl SseDecode for crate::emc::EmissionResultDto {
             devices: var_devices,
             passives: var_passives,
             loss_w: var_lossW,
+            input_w: var_inputW,
             loss_share: var_lossShare,
             supply_v: var_supplyV,
             supply_p: var_supplyP,
@@ -12817,6 +12819,7 @@ impl SseDecode for crate::emc::FilterProposalDto {
         let mut var_cX = <f64>::sse_decode(deserializer);
         let mut var_cY = <f64>::sse_decode(deserializer);
         let mut var_cYMax = <f64>::sse_decode(deserializer);
+        let mut var_cYDrawn = <f64>::sse_decode(deserializer);
         let mut var_cConverter = <Option<f64>>::sse_decode(deserializer);
         let mut var_dampingR = <Option<f64>>::sse_decode(deserializer);
         let mut var_dampingC = <Option<f64>>::sse_decode(deserializer);
@@ -12836,6 +12839,7 @@ impl SseDecode for crate::emc::FilterProposalDto {
             c_x: var_cX,
             c_y: var_cY,
             c_y_max: var_cYMax,
+            c_y_drawn: var_cYDrawn,
             c_converter: var_cConverter,
             damping_r: var_dampingR,
             damping_c: var_dampingC,
@@ -12858,6 +12862,7 @@ impl SseDecode for crate::emc::FilterResponseDto {
         let mut var_zMaxima = <Vec<crate::emc::ResonanceDto>>::sse_decode(deserializer);
         let mut var_stabilityMargin = <Option<f64>>::sse_decode(deserializer);
         let mut var_stabilityReserve = <f64>::sse_decode(deserializer);
+        let mut var_notes = <Vec<crate::emc::EmissionNoteDto>>::sse_decode(deserializer);
         return crate::emc::FilterResponseDto {
             parts: var_parts,
             link: var_link,
@@ -12871,6 +12876,7 @@ impl SseDecode for crate::emc::FilterResponseDto {
             z_maxima: var_zMaxima,
             stability_margin: var_stabilityMargin,
             stability_reserve: var_stabilityReserve,
+            notes: var_notes,
         };
     }
 }
@@ -16303,6 +16309,7 @@ impl SseDecode for crate::passive_loss::PassiveLossDto {
         let mut var_bMax = <Option<f64>>::sse_decode(deserializer);
         let mut var_bSat = <Option<f64>>::sse_decode(deserializer);
         let mut var_saturates = <bool>::sse_decode(deserializer);
+        let mut var_nearlySaturates = <bool>::sse_decode(deserializer);
         let mut var_warnings = <Vec<String>>::sse_decode(deserializer);
         return crate::passive_loss::PassiveLossDto {
             symbol: var_symbol,
@@ -16315,6 +16322,7 @@ impl SseDecode for crate::passive_loss::PassiveLossDto {
             b_max: var_bMax,
             b_sat: var_bSat,
             saturates: var_saturates,
+            nearly_saturates: var_nearlySaturates,
             warnings: var_warnings,
         };
     }
@@ -21668,6 +21676,7 @@ impl flutter_rust_bridge::IntoDart for crate::emc::EmissionResultDto {
             self.devices.into_into_dart().into_dart(),
             self.passives.into_into_dart().into_dart(),
             self.loss_w.into_into_dart().into_dart(),
+            self.input_w.into_into_dart().into_dart(),
             self.loss_share.into_into_dart().into_dart(),
             self.supply_v.into_into_dart().into_dart(),
             self.supply_p.into_into_dart().into_dart(),
@@ -21961,6 +21970,7 @@ impl flutter_rust_bridge::IntoDart for crate::emc::FilterProposalDto {
             self.c_x.into_into_dart().into_dart(),
             self.c_y.into_into_dart().into_dart(),
             self.c_y_max.into_into_dart().into_dart(),
+            self.c_y_drawn.into_into_dart().into_dart(),
             self.c_converter.into_into_dart().into_dart(),
             self.damping_r.into_into_dart().into_dart(),
             self.damping_c.into_into_dart().into_dart(),
@@ -21992,6 +22002,7 @@ impl flutter_rust_bridge::IntoDart for crate::emc::FilterResponseDto {
             self.z_maxima.into_into_dart().into_dart(),
             self.stability_margin.into_into_dart().into_dart(),
             self.stability_reserve.into_into_dart().into_dart(),
+            self.notes.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -23232,6 +23243,7 @@ impl flutter_rust_bridge::IntoDart for crate::passive_loss::PassiveLossDto {
             self.b_max.into_into_dart().into_dart(),
             self.b_sat.into_into_dart().into_dart(),
             self.saturates.into_into_dart().into_dart(),
+            self.nearly_saturates.into_into_dart().into_dart(),
             self.warnings.into_into_dart().into_dart(),
         ]
         .into_dart()
@@ -28076,6 +28088,7 @@ impl SseEncode for crate::emc::EmissionResultDto {
         <Vec<crate::emc::EmissionDeviceDto>>::sse_encode(self.devices, serializer);
         <Vec<crate::passive_loss::PassiveLossDto>>::sse_encode(self.passives, serializer);
         <f64>::sse_encode(self.loss_w, serializer);
+        <Option<f64>>::sse_encode(self.input_w, serializer);
         <Option<f64>>::sse_encode(self.loss_share, serializer);
         <Option<f64>>::sse_encode(self.supply_v, serializer);
         <Option<f64>>::sse_encode(self.supply_p, serializer);
@@ -28286,6 +28299,7 @@ impl SseEncode for crate::emc::FilterProposalDto {
         <f64>::sse_encode(self.c_x, serializer);
         <f64>::sse_encode(self.c_y, serializer);
         <f64>::sse_encode(self.c_y_max, serializer);
+        <f64>::sse_encode(self.c_y_drawn, serializer);
         <Option<f64>>::sse_encode(self.c_converter, serializer);
         <Option<f64>>::sse_encode(self.damping_r, serializer);
         <Option<f64>>::sse_encode(self.damping_c, serializer);
@@ -28307,6 +28321,7 @@ impl SseEncode for crate::emc::FilterResponseDto {
         <Vec<crate::emc::ResonanceDto>>::sse_encode(self.z_maxima, serializer);
         <Option<f64>>::sse_encode(self.stability_margin, serializer);
         <f64>::sse_encode(self.stability_reserve, serializer);
+        <Vec<crate::emc::EmissionNoteDto>>::sse_encode(self.notes, serializer);
     }
 }
 
@@ -30957,6 +30972,7 @@ impl SseEncode for crate::passive_loss::PassiveLossDto {
         <Option<f64>>::sse_encode(self.b_max, serializer);
         <Option<f64>>::sse_encode(self.b_sat, serializer);
         <bool>::sse_encode(self.saturates, serializer);
+        <bool>::sse_encode(self.nearly_saturates, serializer);
         <Vec<String>>::sse_encode(self.warnings, serializer);
     }
 }

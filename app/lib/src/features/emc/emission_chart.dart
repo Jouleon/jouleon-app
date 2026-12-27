@@ -241,3 +241,47 @@ class EmissionChart extends StatelessWidget {
     );
   }
 }
+
+/// Text of a note of the calculation in the language of [l].
+String emissionNoteText(AppLocalizations l, EmissionNoteDto n) {
+  final parts = n.parts.join(', ');
+  final value = n.value ?? 0;
+  return switch (n.kind) {
+    'ideal_edges' => l.emcNoteIdealEdges,
+    'no_case_capacitance' => l.emcNoteNoCase,
+    'no_winding_capacitance' => l.emcNoteNoWinding(parts),
+    'no_interwinding_capacitance' => l.emcNoteNoInterwinding(parts),
+    'constant_permeability' => l.emcNoteConstantPermeability(parts),
+    'permeability_range' => l.emcNotePermeabilityRange(parts),
+    'permeability_fit' => l.emcNotePermeabilityFit(
+      parts,
+      '${formatFixedDecimals(100 * value, 0)} %',
+    ),
+    'saturation_unknown' => l.emcNoteSaturationUnknown(parts),
+    'near_saturation' => l.emcNoteNearSaturation(
+      parts,
+      formatSi(value, 'T', digits: 3),
+      formatSi(n.limit ?? 0, 'T', digits: 3),
+    ),
+    'saturation' => l.emcNoteSaturation(
+      parts,
+      formatSi(value, 'T', digits: 3),
+      formatSi(n.limit ?? 0, 'T', digits: 3),
+    ),
+    'temperature_not_settled' => l.emcNoteTemperature(
+      formatFixedDecimals(value, 1),
+    ),
+    'no_series_inductance' => l.emcNoteNoEsl(parts),
+    'series_inductance_ignored' => l.emcNoteEslIgnored(parts),
+    'no_loop_inductance' => l.emcNoteNoLoop,
+    'ideal_diodes' => l.emcNoteIdealDiodes(parts),
+    'neighbour_lines' => l.emcNoteNeighbour(formatSi(value, 'Hz', digits: 3)),
+    'other_network' => l.emcNoteOtherNetwork(
+      limitName('', parts),
+      formatSi(value, 'H', digits: 3),
+    ),
+    'not_settled' => l.emcNoteNotSettled(formatFixedDecimals(value, 1)),
+    'controller_ignored' => l.emcNoteController,
+    _ => n.text,
+  };
+}

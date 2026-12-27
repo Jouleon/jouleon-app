@@ -245,6 +245,7 @@ class _Proposal extends ConsumerWidget {
     final theme = Theme.of(context);
     final ctl = ref.read(emcProvider.notifier);
     final p = proposal;
+    final readOnly = ref.watch(emcReadOnlyProvider);
     final margin = p.after.smallestMargin;
     final before = p.before.smallestMargin;
     final warning = TextStyle(color: theme.colorScheme.error);
@@ -257,10 +258,16 @@ class _Proposal extends ConsumerWidget {
       if (p.cY > 0)
         (
           l.emcFilterValueCY,
-          l.emcFilterValueCYOf(
-            formatSi(p.cY, 'F', digits: 3),
-            formatSi(p.cYMax, 'F', digits: 3),
-          ),
+          p.cYDrawn > 0
+              ? l.emcFilterValueCYOfDrawn(
+                  formatSi(p.cY, 'F', digits: 3),
+                  formatSi(p.cYMax, 'F', digits: 3),
+                  formatSi(p.cYDrawn, 'F', digits: 3),
+                )
+              : l.emcFilterValueCYOf(
+                  formatSi(p.cY, 'F', digits: 3),
+                  formatSi(p.cYMax, 'F', digits: 3),
+                ),
         ),
       if (p.cConverter case final c?)
         (l.emcFilterValueCConverter, formatSi(c, 'F', digits: 3)),
@@ -300,7 +307,7 @@ class _Proposal extends ConsumerWidget {
                 padding: const EdgeInsets.only(top: 2),
                 child: Text('$name: $value'),
               ),
-            _Stability(response: p.response),
+            _Stability(response: p.response, supply: true),
             const SizedBox(height: 8),
             SizedBox(
               height: 360,
@@ -333,7 +340,7 @@ class _Proposal extends ConsumerWidget {
               children: [
                 FilledButton.icon(
                   key: const Key('emc.proposal.adopt'),
-                  onPressed: outdated ? null : ctl.adoptFilter,
+                  onPressed: outdated || readOnly ? null : ctl.adoptFilter,
                   icon: const Icon(Icons.schema_outlined),
                   label: Text(l.emcFilterAdopt),
                 ),
@@ -353,9 +360,12 @@ class _Proposal extends ConsumerWidget {
 
 /// Distance of the output impedance of a filter to the input resistance of the converter.
 class _Stability extends StatelessWidget {
-  const _Stability({required this.response});
+  const _Stability({required this.response, required this.supply});
 
   final FilterResponseDto response;
+
+  /// The circuit was calculated; without a margin it has no DC supply that delivers power.
+  final bool supply;
 
   @override
   Widget build(BuildContext context) {
@@ -366,7 +376,9 @@ class _Stability extends StatelessWidget {
       padding: const EdgeInsets.only(top: 4),
       child: Text(
         m == null
-            ? l.emcFilterStabilityUnknown
+            ? supply
+                  ? l.emcFilterStabilityNoSupply
+                  : l.emcFilterStabilityUnknown
             : low
             ? l.emcFilterStabilityLow(formatDb(m))
             : l.emcFilterStability(formatDb(m)),
@@ -392,10 +404,15 @@ class EmcFilterResponse extends ConsumerWidget {
     final theme = Theme.of(context).textTheme;
     final s = ref.watch(emcProvider);
     final ctl = ref.read(emcProvider.notifier);
-    final f = ref.watch(emcSettingsProvider.select((x) => x.filter));
+    final marked = ref.watch(emcSettingsProvider.select((x) => x.filter));
     final nets = emissionNets(
       schematic: ref.watch(schematicProvider.select((s) => s.doc)),
     );
+    // The filter may have been deleted since, or its nets renamed.
+    final gone =
+        marked != null &&
+        !(nets.contains(marked.line1) && nets.contains(marked.line2));
+    final f = gone ? null : marked;
     final r = s.response?.value;
     Widget net(
       String key,
@@ -428,6 +445,15 @@ class EmcFilterResponse extends ConsumerWidget {
         Text(l.emcResponseHint, style: theme.bodySmall),
         const SizedBox(height: 8),
         _Nets(filter: f, build: net, onChanged: ctl.setFilter),
+        if (gone)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              l.emcResponseNetsGone(marked.line1, marked.line2),
+              key: const Key('emc.filter.gone'),
+              style: theme.bodySmall,
+            ),
+          ),
         const SizedBox(height: 8),
         Wrap(
           spacing: 8,
@@ -450,14 +476,19 @@ class EmcFilterResponse extends ConsumerWidget {
         ),
         if (r != null) ...[
           const SizedBox(height: 8),
-          if (s.response!.inputs != inputs)
+          if (s.response!.inputs != s.responseInputs(inputs))
             Text(
               l.switchingOutdated,
               key: const Key('emc.filter.outdated'),
               style: TextStyle(color: Theme.of(context).colorScheme.tertiary),
             ),
           Text(l.emcResponseParts(r.parts.join(', '))),
-          _Stability(response: r),
+          _Stability(response: r, supply: s.current(inputs) != null),
+          for (final n in r.notes)
+            Text(
+              '• ${emissionNoteText(l, n)}',
+              key: Key(['emc.filter.note', n.kind, ...n.parts].join('.')),
+            ),
           const SizedBox(height: 8),
           Text(l.emcResponseLoss, style: theme.labelLarge),
           SizedBox(
@@ -537,24 +568,43 @@ class _NetsState extends State<_Nets> {
   }
 
   @override
-  Widget build(BuildContext context) => Wrap(
-    spacing: 12,
-    runSpacing: 12,
-    children: [
-      widget.build(
-        'line1',
-        context.l10n.emcResponseNet(1),
-        _line1 ?? widget.filter?.line1,
-        (v) => _set(line1: v),
-      ),
-      widget.build(
-        'line2',
-        context.l10n.emcResponseNet(2),
-        _line2 ?? widget.filter?.line2,
-        (v) => _set(line2: v),
-      ),
-    ],
-  );
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final a = _line1 ?? widget.filter?.line1;
+    final b = _line2 ?? widget.filter?.line2;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 12,
+          runSpacing: 12,
+          children: [
+            widget.build(
+              'line1',
+              l.emcResponseNet(1),
+              a,
+              (v) => _set(line1: v),
+            ),
+            widget.build(
+              'line2',
+              l.emcResponseNet(2),
+              b,
+              (v) => _set(line2: v),
+            ),
+          ],
+        ),
+        if (a != null && a == b)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              l.emcResponseSameNet,
+              key: const Key('emc.filter.sameNet'),
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+          ),
+      ],
+    );
+  }
 }
 
 Future<void> _exportCsv(

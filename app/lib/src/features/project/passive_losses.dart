@@ -338,11 +338,13 @@ class PassiveLossTable extends StatelessWidget {
           ),
         ),
         for (final p in losses) ...[
-          if (p.saturates)
+          if (p.saturates || p.nearlySaturates)
             Text(
               passiveSaturation(p),
               key: Key('passives.losses.${p.symbol}.saturates'),
-              style: TextStyle(color: theme.colorScheme.error),
+              style: p.saturates
+                  ? TextStyle(color: theme.colorScheme.error)
+                  : null,
             ),
           for (final w in p.warnings)
             Text(
@@ -355,9 +357,14 @@ class PassiveLossTable extends StatelessWidget {
   }
 }
 
-/// Warning for a core above its saturation.
-String passiveSaturation(PassiveLossDto p) => currentL10n.passiveSaturates(
-  p.symbol,
-  formatSi(p.bMax ?? 0, 'T', digits: 3),
-  formatSi(p.bSat ?? 0, 'T', digits: 3),
-);
+/// Warning for a core above or close to its saturation.
+String passiveSaturation(PassiveLossDto p) {
+  final text = p.saturates
+      ? currentL10n.passiveSaturates
+      : currentL10n.passiveNearlySaturates;
+  return text(
+    p.symbol,
+    formatSi(p.bMax ?? 0, 'T', digits: 3),
+    formatSi(p.bSat ?? 0, 'T', digits: 3),
+  );
+}

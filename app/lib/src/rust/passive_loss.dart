@@ -84,6 +84,9 @@ class PassiveLossDto {
   /// True if the flux density is above the saturation flux density.
   final bool saturates;
 
+  /// True from 80 % of `b_sat` up to it.
+  final bool nearlySaturates;
+
   /// Warnings in English.
   final List<String> warnings;
 
@@ -98,6 +101,7 @@ class PassiveLossDto {
     this.bMax,
     this.bSat,
     required this.saturates,
+    required this.nearlySaturates,
     required this.warnings,
   });
 
@@ -113,6 +117,7 @@ class PassiveLossDto {
       bMax.hashCode ^
       bSat.hashCode ^
       saturates.hashCode ^
+      nearlySaturates.hashCode ^
       warnings.hashCode;
 
   @override
@@ -130,6 +135,7 @@ class PassiveLossDto {
           bMax == other.bMax &&
           bSat == other.bSat &&
           saturates == other.saturates &&
+          nearlySaturates == other.nearlySaturates &&
           warnings == other.warnings;
 }
 

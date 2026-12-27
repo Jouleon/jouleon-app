@@ -19,10 +19,14 @@ import 'package:jouleon/src/features/emc/emc_page.dart';
 import 'package:jouleon/src/features/emc/emc_trade_off.dart';
 import 'package:jouleon/src/features/emc/emission_chart.dart';
 import 'package:jouleon/src/features/project/project_controller.dart';
+import 'package:jouleon/src/features/schematic/circuit_controller.dart'
+    show withEmc;
 import 'package:jouleon/src/features/schematic/schematic_api.dart';
 import 'package:jouleon/src/features/schematic/schematic_controller.dart';
 import 'package:jouleon/src/features/schematic/schematic_model.dart';
 import 'package:jouleon/src/features/schematic/schematic_project.dart';
+import 'package:jouleon/src/features/schematic/schematic_run.dart';
+import 'package:jouleon/src/rust/api.dart';
 import 'package:jouleon/src/rust/emc.dart';
 import 'package:jouleon/src/rust/frb_generated.dart';
 import 'package:jouleon/src/rust/passive_loss.dart';
@@ -405,8 +409,24 @@ void main() {
       expect(chart.series, hasLength(6));
       await shot(tester, 'emc-design');
 
+      // Settings of the simulation that change after the design stay.
+      final run = c.read(schematicRunProvider);
+      c.read(schematicRunProvider.notifier).set(run.copyWith(tStop: 3e-3));
+      await tester.pumpAndSettle();
       await tap(tester, 'emc.proposal.adopt');
       await tester.pumpAndSettle();
+      CircuitStudyDto circuit() =>
+          c.read(projectProvider).project.study.circuit!;
+      expect(circuit().analysis.tStop, 3e-3);
+      expect(c.read(schematicRunProvider).tStop, 3e-3);
+      // One undo step of the project takes the drawing and its marks back.
+      final project = c.read(projectProvider.notifier);
+      project.undo();
+      expect(circuit().schematic.symbols, hasLength(drawn));
+      expect(stored(c).filter, isNull);
+      project.redo();
+      expect(stored(c).filter, isNotNull);
+
       final doc = c.read(schematicProvider).doc;
       expect(doc.symbols.length, greaterThan(drawn));
       expect(
@@ -443,6 +463,42 @@ void main() {
         const LineSplitter().convert(files.written.values.single).length,
         greaterThan(first.f.length),
       );
+
+      // The response follows the operating point of the last calculation: without one it says so.
+      expect(find.byKey(const Key('emc.filter.outdated')), findsNothing);
+      await tap(tester, 'emc.limit.cispr11-group1-class-b');
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('emc.filter.outdated')), findsOneWidget);
+      await tap(tester, 'emc.filter.start');
+      await finish(tester, c);
+      expect(c.read(emcProvider).response!.value.stabilityMargin, isNull);
+      expect(find.textContaining('Berechnen Sie zuerst'), findsOneWidget);
+      // Calculated again after the change, the levels without the filter no longer belong to it.
+      expect(c.read(emcProvider).before, isNotNull);
+      await calculate(tester, c);
+      expect(c.read(emcProvider).before, isNull);
+      expect(find.byKey(const Key('emc.filter.outdated')), findsOneWidget);
+
+      // The same net twice is no filter; deleted nets are named.
+      final line1 = stored(c).filter!.line1;
+      expect(emissionNets(schematic: doc), isNot(contains('LISN1.1.m')));
+      tester
+          .widget<DropdownButtonFormField<String>>(
+            find.byKey(
+              ValueKey<(String, String?)>((
+                'emc.filter.line2',
+                stored(c).filter!.line2,
+              )),
+            ),
+          )
+          .onChanged!(line1);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('emc.filter.sameNet')), findsOneWidget);
+      expect(stored(c).filter!.line2, isNot(line1));
+      c.read(schematicProvider.notifier).undo();
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('emc.filter.gone')), findsOneWidget);
+      expect(button('emc.filter.start').onPressed, isNull);
     },
     timeout: const Timeout(Duration(minutes: 3)),
   );
@@ -479,6 +535,33 @@ void main() {
       closeTo(points[1].pDevices, 1e-6),
     );
   }, timeout: const Timeout(Duration(minutes: 5)));
+
+  testWidgets('a released version takes no filter', (tester) async {
+    final c = await pump(tester, size: const Size(1100, 5200));
+    c
+        .read(projectProvider.notifier)
+        .openVersion(
+          File('assets/examples/emc-half-bridge.jouleon').readAsStringSync(),
+          'v1.0',
+        );
+    expect(c.read(schematicProjectLinkProvider).followProject(), isTrue);
+    await tester.pumpAndSettle();
+    final run = c.read(schematicRunProvider);
+    final s = c.read(emcSettingsProvider).with_(edges: () => null);
+    final json = emcSettingsToJson(settings: s, base: run.emcJson);
+    c
+        .read(schematicRunProvider.notifier)
+        .set(run.withSettings(withEmc(run.settings, json)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Größte Y-Kapazität'));
+    await tester.pumpAndSettle();
+    await tap(tester, 'emc.design.start');
+    await finish(tester, c);
+    expect(c.read(emcProvider).proposal, isNotNull);
+    expect(find.byKey(const Key('emc.proposal.outdated')), findsNothing);
+    final adopt = find.byKey(const Key('emc.proposal.adopt'));
+    expect(tester.widget<FilledButton>(adopt).onPressed, isNull);
+  }, timeout: const Timeout(Duration(minutes: 3)));
 
   testWidgets('loss data of the passive parts', (tester) async {
     final c = await pump(tester, size: const Size(1100, 5200));

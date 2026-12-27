@@ -216,9 +216,11 @@ pub struct EmissionResultDto {
     pub passives: Vec<PassiveLossDto>,
     /// Losses of `devices` and `passives` together in W.
     pub loss_w: f64,
-    /// `loss_w` as a part of the input power, dimensionless: the power of the DC supply and the losses
-    /// of passive parts that the calculated circuit does not contain. `None` without a DC supply that
-    /// delivers power. It is not 1 − efficiency: drawn resistors and diodes are not in it.
+    /// Input power in W: the power of the DC supply and the losses of passive parts that the calculated
+    /// circuit does not contain. `None` without a DC supply that delivers power.
+    pub input_w: Option<f64>,
+    /// `loss_w` as a part of `input_w`, dimensionless. It is not 1 − efficiency: drawn resistors and
+    /// diodes are not in it.
     pub loss_share: Option<f64>,
     /// Mean voltage of the DC supply in V; `None` for another supply.
     pub supply_v: Option<f64>,
@@ -274,6 +276,8 @@ pub struct FilterResponseDto {
     pub stability_margin: Option<f64>,
     /// The margin in dB below which the filter can make the control oscillate.
     pub stability_reserve: f64,
+    /// What to know about the permeability curves of its chokes.
+    pub notes: Vec<EmissionNoteDto>,
 }
 
 /// Input of the filter assistant (`jouleon_io::emc::AssistantSettings`).
@@ -351,6 +355,8 @@ pub struct FilterProposalDto {
     pub c_y: f64,
     /// Largest allowed capacitance from one line to the reference in F.
     pub c_y_max: f64,
+    /// Part of `c_y_max` in F that the circuit without the filter already takes.
+    pub c_y_drawn: f64,
     /// Capacitance between the lines at the converter in F.
     pub c_converter: Option<f64>,
     /// Resistance of the damping branch in Ω; `None`: no branch.
@@ -660,8 +666,12 @@ fn note(n: &EmissionNote) -> EmissionNoteDto {
         | EmissionNote::ConstantPermeability { parts }
         | EmissionNote::NoSeriesInductance { parts }
         | EmissionNote::SeriesInductanceIgnored { parts }
+        | EmissionNote::PermeabilityRange { parts }
+        | EmissionNote::SaturationUnknown { parts }
         | EmissionNote::IdealDiodes { parts } => (parts.clone(), None),
-        EmissionNote::Saturation { part, b_max, b_sat } => {
+        EmissionNote::PermeabilityFit { part, error } => (vec![part.clone()], Some(*error)),
+        EmissionNote::Saturation { part, b_max, b_sat }
+        | EmissionNote::NearSaturation { part, b_max, b_sat } => {
             limit = Some(*b_sat);
             (vec![part.clone()], Some(*b_max))
         }
@@ -714,9 +724,6 @@ fn result_dto(
     }
     let d = &r.disturbance;
     let passives: Vec<_> = r.passives.iter().map(loss_dto).collect();
-    let loss_w = r.device_loss() + passives.iter().map(|p| p.total_w).sum::<f64>();
-    let outside: f64 = r.passives.iter().map(|p| p.total() - p.in_circuit).sum();
-    let p_in = r.supply.map(|s| s.p + outside).filter(|p| *p > 0.0);
     EmissionResultDto {
         f_0: d.f_0,
         f: d.f.clone(),
@@ -746,8 +753,9 @@ fn result_dto(
                 t_j: d.t_j,
             })
             .collect(),
-        loss_w,
-        loss_share: p_in.map(|p| loss_w / p),
+        loss_w: r.total_loss(),
+        input_w: r.input_power(),
+        loss_share: r.loss_share(),
         passives,
         supply_v: r.supply.map(|s| s.v),
         supply_p: r.supply.map(|s| s.p),
@@ -830,21 +838,24 @@ fn response_dto(r: &FilterAnalysis) -> FilterResponseDto {
         z: r.impedance.z.iter().map(|z| z.abs()).collect(),
         z_maxima: list(&r.impedance.maxima),
         stability_margin: r.stability_margin,
+        notes: r.notes.iter().map(note).collect(),
         stability_reserve: STABILITY_RESERVE,
     }
 }
 
-/// Names of the nets of `schematic`, for the choice of [`EmcFilterDto`]; `0` is the ground. Empty
-/// for a schematic with errors.
+/// Names of the nets of `schematic` that a part is connected to, for the choice of
+/// [`EmcFilterDto`]; `0` is the ground. Nodes inside a part, such as the measuring point of the
+/// artificial network, are not among them. Empty for a schematic with errors.
 #[flutter_rust_bridge::frb(sync)]
 pub fn emission_nets(schematic: SchematicDto) -> Vec<String> {
-    let circuit = to_io(&schematic)
-        .ok()
-        .and_then(|s| s.to_circuit().ok())
-        .map(|n| n.circuit);
-    circuit.map_or_else(Vec::new, |c| {
-        std::iter::once("0".to_string()).chain(c.nodes).collect()
-    })
+    let Some(n) = to_io(&schematic).ok().and_then(|s| s.to_circuit().ok()) else {
+        return Vec::new();
+    };
+    let at_pins: std::collections::BTreeSet<usize> =
+        (n.symbol_nodes.iter().flatten().flatten().map(|n| n.0)).collect();
+    let nodes = &n.circuit.nodes;
+    let name = |k: usize| k.checked_sub(1).map_or("0", |k| nodes[k].as_str());
+    at_pins.into_iter().map(|k| name(k).to_owned()).collect()
 }
 
 /// Frequency response of the filter that the EMC settings of `settings` mark
@@ -981,6 +992,7 @@ pub fn emission_filter_design(
         c_x: p.values.c_x,
         c_y: p.values.c_y,
         c_y_max: p.c_y_max,
+        c_y_drawn: p.c_y_drawn,
         c_converter: p.c_converter,
         damping_r: p.damping.as_ref().map(|d| d.r_d),
         damping_c: p.damping.as_ref().map(|d| d.c_d),
@@ -1200,6 +1212,8 @@ mod tests {
         let mut e = emc_settings_from_json(sim.emc_json.clone()).unwrap();
         let f = e.filter.take().unwrap();
         assert!(nets.contains(&f.line_1) && nets.contains(&f.line_2));
+        assert!(nets.contains(&"0".to_string()));
+        assert!(!nets.iter().any(|n| n.starts_with("LISN1.")), "{nets:?}");
         let mut none = sim.clone();
         none.emc_json = Some(emc_settings_to_json(e, sim.emc_json).unwrap());
         assert!(emission_filter_response(s, none, None, None).is_err());

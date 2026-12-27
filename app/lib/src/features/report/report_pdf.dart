@@ -972,7 +972,8 @@ Future<Uint8List> buildCircuitReportPdf(
           _heading(currentL10n.passiveLossTitle),
           _table(_passiveHeader(), _passiveRows(data.passives), numericFrom: 1),
           for (final p in data.passives)
-            if (p.saturates) _text(passiveSaturation(p), size: 9),
+            if (p.saturates || p.nearlySaturates)
+              _text(passiveSaturation(p), size: 9),
           if (data.pPassivesOutsideW > 0)
             _text(
               currentL10n.passiveOutside(_w(data.pPassivesOutsideW)),

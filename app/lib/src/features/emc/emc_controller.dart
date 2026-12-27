@@ -90,6 +90,13 @@ final emcAmbientProvider = Provider<double>(
       : 25,
 );
 
+/// The editor shows a released version of a project, which takes no changes.
+final emcReadOnlyProvider = Provider<bool>(
+  (ref) =>
+      ref.watch(schematicLinkedProvider) &&
+      ref.watch(projectProvider.select((s) => s.readOnly)),
+);
+
 /// What the EMC view calculates.
 enum EmcTask { emission, response, design, tradeOff }
 
@@ -123,9 +130,10 @@ class EmcState {
   final Object? inputs;
 
   /// The calculation without the filter that the assistant has drawn, to compare with [result].
+  /// It goes when the circuit or the settings change and are calculated again.
   final EmissionResultDto? before;
 
-  /// Frequency response of the marked filter.
+  /// Frequency response of the marked filter; its inputs are [responseInputs].
   final EmcOutcome<FilterResponseDto>? response;
 
   /// The last design of the filter assistant, not yet in the drawing.
@@ -143,6 +151,16 @@ class EmcState {
 
   /// The calculated curves in the chart.
   final Set<EmissionTrace> traces;
+
+  /// [result], unless it is out of date for the circuit and settings [now] ([emcInputs]).
+  EmissionResultDto? current(Object now) => inputs == now ? result : null;
+
+  /// What a frequency response of the filter depends on: the circuit and settings [now] and the
+  /// operating point of their calculation.
+  Object responseInputs(Object now) {
+    final r = current(now);
+    return (now, r?.supplyV, r?.supplyP);
+  }
 
   EmcState copyWith({
     EmcTask? Function()? task,
@@ -400,6 +418,9 @@ class EmcController extends Notifier<EmcState> {
   /// Calculates the emission of the circuit in the editor.
   Future<void> start() {
     final (:doc, :settings, :tAmbient) = _case;
+    final inputs = emcInputs(doc, settings, tAmbient);
+    // The calculation without the filter was for the circuit before the change.
+    final same = state.inputs == inputs;
     return _run(
       EmcTask.emission,
       'conducted emission',
@@ -412,17 +433,20 @@ class EmcController extends Notifier<EmcState> {
         ),
       ),
       done: (s, r) => s.copyWith(
-        result: () => (result: r, inputs: emcInputs(doc, settings, tAmbient)),
+        result: () => (result: r, inputs: inputs),
+        before: same ? null : () => null,
       ),
-      failed: (s) => s.copyWith(result: () => null),
+      failed: (s) => s.copyWith(result: () => null, before: () => null),
     );
   }
 
   /// Frequency response of the marked filter; the stability margin is for the operating point of the
-  /// last calculation.
+  /// last calculation, if that is not out of date.
   Future<void> filterResponse() {
     final (:doc, :settings, :tAmbient) = _case;
-    final at = state.result;
+    final now = emcInputs(doc, settings, tAmbient);
+    final at = state.current(now);
+    final inputs = state.responseInputs(now);
     return _run(
       EmcTask.response,
       'filter response',
@@ -432,9 +456,7 @@ class EmcController extends Notifier<EmcState> {
         supplyV: at?.supplyV,
         supplyP: at?.supplyP,
       ),
-      done: (s, r) => s.copyWith(
-        response: () => (value: r, inputs: emcInputs(doc, settings, tAmbient)),
-      ),
+      done: (s, r) => s.copyWith(response: () => (value: r, inputs: inputs)),
       failed: (s) => s.copyWith(response: () => null),
     );
   }
@@ -472,29 +494,44 @@ class EmcController extends Notifier<EmcState> {
   void adoptFilter() {
     final p = state.proposal?.value;
     if (p == null) return;
-    _adopt(p.schematic, p.settings);
+    // The other settings may have changed since the design.
+    final settings = withEmc(_case.settings, p.settings.emcJson);
+    _adopt(p.schematic, settings);
     final inputs = emcInputs(
       p.schematic,
-      p.settings,
+      settings,
       ref.read(emcAmbientProvider),
     );
     state = state.copyWith(
       proposal: () => null,
       before: () => p.before,
       result: () => (result: p.after, inputs: inputs),
-      response: () => (value: p.response, inputs: inputs),
+      response: () => (
+        value: p.response,
+        // Its operating point is that without the filter, almost the same.
+        inputs: (inputs, p.after.supplyV, p.after.supplyP),
+      ),
       error: () => null,
     );
   }
 
   void removeBefore() => state = state.copyWith(before: () => null);
 
-  /// Marks the nets [line1] and [line2] as the converter side of the filter.
+  /// Marks the nets [line1] and [line2] as the converter side of the filter. A list of its parts
+  /// stays as long as the schematic has all of them.
   void setFilter(String line1, String line2) {
     final s = ref.read(emcSettingsProvider);
+    final names = {
+      for (final x in ref.read(schematicProvider).doc.symbols) x.name,
+    };
+    final parts = s.filter?.parts ?? const <String>[];
     setSettings(
       s.with_(
-        filter: () => EmcFilterDto(line1: line1, line2: line2, parts: const []),
+        filter: () => EmcFilterDto(
+          line1: line1,
+          line2: line2,
+          parts: parts.every(names.contains) ? parts : const [],
+        ),
       ),
     );
   }
@@ -550,11 +587,12 @@ class EmcController extends Notifier<EmcState> {
   /// the drawing.
   void _adopt(SchematicDto doc, SchematicSimDto settings) {
     final run = ref.read(schematicRunProvider);
-    ref.read(schematicProvider.notifier).commit(doc);
-    ref.read(schematicRunProvider.notifier).set(run.withSettings(settings));
+    // The project first: one undo step there for both.
     ref
         .read(schematicProjectLinkProvider)
         .syncEditorToProject(doc: doc, settings: settings);
+    ref.read(schematicProvider.notifier).commit(doc);
+    ref.read(schematicRunProvider.notifier).set(run.withSettings(settings));
   }
 
   RunProgress? get progress => state.running ? _control?.progress : null;
