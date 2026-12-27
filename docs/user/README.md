@@ -161,7 +161,7 @@ file are desktop features.
 ### Web demo (no installation)
 
 The **web demo** runs Jouleon in the browser: conversation with typed commands
-([section 20](#commands)), the tabs "Project", "Results", "Schematic", "Plot", "Switching edge", "Report" and "Help",
+([section 20](#commands)), the tabs "Project", "Results", "Schematic", "Plot", "Switching edge", "EMC", "Report" and "Help",
 the loss balance (mode 1 and the other simulation modes of the templates), parameter sweep, own
 circuits in the schematic editor, opening and saving `.jouleon` files and the PDF report. To see a
 schematic with its curves, open the example "Controlled buck 48 V → 12 V with a load step"
@@ -623,6 +623,50 @@ shows the heat in each chip over the window and the peaks of V_DS, I_D and V_GS.
 - Not possible yet: circuits with transformers or IGBTs. The recovery charge does not change with
   the temperature: enter the datasheet value at your junction temperature. The losses of the
   normal simulation do not use these results.
+
+### Conducted emission (EMC)
+
+The view **"EMC"** ("+" menu) calculates the disturbance voltage that a converter puts on its
+supply line, from 150 kHz to 30 MHz, and compares it with limits and with a measured curve. It uses
+the circuit in the schematic. The example "EMC: disturbance voltage of a half bridge" on the start page
+shows the whole way.
+
+1. Draw or open an own circuit. A project with a template becomes one in the schematic.
+2. Press **"Insert artificial network"**: 50 µH for equipment at the mains, 5 µH for vehicles. The
+   network (LISN) sits between the supply and the converter, and the receiver measures at it. It is
+   also a part of the palette, with values of your own.
+3. Enter the parasitic values of the parts in the schematic, below the heading in the properties:
+   the series inductance (ESL) of capacitors, the winding capacitance of inductors and the
+   capacitance of switches and diodes to the heat sink. The last one is usually the main path of the
+   common mode. They act only here: the losses and the normal simulation do not use them.
+4. Choose the limits and the switching edges, and press **"Calculate"**.
+
+- **Curves.** Line 1 and line 2 are what a receiver measures. Common mode is half of their sum,
+  differential mode half of their difference. The levels are RMS values in dBµV, one point for each
+  multiple of the switching frequency.
+- **Limits.** Classes A and B of CISPR 11, group 1, and of 47 CFR 15.107 (FCC) are built in. Check
+  them against the edition of the standard that applies to your equipment. "Own limit (CSV)" reads a
+  table with frequency, quasi-peak limit and average limit. The table below the chart shows the
+  smallest margin to every limit; a negative margin is above the limit.
+- **Ideal switches or real edges.** Ideal switches are fast to calculate, but their edges have no
+  duration, nothing rings and the ESL of capacitors does not act. Use them for the range below some
+  MHz only: above it the levels can be far too high or far too low, mostly too low in the
+  differential mode. "Real edges" calculates whole periods
+  with the MOSFET you choose, which replaces every MOSFET of the circuit. The gate resistors and the
+  stray inductance work as in the view "Switching edge". Circuits with transformers or IGBTs work
+  with ideal switches only.
+- **Measured curve.** "Load measured curve (CSV)" lays a measurement over the calculation. The first
+  column is the frequency, every further column a level in dBµV, dBmV or dBm. If the file does not
+  name the unit of the frequency, Jouleon asks.
+- **"What the calculation lacks"** lists what is missing in your drawing, for example capacitors
+  without ESL. Cables, the circuit board and the coupling between parts are included only if you
+  draw them as parts. Radiated emission is not calculated.
+- **"SPICE netlist"** saves the circuit with network and parasitic values to compare it in ngspice.
+- Not possible yet: inverters with a sine PWM, and switching frequencies below 9 kHz. There the
+  receiver sees several spectral lines at once.
+
+The levels are calculated, not measured. Only a measurement shows whether the equipment meets a
+standard.
 
 ---
 

@@ -19,6 +19,9 @@ enum AppView {
 
   /// Real switching edges: closer look at an edge of a run, double-pulse test.
   switching(HelpTopic.plot, minWidth: 640),
+
+  /// Conducted emission of the drawn circuit against limits and a measurement.
+  emc(HelpTopic.emc, minWidth: 640),
   field(HelpTopic.field, minWidth: 720),
   magnetics(HelpTopic.magnetics, minWidth: 560),
   mission(HelpTopic.mission, minWidth: 560),
@@ -67,6 +70,7 @@ String appViewLabel(AppLocalizations l, AppView view) => switch (view) {
   AppView.schematic => l.navSchematic,
   AppView.plot => l.navPlot,
   AppView.switching => l.navSwitching,
+  AppView.emc => l.navEmc,
   AppView.field => l.navField,
   AppView.magnetics => l.navMagnetics,
   AppView.mission => l.navMission,
@@ -87,6 +91,7 @@ IconData appViewIcon(AppView view) => switch (view) {
   AppView.schematic => Icons.schema_outlined,
   AppView.plot => Icons.show_chart,
   AppView.switching => Icons.ssid_chart,
+  AppView.emc => Icons.graphic_eq,
   AppView.field => Icons.grid_on,
   AppView.magnetics => Icons.radio_button_checked,
   AppView.mission => Icons.timeline,

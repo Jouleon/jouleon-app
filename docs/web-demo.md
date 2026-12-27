@@ -1,6 +1,6 @@
 # Web demo (v2.5.0)
 
-The web demo runs the Jouleon app shell (conversation, commands and six tabs) in the browser,
+The web demo runs the Jouleon app shell (conversation, commands and eight tabs) in the browser,
 without installation. The Rust core (`jouleon-ffi` with `jouleon-core`, `jouleon-library`, `jouleon-io`, `jouleon-fem2d`,
 `jouleon-ai`) is compiled to WebAssembly and called through the same `flutter_rust_bridge` API as
 on desktop, so every number comes from the same code. User guide:
@@ -12,7 +12,7 @@ on desktop, so every number comes from the same code. User guide:
 |---|---|
 | Tabs project, results, report and help: templates, examples, all simulation modes of the templates, results, sweep | 2D field page, magnetics designer |
 | Schematic editor and own-circuit projects, also with a controller script | Load profile (mode 4), optimizer, measurement chain |
-| Plot page with the curves of the project and of the editor, CSV and image as download | Git workspace, settings |
+| Plot page with the curves of the project and of the editor, CSV and image as download; switching edges; conducted emission (EMC) | Git workspace, settings |
 | Open (upload) and save (download) `.jouleon` files, schematics and SPICE netlists | Saved conversations, MCP server |
 | Typed commands (`f_sw 400k`, `/new`, `/show schematic`), PDF report (download), German and English | Datasheet import, own part library |
 | Assistant with a language model in the browser, after a download the visitor agrees to | Other local models, cloud assistant |

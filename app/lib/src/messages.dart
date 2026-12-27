@@ -491,9 +491,105 @@ String? _switchingText(String s) {
   return null;
 }
 
+/// Messages of the EMC analysis (`jouleon_io::emc`, `jouleon_core::emc`).
+final List<_Rule> _emcRules = [
+  (
+    RegExp(r'^the schematic already has an artificial network$'),
+    (m) => 'Der Schaltplan hat schon eine Netznachbildung.',
+  ),
+  (
+    RegExp(r'^the schematic has no artificial network'),
+    (m) => 'Der Schaltplan hat keine Netznachbildung. Setzen Sie eine zwischen Versorgung und Wandler.',
+  ),
+  (
+    RegExp(r'^the schematic has several artificial networks \((.+)\)'),
+    (m) =>
+        'Der Schaltplan hat mehrere Netznachbildungen (${_g(m, 1)}), die EMV-Rechnung braucht genau eine.',
+  ),
+  (
+    RegExp(r'^the circuit has no DC voltage source'),
+    (m) => 'Die Schaltung hat keine Gleichspannungsquelle als Versorgung.',
+  ),
+  (
+    RegExp(r'^the circuit has several DC voltage sources \((.+)\)'),
+    (m) =>
+        'Die Schaltung hat mehrere Gleichspannungsquellen (${_g(m, 1)}). Wählen Sie die Versorgung.',
+  ),
+  (
+    RegExp(r'^(.+): both pins must be connected$'),
+    (m) => '${_g(m, 1)}: Beide Pins müssen verbunden sein.',
+  ),
+  (
+    RegExp(
+      r'^(?:not implemented yet: )?(.+): the EMC analysis of a gate with sine PWM',
+    ),
+    (m) =>
+        '${_g(m, 1)}: Die EMV-Rechnung kann noch keine Sinus-PWM. Dafür fehlt ein Modell des Messempfängers.',
+  ),
+  (
+    RegExp(
+      r'^(?:not implemented yet: )?the disturbance voltage of a circuit whose waveforms '
+      r'repeat with (\S+) Hz: below (\S+) Hz',
+    ),
+    (m) =>
+        'Die Schaltung wiederholt sich mit ${formatSi(double.parse(_g(m, 1)), 'Hz')}. Unter '
+        '${formatSi(double.parse(_g(m, 2)), 'Hz')} liegen mehrere Spektrallinien in der Bandbreite '
+        'des Messempfängers; das kann die EMV-Rechnung noch nicht (z. B. Wechselrichter mit '
+        'Sinus-PWM, Netzgleichrichter).',
+  ),
+  (
+    RegExp(r'^(.+): the EMC analysis needs sources that repeat'),
+    (m) =>
+        '${_g(m, 1)}: Die EMV-Rechnung braucht Quellen, die sich wiederholen (Gleichwert, Sinus oder Puls).',
+  ),
+  (
+    RegExp(r'^nothing in the circuit switches: the EMC analysis'),
+    (m) => 'In der Schaltung schaltet nichts. Die EMV-Rechnung braucht ein Gate-Signal oder eine periodische Quelle.',
+  ),
+  (
+    RegExp(
+      r'^(?:invalid parameter: )?conducted emission: no pause of (\S+) s between',
+    ),
+    (m) =>
+        'Zwischen zwei Schaltflanken gibt es keine Pause von ${formatSi(double.parse(_g(m, 1)), 's')}; die Auswertung kann nirgends beginnen.',
+  ),
+  (
+    RegExp(r'^"(.*)" is not a disturbance voltage \(dBµV or dBm at 50 Ω\)$'),
+    (m) => '„${_g(m, 1)}“ ist keine Störspannung (dBµV oder dBm an 50 Ω).',
+  ),
+  (
+    RegExp(r'^the lines have different numbers of values \((\d+) and (\d+)\)$'),
+    (m) =>
+        'Die Zeilen der Datei haben verschieden viele Werte (${_g(m, 1)} und ${_g(m, 2)}).',
+  ),
+  (
+    RegExp(r'^the frequencies must be > 0 Hz and ascend$'),
+    (m) => 'Die Frequenzen müssen größer als 0 Hz sein und ansteigen.',
+  ),
+  (
+    RegExp(r'^no line with a frequency and a level was found$'),
+    (m) => 'Die Datei enthält keine Zeile mit Frequenz und Pegel.',
+  ),
+  (
+    RegExp(r'^a limit table has a frequency and one or two limits$'),
+    (m) => 'Eine Grenzwerttabelle hat eine Spalte mit der Frequenz und eine oder zwei mit Grenzwerten.',
+  ),
+  (
+    RegExp(r'^emc\.settle_periods = \S+ must be (\d+) to (\d+)$'),
+    (m) =>
+        'Die Zahl der Einschwingperioden muss zwischen ${_g(m, 1)} und ${_g(m, 2)} liegen.',
+  ),
+  (
+    RegExp(r'^emc\.edges\.(t_dead|l_stray) = \S+ must be finite and >= 0$'),
+    (m) =>
+        '${_g(m, 1) == 't_dead' ? 'Totzeit' : 'Streuinduktivität'}: Der Wert darf nicht negativ sein.',
+  ),
+];
+
 /// Whole messages and category prefixes (`IoError`, `jouleon_core::Error`, field solver).
 final List<_Rule> _rules = [
   (RegExp(r'^cancelled by the caller$'), (m) => 'Abgebrochen.'),
+  ..._emcRules,
   (
     RegExp(r'^(?:invalid parameter: )?PLECS file: (.*)$', dotAll: true),
     (m) => _plecsDetail(_g(m, 1)),

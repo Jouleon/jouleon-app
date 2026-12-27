@@ -13,7 +13,9 @@ import '../features/project/project_controller.dart';
 import '../features/project/project_io.dart' show jouleonConfigFile;
 import '../features/schematic/schematic_project.dart'
     show schematicProjectLinkProvider;
+import '../features/schematic/schematic_controller.dart' show schematicProvider;
 import '../features/start/start_panel.dart' show startVisibleProvider;
+import '../rust/schematic.dart' show SchematicSymbolKind;
 import 'app_view.dart';
 import 'side_panel.dart' show SidePanel;
 
@@ -254,6 +256,15 @@ class SideTabs extends Notifier<SideTabsState> {
       ),
       (a, b) {
         if (b > (a ?? 0)) popUp(AppView.project, background: true);
+      },
+    );
+    // An artificial network in the drawing: it is there for the EMC view.
+    ref.listen(
+      schematicProvider.select(
+        (s) => s.doc.symbols.any((x) => x.kind == SchematicSymbolKind.lisn),
+      ),
+      (_, network) {
+        if (network) popUp(AppView.emc, background: true);
       },
     );
     final s = ref.read(projectProvider);

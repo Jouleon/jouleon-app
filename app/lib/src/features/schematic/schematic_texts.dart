@@ -23,16 +23,18 @@ String kindName(SchematicSymbolKind k) => switch (k) {
   SchematicSymbolKind.vcvs => currentL10n.schematicKindVcvs,
   SchematicSymbolKind.vccs => currentL10n.schematicKindVccs,
   SchematicSymbolKind.opAmp => currentL10n.schematicKindOpAmp,
+  SchematicSymbolKind.lisn => currentL10n.schematicKindLisn,
   SchematicSymbolKind.ground => currentL10n.schematicKindGround,
   SchematicSymbolKind.netLabel => currentL10n.schematicKindNetLabel,
   SchematicSymbolKind.probe => currentL10n.schematicKindProbe,
 };
 
 /// Short symbol shown as secondary text under the written-out name of a controlled source
-/// (`VCVS`, `VCCS`); `null` for the other kinds.
+/// (`VCVS`, `VCCS`) or of the artificial network (`LISN`); `null` for the other kinds.
 String? kindSymbol(SchematicSymbolKind k) => switch (k) {
   SchematicSymbolKind.vcvs => 'VCVS',
   SchematicSymbolKind.vccs => 'VCCS',
+  SchematicSymbolKind.lisn => 'LISN',
   _ => null,
 };
 
@@ -122,8 +124,20 @@ String _paramLabel(String key) => switch (key) {
   'a_ol' => 'A_OL',
   'gbw' => 'GBW',
   'r_out' => 'R_out',
+  'c_supply' => currentL10n.schematicParamLisnCSupply,
+  'c_couple' => currentL10n.schematicParamLisnCCouple,
+  'r_measure' => currentL10n.schematicParamLisnRMeasure,
+  'r_bleed' => currentL10n.schematicParamLisnRBleed,
+  'esr' => currentL10n.schematicParamEsr,
+  'esl' => currentL10n.schematicParamEsl,
+  'c_par' => currentL10n.schematicParamCPar,
+  'c_case' => currentL10n.schematicParamCCase,
   _ => key,
 };
+
+/// The parameters that only the EMC analysis uses (`jouleon_io::schematic::Parasitics`); 0 means
+/// not given.
+const parasiticKeys = {'esr', 'esl', 'c_par', 'c_case'};
 
 /// Key of the parameter that is the main value of [s] in the drawing (`r` of a resistor,
 /// `value` of a DC source, `l_m` of a transformer), `null` for a symbol without one (ground,
@@ -145,6 +159,7 @@ String? mainParamKey(SchematicSymbolDto s) => switch (s.kind) {
   SchematicSymbolKind.transformer4 => 'l_m',
   SchematicSymbolKind.vcvs => 'gain',
   SchematicSymbolKind.vccs => 'gm',
+  SchematicSymbolKind.lisn => 'l',
   // The ideal switch elements: their on-resistance; a library part replaces it.
   SchematicSymbolKind.switch_ ||
   SchematicSymbolKind.diode ||

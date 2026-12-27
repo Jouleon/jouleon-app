@@ -184,3 +184,9 @@ Quantity symbols (`T_j`, `R_th`, `V_DS`, `f_sw`, …) are not translated.
 | Nachschwingen | ringing | after the edge |
 | Sperrverzögerung / Erholungsenergie | reverse recovery / recovery energy | E_rec |
 | Übertragungskennlinie | transfer characteristic | I_D over V_GS |
+| Netznachbildung | artificial network (LISN) | CISPR term; not "Netzwerk" |
+| Störspannung | conducted disturbance voltage | in dBµV (RMS) |
+| Störspannungsspektrum / Spektrallinie | spectrum / spectral line | |
+| Gleichtakt / Gegentakt | common mode / differential mode | (V1 + V2)/2 and (V1 − V2)/2 |
+| Quasi-Spitze / Mittelwert | quasi-peak / average | detectors of the receiver |
+| Grenzwert / Abstand | limit / margin | a negative margin is above the limit |

@@ -1,0 +1,193 @@
+// Chart of the EMC view: levels in dBµV over a logarithmic frequency axis with limit lines and
+// measured curves. It is the plot of the app ([LinePlot]) over x = log10(f / Hz); the levels come
+// from Rust unchanged.
+import 'dart:math' as math;
+import 'dart:typed_data';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../../../l10n/l10n.dart';
+import '../../rust/emc.dart';
+import '../../units.dart';
+import '../../widgets/line_plot.dart';
+
+double _log(double f) => math.log(f) / math.ln10;
+double _exp(double x) => math.pow(10, x).toDouble();
+
+/// Levels below this are drawn on the lower edge: no receiver shows them, and the gaps between
+/// the harmonics would squeeze the rest of the chart.
+const lowestLevel = 0.0;
+
+/// Frequency range in Hz that the chart shows at least: the one of the built-in limits.
+const (double, double) emissionRange = (150e3, 30e6);
+
+/// `62.3 dBµV`.
+String formatLevel(double level, {int decimals = 1}) =>
+    '${formatFixedDecimals(level, decimals)} dBµV';
+
+/// Grid lines at 1, 2 and 5 of every decade, at the decades alone where space is short, and in
+/// even steps of the frequency in a small section. `lo`, `hi` and the result are log10(f / Hz).
+List<double> logTicks(double lo, double hi, int target) {
+  if (!(hi > lo)) return const [];
+  if (hi - lo < 0.7) {
+    return [
+      for (final f in niceTicks(_exp(lo), _exp(hi), target))
+        if (f > 0) _log(f),
+    ];
+  }
+  for (final steps in const [
+    [1, 2, 5],
+    [1, 3],
+    [1],
+  ]) {
+    final t = [
+      for (var k = lo.floor(); k <= hi.ceil(); k++)
+        for (final m in steps)
+          if (k + _log(m.toDouble()) case final x when x >= lo && x <= hi) x,
+    ];
+    if (t.length <= target + 1 || steps.length == 1) return t;
+  }
+  return const [];
+}
+
+/// The samples of a calculated or measured curve.
+PlotDecimator levelSamples(List<double> f, List<double> level) {
+  final x = Float64List.fromList([for (final v in f) _log(v)]);
+  final y = Float64List.fromList([
+    for (final v in level) v.isFinite ? math.max(v, lowestLevel) : lowestLevel,
+  ]);
+  return (lo, hi, _) => samplesInRange(x, y, lo, hi);
+}
+
+/// The samples of a limit: straight lines over log f, cut to the view, with points in between so
+/// that the cursor reads the limit at its place.
+PlotDecimator limitSamples(EmissionCurveDto limit) => (lo, hi, _) {
+  final x = <double>[], y = <double>[];
+  for (var i = 0; i + 1 < limit.f.length; i++) {
+    final a = _log(limit.f[i]), b = _log(limit.f[i + 1]);
+    final from = math.max(a, lo), to = math.min(b, hi);
+    if (from > to) continue;
+    final n = a == b ? 1 : math.max(1, ((to - from) / (hi - lo) * 200).ceil());
+    for (var k = 0; k <= n; k++) {
+      final at = from + (to - from) * k / n;
+      final t = a == b ? k / n : (at - a) / (b - a);
+      x.add(at);
+      y.add(limit.level[i] + (limit.level[i + 1] - limit.level[i]) * t);
+    }
+  }
+  return (
+    x: Float64List.fromList(x),
+    y: Float64List.fromList(y),
+    yMin: y.isEmpty ? double.nan : y.reduce(math.min),
+    yMax: y.isEmpty ? double.nan : y.reduce(math.max),
+  );
+};
+
+/// Name of the limit [id]: the built-in ones ("…, group 1, class A") in the language of the app, an
+/// own one as the user wrote it.
+String limitName(String id, String name) => id.startsWith('own-') || !isGerman
+    ? name
+    : name
+          .replaceFirst(', group ', ', Gruppe ')
+          .replaceFirst(', class ', ', Klasse ');
+
+/// Name of a measured curve in the legend; a column without a title is `column 2` in Rust.
+String measuredName(AppLocalizations l, String name) =>
+    l.emcMeasuredCurve(switch (RegExp(r'^column (\d+)$').firstMatch(name)) {
+      final m? => l.emcMeasuredColumn(m.group(1)!),
+      null => name,
+    });
+
+String traceName(AppLocalizations l, EmissionTrace t) => switch (t) {
+  EmissionTrace.line1 => l.emcTraceLine1,
+  EmissionTrace.line2 => l.emcTraceLine2,
+  EmissionTrace.common => l.emcTraceCommon,
+  EmissionTrace.differential => l.emcTraceDifferential,
+};
+
+/// Colour of a calculated curve; the measured ones and the limits have others.
+Color traceColor(EmissionTrace t) => switch (t) {
+  EmissionTrace.line1 => plotPalette[0],
+  EmissionTrace.line2 => plotPalette[5],
+  EmissionTrace.common => plotPalette[2],
+  EmissionTrace.differential => plotPalette[3],
+};
+
+const _limitColors = [4, 1, 7, 9];
+const _measuredColors = [10, 6, 11, 8];
+
+class EmissionChart extends StatelessWidget {
+  const EmissionChart({
+    super.key,
+    this.result,
+    this.traces = const {},
+    this.limits = const [],
+    this.measured = const [],
+  });
+
+  final EmissionResultDto? result;
+  final Set<EmissionTrace> traces;
+  final List<EmissionLimitDto> limits;
+  final List<EmissionCurveDto> measured;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final r = result;
+    final ends = [
+      emissionRange.$1,
+      emissionRange.$2,
+      for (final f in [r?.f, ...measured.map((m) => m.f)])
+        if (f != null && f.isNotEmpty) ...[f.first, f.last],
+    ];
+    Color color(List<int> of, int k) => plotPalette[of[k % of.length]];
+    final lines = [
+      for (final x in limits) ...[
+        if (x.quasiPeak case final c?)
+          (l.emcLimitQuasiPeak(limitName(x.id, x.name)), c),
+        if (x.average case final c?)
+          (l.emcLimitAverage(limitName(x.id, x.name)), c),
+      ],
+    ];
+    return LinePlot(
+      key: const Key('emc.chart'),
+      series: [
+        if (r != null)
+          for (final t in EmissionTrace.values)
+            if (traces.contains(t))
+              PlotSeries(
+                label: traceName(l, t),
+                color: traceColor(t),
+                decimate: levelSamples(r.f, switch (t) {
+                  EmissionTrace.line1 => r.line1,
+                  EmissionTrace.line2 => r.line2,
+                  EmissionTrace.common => r.common,
+                  EmissionTrace.differential => r.differential,
+                }),
+              ),
+        for (final (k, m) in measured.indexed)
+          PlotSeries(
+            label: measuredName(l, m.name),
+            color: color(_measuredColors, k),
+            decimate: levelSamples(m.f, m.level),
+          ),
+        for (final (k, (name, c)) in lines.indexed)
+          PlotSeries(
+            label: name,
+            color: color(_limitColors, k),
+            dashed: true,
+            decimate: limitSamples(c),
+          ),
+      ],
+      xStart: _log(ends.reduce(math.min)),
+      xEnd: _log(ends.reduce(math.max)),
+      xFormat: (x) => formatSi(_exp(x), 'Hz', digits: 3),
+      yFormat: (y) => y <= lowestLevel
+          ? '≤ ${formatLevel(lowestLevel, decimals: 0)}'
+          : formatLevel(y),
+      xTicks: logTicks,
+      showStatus: false,
+      autofocus: false,
+    );
+  }
+}

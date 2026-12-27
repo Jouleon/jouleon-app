@@ -38,6 +38,7 @@ class SchematicRunState {
     this.period,
     this.dcStart = false,
     this.controllerJson,
+    this.emcJson,
     this.result,
     this.waveforms,
     this.error,
@@ -71,6 +72,9 @@ class SchematicRunState {
   /// Controller of the transient (`SchematicSimDto.controllerJson`); `null`: open loop.
   final String? controllerJson;
 
+  /// Settings of the EMC view (`SchematicSimDto.emcJson`); `null`: the defaults.
+  final String? emcJson;
+
   final SchematicRunDto? result;
   final WaveformSource? waveforms;
   final String? error;
@@ -83,6 +87,7 @@ class SchematicRunState {
     period: period,
     dcStart: dcStart,
     controllerJson: controllerJson,
+    emcJson: emcJson,
   );
 
   /// Same run outcome, settings from [s] (the analysis of a project's own circuit).
@@ -94,6 +99,7 @@ class SchematicRunState {
     period: s.period,
     dcStart: s.dcStart,
     controllerJson: s.controllerJson,
+    emcJson: s.emcJson,
     result: result,
     waveforms: waveforms,
     error: error,
@@ -117,6 +123,7 @@ class SchematicRunState {
     period: clearPeriod ? null : (period ?? this.period),
     dcStart: dcStart ?? this.dcStart,
     controllerJson: controllerJson,
+    emcJson: emcJson,
     result: result,
     waveforms: waveforms,
     error: error,
@@ -141,6 +148,7 @@ class SchematicRunState {
     period: period,
     dcStart: dcStart,
     controllerJson: controllerJson,
+    emcJson: emcJson,
     result: result,
     waveforms: waveforms,
     error: error,
@@ -156,6 +164,7 @@ class SchematicRunState {
     period: period,
     dcStart: dcStart,
     controllerJson: controllerJson,
+    emcJson: emcJson,
   );
 }
 
@@ -307,6 +316,7 @@ class SchematicRunController extends Notifier<SchematicRunState> {
       period: effectivePeriod(doc),
       dcStart: state.dcStart,
       controllerJson: state.controllerJson,
+      emcJson: state.emcJson,
     );
     state = state.withRun(phase: SchematicRunPhase.running, runDoc: doc);
     try {
@@ -364,6 +374,7 @@ class SchematicRunController extends Notifier<SchematicRunState> {
               period: effectivePeriod(c.schematic),
               dcStart: a.dcStart,
               controllerJson: a.controllerJson,
+              emcJson: a.emcJson,
             ),
             junctionTemperature: c.junctionTemperature,
           ),

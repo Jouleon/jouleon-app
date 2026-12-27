@@ -33,12 +33,20 @@ typedef PlotDecimator = PlotSamples Function(
   int width,
 );
 
+/// Grid line positions in `[lo, hi]`, about [target] of them.
+typedef PlotTicks = List<double> Function(double lo, double hi, int target);
+
 /// Formats an axis or read-out value (value in the series' SI unit).
 typedef PlotFormatter = String Function(double value);
 
 /// One line of a [LinePlot].
 class PlotSeries {
-  const PlotSeries({required this.label, required this.decimate, this.color});
+  const PlotSeries({
+    required this.label,
+    required this.decimate,
+    this.color,
+    this.dashed = false,
+  });
 
   /// Legend and read-out label; empty for an unlabelled single series.
   final String label;
@@ -48,6 +56,9 @@ class PlotSeries {
 
   /// Line colour; `null` picks one from [plotPalette].
   final Color? color;
+
+  /// Draws a dashed line without sample dots, e.g. for a limit.
+  final bool dashed;
 }
 
 /// Which of the two measurement cursors of a [LinePlot].
@@ -180,6 +191,7 @@ class LinePlot extends StatefulWidget {
     this.onCursorMoved,
     this.onTap,
     this.marks = const [],
+    this.xTicks,
   }) : assert(
          (decimate == null) != (series == null),
          'pass either decimate or series',
@@ -232,6 +244,9 @@ class LinePlot extends StatefulWidget {
 
   /// Notes pinned to points of the plot.
   final List<PlotMark> marks;
+
+  /// Positions of the x grid lines; `null`: [niceTicks]. For an axis that is not linear.
+  final PlotTicks? xTicks;
 
   @override
   State<LinePlot> createState() => LinePlotState();
@@ -611,6 +626,8 @@ class LinePlotState extends State<LinePlot> {
                             marks: widget.marks,
                             markColor: theme.colorScheme.onSurface,
                             markFill: theme.colorScheme.surfaceContainerHigh,
+                            xTicks: widget.xTicks ?? niceTicks,
+                            dashed: [for (final s in widget.series) s.dashed],
                           ),
                         ),
                       ),
@@ -833,6 +850,8 @@ class LinePlotPainter extends CustomPainter {
     this.marks = const [],
     this.markColor = const Color(0xFF202020),
     this.markFill = const Color(0xFFF0F0F0),
+    this.xTicks = niceTicks,
+    this.dashed = const [],
   });
 
   final List<PlotSamples> series;
@@ -857,6 +876,12 @@ class LinePlotPainter extends CustomPainter {
   final List<PlotMark> marks;
   final Color markColor, markFill;
 
+  /// Positions of the x grid lines.
+  final PlotTicks xTicks;
+
+  /// Per series whether it is dashed ([PlotSeries.dashed]); empty for none.
+  final List<bool> dashed;
+
   @override
   void paint(Canvas canvas, Size size) {
     final plot = padding.deflateRect(Offset.zero & size);
@@ -869,7 +894,7 @@ class LinePlotPainter extends CustomPainter {
     final grid = Paint()
       ..color = gridColor
       ..strokeWidth = 1;
-    for (final t in niceTicks(xMin, xMax, math.max(2, plot.width ~/ 110))) {
+    for (final t in xTicks(xMin, xMax, math.max(2, plot.width ~/ 110))) {
       final px = plot.left + (t - xMin) * sx;
       canvas.drawLine(Offset(px, plot.top), Offset(px, plot.bottom), grid);
       _label(canvas, xFormat(t), Offset(px, plot.bottom + 4), 0.5, 0);
@@ -895,7 +920,8 @@ class LinePlotPainter extends CustomPainter {
         ..isAntiAlias = true;
       final dot = Paint()..color = color;
       // Few samples on screen: mark each one, so single points between gaps stay visible.
-      final sparse = n <= plot.width / 8;
+      final dashes = k < dashed.length && dashed[k];
+      final sparse = !dashes && n <= plot.width / 8;
       final path = Path();
       var open = false;
       for (var i = 0; i < n; i++) {
@@ -916,7 +942,7 @@ class LinePlotPainter extends CustomPainter {
           open = true;
         }
       }
-      canvas.drawPath(path, line);
+      canvas.drawPath(dashes ? _dashed(path) : path, line);
     }
     for (final (x, label, color) in [
       (cursorA, 'A', cursorAColor),
@@ -1001,6 +1027,17 @@ class LinePlotPainter extends CustomPainter {
     canvas.restore();
   }
 
+  /// [path] in dashes of 7 px with gaps of 5 px.
+  static Path _dashed(Path path) {
+    final out = Path();
+    for (final m in path.computeMetrics()) {
+      for (var d = 0.0; d < m.length; d += 12) {
+        out.addPath(m.extractPath(d, d + 7), Offset.zero);
+      }
+    }
+    return out;
+  }
+
   void _label(
     Canvas canvas,
     String text,
@@ -1026,6 +1063,7 @@ class LinePlotPainter extends CustomPainter {
       old.cursorA != cursorA ||
       old.cursorB != cursorB ||
       !listEquals(old.marks, marks) ||
+      !listEquals(old.dashed, dashed) ||
       old.xMin != xMin ||
       old.xMax != xMax ||
       old.yMin != yMin ||

@@ -14,6 +14,7 @@ import 'dart:convert';
 
 import 'dart_calls.dart';
 import 'detail.dart';
+import 'emc.dart';
 import 'field_probe.dart';
 import 'frb_generated.dart';
 import 'magnetics.dart';
@@ -467,6 +468,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  EmcEdgesDto dco_decode_box_autoadd_emc_edges_dto(dynamic raw);
+
+  @protected
+  EmcSettingsDto dco_decode_box_autoadd_emc_settings_dto(dynamic raw);
+
+  @protected
+  EmissionCurveDto dco_decode_box_autoadd_emission_curve_dto(dynamic raw);
+
+  @protected
   double dco_decode_box_autoadd_f_64(dynamic raw);
 
   @protected
@@ -837,6 +847,36 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ElectrostaticTemplateKind dco_decode_electrostatic_template_kind(dynamic raw);
 
   @protected
+  EmcEdgesDto dco_decode_emc_edges_dto(dynamic raw);
+
+  @protected
+  EmcSettingsDto dco_decode_emc_settings_dto(dynamic raw);
+
+  @protected
+  EmissionCurveDto dco_decode_emission_curve_dto(dynamic raw);
+
+  @protected
+  EmissionLimitDto dco_decode_emission_limit_dto(dynamic raw);
+
+  @protected
+  EmissionLimitResultDto dco_decode_emission_limit_result_dto(dynamic raw);
+
+  @protected
+  EmissionMarginDto dco_decode_emission_margin_dto(dynamic raw);
+
+  @protected
+  EmissionMeasurementDto dco_decode_emission_measurement_dto(dynamic raw);
+
+  @protected
+  EmissionNoteDto dco_decode_emission_note_dto(dynamic raw);
+
+  @protected
+  EmissionResultDto dco_decode_emission_result_dto(dynamic raw);
+
+  @protected
+  EmissionTrace dco_decode_emission_trace(dynamic raw);
+
+  @protected
   ExamplePromptDto dco_decode_example_prompt_dto(dynamic raw);
 
   @protected
@@ -1034,6 +1074,23 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<DxfShapeDto> dco_decode_list_dxf_shape_dto(dynamic raw);
+
+  @protected
+  List<EmissionCurveDto> dco_decode_list_emission_curve_dto(dynamic raw);
+
+  @protected
+  List<EmissionLimitDto> dco_decode_list_emission_limit_dto(dynamic raw);
+
+  @protected
+  List<EmissionLimitResultDto> dco_decode_list_emission_limit_result_dto(
+    dynamic raw,
+  );
+
+  @protected
+  List<EmissionMarginDto> dco_decode_list_emission_margin_dto(dynamic raw);
+
+  @protected
+  List<EmissionNoteDto> dco_decode_list_emission_note_dto(dynamic raw);
 
   @protected
   List<ExamplePromptDto> dco_decode_list_example_prompt_dto(dynamic raw);
@@ -1449,6 +1506,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   DowellDto? dco_decode_opt_box_autoadd_dowell_dto(dynamic raw);
+
+  @protected
+  EmcEdgesDto? dco_decode_opt_box_autoadd_emc_edges_dto(dynamic raw);
+
+  @protected
+  EmissionCurveDto? dco_decode_opt_box_autoadd_emission_curve_dto(dynamic raw);
 
   @protected
   double? dco_decode_opt_box_autoadd_f_64(dynamic raw);
@@ -2541,6 +2604,21 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  EmcEdgesDto sse_decode_box_autoadd_emc_edges_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  EmcSettingsDto sse_decode_box_autoadd_emc_settings_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  EmissionCurveDto sse_decode_box_autoadd_emission_curve_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   double sse_decode_box_autoadd_f_64(SseDeserializer deserializer);
 
   @protected
@@ -3043,6 +3121,44 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  EmcEdgesDto sse_decode_emc_edges_dto(SseDeserializer deserializer);
+
+  @protected
+  EmcSettingsDto sse_decode_emc_settings_dto(SseDeserializer deserializer);
+
+  @protected
+  EmissionCurveDto sse_decode_emission_curve_dto(SseDeserializer deserializer);
+
+  @protected
+  EmissionLimitDto sse_decode_emission_limit_dto(SseDeserializer deserializer);
+
+  @protected
+  EmissionLimitResultDto sse_decode_emission_limit_result_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  EmissionMarginDto sse_decode_emission_margin_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  EmissionMeasurementDto sse_decode_emission_measurement_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  EmissionNoteDto sse_decode_emission_note_dto(SseDeserializer deserializer);
+
+  @protected
+  EmissionResultDto sse_decode_emission_result_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  EmissionTrace sse_decode_emission_trace(SseDeserializer deserializer);
+
+  @protected
   ExamplePromptDto sse_decode_example_prompt_dto(SseDeserializer deserializer);
 
   @protected
@@ -3282,6 +3398,31 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<DxfShapeDto> sse_decode_list_dxf_shape_dto(SseDeserializer deserializer);
+
+  @protected
+  List<EmissionCurveDto> sse_decode_list_emission_curve_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<EmissionLimitDto> sse_decode_list_emission_limit_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<EmissionLimitResultDto> sse_decode_list_emission_limit_result_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<EmissionMarginDto> sse_decode_list_emission_margin_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<EmissionNoteDto> sse_decode_list_emission_note_dto(
+    SseDeserializer deserializer,
+  );
 
   @protected
   List<ExamplePromptDto> sse_decode_list_example_prompt_dto(
@@ -3853,6 +3994,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   DowellDto? sse_decode_opt_box_autoadd_dowell_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  EmcEdgesDto? sse_decode_opt_box_autoadd_emc_edges_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  EmissionCurveDto? sse_decode_opt_box_autoadd_emission_curve_dto(
     SseDeserializer deserializer,
   );
 
@@ -5250,6 +5401,24 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_emc_edges_dto(
+    EmcEdgesDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_emc_settings_dto(
+    EmcSettingsDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_emission_curve_dto(
+    EmissionCurveDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_f_64(double self, SseSerializer serializer);
 
   @protected
@@ -5892,6 +6061,60 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_emc_edges_dto(EmcEdgesDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_emc_settings_dto(
+    EmcSettingsDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_emission_curve_dto(
+    EmissionCurveDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_emission_limit_dto(
+    EmissionLimitDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_emission_limit_result_dto(
+    EmissionLimitResultDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_emission_margin_dto(
+    EmissionMarginDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_emission_measurement_dto(
+    EmissionMeasurementDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_emission_note_dto(
+    EmissionNoteDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_emission_result_dto(
+    EmissionResultDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_emission_trace(EmissionTrace self, SseSerializer serializer);
+
+  @protected
   void sse_encode_example_prompt_dto(
     ExamplePromptDto self,
     SseSerializer serializer,
@@ -6209,6 +6432,36 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_dxf_shape_dto(
     List<DxfShapeDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_emission_curve_dto(
+    List<EmissionCurveDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_emission_limit_dto(
+    List<EmissionLimitDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_emission_limit_result_dto(
+    List<EmissionLimitResultDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_emission_margin_dto(
+    List<EmissionMarginDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_emission_note_dto(
+    List<EmissionNoteDto> self,
     SseSerializer serializer,
   );
 
@@ -6933,6 +7186,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_dowell_dto(
     DowellDto? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_emc_edges_dto(
+    EmcEdgesDto? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_emission_curve_dto(
+    EmissionCurveDto? self,
     SseSerializer serializer,
   );
 

@@ -367,7 +367,7 @@ fn waveforms(r: DetailedResult, t0: f64, has_gate: impl Fn(&str) -> bool) -> Edg
     }
 }
 
-fn device_dto(d: &DetailedMosfet) -> DetailedDeviceDto {
+pub(crate) fn detailed_device_dto(d: &DetailedMosfet) -> DetailedDeviceDto {
     let [low, high] = d.transfer.map(|p| TransferPointDto {
         v_gs: p.v_gs,
         i_d: p.i_d,
@@ -426,7 +426,7 @@ fn device_dto(d: &DetailedMosfet) -> DetailedDeviceDto {
     }
 }
 
-fn device(d: DetailedDeviceDto) -> DetailedMosfet {
+pub(crate) fn detailed_device_from_dto(d: DetailedDeviceDto) -> DetailedMosfet {
     let point = |p: TransferPointDto| TransferPoint {
         v_gs: p.v_gs,
         i_d: p.i_d,
@@ -490,8 +490,18 @@ fn device(d: DetailedDeviceDto) -> DetailedMosfet {
     }
 }
 
-fn drive(d: GateDriveDto) -> GateDrive {
+pub(crate) fn drive_from_dto(d: GateDriveDto) -> GateDrive {
     GateDrive {
+        v_on: d.v_on,
+        v_off: d.v_off,
+        r_g_on: d.r_g_on,
+        r_g_off: d.r_g_off,
+        t_edge: d.t_edge,
+    }
+}
+
+pub(crate) fn drive_to_dto(d: &GateDrive) -> GateDriveDto {
+    GateDriveDto {
         v_on: d.v_on,
         v_off: d.v_off,
         r_g_on: d.r_g_on,
@@ -503,13 +513,16 @@ fn drive(d: GateDriveDto) -> GateDrive {
 /// The built-in generic devices.
 #[flutter_rust_bridge::frb(sync)]
 pub fn detailed_devices_builtin() -> Vec<DetailedDeviceDto> {
-    builtin_detailed_mosfets().iter().map(device_dto).collect()
+    builtin_detailed_mosfets()
+        .iter()
+        .map(detailed_device_dto)
+        .collect()
 }
 
 /// Checks the values of `device`. The error names the field.
 #[flutter_rust_bridge::frb(sync)]
 pub fn detailed_device_check(device: DetailedDeviceDto) -> Result<(), String> {
-    self::device(device).validate().map_err(message)
+    detailed_device_from_dto(device).validate().map_err(message)
 }
 
 /// File with the devices of the user.
@@ -533,13 +546,13 @@ pub fn detailed_devices_from_json(json: String) -> Result<Vec<DetailedDeviceDto>
     for d in &f.mosfets {
         d.validate().map_err(message)?;
     }
-    Ok(f.mosfets.iter().map(device_dto).collect())
+    Ok(f.mosfets.iter().map(detailed_device_dto).collect())
 }
 
 /// The file text with `devices`. Errors: invalid values, an id that is used twice.
 #[flutter_rust_bridge::frb(sync)]
 pub fn detailed_devices_to_json(devices: Vec<DetailedDeviceDto>) -> Result<String, String> {
-    let mosfets: Vec<_> = devices.into_iter().map(device).collect();
+    let mosfets: Vec<_> = devices.into_iter().map(detailed_device_from_dto).collect();
     for (k, d) in mosfets.iter().enumerate() {
         d.validate().map_err(message)?;
         if mosfets[..k].iter().any(|o| o.id == d.id) {
@@ -607,8 +620,8 @@ pub fn switching_edge_detail(
         t_dead: settings.t_dead,
         t_j: settings.t_j,
         l_stray: settings.l_stray,
-        drive: drive(settings.drive),
-        device: device(settings.device),
+        drive: drive_from_dto(settings.drive),
+        device: detailed_device_from_dto(settings.device),
         devices: Vec::new(),
     };
     let v = look_closer(circuit, &run.result, &s, &mut |p| control.state.observe(p))
@@ -655,9 +668,9 @@ pub fn double_pulse_run(settings: DoublePulseSettingsDto) -> Result<DoublePulseD
         v_bus: settings.v_bus,
         i_load: settings.i_load,
         t_j: settings.t_j,
-        device: device(settings.device),
+        device: detailed_device_from_dto(settings.device),
         freewheel: None,
-        drive: drive(settings.drive),
+        drive: drive_from_dto(settings.drive),
         l_loop: settings.l_loop,
         r_loop: settings.r_loop,
         c_load: 0.0,
@@ -745,6 +758,7 @@ mod tests {
                 period: None,
                 dc_start: false,
                 controller_json: None,
+                emc_json: None,
             },
             &RunControl::new(),
         )
