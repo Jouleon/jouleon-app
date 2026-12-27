@@ -626,8 +626,8 @@ shows the heat in each chip over the window and the peaks of V_DS, I_D and V_GS.
 
 ### Conducted emission (EMC)
 
-Since 3.12.0. The view **"EMC"** ("+" menu) calculates the disturbance voltage that a converter puts on its
-supply line, from 150 kHz to 30 MHz, and compares it with limits and with a measured curve. It uses
+Since 3.12.0: the view **"EMC"** ("+" menu) calculates the disturbance voltage that a converter puts
+on its supply line, from 150 kHz to 30 MHz, and compares it with limits and with a measured curve. It uses
 the circuit in the schematic. The example "EMC: disturbance voltage of a half bridge" on the start page
 shows the whole way.
 
