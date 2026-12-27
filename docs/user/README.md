@@ -971,8 +971,13 @@ claude mcp add --transport http jouleon http://127.0.0.1:<port>/mcp \
 `jouleon mcp --http --port <port>` prints a new token at start; `--token <token>` or the environment
 variable `JOULEON_MCP_TOKEN` sets one, `--no-token` turns the check off (loopback addresses only).
 
-The command-line program `jouleon` (`jouleon mcp`) offers the same tools over stdio; see
-[examples/README.md](https://github.com/jouleon/jouleon/blob/main/examples/README.md).
+Without the app, Claude Desktop uses the MCP package and Claude Code the command-line program `jouleon`
+(`jouleon mcp`); both offer the same tools and are part of every release from 3.12 on. The guide
+[Jouleon in Claude](https://github.com/jouleon/jouleon/wiki/MCP-Server) shows each way step by step.
+
+**New circuits (since 3.12).** Agents can also create a circuit of their own: `schematic_create` turns a
+netlist into a schematic with probes. The agent saves it as `*.jsch.json`, and you open it in the schematic
+editor ("File" › "Open …").
 
 **Converter tools (since 2.3).** Besides `buck_losses`, `half_bridge_losses` and `b6_losses` the
 assistant, the MCP server, the Python package and the command line have mode-1 tools for the
