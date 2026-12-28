@@ -208,12 +208,14 @@ String platformDescription() => kIsWeb
     ? 'web'
     : '${Platform.operatingSystem} ${Platform.operatingSystemVersion}';
 
-/// The address [target] if it is a web address that may be opened, else `null`: `https` with a
-/// host. Links can come from a workspace or a server, and the system would also start programs
+/// The address [target] if it is a web address that may be opened, else `null`: `https` or
+/// `http` (a Git server in the local network) with a host. Links can come from a workspace or a server, and the system would also start programs
 /// or other apps for other schemes, files and folders.
 String? webAddress(String target) {
   final uri = Uri.tryParse(target.trim());
-  return uri != null && uri.isScheme('https') && uri.host.isNotEmpty
+  return uri != null &&
+          (uri.isScheme('https') || uri.isScheme('http')) &&
+          uri.host.isNotEmpty
       ? uri.toString()
       : null;
 }

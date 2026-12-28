@@ -238,8 +238,9 @@ void main() {
 
   test('only web addresses are opened', () {
     expect(webAddress('https://github.com/a?b=c d'), startsWith('https://git'));
+    expect(webAddress('http://git.lan:3000/x'), isNotNull);
     for (final bad in [
-      'http://example.com',
+      'http:///x',
       'file:///etc/passwd',
       'httpx://example.com',
       r'\\server\share\x.exe',
