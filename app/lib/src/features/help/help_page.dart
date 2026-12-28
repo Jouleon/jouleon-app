@@ -135,6 +135,11 @@ Map<HelpTopic, (String, List<HelpSection>)> buildHelpPages(
         lines: [l.helpFieldApplyLine1],
       ),
       (
+        heading: l.helpFieldStrayHeading,
+        doc: '#8-field-page-2d',
+        lines: [l.helpFieldStrayLine1, l.helpFieldStrayLine2],
+      ),
+      (
         heading: l.helpFieldThermalHeading,
         doc: '#8-field-page-2d',
         lines: [
@@ -307,6 +312,11 @@ Map<HelpTopic, (String, List<HelpSection>)> buildHelpPages(
         heading: l.helpPlotCursorHeading,
         doc: null,
         lines: [l.helpPlotCursorLine1],
+      ),
+      (
+        heading: l.helpPlotSpectrumHeading,
+        doc: '#spectrum-and-power',
+        lines: [l.helpPlotSpectrumLine1, l.helpPlotSpectrumLine2],
       ),
       (
         heading: l.helpPlotEdgeHeading,

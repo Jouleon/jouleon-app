@@ -2781,7 +2781,7 @@
   "helpEmcReadHeading": "Reading the result",
   "helpEmcReadLine1": "The common mode returns through the heat sink, the differential mode between the two lines. A filter needs different parts for each.",
   "helpEmcReadLine2": "Ideal switches are enough for low frequencies. From a few MHz on, edge duration and ringing matter; choose \"Real edges\" for that.",
-  "helpEmcReadLine3": "The calculation is for converters whose switching pattern repeats with at least 9 kHz. Inverters with sine PWM are not possible yet.",
+  "helpEmcReadLine3": "If the disturbance repeats at less than 20 kHz (sine PWM, mains rectifier), a calculated receiver forms the levels. Choose peak, quasi-peak or average above the chart. Such a run takes longer.",
   "helpEmcMeasureHeading": "Comparing with a measurement",
   "helpEmcMeasureLine1": "Load a CSV file with the frequency in the first column and levels in dBµV, dBmV or dBm in the others. The file is not stored in the project. A table of the same form also makes an own limit; it stays in the project.",
   "startExampleEmcTitle": "EMC: disturbance voltage of a half bridge",
@@ -2988,5 +2988,13 @@
   "field2dStrayNotePlanar": "Planar model: straight, endless conductors perpendicular to the picture. The field of a short arrangement falls faster with the distance; at ends and bends it differs. Coils with stranded conductors are calculated without eddy currents.",
   "field2dStrayNoteAxi": "Body of revolution without eddy currents; the leads are missing.",
   "plotLimitNameUnbalanced": "IEC 61000-3-12, other than balanced three-phase",
-  "plotLimitNameBalanced": "IEC 61000-3-12, balanced three-phase"
+  "plotLimitNameBalanced": "IEC 61000-3-12, balanced three-phase",
+  "startExampleMainsRectifierTitle": "Mains rectifier: harmonics and power factor",
+  "startExampleMainsRectifierText": "Bridge rectifier with a capacitor at 230 V and 50 Hz: calculate, then open the plot page. \"Spectrum\" shows the harmonics of the mains current, \"Power\" the power factor and limits.",
+  "helpPlotSpectrumHeading": "Spectrum and power",
+  "helpPlotSpectrumLine1": "\"Spectrum\" shows the harmonics of the chosen signals and their THD. Evaluated are whole periods of the fundamental between the cursors, without them in the visible range. Leave out the start of a run, where nothing repeats yet.",
+  "helpPlotSpectrumLine2": "\"Power\" needs a voltage and a current per phase and gives P, S, Q1, cos φ1 and the power factor. A limit table lists the harmonics of a mains current next to the limits of IEC 61000-3-2 or IEC 61000-3-12.",
+  "helpFieldStrayHeading": "Stray field",
+  "helpFieldStrayLine1": "After a calculation of a magnetic field, \"Stray field\" shows the flux density along a line, the distance from which it stays below a value, and the voltage induced in a loop between two points.",
+  "helpFieldStrayLine2": "The model is two-dimensional: the conductors are endless or bodies of revolution. Enclosures and other conductors count only if they are in the model."
 }
