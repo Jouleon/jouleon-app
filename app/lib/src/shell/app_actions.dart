@@ -246,7 +246,7 @@ class AppActions extends Notifier<bool> {
           a.values,
           byAssistant: byAssistant,
         ),
-        AppActionKindDto.undo => _undo(),
+        AppActionKindDto.undo => await _undo(),
       };
     } finally {
       _running--;
@@ -535,12 +535,14 @@ class AppActions extends Notifier<bool> {
         last.json == _project.currentJson;
   }
 
-  /// "Undo" on the card of a change.
+  /// "Take back" on the card of a change.
   void undoChange(int id) {
-    if (canUndo(id)) _undo();
+    if (canUndo(id)) unawaited(_undo());
   }
 
-  Map<String, Object?> _undo() {
+  /// Takes back the last change and calculates again, as the change itself did: the results
+  /// would else be those of the values that are gone.
+  Future<Map<String, Object?>> _undo() async {
     final l = currentL10n;
     final last = _applied.lastOrNull;
     if (last == null) {
@@ -561,7 +563,7 @@ class AppActions extends Notifier<bool> {
     ref.read(schematicProjectLinkProvider).syncProjectToEditor();
     _applied.removeLast();
     _chat.changePhase(last.id, ChangePhase.undone);
-    return {
+    return _with({
       'undone': [
         for (final c in appChangedParameters(
           before: before,
@@ -569,6 +571,6 @@ class AppActions extends Notifier<bool> {
         ))
           c.modelText,
       ],
-    };
+    }, _calculate);
   }
 }

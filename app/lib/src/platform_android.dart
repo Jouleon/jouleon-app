@@ -139,7 +139,7 @@ class AndroidPlatform {
     }
   }
 
-  /// Opens [url] in the browser (ACTION_VIEW).
+  /// Opens [url] in a browser (ACTION_VIEW), also if another app claims the address.
   static Future<void> openUrl(String url) =>
       _channel.invokeMethod<void>('openUrl', {'url': url});
 

@@ -17,6 +17,8 @@ import 'package:jouleon/src/units.dart';
 import 'package:jouleon/src/rust/api.dart';
 import 'package:jouleon/src/rust/app_actions.dart';
 import 'package:jouleon/src/rust/frb_generated.dart';
+import 'package:jouleon/src/rust/magnetics.dart';
+import 'package:jouleon/src/rust/mission.dart';
 import 'package:jouleon/src/shell/app_actions.dart';
 import 'package:jouleon/src/shell/app_view.dart';
 import 'package:jouleon/src/shell/conversation.dart';
@@ -135,7 +137,7 @@ void main() {
         ResultEntry,
         AnswerEntry,
       ]);
-      await app.tap('change.undo');
+      await app.tapAndCalculate('change.undo');
       expect(fSw(app), before);
       expect(changes(app).single.phase, ChangePhase.undone);
       expect(find.byKey(const Key('change.undo')), findsNothing);
@@ -334,8 +336,7 @@ void main() {
       expect(field.controller.text, '400k');
 
       final undone = fSw(app);
-      await app.type('/zurück');
-      await tester.pumpAndSettle();
+      await app.waitForResult(() => app.type('/zurück'));
       expect(fSw(app), isNot(undone));
       await app.type('/zurück');
       await tester.pumpAndSettle();
@@ -346,8 +347,7 @@ void main() {
       final app = await withBuck(tester);
       await app.waitForResult(() => app.type('i_out = 30'));
       final typed = app.results.last.totalW;
-      await app.type('/undo');
-      await tester.pumpAndSettle();
+      await app.waitForResult(() => app.type('/undo'));
       await app.tap('tab.project');
       await tester.enterText(find.byKey(const Key('project.buck.iOut')), '30');
       await tester.pumpAndSettle();
@@ -467,6 +467,152 @@ void main() {
     });
   });
 
+  group('results and report follow the inputs (jouleon-app#51)', () {
+    final outdated = find.byKey(const Key('results.outdated'));
+
+    testWidgets('/undo calculates again', (tester) async {
+      final app = await withBuck(tester);
+      final first = app.results.last.totalW;
+      await app.waitForResult(() => app.type('f_sw 400k'));
+      expect(app.results.last.totalW, isNot(first));
+      await app.waitForResult(() => app.type('/undo'));
+      expect(app.results.last.totalW, first);
+      expect(project(app).calculated!.project.study.buck!.fSw, 200e3);
+      await app.tap('tab.results');
+      expect(outdated, findsNothing);
+    });
+
+    testWidgets('"Take back" replaces the error of a change', (tester) async {
+      final app = await withBuck(tester);
+      await app.waitForResult(() => app.type('v_out 60'));
+      expect(app.results.last.phase, ResultPhase.failed);
+      await app.waitForResult(() => app.tapOnly('change.undo'));
+      expect(app.results.last.phase, ResultPhase.done);
+      await app.tap('tab.results');
+      expect(find.byKey(const Key('results.error')), findsNothing);
+      expect(outdated, findsNothing);
+    });
+
+    testWidgets('the card of a change taken back reads from new to old', (
+      tester,
+    ) async {
+      final app = await withBuck(tester);
+      await app.waitForResult(() => app.type('f_sw 400k'));
+      final id = changes(app).single.id;
+      List<String?> texts() => tester
+          .widgetList<Text>(
+            find.descendant(
+              of: find.byKey(Key('change.$id')),
+              matching: find.textContaining('kHz'),
+            ),
+          )
+          .map((t) => t.data)
+          .toList();
+      expect(texts(), ['200 kHz', '400 kHz']);
+      await app.waitForResult(() => app.type('/undo'));
+      expect(texts(), ['400 kHz', '200 kHz']);
+    });
+
+    testWidgets('the assistant gets the result after it takes a change back', (
+      tester,
+    ) async {
+      final app = await withBuck(tester, assistantOn: true);
+      await app.waitForResult(() => app.type('f_sw 400k'));
+      await ask(app);
+      final r = result(await act(app, action(AppActionKindDto.undo)));
+      expect(r['undone'], isNotEmpty);
+      expect((r['result'] as Map)['total_loss_w'], app.results.last.totalW);
+    });
+
+    testWidgets('an input changed by hand marks results and report', (
+      tester,
+    ) async {
+      final app = await withBuck(tester);
+      Future<void> iOut(String text) async {
+        app.tabsCtl.open(AppView.project);
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.byKey(const Key('project.buck.iOut')),
+          text,
+        );
+        await tester.pumpAndSettle();
+      }
+
+      await iOut('30');
+      await app.tap('tab.results');
+      expect(outdated, findsOneWidget);
+      app.tabsCtl.open(AppView.report);
+      await tester.pumpAndSettle();
+      expect(find.byType(ReportView), findsOneWidget);
+      expect(outdated, findsOneWidget);
+
+      // The calculated value again: the results are right.
+      await iOut('20');
+      await app.tap('tab.results');
+      expect(outdated, findsNothing);
+
+      await iOut('30');
+      await app.tapAndCalculate('project.calculate');
+      await app.tap('tab.results');
+      expect(outdated, findsNothing);
+    });
+
+    testWidgets('what does not enter the balance does not mark it', (
+      tester,
+    ) async {
+      final app = await withBuck(tester);
+      final ctl = app.container.read(projectProvider.notifier);
+      final p = project(app).project;
+      ctl.update(
+        p.copyWith(
+          name: 'Another name',
+          loadProfile: () => loadProfileNew(loadCurrent: 20),
+        ),
+      );
+      ctl.markSaved('/p/a.jouleon', ctl.toJson());
+      await tester.pumpAndSettle();
+      await app.tap('tab.results');
+      expect(outdated, findsNothing);
+    });
+
+    testWidgets('of a magnetics design only the loss factor marks it', (
+      tester,
+    ) async {
+      final app = await withBuck(tester);
+      await app.tap('tab.results');
+      final ctl = app.container.read(projectProvider.notifier);
+      Future<void> design(double gap, {double? ct0}) async {
+        final p = project(app).project;
+        final inductor = p.study.inductor!.copyWith(
+          design: () => InductorDesignDto(
+            core: 'example-toroid',
+            gap: gap,
+            fringing: true,
+            conductor: const ConductorDto(
+              kind: ConductorKind.round,
+              d: 1e-3,
+              dOuter: 1.1e-3,
+            ),
+            steinmetzT: ct0 == null
+                ? null
+                : SteinmetzTemperatureDto(ct0: ct0, ct1: 0, ct2: 0),
+          ),
+        );
+        ctl.update(
+          p.copyWith(study: p.study.copyWith(inductor: () => inductor)),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      await design(1e-3);
+      expect(outdated, findsNothing);
+      await design(2e-3);
+      expect(outdated, findsNothing);
+      await design(2e-3, ct0: 1.5);
+      expect(outdated, findsOneWidget);
+    });
+  });
+
   testWidgets('a change by hand afterwards protects it from undo', (
     tester,
   ) async {
@@ -511,8 +657,7 @@ void main() {
       ..redo()
       ..undo();
     await tester.pumpAndSettle();
-    await app.type('/undo');
-    await tester.pumpAndSettle();
+    await app.waitForResult(() => app.type('/undo'));
     expect(fSw(app), isNot(400e3));
     expect(changes(app).last.phase, ChangePhase.undone);
   });
@@ -582,7 +727,8 @@ void main() {
     app.container
         .read(projectProvider.notifier)
         .updateSimulation(
-          const SimulationDto(mode: SimulationModeDto.shooting, cOut: 2e-6),
+          // Small enough that the output ripple shows in the printed digits.
+          const SimulationDto(mode: SimulationModeDto.shooting, cOut: 5e-7),
         );
     await tester.pumpAndSettle();
     await app.waitForResult(() => app.type('/calc'));

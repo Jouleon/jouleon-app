@@ -40,6 +40,7 @@ class FakeCsv implements StudyFileSystem {
   final files = <String, String>{};
   String? nextOpen;
   String? nextSave;
+  Object? writeError;
 
   @override
   Future<String?> pickOpenCsv() async => nextOpen;
@@ -52,8 +53,10 @@ class FakeCsv implements StudyFileSystem {
   Future<String> read(String path) async => files[path]!;
 
   @override
-  Future<void> write(String path, String contents) async =>
-      files[path] = contents;
+  Future<void> write(String path, String contents) async {
+    if (writeError case final e?) throw e;
+    files[path] = contents;
+  }
 }
 
 void main() {
@@ -226,6 +229,14 @@ void main() {
         fs.files['/out.csv'],
         loadProfileToCsv(profile: c.read(projectProvider).project.loadProfile!),
       );
+      expect(find.text('Lastprofil gespeichert: /out.csv'), findsOneWidget);
+
+      // A file that cannot be written is reported.
+      fs.writeError = 'disk full';
+      await tester.tap(find.byKey(const Key('mission.export')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('CSV-Export fehlgeschlagen'), findsOneWidget);
+      fs.writeError = null;
 
       // Import replaces the series and keeps the options.
       fs.files['/in.csv'] = 'time [s];load_current [A];ambient_temperature [°C]\n0;5;25\n10;15;30\n';

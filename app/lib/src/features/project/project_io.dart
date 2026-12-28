@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../file_limits.dart';
 import '../../platform_android.dart';
+import '../../save_file.dart';
 import '../../../l10n/l10n.dart';
 
 /// File extension of Jouleon projects, without the dot.
@@ -21,6 +22,9 @@ abstract class ProjectFileSystem {
 
   /// Asks the user where to save; `null` if cancelled.
   Future<String?> pickSavePath({required String suggestedName});
+
+  /// Whether there is a file at [path].
+  Future<bool> exists(String path);
 
   /// Reads the file at [path] as UTF-8 text.
   Future<String> read(String path);
@@ -58,12 +62,14 @@ class LocalProjectFileSystem implements ProjectFileSystem {
         ))?.path;
 
   @override
+  Future<bool> exists(String path) => File(path).exists();
+
+  @override
   Future<String> read(String path) => readTextFileLimited(path);
 
   @override
-  Future<void> write(String path, String contents) => isContentUri(path)
-      ? AndroidPlatform.write(path, utf8.encode(contents))
-      : File(path).writeAsString(contents, flush: true);
+  Future<void> write(String path, String contents) =>
+      writeTextFile(path, contents);
 }
 
 /// Persistent list of recently used project paths, newest first.

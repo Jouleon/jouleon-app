@@ -2,7 +2,6 @@
 //
 // Pin positions, parameter lists, default symbols, validation, file formats and the
 // simulation all come from Rust; Dart only caches the pin positions per symbol placement.
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
@@ -10,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../file_limits.dart';
 import '../../platform_android.dart';
+import '../../save_file.dart';
 import '../../rust/api.dart';
 import '../../rust/schematic.dart';
 import '../../../l10n/l10n.dart';
@@ -164,9 +164,8 @@ class LocalSchematicFileSystem implements SchematicFileSystem {
   Future<String> read(String path) => readTextFileLimited(path);
 
   @override
-  Future<void> write(String path, String contents) => isContentUri(path)
-      ? AndroidPlatform.write(path, utf8.encode(contents))
-      : File(path).writeAsString(contents, flush: true);
+  Future<void> write(String path, String contents) =>
+      writeTextFile(path, contents);
 }
 
 final schematicFileSystemProvider = Provider<SchematicFileSystem>(

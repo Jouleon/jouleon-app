@@ -47,6 +47,12 @@ class FakeReportApi extends ReportApi {
     return path;
   }
 
+  /// Files that are there before the export.
+  final existing = <String>{};
+
+  @override
+  Future<bool> exists(String path) async => existing.contains(path);
+
   @override
   Future<Uint8List> build(ReportData data) {
     this.data = data;
@@ -154,6 +160,31 @@ void main() {
     expect(text, contains('Gesamtverluste 4,72 W'));
     expect(text, contains('Jouleon 0.1.0'));
     expect(find.text('Bericht gespeichert: /reports/out.pdf'), findsOneWidget);
+  });
+
+  testWidgets('asks before it replaces a PDF whose extension was left out', (
+    tester,
+  ) async {
+    final report = FakeReportApi()..existing.add('/reports/out.pdf');
+    await pump(tester, report);
+    // The button shows a spinner while the question is open, so nothing settles.
+    Future<void> exportUntilAsked() async {
+      await tester.tap(find.byKey(const Key('report.export')));
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    await exportUntilAsked();
+    expect(find.byKey(const Key('dialog.replaceFile')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('dialog.replaceFile.cancel')));
+    await tester.pumpAndSettle();
+    expect(report.written, isEmpty);
+
+    await exportUntilAsked();
+    await tester.tap(find.byKey(const Key('dialog.replaceFile.ok')));
+    await tester.pumpAndSettle();
+    expect(report.written.keys, ['/reports/out.pdf']);
   });
 
   testWidgets('includes the last sweep of the same inputs', (tester) async {

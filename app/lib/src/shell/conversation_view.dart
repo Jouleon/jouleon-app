@@ -409,6 +409,7 @@ class ChangeCard extends ConsumerWidget {
       ChangePhase.undone => (Icons.undo, l.shellChangeUndone),
     };
     final pending = e.phase == ChangePhase.pending;
+    final undone = e.phase == ChangePhase.undone;
     return Card(
       key: Key('change.${e.id}'),
       margin: const EdgeInsets.only(bottom: 12),
@@ -432,10 +433,17 @@ class ChangeCard extends ConsumerWidget {
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Text('${label(c)}:'),
-                    Text(value(c.oldNumber, c.oldText, c.unit)),
+                    // Taken back: from the changed value to the old one.
+                    Text(
+                      undone
+                          ? value(c.newNumber, c.newText, c.unit)
+                          : value(c.oldNumber, c.oldText, c.unit),
+                    ),
                     const Icon(Icons.arrow_forward, size: 14),
                     Text(
-                      value(c.newNumber, c.newText, c.unit),
+                      undone
+                          ? value(c.oldNumber, c.oldText, c.unit)
+                          : value(c.newNumber, c.newText, c.unit),
                       key: Key('change.${e.id}.${c.parameter}'),
                       style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
