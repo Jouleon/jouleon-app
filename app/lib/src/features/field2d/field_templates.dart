@@ -12,6 +12,7 @@ enum FieldTemplate {
   twoWire,
   foilWinding,
   busbar,
+  busbarPair,
   coax,
   microstrip,
 }
@@ -30,6 +31,7 @@ enum FieldParamLabel {
   foilThickness,
   foilGap,
   foilWidth,
+  barGap,
   busbarWidth,
   busbarThickness,
   coaxInner,
@@ -147,6 +149,14 @@ const List<FieldTemplateInfo> fieldTemplates = [
     _muR,
     _fineness,
   ], eddy: true),
+  FieldTemplateInfo(FieldTemplate.busbarPair, [
+    FieldParam('width', FieldParamLabel.busbarWidth, 'm', 20e-3),
+    FieldParam('thickness', FieldParamLabel.busbarThickness, 'm', 2e-3),
+    FieldParam('gap', FieldParamLabel.barGap, 'm', 1e-3),
+    _sigma,
+    _muR,
+    _fineness,
+  ], eddy: true),
   FieldTemplateInfo(FieldTemplate.coax, [
     FieldParam('r_inner', FieldParamLabel.coaxInner, 'm', 1e-3),
     FieldParam('r_outer', FieldParamLabel.coaxOuter, 'm', 3.5e-3),
@@ -173,6 +183,7 @@ EddyTemplateDto eddyTemplateDto(FieldTemplate t, Map<String, double> v) {
     FieldTemplate.twoWire => EddyTemplateKind.twoWire,
     FieldTemplate.foilWinding => EddyTemplateKind.foilWinding,
     FieldTemplate.busbar => EddyTemplateKind.busbar,
+    FieldTemplate.busbarPair => EddyTemplateKind.busbarPair,
     FieldTemplate.coax || FieldTemplate.microstrip => throw ArgumentError(
       '$t is not an eddy template',
     ),
@@ -230,6 +241,7 @@ String fieldTemplateLabel(AppLocalizations l, FieldTemplate t) => switch (t) {
   FieldTemplate.twoWire => l.field2dTemplateTwoWireLabel,
   FieldTemplate.foilWinding => l.field2dTemplateFoilWindingLabel,
   FieldTemplate.busbar => l.field2dTemplateBusbarLabel,
+  FieldTemplate.busbarPair => l.field2dTemplateBusbarPairLabel,
   FieldTemplate.coax => l.field2dTemplateCoaxLabel,
   FieldTemplate.microstrip => l.field2dTemplateMicrostripLabel,
 };
@@ -242,6 +254,7 @@ String fieldTemplateDescription(AppLocalizations l, FieldTemplate t) =>
       FieldTemplate.twoWire => l.field2dTemplateTwoWireDescription,
       FieldTemplate.foilWinding => l.field2dTemplateFoilWindingDescription,
       FieldTemplate.busbar => l.field2dTemplateBusbarDescription,
+      FieldTemplate.busbarPair => l.field2dTemplateBusbarPairDescription,
       FieldTemplate.coax => l.field2dTemplateCoaxDescription,
       FieldTemplate.microstrip => l.field2dTemplateMicrostripDescription,
     };
@@ -260,6 +273,7 @@ String fieldParamLabel(AppLocalizations l, FieldParamLabel id) => switch (id) {
   FieldParamLabel.foilThickness => l.field2dParamFoilThickness,
   FieldParamLabel.foilGap => l.field2dParamFoilGap,
   FieldParamLabel.foilWidth => l.field2dParamFoilWidth,
+  FieldParamLabel.barGap => l.field2dParamBarGap,
   FieldParamLabel.busbarWidth => l.field2dParamBusbarWidth,
   FieldParamLabel.busbarThickness => l.field2dParamBusbarThickness,
   FieldParamLabel.coaxInner => l.field2dParamCoaxInner,

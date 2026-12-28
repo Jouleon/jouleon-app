@@ -32,6 +32,8 @@ mod run;
 pub mod schematic;
 mod sim;
 pub mod sketch;
+pub mod spectrum;
+pub mod stray;
 pub mod transformer;
 mod vcs;
 

@@ -60,6 +60,10 @@ final plotExportApiProvider = Provider<PlotExportApi>(
 /// One exported column: header text and the undecimated samples of the exported range.
 typedef CsvColumn = ({String header, DecimatedSeries samples});
 
+/// [s] as a cell of a CSV file.
+String csvCell(String s) =>
+    s.contains(RegExp(r'[",\n]')) ? '"${s.replaceAll('"', '""')}"' : s;
+
 /// CSV text of [columns] (all on the same time base): `#` comment lines ([comments]), a header
 /// line `t (s),<header>,…` and one line per time point of the first column. A column with
 /// fewer samples (must not happen on one time base) leaves its cells empty.
@@ -73,9 +77,7 @@ String buildPlotCsv(
       b.writeln('# $line');
     }
   }
-  String cell(String s) =>
-      s.contains(RegExp(r'[",\n]')) ? '"${s.replaceAll('"', '""')}"' : s;
-  b.writeln(['t (s)', for (final c in columns) cell(c.header)].join(','));
+  b.writeln(['t (s)', for (final c in columns) csvCell(c.header)].join(','));
   if (columns.isEmpty) return b.toString();
   final x = columns.first.samples.x;
   for (var i = 0; i < x.length; i++) {

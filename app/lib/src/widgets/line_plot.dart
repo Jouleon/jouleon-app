@@ -46,6 +46,7 @@ class PlotSeries {
     required this.decimate,
     this.color,
     this.dashed = false,
+    this.stemsFrom,
   });
 
   /// Legend and read-out label; empty for an unlabelled single series.
@@ -59,6 +60,10 @@ class PlotSeries {
 
   /// Draws a dashed line without sample dots, e.g. for a limit.
   final bool dashed;
+
+  /// Draws each sample as a vertical line from this y instead of joining the samples, e.g. for the
+  /// lines of a spectrum; `null`: a curve.
+  final double? stemsFrom;
 }
 
 /// Which of the two measurement cursors of a [LinePlot].
@@ -628,6 +633,7 @@ class LinePlotState extends State<LinePlot> {
                             markFill: theme.colorScheme.surfaceContainerHigh,
                             xTicks: widget.xTicks ?? niceTicks,
                             dashed: [for (final s in widget.series) s.dashed],
+                            stems: [for (final s in widget.series) s.stemsFrom],
                           ),
                         ),
                       ),
@@ -852,6 +858,7 @@ class LinePlotPainter extends CustomPainter {
     this.markFill = const Color(0xFFF0F0F0),
     this.xTicks = niceTicks,
     this.dashed = const [],
+    this.stems = const [],
   });
 
   final List<PlotSamples> series;
@@ -881,6 +888,9 @@ class LinePlotPainter extends CustomPainter {
 
   /// Per series whether it is dashed ([PlotSeries.dashed]); empty for none.
   final List<bool> dashed;
+
+  /// Per series where its stems start ([PlotSeries.stemsFrom]); empty for none.
+  final List<double?> stems;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -922,6 +932,16 @@ class LinePlotPainter extends CustomPainter {
       // Few samples on screen: mark each one, so single points between gaps stay visible.
       final dashes = k < dashed.length && dashed[k];
       final sparse = !dashes && n <= plot.width / 8;
+      if (k < stems.length ? stems[k] : null case final base?) {
+        for (var i = 0; i < n; i++) {
+          if (!s.y[i].isFinite) continue;
+          final top = at(s.x[i], s.y[i]);
+          canvas.drawLine(at(s.x[i], base), top, line..strokeWidth = 2.5);
+          // Lines of no height would hide the axis.
+          if (s.y[i] != base) canvas.drawCircle(top, 2.5, dot);
+        }
+        continue;
+      }
       final path = Path();
       var open = false;
       for (var i = 0; i < n; i++) {
@@ -1064,6 +1084,7 @@ class LinePlotPainter extends CustomPainter {
       old.cursorB != cursorB ||
       !listEquals(old.marks, marks) ||
       !listEquals(old.dashed, dashed) ||
+      !listEquals(old.stems, stems) ||
       old.xMin != xMin ||
       old.xMax != xMax ||
       old.yMin != yMin ||

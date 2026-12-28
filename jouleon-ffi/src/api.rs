@@ -316,6 +316,12 @@ impl Waveform {
         crate::plot::compute(&self.x, &infos, |_| &self.y, &expr)
     }
 
+    /// The samples (x, y). Not exposed to Dart.
+    #[flutter_rust_bridge::frb(ignore)]
+    pub(crate) fn samples(&self) -> (&[f64], &[f64]) {
+        (&self.x, &self.y)
+    }
+
     /// Waveform of samples that are known to be in x order (computed signals; y may hold NaN
     /// gaps). Not exposed to Dart.
     #[flutter_rust_bridge::frb(ignore)]
@@ -1926,6 +1932,8 @@ pub enum EddyTemplateKind {
     FoilWinding,
     /// `busbar(width, thickness, r_return, …)`: rectangular bar with a coaxial return.
     Busbar,
+    /// `busbar_pair(width, thickness, gap, …)`: two bars that face each other, with +I and −I.
+    BusbarPair,
 }
 
 /// Parameters of an eddy-current template. The dimensions the template of `kind` uses must be

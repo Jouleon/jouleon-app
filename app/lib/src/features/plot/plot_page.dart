@@ -16,6 +16,7 @@ import '../../developer_pages.dart';
 import '../../layout.dart';
 import '../../messages.dart';
 import '../../rust/api.dart';
+import '../../rust/spectrum.dart';
 import '../../units.dart';
 import '../../widgets/line_plot.dart';
 import '../../../l10n/l10n.dart';
@@ -23,12 +24,16 @@ import '../../rust/optimizer.dart' show ProjectSweepDto;
 import '../project/project_controller.dart' show projectProvider;
 import '../results/results_format.dart' show resultDeviceLabel;
 import '../schematic/schematic_api.dart' show schematicApiProvider;
+import '../schematic/schematic_controller.dart' show schematicProvider;
 import '../sweep/sweep_model.dart';
 import '../sweep/sweep_view.dart';
 import '../switching/pick_edge.dart';
 import 'plot_controller.dart';
 import 'plot_data_source.dart';
 import 'plot_export.dart';
+import 'plot_format.dart';
+import 'plot_power.dart';
+import 'plot_spectrum.dart';
 
 /// One line of the plot: a signal of the source or a computed signal.
 class _Line {
@@ -40,6 +45,7 @@ class _Line {
     required this.decimate,
     required this.readout,
     required this.samplesIn,
+    required this.waveform,
   });
 
   /// Selection key (signal name or `expr:<id>`).
@@ -53,6 +59,9 @@ class _Line {
   final SignalReadout Function(double? a, double? b, double x0, double x1)
   readout;
   final DecimatedSeries Function(double x0, double x1) samplesIn;
+
+  /// All samples in Rust, for the spectrum and the power.
+  final _Computed Function() waveform;
 }
 
 /// A computed signal of the current source, or why it could not be computed.
@@ -62,12 +71,6 @@ class _Computed {
   final ComputedSignal? signal;
   final String? error;
 }
-
-/// Unit shown on an axis or next to a value: the unknown unit `?` is shown without unit.
-String _axisUnit(String unit) => unit == '?' ? '' : unit;
-
-String _fmt(double? v, String unit) =>
-    v == null ? '–' : formatSiAny(v, _axisUnit(unit));
 
 class PlotPage extends ConsumerStatefulWidget {
   const PlotPage({super.key});
@@ -94,6 +97,9 @@ class _PlotPageState extends ConsumerState<PlotPage> {
   /// Source the cache and the view belong to.
   PlotDataSource? _data;
   final Map<String, _Computed> _computed = {};
+
+  /// Results of the spectrum and the power of the current source, by their inputs.
+  final Map<Object, Object> _analyses = {};
 
   /// The page is in front (not a tab behind another one).
   bool _visible = false;
@@ -155,6 +161,7 @@ class _PlotPageState extends ConsumerState<PlotPage> {
       c.signal?.waveform.dispose();
     }
     _computed.clear();
+    _analyses.clear();
   }
 
   /// Called on every build: a new source (new run) drops the computed signals and the view.
@@ -191,6 +198,7 @@ class _PlotPageState extends ConsumerState<PlotPage> {
           },
           readout: (a, b, x0, x1) => data.readout(i, a, b, x0, x1),
           samplesIn: (x0, x1) => data.samplesIn(i, x0, x1),
+          waveform: () => _compute(data, sig.name),
         ),
       );
     }
@@ -212,6 +220,7 @@ class _PlotPageState extends ConsumerState<PlotPage> {
           readout: (a, b, x0, x1) =>
               w.readout(xA: a, xB: b, xMin: x0, xMax: x1),
           samplesIn: (x0, x1) => w.samplesIn(xMin: x0, xMax: x1),
+          waveform: () => c,
         ),
       );
     }
@@ -256,10 +265,147 @@ class _PlotPageState extends ConsumerState<PlotPage> {
   }
 
   // ------------------------------------------------------------------------------------------
+  // Spectrum and power
+  // ------------------------------------------------------------------------------------------
+
+  /// The evaluated range in s: between the cursors, else the visible one.
+  (double, double) _range(PlotDataSource data, PlotSettings s) {
+    final a = s.cursorA, b = s.cursorB;
+    if (a == null || b == null || a == b) {
+      return _view ?? (data.xStart, data.xEnd);
+    }
+    return a < b ? (a, b) : (b, a);
+  }
+
+  /// Fundamental frequency in Hz: the entered one, else that of the calculated circuit.
+  double? _fundamental(PlotSettings s) {
+    if (s.fundamental case final f?) return f.f1;
+    final schematic = switch (s.source) {
+      PlotSourceKind.schematic => ref.watch(
+        schematicProvider.select((x) => x.doc),
+      ),
+      PlotSourceKind.project => ref.watch(
+        projectProvider.select(
+          (x) => x.calculated?.project.study.circuit?.schematic,
+        ),
+      ),
+      _ => null,
+    };
+    if (schematic == null) return null;
+    return _analysis(('fundamental', schematic), () {
+      try {
+        return (plotFundamental(schematic: schematic),);
+      } catch (_) {
+        return const (null,);
+      }
+    }).$1;
+  }
+
+  /// The result of [compute] for the inputs [key], kept until another run is shown.
+  T _analysis<T extends Object>(Object key, T Function() compute) {
+    if (_analyses[key] case final T known) return known;
+    if (_analyses.length > 200) _analyses.clear();
+    return _analyses[key] = compute();
+  }
+
+  List<SignalSpectrum> _spectra(
+    PlotDataSource data,
+    PlotSettings s,
+    List<_Line> shown,
+  ) {
+    final (x0, x1) = _range(data, s);
+    final f1 = _fundamental(s);
+    return [
+      for (final line in shown)
+        () {
+          final r = _analysis<(SpectrumDto?, String?)>(
+            (line.key, x0, x1, f1, s.orders),
+            () {
+              final w = line.waveform();
+              if (w.signal == null) return (null, w.error);
+              try {
+                final r = plotSpectrum(
+                  signal: w.signal!.waveform,
+                  xMin: x0,
+                  xMax: x1,
+                  f1: f1,
+                  orders: s.orders,
+                );
+                return (r, null);
+              } catch (e) {
+                return (null, localizedError(e));
+              }
+            },
+          );
+          return (
+            label: line.label,
+            unit: line.unit,
+            color: line.color,
+            spectrum: r.$1,
+            error: r.$2,
+          );
+        }(),
+    ];
+  }
+
+  /// Power of the chosen phases; without result and error while a signal is missing.
+  (PowerResultDto?, String?) _power(
+    PlotDataSource data,
+    PlotSettings s,
+    List<_Line> lines,
+  ) {
+    final (x0, x1) = _range(data, s);
+    final f1 = _fundamental(s);
+    final p = s.power;
+    _Line? line(String? key) => lines.where((x) => x.key == key).firstOrNull;
+    final phases = [
+      for (final x in p.phases)
+        if ((line(x.v), line(x.i)) case (final v?, final i?)) (v, i, x.reverse),
+    ];
+    if (phases.length < p.phases.length) return (null, null);
+    final key = (
+      [for (final (v, i, r) in phases) '${v.key}\n${i.key}\n$r'].join('\n'),
+      (x0, x1, f1, p.limit, p.rSce),
+    );
+    return _analysis(key, () {
+      final signals = PowerSignals();
+      try {
+        for (final (v, i, reverse) in phases) {
+          final (wv, wi) = (v.waveform(), i.waveform());
+          if (wv.signal == null || wi.signal == null) {
+            return (null, wv.error ?? wi.error);
+          }
+          signals.add(
+            v: wv.signal!.waveform,
+            i: wi.signal!.waveform,
+            reverse: reverse,
+          );
+        }
+        final r = signals.analyse(
+          xMin: x0,
+          xMax: x1,
+          f1: f1,
+          limit: p.limit,
+          rSce: p.rSce,
+        );
+        return (r, null);
+      } catch (e) {
+        return (null, localizedError(e));
+      } finally {
+        signals.dispose();
+      }
+    });
+  }
+
+  // ------------------------------------------------------------------------------------------
   // Export
   // ------------------------------------------------------------------------------------------
 
-  String get _baseName => 'jouleon-plot';
+  String get _baseName => switch (ref.read(plotControllerProvider).mode) {
+    PlotMode.time => 'jouleon-plot',
+    PlotMode.spectrum => 'jouleon-spectrum',
+    PlotMode.power => 'jouleon-power',
+  };
 
   void _snack(String text) =>
       ScaffoldMessenger.maybeOf(context)
@@ -291,6 +437,23 @@ class _PlotPageState extends ConsumerState<PlotPage> {
     _snack(l.plotExportSaved(path));
   }
 
+  /// The CSV text of the spectrum or the power; `null` in the view of the curves.
+  String? _analysisCsv(
+    PlotDataSource data,
+    List<_Line> shown,
+    PlotSettings s,
+  ) => switch (s.mode) {
+    PlotMode.time => null,
+    PlotMode.spectrum => spectrumCsv(_spectra(data, s, shown)),
+    PlotMode.power => powerCsv(
+      _power(data, s, _lines(data, s)).$1!,
+      limit: harmonicLimitsBuiltin()
+          .where((x) => x.id == s.power.limit)
+          .firstOrNull
+          ?.name,
+    ),
+  };
+
   Future<void> _exportCsv(
     PlotDataSource data,
     List<_Line> shown,
@@ -300,29 +463,31 @@ class _PlotPageState extends ConsumerState<PlotPage> {
     final l = context.l10n;
     final (x0, x1) = _view ?? (data.xStart, data.xEnd);
     try {
-      final csv = buildPlotCsv(
-        [
-          for (final line in shown)
-            (
-              header: _axisUnit(line.unit).isEmpty
-                  ? line.label
-                  : '${line.label} (${line.unit})',
-              samples: line.samplesIn(x0, x1),
-            ),
-        ],
-        comments: [
-          'Jouleon plot export',
-          for (final e in s.expressions) '${e.label} = ${e.expr}',
-          if (s.cursorA != null)
-            'cursor A: t = ${formatCsvNumber(s.cursorA!)} s',
-          if (s.cursorB != null)
-            'cursor B: t = ${formatCsvNumber(s.cursorB!)} s',
-          for (final n in s.notes)
-            'note at t = ${formatCsvNumber(n.x)} s, '
-                '${formatCsvNumber(n.y)} ${n.unit}: ${n.text}',
-          if (s.notesText.trim().isNotEmpty) s.notesText.trim(),
-        ],
-      );
+      final csv =
+          _analysisCsv(data, shown, s) ??
+          buildPlotCsv(
+            [
+              for (final line in shown)
+                (
+                  header: plotAxisUnit(line.unit).isEmpty
+                      ? line.label
+                      : '${line.label} (${line.unit})',
+                  samples: line.samplesIn(x0, x1),
+                ),
+            ],
+            comments: [
+              'Jouleon plot export',
+              for (final e in s.expressions) '${e.label} = ${e.expr}',
+              if (s.cursorA != null)
+                'cursor A: t = ${formatCsvNumber(s.cursorA!)} s',
+              if (s.cursorB != null)
+                'cursor B: t = ${formatCsvNumber(s.cursorB!)} s',
+              for (final n in s.notes)
+                'note at t = ${formatCsvNumber(n.x)} s, '
+                    '${formatCsvNumber(n.y)} ${n.unit}: ${n.text}',
+              if (s.notesText.trim().isNotEmpty) s.notesText.trim(),
+            ],
+          );
       await _deliver(
         '$_baseName.csv',
         utf8.encode(csv),
@@ -458,7 +623,7 @@ class _PlotPageState extends ConsumerState<PlotPage> {
               ),
             ),
           )
-        : _main(data, s, ctl, shown, narrow: narrow);
+        : _main(data, s, ctl, lines, shown, narrow: narrow);
 
     return Scaffold(
       // On phones the app shell's bar carries the title, in a pane its tab does.
@@ -677,7 +842,7 @@ class _PlotPageState extends ConsumerState<PlotPage> {
           contentPadding: EdgeInsets.zero,
           leading: const Icon(Icons.push_pin_outlined, size: 18),
           title: Text(n.text),
-          subtitle: Text('${formatSi(n.x, 's')} · ${_fmt(n.y, n.unit)}'),
+          subtitle: Text('${formatSi(n.x, 's')} · ${plotValue(n.y, n.unit)}'),
           onTap: () => _noteDialog(
             title: l.plotNoteEditTitle,
             initial: n.text,
@@ -756,6 +921,7 @@ class _PlotPageState extends ConsumerState<PlotPage> {
     PlotDataSource data,
     PlotSettings s,
     PlotController ctl,
+    List<_Line> lines,
     List<_Line> shown, {
     required bool narrow,
   }) {
@@ -774,12 +940,70 @@ class _PlotPageState extends ConsumerState<PlotPage> {
       if (!units.contains(line.unit)) units.add(line.unit);
     }
 
+    Widget export({required bool enabled}) => PopupMenuButton<String>(
+      key: const Key('plot.export'),
+      tooltip: l.plotExport,
+      icon: const Icon(Icons.download_outlined),
+      enabled: enabled,
+      onSelected: (v) => switch (v) {
+        'csv' => _exportCsv(data, shown, s),
+        'csv-share' => _exportCsv(data, shown, s, share: true),
+        'png-share' => _exportPng(share: true),
+        _ => _exportPng(),
+      },
+      itemBuilder: (_) => [
+        PopupMenuItem(
+          key: const Key('plot.export.csv'),
+          value: 'csv',
+          child: Text(l.plotExportCsv),
+        ),
+        PopupMenuItem(
+          key: const Key('plot.export.png'),
+          value: 'png',
+          child: Text(l.plotExportPng),
+        ),
+        if (api.canShare) ...[
+          PopupMenuItem(
+            key: const Key('plot.share.csv'),
+            value: 'csv-share',
+            child: Text(l.plotShareCsv),
+          ),
+          PopupMenuItem(
+            key: const Key('plot.share.png'),
+            value: 'png-share',
+            child: Text(l.plotSharePng),
+          ),
+        ],
+      ],
+    );
+    final mode = SegmentedButton<PlotMode>(
+      key: const Key('plot.mode'),
+      showSelectedIcon: false,
+      segments: [
+        ButtonSegment(value: PlotMode.time, label: Text(l.plotModeTime)),
+        ButtonSegment(
+          value: PlotMode.spectrum,
+          label: Text(l.plotModeSpectrum),
+        ),
+        ButtonSegment(value: PlotMode.power, label: Text(l.plotModePower)),
+      ],
+      selected: {s.mode},
+      onSelectionChanged: (v) => ctl.setMode(v.first),
+    );
+    if (s.mode != PlotMode.time) {
+      return _analysisView(data, s, ctl, lines, shown, [
+        if (narrow) _menuButton(),
+        mode,
+      ], export);
+    }
+
     final toolbar = Wrap(
       spacing: 8,
       runSpacing: 4,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         if (narrow) _menuButton(),
+        mode,
         SegmentedButton<PlotTool>(
           key: const Key('plot.tool'),
           showSelectedIcon: false,
@@ -841,42 +1065,7 @@ class _PlotPageState extends ConsumerState<PlotPage> {
           icon: const Icon(Icons.zoom_out_map),
           onPressed: () => setState(() => _view = (data.xStart, data.xEnd)),
         ),
-        PopupMenuButton<String>(
-          key: const Key('plot.export'),
-          tooltip: l.plotExport,
-          icon: const Icon(Icons.download_outlined),
-          enabled: shown.isNotEmpty,
-          onSelected: (v) => switch (v) {
-            'csv' => _exportCsv(data, shown, s),
-            'csv-share' => _exportCsv(data, shown, s, share: true),
-            'png-share' => _exportPng(share: true),
-            _ => _exportPng(),
-          },
-          itemBuilder: (_) => [
-            PopupMenuItem(
-              key: const Key('plot.export.csv'),
-              value: 'csv',
-              child: Text(l.plotExportCsv),
-            ),
-            PopupMenuItem(
-              key: const Key('plot.export.png'),
-              value: 'png',
-              child: Text(l.plotExportPng),
-            ),
-            if (api.canShare) ...[
-              PopupMenuItem(
-                key: const Key('plot.share.csv'),
-                value: 'csv-share',
-                child: Text(l.plotShareCsv),
-              ),
-              PopupMenuItem(
-                key: const Key('plot.share.png'),
-                value: 'png-share',
-                child: Text(l.plotSharePng),
-              ),
-            ],
-          ],
-        ),
+        export(enabled: shown.isNotEmpty),
         Text(switch (tool) {
           PlotTool.note => l.plotHintNote,
           PlotTool.edge => l.plotHintEdge,
@@ -901,8 +1090,8 @@ class _PlotPageState extends ConsumerState<PlotPage> {
         xStart: data.xStart,
         xEnd: data.xEnd,
         xUnit: 's',
-        yUnit: _axisUnit(unit),
-        yFormat: (v) => _fmt(v, unit),
+        yUnit: plotAxisUnit(unit),
+        yFormat: (v) => plotValue(v, unit),
         sampleCount: data.sampleCount,
         showStatus: !narrow,
         autofocus: unit == units.first,
@@ -961,6 +1150,105 @@ class _PlotPageState extends ConsumerState<PlotPage> {
             ),
           ),
           if (shown.isNotEmpty) _readout(shown, s, view, narrow: narrow),
+        ],
+      ),
+    );
+  }
+
+  /// The view of the spectrum or the power with its toolbar: [first], the inputs and [export].
+  Widget _analysisView(
+    PlotDataSource data,
+    PlotSettings s,
+    PlotController ctl,
+    List<_Line> lines,
+    List<_Line> shown,
+    List<Widget> first,
+    Widget Function({required bool enabled}) export,
+  ) {
+    final l = context.l10n;
+    final spectrum = s.mode == PlotMode.spectrum;
+    final spectra = spectrum
+        ? _spectra(data, s, shown)
+        : const <SignalSpectrum>[];
+    final (power, powerError) = spectrum
+        ? (null, null)
+        : _power(data, s, lines);
+    final toolbar = Wrap(
+      spacing: 12,
+      runSpacing: 8,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        ...first,
+        SizedBox(
+          width: 170,
+          child: PlotNumberField(
+            key: const Key('plot.fundamental'),
+            label: l.plotFundamental,
+            value: _fundamental(s),
+            unit: 'Hz',
+            onChanged: ctl.setFundamental,
+          ),
+        ),
+        if (spectrum) ...[
+          SizedBox(
+            width: 110,
+            child: PlotNumberField(
+              key: const Key('plot.orders'),
+              label: l.plotOrders,
+              value: s.orders.toDouble(),
+              max: maxSpectrumOrders,
+              mandatory: true,
+              onChanged: (v) => ctl.setOrders(v!.round()),
+            ),
+          ),
+          SegmentedButton<bool>(
+            key: const Key('plot.decibel'),
+            showSelectedIcon: false,
+            segments: [
+              ButtonSegment(value: false, label: Text(l.field2dScaleLinear)),
+              const ButtonSegment(value: true, label: Text('dB')),
+            ],
+            selected: {s.decibel},
+            onSelectionChanged: (v) => ctl.setDecibel(v.first),
+          ),
+        ],
+        export(
+          enabled: spectrum
+              ? spectra.any((x) => x.spectrum != null)
+              : power != null,
+        ),
+        Text(l.plotAnalysisRange, style: Theme.of(context).textTheme.bodySmall),
+      ],
+    );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 8, 16, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          toolbar,
+          const SizedBox(height: 8),
+          Expanded(
+            child: !spectrum
+                ? PowerView(
+                    settings: s.power,
+                    signals: [
+                      for (final x in lines)
+                        (key: x.key, label: x.label, unit: x.unit),
+                    ],
+                    limits: harmonicLimitsBuiltin(),
+                    onChanged: ctl.setPower,
+                    exportKey: _exportKey,
+                    result: power,
+                    error: powerError,
+                  )
+                : shown.isEmpty
+                ? Center(child: Text(l.plotNothingSelected))
+                : SpectrumView(
+                    spectra: spectra,
+                    decibel: s.decibel,
+                    exportKey: _exportKey,
+                  ),
+          ),
         ],
       ),
     );
@@ -1044,7 +1332,7 @@ class _PlotPageState extends ConsumerState<PlotPage> {
     Widget Function(String, {TextStyle? style, Key? key}) cell,
   ) {
     final u = line.unit;
-    final slopeUnit = _axisUnit(u).isEmpty
+    final slopeUnit = plotAxisUnit(u).isEmpty
         ? '1/s'
         : u.endsWith('/s')
         ? '${u.substring(0, u.length - 2)}/s²'
@@ -1067,15 +1355,15 @@ class _PlotPageState extends ConsumerState<PlotPage> {
             cell(line.label),
           ],
         ),
-        cell(_fmt(r?.yA, u)),
-        cell(_fmt(r?.yB, u)),
-        cell(_fmt(r?.dy, u), key: Key('plot.readout.${line.key}.dy')),
+        cell(plotValue(r?.yA, u)),
+        cell(plotValue(r?.yB, u)),
+        cell(plotValue(r?.dy, u), key: Key('plot.readout.${line.key}.dy')),
         cell(r?.slope == null ? '–' : formatSiAny(r!.slope!, slopeUnit)),
-        cell(_fmt(st?.mean, u), key: Key('plot.readout.${line.key}.mean')),
-        cell(_fmt(st?.rms, u)),
-        cell(_fmt(st?.min, u)),
-        cell(_fmt(st?.max, u)),
-        cell(_fmt(st?.peakToPeak, u)),
+        cell(plotValue(st?.mean, u), key: Key('plot.readout.${line.key}.mean')),
+        cell(plotValue(st?.rms, u)),
+        cell(plotValue(st?.min, u)),
+        cell(plotValue(st?.max, u)),
+        cell(plotValue(st?.peakToPeak, u)),
       ],
     );
   }

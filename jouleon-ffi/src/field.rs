@@ -150,6 +150,29 @@ pub(crate) fn eddy_model(t: &EddyTemplateDto) -> Result<EddyCurrentModel, String
             )
             .map_err(fem)
         }
+        EddyTemplateKind::BusbarPair => {
+            let n = "busbar pair";
+            unused(
+                n,
+                &[
+                    ("radius", set(t.radius)),
+                    ("r_return", set(t.r_return)),
+                    ("r_inner", set(t.r_inner)),
+                    ("r_outer", set(t.r_outer)),
+                    ("distance", set(t.distance)),
+                    ("layers", t.layers.is_some()),
+                ],
+            )?;
+            templates::busbar_pair(
+                need(t.width, n, "width in m")?,
+                need(t.thickness, n, "thickness in m")?,
+                need(t.gap, n, "gap in m")?,
+                s,
+                mu,
+                fine,
+            )
+            .map_err(fem)
+        }
     }
 }
 

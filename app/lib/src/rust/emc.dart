@@ -14,7 +14,7 @@ import 'schematic.dart';
 
 // These functions are ignored because they are not marked as `pub`: `context`, `controller`, `curve`, `igbt_dto`, `igbt_from_dto`, `limit_dto`, `line`, `margin`, `new`, `note`, `own_limit`, `point_dto`, `response_dto`, `result_dto`, `settings_from_json`, `settings_to_json`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Case`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// The settings of [`SchematicSimDto::emc_json`]; the defaults for `None`. Errors: not the JSON of
 /// the settings, values out of range.
@@ -65,8 +65,9 @@ EmissionMeasurementDto emissionReadMeasurement({
 bool emissionHasNetwork({required SchematicDto schematic}) =>
     RustLib.instance.api.crateEmcEmissionHasNetwork(schematic: schematic);
 
-/// `schematic` with an artificial network of `l` (H, per line) between the DC voltage source
-/// `source` and the rest (`jouleon_io::emc::insert_network`); `None`: the only DC source.
+/// `schematic` with an artificial network of `l` (H, per line) between the DC or sine voltage source
+/// `source` and the rest (`jouleon_io::emc::insert_network`); `None`: the only DC source, without one
+/// the only sine source.
 SchematicDto emissionInsertNetwork({
   required SchematicDto schematic,
   String? source,
@@ -635,7 +636,44 @@ class EmissionNoteDto {
           text == other.text;
 }
 
-/// Result of [`emission_analyse`].
+/// What a receiver reads with one detector, in dBµV at the frequencies of its peak readings.
+class EmissionReadingDto {
+  /// Level of line 1.
+  final Float64List line1;
+
+  /// Level of line 2.
+  final Float64List line2;
+
+  /// Common mode.
+  final Float64List common;
+
+  /// Differential mode.
+  final Float64List differential;
+
+  const EmissionReadingDto({
+    required this.line1,
+    required this.line2,
+    required this.common,
+    required this.differential,
+  });
+
+  @override
+  int get hashCode =>
+      line1.hashCode ^ line2.hashCode ^ common.hashCode ^ differential.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is EmissionReadingDto &&
+          runtimeType == other.runtimeType &&
+          line1 == other.line1 &&
+          line2 == other.line2 &&
+          common == other.common &&
+          differential == other.differential;
+}
+
+/// Result of [`emission_analyse`]. With readings of a receiver (`quasi_peak`, `average`) the levels
+/// `line_1` to `differential` are those of its peak detector.
 class EmissionResultDto {
   /// Frequency of the period in Hz.
   final double f0;
@@ -654,6 +692,13 @@ class EmissionResultDto {
 
   /// Differential mode in dBµV.
   final Float64List differential;
+
+  /// Readings with the quasi-peak detector for repetition frequencies below 20 kHz (sine PWM, mains);
+  /// `None`: every detector reads the same.
+  final EmissionReadingDto? quasiPeak;
+
+  /// Readings with the average detector, as `quasi_peak`.
+  final EmissionReadingDto? average;
 
   /// The limits that were compared.
   final List<EmissionLimitDto> limits;
@@ -700,6 +745,8 @@ class EmissionResultDto {
     required this.line2,
     required this.common,
     required this.differential,
+    this.quasiPeak,
+    this.average,
     required this.limits,
     required this.margins,
     this.smallestMargin,
@@ -722,6 +769,8 @@ class EmissionResultDto {
       line2.hashCode ^
       common.hashCode ^
       differential.hashCode ^
+      quasiPeak.hashCode ^
+      average.hashCode ^
       limits.hashCode ^
       margins.hashCode ^
       smallestMargin.hashCode ^
@@ -746,6 +795,8 @@ class EmissionResultDto {
           line2 == other.line2 &&
           common == other.common &&
           differential == other.differential &&
+          quasiPeak == other.quasiPeak &&
+          average == other.average &&
           limits == other.limits &&
           margins == other.margins &&
           smallestMargin == other.smallestMargin &&

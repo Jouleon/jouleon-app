@@ -16,6 +16,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../device_limits.dart';
 import '../../messages.dart';
 import '../../rust/api.dart';
+import '../../rust/stray.dart';
 import '../../units.dart';
 import '../../widgets/colormap.dart';
 import '../../widgets/field_3d_view.dart';
@@ -27,6 +28,7 @@ import 'field_probe.dart';
 import 'geometry_controller.dart';
 import 'geometry_model.dart';
 import 'long_list.dart';
+import 'stray_field.dart';
 import 'transient_tab.dart';
 import '../../../l10n/l10n.dart';
 
@@ -59,6 +61,7 @@ class GeometryTab extends ConsumerWidget {
 
   static const _solve = [
     _SolveSection(),
+    _CustomStray(),
     Divider(height: 48),
     _TransientSection(),
     Divider(height: 48),
@@ -1363,6 +1366,28 @@ Color materialColor(String name) {
   return palette[h % palette.length];
 }
 
+/// Bounds of the shapes with the outlines [shapes] (not empty) and the air box of [model] in m.
+(Rect, Rect?) _extent(GeoModel model, List<List<Offset>> shapes) {
+  var r = Rect.fromPoints(shapes.first.first, shapes.first.first);
+  for (final pts in shapes) {
+    for (final p in pts) {
+      r = r.expandToInclude(Rect.fromPoints(p, p));
+    }
+  }
+  if (!model.airBox) return (r, null);
+  final side = math.max(r.width, r.height) * model.airFactor;
+  final air = model.axisymmetric
+      // Axisymmetric: the box spans r = 0 … centre + side/2 (CustomModel docs).
+      ? Rect.fromLTRB(
+          0,
+          r.center.dy - side / 2,
+          math.max(r.center.dx + side / 2, 0),
+          r.center.dy + side / 2,
+        )
+      : Rect.fromCenter(center: r.center, width: side, height: side);
+  return (r, air);
+}
+
 /// Outline points (m) of [s] for drawing: rectangle corners, circle (64 points), polygon.
 List<Offset> shapeOutline(GeoShape s) => switch (s.kind) {
   GeoShapeKind.rectangle => [
@@ -1402,26 +1427,8 @@ class GeometryPreviewPainter extends CustomPainter {
         .where((e) => e.$2.length >= 2)
         .toList();
     if (shapes.isEmpty) return;
-    var r = Rect.fromPoints(shapes.first.$2.first, shapes.first.$2.first);
-    for (final (_, pts) in shapes) {
-      for (final p in pts) {
-        r = r.expandToInclude(Rect.fromPoints(p, p));
-      }
-    }
-    Rect? air;
-    if (model.airBox) {
-      final side = math.max(r.width, r.height) * model.airFactor;
-      air = model.axisymmetric
-          // Axisymmetric: the box spans r = 0 … centre + side/2 (CustomModel docs).
-          ? Rect.fromLTRB(
-              0,
-              r.center.dy - side / 2,
-              math.max(r.center.dx + side / 2, 0),
-              r.center.dy + side / 2,
-            )
-          : Rect.fromCenter(center: r.center, width: side, height: side);
-      r = r.expandToInclude(air);
-    }
+    var (r, air) = _extent(model, [for (final (_, pts) in shapes) pts]);
+    if (air != null) r = r.expandToInclude(air);
     final w = math.max(r.width, 1e-12), h = math.max(r.height, 1e-12);
     final k = 0.92 * math.min(size.width / w, size.height / h);
     final o = Offset(
@@ -1824,6 +1831,46 @@ class _SolveSection extends ConsumerWidget {
           ),
         ],
       ],
+    );
+  }
+}
+
+/// The stray field of the model.
+class _CustomStray extends ConsumerWidget {
+  const _CustomStray();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(geometryProvider);
+    final coils = s.check?.coils ?? const <String>[];
+    final shapes = [
+      for (final x in s.model.shapes)
+        if (shapeOutline(x) case final pts when pts.length >= 2) pts,
+    ];
+    if (coils.isEmpty || shapes.isEmpty) return const SizedBox.shrink();
+    // To begin with: from the parts to the edge of the air, else the outer half of the model.
+    final (r, air) = _extent(s.model, shapes);
+    final edge = air ?? r;
+    final from = air == null
+        ? r.centerRight - Offset(r.width / 4, 0)
+        : r.centerRight + Offset((air.right - r.right) / 20, 0);
+    return Padding(
+      padding: const EdgeInsets.only(top: 24),
+      child: StrayFieldCard(
+        key: ValueKey((s.loads, s.model.axisymmetric)),
+        source: s.valid && s.checkError == null
+            ? StraySourceDto(
+                modelJson: s.model.toJsonText(),
+                coil: coils.first,
+                frequency: s.frequency,
+                currentPeak: s.current == 0 ? 1 : s.current.abs(),
+                refinement: 0,
+              )
+            : null,
+        coils: coils,
+        axisymmetric: s.model.axisymmetric,
+        line: (from, edge.centerRight - Offset(edge.width / 50, 0)),
+      ),
     );
   }
 }

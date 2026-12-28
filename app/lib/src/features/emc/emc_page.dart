@@ -173,6 +173,35 @@ class EmcPage extends ConsumerWidget {
                   ),
                 ),
               ),
+            if (s.result?.quasiPeak != null) ...[
+              SegmentedButton<EmissionDetector>(
+                key: const Key('emc.detector'),
+                showSelectedIcon: false,
+                segments: [
+                  ButtonSegment(
+                    value: EmissionDetector.peak,
+                    label: Text(l.emcDetectorPeak),
+                  ),
+                  ButtonSegment(
+                    value: EmissionDetector.quasiPeak,
+                    label: Text(l.emcDetectorQuasiPeak),
+                  ),
+                  ButtonSegment(
+                    value: EmissionDetector.average,
+                    label: Text(l.emcDetectorAverage),
+                  ),
+                ],
+                selected: {s.detector},
+                onSelectionChanged: (v) => ctl.setDetector(v.first),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                l.emcReceiverHint,
+                key: const Key('emc.receiver'),
+                style: small,
+              ),
+              const SizedBox(height: 8),
+            ],
             Wrap(
               spacing: 8,
               runSpacing: 4,
@@ -211,6 +240,7 @@ class EmcPage extends ConsumerWidget {
                       result: s.result,
                       before: s.before,
                       traces: s.traces,
+                      detector: s.detector,
                       limits: limits,
                       measured: s.measurement?.curves ?? const [],
                     ),
@@ -319,11 +349,16 @@ class _InsertNetworkState extends ConsumerState<_InsertNetwork> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
+    // A DC supply first, as in Rust.
     final sources = [
-      for (final s in widget.doc.symbols)
-        if (s.kind == SchematicSymbolKind.voltageSource &&
-            (s.waveform ?? SourceWaveformKind.dc) == SourceWaveformKind.dc)
-          s.name,
+      for (final waveform in const [
+        SourceWaveformKind.dc,
+        SourceWaveformKind.sine,
+      ])
+        for (final s in widget.doc.symbols)
+          if (s.kind == SchematicSymbolKind.voltageSource &&
+              (s.waveform ?? SourceWaveformKind.dc) == waveform)
+            s.name,
     ];
     final source = sources.contains(_source) ? _source : sources.firstOrNull;
     return Column(
