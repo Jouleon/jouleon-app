@@ -26,6 +26,8 @@ class _FullDiskFile extends Fake implements File {
   @override
   String get path => _f.path;
   @override
+  Directory get parent => _f.parent;
+  @override
   Future<bool> exists() => _f.exists();
   @override
   Future<FileStat> stat() => _f.stat();
@@ -116,6 +118,22 @@ void main() {
     expect(FileSystemEntity.isLinkSync(link.path), isTrue);
     expect(target.readAsStringSync(), 'new');
     expect(sub.listSync(), hasLength(1));
+  });
+
+  test('a link to a missing file stays a link', () async {
+    final target = File('${dir.path}/target');
+    final link = Link('${dir.path}/p.jouleon')..createSync(target.path);
+    await writeTextFile(link.path, 'new');
+    expect(FileSystemEntity.isLinkSync(link.path), isTrue);
+    expect(target.readAsStringSync(), 'new');
+  });
+
+  test('a name as long as the file system allows', () async {
+    final f = File('${dir.path}/${'n' * 247}.jouleon');
+    await writeTextFile(f.path, 'eins');
+    await writeTextFile(f.path, 'zwei');
+    expect(f.readAsStringSync(), 'zwei');
+    expect(dir.listSync(), hasLength(1));
   });
 
   test('a write-protected file is not replaced', () async {

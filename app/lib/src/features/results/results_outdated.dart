@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../l10n/l10n.dart';
 import '../../rust/api.dart';
+import '../../rust/magnetics.dart';
 import '../project/project_controller.dart';
 import '../project/project_edit.dart';
 
@@ -47,7 +48,9 @@ String _balanceInputs(ProjectFileDto file) {
           study: inductor?.design == null
               ? p.study
               : p.study.copyWith(
-                  inductor: () => inductor!.copyWith(design: () => null),
+                  inductor: () => inductor!.copyWith(
+                    design: () => _balanceDesign(inductor.design!),
+                  ),
                 ),
           componentsJson: p.componentsJson,
         ),
@@ -56,6 +59,22 @@ String _balanceInputs(ProjectFileDto file) {
     ),
   );
 }
+
+/// Of a magnetics design the loss balance reads the temperature factor of the core loss only
+/// (`steinmetz_t`), so everything else gets a fixed value; `null` without the factor.
+InductorDesignDto? _balanceDesign(InductorDesignDto d) => d.steinmetzT == null
+    ? null
+    : InductorDesignDto(
+        core: '-',
+        gap: 0,
+        fringing: false,
+        conductor: const ConductorDto(
+          kind: ConductorKind.round,
+          d: 1e-3,
+          dOuter: 1e-3,
+        ),
+        steinmetzT: d.steinmetzT,
+      );
 
 /// [child] (results of the last calculation), below the note while they are outdated.
 class WithOutdatedNote extends ConsumerWidget {

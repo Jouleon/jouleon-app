@@ -17,6 +17,7 @@ import 'package:jouleon/src/units.dart';
 import 'package:jouleon/src/rust/api.dart';
 import 'package:jouleon/src/rust/app_actions.dart';
 import 'package:jouleon/src/rust/frb_generated.dart';
+import 'package:jouleon/src/rust/magnetics.dart';
 import 'package:jouleon/src/rust/mission.dart';
 import 'package:jouleon/src/shell/app_actions.dart';
 import 'package:jouleon/src/shell/app_view.dart';
@@ -572,6 +573,43 @@ void main() {
       await tester.pumpAndSettle();
       await app.tap('tab.results');
       expect(outdated, findsNothing);
+    });
+
+    testWidgets('of a magnetics design only the loss factor marks it', (
+      tester,
+    ) async {
+      final app = await withBuck(tester);
+      await app.tap('tab.results');
+      final ctl = app.container.read(projectProvider.notifier);
+      Future<void> design(double gap, {double? ct0}) async {
+        final p = project(app).project;
+        final inductor = p.study.inductor!.copyWith(
+          design: () => InductorDesignDto(
+            core: 'example-toroid',
+            gap: gap,
+            fringing: true,
+            conductor: const ConductorDto(
+              kind: ConductorKind.round,
+              d: 1e-3,
+              dOuter: 1.1e-3,
+            ),
+            steinmetzT: ct0 == null
+                ? null
+                : SteinmetzTemperatureDto(ct0: ct0, ct1: 0, ct2: 0),
+          ),
+        );
+        ctl.update(
+          p.copyWith(study: p.study.copyWith(inductor: () => inductor)),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      await design(1e-3);
+      expect(outdated, findsNothing);
+      await design(2e-3);
+      expect(outdated, findsNothing);
+      await design(2e-3, ct0: 1.5);
+      expect(outdated, findsOneWidget);
     });
   });
 

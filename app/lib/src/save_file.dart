@@ -17,21 +17,30 @@ Future<void> writeTextFile(String path, String contents) =>
 ///
 /// A file gets its new content under another name in the same folder first and then replaces
 /// the old one, so that a full disk, a lost network drive or a crash leaves the old file as it
-/// was. A link stays a link, a write-protected file stays an error, and the permissions of the
-/// old file are kept. Where the folder takes no new files, the file is written in place. A
-/// content URI is always written in place: Android has no way to replace a document.
+/// was. A link stays a link, a write-protected file stays an error, and the permission bits of the
+/// old file are kept (not its owner, access lists or further hard links). Where the folder takes
+/// no new files, the file is written in place. A content URI is always written in place: Android
+/// has no way to replace a document.
 Future<void> writeFile(String path, List<int> bytes) async {
   if (isContentUri(path)) return AndroidPlatform.write(path, bytes);
   var file = File(path);
   final exists = await file.exists();
-  if (exists && await FileSystemEntity.isLink(path)) {
+  if (await FileSystemEntity.isLink(path)) {
+    if (!exists) {
+      // The target is missing: this creates it, or fails, and keeps the link.
+      await file.writeAsBytes(bytes, flush: true);
+      return;
+    }
     file = File(await file.resolveSymbolicLinks());
   }
   if (exists) {
     // Fails for a write-protected file, which the rename would replace all the same.
     await (await file.open(mode: FileMode.append)).close();
   }
-  final tmp = File('${file.path}.$pid-${_count++}.tmp');
+  // Not the name of the file with an ending: that can be longer than a name may be.
+  final tmp = File(
+    '${file.parent.path}${Platform.pathSeparator}.jouleon-$pid-${_count++}.tmp',
+  );
   try {
     await tmp.create(exclusive: true);
   } on PathAccessException {

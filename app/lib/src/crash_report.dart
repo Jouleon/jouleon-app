@@ -324,15 +324,8 @@ Future<void> reportOnGitHub(
     ),
   );
   if (report == null) return;
-  var copied = false;
-  if (report.details.trim().isNotEmpty) {
-    try {
-      await Clipboard.setData(ClipboardData(text: report.details));
-      copied = true;
-    } catch (_) {
-      // No clipboard: the address still carries the text.
-    }
-  }
+  // Not awaited before the page opens: a browser (web app) opens a tab only right after the click.
+  final copying = _copy(report.details);
   final uri = issueUrl(
     title: report.title,
     details: report.details,
@@ -343,12 +336,24 @@ Future<void> reportOnGitHub(
         : maxIssueUrlLength,
   );
   final opened = await open(uri.toString());
+  final copied = await copying;
   if (!opened) {
     messenger?.showSnackBar(
       SnackBar(content: Text(l10n.errorReportOpenFailed(uri.toString()))),
     );
   } else if (copied) {
     messenger?.showSnackBar(SnackBar(content: Text(l10n.errorReportCopied)));
+  }
+}
+
+/// Copies [text]; `false` without one or without a clipboard (the address still carries the text).
+Future<bool> _copy(String text) async {
+  if (text.trim().isEmpty) return false;
+  try {
+    await Clipboard.setData(ClipboardData(text: text));
+    return true;
+  } catch (_) {
+    return false;
   }
 }
 
