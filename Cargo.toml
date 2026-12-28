@@ -9,7 +9,7 @@ resolver = "2"
 members = ["jouleon-ffi"]
 
 [workspace.package]
-version = "3.14.0"
+version = "3.15.0"
 edition = "2021"
 license = "AGPL-3.0-or-later"
 repository = "https://github.com/jouleon/jouleon-app"
@@ -21,16 +21,16 @@ rust-version = "1.95"
 # to crates.io (stage B) a one-line change. Local work across repos: `[patch]` written by
 # `scripts/workspace.sh` in the umbrella repo jouleon/jouleon.
 # jouleon-surrogate lives in the repo jouleon-io, jouleon-llm in jouleon-ai (same tag).
-jouleon-core = { git = "https://github.com/jouleon/jouleon-core", tag = "v3.10.0", version = "3.10.0" }
-jouleon-library = { git = "https://github.com/jouleon/jouleon-library", tag = "v3.7.0", version = "3.7.0" }
-jouleon-fem2d = { git = "https://github.com/jouleon/jouleon-fem2d", tag = "v3.1.0", version = "3.1.0" }
-jouleon-io = { git = "https://github.com/jouleon/jouleon-io", tag = "v8.0.0", version = "8.0.0" }
-jouleon-surrogate = { git = "https://github.com/jouleon/jouleon-io", tag = "v8.0.0", version = "8.0.0" }
-jouleon-ai = { git = "https://github.com/jouleon/jouleon-ai", tag = "v3.16.0", version = "3.16.0" }
-jouleon-llm = { git = "https://github.com/jouleon/jouleon-ai", tag = "v3.16.0", version = "3.16.0" }
-jouleon-mcp = { git = "https://github.com/jouleon/jouleon-mcp", tag = "v3.6.0", version = "3.6.0" }
+jouleon-core = { git = "https://github.com/jouleon/jouleon-core", tag = "v3.11.0", version = "3.11.0" }
+jouleon-library = { git = "https://github.com/jouleon/jouleon-library", tag = "v3.8.0", version = "3.8.0" }
+jouleon-fem2d = { git = "https://github.com/jouleon/jouleon-fem2d", tag = "v3.1.1", version = "3.1.1" }
+jouleon-io = { git = "https://github.com/jouleon/jouleon-io", tag = "v9.0.0", version = "9.0.0" }
+jouleon-surrogate = { git = "https://github.com/jouleon/jouleon-io", tag = "v9.0.0", version = "9.0.0" }
+jouleon-ai = { git = "https://github.com/jouleon/jouleon-ai", tag = "v3.17.0", version = "3.17.0" }
+jouleon-llm = { git = "https://github.com/jouleon/jouleon-ai", tag = "v3.17.0", version = "3.17.0" }
+jouleon-mcp = { git = "https://github.com/jouleon/jouleon-mcp", tag = "v3.7.0", version = "3.7.0" }
 # Git workspaces of the app (Git support G4/G5, jouleon/jouleon#355, #356).
-jouleon-vcs = { git = "https://github.com/jouleon/jouleon-vcs", tag = "v3.1.6", version = "3.1.6" }
+jouleon-vcs = { git = "https://github.com/jouleon/jouleon-vcs", tag = "v3.1.7", version = "3.1.7" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 
