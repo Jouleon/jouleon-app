@@ -92,6 +92,9 @@ void main() {
     });
     expect(old.mode, AssistantMode.off);
     expect(old.cloudConsent, isFalse);
+    expect(old.consentOutdated, isTrue);
+    expect(old.copyWith(nCtx: 1).consentOutdated, isTrue);
+    expect(old.copyWith(mode: AssistantMode.off).consentOutdated, isFalse);
   });
 
   testWidgets('off by default', (tester) async {

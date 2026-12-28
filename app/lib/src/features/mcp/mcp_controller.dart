@@ -7,6 +7,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../platform.dart';
@@ -79,9 +80,16 @@ class JsonMcpSettingsStore implements McpSettingsStore {
 
   File? _file() =>
       file ??
-      (Platform.environment.containsKey('FLUTTER_TEST')
+      (kIsWeb || Platform.environment.containsKey('FLUTTER_TEST')
           ? null
           : jouleonConfigFile('mcp_server.json'));
+
+  /// Makes the file of an older version private at the start of the app, not only when the
+  /// settings are opened.
+  Future<void> protect() async {
+    final f = _file();
+    if (f != null) await makePrivate(f);
+  }
 
   @override
   Future<McpSettings?> load() async {
@@ -112,14 +120,21 @@ class JsonMcpSettingsStore implements McpSettingsStore {
     try {
       final f = _file();
       if (f == null) return;
-      await writePrivateFile(
-        f,
-        jsonEncode({
-          'enabled': settings.enabled,
-          'port': settings.port,
-          if (settings.token != null) 'token': settings.token,
-        }),
-      );
+      Map<String, Object?> data({required bool token}) => {
+        'enabled': settings.enabled,
+        'port': settings.port,
+        if (token && settings.token != null) 'token': settings.token,
+      };
+      try {
+        await writePrivateFile(f, jsonEncode(data(token: true)));
+      } on FileSystemException {
+        // No private file is possible here: keep the choice, but not the token.
+        await writePrivateFile(
+          f,
+          jsonEncode(data(token: false)),
+          secret: false,
+        );
+      }
     } catch (_) {
       // Never fail the switch because the settings could not be written.
     }

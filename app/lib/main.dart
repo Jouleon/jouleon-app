@@ -7,6 +7,7 @@ import 'src/about.dart';
 import 'src/app.dart';
 import 'src/crash_report.dart';
 import 'src/error_log.dart';
+import 'src/features/mcp/mcp_controller.dart' show JsonMcpSettingsStore;
 import 'src/features/assistant/assistant_settings.dart';
 import 'src/features/settings/language_settings.dart';
 import 'src/platform_android.dart';
@@ -52,4 +53,5 @@ Future<void> main() async {
   // Android: a crash that ended the previous run (native crash, ANR, out of memory) is logged
   // and shown now; it never reached the Dart error handlers.
   checkPreviousExit(reporter);
+  await const JsonMcpSettingsStore().protect();
 }

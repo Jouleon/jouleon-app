@@ -119,13 +119,35 @@ void main() {
     keys.locked = true;
     final t = store();
     await t.load();
-    await expectLater(t.save(withdrawn), throwsStateError);
+    await expectLater(t.save(withdrawn), throwsException);
     expect(stored()['cloud_consent'], isFalse);
     // The next save tries again.
     keys.locked = false;
     await t.save(withdrawn);
     expect(keys.key, isNull);
   });
+
+  test(
+    'a key of an outdated consent stays while the key store is locked',
+    () async {
+      file.writeAsStringSync(
+        jsonEncode({
+          'mode': 'cloud',
+          'cloud_consent': true,
+          'api_key_in_key_store': true,
+        }),
+      );
+      keys.key = 'sk-1';
+      keys.locked = true;
+      final s = store();
+      final loaded = (await s.load())!;
+      expect(loaded.consentOutdated, isTrue);
+      keys.locked = false;
+      await s.save(loaded.copyWith(nCtx: 4096));
+      expect(keys.key, 'sk-1');
+      expect((await store().load())!.apiKey, 'sk-1');
+    },
+  );
 
   test('saves run one after the other and the last one counts', () async {
     final s = store();

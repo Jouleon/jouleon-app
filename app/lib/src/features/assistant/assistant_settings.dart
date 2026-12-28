@@ -7,6 +7,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
@@ -56,6 +57,7 @@ class AssistantSettings {
     this.cloudAccess = CloudAccess.apiKey,
     this.claudeCodePath,
     this.applyDirectly = false,
+    this.consentOutdated = false,
   });
 
   final AssistantMode mode;
@@ -94,6 +96,10 @@ class AssistantSettings {
   /// The assistant's changes of the project are applied without asking first.
   final bool applyDirectly;
 
+  /// The user agreed to an older text of the consent, so the cloud assistant was switched off
+  /// until they agree again. Shown until the mode is chosen; not stored.
+  final bool consentOutdated;
+
   /// Language the assistant (and the features built on it, e.g. the datasheet import) uses:
   /// the language of the app, `de` or `en`. It is not stored.
   String get language => activeLanguageCode;
@@ -129,6 +135,7 @@ class AssistantSettings {
         ? claudeCodePath()
         : this.claudeCodePath,
     applyDirectly: applyDirectly ?? this.applyDirectly,
+    consentOutdated: consentOutdated && mode == null,
   );
 
   /// `true` if [other] can keep the backend session of these settings (nothing that the
@@ -172,8 +179,9 @@ class AssistantSettings {
     final mode = AssistantMode.values
         .where((m) => m.name == get<String>('mode'))
         .firstOrNull;
+    final agreed = get<bool>('cloud_consent') ?? false;
     final consent =
-        (get<bool>('cloud_consent') ?? false) &&
+        agreed &&
         (get<int>('cloud_consent_version') ?? 1) >= cloudConsentVersion;
     final nCtx = get<int>('n_ctx');
     final nThreads = get<int>('n_threads');
@@ -200,6 +208,7 @@ class AssistantSettings {
           ? null
           : get<String>('claude_code_path')!.trim(),
       applyDirectly: get<bool>('apply_directly') ?? false,
+      consentOutdated: mode == AssistantMode.cloud && agreed && !consent,
     );
   }
 }
@@ -250,6 +259,10 @@ class JsonAssistantSettingsStore implements AssistantSettingsStore {
   String _key = '';
   _KeyPlace _place = _KeyPlace.none;
 
+  /// The consent as last loaded or saved, and a key whose deletion failed.
+  bool _consent = false;
+  bool _deletePending = false;
+
   Future<AssistantSettings?>? _loading;
 
   /// Settings waiting to be written, and the running write.
@@ -258,7 +271,7 @@ class JsonAssistantSettingsStore implements AssistantSettingsStore {
 
   File? _file() =>
       file ??
-      (Platform.environment.containsKey('FLUTTER_TEST')
+      (kIsWeb || Platform.environment.containsKey('FLUTTER_TEST')
           ? null
           : jouleonConfigFile('assistant.json'));
 
@@ -272,6 +285,7 @@ class JsonAssistantSettingsStore implements AssistantSettingsStore {
       final data = jsonDecode(await f.readAsString());
       if (data is! Map) return null;
       final settings = AssistantSettings.fromJson(data);
+      _consent = settings.cloudConsent;
       if (data['api_key'] case final String key when key.isNotEmpty) {
         // Written by an older version or without a key store: move it if there is one now.
         _key = key;
@@ -336,6 +350,8 @@ class JsonAssistantSettingsStore implements AssistantSettingsStore {
     final f = _file();
     if (f == null) return;
     var deleteFailed = false;
+    final withdrawn = _consent && !s.cloudConsent;
+    _consent = s.cloudConsent;
     if (s.apiKey.isNotEmpty) {
       if (s.apiKey != _key || _place == _KeyPlace.unreadable) {
         _place = await _moveToKeyStore(s.apiKey)
@@ -345,7 +361,7 @@ class JsonAssistantSettingsStore implements AssistantSettingsStore {
       }
     } else if (_place != _KeyPlace.none &&
         // A key that could not be read is not one the user cleared.
-        (_place != _KeyPlace.unreadable || !s.cloudConsent)) {
+        (_place != _KeyPlace.unreadable || withdrawn || _deletePending)) {
       try {
         await keys.delete();
         _place = _KeyPlace.none;
@@ -358,12 +374,11 @@ class JsonAssistantSettingsStore implements AssistantSettingsStore {
         }
       }
       _key = '';
+      _deletePending = deleteFailed;
     }
     await _writeFile(f, s);
     if (deleteFailed) {
-      throw StateError(
-        'The API key could not be deleted from the key store of the operating system.',
-      );
+      throw Exception(currentL10n.assistantSettingsKeyDeleteFailed);
     }
   }
 
@@ -375,6 +390,7 @@ class JsonAssistantSettingsStore implements AssistantSettingsStore {
       if (_place == _KeyPlace.keyStore || _place == _KeyPlace.unreadable)
         'api_key_in_key_store': true,
     }),
+    secret: _place == _KeyPlace.file,
   );
 }
 

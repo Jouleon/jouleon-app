@@ -31,6 +31,25 @@ void main() {
     expect(dir.listSync(), hasLength(1));
   });
 
+  test('of overlapping saves the last one counts', () async {
+    final f = File('${dir.path}/mcp_server.json');
+    final store = JsonMcpSettingsStore(file: f);
+    await Future.wait([
+      for (final p in [8, 87, 876, 8765])
+        store.save((enabled: true, port: p, token: 't')),
+    ]);
+    expect((await store.load())?.port, 8765);
+    expect(dir.listSync(), hasLength(1));
+  });
+
+  test('the file of an older version is made private at the start', () async {
+    final f = openToAll('mcp_server.json', '{}');
+    await JsonMcpSettingsStore(file: f).protect();
+    expect(mode(f), 0x180);
+    f.deleteSync();
+    await JsonMcpSettingsStore(file: f).protect();
+  });
+
   test(
     'the MCP token is private, also in the file of an older version',
     () async {
