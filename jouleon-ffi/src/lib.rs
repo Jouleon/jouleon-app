@@ -28,6 +28,7 @@ pub mod passive_loss;
 pub mod passives;
 pub mod plecs;
 mod plot;
+pub mod radiated;
 mod run;
 pub mod schematic;
 mod sim;

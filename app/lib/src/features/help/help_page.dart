@@ -352,6 +352,11 @@ Map<HelpTopic, (String, List<HelpSection>)> buildHelpPages(
         ],
       ),
       (
+        heading: l.helpEmcRadiatedHeading,
+        doc: '#radiated-emission-estimate',
+        lines: [l.helpEmcRadiatedLine1, l.helpEmcRadiatedLine2],
+      ),
+      (
         heading: l.helpEmcMeasureHeading,
         doc: null,
         lines: [l.helpEmcMeasureLine1],

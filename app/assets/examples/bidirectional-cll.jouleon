@@ -1,5 +1,5 @@
 {
-  "format_version": 17,
+  "format_version": 18,
   "name": "Example: bidirectional CLL converter 450 V ↔ 36 V, 102 kHz",
   "units": "si",
   "parts": [

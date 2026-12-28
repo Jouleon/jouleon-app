@@ -431,7 +431,7 @@ pub struct EmissionCircuitDto {
     pub settings: SchematicSimDto,
 }
 
-fn curve(l: &LimitLine) -> EmissionCurveDto {
+pub(crate) fn curve(l: &LimitLine) -> EmissionCurveDto {
     EmissionCurveDto {
         name: String::new(),
         f: l.points.iter().map(|p| p.f).collect(),
@@ -439,7 +439,7 @@ fn curve(l: &LimitLine) -> EmissionCurveDto {
     }
 }
 
-fn line(c: EmissionCurveDto) -> LimitLine {
+pub(crate) fn line(c: EmissionCurveDto) -> LimitLine {
     LimitLine {
         points: c
             .f
@@ -541,7 +541,7 @@ fn igbt_from_dto(d: &EmcIgbtDto, old: Option<&DetailedIgbt>) -> Result<DetailedI
 
 /// `settings` as [`SchematicSimDto::emc_json`]. What the DTO does not hold (devices of single
 /// MOSFETs and IGBTs, the values of an IGBT, the full source of a device or a limit, the impedances
-/// at the filter) is taken from `base`, the text before the change. Errors: values out of range, an
+/// at the filter, the radiated emission of [`crate::radiated`]) is taken from `base`, the text before the change. Errors: values out of range, an
 /// unknown IGBT.
 #[flutter_rust_bridge::frb(sync)]
 pub fn emc_settings_to_json(
@@ -607,6 +607,7 @@ pub fn emc_settings_to_json(
         edges,
         settle_periods: settings.settle_periods as usize,
         filter,
+        radiated: base.and_then(|b| b.radiated),
     };
     s.validate()?;
     Ok(settings_to_json(&s))

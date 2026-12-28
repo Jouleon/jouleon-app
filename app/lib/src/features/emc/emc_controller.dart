@@ -15,6 +15,7 @@ import '../../platform_android.dart';
 import '../../rust/api.dart';
 import '../../rust/detail.dart';
 import '../../rust/emc.dart';
+import '../../rust/radiated.dart';
 import '../../rust/schematic.dart';
 import '../project/project_controller.dart';
 import '../schematic/circuit_controller.dart' show withEmc, withPassives;
@@ -203,12 +204,26 @@ class EmcState {
 /// A result and what it was calculated from ([emcInputs]).
 typedef EmcOutcome<T> = ({T value, Object inputs});
 
+/// The settings [emcJson] without the estimate of the radiated emission. The last answer is kept,
+/// because a build of the page asks again and a measured current can be long.
+String? _conducted(String? emcJson) {
+  if (_lastConducted case (final of, final answer)? when of == emcJson) {
+    return answer;
+  }
+  final answer = radiatedSettingsKeep(emcJson: emcJson);
+  _lastConducted = (emcJson, answer);
+  return answer;
+}
+
+(String?, String?)? _lastConducted;
+
 /// Everything the calculation depends on, to compare: a different one now means that the result is
 /// out of date.
+/// The estimate of the radiated emission does not count: it has a calculation of its own.
 Object emcInputs(SchematicDto doc, SchematicSimDto settings, double tAmbient) =>
     (
       doc,
-      settings.emcJson,
+      _conducted(settings.emcJson),
       settings.controllerJson,
       settings.passivesJson,
       tAmbient,
@@ -509,7 +524,11 @@ class EmcController extends Notifier<EmcState> {
     final p = state.proposal?.value;
     if (p == null) return;
     // The other settings may have changed since the design.
-    final settings = withEmc(_case.settings, p.settings.emcJson);
+    final present = _case.settings;
+    final settings = withEmc(
+      present,
+      radiatedSettingsKeep(emcJson: p.settings.emcJson, from: present.emcJson),
+    );
     _adopt(p.schematic, settings);
     final inputs = emcInputs(
       p.schematic,

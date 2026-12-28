@@ -701,6 +701,43 @@ final List<_Rule> _emcRules = [
         '„${_g(m, 1)}“ ist keine Störspannung in dBµV, dBmV oder dBm (an 50 Ω).',
   ),
   (
+    RegExp(r'^"(.*)" is not a current in dBµA or dBmA$'),
+    (m) => '„${_g(m, 1)}“ ist kein Strom in dBµA oder dBmA.',
+  ),
+  (
+    RegExp(r'^"(.*)" is not a field strength in dBµV/m$'),
+    (m) => '„${_g(m, 1)}“ ist keine Feldstärke in dBµV/m.',
+  ),
+  (
+    RegExp(r'^the file has no value between (\d+) MHz and (\d+) MHz$'),
+    (m) =>
+        'Die Datei hat keinen Wert zwischen ${_g(m, 1)} MHz und ${_g(m, 2)} MHz.',
+  ),
+  (
+    RegExp(r'^(?:emc\.radiated: )?source "(.*)": the name exists twice$'),
+    (m) => 'Den Namen „${_g(m, 1)}“ gibt es schon.',
+  ),
+  (
+    RegExp(r'^(?:emc\.radiated: )?source \d+ needs a name$'),
+    (m) => 'Das Kabel oder die Schleife braucht einen Namen.',
+  ),
+  (
+    RegExp(
+      r'source "(.*)": .*(cable length|height of the (?:cable|loop)): must be (?:> 0|>= (\S+)) and <= (\S+) m, got',
+    ),
+    (m) =>
+        '„${_g(m, 1)}“: ${_g(m, 2) == 'cable length' ? 'Die Länge' : 'Die Höhe'} muss größer als 0 und höchstens ${formatSi(double.parse(_g(m, 4)), 'm')} sein.',
+  ),
+  (
+    RegExp(r'source "(.*)": .*the area of the loop must be finite and > 0'),
+    (m) => '„${_g(m, 1)}“: Die Fläche muss größer als 0 sein.',
+  ),
+  (
+    RegExp(r'source "(.*)": .*a loop of \S+ m² is '),
+    (m) =>
+        '„${_g(m, 1)}“: Die Schleife ist für diese Abschätzung zu groß. Sie muss klein gegen den Antennenabstand und die Wellenlänge sein.',
+  ),
+  (
     RegExp(r'^unknown limit "(.*)"$'),
     (m) =>
         'Diese Version kennt den Grenzwert „${_g(m, 1)}“ nicht. Entfernen Sie ihn.',
