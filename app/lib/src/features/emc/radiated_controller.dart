@@ -18,12 +18,20 @@ import 'emc_controller.dart' show EmcFile, emcFilePickerProvider;
 /// Most cables and loops (`jouleon_io::emc::MAX_SOURCES`).
 const maxRadiatedSources = 8;
 
-/// The estimate of the radiated emission in [emcJson], as text to compare; `null`: none.
+/// The estimate of the radiated emission in [emcJson], as text to compare; `null`: none. The last answer
+/// is kept: every change of the run asks again, and a measured current can be long.
 String? radiatedPart(String? emcJson) {
   if (emcJson == null || !emcJson.contains('"radiated"')) return null;
+  if (_lastPart case (final of, final answer)? when of == emcJson) {
+    return answer;
+  }
   final part = (jsonDecode(emcJson) as Map<String, dynamic>)['radiated'];
-  return part == null ? null : jsonEncode(part);
+  final answer = part == null ? null : jsonEncode(part);
+  _lastPart = (emcJson, answer);
+  return answer;
 }
+
+(String, String?)? _lastPart;
 
 /// The settings of the circuit in the editor.
 final radiatedSettingsProvider = Provider<RadiatedSettingsDto>(
@@ -100,12 +108,19 @@ typedef AskNumber = Future<double?> Function();
 class RadiatedController extends Notifier<RadiatedState> {
   int _token = 0;
 
+  /// Counts the drawings: a dialog that was opened for another one changes nothing.
+  int _drawing = 0;
+
   @override
   RadiatedState build() {
-    ref.onDispose(() => _token++);
+    ref.onDispose(() {
+      _token++;
+      _drawing++;
+    });
     // Another drawing: nothing of the last one applies.
     ref.listen(schematicProvider.select((s) => s.documentId), (_, _) {
       _token++;
+      _drawing++;
       state = RadiatedState(setup: state.setup);
     });
     return const RadiatedState();
@@ -213,6 +228,7 @@ class RadiatedController extends Notifier<RadiatedState> {
     required Future<int?> Function(List<String> names) choose,
   }) async {
     final name = ref.read(radiatedSettingsProvider).sources[index].name;
+    final drawing = _drawing;
     try {
       final currents = await _read(
         (file, unit, probe) =>
@@ -224,19 +240,18 @@ class RadiatedController extends Notifier<RadiatedState> {
       final k = currents.length == 1
           ? 0
           : await choose([for (final c in currents) c.name]);
-      if (k == null) return;
+      if (k == null || drawing != _drawing) return;
       // The list may have changed while a dialog was open.
       final sources = ref.read(radiatedSettingsProvider).sources;
       final at = sources.indexWhere((s) => s.name == name);
       if (at < 0) return;
-      final old = sources[at].current;
       final read = currents[k];
       setSource(
         at,
         sources[at].with_(
           current: () => RadiatedCurrentDto(
             name: '',
-            detector: old?.detector ?? read.detector,
+            detector: read.detector,
             f: read.f,
             level: read.level,
           ),
@@ -253,6 +268,7 @@ class RadiatedController extends Notifier<RadiatedState> {
     RadiatedSetupDto setup, {
     required AskNumber askUnit,
   }) async {
+    final drawing = _drawing;
     try {
       final l = await _read((file, unit, _) {
         final dot = file.name.lastIndexOf('.');
@@ -263,7 +279,7 @@ class RadiatedController extends Notifier<RadiatedState> {
           fUnit: unit,
         );
       }, askUnit: askUnit);
-      if (l == null) return;
+      if (l == null || drawing != _drawing) return;
       final s = ref.read(radiatedSettingsProvider);
       setSettings(
         s.with_(

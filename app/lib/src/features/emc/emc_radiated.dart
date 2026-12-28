@@ -25,7 +25,14 @@ String formatCurrentLevel(double level, {int decimals = 1}) =>
     '${formatFixedDecimals(level, decimals)} dBµA';
 
 /// `3 m`.
-String setupName(RadiatedSetupDto s) => '${formatInput(s.distance, '')} m';
+String setupName(RadiatedSetupDto s) => _metres(s.distance);
+
+/// `0.5 m`, without an SI prefix.
+String _metres(double x) => '${formatInput(x, '', prefix: false)} m';
+
+/// Reads a number without an SI prefix or a unit: `1.5 m` in a field in m would be 1.5 mm. `null` if it is none.
+double? _parsePlain(String text) =>
+    RegExp(r'^[-+\d.,eE\s]+$').hasMatch(text) ? parseInput(text, '') : null;
 
 String _limitLine(AppLocalizations l, String id, String name, bool average) =>
     average
@@ -148,14 +155,19 @@ Future<double?> _askNumber(
 }) async {
   if (!context.mounted) return null;
   final controller = TextEditingController();
+  final invalid = ValueNotifier(false);
   try {
     return await showDialog<double>(
       context: context,
       builder: (context) {
         final l = context.l10n;
         void done() {
-          final v = parseInput(controller.text, unit);
-          if (v != null && v.isFinite) Navigator.of(context).pop(v);
+          final v = _parsePlain(controller.text);
+          if (v != null && v.isFinite) {
+            Navigator.of(context).pop(v);
+          } else {
+            invalid.value = true;
+          }
         }
 
         return AlertDialog(
@@ -164,16 +176,22 @@ Future<double?> _askNumber(
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(text),
-              TextField(
-                key: const Key('emc.radiated.number'),
-                controller: controller,
-                autofocus: true,
-                decoration: InputDecoration(suffixText: unit),
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                  signed: true,
+              ValueListenableBuilder(
+                valueListenable: invalid,
+                builder: (context, bad, _) => TextField(
+                  key: const Key('emc.radiated.number'),
+                  controller: controller,
+                  autofocus: true,
+                  decoration: InputDecoration(
+                    suffixText: unit,
+                    errorText: bad ? l.schematicFieldNotANumberError : null,
+                  ),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                    signed: true,
+                  ),
+                  onSubmitted: (_) => done(),
                 ),
-                onSubmitted: (_) => done(),
               ),
             ],
           ),
@@ -194,7 +212,10 @@ Future<double?> _askNumber(
   } finally {
     // The route still shows the field while it closes.
     WidgetsBinding.instance.addPostFrameCallback(
-      (_) => Future.delayed(const Duration(seconds: 1), controller.dispose),
+      (_) => Future.delayed(const Duration(seconds: 1), () {
+        controller.dispose();
+        invalid.dispose();
+      }),
     );
   }
 }
@@ -311,12 +332,11 @@ class _Source extends ConsumerWidget {
                     child: CommitTextField(
                       key: Key('$key.size'),
                       label: l.radLength,
-                      value: formatInput(source.size, ''),
-                      validator: (t) => parseInput(t, '') == null
+                      value: formatInput(source.size, '', prefix: false),
+                      validator: (t) => _parsePlain(t) == null
                           ? l.schematicFieldNotANumberError
                           : null,
-                      onCommit: (t) =>
-                          set(source.with_(size: parseInput(t, ''))),
+                      onCommit: (t) => set(source.with_(size: _parsePlain(t))),
                     ),
                   )
                 else
@@ -506,6 +526,17 @@ class _Limits extends ConsumerWidget {
                 style: theme.bodySmall,
               ),
             ),
+        for (final note in {
+          for (final x in shown)
+            if (x.id.startsWith('un-r10'))
+              l.radLimitNoteR10
+            else if (x.id.startsWith('cispr11'))
+              l.radLimitNoteCispr11,
+        })
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(note, style: theme.bodySmall),
+          ),
         if (shown.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 4),
@@ -530,11 +561,11 @@ class _Result extends ConsumerWidget {
     final ctl = ref.read(radiatedProvider.notifier);
     final index = math.min(state.setup, result.setups.length - 1);
     final at = result.setups[index];
-    final r = at.sources.firstWhere(
-      (x) => x.source == state.source,
-      orElse: () => at.sources.first,
-    );
-    final view = r.field == null ? RadiatedView.allowed : state.view;
+    // A loop that is too large for the distance is missing there.
+    final r =
+        at.sources.where((x) => x.source == state.source).firstOrNull ??
+        at.sources.firstOrNull;
+    final view = r?.field == null ? RadiatedView.allowed : state.view;
     return Column(
       key: const Key('emc.radiated.result'),
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -555,7 +586,7 @@ class _Result extends ConsumerWidget {
               selected: {index},
               onSelectionChanged: (v) => ctl.showSetup(v.first),
             ),
-            if (r.field != null)
+            if (r?.field != null)
               SegmentedButton<RadiatedView>(
                 key: const Key('emc.radiated.view'),
                 showSelectedIcon: false,
@@ -589,7 +620,9 @@ class _Result extends ConsumerWidget {
               : l.radTestSite(setupName(at.setup)),
           style: theme.textTheme.bodySmall,
         ),
-        if (view == RadiatedView.allowed && r.allowed.isEmpty)
+        if (r == null)
+          const SizedBox.shrink()
+        else if (view == RadiatedView.allowed && r.allowed.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 24),
             child: Text(
@@ -612,7 +645,7 @@ class _Result extends ConsumerWidget {
             style: theme.textTheme.bodySmall,
           ),
         ],
-        if (r.allowed.isNotEmpty) ...[
+        if (r != null && r.allowed.isNotEmpty) ...[
           const SizedBox(height: 16),
           Text(l.radAllowedTitle, style: theme.textTheme.titleSmall),
           for (final a in r.allowed)
@@ -631,7 +664,7 @@ class _Result extends ConsumerWidget {
               ),
             ),
         ],
-        if (r.margins.isNotEmpty) ...[
+        if (r != null && r.margins.isNotEmpty) ...[
           const SizedBox(height: 16),
           Text(l.emcMarginsTitle, style: theme.textTheme.titleSmall),
           for (final m in r.margins)
@@ -685,16 +718,18 @@ String radiatedNoteText(AppLocalizations l, RadiatedNoteDto n) {
   final value = n.value ?? 0;
   return switch (n.kind) {
     'estimate' => l.radNoteEstimate,
+    'bandwidth' => l.radNoteBandwidth,
     'bench_plane' => l.radNoteBench,
     'far_end_unknown' => l.radNoteFarEnd(names),
     'route_unknown' => l.radNoteRoute(names),
     'largest_current' => l.radNoteLargest(names),
     'current_range' => l.radNoteRange(names),
     'loop_not_small' => l.radNoteLoop(names, formatSi(value, 'Hz', digits: 3)),
+    'loop_too_large' => l.radNoteLoopTooLarge(names, _metres(value)),
     'detector_above' => l.radNoteDetector(names),
     'limit_elsewhere' => l.radNoteElsewhere(
       limitName('', names),
-      '${formatInput(value, '')} m',
+      _metres(value),
     ),
     _ => n.text,
   };

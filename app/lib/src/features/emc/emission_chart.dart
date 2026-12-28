@@ -95,6 +95,10 @@ PlotDecimator limitSamples(EmissionCurveDto limit) => (lo, hi, _) {
 String limitName(String id, String name) => id.startsWith('own-') || !isGerman
     ? name
     : name
+          .replaceFirst(
+            'UN Regulation No. 10, electronic sub-assembly',
+            'UN-Regelung Nr. 10, elektrische Unterbaugruppe',
+          )
           .replaceFirst(', group ', ', Gruppe ')
           .replaceFirst(', class ', ', Klasse ');
 

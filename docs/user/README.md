@@ -731,13 +731,17 @@ and no calculated disturbance voltage. The example "EMC: disturbance voltage of 
    current, a loop differential-mode current, for example the commutation loop.
 2. Enter the far end, the route and the height if you know them. If you leave them open, Jouleon calculates all cases and
    shows the best and the worst one.
-3. Choose the antenna distances and the limits, and press **"Estimate"**.
+3. Choose the limits and press **"Estimate"**. Jouleon calculates 1 m, 3 m and 10 m; choose the distance above the chart.
 
 - **Allowed current.** The most reliable result, and it needs no measurement. Compare it with the reading of a current
   probe around **all** conductors of the cable. Move the probe along the cable and take the largest reading. The strong
-  curve holds for the worst case, the pale one for the best case.
+  curve holds for the worst case, the pale one for the best case. Do not use narrow peaks of the curve: they come
+  from the ideal cable.
+- **Bandwidth of the probe reading.** The limits apply to a receiver with a bandwidth of 120 kHz. Read the current with
+  120 kHz too. A smaller bandwidth, or a list of single harmonics, can show more than 10 dB too little.
 - **Field strength.** "Load current (CSV)" reads a measured current: the frequency and a level in dBµA, or the voltage of
-  the current probe in dBµV together with its transfer impedance in dBΩ. Jouleon then shows the field strength and the smallest
+  the current probe in dBµV together with its transfer impedance in dBΩ. A column title with "QP" or "AVG" sets the detector, any
+  other title means peak. Jouleon then shows the field strength and the smallest
   margin to every limit. A negative margin is above the limit.
 - **1 m, 3 m and 10 m.** 1 m is the distance of the component tests for vehicles, on a bench with a metal plane; 3 m and
   10 m belong to test sites with a reflecting floor. At 1 m the near field of the cable still acts. Jouleon

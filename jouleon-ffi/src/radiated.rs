@@ -222,7 +222,7 @@ pub struct RadiatedNoteDto {
     pub kind: String,
     /// Names of the sources or of the limit.
     pub names: Vec<String>,
-    /// Frequency in Hz (`loop_not_small`) or distance in m (`limit_elsewhere`).
+    /// Frequency in Hz (`loop_not_small`) or distance in m (`loop_too_large`, `limit_elsewhere`).
     pub value: Option<f64>,
     /// English text.
     pub text: String,
@@ -439,7 +439,7 @@ pub fn radiated_limit_from_table(
 }
 
 /// The currents of a CSV file in the range of the estimate, one per column
-/// (`jouleon_io::emc::read_current`), taken as peak readings. `f_unit` is the factor to Hz if the file
+/// (`jouleon_io::emc::read_current`), with the detector of its title, else peak. `f_unit` is the factor to Hz if the file
 /// names no unit, `probe` the transfer impedance of the current probe in dBΩ if the file has its
 /// voltage.
 #[flutter_rust_bridge::frb(sync)]
@@ -450,7 +450,7 @@ pub fn radiated_currents_from_csv(
 ) -> Result<Vec<RadiatedCurrentDto>, String> {
     let curves = read_current(&text, f_unit, probe)?.curves;
     let read = curves.into_iter().map(|c| {
-        let current = current_from_curve(&c, CurrentDetector::Peak)?;
+        let current = current_from_curve(&c)?;
         Ok(current_dto(c.name, &current))
     });
     read.collect()
@@ -508,7 +508,10 @@ fn note_dto(n: &RadiatedNote) -> RadiatedNoteDto {
             (vec![source.clone()], None)
         }
         RadiatedNote::LoopNotSmall { source, f } => (vec![source.clone()], Some(*f)),
-        RadiatedNote::LimitElsewhere { limit, distance } => (vec![limit.clone()], Some(*distance)),
+        RadiatedNote::LoopTooLarge { source, distance } => (vec![source.clone()], Some(*distance)),
+        RadiatedNote::LimitElsewhere {
+            limit, distance, ..
+        } => (vec![limit.clone()], Some(*distance)),
         // A new kind: the app shows its English text.
         _ => (vec![], None),
     };
@@ -677,7 +680,11 @@ mod tests {
         assert_eq!(two.len(), 2);
         assert_eq!(
             (two[1].name.as_str(), &two[1].level),
-            ("AVG", &vec![20.0, 10.0])
+            ("AVG", &vec![9.0, 20.0, 10.0])
+        );
+        assert_eq!(
+            (two[0].detector, two[1].detector),
+            (RadiatedDetector::Peak, RadiatedDetector::Average)
         );
         let volts = "f (MHz),U (dBµV)\n30,40\n60,30\n";
         assert!(read(volts, None)

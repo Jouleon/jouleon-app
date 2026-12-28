@@ -16,8 +16,8 @@ import 'package:jouleon/src/features/emc/emc_page.dart';
 import 'package:jouleon/src/features/emc/radiated_controller.dart';
 import 'package:jouleon/src/features/project/project_controller.dart';
 import 'package:jouleon/src/features/schematic/schematic_project.dart';
+import 'package:jouleon/src/features/schematic/schematic_controller.dart';
 import 'package:jouleon/src/features/schematic/schematic_run.dart';
-import 'package:jouleon/src/rust/emc.dart';
 import 'package:jouleon/src/rust/frb_generated.dart';
 import 'package:jouleon/src/rust/radiated.dart';
 import 'package:material_ui/material_ui.dart';
@@ -203,14 +203,15 @@ void main() {
     final current = stored(c).sources.single.current!;
     expect(current.level, [40, 30, 20]);
     expect(key('0.current'), findsOneWidget);
-    // The user says what the column is: an average is not compared with a quasi-peak limit.
-    await tap(tester, '0.detector.peak');
-    await tester.tap(key('0.detector.average').last);
-    await tester.pumpAndSettle();
-    expect(
-      stored(c).sources.single.current!.detector,
-      RadiatedDetector.average,
-    );
+    // The title of the column says what it is, and the user can change it. An average is not compared with
+    // a quasi-peak limit.
+    expect(current.detector, RadiatedDetector.average);
+    for (final (from, to) in [('average', 'peak'), ('peak', 'average')]) {
+      await tap(tester, '0.detector.$from');
+      await tester.tap(key('0.detector.$to').last);
+      await tester.pumpAndSettle();
+      expect(stored(c).sources.single.current!.detector.name, to);
+    }
     await estimate(tester, c);
     expect(key('margin.un-r10-component-1m.average'), findsOneWidget);
     expect(key('margin.un-r10-component-1m.quasiPeak'), findsNothing);
@@ -264,9 +265,13 @@ void main() {
 
     // A length out of range and a name twice are refused.
     await enter(tester, '0.size', '50');
-    expect(find.textContaining('höchstens 10 m'), findsOneWidget);
+    expect(find.textContaining('zwischen 10 mm und 10 m'), findsOneWidget);
     await enter(tester, '1.name', 'DC input');
     expect(find.textContaining('gibt es schon'), findsOneWidget);
+    expect(storedText(c), text);
+    // "1.5 m" would be 1.5 mm with SI prefixes.
+    await enter(tester, '0.size', '1.5 m');
+    expect(find.text('keine Zahl'), findsWidgets);
     expect(storedText(c), text);
 
     picked = (
@@ -284,6 +289,13 @@ void main() {
     expect(key('allowed.own-klasse-3.average'), findsOneWidget);
     await tap(tester, '1.remove');
     expect(stored(c).sources, hasLength(1));
+
+    // Another drawing: the cables belong to the last one, the limits stay.
+    c.read(schematicProvider.notifier).newDocument();
+    await tester.pumpAndSettle();
+    final next = c.read(radiatedSettingsProvider);
+    expect(next.sources, isEmpty);
+    expect(next.ownLimits, hasLength(1));
   });
 
   testWidgets('works without a circuit and on a phone', (tester) async {

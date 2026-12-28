@@ -56,7 +56,7 @@ RadiatedLimitDto radiatedLimitFromTable({
 );
 
 /// The currents of a CSV file in the range of the estimate, one per column
-/// (`jouleon_io::emc::read_current`), taken as peak readings. `f_unit` is the factor to Hz if the file
+/// (`jouleon_io::emc::read_current`), with the detector of its title, else peak. `f_unit` is the factor to Hz if the file
 /// names no unit, `probe` the transfer impedance of the current probe in dBΩ if the file has its
 /// voltage.
 List<RadiatedCurrentDto> radiatedCurrentsFromCsv({
@@ -371,7 +371,7 @@ class RadiatedNoteDto {
   /// Names of the sources or of the limit.
   final List<String> names;
 
-  /// Frequency in Hz (`loop_not_small`) or distance in m (`limit_elsewhere`).
+  /// Frequency in Hz (`loop_not_small`) or distance in m (`loop_too_large`, `limit_elsewhere`).
   final double? value;
 
   /// English text.

@@ -723,10 +723,10 @@ final List<_Rule> _emcRules = [
   ),
   (
     RegExp(
-      r'source "(.*)": .*(cable length|height of the (?:cable|loop)): must be (?:> 0|>= (\S+)) and <= (\S+) m, got',
+      r'source "(.*)": .*(cable length|height of the (?:cable|loop)): must be >= (\S+) and <= (\S+) m, got',
     ),
     (m) =>
-        '„${_g(m, 1)}“: ${_g(m, 2) == 'cable length' ? 'Die Länge' : 'Die Höhe'} muss größer als 0 und höchstens ${formatSi(double.parse(_g(m, 4)), 'm')} sein.',
+        '„${_g(m, 1)}“: ${_g(m, 2) == 'cable length' ? 'Die Länge' : 'Die Höhe'} muss zwischen ${formatSi(double.parse(_g(m, 3)), 'm')} und ${formatSi(double.parse(_g(m, 4)), 'm')} liegen.',
   ),
   (
     RegExp(r'source "(.*)": .*the area of the loop must be finite and > 0'),
@@ -736,6 +736,22 @@ final List<_Rule> _emcRules = [
     RegExp(r'source "(.*)": .*a loop of \S+ m² is '),
     (m) =>
         '„${_g(m, 1)}“: Die Schleife ist für diese Abschätzung zu groß. Sie muss klein gegen den Antennenabstand und die Wellenlänge sein.',
+  ),
+  (
+    RegExp(r'^the loop is too large for every antenna distance$'),
+    (m) => 'Die Schleife ist für jeden Antennenabstand zu groß. Sie muss klein gegen den Abstand sein.',
+  ),
+  (
+    RegExp(r'^the file has more than (\d+) points$'),
+    (m) => 'Die Datei hat mehr als ${_g(m, 1)} Punkte.',
+  ),
+  (
+    RegExp(r'^the transfer impedance of the probe must be finite$'),
+    (m) => 'Die Transferimpedanz der Stromzange muss eine Zahl sein.',
+  ),
+  (
+    RegExp(r'^(?:emc\.radiated: )?the limit "(.*)" exists twice$'),
+    (m) => 'Den Grenzwert „${_g(m, 1)}“ gibt es zweimal.',
   ),
   (
     RegExp(r'^unknown limit "(.*)"$'),

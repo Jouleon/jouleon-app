@@ -164,9 +164,13 @@ SchematicSimDto withPassives(SchematicSimDto s, String? json) =>
       passivesJson: json,
     );
 
-/// The settings [json] of the EMC view without the filter, which names nets of one drawing.
-String? withoutFilter(String? json) {
+/// The settings [json] of the EMC view without what belongs to one drawing: the filter, which names its nets, and
+/// the cables and loops of the estimate of the radiated emission with their currents. The limits stay.
+String? withoutDrawing(String? json) {
   if (json == null) return null;
   final m = jsonDecode(json) as Map<String, dynamic>;
-  return m.remove('filter') == null ? json : jsonEncode(m);
+  final filter = m.remove('filter');
+  final radiated = m['radiated'];
+  final sources = radiated is Map ? radiated.remove('sources') : null;
+  return filter == null && sources == null ? json : jsonEncode(m);
 }
