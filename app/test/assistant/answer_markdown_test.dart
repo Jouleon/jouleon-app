@@ -157,6 +157,82 @@ Die EMV-Analyse ist gerechnet, der Filter aber **noch nicht ausgelegt**.
     expect(withoutListNumbers(plain, [number(plain, '12 W')]), hasLength(1));
   });
 
+  test('a number that goes on with a sentence is no list item', () {
+    List<String> left(String text, List<String> numbers) => [
+      for (final r in withoutListNumbers(text, [
+        for (final n in numbers) number(text, n),
+      ]))
+        r.text,
+    ];
+    expect(left('Der Verlust ist\n18. Das ist viel.', ['18']), ['18']);
+    expect(left('Offen sind\n1. Kern\n2. Draht', ['1', '2']), isEmpty);
+    expect(left('Text\n\n18. Kern', ['18']), isEmpty);
+    expect(left('## Offen\n3. Kern', ['3']), isEmpty);
+    expect(left('1. Kern\nweiter\n2. Draht', ['1', '2']), isEmpty);
+    expect(left('1. Kern\n\nVerlust\n18. Viel.', ['1', '18']), ['18']);
+    expect(left('```\n18. x\n```', ['18']), ['18']);
+  });
+
+  testWidgets('formulas keep their asterisks', (tester) async {
+    const formulas = [
+      'P = I*I*R',
+      '2*pi*f*L',
+      '2*3*4 = 24',
+      '(a+b)*c*(d+e)',
+      'a**2 + b**2',
+      'µ*N²*A/l*η',
+    ];
+    await pump(
+      tester,
+      [...formulas, '**fett**, *kursiv*: „**x**“ (**y**)'].join('\n\n'),
+    );
+    expect(shown(tester), containsAll(formulas));
+    expect(shown(tester), contains('fett, kursiv: „x“ (y)'));
+    const text = 'P = 3*4*R, **5 W**';
+    await pump(
+      tester,
+      text,
+      unverified: [number(text, '3'), number(text, '4'), number(text, '5 W')],
+    );
+    expect(shown(tester).join(), contains('*'));
+    expect(find.text('4'), findsOneWidget);
+    expect(
+      shown(tester).firstWhere((t) => t.startsWith('P')).split('*'),
+      hasLength(3),
+    );
+  });
+
+  testWidgets('a number in an address does not change where a link leads', (
+    tester,
+  ) async {
+    opened.clear();
+    const text =
+        '[a](https://example.com/x/42?y=43) <https://example.com/44> '
+        '[b](<https://example.com/z 45>)';
+    await pump(
+      tester,
+      text,
+      unverified: [
+        for (final n in ['42', '43', '44', '45']) number(text, n),
+      ],
+    );
+    expect(
+      shown(tester).single,
+      'a (example.com) https://example.com/44 b (example.com)',
+    );
+    tester.widget<RichText>(find.byType(RichText)).text.visitChildren((s) {
+      if (s is TextSpan && s.recognizer != null) {
+        (s.recognizer! as TapGestureRecognizer).onTap!();
+      }
+      return true;
+    });
+    expect(opened, [
+      'https://example.com/x/42?y=43',
+      'https://example.com/44',
+      'https://example.com/z%2045',
+    ]);
+  });
+
   testWidgets('links name their host and open only web addresses', (
     tester,
   ) async {

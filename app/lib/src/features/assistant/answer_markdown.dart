@@ -14,7 +14,46 @@ import '../../crash_report.dart' show openExternalProvider, webAddress;
 import '../../rust/api.dart';
 
 /// Number of an ordered list at the start of a line, also inside a quotation: `12. `.
-final _listNumber = RegExp(r'^[ \t>]*(\d+)[.)](?=\s|$)', multiLine: true);
+final _listNumber = RegExp(r'^[ \t>]*(\d+)[.)](?=\s|$)');
+final _bullet = RegExp(r'^[ \t>]*[-*+]\s');
+final _blank = RegExp(r'^[ \t>]*$');
+final _fence = RegExp(r'^[ \t>]*(```|~~~)');
+final _heading = RegExp(r'^[ \t>]*#{1,6}\s');
+
+/// Where in [text] the numbers of ordered lists stand. As in Markdown, a line that goes on with
+/// a paragraph starts a list only with the number 1: in "a loss of\n18. That is" the 18 belongs
+/// to the sentence.
+Set<int> _listNumbers(String text) {
+  final found = <int>{};
+  var paragraph = false;
+  var list = false;
+  var code = false;
+  var pos = 0;
+  for (final line in text.split('\n')) {
+    final m = _listNumber.firstMatch(line);
+    if (_fence.hasMatch(line)) {
+      code = !code;
+      paragraph = false;
+    } else if (code) {
+      // Shown as it is.
+    } else if (_blank.hasMatch(line)) {
+      paragraph = false;
+    } else if (m != null && (list || !paragraph || int.parse(m[1]!) == 1)) {
+      found.add(pos + m.end - 1 - m[1]!.length);
+      (paragraph, list) = (true, true);
+    } else if (_bullet.hasMatch(line)) {
+      (paragraph, list) = (true, true);
+    } else if (_heading.hasMatch(line)) {
+      (paragraph, list) = (false, false);
+    } else {
+      // Text right below an item, or indented, belongs to the item.
+      list = list && (paragraph || line.startsWith(RegExp(r'[ \t]')));
+      paragraph = true;
+    }
+    pos += line.length + 1;
+  }
+  return found;
+}
 
 /// [ranges] without the numbers of ordered lists in [text] ("12. Winding"): they count the
 /// items and state nothing.
@@ -23,10 +62,7 @@ List<UnverifiedNumberDto> withoutListNumbers(
   List<UnverifiedNumberDto> ranges,
 ) {
   if (ranges.isEmpty) return ranges;
-  final starts = {
-    for (final m in _listNumber.allMatches(text))
-      m.end - 1 - m.group(1)!.length,
-  };
+  final starts = _listNumbers(text);
   return [
     for (final r in ranges)
       if (!starts.contains(r.start)) r,
@@ -40,9 +76,22 @@ const _openMark = 0xE001;
 const _lastMark = 0xF8FF;
 final _marks = RegExp('[\uE000-\uF8FF]');
 
-/// [text] with marks around [ranges] (UTF-16 indices, as from Rust).
+/// Web addresses: a mark inside would change where a link leads.
+final _addresses = RegExp(r'https?://[^\s<>|]*', caseSensitive: false);
+
+/// [_marks] in a percent-encoded address (UTF-8), for one that [_addresses] does not find.
+final _encodedMarks = RegExp(
+  '%EE%[89AB][0-9A-F]%[89AB][0-9A-F]|'
+  '%EF%(?:[89][0-9A-F]|A[0-3])%[89AB][0-9A-F]',
+  caseSensitive: false,
+);
+
+/// [text] with marks around [ranges] (UTF-16 indices, as from Rust), except in addresses.
 String _marked(String text, List<UnverifiedNumberDto> ranges) {
   final clean = text.replaceAll(_marks, '\uFFFD');
+  final addresses = ranges.isEmpty
+      ? const <Match>[]
+      : _addresses.allMatches(clean).toList();
   final b = StringBuffer();
   var pos = 0;
   for (final (i, r) in ranges.indexed) {
@@ -50,6 +99,7 @@ String _marked(String text, List<UnverifiedNumberDto> ranges) {
     final start = r.start.clamp(pos, clean.length);
     final end = r.end.clamp(start, clean.length);
     if (start >= end) continue;
+    if (addresses.any((a) => start < a.end && end > a.start)) continue;
     b
       ..write(clean.substring(pos, start))
       ..writeCharCode(_openMark + i)
@@ -72,10 +122,31 @@ class _BreakTag extends md.InlineSyntax {
   }
 }
 
+/// An asterisk between two characters of a formula (`I*I*R`, `2*pi*f`, `(a+b)*c*(d)`, `x**2`) is
+/// the sign for "times" or a power. Markdown would take pairs of them as emphasis and drop them.
+class _Times extends md.InlineSyntax {
+  _Times()
+    : super(
+        '(?<=[$_word])\\*+(?=[$_word])|(?<=[$_word)\\]])\\*(?=[$_word(\\[])',
+        startCharacter: 0x2A,
+      );
+
+  /// Letters (Latin, Greek), digits also raised and lowered, and the marks of numbers.
+  static const _word =
+      '0-9A-Za-z\u00B2\u00B3\u00B5\u00B9\u00C0-\u024F\u0370-\u03FF\u2070-\u209F'
+      '\uE000-\uF8FF';
+
+  @override
+  bool onMatch(md.InlineParser parser, Match match) {
+    parser.addNode(md.Text(match[0]!));
+    return true;
+  }
+}
+
 List<md.Node> _parse(String text) => md.Document(
   encodeHtml: false,
   blockSyntaxes: const [md.TableSyntax()],
-  inlineSyntaxes: [_BreakTag()],
+  inlineSyntaxes: [_BreakTag(), _Times()],
 ).parse(text);
 
 /// Tags that stand in a line of text; every other element is a block of its own.
@@ -392,7 +463,9 @@ class _Spans {
   }
 
   void _link(md.Element node, List<md.Node> children, TextStyle style) {
-    final target = (node.attributes['href'] ?? '').replaceAll(_marks, '');
+    final target = (node.attributes['href'] ?? '')
+        .replaceAll(_marks, '')
+        .replaceAll(_encodedMarks, '');
     final address = webAddress(target);
     if (address == null) {
       for (final c in children) {
