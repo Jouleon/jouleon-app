@@ -152,6 +152,8 @@ void main() {
     await save(tester);
     expect(find.byKey(const Key('dialog.saveConflict')), findsOneWidget);
     expect(fs.files[_path], '<<<<<<< broken');
+    // Nothing readable to take.
+    expect(find.byKey(const Key('dialog.saveConflict.theirs')), findsNothing);
     await tester.tap(find.byKey(const Key('dialog.saveConflict.ours')));
     await tester.pumpAndSettle();
     expect(onDisk()['name'], 'Mine');

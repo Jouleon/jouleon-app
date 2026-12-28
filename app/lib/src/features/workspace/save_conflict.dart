@@ -37,7 +37,12 @@ Future<String?> mergeForSave(
   if (!context.mounted) return null;
   final side = await _ask(
     context,
-    SaveConflictDialog(const [], reason: reason ?? ''),
+    SaveConflictDialog(
+      const [],
+      reason: reason ?? '',
+      // Not readable here: broken, or written by a newer Jouleon.
+      canTakeTheirs: _readable(theirs),
+    ),
   );
   return switch (side) {
     null => null,
@@ -49,6 +54,15 @@ Future<String?> mergeForSave(
 Future<VcsSideDto?> _ask(BuildContext context, SaveConflictDialog dialog) =>
     showDialog<VcsSideDto>(context: context, builder: (_) => dialog);
 
+bool _readable(String json) {
+  try {
+    projectFileFromJson(json: json);
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
 /// [json] the way the editor writes it; throws if it is not a valid project.
 String _asSaved(String json) => projectFileToJson(
   file: ProjectController.withTemplateSchematic(
@@ -59,10 +73,16 @@ String _asSaved(String json) => projectFileToJson(
 /// Asks which side counts for [conflicts], or for the whole file when it cannot be merged
 /// ([reason]). Returns the side, `null` if cancelled.
 class SaveConflictDialog extends StatelessWidget {
-  const SaveConflictDialog(this.conflicts, {this.reason, super.key});
+  const SaveConflictDialog(
+    this.conflicts, {
+    this.reason,
+    this.canTakeTheirs = true,
+    super.key,
+  });
 
   final List<VcsValueConflictDto> conflicts;
   final String? reason;
+  final bool canTakeTheirs;
 
   @override
   Widget build(BuildContext context) {
@@ -96,11 +116,12 @@ class SaveConflictDialog extends StatelessWidget {
           onPressed: () => Navigator.pop(context),
           child: Text(l.workspaceCancel),
         ),
-        TextButton(
-          key: const Key('dialog.saveConflict.theirs'),
-          onPressed: () => Navigator.pop(context, VcsSideDto.theirs),
-          child: Text(l.projectSaveConflictTheirs),
-        ),
+        if (canTakeTheirs)
+          TextButton(
+            key: const Key('dialog.saveConflict.theirs'),
+            onPressed: () => Navigator.pop(context, VcsSideDto.theirs),
+            child: Text(l.projectSaveConflictTheirs),
+          ),
         FilledButton(
           key: const Key('dialog.saveConflict.ours'),
           onPressed: () => Navigator.pop(context, VcsSideDto.ours),
