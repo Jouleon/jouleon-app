@@ -12,6 +12,7 @@ import '../../rust/params.dart';
 import '../../units.dart';
 import '../project/project_controller.dart';
 import '../studies/study_widgets.dart';
+import 'answer_markdown.dart';
 import 'assistant_controller.dart';
 import 'assistant_service.dart';
 import 'browser_model.dart';
@@ -241,6 +242,7 @@ class AssistantTurnView extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final unverified = withoutListNumbers(turn.answer, turn.unverified);
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: Column(
@@ -268,7 +270,12 @@ class AssistantTurnView extends StatelessWidget {
             // Selectable (mouse drag, long press on Android) and copyable as a whole.
             if (turn.answer.isNotEmpty)
               SelectionArea(
-                child: _AnswerText(turn: turn, index: index),
+                child: AnswerMarkdown(
+                  key: Key('assistant.answer.$index'),
+                  text: turn.answer,
+                  unverified: unverified,
+                  index: index,
+                ),
               ),
             if (turn.answer.isNotEmpty && turn.status != TurnStatus.running)
               Align(
@@ -296,7 +303,7 @@ class AssistantTurnView extends StatelessWidget {
                 padding: EdgeInsets.symmetric(vertical: 8),
                 child: LinearProgressIndicator(),
               ),
-            if (turn.unverified.isNotEmpty)
+            if (unverified.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 6),
                 child: Row(
@@ -306,7 +313,7 @@ class AssistantTurnView extends StatelessWidget {
                     Expanded(
                       child: Text(
                         context.l10n.assistantPanelUnverifiedSummary(
-                          turn.unverified.length,
+                          unverified.length,
                         ),
                         key: Key('assistant.unverifiedSummary.$index'),
                         style: theme.textTheme.bodySmall,
@@ -351,62 +358,6 @@ class UserBubble extends StatelessWidget {
     ),
     child: SelectableText(text, key: textKey),
   );
-}
-
-/// The answer with every unverified number highlighted and explained in a tooltip.
-class _AnswerText extends StatelessWidget {
-  const _AnswerText({required this.turn, required this.index});
-
-  final ChatTurn turn;
-  final int index;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = turn.answer;
-    final scheme = Theme.of(context).colorScheme;
-    final base = DefaultTextStyle.of(context).style;
-    final spans = <InlineSpan>[];
-    var pos = 0;
-    // Ranges are UTF-16 indices (Dart string indices) from Rust, in order of appearance.
-    final ranges = [...turn.unverified]
-      ..sort((a, b) => a.start.compareTo(b.start));
-    for (var i = 0; i < ranges.length; i++) {
-      final n = ranges[i];
-      final start = n.start.clamp(pos, text.length);
-      final end = n.end.clamp(start, text.length);
-      if (start >= end) continue;
-      if (start > pos) spans.add(TextSpan(text: text.substring(pos, start)));
-      spans.add(
-        WidgetSpan(
-          alignment: PlaceholderAlignment.baseline,
-          baseline: TextBaseline.alphabetic,
-          child: Tooltip(
-            message: context.l10n.assistantPanelUnverifiedTooltip,
-            child: Container(
-              key: Key('assistant.unverified.$index.$i'),
-              decoration: BoxDecoration(
-                color: scheme.errorContainer,
-                borderRadius: BorderRadius.circular(3),
-                border: Border(
-                  bottom: BorderSide(color: scheme.error, width: 2),
-                ),
-              ),
-              child: Text(
-                text.substring(start, end),
-                style: base.copyWith(color: scheme.onErrorContainer),
-              ),
-            ),
-          ),
-        ),
-      );
-      pos = end;
-    }
-    if (pos < text.length) spans.add(TextSpan(text: text.substring(pos)));
-    return Text.rich(
-      TextSpan(children: spans),
-      key: Key('assistant.answer.$index'),
-    );
-  }
 }
 
 /// The project that the finished tool call [t] proposes, as `.jouleon` JSON; `null` if none.
