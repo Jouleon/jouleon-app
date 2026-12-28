@@ -302,6 +302,7 @@ String emissionNoteText(AppLocalizations l, EmissionNoteDto n) {
     ),
     'not_settled' => l.emcNoteNotSettled(formatFixedDecimals(value, 1)),
     'controller_ignored' => l.emcNoteController,
+    'linearized_parts' => l.emcNoteLinearized(parts),
     _ => n.text,
   };
 }

@@ -186,4 +186,31 @@ void main() {
       expect(d.ink(x, y + 0.2), isFalse, reason: '$rotation°');
     }
   });
+
+  test('thermal symbols: ambient below its pin, heat flows out of a chip', () async {
+    final r = await draw(SchematicSymbolKind.thermalResistor);
+    // The box of a resistor with a wave of heat in it instead of an empty one.
+    expect(r.ink(-0.45, 0), isTrue);
+    expect(r.ink(0.45, 0), isTrue);
+    expect(r.ink(0, 0), isTrue);
+    final c = await draw(SchematicSymbolKind.thermalCapacitor);
+    // One pin at the top, nothing below the body: a heat capacity has no second pin.
+    expect(c.ink(0, -1.5), isTrue);
+    expect(c.ink(0, 1.5), isFalse);
+    final a = await draw(SchematicSymbolKind.thermalAmbient);
+    expect(a.ink(0, 0.3), isTrue);
+    expect(a.ink(0.7, 0.5), isTrue);
+    expect(a.ink(0, -0.5), isFalse);
+    // The case line of the chip, or the dot of the junction.
+    final atCase = await draw(SchematicSymbolKind.deviceHeat);
+    expect(atCase.ink(0, 0.5), isTrue);
+    expect(atCase.ink(0.5, -0.15), isTrue);
+    expect(atCase.ink(0, -0.4), isFalse);
+    final atJunction = await draw(
+      SchematicSymbolKind.deviceHeat,
+      flag: 'at_junction',
+    );
+    expect(atJunction.ink(0.5, -0.15), isFalse);
+    expect(atJunction.ink(0, -0.4), isTrue);
+  });
 }

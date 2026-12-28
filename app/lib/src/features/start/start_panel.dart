@@ -47,6 +47,7 @@ class ExampleProject {
     'emc-half-bridge-filter' => l.startExampleEmcFilterTitle,
     'emc-isolated-bridge' => l.startExampleEmcIsolatedTitle,
     'mains-rectifier' => l.startExampleMainsRectifierTitle,
+    'inverter-leg-temperature' => l.startExampleInverterLegTitle,
     _ => id,
   };
 
@@ -71,6 +72,7 @@ class ExampleProject {
     'emc-half-bridge-filter' => l.startExampleEmcFilterText,
     'emc-isolated-bridge' => l.startExampleEmcIsolatedText,
     'mains-rectifier' => l.startExampleMainsRectifierText,
+    'inverter-leg-temperature' => l.startExampleInverterLegText,
     _ => '',
   };
 }
@@ -96,6 +98,7 @@ const exampleProjects = [
   ExampleProject(id: 'emc-half-bridge-filter', page: AppView.emc),
   ExampleProject(id: 'emc-isolated-bridge', page: AppView.emc),
   ExampleProject(id: 'mains-rectifier'),
+  ExampleProject(id: 'inverter-leg-temperature'),
 ];
 
 /// The example with file name [id] (`buck-optimizer`); `null` if there is none.
