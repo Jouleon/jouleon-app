@@ -691,6 +691,7 @@ pub(crate) fn note(n: &EmissionNote) -> EmissionNoteDto {
         | EmissionNote::ConstantPermeability { parts }
         | EmissionNote::NoSeriesInductance { parts }
         | EmissionNote::SeriesInductanceIgnored { parts }
+        | EmissionNote::LinearizedParts { parts }
         | EmissionNote::PermeabilityRange { parts }
         | EmissionNote::SaturationUnknown { parts }
         | EmissionNote::IdealDiodes { parts } => (parts.clone(), None),

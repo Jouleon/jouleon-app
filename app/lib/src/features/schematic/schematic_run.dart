@@ -33,14 +33,12 @@ enum SchematicRunPhase { idle, running, done, cancelled, failed }
 class SchematicRunState {
   const SchematicRunState({
     this.phase = SchematicRunPhase.idle,
-    this.analysis = SchematicAnalysis.transient,
-    this.tStop = 1e-3,
-    this.hMax = 1e-6,
-    this.period,
-    this.dcStart = false,
-    this.controllerJson,
-    this.emcJson,
-    this.passivesJson,
+    this.settings = const SchematicSimDto(
+      analysis: SchematicAnalysis.transient,
+      tStop: 1e-3,
+      hMax: 1e-6,
+      dcStart: false,
+    ),
     this.result,
     this.waveforms,
     this.error,
@@ -57,56 +55,42 @@ class SchematicRunState {
   /// Device losses and thermal data of a project run (`project_circuit_simulate`); `null`
   /// for a run of the editor's schematic.
   final CircuitProjectExtras? project;
-  final SchematicAnalysis analysis;
+
+  /// The analysis settings as set by the user: a `period` of `null` means the first gate's
+  /// period from Rust (`schematic_default_period`).
+  final SchematicSimDto settings;
+
+  SchematicAnalysis get analysis => settings.analysis;
 
   /// Transient end time in s.
-  final double tStop;
+  double get tStop => settings.tStop;
 
   /// Largest time step in s.
-  final double hMax;
+  double get hMax => settings.hMax;
 
-  /// Period in s; `null`: the first gate's period from Rust (`schematic_default_period`).
-  final double? period;
+  /// Period in s; `null`: automatic.
+  double? get period => settings.period;
 
   /// Transient from the DC operating point.
-  final bool dcStart;
+  bool get dcStart => settings.dcStart;
 
   /// Controller of the transient (`SchematicSimDto.controllerJson`); `null`: open loop.
-  final String? controllerJson;
+  String? get controllerJson => settings.controllerJson;
 
   /// Settings of the EMC view (`SchematicSimDto.emcJson`); `null`: the defaults.
-  final String? emcJson;
+  String? get emcJson => settings.emcJson;
 
   /// Data for the losses of passive parts (`SchematicSimDto.passivesJson`); `null`: none.
-  final String? passivesJson;
+  String? get passivesJson => settings.passivesJson;
 
   final SchematicRunDto? result;
   final WaveformSource? waveforms;
   final String? error;
 
-  /// The settings as the bridge DTO (`period` as set, `null` for automatic).
-  SchematicSimDto get settings => SchematicSimDto(
-    analysis: analysis,
-    tStop: tStop,
-    hMax: hMax,
-    period: period,
-    dcStart: dcStart,
-    controllerJson: controllerJson,
-    emcJson: emcJson,
-    passivesJson: passivesJson,
-  );
-
   /// Same run outcome, settings from [s] (the analysis of a project's own circuit).
   SchematicRunState withSettings(SchematicSimDto s) => SchematicRunState(
     phase: phase,
-    analysis: s.analysis,
-    tStop: s.tStop,
-    hMax: s.hMax,
-    period: s.period,
-    dcStart: s.dcStart,
-    controllerJson: s.controllerJson,
-    emcJson: s.emcJson,
-    passivesJson: s.passivesJson,
+    settings: s,
     result: result,
     waveforms: waveforms,
     error: error,
@@ -115,28 +99,23 @@ class SchematicRunState {
   );
 
   SchematicRunState copyWith({
-    SchematicRunPhase? phase,
     SchematicAnalysis? analysis,
     double? tStop,
     double? hMax,
     double? period,
     bool clearPeriod = false,
     bool? dcStart,
-  }) => SchematicRunState(
-    phase: phase ?? this.phase,
-    analysis: analysis ?? this.analysis,
-    tStop: tStop ?? this.tStop,
-    hMax: hMax ?? this.hMax,
-    period: clearPeriod ? null : (period ?? this.period),
-    dcStart: dcStart ?? this.dcStart,
-    controllerJson: controllerJson,
-    emcJson: emcJson,
-    passivesJson: passivesJson,
-    result: result,
-    waveforms: waveforms,
-    error: error,
-    project: project,
-    runDoc: runDoc,
+  }) => withSettings(
+    settings.copyWith(
+      analysis: analysis,
+      tStop: tStop,
+      hMax: hMax,
+      period: clearPeriod || period != null ? () => period : null,
+      dcStart: dcStart,
+      junctionOverTime: analysis == null
+          ? null
+          : () => overTimeFor(analysis, settings.junctionOverTime),
+    ),
   );
 
   /// Same settings, other run outcome. [runDoc]: the schematic of a newly started run (kept
@@ -150,14 +129,7 @@ class SchematicRunState {
     SchematicDto? runDoc,
   }) => SchematicRunState(
     phase: phase,
-    analysis: analysis,
-    tStop: tStop,
-    hMax: hMax,
-    period: period,
-    dcStart: dcStart,
-    controllerJson: controllerJson,
-    emcJson: emcJson,
-    passivesJson: passivesJson,
+    settings: settings,
     result: result,
     waveforms: waveforms,
     error: error,
@@ -166,17 +138,14 @@ class SchematicRunState {
   );
 
   /// Same settings, no run result (the editor's document was replaced).
-  SchematicRunState cleared() => SchematicRunState(
-    analysis: analysis,
-    tStop: tStop,
-    hMax: hMax,
-    period: period,
-    dcStart: dcStart,
-    controllerJson: controllerJson,
-    emcJson: emcJson,
-    passivesJson: passivesJson,
-  );
+  SchematicRunState cleared() => SchematicRunState(settings: settings);
 }
+
+/// The temperatures over time [t] for [analysis]: only the transient has them.
+JunctionOverTimeDto? overTimeFor(
+  SchematicAnalysis analysis,
+  JunctionOverTimeDto? t,
+) => analysis == SchematicAnalysis.transient ? t : null;
 
 /// The parts of a project run beyond the schematic run: device losses, junction and
 /// heat-sink temperatures (all from Rust).
@@ -190,12 +159,16 @@ class CircuitProjectExtras {
     this.warnings = const [],
     this.passives = const [],
     this.pPassivesOutsideW = 0,
+    this.thermalNodes = const [],
   });
 
   final List<CircuitDeviceDto> devices;
 
   /// Losses of the passive parts.
   final List<PassiveLossDto> passives;
+
+  /// Temperatures of the thermal network drawn in the schematic.
+  final List<ThermalNodeDto> thermalNodes;
 
   /// Part of these losses in W that the circuit does not hold, so that [pSourcesW] lacks it.
   final double pPassivesOutsideW;
@@ -335,15 +308,8 @@ class SchematicRunController extends Notifier<SchematicRunState> {
     _waveforms = null;
     final control = RunControl();
     _control = control;
-    final settings = SchematicSimDto(
-      analysis: state.analysis,
-      tStop: state.tStop,
-      hMax: state.hMax,
-      period: effectivePeriod(doc),
-      dcStart: state.dcStart,
-      controllerJson: state.controllerJson,
-      emcJson: state.emcJson,
-      passivesJson: state.passivesJson,
+    final settings = state.settings.copyWith(
+      period: () => effectivePeriod(doc),
     );
     state = state.withRun(phase: SchematicRunPhase.running, runDoc: doc);
     try {
@@ -384,7 +350,6 @@ class SchematicRunController extends Notifier<SchematicRunState> {
     _waveforms = null;
     final control = RunControl();
     _control = control;
-    final a = c.analysis;
     final run = ProjectFileDto(
       project: ProjectDto(
         name: file.project.name,
@@ -394,15 +359,8 @@ class SchematicRunController extends Notifier<SchematicRunState> {
           topology: Topology.circuit,
           circuit: CircuitStudyDto(
             schematic: c.schematic,
-            analysis: SchematicSimDto(
-              analysis: a.analysis,
-              tStop: a.tStop,
-              hMax: a.hMax,
-              period: effectivePeriod(c.schematic),
-              dcStart: a.dcStart,
-              controllerJson: a.controllerJson,
-              emcJson: a.emcJson,
-              passivesJson: a.passivesJson,
+            analysis: c.analysis.copyWith(
+              period: () => effectivePeriod(c.schematic),
             ),
             junctionTemperature: c.junctionTemperature,
           ),
@@ -440,6 +398,7 @@ class SchematicRunController extends Notifier<SchematicRunState> {
           warnings: r.warnings,
           passives: r.passives,
           pPassivesOutsideW: r.pPassivesOutsideW,
+          thermalNodes: r.thermalNodes,
         ),
       );
     } catch (e, st) {

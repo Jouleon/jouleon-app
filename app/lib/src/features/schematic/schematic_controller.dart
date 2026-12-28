@@ -759,14 +759,29 @@ class SchematicController extends Notifier<SchematicState> {
   void updateSymbol(int i, SchematicSymbolDto s) {
     final d = state.doc;
     if (i < 0 || i >= d.symbols.length) return;
+    final old = d.symbols[i].name;
     commit(
       d.copyWith(
         symbols: [
-          for (var k = 0; k < d.symbols.length; k++) k == i ? s : d.symbols[k],
+          for (var k = 0; k < d.symbols.length; k++)
+            k == i ? s : _renamedDevice(d.symbols[k], old, s.name),
         ],
       ),
       selection: state.selection,
     );
+  }
+
+  /// [s] after the part [old] got the name [name]: its place in the thermal network follows.
+  static SchematicSymbolDto _renamedDevice(
+    SchematicSymbolDto s,
+    String old,
+    String name,
+  ) {
+    final device = s.device;
+    if (device == null || old.isEmpty || old == name) return s;
+    if (device == old) return s.copyWith(device: name);
+    if (device == '$old.diode') return s.copyWith(device: '$name.diode');
+    return s;
   }
 
   /// Sets the time function of source [i].

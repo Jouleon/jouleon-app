@@ -14,15 +14,17 @@ import '../schematic/schematic_preview.dart';
 import 'sketch_canvas.dart' show netColor;
 import 'sketch_controller.dart';
 import 'sketch_model.dart';
+import '../schematic/schematic_texts.dart' show isThermalKind;
 import 'sketch_texts.dart';
 
 /// Part kinds that can be drawn, in palette order: one transformer (the drawing tells the number
-/// of windings), no probe.
+/// of windings), no probe, no thermal network.
 List<SchematicSymbolKind> sketchKinds(SchematicApi api) => [
   for (final k in api.kinds)
     if (k != SchematicSymbolKind.transformer3 &&
         k != SchematicSymbolKind.transformer4 &&
-        k != SchematicSymbolKind.probe)
+        k != SchematicSymbolKind.probe &&
+        !isThermalKind(k))
       k,
 ];
 

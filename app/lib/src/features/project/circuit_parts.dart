@@ -12,8 +12,10 @@ import '../../rust/api.dart';
 import '../../rust/schematic.dart';
 import '../../units.dart';
 import '../../widgets/horizontal_scroll.dart';
+import '../schematic/circuit_controller.dart' show SimEdit;
 import '../schematic/schematic_api.dart';
 import '../schematic/schematic_fields.dart';
+import '../schematic/schematic_project.dart';
 import '../schematic/schematic_texts.dart';
 import '../results/junction_temperature.dart';
 import '../results/results_view.dart' show BalanceWarnings;
@@ -186,10 +188,152 @@ class CircuitJunctionForm extends ConsumerWidget {
               ),
             ),
           )
-        else
+        else ...[
           Text(
             context.l10n.projectJunctionCoupledHint,
             style: Theme.of(context).textTheme.bodySmall,
+          ),
+          const _JunctionOverTimeForm(),
+        ],
+      ],
+    );
+  }
+}
+
+/// Junction temperatures over time in a transient: on or off, the start and the update interval.
+class _JunctionOverTimeForm extends ConsumerWidget {
+  const _JunctionOverTimeForm();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final a = ref.watch(
+      projectProvider.select((s) => s.project.study.circuit?.analysis),
+    );
+    if (a == null) return const SizedBox.shrink();
+    final l = context.l10n;
+    final small = Theme.of(context).textTheme.bodySmall;
+    if (a.analysis != SchematicAnalysis.transient) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: Text(
+          l.projectOverTimeTransientOnly,
+          key: const Key('circuit.overTime.transientOnly'),
+          style: small,
+        ),
+      );
+    }
+    final t = a.junctionOverTime;
+    void set(JunctionOverTimeDto? next) => ref
+        .read(schematicProjectLinkProvider)
+        .setAnalysis(a.copyWith(junctionOverTime: () => next));
+    void edit({
+      JunctionStartKind? start,
+      double? Function()? tStart,
+      double? Function()? interval,
+      double? Function()? cSink,
+    }) {
+      if (t == null) return;
+      set(
+        JunctionOverTimeDto(
+          start: start ?? t.start,
+          tStart: tStart != null ? tStart() : t.tStart,
+          updateInterval: interval != null ? interval() : t.updateInterval,
+          cSink: cSink != null ? cSink() : t.cSink,
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        CheckboxListTile(
+          key: const Key('circuit.overTime'),
+          contentPadding: EdgeInsets.zero,
+          controlAffinity: ListTileControlAffinity.leading,
+          title: Text(l.projectOverTimeTitle),
+          subtitle: Text(l.projectOverTimeHint),
+          value: t != null,
+          onChanged: (v) => set(
+            v == true
+                ? const JunctionOverTimeDto(start: JunctionStartKind.ambient)
+                : null,
+          ),
+        ),
+        if (t != null)
+          Wrap(
+            spacing: 12,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              SizedBox(
+                width: 240,
+                child: DropdownButtonFormField<JunctionStartKind>(
+                  key: const Key('circuit.overTime.start'),
+                  isExpanded: true,
+                  initialValue: t.start,
+                  decoration: InputDecoration(
+                    isDense: true,
+                    labelText: l.projectOverTimeStart,
+                  ),
+                  items: [
+                    for (final k in JunctionStartKind.values)
+                      DropdownMenuItem(
+                        value: k,
+                        child: Text(switch (k) {
+                          JunctionStartKind.ambient =>
+                            l.projectOverTimeStartAmbient,
+                          JunctionStartKind.steadyState =>
+                            l.projectOverTimeStartSteady,
+                          JunctionStartKind.temperature =>
+                            l.projectOverTimeStartTemperature,
+                        }, overflow: TextOverflow.ellipsis),
+                      ),
+                  ],
+                  onChanged: (k) => edit(
+                    start: k,
+                    tStart: () => k == JunctionStartKind.temperature
+                        ? t.tStart ?? CircuitJunctionForm.defaultTj
+                        : null,
+                  ),
+                ),
+              ),
+              if (t.start == JunctionStartKind.temperature)
+                SizedBox(
+                  width: 170,
+                  child: SiField(
+                    key: const Key('circuit.overTime.tStart'),
+                    label: l.projectOverTimeStartTemperature,
+                    unit: '°C',
+                    value: t.tStart,
+                    onCommit: (v) {
+                      if (v != null) edit(tStart: () => v);
+                    },
+                  ),
+                ),
+              SizedBox(
+                width: 220,
+                child: SiField(
+                  key: const Key('circuit.overTime.interval'),
+                  label: l.projectOverTimeInterval,
+                  unit: 's',
+                  value: t.updateInterval,
+                  hint: l.projectOverTimeIntervalAuto,
+                  optional: true,
+                  onCommit: (v) => edit(interval: () => v),
+                ),
+              ),
+              SizedBox(
+                width: 220,
+                child: SiField(
+                  key: const Key('circuit.overTime.cSink'),
+                  label: l.projectOverTimeCSink,
+                  unit: 'J/K',
+                  value: t.cSink,
+                  optional: true,
+                  onCommit: (v) => edit(cSink: () => v),
+                ),
+              ),
+            ],
           ),
       ],
     );
@@ -250,7 +394,11 @@ class CircuitDevicesTable extends StatelessWidget {
     this.tSink,
     this.iterations = 0,
     this.warnings = const [],
+    this.thermalNodes = const [],
   });
+
+  /// Temperatures of the thermal network drawn in the schematic.
+  final List<ThermalNodeDto> thermalNodes;
 
   final List<CircuitDeviceDto> devices;
 
@@ -272,6 +420,7 @@ class CircuitDevicesTable extends StatelessWidget {
     final swScale = siScaleFor(devices.map((d) => d.switchingW));
     final rrScale = siScaleFor(devices.map((d) => d.reverseRecoveryW));
     final totalScale = siScaleFor(devices.map(total));
+    final overTime = devices.any((d) => d.tJPeak != null);
     return Column(
       key: const Key('circuit.devices'),
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -323,7 +472,17 @@ class CircuitDevicesTable extends StatelessWidget {
                 label: Text(context.l10n.projectDevicesColumnSum),
                 numeric: true,
               ),
-              const DataColumn(label: Text('T_j'), numeric: true),
+              DataColumn(
+                label: Text(
+                  overTime ? context.l10n.projectDevicesColumnTjMean : 'T_j',
+                ),
+                numeric: true,
+              ),
+              if (overTime)
+                DataColumn(
+                  label: Text(context.l10n.projectDevicesColumnTjPeak),
+                  numeric: true,
+                ),
             ],
             rows: [
               for (final d in devices)
@@ -363,11 +522,34 @@ class CircuitDevicesTable extends StatelessWidget {
                         textKey: Key('circuit.devices.${d.name}.tj'),
                       ),
                     ),
+                    if (overTime)
+                      DataCell(switch (d.tJPeak) {
+                        null => const Text('–'),
+                        final t => JunctionTemperatureText(
+                          tJ: t,
+                          tJMax: d.tJMax,
+                          textKey: Key('circuit.devices.${d.name}.tjPeak'),
+                        ),
+                      }),
                   ],
                 ),
             ],
           ),
         ),
+        if (thermalNodes.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              context.l10n.projectThermalNodes(
+                [
+                  for (final n in thermalNodes)
+                    '${n.name} ${formatCelsius(n.t)}',
+                ].join(' · '),
+              ),
+              key: const Key('circuit.thermalNodes'),
+              style: theme.textTheme.bodySmall,
+            ),
+          ),
       ],
     );
   }

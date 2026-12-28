@@ -22,6 +22,7 @@ pub mod magnetics;
 mod mcp_host;
 pub mod measurement;
 pub mod mission;
+pub mod nonlinear;
 pub mod optimizer;
 pub mod params;
 pub mod passive_loss;
