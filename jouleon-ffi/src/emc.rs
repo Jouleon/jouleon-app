@@ -5,7 +5,9 @@
 //! `jouleon_io::emc`; `jouleon-core` calculates the spectrum.
 
 use jouleon_core::circuit::Control;
-use jouleon_core::emc::{ArtificialNetwork, LimitLine, LimitPoint, Margin, Resonance, Trace};
+use jouleon_core::emc::{
+    ArtificialNetwork, DetectorKind, LimitLine, LimitPoint, Margin, Resonance, Trace,
+};
 use jouleon_io::emc::{
     analyse_emission, analyse_filter, apply_trade_off_to_circuit, emission_netlist, has_network,
     insert_network, limit_from_csv, propose_filter, read_measurement, trade_off, AssistantSettings,
@@ -187,7 +189,21 @@ pub struct EmissionDeviceDto {
     pub t_j: f64,
 }
 
-/// Result of [`emission_analyse`].
+/// What a receiver reads with one detector, in dBµV at the frequencies of its peak readings.
+#[derive(Debug, Clone, PartialEq)]
+pub struct EmissionReadingDto {
+    /// Level of line 1.
+    pub line_1: Vec<f64>,
+    /// Level of line 2.
+    pub line_2: Vec<f64>,
+    /// Common mode.
+    pub common: Vec<f64>,
+    /// Differential mode.
+    pub differential: Vec<f64>,
+}
+
+/// Result of [`emission_analyse`]. With readings of a receiver (`quasi_peak`, `average`) the levels
+/// `line_1` to `differential` are those of its peak detector.
 #[derive(Debug, Clone, PartialEq)]
 pub struct EmissionResultDto {
     /// Frequency of the period in Hz.
@@ -202,6 +218,11 @@ pub struct EmissionResultDto {
     pub common: Vec<f64>,
     /// Differential mode in dBµV.
     pub differential: Vec<f64>,
+    /// Readings with the quasi-peak detector for repetition frequencies below 20 kHz (sine PWM, mains);
+    /// `None`: every detector reads the same.
+    pub quasi_peak: Option<EmissionReadingDto>,
+    /// Readings with the average detector, as `quasi_peak`.
+    pub average: Option<EmissionReadingDto>,
     /// The limits that were compared.
     pub limits: Vec<EmissionLimitDto>,
     /// Smallest margins per limit line.
@@ -636,8 +657,9 @@ pub fn emission_has_network(schematic: SchematicDto) -> bool {
     to_io(&schematic).is_ok_and(|s| has_network(&s))
 }
 
-/// `schematic` with an artificial network of `l` (H, per line) between the DC voltage source
-/// `source` and the rest (`jouleon_io::emc::insert_network`); `None`: the only DC source.
+/// `schematic` with an artificial network of `l` (H, per line) between the DC or sine voltage source
+/// `source` and the rest (`jouleon_io::emc::insert_network`); `None`: the only DC source, without one
+/// the only sine source.
 #[flutter_rust_bridge::frb(sync)]
 pub fn emission_insert_network(
     schematic: SchematicDto,
@@ -677,7 +699,6 @@ fn note(n: &EmissionNote) -> EmissionNoteDto {
             limit = Some(*b_sat);
             (vec![part.clone()], Some(*b_max))
         }
-        EmissionNote::NeighbourLines { f_0 } => (vec![], Some(*f_0)),
         EmissionNote::OtherNetwork { limit, l } => (vec![limit.clone()], Some(*l)),
         EmissionNote::NotSettled { change } | EmissionNote::TemperatureNotSettled { change } => {
             (vec![], Some(*change))
@@ -686,6 +707,8 @@ fn note(n: &EmissionNote) -> EmissionNoteDto {
         | EmissionNote::NoCaseCapacitance
         | EmissionNote::NoLoopInductance
         | EmissionNote::ControllerIgnored => (vec![], None),
+        // A new kind: the app shows its English text.
+        _ => (vec![], None),
     };
     EmissionNoteDto {
         // The tag of the enum.
@@ -724,7 +747,19 @@ fn result_dto(
     if controller {
         notes.push(note(&EmissionNote::ControllerIgnored));
     }
-    let d = &r.disturbance;
+    let peak = r.receiver.as_ref();
+    let peak = peak.map(|r| r.disturbance(DetectorKind::Peak));
+    let d = peak.as_ref().unwrap_or(&r.disturbance);
+    let reading = |kind| {
+        let d = r.receiver.as_ref()?.disturbance(kind);
+        let levels = |t| d.levels(t).to_vec();
+        Some(EmissionReadingDto {
+            line_1: levels(Trace::Line1),
+            line_2: levels(Trace::Line2),
+            common: levels(Trace::Common),
+            differential: levels(Trace::Differential),
+        })
+    };
     let passives: Vec<_> = r.passives.iter().map(loss_dto).collect();
     EmissionResultDto {
         f_0: d.f_0,
@@ -733,6 +768,8 @@ fn result_dto(
         line_2: d.levels(Trace::Line2).to_vec(),
         common: d.levels(Trace::Common).to_vec(),
         differential: d.levels(Trace::Differential).to_vec(),
+        quasi_peak: reading(DetectorKind::QuasiPeak),
+        average: reading(DetectorKind::Average),
         limits: r.limits.iter().map(limit_dto).collect(),
         margins: r
             .margins
@@ -1087,11 +1124,11 @@ mod tests {
         include_str!("../tests/shared/jouleon-io/data/v16_emc_half_bridge.jouleon");
 
     fn example() -> (SchematicDto, SchematicSimDto) {
-        match ProjectDocument::from_json(HALF_BRIDGE)
-            .unwrap()
-            .project
-            .study
-        {
+        project(HALF_BRIDGE)
+    }
+
+    fn project(json: &str) -> (SchematicDto, SchematicSimDto) {
+        match ProjectDocument::from_json(json).unwrap().project.study {
             Study::Circuit {
                 schematic,
                 analysis,
@@ -1125,6 +1162,38 @@ mod tests {
         assert!(kinds.contains(&"no_series_inductance") && kinds.contains(&"other_network"));
         control.cancel();
         assert!(emission_analyse(s, sim, 25.0, &control).is_err());
+    }
+
+    /// Below 20 kHz the detectors of the receiver read different levels (`tests/receiver.rs` of
+    /// `jouleon-io`); each limit is compared with the reading of its own detector.
+    #[test]
+    fn a_low_frequency_has_a_reading_per_detector() {
+        let (s, sim) = example();
+        let r = emission_analyse(s, sim, 25.0, &RunControl::new()).unwrap();
+        assert!(r.quasi_peak.is_none() && r.average.is_none());
+
+        let slow = HALF_BRIDGE.replace("\"f_sw\": 100000.0", "\"f_sw\": 19000.0");
+        let (s, sim) = project(&slow);
+        let mut emc = emc_settings_from_json(sim.emc_json.clone()).unwrap();
+        emc.edges = None;
+        let sim = SchematicSimDto {
+            emc_json: Some(emc_settings_to_json(emc, sim.emc_json).unwrap()),
+            ..sim
+        };
+        let r = emission_analyse(s, sim, 25.0, &RunControl::new()).unwrap();
+        let (quasi, average) = (r.quasi_peak.unwrap(), r.average.unwrap());
+        assert_eq!(quasi.line_1.len(), r.f.len());
+        for k in 0..r.f.len() {
+            assert!(quasi.line_1[k] <= r.line_1[k] + 1e-9);
+            assert!(average.line_1[k] <= quasi.line_1[k] + 1e-9);
+        }
+        for m in &r.margins {
+            let read = if m.average { &average } else { &quasi };
+            let w = &m.worst[0];
+            let k = r.f.iter().position(|f| *f == w.f).unwrap();
+            let level = read.line_1[k].max(read.line_2[k]);
+            assert!((level - w.level).abs() < 1e-9, "{level} {w:?}");
+        }
     }
 
     #[test]

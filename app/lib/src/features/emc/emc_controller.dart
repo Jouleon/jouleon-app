@@ -23,6 +23,7 @@ import '../schematic/schematic_project.dart';
 import '../schematic/schematic_run.dart';
 import '../switching/detailed_devices.dart';
 import '../switching/switching_controller.dart';
+import 'emission_chart.dart' show EmissionDetector;
 
 /// A picked text file.
 typedef EmcFile = ({String name, String text});
@@ -115,6 +116,7 @@ class EmcState {
     this.measurement,
     this.measurementName = '',
     this.traces = const {EmissionTrace.line1, EmissionTrace.line2},
+    this.detector = EmissionDetector.peak,
   });
 
   /// The running calculation.
@@ -152,6 +154,9 @@ class EmcState {
   /// The calculated curves in the chart.
   final Set<EmissionTrace> traces;
 
+  /// The detector of their levels.
+  final EmissionDetector detector;
+
   /// [result], unless it is out of date for the circuit and settings [now] ([emcInputs]).
   EmissionResultDto? current(Object now) => inputs == now ? result : null;
 
@@ -173,6 +178,7 @@ class EmcState {
     ({EmissionResultDto result, Object inputs})? Function()? result,
     ({EmissionMeasurementDto curves, String name})? Function()? measurement,
     Set<EmissionTrace>? traces,
+    EmissionDetector? detector,
   }) {
     final r = result?.call();
     final m = measurement?.call();
@@ -189,6 +195,7 @@ class EmcState {
       measurement: measurement == null ? this.measurement : m?.curves,
       measurementName: measurement == null ? measurementName : m?.name ?? '',
       traces: traces ?? this.traces,
+      detector: detector ?? this.detector,
     );
   }
 }
@@ -226,13 +233,20 @@ class EmcController extends Notifier<EmcState> {
     // Another drawing: nothing of the last one applies.
     ref.listen(schematicProvider.select((s) => s.documentId), (_, _) {
       cancel();
-      state = EmcState(traces: state.traces, design: state.design);
+      state = EmcState(
+        traces: state.traces,
+        detector: state.detector,
+        design: state.design,
+      );
     });
     return const EmcState();
   }
 
   void setTraces(Set<EmissionTrace> traces) =>
       state = state.copyWith(traces: traces);
+
+  void setDetector(EmissionDetector detector) =>
+      state = state.copyWith(detector: detector);
 
   void _failed(Object e, StackTrace st, String action) {
     ErrorReporter.instance.reportFfi(e, st, action);

@@ -260,6 +260,51 @@ enum PlotTool {
   edge,
 }
 
+/// What the plot screen shows of the signals.
+enum PlotMode {
+  /// The curves over the time.
+  time,
+
+  /// Harmonics and distortion of the shown signals.
+  spectrum,
+
+  /// Power, power factor and harmonic currents of chosen phases.
+  power,
+}
+
+/// Signals of a phase by selection key, `null` until chosen; `reverse` counts the current in the
+/// other direction.
+typedef PowerPhase = ({String? v, String? i, bool reverse});
+
+const PowerPhase emptyPhase = (v: null, i: null, reverse: false);
+
+/// Settings of the view [PlotMode.power].
+class PowerSettings {
+  const PowerSettings({
+    this.phases = const [emptyPhase],
+    this.limit,
+    this.rSce,
+  });
+
+  final List<PowerPhase> phases;
+
+  /// Id of the limit to compare with.
+  final String? limit;
+
+  /// Short-circuit ratio of the point of connection, dimensionless.
+  final double? rSce;
+
+  PowerSettings copyWith({
+    List<PowerPhase>? phases,
+    String? Function()? limit,
+    double? Function()? rSce,
+  }) => PowerSettings(
+    phases: phases ?? this.phases,
+    limit: limit != null ? limit() : this.limit,
+    rSce: rSce != null ? rSce() : this.rSce,
+  );
+}
+
 /// Settings of the plot screen.
 class PlotSettings {
   const PlotSettings({
@@ -272,6 +317,11 @@ class PlotSettings {
     this.notes = const [],
     this.notesText = '',
     this.nextId = 1,
+    this.mode = PlotMode.time,
+    this.fundamental,
+    this.orders = 40,
+    this.decibel = false,
+    this.power = const PowerSettings(),
   });
 
   final PlotSourceKind source;
@@ -296,6 +346,19 @@ class PlotSettings {
   /// Next id for an expression or a note.
   final int nextId;
 
+  final PlotMode mode;
+
+  /// Fundamental frequency in Hz that the user has entered for the spectrum and the power (`f1`
+  /// `null`: the evaluated range is one period); `null`: the suggestion of the circuit.
+  final ({double? f1})? fundamental;
+
+  /// Highest order of the spectrum.
+  final int orders;
+
+  /// Spectrum in dB.
+  final bool decibel;
+  final PowerSettings power;
+
   PlotSettings copyWith({
     PlotSourceKind? source,
     List<String>? Function()? selected,
@@ -306,6 +369,11 @@ class PlotSettings {
     List<PlotNote>? notes,
     String? notesText,
     int? nextId,
+    PlotMode? mode,
+    ({double? f1})? Function()? fundamental,
+    int? orders,
+    bool? decibel,
+    PowerSettings? power,
   }) => PlotSettings(
     source: source ?? this.source,
     selected: selected != null ? selected() : this.selected,
@@ -316,6 +384,11 @@ class PlotSettings {
     notes: notes ?? this.notes,
     notesText: notesText ?? this.notesText,
     nextId: nextId ?? this.nextId,
+    mode: mode ?? this.mode,
+    fundamental: fundamental != null ? fundamental() : this.fundamental,
+    orders: orders ?? this.orders,
+    decibel: decibel ?? this.decibel,
+    power: power ?? this.power,
   );
 }
 
@@ -342,7 +415,7 @@ class PlotController extends Notifier<PlotSettings> {
     return fresh;
   }
 
-  /// Shows [kind]; the signal selection and the cursors start fresh, computed signals and
+  /// Shows [kind]; the signal selection, the cursors, the fundamental and the phases start fresh, computed signals and
   /// notes stay.
   void setSource(PlotSourceKind kind) {
     if (kind == state.source) return;
@@ -351,8 +424,22 @@ class PlotController extends Notifier<PlotSettings> {
       selected: () => null,
       cursorA: () => null,
       cursorB: () => null,
+      fundamental: () => null,
+      power: state.power.copyWith(phases: const [emptyPhase]),
     );
   }
+
+  void setMode(PlotMode mode) => state = state.copyWith(mode: mode);
+
+  /// Sets the fundamental frequency (Hz); `null`: the evaluated range is one period.
+  void setFundamental(double? f1) =>
+      state = state.copyWith(fundamental: () => (f1: f1));
+
+  void setOrders(int orders) => state = state.copyWith(orders: orders);
+
+  void setDecibel(bool on) => state = state.copyWith(decibel: on);
+
+  void setPower(PowerSettings power) => state = state.copyWith(power: power);
 
   /// Shows or hides the signal with selection [key]; [current] is the selection shown now
   /// (with the source's default filled in).

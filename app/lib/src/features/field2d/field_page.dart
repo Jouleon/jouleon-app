@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../rust/api.dart';
+import '../../rust/stray.dart';
 import '../../layout.dart';
 import '../../units.dart';
 import '../../widgets/colormap.dart';
@@ -20,6 +21,7 @@ import 'field_controller.dart';
 import 'field_probe.dart';
 import 'field_templates.dart';
 import 'geometry_tab.dart';
+import 'stray_field.dart';
 import 'thermal_tab.dart';
 import 'transient_tab.dart';
 import '../../../l10n/l10n.dart';
@@ -277,6 +279,7 @@ class FieldTemplatesTab extends ConsumerWidget {
       const _FieldImage(),
       const SizedBox(height: 24),
       const _SweepResults(),
+      const _TemplateStray(),
     ];
     return fieldTabLayout(context, inputs: const [_Inputs()], results: results);
   }
@@ -292,7 +295,11 @@ class _Inputs extends ConsumerWidget {
     final theme = Theme.of(context);
     final info = s.info;
     final quantities = info.eddy
-        ? const [FieldQuantityDto.currentDensity, FieldQuantityDto.lossDensity]
+        ? const [
+            FieldQuantityDto.currentDensity,
+            FieldQuantityDto.lossDensity,
+            FieldQuantityDto.fluxDensity,
+          ]
         : const [FieldQuantityDto.electricField, FieldQuantityDto.potential];
     return Column(
       // Re-create the fields (and their text) with the template.
@@ -335,7 +342,8 @@ class _Inputs extends ConsumerWidget {
             unit: p.unit,
             prefix: p.prefix,
             integer: p.integer,
-            positive: p.key != 'gap',
+            // Foils may touch, the bars of a pair not.
+            positive: p.key != 'gap' || s.template != FieldTemplate.foilWinding,
             value: s.currentValues[p.key]!,
             onChanged: (v) => ctl.setValue(p.key, v),
           ),
@@ -583,6 +591,38 @@ class _FieldImage extends ConsumerWidget {
             ),
         ],
       ],
+    );
+  }
+}
+
+/// The stray field of the templates that are open to the outside.
+class _TemplateStray extends ConsumerWidget {
+  const _TemplateStray();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(fieldProvider);
+    final line = switch (s.template) {
+      FieldTemplate.twoWire => const (Offset(5e-3, 0), Offset(50e-3, 0)),
+      FieldTemplate.busbarPair => const (Offset(15e-3, 0), Offset(100e-3, 0)),
+      _ => null,
+    };
+    if (line == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 24),
+      child: StrayFieldCard(
+        key: ValueKey(s.template),
+        source: s.valid
+            ? StraySourceDto(
+                template: eddyTemplateDto(s.template, s.currentValues),
+                frequency: s.frequency,
+                currentPeak: s.currentPeak,
+                refinement: s.refinement,
+              )
+            : null,
+        axisymmetric: false,
+        line: line,
+      ),
     );
   }
 }

@@ -13,6 +13,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../platform_android.dart';
 import '../../rust/api.dart';
 import '../../rust/field_probe.dart';
+import '../../rust/stray.dart';
 import '../../widgets/colormap.dart';
 import '../../widgets/field_map_view.dart' show fieldMapSupport;
 import '../project/project_controller.dart';
@@ -130,6 +131,12 @@ class FieldApi {
     isoLines: isoLines,
     control: _inner(control),
   );
+
+  /// Flux density along a line and the voltage induced in a loop (`field2d_stray`).
+  Future<StrayResultDto> strayField(
+    StraySourceDto source,
+    StrayRequestDto request,
+  ) => field2DStray(source: source, request: request);
 
   /// F6 temperature field of a thermal template (`field2d_thermal_controlled`).
   Future<ThermalResultDto> thermal(

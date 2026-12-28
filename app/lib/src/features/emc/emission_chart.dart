@@ -120,13 +120,28 @@ Color traceColor(EmissionTrace t) => switch (t) {
   EmissionTrace.differential => plotPalette[3],
 };
 
-/// Levels of [r] in dBµV for [t].
-Float64List traceLevels(EmissionResultDto r, EmissionTrace t) => switch (t) {
-  EmissionTrace.line1 => r.line1,
-  EmissionTrace.line2 => r.line2,
-  EmissionTrace.common => r.common,
-  EmissionTrace.differential => r.differential,
-};
+/// Detector of the measuring receiver. They differ only for low repetition frequencies
+/// ([EmissionResultDto.quasiPeak]).
+enum EmissionDetector { peak, quasiPeak, average }
+
+/// Levels of [r] in dBµV for [t], read with [detector].
+Float64List traceLevels(
+  EmissionResultDto r,
+  EmissionTrace t, [
+  EmissionDetector detector = EmissionDetector.peak,
+]) {
+  final reading = switch (detector) {
+    EmissionDetector.peak => null,
+    EmissionDetector.quasiPeak => r.quasiPeak,
+    EmissionDetector.average => r.average,
+  };
+  return switch (t) {
+    EmissionTrace.line1 => reading?.line1 ?? r.line1,
+    EmissionTrace.line2 => reading?.line2 ?? r.line2,
+    EmissionTrace.common => reading?.common ?? r.common,
+    EmissionTrace.differential => reading?.differential ?? r.differential,
+  };
+}
 
 /// Curves over a logarithmic frequency axis from the first to the last of [f] (Hz); with [yLog] the
 /// values, all above 0, have a logarithmic axis too.
@@ -164,6 +179,7 @@ class EmissionChart extends StatelessWidget {
     this.result,
     this.before,
     this.traces = const {},
+    this.detector = EmissionDetector.peak,
     this.limits = const [],
     this.measured = const [],
   });
@@ -173,6 +189,7 @@ class EmissionChart extends StatelessWidget {
   /// A calculation to compare with: the circuit without its filter.
   final EmissionResultDto? before;
   final Set<EmissionTrace> traces;
+  final EmissionDetector detector;
   final List<EmissionLimitDto> limits;
   final List<EmissionCurveDto> measured;
 
@@ -205,7 +222,7 @@ class EmissionChart extends StatelessWidget {
               PlotSeries(
                 label: l.emcBeforeCurve(traceName(l, t)),
                 color: traceColor(t).withValues(alpha: 0.35),
-                decimate: levelSamples(b.f, traceLevels(b, t)),
+                decimate: levelSamples(b.f, traceLevels(b, t, detector)),
               ),
         if (r != null)
           for (final t in EmissionTrace.values)
@@ -213,7 +230,7 @@ class EmissionChart extends StatelessWidget {
               PlotSeries(
                 label: traceName(l, t),
                 color: traceColor(t),
-                decimate: levelSamples(r.f, traceLevels(r, t)),
+                decimate: levelSamples(r.f, traceLevels(r, t, detector)),
               ),
         for (final (k, m) in measured.indexed)
           PlotSeries(
@@ -275,7 +292,6 @@ String emissionNoteText(AppLocalizations l, EmissionNoteDto n) {
     'series_inductance_ignored' => l.emcNoteEslIgnored(parts),
     'no_loop_inductance' => l.emcNoteNoLoop,
     'ideal_diodes' => l.emcNoteIdealDiodes(parts),
-    'neighbour_lines' => l.emcNoteNeighbour(formatSi(value, 'Hz', digits: 3)),
     'other_network' => l.emcNoteOtherNetwork(
       limitName('', parts),
       formatSi(value, 'H', digits: 3),

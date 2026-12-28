@@ -59,6 +59,11 @@ class _Files implements SchematicFileSystem {
       written[path] = contents;
 }
 
+/// Shows a given result.
+class _GivenResult extends EmcController {
+  void show(EmissionResultDto result) => state = EmcState(result: result);
+}
+
 void main() {
   setUpAll(() async {
     await RustLib.init(
@@ -98,6 +103,7 @@ void main() {
       overrides: [
         schematicFileSystemProvider.overrideWithValue(files),
         emcFilePickerProvider.overrideWithValue(() async => picked),
+        emcProvider.overrideWith(_GivenResult.new),
       ],
     );
     addTearDown(c.dispose);
@@ -256,6 +262,56 @@ void main() {
     await tester.pumpAndSettle();
     expect(files.written.values.single, contains('.end'));
     expect(files.written.keys.single, endsWith('-emc.cir'));
+  });
+
+  testWidgets('readings of a receiver: one curve per detector', (tester) async {
+    final c = await pump(tester);
+    await openExample(tester, c);
+    Float64List levels(double level) => Float64List.fromList([level, level]);
+    EmissionReadingDto reading(double level) => EmissionReadingDto(
+      line1: levels(level),
+      line2: levels(level),
+      common: levels(level),
+      differential: levels(level),
+    );
+    EmissionResultDto result({required bool receiver}) => EmissionResultDto(
+      f0: receiver ? 50 : 100e3,
+      f: Float64List.fromList([150e3, 30e6]),
+      line1: levels(70),
+      line2: levels(70),
+      common: levels(70),
+      differential: levels(70),
+      quasiPeak: receiver ? reading(60) : null,
+      average: receiver ? reading(40) : null,
+      limits: const [],
+      margins: const [],
+      notes: const [],
+      devices: const [],
+      passives: const [],
+      lossW: 0,
+    );
+    final ctl = c.read(emcProvider.notifier) as _GivenResult
+      ..show(result(receiver: false));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('emc.detector')), findsNothing);
+    ctl.show(result(receiver: true));
+    await tester.pumpAndSettle();
+    double shown() {
+      final chart = tester.widget<LinePlot>(find.byKey(const Key('emc.chart')));
+      return chart.series.first.decimate(chart.xStart, chart.xEnd, 9).y.first;
+    }
+
+    expect(shown(), 70);
+    await tap(tester, 'emc.detector');
+    for (final (name, level) in [
+      ('Quasi-Spitzenwert', 60),
+      ('Mittelwert', 40),
+    ]) {
+      await tester.tap(find.text(name));
+      await tester.pumpAndSettle();
+      expect(shown(), level);
+    }
+    expect(find.byKey(const Key('emc.receiver')), findsOneWidget);
   });
 
   testWidgets('real edges reach the page', (tester) async {

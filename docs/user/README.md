@@ -220,7 +220,7 @@ next to the conversation (on a phone: in place of it); how tabs and conversation
 | "CLLC converter 400 V ↔ 380 V" | symmetric bidirectional resonant converter, 140 kHz, forward; the direction can be switched |
 | "Bidirectional CLL converter 450 V ↔ 36 V" | resonant converter for battery charging, 102 kHz, n = 12.5; the direction can be switched |
 
-Further examples (own part in the project, drive cycle, optimizer, inductor design) are on the
+Further examples (own part in the project, drive cycle, optimizer, inductor design, mains rectifier) are on the
 start page too. The files are in `examples/projects/` of the repository [jouleon/jouleon](https://github.com/jouleon/jouleon) (one project per
 template, [README](https://github.com/jouleon/jouleon/blob/main/examples/projects/README.md)).
 
@@ -579,6 +579,25 @@ tablet and phone.
 - **Phone and narrow windows.** The plots use the full width; the button "Signals" opens a sheet
   with data source, signal list, computed signals and notes.
 
+#### Spectrum and power
+
+Since 3.14.0 the switch "Time | Spectrum | Power" at the top of the page evaluates the same signals. The example
+"Mains rectifier: harmonics and power factor" on the start page shows both.
+
+- **What is evaluated.** Whole periods of the fundamental at the end of the range between the cursors A and B, or
+  of the visible range without cursors. Zoom to the end of a run, where the signals repeat. "Fundamental" takes a
+  frequency in Hz; without one the whole range counts as one period.
+- **"Spectrum".** RMS value of every harmonic, linear or in dB, also for computed signals. The table gives the RMS
+  value, the mean, the fundamental and the total harmonic distortion: THD_F relative to the fundamental, THD_R
+  relative to the RMS value of the whole signal, the mean included. The download button saves the harmonics as CSV or the chart as PNG.
+- **"Power".** Choose voltage and current of one to three phases. The table gives active power P, apparent power S,
+  reactive power of the fundamental Q1, cos φ1 and the power factor λ = P/S, and the sum of the phases. The current
+  of a source counts into its positive terminal; "Reverse current" makes the power that your device draws positive.
+- **Limits for the mains current.** Classes A to D of IEC 61000-3-2 and two tables of IEC 61000-3-12, with
+  the source of every table. Each harmonic up to order 40 is listed with its limit and the margin. The values were
+  taken from published tables, not from the standard itself: check them against the edition that applies to you.
+  The comparison is calculated and does not replace a test according to the standard.
+
 ### Switching edges with real MOSFETs
 
 A simulation uses ideal switches: they turn on and off without a delay and have no capacitances.
@@ -665,8 +684,11 @@ shows the whole way.
   without ESL. Cables, the circuit board and the coupling between parts are included only if you
   draw them as parts. Radiated emission is not calculated.
 - **"SPICE netlist"** saves the circuit with network and parasitic values to compare it in ngspice.
-- Not possible yet: inverters with a sine PWM, and switching frequencies below 9 kHz. There the
-  receiver sees several spectral lines at once.
+- **Inverters, PFC and mains rectifiers.** Since 3.14.0 the circuit may repeat as slowly as 10 times per second, for
+  example a sine PWM with a fundamental of 50 Hz. Below 20 kHz a receiver sees several spectral lines at once, so
+  Jouleon calculates one: bandwidth 9 kHz, detectors according to CISPR 16-1-1, band B. "Detector" above the
+  chart switches between peak, quasi-peak and average, and every limit is compared with its own detector. These
+  runs take longer, with real edges up to many minutes.
 
 The levels are calculated, not measured. Only a measurement shows whether the equipment meets a
 standard.
@@ -796,6 +818,13 @@ mouse wheel or two fingers zoom, double-click or `0` returns to the starting vie
 rotate. The view adds no number: colours and legend are those of the 2D image, and values are
 read in the 2D image. Faces are drawn back to front without a depth buffer, so strongly
 interlocking bodies can show small drawing errors.
+
+**Stray field.** Since 3.14.0 the card "Stray field" for the templates "Two-wire line" and "Pair of busbars" and for own models with
+coils shows the flux density along a line between two points and the distance from which it stays below a value
+you enter. "Loop of conductors at 1 and 2" has two points of its own: Jouleon gives the flux linkage, the mutual
+inductance and the induced voltage of the loop between them. In a body of revolution it is a coaxial turn through point 1. The template "Pair of busbars" is meant for this.
+The model is two-dimensional. In a planar model the conductors are straight and endless, so the field of a real, short
+arrangement falls faster with the distance. Enclosures and ground planes count only if they are in the model.
 
 **R_ac(f) sweep.** For eddy-current templates, "Calculate R_ac(f)" solves a logarithmic frequency
 range and plots R'_ac (Ω/m) and F_R = R_ac/R_dc. **"Apply to project"** writes the F_R(f)
