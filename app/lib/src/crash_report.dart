@@ -11,6 +11,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -27,6 +28,10 @@ const issueTemplate = 'bug_report.yml';
 
 /// Longest issue URL [issueUrl] builds, in characters (GitHub rejects much longer ones).
 const maxIssueUrlLength = 7500;
+
+/// Longest issue URL on Windows, in characters: the system passes an address on to the browser
+/// only up to INTERNET_MAX_URL_LENGTH (2083, wininet.h) and drops the rest, which is the text.
+const maxIssueUrlLengthWindows = 2000;
 
 /// The abnormal end of the previous app process, as CrashReports.kt reports it.
 class PreviousExit {
@@ -177,14 +182,15 @@ class PreviousExit {
 
 /// URL of a new issue in [issueRepository] with the form [issueTemplate] filled in: [title],
 /// app [version], [platform] and the [details] (error text or log excerpt). [details] is cut
-/// at the end until the URL is at most [maxIssueUrlLength] characters; [truncatedNote] is
-/// appended where it was cut.
+/// at the end until the URL is at most [maxLength] characters; [truncatedNote] is appended where
+/// it was cut.
 Uri issueUrl({
   String title = '',
   required String details,
   String? version,
   String? platform,
   String truncatedNote = '… (truncated, please attach the log file)',
+  int maxLength = maxIssueUrlLength,
 }) {
   Uri build(String d) =>
       Uri.https('github.com', '/$issueRepository/issues/new', {
@@ -196,7 +202,7 @@ Uri issueUrl({
       });
   var uri = build(details);
   var n = details.length;
-  while (uri.toString().length > maxIssueUrlLength && n > 0) {
+  while (uri.toString().length > maxLength && n > 0) {
     n = (n * 0.8).floor();
     uri = build('${details.substring(0, n)}\n$truncatedNote');
   }
@@ -293,7 +299,9 @@ String? get _home => kIsWeb
 /// Shows the text of a report for [title]/[details] to edit, then opens the pre-filled issue
 /// in the browser (an empty [title] leaves the title of the form to the user). The address of
 /// that page carries the text, so GitHub receives it when the page opens: it is shown before.
-/// Tells the user if no browser could be opened.
+/// The text also goes to the clipboard, complete: the page can open without it (the GitHub app
+/// on a phone ignores the fields of the address) or with its start only. Tells the user if no
+/// browser could be opened.
 Future<void> reportOnGitHub(
   BuildContext context, {
   String title = '',
@@ -316,16 +324,31 @@ Future<void> reportOnGitHub(
     ),
   );
   if (report == null) return;
+  var copied = false;
+  if (report.details.trim().isNotEmpty) {
+    try {
+      await Clipboard.setData(ClipboardData(text: report.details));
+      copied = true;
+    } catch (_) {
+      // No clipboard: the address still carries the text.
+    }
+  }
   final uri = issueUrl(
     title: report.title,
     details: report.details,
     version: version,
     platform: platform,
+    maxLength: !kIsWeb && Platform.isWindows
+        ? maxIssueUrlLengthWindows
+        : maxIssueUrlLength,
   );
-  if (!await open(uri.toString())) {
+  final opened = await open(uri.toString());
+  if (!opened) {
     messenger?.showSnackBar(
       SnackBar(content: Text(l10n.errorReportOpenFailed(uri.toString()))),
     );
+  } else if (copied) {
+    messenger?.showSnackBar(SnackBar(content: Text(l10n.errorReportCopied)));
   }
 }
 

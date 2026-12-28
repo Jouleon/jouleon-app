@@ -2,6 +2,7 @@
 // GitHub issue and the report buttons in the error dialog and in About. No Rust library needed.
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jouleon/l10n/l10n.dart';
@@ -95,6 +96,15 @@ void main() {
       long.queryParameters['details'],
       endsWith('please attach the log file)'),
     );
+    // Windows hands shorter addresses to the browser.
+    final windows = issueUrl(
+      details: 'Zeile mit Ümlaut\n' * 2000,
+      version: '3.15.0',
+      maxLength: maxIssueUrlLengthWindows,
+    );
+    expect(windows.toString().length, lessThan(2083));
+    expect(windows.queryParameters['details'], startsWith('Zeile mit Ümlaut'));
+    expect(windows.queryParameters['version'], '3.15.0');
   });
 
   // test/shared/bug_report.yml is a copy of .github/ISSUE_TEMPLATE/bug_report.yml of the
@@ -168,6 +178,22 @@ void main() {
     tester,
   ) async {
     final opened = <String>[];
+    String? clipboard;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          clipboard = (call.arguments as Map)['text'] as String;
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -209,6 +235,7 @@ void main() {
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     expect(opened, isEmpty);
+    expect(clipboard, isNull);
 
     await tester.tap(find.text('go'));
     await tester.pumpAndSettle();
@@ -221,6 +248,9 @@ void main() {
     final q = Uri.parse(opened.single).queryParameters;
     expect(q['details'], 'only this');
     expect(q['title'], 'Error: /home/user/x.jouleon');
+    // jouleon/jouleon#459: the page can open without the text, so it can be pasted.
+    expect(clipboard, 'only this');
+    expect(find.textContaining('is in the clipboard'), findsOneWidget);
   });
 
   test('reports carry no user name of a path and no sign-in of an address', () {
