@@ -1,6 +1,6 @@
 # Play Console: App content answers
 
-Based on what the app does in v1.1.0 (see [docs/privacy.md](../../privacy.md)). Re-check when a
+Based on what the app does in v3.14.0 and later (see [docs/privacy.md](../../privacy.md)). Re-check when a
 feature that uses the network is added.
 
 ## Privacy policy
@@ -29,7 +29,8 @@ no sharing between users. Expected rating: PEGI 3 / Everyone.
 ## Data safety
 
 - **Does your app collect or share any of the required user data types?** **Yes** (only because
-  of the optional cloud assistant; without it nothing leaves the device).
+  of the optional cloud assistant and the optional Git workspace; without them nothing leaves the
+  device).
 - **Is all of the user data collected by your app encrypted in transit?** Yes (HTTPS).
 - **Do you provide a way for users to request that their data is deleted?** Yes: withdrawing
   consent in the app deletes the stored key; chats are not stored by the developer. Data sent to
@@ -40,19 +41,23 @@ Data types:
 | Data type | Collected | Shared | Optional | Purpose |
 |-----------|-----------|--------|----------|---------|
 | App activity → *Other user-generated content* (chat messages, project data sent to the cloud assistant) | Yes, processed ephemerally | No (sent to a service the user chose with their own key, on their request) | Yes, opt-in | App functionality |
+| Photos and videos → *Photos* (photo of a hand-drawn circuit, only with "Read with Claude", asked each time) | Yes, processed ephemerally | No (as above) | Yes, opt-in | App functionality |
+| Personal info → *Name* and *Email address* (author of the commits in a Git workspace, as the user entered them) | Yes | No (sent to a Git host the user chose and signed in to) | Yes, opt-in | App functionality |
+| Files and docs (projects and own part library in a Git workspace) | Yes | No (as above) | Yes, opt-in | App functionality |
 
 The local assistant with Gemini Nano (Android AICore) runs on the device and sends nothing off
 it; it is not a data collection. The app uses the ML Kit GenAI Prompt API for it.
 
-Everything else (location, personal info, financial info, contacts, files and docs, device IDs,
-crash logs, diagnostics): **not collected**. Projects and logs stay on the device. The model
-download from Hugging Face sends no user data.
+Everything else (location, financial info, contacts, device IDs, crash logs, diagnostics): **not
+collected**. Without a Git workspace and the cloud assistant, projects stay on the device; the log
+leaves it only when the user shares it or reports a problem. The model download from Hugging Face
+sends no user data.
 
 The optional Git workspace (since 3.0) sends projects, the own part library and the author name
 and e-mail address the user entered to a Git host the user chose and signed in to, also from the
 background sync (WorkManager, about hourly, off by default). The developer receives
-nothing. Before the next store upload, check in the Play Console whether this user-initiated
-transfer has to be declared (name, e-mail address, files and docs).
+nothing. The table declares this transfer to be on the safe side; check in the Play Console whether
+the exception for user-initiated transfers applies.
 
 ## Foreground service
 

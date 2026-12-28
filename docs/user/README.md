@@ -1056,7 +1056,7 @@ on under "Settings" → "Assistant":
   6 GiB) or Qwen2.5 7B Instruct (4.7 GB, 10 GiB, follows the tools more reliably but answers take
   minutes on a CPU). "Choose file …" uses any other GGUF file.
 - **"Cloud":** Claude from Anthropic, only after you confirm the opt-in dialog that lists what
-  is sent (the conversation and the tool results; no project files). "How to reach Claude"
+  is sent (the conversation, a summary of the open project and the tool results). "How to reach Claude"
   (desktop only) chooses **"API key"** (default: the Anthropic API with your own key) or
   **"Claude subscription"**: Jouleon runs your own installed and signed-in Claude Code
   (`claude`), and usage counts against your Claude plan. Jouleon never sees your sign-in.
@@ -1183,7 +1183,7 @@ Limits of the amplifier models:
 | What | Windows | Linux | Android |
 |------|---------|-------|---------|
 | Program (MSI) | `%LOCALAPPDATA%\Programs\Jouleon` or the folder you chose | where you put the AppImage or tarball | installed app |
-| Settings, recent files, assistant settings (`assistant.json`, incl. a cloud API key) | `%APPDATA%\jouleon` | `~/.config/jouleon` (or `$XDG_CONFIG_HOME/jouleon`) | app-private storage, `config/` |
+| Settings, recent files, assistant settings (`assistant.json`), MCP server settings with its token (`mcp_server.json`) | `%APPDATA%\jouleon` | `~/.config/jouleon` (or `$XDG_CONFIG_HOME/jouleon`) | app-private storage, `config/` |
 | Downloaded models (`models/`), own part library (`user_library.json`), MOSFETs for real switching edges (`detailed_mosfets.json`) | `%LOCALAPPDATA%\jouleon` | `~/.local/share/jouleon` (or `$XDG_DATA_HOME/jouleon`) | app-private storage |
 | Error log (`logs/jouleon.log`, older entries in `jouleon.log.1` … `.3`) | `%LOCALAPPDATA%\jouleon\logs` | `~/.local/share/jouleon/logs` (or `$XDG_DATA_HOME/jouleon/logs`) | app-private storage, `logs/` |
 | Projects | where you save them (`.jouleon`) | where you save them (`.jouleon`) | where you save them with the file dialog |
@@ -1191,15 +1191,17 @@ Limits of the amplifier models:
 | Open side tabs (`side_tabs.json`) | `%APPDATA%\jouleon` | `~/.config/jouleon` | app-private storage, `config/` |
 | Saved conversations (`conversations/`) | `%LOCALAPPDATA%\jouleon` | `~/.local/share/jouleon` (or `$XDG_DATA_HOME/jouleon`) | app-private storage |
 | Active workspace and sync settings (`workspace.json`) | `%APPDATA%\jouleon` | `~/.config/jouleon` | app-private storage, `config/` |
-| Git sign-in (tokens) | Windows Credential Manager | Secret Service (GNOME Keyring, KWallet) | Android Keystore |
+| Git sign-in (tokens), cloud API key | Windows Credential Manager | Secret Service (GNOME Keyring, KWallet) | Android Keystore |
 
 Uninstalling keeps these folders on Windows and Linux; on Android uninstalling deletes the
 app-private storage (settings, models, own library, log), but not your saved projects. To reset Jouleon, close it and delete the settings folder; to
 free disk space, delete `models/`.
 
-The cloud API key is stored **unencrypted** in `assistant.json`, readable only by your user
-account on Linux (file mode 600). Remove it with "Withdraw consent" or by deleting the
-file.
+The cloud API key is kept in the key store of the operating system. On a Linux system without a
+Secret Service there is none: the key is then stored **unencrypted** in `assistant.json`. That file
+and `mcp_server.json` are readable only by your user account on Linux (file mode 600). "Withdraw
+consent" (Settings → Assistant) switches the cloud assistant off and deletes the key. If the text
+of the consent changes with a new version, Jouleon asks for it again.
 
 ---
 
@@ -1663,6 +1665,10 @@ per value, or for all values with **"All mine"** / **"All theirs"**, or per file
 "Apply" merges with your choices. Some files can only be chosen as a whole (the dialog says
 why). Cancelling changes nothing on disk; the conflict waits until you resolve it.
 
+If a sync changes the file of the open project while you have unsaved edits, **"Save"** merges both.
+Only when the same value was changed on both sides, Jouleon asks whether to **"Keep mine"** or
+**"Take theirs"**; "Cancel" writes nothing.
+
 ### Release a version
 
 Tab **"Versions"**, choose "Project" (the open project) or "Library", then **"Release
@@ -1702,6 +1708,14 @@ and the "Tag (e.g. library/v1.0.0)". Its parts then appear in the part pickers n
 uses the same pinned version. When the team releases a newer tag, the entry shows "Newer version
 available: …" and **"Update"** moves the pin; "Edit" and "Remove" change or drop it. Offline the
 cached copy is used.
+
+The pins are part of the workspace, so a sync can bring a library that somebody else pinned. If it
+is on another server than the workspace, or in a folder, Jouleon contacts it only after you chose
+**"Load library"** in this tab; until then its parts are missing and the status shows "Team
+library not loaded". The choice counts for this
+device. A library on another server has its own sign-in ("Sign in to …" on its card); the sign-in
+of the workspace is used only for libraries on the same server. Enter addresses without a user
+name or password.
 
 ### Branches
 

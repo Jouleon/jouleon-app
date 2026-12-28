@@ -622,28 +622,97 @@ class SyncController extends Notifier<SyncState> {
         return _vcs.release(root, prefix, version, notes, c.author, creds);
       });
 
-  /// Credentials for the remote (team library clones use them too).
+  /// The stored sign-in for the workspace's remote.
   Future<VcsCredentialsDto?> credentials() => _creds();
+
+  /// Allows this device to contact the team library at [url] ([WorkspaceConfig.trustsLibrary]).
+  Future<void> trustLibrary(String url) async {
+    final config = state.config;
+    final source = librarySource(url);
+    if (config == null || config.trustedLibraries.contains(source)) return;
+    await updateSettings(
+      config.copyWith(trustedLibraries: [...config.trustedLibraries, source]),
+    );
+  }
+}
+
+/// A pinned team library of the active workspace and what is known about it.
+class TeamLibraryEntry {
+  const TeamLibraryEntry(
+    this.pin, {
+    this.library,
+    this.needsApproval = false,
+    this.failure,
+    this.credentialsHost,
+    this.signedIn = false,
+  });
+
+  final VcsPinnedLibraryDto pin;
+
+  /// The parts at the pinned tag, `null` if they could not be read.
+  final VcsTeamLibraryDto? library;
+
+  /// The user has not allowed this address yet; nothing was contacted.
+  final bool needsApproval;
+
+  /// Why [library] is missing.
+  final VcsFailure? failure;
+
+  /// Host whose stored sign-in is used, `null` if none fits this address.
+  final String? credentialsHost;
+
+  /// `true` if the key store has a sign-in for [credentialsHost].
+  final bool signedIn;
 }
 
 /// The pinned team libraries of the active workspace with their parts at the pinned tags.
-final teamLibrariesProvider = FutureProvider<List<VcsTeamLibraryDto>>((
+final teamLibrariesProvider = FutureProvider<List<TeamLibraryEntry>>((
   ref,
 ) async {
   final root = ref.watch(activeWorkspaceRootProvider);
-  // Re-read after a sync (a pull may change the pins).
+  // Re-read after a sync (a pull may change the pins) and after the user allowed an address.
   ref.watch(syncProvider.select((s) => s.status?.head));
-  if (root == null) return const [];
+  final ready = ref.watch(syncProvider.select((s) => s.status != null));
+  final remote = ref.watch(syncProvider.select((s) => s.status?.remoteUrl));
+  ref.watch(syncProvider.select((s) => s.config?.trustedLibraries));
+  final config = ref.read(syncProvider).config;
+  if (root == null || config == null || !ready) return const [];
   final vcs = ref.read(vcsServiceProvider);
+  final tokens = ref.read(tokenStoreProvider);
   final manifest = await vcs.manifest(root);
-  final creds = await ref.read(syncProvider.notifier).credentials();
-  final out = <VcsTeamLibraryDto>[];
+  final out = <TeamLibraryEntry>[];
   for (final pin in manifest.libraries) {
-    try {
-      out.add(await vcs.teamLibrary(root, pin.name, creds));
-    } catch (_) {
-      // A library that cannot be cloned shows as missing in the workspace page.
+    // A sync changed the pins or the settings: a new run reads them.
+    if (!ref.mounted) return out;
+    if (!config.trustsLibrary(pin.url, remote)) {
+      out.add(TeamLibraryEntry(pin, needsApproval: true));
+      continue;
     }
+    final host = libraryCredentialsHost(pin.url, remote);
+    final creds = host == null ? null : await tokens.read(host);
+    VcsTeamLibraryDto? library;
+    VcsFailure? failure;
+    try {
+      library = await vcs.teamLibrary(root, pin.name, pin.url, creds);
+    } catch (e) {
+      failure = e is VcsFailure ? e : VcsFailure.of(e);
+    }
+    out.add(
+      TeamLibraryEntry(
+        pin,
+        library: library,
+        failure: failure,
+        credentialsHost: host,
+        signedIn: creds != null,
+      ),
+    );
   }
   return out;
 });
+
+/// `true` while a team library waits for the user to allow its address; its parts are missing.
+final teamLibraryWaitsProvider = Provider<bool>(
+  (ref) =>
+      ref.watch(teamLibrariesProvider).value?.any((t) => t.needsApproval) ??
+      false,
+);

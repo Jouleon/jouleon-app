@@ -168,29 +168,12 @@ class _WorkspaceCardState extends ConsumerState<WorkspaceCard> {
         final f = e is VcsFailure ? e : VcsFailure.of(e);
         final host = remoteHost(url);
         if (!f.authNeeded || host == null || !mounted) rethrow;
-        final creds = await _askCredentials(host);
+        final creds = await askCredentials(context, host);
         if (creds == null) rethrow;
         await ref.read(tokenStoreProvider).write(host.toLowerCase(), creds);
         await run();
       }
     });
-  }
-
-  /// Asks for credentials for [host]: the GitHub device flow for github.com (when the OAuth
-  /// client id is set), a token otherwise. `null` when the user cancels.
-  Future<VcsCredentialsDto?> _askCredentials(String host) async {
-    if (host == 'github.com' && githubOAuthClientId.isNotEmpty) {
-      return showDialog<VcsCredentialsDto>(
-        context: context,
-        barrierDismissible: false,
-        builder: (_) => const DeviceFlowDialog(clientId: githubOAuthClientId),
-      );
-    }
-    final r = await showDialog<(String, VcsCredentialsDto)>(
-      context: context,
-      builder: (_) => TokenDialog(host: host),
-    );
-    return r?.$2;
   }
 
   Future<void> _openExisting() async {
@@ -533,11 +516,34 @@ class _NameFolderDialogState extends State<_NameFolderDialog> {
   }
 }
 
+/// Asks for credentials for [host]: the GitHub device flow for github.com (when the OAuth
+/// client id is set), a token otherwise. `null` when the user cancels.
+Future<VcsCredentialsDto?> askCredentials(
+  BuildContext context,
+  String host,
+) async {
+  if (host == 'github.com' && githubOAuthClientId.isNotEmpty) {
+    return showDialog<VcsCredentialsDto>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const DeviceFlowDialog(clientId: githubOAuthClientId),
+    );
+  }
+  final r = await showDialog<(String, VcsCredentialsDto)>(
+    context: context,
+    builder: (_) => TokenDialog(host: host, fixedHost: true),
+  );
+  return r?.$2;
+}
+
 /// Personal access token for any host. The token field is obscured and never logged.
 class TokenDialog extends StatefulWidget {
-  const TokenDialog({required this.host, super.key});
+  const TokenDialog({required this.host, this.fixedHost = false, super.key});
 
   final String host;
+
+  /// The token is stored for [host], which cannot be changed.
+  final bool fixedHost;
 
   @override
   State<TokenDialog> createState() => _TokenDialogState();
@@ -570,6 +576,7 @@ class _TokenDialogState extends State<TokenDialog> {
           TextField(
             key: const Key('dialog.token.host'),
             controller: _host,
+            enabled: !widget.fixedHost,
             decoration: InputDecoration(labelText: l.workspaceTokenHostLabel),
             onChanged: (_) => setState(() {}),
           ),

@@ -225,6 +225,8 @@ final userLibraryProvider =
 class UserLibraryController extends AsyncNotifier<UserLibraryState> {
   @override
   Future<UserLibraryState> build() async {
+    // A sync of the workspace may bring records of another device.
+    ref.watch(syncProvider.select((s) => s.status?.head));
     try {
       final json = await ref.watch(userLibraryStoreProvider).load();
       return _parse(json);
@@ -243,6 +245,17 @@ class UserLibraryController extends AsyncNotifier<UserLibraryState> {
     } catch (e) {
       return UserLibraryState(json: json, error: e.toString());
     }
+  }
+
+  /// The stored library read again, for adding a record to it: saving replaces the whole
+  /// library, so records that a sync brought in the meantime must be in the text. Throws if it
+  /// cannot be read, because saving would then delete its records.
+  Future<String?> reload() async {
+    final json = await ref.read(userLibraryStoreProvider).load();
+    final s = _parse(json);
+    state = AsyncData(s);
+    if (s.error != null) throw Exception(s.error);
+    return s.json;
   }
 
   /// Stores [json] (from [DatasheetService.save]).
@@ -720,7 +733,7 @@ class _DatasheetImportFormState extends ConsumerState<DatasheetImportForm> {
     if (_error != null) return;
     setState(() => _busy = true);
     try {
-      final lib = ref.read(userLibraryProvider).value?.json;
+      final lib = await ref.read(userLibraryProvider.notifier).reload();
       final out = await _svc.save(
         _view.candidateJson,
         DatasheetConfirmDto(

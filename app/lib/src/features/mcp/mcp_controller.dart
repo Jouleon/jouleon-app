@@ -7,10 +7,12 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../platform.dart';
 import '../../rust/api.dart';
+import '../../private_file.dart';
 import '../project/project_controller.dart';
 import '../project/project_io.dart' show jouleonConfigFile;
 import '../../messages.dart';
@@ -67,18 +69,34 @@ abstract interface class McpSettingsStore {
 
 /// Stores the settings as JSON in [jouleonConfigFile] `mcp_server.json`. Does nothing under
 /// `flutter test`, so tests never pick up (or change) the developer's own settings.
+///
+/// The file holds the bearer token, so only the user's account can read it
+/// ([writePrivateFile]).
 class JsonMcpSettingsStore implements McpSettingsStore {
-  const JsonMcpSettingsStore();
+  const JsonMcpSettingsStore({this.file});
 
-  File? _file() => Platform.environment.containsKey('FLUTTER_TEST')
-      ? null
-      : jouleonConfigFile('mcp_server.json');
+  /// The settings file instead of the one in the config folder (tests).
+  final File? file;
+
+  File? _file() =>
+      file ??
+      (kIsWeb || Platform.environment.containsKey('FLUTTER_TEST')
+          ? null
+          : jouleonConfigFile('mcp_server.json'));
+
+  /// Makes the file of an older version private at the start of the app, not only when the
+  /// settings are opened.
+  Future<void> protect() async {
+    final f = _file();
+    if (f != null) await makePrivate(f);
+  }
 
   @override
   Future<McpSettings?> load() async {
     try {
       final f = _file();
       if (f == null || !await f.exists()) return null;
+      await makePrivate(f);
       final data = jsonDecode(await f.readAsString());
       if (data is! Map) return null;
       final enabled = data['enabled'],
@@ -102,15 +120,21 @@ class JsonMcpSettingsStore implements McpSettingsStore {
     try {
       final f = _file();
       if (f == null) return;
-      await f.parent.create(recursive: true);
-      await f.writeAsString(
-        jsonEncode({
-          'enabled': settings.enabled,
-          'port': settings.port,
-          if (settings.token != null) 'token': settings.token,
-        }),
-        flush: true,
-      );
+      Map<String, Object?> data({required bool token}) => {
+        'enabled': settings.enabled,
+        'port': settings.port,
+        if (token && settings.token != null) 'token': settings.token,
+      };
+      try {
+        await writePrivateFile(f, jsonEncode(data(token: true)));
+      } on FileSystemException {
+        // No private file is possible here: keep the choice, but not the token.
+        await writePrivateFile(
+          f,
+          jsonEncode(data(token: false)),
+          secret: false,
+        );
+      }
     } catch (_) {
       // Never fail the switch because the settings could not be written.
     }

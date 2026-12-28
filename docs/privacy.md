@@ -1,6 +1,6 @@
 # Jouleon privacy policy
 
-Last updated: 26 December 2026 · applies to Jouleon 1.1.0 and later on Android, Windows and Linux,
+Last updated: 28 December 2026 · applies to Jouleon 1.1.0 and later on Android, Windows and Linux,
 and to the web demo.
 
 Jouleon is an electro-thermal loss simulation for power electronics. It works **offline by
@@ -17,8 +17,12 @@ default**.
 
 - Your projects (`.jouleon` files) are stored where you save them. On Android you choose the
   location with the system file dialog; Jouleon only gets access to the files you pick.
-- Settings, the list of recent files, your own part library, downloaded assistant models and an
-  error log are stored in the app's private storage. Uninstalling the app deletes them; they are not included in Android backups or device transfers.
+- Settings, the list of recent files, your own part library, saved conversations with the
+  assistant, downloaded assistant models and an error log are stored on the device. On Android they
+  are in the app's private storage: uninstalling the app deletes them, and they are not included
+  in Android backups or device transfers. On Windows and Linux they are in the folders of your
+  user account and stay there after you uninstall Jouleon; the user guide lists the folders
+  (section 13), so that you can delete them. You can delete a saved conversation in the app.
 - Calculations run entirely on your device.
 - Photos of hand-drawn circuits that you take or choose for the import are processed on your
   device and not saved by Jouleon. On Android the camera app and the gallery hand a photo over as a
@@ -26,9 +30,11 @@ default**.
   leaves the device only if you let Claude read it, see "Cloud assistant" below.
 - Error reports: the error log stays on your device. After a crash, Jouleon reads what Android
   recorded about it (exit reason and the app's own system log entries) and writes it to the
-  error log. Nothing is sent automatically. Only if you tap "Share log" or "Report on GitHub"
-  is the log or an excerpt (app version, operating system, device model, error text, possibly
-  file names) handed to the app or browser you choose; you see and can edit it before sending.
+  error log. Nothing is sent automatically. "Share log" hands the whole log to the app you choose.
+  "Report on GitHub" first shows the text of the report (error text or the end of the log,
+  possibly with file names), which you can edit. When you then choose "Open page", your browser
+  opens a page on github.com with this text, the app version and the operating system in its
+  address, so GitHub receives them. The report becomes public only when you submit it there.
 
 ## On-device assistant (Android)
 
@@ -59,7 +65,8 @@ All are off until you set them up in *Settings*.
 2. **Cloud assistant (opt-in).** If you enter your own Anthropic API key and agree to the notice
    in the app, your chat messages, the open project and the results of the calculation tools are
    sent over an encrypted connection (HTTPS) to Anthropic's API to generate the answers. The key
-   is stored only on your device. Anthropic processes this data under your own API account and
+   is stored only on your device, in the key store of the operating system (on Linux without one,
+   in a settings file that only your user account can read). Anthropic processes this data under your own API account and
    its terms: https://www.anthropic.com/legal/privacy. You can withdraw consent in the app at any
    time ("Withdraw consent"), which deletes the stored key.
    On desktop you can choose "Claude subscription" instead of an API key: the same data is then
@@ -71,13 +78,20 @@ All are off until you set them up in *Settings*.
    example GitHub), Jouleon sends your projects, your own part library and the author name and
    e-mail address you entered to that host, and fetches changes from it. In automatic mode this
    also happens by itself after a save; if you turn on "Sync in the background" (Android, off
-   by default), also about every hour while the app is not open. In manual mode nothing is sent
-   until you press the button. On
+   by default), also about every hour while the app is not open. In manual mode your files are
+   sent only when you press the button. On
    GitHub, Jouleon also creates pull requests and releases (with the project file and the PDF
    report) when you ask for them. Who can read the data depends on your repository; the host's
    own privacy policy applies. The sign-in token is stored only in the key store of your
    operating system and sent only to that host (for GitHub also to its programming interface at
    `api.github.com` and `uploads.github.com`). "Sign out" deletes it.
+   If the workspace uses team libraries, Jouleon fetches them by itself, in both modes. A library
+   on another server than the workspace is contacted only after you allowed it on this device;
+   that server then sees your IP address and, if you signed in to it, that sign-in.
+4. **MCP server (Windows and Linux).** If you switch it on, programs on your computer that know its
+   token, for example an AI agent you set up, can read the open project and use the calculation
+   tools. The server accepts connections from your computer only. What such a program does with
+   the data is governed by its own terms.
 
 ## Permissions (Android)
 

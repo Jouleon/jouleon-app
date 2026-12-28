@@ -46,7 +46,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1084757825;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 274570171;
 
 // Section: executor
 
@@ -10352,6 +10352,41 @@ fn wire__crate__api__vcs_merge_branch_impl(
         },
     )
 }
+fn wire__crate__api__vcs_merge_project_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "vcs_merge_project",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_base = <String>::sse_decode(&mut deserializer);
+            let api_ours = <String>::sse_decode(&mut deserializer);
+            let api_theirs = <String>::sse_decode(&mut deserializer);
+            let api_side = <Option<crate::api::VcsSideDto>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Ok::<_, ()>(crate::api::vcs_merge_project(
+                    api_base, api_ours, api_theirs, api_side,
+                ))?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
 fn wire__crate__api__vcs_next_versions_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -10904,13 +10939,14 @@ fn wire__crate__api__vcs_team_library_impl(
                 flutter_rust_bridge::for_generated::SseDeserializer::new(message);
             let api_root = <String>::sse_decode(&mut deserializer);
             let api_name = <String>::sse_decode(&mut deserializer);
+            let api_url = <String>::sse_decode(&mut deserializer);
             let api_credentials =
                 <Option<crate::api::VcsCredentialsDto>>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, String>((move || {
                     let output_ok =
-                        crate::api::vcs_team_library(api_root, api_name, api_credentials)?;
+                        crate::api::vcs_team_library(api_root, api_name, api_url, api_credentials)?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
@@ -17033,6 +17069,17 @@ impl SseDecode for Option<crate::api::VcsCredentialsDto> {
     }
 }
 
+impl SseDecode for Option<crate::api::VcsSideDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::VcsSideDto>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
 impl SseDecode for Option<crate::api::WindowStatsDto> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -20270,6 +20317,20 @@ impl SseDecode for crate::api::VcsResolutionsDto {
     }
 }
 
+impl SseDecode for crate::api::VcsSaveMergeDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_json = <Option<String>>::sse_decode(deserializer);
+        let mut var_conflicts = <Vec<crate::api::VcsValueConflictDto>>::sse_decode(deserializer);
+        let mut var_reason = <Option<String>>::sse_decode(deserializer);
+        return crate::api::VcsSaveMergeDto {
+            json: var_json,
+            conflicts: var_conflicts,
+            reason: var_reason,
+        };
+    }
+}
+
 impl SseDecode for crate::api::VcsSideDto {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -20620,22 +20681,22 @@ fn pde_ffi_dispatcher_primary_impl(
         260 => wire__crate__api__vcs_library_save_impl(port, ptr, rust_vec_len, data_len),
         261 => wire__crate__api__vcs_manifest_impl(port, ptr, rust_vec_len, data_len),
         262 => wire__crate__api__vcs_merge_branch_impl(port, ptr, rust_vec_len, data_len),
-        263 => wire__crate__api__vcs_next_versions_impl(port, ptr, rust_vec_len, data_len),
-        264 => wire__crate__api__vcs_pin_library_impl(port, ptr, rust_vec_len, data_len),
-        266 => wire__crate__api__vcs_pull_impl(port, ptr, rust_vec_len, data_len),
-        267 => wire__crate__api__vcs_pull_request_url_impl(port, ptr, rust_vec_len, data_len),
-        268 => wire__crate__api__vcs_push_impl(port, ptr, rust_vec_len, data_len),
-        270 => wire__crate__api__vcs_release_impl(port, ptr, rust_vec_len, data_len),
-        272 => {
+        264 => wire__crate__api__vcs_next_versions_impl(port, ptr, rust_vec_len, data_len),
+        265 => wire__crate__api__vcs_pin_library_impl(port, ptr, rust_vec_len, data_len),
+        267 => wire__crate__api__vcs_pull_impl(port, ptr, rust_vec_len, data_len),
+        268 => wire__crate__api__vcs_pull_request_url_impl(port, ptr, rust_vec_len, data_len),
+        269 => wire__crate__api__vcs_push_impl(port, ptr, rust_vec_len, data_len),
+        271 => wire__crate__api__vcs_release_impl(port, ptr, rust_vec_len, data_len),
+        273 => {
             wire__crate__api__vcs_resolutions_dto_default_impl(port, ptr, rust_vec_len, data_len)
         }
-        273 => wire__crate__api__vcs_restore_impl(port, ptr, rust_vec_len, data_len),
-        274 => wire__crate__api__vcs_set_remote_impl(port, ptr, rust_vec_len, data_len),
-        275 => wire__crate__api__vcs_status_impl(port, ptr, rust_vec_len, data_len),
-        276 => wire__crate__api__vcs_switch_branch_impl(port, ptr, rust_vec_len, data_len),
-        277 => wire__crate__api__vcs_tags_impl(port, ptr, rust_vec_len, data_len),
-        278 => wire__crate__api__vcs_team_library_impl(port, ptr, rust_vec_len, data_len),
-        279 => wire__crate__api__vcs_unpin_library_impl(port, ptr, rust_vec_len, data_len),
+        274 => wire__crate__api__vcs_restore_impl(port, ptr, rust_vec_len, data_len),
+        275 => wire__crate__api__vcs_set_remote_impl(port, ptr, rust_vec_len, data_len),
+        276 => wire__crate__api__vcs_status_impl(port, ptr, rust_vec_len, data_len),
+        277 => wire__crate__api__vcs_switch_branch_impl(port, ptr, rust_vec_len, data_len),
+        278 => wire__crate__api__vcs_tags_impl(port, ptr, rust_vec_len, data_len),
+        279 => wire__crate__api__vcs_team_library_impl(port, ptr, rust_vec_len, data_len),
+        280 => wire__crate__api__vcs_unpin_library_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -20840,10 +20901,11 @@ fn pde_ffi_dispatcher_sync_impl(
         243 => wire__crate__api__vcs_available_impl(ptr, rust_vec_len, data_len),
         257 => wire__crate__api__vcs_join_libraries_impl(ptr, rust_vec_len, data_len),
         259 => wire__crate__api__vcs_library_record_path_impl(ptr, rust_vec_len, data_len),
-        265 => wire__crate__api__vcs_project_path_impl(ptr, rust_vec_len, data_len),
-        269 => wire__crate__api__vcs_relative_path_impl(ptr, rust_vec_len, data_len),
-        271 => wire__crate__api__vcs_release_prefix_impl(ptr, rust_vec_len, data_len),
-        280 => wire__crate__api__vcs_values_impl(ptr, rust_vec_len, data_len),
+        263 => wire__crate__api__vcs_merge_project_impl(ptr, rust_vec_len, data_len),
+        266 => wire__crate__api__vcs_project_path_impl(ptr, rust_vec_len, data_len),
+        270 => wire__crate__api__vcs_relative_path_impl(ptr, rust_vec_len, data_len),
+        272 => wire__crate__api__vcs_release_prefix_impl(ptr, rust_vec_len, data_len),
+        281 => wire__crate__api__vcs_values_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -28593,6 +28655,25 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::VcsResolutionsDto>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::VcsSaveMergeDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.json.into_into_dart().into_dart(),
+            self.conflicts.into_into_dart().into_dart(),
+            self.reason.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::VcsSaveMergeDto {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::VcsSaveMergeDto>
+    for crate::api::VcsSaveMergeDto
+{
+    fn into_into_dart(self) -> crate::api::VcsSaveMergeDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::VcsSideDto {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         match self {
@@ -33162,6 +33243,16 @@ impl SseEncode for Option<crate::api::VcsCredentialsDto> {
     }
 }
 
+impl SseEncode for Option<crate::api::VcsSideDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::VcsSideDto>::sse_encode(value, serializer);
+        }
+    }
+}
+
 impl SseEncode for Option<crate::api::WindowStatsDto> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -35533,6 +35624,15 @@ impl SseEncode for crate::api::VcsResolutionsDto {
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <Vec<crate::api::VcsValueResolutionDto>>::sse_encode(self.values, serializer);
         <Vec<crate::api::VcsFileResolutionDto>>::sse_encode(self.files, serializer);
+    }
+}
+
+impl SseEncode for crate::api::VcsSaveMergeDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Option<String>>::sse_encode(self.json, serializer);
+        <Vec<crate::api::VcsValueConflictDto>>::sse_encode(self.conflicts, serializer);
+        <Option<String>>::sse_encode(self.reason, serializer);
     }
 }
 

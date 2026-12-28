@@ -38,9 +38,8 @@ final userLibraryJsonProvider = Provider<String?>((ref) {
   final own = lib == null || lib.error != null ? null : lib.json;
   final team = [
     for (final t
-        in ref.watch(teamLibrariesProvider).value ??
-            const <VcsTeamLibraryDto>[])
-      if (t.libraryJson != null) t.libraryJson!,
+        in ref.watch(teamLibrariesProvider).value ?? const <TeamLibraryEntry>[])
+      ?t.library?.libraryJson,
   ];
   if (team.isEmpty) return own;
   try {
@@ -532,11 +531,20 @@ class ProjectController extends Notifier<ProjectState> {
   }
 
   /// Loads a project from `.jouleon` [json]; throws the Rust error text if it is invalid.
-  void open(String json, String path) => state = _loaded(
-    projectFileFromJson(json: json),
-    path,
-    state.generation + 1,
-  );
+  void open(String json, String path) {
+    state = _loaded(
+      projectFileFromJson(json: json),
+      path,
+      state.generation + 1,
+    );
+    _disk = (path: path, text: json);
+  }
+
+  /// Text of the project's file when this editor last read or wrote it, `null` for a project
+  /// without a file. A file that differs from it was changed by something else, e.g. a sync.
+  String? get diskText => _disk?.path == state.path ? _disk?.text : null;
+
+  ({String path, String text})? _disk;
 
   /// Loads a bundled example from its `.jouleon` [json] as a new, unsaved project (no path,
   /// so "Save" asks where to write it); throws the Rust error text if it is invalid.
@@ -669,6 +677,7 @@ class ProjectController extends Notifier<ProjectState> {
   /// components, as [toJson] wrote it).
   void markSaved(String path, String json) {
     _json = json;
+    _disk = (path: path, text: json);
     state = ProjectState(
       project: _withoutUnused(state.project),
       simulation: state.simulation,

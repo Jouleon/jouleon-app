@@ -147,6 +147,47 @@ class FakeVcs implements VcsService {
       calls.add('library');
 
   @override
+  VcsSaveMergeDto mergeProject(
+    String base,
+    String ours,
+    String theirs,
+    VcsSideDto? side,
+  ) => const RustVcsService().mergeProject(base, ours, theirs, side);
+
+  List<VcsPinnedLibraryDto> pins = [];
+
+  /// Library text per address; one that is missing answers "sign-in required" without
+  /// credentials.
+  final teamJson = <String, String>{};
+
+  @override
+  Future<VcsManifestDto> manifest(String root) async =>
+      VcsManifestDto(name: 'Team', libraries: pins);
+
+  @override
+  Future<VcsManifestDto> pinLibrary(String root, VcsPinnedLibraryDto p) {
+    pins = [...pins.where((o) => o.name != p.name), p];
+    return manifest(root);
+  }
+
+  @override
+  Future<VcsTeamLibraryDto> teamLibrary(
+    String root,
+    String name,
+    String url,
+    VcsCredentialsDto? creds,
+  ) async {
+    final pin = pins.firstWhere((p) => p.name == name);
+    if (pin.url != url) throw const VcsFailure('invalid', 'address changed');
+    calls.add('team ${pin.url} ${creds?.token ?? 'anonymous'}');
+    final json = teamJson[pin.url];
+    if (json == null && creds == null) {
+      throw const VcsFailure('auth', 'sign-in required');
+    }
+    return VcsTeamLibraryDto(pin: pin, libraryJson: json, offline: false);
+  }
+
+  @override
   dynamic noSuchMethod(Invocation invocation) =>
       throw UnimplementedError(invocation.memberName.toString());
 }

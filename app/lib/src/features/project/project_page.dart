@@ -1,6 +1,6 @@
 // Project workspace: File menu and shortcuts, parameter editor, results pane.
 import 'dart:async' show scheduleMicrotask, unawaited;
-import 'dart:io' show Directory, File, Platform;
+import 'dart:io' show Directory, File, PathNotFoundException, Platform;
 import 'dart:ui' show AppExitResponse;
 
 import 'package:flutter/services.dart';
@@ -21,6 +21,7 @@ import '../schematic/schematic_project.dart';
 import '../start/start_panel.dart';
 import '../workspace/sync_controller.dart';
 import '../workspace/vcs_service.dart';
+import '../workspace/save_conflict.dart';
 import '../workspace/workspace_screen.dart' show reloadOpenProject;
 import '../../error_log.dart';
 import '../../layout.dart';
@@ -494,8 +495,15 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace> {
   Future<bool> _writeTo(String path) async {
     try {
       final json = _ctl.toJson();
-      await _fs.write(path, json);
-      _ctl.markSaved(path, json);
+      final text = await _withChangesOnDisk(path, json);
+      if (text == null) return false;
+      await _fs.write(path, text);
+      if (text == json) {
+        _ctl.markSaved(path, json);
+      } else {
+        _ctl.open(text, path);
+        _snack(currentL10n.projectSaveMerged);
+      }
       await ref.read(recentFilesProvider.notifier).add(path);
       // A workspace file: commit (automatic mode) and push a few seconds later.
       unawaited(ref.read(syncProvider.notifier).afterSave(path));
@@ -504,6 +512,42 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace> {
       ErrorReporter.instance.reportFfi(e, st, 'save to $path');
       _snack(currentL10n.projectSaveFailed(localizedError(e)));
       return false;
+    }
+  }
+
+  /// The text to write to [path] for the project [json]: [json] itself, or, when a sync changed
+  /// this workspace file after the editor read it, both changes merged by meaning. Asks the
+  /// user about values that both sides changed; `null` if the save was cancelled.
+  Future<String?> _withChangesOnDisk(String path, String json) async {
+    var known = _ctl.diskText;
+    final base = known;
+    if (base == null ||
+        path != ref.read(projectProvider).path ||
+        isContentUri(path) ||
+        !ref.read(syncProvider.notifier).contains(path)) {
+      return json;
+    }
+    var text = json;
+    while (true) {
+      final String disk;
+      try {
+        disk = await _fs.read(path);
+      } on PathNotFoundException {
+        return text;
+      }
+      if (disk == known || disk == text) return text;
+      // Changed, perhaps once more while the dialog was open: merge with the newest state.
+      known = disk;
+      if (!mounted) return null;
+      final merged = await mergeForSave(
+        context,
+        ref.read(vcsServiceProvider),
+        base: base,
+        ours: json,
+        theirs: disk,
+      );
+      if (merged == null) return null;
+      text = merged;
     }
   }
 

@@ -208,30 +208,56 @@ String platformDescription() => kIsWeb
     ? 'web'
     : '${Platform.operatingSystem} ${Platform.operatingSystemVersion}';
 
-/// Opens [target] (a web link or, on desktop, a folder) with the system (web: in a new tab);
-/// `false` if that is not possible here.
+/// The address [target] if it is a web address that may be opened, else `null`: `https` or
+/// `http` (a Git server in the local network) with a host. Links can come from a workspace or a server, and the system would also start programs
+/// or other apps for other schemes, files and folders.
+String? webAddress(String target) {
+  final uri = Uri.tryParse(target.trim());
+  return uri != null &&
+          (uri.isScheme('https') || uri.isScheme('http')) &&
+          uri.host.isNotEmpty
+      ? uri.toString()
+      : null;
+}
+
+/// Opens the web address [target] in the browser (web: in a new tab); `false` if that is not
+/// possible here or [target] is no [webAddress].
 Future<bool> openExternal(String target) async {
+  final url = webAddress(target);
+  if (url == null) return false;
   try {
     if (kIsWeb) {
-      openInNewTab(target);
-      return true;
+      openInNewTab(url);
+    } else if (Platform.isAndroid) {
+      await AndroidPlatform.openUrl(url);
+    } else if (Platform.isWindows) {
+      await Process.start('rundll32', [
+        'url.dll,FileProtocolHandler',
+        url,
+      ], mode: ProcessStartMode.detached);
+    } else {
+      await Process.start(Platform.isMacOS ? 'open' : 'xdg-open', [
+        url,
+      ], mode: ProcessStartMode.detached);
     }
-    if (Platform.isAndroid) {
-      await AndroidPlatform.openUrl(target);
-      return true;
-    }
-    if (Platform.isWindows) {
-      final isUrl = target.startsWith('http');
-      await Process.start(
-        isUrl ? 'rundll32' : 'explorer',
-        isUrl ? ['url.dll,FileProtocolHandler', target] : [target],
-        mode: ProcessStartMode.detached,
-      );
-      return true;
-    }
-    await Process.start(Platform.isMacOS ? 'open' : 'xdg-open', [
-      target,
-    ], mode: ProcessStartMode.detached);
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+/// Shows [folder] in the file manager (desktop); `false` if that is not possible here.
+Future<bool> _openFolder(Directory folder) async {
+  try {
+    await Process.start(
+      Platform.isWindows
+          ? 'explorer'
+          : Platform.isMacOS
+          ? 'open'
+          : 'xdg-open',
+      [folder.path],
+      mode: ProcessStartMode.detached,
+    );
     return true;
   } catch (_) {
     return false;
@@ -243,9 +269,31 @@ final openExternalProvider = Provider<Future<bool> Function(String target)>(
   (ref) => openExternal,
 );
 
-/// Opens the pre-filled issue for [title]/[details] in the browser (an empty [title] leaves the
-/// title of the form to the user); tells the user if no
-/// browser could be opened.
+/// [text] without the user's name in folder paths ([home] and the usual home folders) and
+/// without user names and passwords in web addresses.
+String withoutPersonalPaths(String text, {String? home}) {
+  var s = text;
+  if (home != null && home.length > 3) s = s.replaceAll(home, '~');
+  return s
+      .replaceAllMapped(
+        RegExp(r'([A-Za-z]:(?:\\{1,2}|/)Users(?:\\{1,2}|/))[^\\/"\n:]+'),
+        (m) => '${m[1]}user',
+      )
+      .replaceAllMapped(
+        RegExp(r'''(/(?:home|Users)/)[^/\s"':]+'''),
+        (m) => '${m[1]}user',
+      )
+      .replaceAll(RegExp(r'(?<=://)[^/\s@]+@'), '');
+}
+
+String? get _home => kIsWeb
+    ? null
+    : Platform.environment[Platform.isWindows ? 'USERPROFILE' : 'HOME'];
+
+/// Shows the text of a report for [title]/[details] to edit, then opens the pre-filled issue
+/// in the browser (an empty [title] leaves the title of the form to the user). The address of
+/// that page carries the text, so GitHub receives it when the page opens: it is shown before.
+/// Tells the user if no browser could be opened.
 Future<void> reportOnGitHub(
   BuildContext context, {
   String title = '',
@@ -254,15 +302,118 @@ Future<void> reportOnGitHub(
 }) async {
   final l10n = context.l10n;
   final messenger = ScaffoldMessenger.maybeOf(context);
-  final uri = issueUrl(
-    title: title,
-    details: details,
-    version: version,
-    platform: platformDescription(),
+  final open = ProviderScope.containerOf(
+    context,
+    listen: false,
+  ).read(openExternalProvider);
+  final platform = platformDescription();
+  final report = await showDialog<({String title, String details})>(
+    context: context,
+    builder: (_) => ReportDialog(
+      title: withoutPersonalPaths(title, home: _home),
+      details: withoutPersonalPaths(details, home: _home),
+      system: [?version, platform].join(', '),
+    ),
   );
-  if (!await openExternal(uri.toString())) {
+  if (report == null) return;
+  final uri = issueUrl(
+    title: report.title,
+    details: report.details,
+    version: version,
+    platform: platform,
+  );
+  if (!await open(uri.toString())) {
     messenger?.showSnackBar(
       SnackBar(content: Text(l10n.errorReportOpenFailed(uri.toString()))),
+    );
+  }
+}
+
+/// The report before it leaves the device: title and text to edit, version and system.
+class ReportDialog extends StatefulWidget {
+  const ReportDialog({
+    required this.title,
+    required this.details,
+    required this.system,
+    super.key,
+  });
+
+  final String title;
+  final String details;
+
+  /// Version and operating system, sent with the text.
+  final String system;
+
+  @override
+  State<ReportDialog> createState() => _ReportDialogState();
+}
+
+class _ReportDialogState extends State<ReportDialog> {
+  late final _title = TextEditingController(text: widget.title);
+  late final _details = TextEditingController(text: widget.details);
+
+  @override
+  void dispose() {
+    _title.dispose();
+    _details.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return AlertDialog(
+      key: const Key('dialog.report'),
+      scrollable: true,
+      title: Text(l10n.errorDialogReportButton),
+      content: SizedBox(
+        width: 560,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l10n.errorReportCheck),
+            const SizedBox(height: 12),
+            TextField(
+              key: const Key('dialog.report.title'),
+              controller: _title,
+              decoration: InputDecoration(
+                labelText: l10n.errorReportTitleLabel,
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              key: const Key('dialog.report.details'),
+              controller: _details,
+              minLines: 3,
+              maxLines: 10,
+              style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+              decoration: InputDecoration(
+                labelText: l10n.errorReportDetailsLabel,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              l10n.errorReportSystem(widget.system),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.errorReportCancel),
+        ),
+        FilledButton(
+          key: const Key('dialog.report.open'),
+          onPressed: () => Navigator.pop(context, (
+            title: _title.text.trim(),
+            details: _details.text,
+          )),
+          child: Text(l10n.errorReportOpen),
+        ),
+      ],
     );
   }
 }
@@ -283,7 +434,7 @@ Future<void> shareOrOpenLog(BuildContext context, ErrorLog log) async {
       );
     } else {
       final dir = log.directory;
-      if (dir == null || !await openExternal(dir.path)) {
+      if (dir == null || !await _openFolder(dir)) {
         throw StateError(dir?.path ?? '-');
       }
     }

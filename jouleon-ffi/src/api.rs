@@ -4073,6 +4073,17 @@ pub struct VcsResolutionsDto {
     pub files: Vec<VcsFileResolutionDto>,
 }
 
+/// Result of [`vcs_merge_project`]: the merged file, or why there is none.
+#[derive(Clone, Debug, PartialEq)]
+pub struct VcsSaveMergeDto {
+    /// The merged project file, `None` if it needs a decision.
+    pub json: Option<String>,
+    /// Values that both sides changed, when no side was given.
+    pub conflicts: Vec<VcsValueConflictDto>,
+    /// Why the files cannot be merged value by value (e.g. one is not a valid project).
+    pub reason: Option<String>,
+}
+
 /// Result of [`vcs_push`].
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct VcsPushOutcomeDto {
@@ -4357,6 +4368,20 @@ pub fn vcs_project_path(root: String, name: String, current: Option<String>) -> 
     crate::vcs::project_path(&root, &name, current.as_deref())
 }
 
+/// Merges two states of one project file by meaning before a save: `ours` from the editor and
+/// `theirs` from the disk, which a sync changed after the editor had read `base`. `side`
+/// decides the values that both changed; without it they are returned as conflicts. The stored
+/// schematic of a template study is left out of the result (it follows from the study).
+#[flutter_rust_bridge::frb(sync)]
+pub fn vcs_merge_project(
+    base: String,
+    ours: String,
+    theirs: String,
+    side: Option<VcsSideDto>,
+) -> VcsSaveMergeDto {
+    crate::vcs::merge_project(&base, &ours, &theirs, side)
+}
+
 /// `path` relative to the workspace `root` (`/` separated), `None` if it is outside.
 #[flutter_rust_bridge::frb(sync)]
 pub fn vcs_relative_path(root: String, path: String) -> Option<String> {
@@ -4401,13 +4426,16 @@ pub fn vcs_unpin_library(root: String, name: String) -> Result<VcsManifestDto, S
 }
 
 /// The parts of the pinned library `name` at its tag (clone or fetch below
-/// `.jouleon-cache/libraries/`, offline the cached copy) and a newer tag on its remote.
+/// `.jouleon-cache/libraries/`, offline the cached copy) and a newer tag on its remote. `url` is
+/// the address that `credentials` belong to; if the pin has another one by now, nothing is
+/// contacted and the call fails.
 pub fn vcs_team_library(
     root: String,
     name: String,
+    url: String,
     credentials: Option<VcsCredentialsDto>,
 ) -> Result<VcsTeamLibraryDto, String> {
-    git_only!(crate::vcs::team_library(&root, &name, credentials.as_ref()); root, name, credentials)
+    git_only!(crate::vcs::team_library(&root, &name, &url, credentials.as_ref()); root, name, url, credentials)
 }
 
 /// Joins library file texts for the part pickers: `own` first, then `others`; a record whose id

@@ -87,6 +87,12 @@ abstract class VcsService {
     VcsAuthorDto author,
   );
   String projectPath(String root, String name, String? current);
+  VcsSaveMergeDto mergeProject(
+    String base,
+    String ours,
+    String theirs,
+    VcsSideDto? side,
+  );
   String? relativePath(String root, String path);
   String libraryRecordPath(String id);
   Future<String?> libraryLoad(String root);
@@ -94,9 +100,12 @@ abstract class VcsService {
   Future<VcsManifestDto> manifest(String root);
   Future<VcsManifestDto> pinLibrary(String root, VcsPinnedLibraryDto pin);
   Future<VcsManifestDto> unpinLibrary(String root, String name);
+
+  /// [creds] belong to the pin's address [url]; the call fails if the pin has another one now.
   Future<VcsTeamLibraryDto> teamLibrary(
     String root,
     String name,
+    String url,
     VcsCredentialsDto? creds,
   );
   String? joinLibraries(String? own, List<String> others);
@@ -274,6 +283,16 @@ class RustVcsService implements VcsService {
       vcsProjectPath(root: root, name: name, current: current);
 
   @override
+  VcsSaveMergeDto mergeProject(
+    String base,
+    String ours,
+    String theirs,
+    VcsSideDto? side,
+  ) => _sync(
+    () => vcsMergeProject(base: base, ours: ours, theirs: theirs, side: side),
+  );
+
+  @override
   String? relativePath(String root, String path) =>
       vcsRelativePath(root: root, path: path);
 
@@ -304,8 +323,11 @@ class RustVcsService implements VcsService {
   Future<VcsTeamLibraryDto> teamLibrary(
     String root,
     String name,
+    String url,
     VcsCredentialsDto? creds,
-  ) => _run(() => vcsTeamLibrary(root: root, name: name, credentials: creds));
+  ) => _run(
+    () => vcsTeamLibrary(root: root, name: name, url: url, credentials: creds),
+  );
 
   @override
   String? joinLibraries(String? own, List<String> others) =>

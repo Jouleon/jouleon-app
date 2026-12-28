@@ -417,6 +417,7 @@ void main() {
       final old = AssistantSettings.fromJson({
         'mode': 'cloud',
         'cloud_consent': true,
+        'cloud_consent_version': cloudConsentVersion,
         'api_key': 'k',
       });
       expect(old.cloudAccess, CloudAccess.apiKey);

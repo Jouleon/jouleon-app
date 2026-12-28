@@ -233,8 +233,31 @@ class _AssistantSettingsCardState extends ConsumerState<AssistantSettingsCard> {
             ),
             const SizedBox(height: 8),
             Text(modeHint, key: const Key('assistant.modeHint')),
+            if (s.consentOutdated) ...[
+              const SizedBox(height: 8),
+              Text(
+                l10n.assistantSettingsConsentOutdated,
+                key: const Key('assistant.consentOutdated'),
+              ),
+            ],
             if (s.mode == AssistantMode.local) ..._local(context, s),
             if (s.mode == AssistantMode.cloud) ..._cloud(context, s),
+            // A key from before the consent was withdrawn or asked again.
+            if (!s.cloudConsent && s.apiKey.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(l10n.assistantSettingsKeyLeft),
+                  TextButton(
+                    key: const Key('assistant.deleteKey'),
+                    onPressed: () => _update(_s.copyWith(apiKey: '')),
+                    child: Text(l10n.assistantSettingsKeyDelete),
+                  ),
+                ],
+              ),
+            ],
           ],
         ),
       ),
@@ -477,7 +500,11 @@ class _AssistantSettingsCardState extends ConsumerState<AssistantSettingsCard> {
           TextButton(
             key: const Key('assistant.revoke'),
             onPressed: () => _update(
-              _s.copyWith(mode: AssistantMode.off, cloudConsent: false),
+              _s.copyWith(
+                mode: AssistantMode.off,
+                cloudConsent: false,
+                apiKey: '',
+              ),
             ),
             child: Text(l10n.assistantSettingsRevokeButton),
           ),

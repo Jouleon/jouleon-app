@@ -93,8 +93,9 @@ shared tools in Rust (`assistant_create` / `assistant_send` in `jouleon-ffi/src/
 Settings → Assistant: **off** (default, nothing is loaded), **local model** (a `.gguf` file run by
 llama.cpp, or a recommended model downloaded into `<data dir>/models` with a SHA-256 check of
 every file; models without a verified hash are only linked) or **cloud** (Anthropic API, only
-after the opt-in dialog is ticked). Settings, including the cloud API key, are stored in
-`assistant.json` in Jouleon's config folder (chmod 600 on Linux/macOS), not in the OS keychain.
+after the opt-in dialog is ticked). Settings are stored in `assistant.json` in Jouleon's config
+folder (mode 600 on Linux/macOS), the cloud API key in the key store of the operating system; only
+where there is none (Linux without a Secret Service) it is in that file as well.
 The data dir is `$XDG_DATA_HOME/jouleon` (`~/.local/share/jouleon`), `~/Library/Application
 Support/jouleon` or `%LOCALAPPDATA%\jouleon`.
 
