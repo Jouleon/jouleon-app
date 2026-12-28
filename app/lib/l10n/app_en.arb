@@ -196,7 +196,7 @@
   "helpMissionMode4Heading": "Load profile",
   "helpMissionMode4Line1": "A load profile is a time series of project parameters (e.g. load current, ambient temperature). Edit the table or import a CSV: header line \"time [s];load_current [A];…\", separator \";\".",
   "helpMissionMode4Line2": "\"Calculate profile\" simulates T_j(t) and P(t) of all semiconductors; the calculation runs in the background and can be cancelled. The rainflow table shows the largest temperature cycles ΔT_j.",
-  "helpMissionMode4Line3": "For an own circuit the columns are values of the schematic, e.g. the current of a source. Every operating point is calculated in its steady state; between them the temperature follows the heat capacities.",
+  "helpMissionMode4Line3": "For an own circuit the columns are values of the schematic, e.g. the current of a source. Every operating point is calculated with the analysis of the project: choose the steady state, or a transient long enough to settle. Between them the temperature follows the heat capacities.",
   "helpOptimizerTitle": "Optimizer",
   "helpOptimizerParamsHeading": "Optimizing parameters",
   "helpOptimizerParamsLine1": "Choose 1 to 4 project parameters with bounds (up to 6 with \"Surrogate-assisted (fast)\"), the goal (total loss, efficiency, max. T_j) and optionally limits (T_j,max, B̂_max).",

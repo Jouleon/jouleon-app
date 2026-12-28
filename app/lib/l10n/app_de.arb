@@ -392,7 +392,7 @@
   "@helpMissionMode4Line1": {"description": "Help page \"mission\", section \"mode4\": paragraph 1 (a line starting with a bullet is a list item)."},
   "helpMissionMode4Line2": "„Profil rechnen“ simuliert T_j(t) und P(t) aller Halbleiter; die Rechnung läuft im Hintergrund und kann abgebrochen werden. Die Rainflow-Tabelle zeigt die größten Temperaturzyklen ΔT_j.",
   "@helpMissionMode4Line2": {"description": "Help page \"mission\", section \"mode4\": paragraph 2 (a line starting with a bullet is a list item)."},
-  "helpMissionMode4Line3": "Bei einer eigenen Schaltung sind die Spalten Werte des Schaltplans, z. B. der Strom einer Quelle. Jeder Betriebspunkt wird eingeschwungen berechnet, dazwischen folgt die Temperatur den Wärmekapazitäten.",
+  "helpMissionMode4Line3": "Bei einer eigenen Schaltung sind die Spalten Werte des Schaltplans, z. B. der Strom einer Quelle. Jeder Betriebspunkt wird mit der Analyse des Projekts berechnet: Wählen Sie „eingeschwungen“ oder einen Transienten, der lang genug zum Einschwingen ist. Dazwischen folgt die Temperatur den Wärmekapazitäten.",
   "@helpMissionMode4Line3": {"description": "Help page \"load profile\": paragraph 3."},
   "helpOptimizerTitle": "Optimierer",
   "@helpOptimizerTitle": {"description": "Title of the help page of the \"optimizer\" screen (also the compact app-bar title)."},

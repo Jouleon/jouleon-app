@@ -730,15 +730,26 @@ class SchematicController extends Notifier<SchematicState> {
         if (s.part_.isNotEmpty) s.part_,
     };
     final symbols = <SchematicSymbolDto>[];
+    final renamed = <(String, String)>[];
     for (final s in c.symbols) {
       var name = s.name;
       if (name.isNotEmpty && taken.contains(name)) {
         name = api.newSymbol(s.kind, 0, 0, taken).name;
       }
       if (name.isNotEmpty) taken.add(name);
+      if (name != s.name) renamed.add((s.name, name));
       final part = usedParts.contains(s.part_) ? '' : s.part_;
       if (part.isNotEmpty) usedParts.add(part);
       symbols.add(s.moved(delta).copyWith(name: name, part: part));
+    }
+    // A copied semiconductor with a new name heats the copy of its thermal network.
+    for (var i = 0; i < symbols.length; i++) {
+      final device = symbols[i].device;
+      for (final (old, name) in renamed) {
+        if (device != old && device != '$old.diode') continue;
+        symbols[i] = _renamedDevice(symbols[i], old, name);
+        break;
+      }
     }
     final n0 = d.symbols.length, w0 = d.wires.length, j0 = d.junctions.length;
     commit(

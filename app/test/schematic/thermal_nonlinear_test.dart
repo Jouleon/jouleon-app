@@ -11,6 +11,8 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jouleon/l10n/l10n.dart';
 import 'package:jouleon/src/app.dart';
+import 'package:jouleon/src/features/schematic/circuit_controller.dart';
+import 'package:jouleon/src/features/schematic/schematic_project.dart';
 import 'package:jouleon/src/features/project/project_controller.dart';
 import 'package:jouleon/src/features/project/project_io.dart';
 import 'package:jouleon/src/features/schematic/characteristic_section.dart';
@@ -105,6 +107,43 @@ void main() {
       c.read(schematicProvider).doc.symbols.map((s) => s.device),
       contains('S1.diode'),
     );
+  });
+
+  test('a pasted semiconductor heats the pasted thermal network', () {
+    final c = ProviderContainer();
+    addTearDown(c.dispose);
+    final ctl = c.read(schematicProvider.notifier)..load(exampleSchematic());
+    final n = c.read(schematicProvider).doc.symbols.length;
+    ctl
+      ..selectAll()
+      ..copy()
+      ..paste();
+    final pasted = c.read(schematicProvider).doc.symbols.sublist(n);
+    final names = {for (final s in pasted) s.name};
+    final devices = [
+      for (final s in pasted)
+        if (s.kind == SchematicSymbolKind.deviceHeat) s.device!,
+    ];
+    expect(devices, hasLength(4));
+    for (final d in devices) {
+      expect(names, contains(d.replaceFirst('.diode', '')));
+    }
+    expect(devices, isNot(contains('S1')));
+  });
+
+  test('every parameter that a sweep can change has its unit', () {
+    final l = symbolWithCharacteristic(
+      symbol: inductor(),
+      characteristic: _softKnee(20),
+    );
+    final units = Map.fromIterables(
+      schematicSweepParameters(symbol: l),
+      schematicSweepUnits(symbol: l),
+    );
+    expect(units['i_sat'], 'A');
+    expect(units['l_min'], 'H');
+    expect(units['drop'], '');
+    expect(units['i0'], 'A');
   });
 
   testWidgets('the dialog sets, checks and removes a characteristic', (
@@ -234,6 +273,18 @@ void main() {
     await tester.enterText(key('circuit.overTime.tStart'), '55');
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
+    expect(overTime()!.tStart, 55);
+    // Another analysis and back keeps them.
+    final link = c.read(schematicProjectLinkProvider);
+    SchematicSimDto analysis() =>
+        c.read(projectProvider).project.study.circuit!.analysis;
+    for (final a in [
+      SchematicAnalysis.periodicShooting,
+      SchematicAnalysis.transient,
+    ]) {
+      link.setAnalysis(analysis().copyWith(analysis: a));
+      await tester.pumpAndSettle();
+    }
     expect(overTime()!.tStart, 55);
     await tester.ensureVisible(key('circuit.overTime'));
     await tester.tap(key('circuit.overTime'));

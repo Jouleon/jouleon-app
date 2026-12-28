@@ -72,8 +72,6 @@ class CircuitStudyForm extends ConsumerWidget {
       hMax: hMax,
       period: period,
       dcStart: dcStart,
-      junctionOverTime: () =>
-          overTimeFor(analysis ?? a.analysis, a.junctionOverTime),
     );
 
     final transient = a.analysis == SchematicAnalysis.transient;

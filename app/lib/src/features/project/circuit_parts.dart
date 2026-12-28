@@ -355,16 +355,12 @@ List<(SweepTarget, String)> circuitSweepTargets(
   ];
   for (final s in c.schematic.symbols) {
     if (s.name.isEmpty) continue;
-    List<String> keys;
     try {
-      keys = schematicSweepParameters(symbol: s);
+      for (final (key, unit) in api.sweepParameters(s)) {
+        out.add(((symbol: s.name, parameter: key), unit));
+      }
     } catch (_) {
       continue;
-    }
-    final defs = api.paramDefs(s.kind, s.waveform);
-    for (final k in keys) {
-      final unit = defs.where((d) => d.key == k).firstOrNull?.unit ?? '';
-      out.add(((symbol: s.name, parameter: k), unit));
     }
   }
   return out;

@@ -94,6 +94,37 @@ final List<_Rule> _detailRules = [
   ),
   (
     RegExp(
+      r'''^the (saturation current|drop of the inductance|saturated inductance|core|start temperature) is missing$''',
+    ),
+    (m) => switch (m.group(1)) {
+      'saturation current' => 'Der Sättigungsstrom fehlt',
+      'drop of the inductance' => 'Der Abfall der Induktivität fehlt',
+      'saturated inductance' => 'Die Induktivität in Sättigung fehlt',
+      'core' => 'Der Kern fehlt',
+      _ => 'Die Starttemperatur fehlt',
+    },
+  ),
+  (
+    RegExp(
+      r'''^(.+): the SPICE subset has no saturating inductor and no voltage-dependent capacitor; .+$''',
+    ),
+    (m) =>
+        '${_g(m, 1)}: Der SPICE-Export kennt keine sättigende Spule und keinen spannungsabhängigen Kondensator. Geben Sie dem Bauteil für den Export einen festen Wert',
+  ),
+  (
+    RegExp(
+      r'''^the name "(.+)" belongs to the shared heat sink of the thermal setup: .+$''',
+    ),
+    (m) =>
+        'Der Name „${_g(m, 1)}“ gehört dem gemeinsamen Kühlkörper des Projekts. Geben Sie dem Netz oder der Sonde im Wärmenetz einen anderen Namen',
+  ),
+  (
+    RegExp(r'''^update_interval = (\S+) s is too short: .+$'''),
+    (m) =>
+        'Der Abstand der Nachführung von ${_g(m, 1)} s ist zu kurz für diesen Lauf',
+  ),
+  (
+    RegExp(
       r'''^junction temperatures over time need the transient analysis$''',
     ),
     (m) => 'Der Temperaturverlauf braucht die Analyse „Transient“',
@@ -1052,7 +1083,7 @@ final List<_Rule> _rules = [
   ),
   (
     RegExp(r'^not supported: (.*)$', dotAll: true),
-    (m) => 'Nicht unterstützt: ${_g(m, 1)}.',
+    (m) => 'Nicht unterstützt: ${_detail(_g(m, 1))}.',
   ),
   (
     RegExp(r'^calculation failed: (.*)$', dotAll: true),
@@ -1645,6 +1676,20 @@ final List<_Rule> _schematicRules = [
     RegExp(r'''^(.+): pin (\S+) is not connected to any other thermal part$'''),
     (m) =>
         '${_g(m, 1)}: Pin ${_g(m, 2)} ist mit keinem anderen Wärmesymbol verbunden',
+  ),
+  (
+    RegExp(
+      r'''^(.+): another net of the thermal network has the name "(.+)"$''',
+    ),
+    (m) =>
+        '${_g(m, 1)}: Ein anderes Netz des Wärmenetzes heißt schon „${_g(m, 2)}“',
+  ),
+  (
+    RegExp(
+      r'''^(.+): this thermal net has a given temperature, so the part has no effect$''',
+    ),
+    (m) =>
+        '${_g(m, 1)}: Dieses Wärmenetz hat eine vorgegebene Temperatur, das Symbol hat hier keine Wirkung',
   ),
   (
     RegExp(r'''^(.+): both pins are on the same thermal net$'''),

@@ -112,9 +112,6 @@ class SchematicRunState {
       hMax: hMax,
       period: clearPeriod || period != null ? () => period : null,
       dcStart: dcStart,
-      junctionOverTime: analysis == null
-          ? null
-          : () => overTimeFor(analysis, settings.junctionOverTime),
     ),
   );
 
@@ -140,12 +137,6 @@ class SchematicRunState {
   /// Same settings, no run result (the editor's document was replaced).
   SchematicRunState cleared() => SchematicRunState(settings: settings);
 }
-
-/// The temperatures over time [t] for [analysis]: only the transient has them.
-JunctionOverTimeDto? overTimeFor(
-  SchematicAnalysis analysis,
-  JunctionOverTimeDto? t,
-) => analysis == SchematicAnalysis.transient ? t : null;
 
 /// The parts of a project run beyond the schematic run: device losses, junction and
 /// heat-sink temperatures (all from Rust).

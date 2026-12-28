@@ -2171,6 +2171,25 @@ pub fn schematic_sweep_parameters(symbol: SchematicSymbolDto) -> Result<Vec<Stri
         .collect())
 }
 
+/// SI units of the keys of [`schematic_sweep_parameters`], in their order; empty for a dimensionless one.
+/// Errors: the symbol's conversion errors.
+#[flutter_rust_bridge::frb(sync)]
+pub fn schematic_sweep_units(symbol: SchematicSymbolDto) -> Result<Vec<String>, String> {
+    let s = to_symbol(&symbol)?;
+    Ok(jouleon_io::schematic::symbol_parameters(&s)
+        .into_iter()
+        .map(|key| sweep_unit(&s, key))
+        .collect())
+}
+
+/// SI unit of the parameter `key` of `symbol`, empty for a dimensionless one.
+fn sweep_unit(symbol: &Symbol, key: &str) -> String {
+    match jouleon_io::schematic::symbol_parameter_unit(symbol, key) {
+        "1" => String::new(),
+        unit => unit.to_string(),
+    }
+}
+
 /// Checks the project's one-axis own-circuit sweep (`jouleon_io::circuit_sweep_of`) against
 /// the project (symbol and parameter exist, 1 to 200 finite values); `None` when it is fine or
 /// there is no sweep, else the message. Kept for one release; new code checks any sweep with
@@ -2201,13 +2220,7 @@ pub(crate) fn circuit_key_unit(project: &jouleon_io::Project, symbol: &str, key:
         .symbols
         .iter()
         .find(|s| s.name == symbol)
-        .map(|s| {
-            let d = from_symbol(s);
-            defs(d.kind, d.waveform)
-                .into_iter()
-                .find(|(k, ..)| *k == key)
-                .map_or_else(String::new, |(_, unit, ..)| unit.to_string())
-        })
+        .map(|s| sweep_unit(s, key))
         .unwrap_or_default()
 }
 

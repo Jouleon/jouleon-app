@@ -1446,8 +1446,9 @@ and **"Losses of a semiconductor"**. The last one is the place of a MOSFET, IGBT
 Connect it through thermal resistances to the ambient. The connection is the case of the part, and its R_th,jc comes from the library; with
 "Directly at the junction" you draw the whole path yourself.
 
-- Every semiconductor with a part of the library needs one such symbol, the antiparallel diode of an IGBT one of its own.
-- The network replaces the thermal inputs of the project page. Losses heat it, probes show its temperatures, for
+- A semiconductor with a part of the library and without such a symbol stays on the thermal inputs of the project page. The
+  antiparallel diode of an IGBT needs a symbol of its own if the IGBT is connected directly at the junction.
+- Losses heat the network, probes show its temperatures, for
   example `T(sink)`.
 - Wires of the circuit and of the thermal network cannot be connected; "Checks" reports it.
 
@@ -1572,7 +1573,8 @@ step with the current junction temperature.
   and a rainflow table of the temperature cycles ΔT_j (ASTM E1049-85), the input for lifetime
   estimates. The run is cancellable; when it finishes, the page scrolls to the results.
 - **Own circuits (since 3.16).** The columns are values of the schematic, for example the current of a source, and the ambient
-  temperature. Jouleon calculates the circuit in its periodic steady state at every operating point; between them the
+  temperature. Jouleon calculates the circuit at every operating point with the analysis of the project: choose the
+  steady state, or a transient that is long enough to settle and has an averaging period. Between the points the
   temperatures follow the heat capacities. A drawn heat sink acts here too.
 - The thermal model is the project's thermal setup; a shared heat sink can be given a heat
   capacity. The inductor (section 7) is one more heat source of the profile.
