@@ -307,6 +307,14 @@ class _Proposal extends ConsumerWidget {
                 padding: const EdgeInsets.only(top: 2),
                 child: Text('$name: $value'),
               ),
+            if (p.cYElsewhere.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  l.emcFilterCYElsewhere(p.cYElsewhere.join(', ')),
+                  key: const Key('emc.proposal.cYElsewhere'),
+                ),
+              ),
             _Stability(response: p.response, supply: true),
             const SizedBox(height: 8),
             SizedBox(

@@ -12820,6 +12820,7 @@ impl SseDecode for crate::emc::FilterProposalDto {
         let mut var_cY = <f64>::sse_decode(deserializer);
         let mut var_cYMax = <f64>::sse_decode(deserializer);
         let mut var_cYDrawn = <f64>::sse_decode(deserializer);
+        let mut var_cYElsewhere = <Vec<String>>::sse_decode(deserializer);
         let mut var_cConverter = <Option<f64>>::sse_decode(deserializer);
         let mut var_dampingR = <Option<f64>>::sse_decode(deserializer);
         let mut var_dampingC = <Option<f64>>::sse_decode(deserializer);
@@ -12840,6 +12841,7 @@ impl SseDecode for crate::emc::FilterProposalDto {
             c_y: var_cY,
             c_y_max: var_cYMax,
             c_y_drawn: var_cYDrawn,
+            c_y_elsewhere: var_cYElsewhere,
             c_converter: var_cConverter,
             damping_r: var_dampingR,
             damping_c: var_dampingC,
@@ -21971,6 +21973,7 @@ impl flutter_rust_bridge::IntoDart for crate::emc::FilterProposalDto {
             self.c_y.into_into_dart().into_dart(),
             self.c_y_max.into_into_dart().into_dart(),
             self.c_y_drawn.into_into_dart().into_dart(),
+            self.c_y_elsewhere.into_into_dart().into_dart(),
             self.c_converter.into_into_dart().into_dart(),
             self.damping_r.into_into_dart().into_dart(),
             self.damping_c.into_into_dart().into_dart(),
@@ -28300,6 +28303,7 @@ impl SseEncode for crate::emc::FilterProposalDto {
         <f64>::sse_encode(self.c_y, serializer);
         <f64>::sse_encode(self.c_y_max, serializer);
         <f64>::sse_encode(self.c_y_drawn, serializer);
+        <Vec<String>>::sse_encode(self.c_y_elsewhere, serializer);
         <Option<f64>>::sse_encode(self.c_converter, serializer);
         <Option<f64>>::sse_encode(self.damping_r, serializer);
         <Option<f64>>::sse_encode(self.damping_c, serializer);

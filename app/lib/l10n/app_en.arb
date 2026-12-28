@@ -2854,6 +2854,7 @@
   "emcFilterValueCYOfDrawn": "{value} ({limit} are allowed per line, all stages together; {drawn} of it are already drawn)",
   "emcFilterValueCConverter": "Capacitor at the converter",
   "emcFilterValueDamping": "Damping branch",
+  "emcFilterCYElsewhere": "Not counted for the leakage current, because they are not at a line: the capacitances to the reference of {parts}. Check whether they add to it.",
   "emcFilterStability": "Stability: the output impedance of the filter is {margin} below the input resistance of the converter.",
   "emcFilterStabilityLow": "Stability: the distance between the input resistance of the converter and the output impedance of the filter is only {margin}. A control loop can oscillate; damp the filter.",
   "emcFilterStabilityUnknown": "Stability: calculate the disturbance voltage first; only then the input resistance of the converter is known.",

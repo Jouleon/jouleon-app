@@ -399,6 +399,8 @@ void main() {
       );
       expect(p.cY * p.stages, lessThanOrEqualTo(40e-9));
       expect(find.byKey(const Key('emc.proposal.margins')), findsOneWidget);
+      expect(p.cYElsewhere, ['Q2']);
+      expect(find.textContaining('zum Bezug von Q2'), findsOneWidget);
       // Both modes without and with the filter, quasi-peak and average limit.
       final chart = tester.widget<LinePlot>(
         find.descendant(

@@ -357,6 +357,8 @@ pub struct FilterProposalDto {
     pub c_y_max: f64,
     /// Part of `c_y_max` in F that the circuit without the filter already takes.
     pub c_y_drawn: f64,
+    /// Parts with a capacitance to the reference that is not at a line and not counted.
+    pub c_y_elsewhere: Vec<String>,
     /// Capacitance between the lines at the converter in F.
     pub c_converter: Option<f64>,
     /// Resistance of the damping branch in Ω; `None`: no branch.
@@ -993,6 +995,7 @@ pub fn emission_filter_design(
         c_y: p.values.c_y,
         c_y_max: p.c_y_max,
         c_y_drawn: p.c_y_drawn,
+        c_y_elsewhere: p.c_y_elsewhere.clone(),
         c_converter: p.c_converter,
         damping_r: p.damping.as_ref().map(|d| d.r_d),
         damping_c: p.damping.as_ref().map(|d| d.c_d),

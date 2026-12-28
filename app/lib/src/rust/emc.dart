@@ -949,6 +949,9 @@ class FilterProposalDto {
   /// Part of `c_y_max` in F that the circuit without the filter already takes.
   final double cYDrawn;
 
+  /// Parts with a capacitance to the reference that is not at a line and not counted.
+  final List<String> cYElsewhere;
+
   /// Capacitance between the lines at the converter in F.
   final double? cConverter;
 
@@ -975,6 +978,7 @@ class FilterProposalDto {
     required this.cY,
     required this.cYMax,
     required this.cYDrawn,
+    required this.cYElsewhere,
     this.cConverter,
     this.dampingR,
     this.dampingC,
@@ -998,6 +1002,7 @@ class FilterProposalDto {
       cY.hashCode ^
       cYMax.hashCode ^
       cYDrawn.hashCode ^
+      cYElsewhere.hashCode ^
       cConverter.hashCode ^
       dampingR.hashCode ^
       dampingC.hashCode;
@@ -1023,6 +1028,7 @@ class FilterProposalDto {
           cY == other.cY &&
           cYMax == other.cYMax &&
           cYDrawn == other.cYDrawn &&
+          cYElsewhere == other.cYElsewhere &&
           cConverter == other.cConverter &&
           dampingR == other.dampingR &&
           dampingC == other.dampingC;

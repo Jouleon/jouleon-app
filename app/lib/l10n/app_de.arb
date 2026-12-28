@@ -5420,6 +5420,8 @@
   "@emcFilterValueCConverter": {"description": "Filter assistant: value of the result."},
   "emcFilterValueDamping": "Dämpfungszweig",
   "@emcFilterValueDamping": {"description": "Filter assistant: value of the result."},
+  "emcFilterCYElsewhere": "Beim Ableitstrom nicht mitgezählt, weil sie nicht an einer Leitung liegen: die Kapazitäten zum Bezug von {parts}. Prüfen Sie, ob sie dazu beitragen.",
+  "@emcFilterCYElsewhere": {"description": "Filter design: parts with a capacitance to the reference that the leakage limit does not count", "placeholders": {"parts": {"type": "String"}}},
   "emcFilterStability": "Stabilität: Die Ausgangsimpedanz des Filters liegt {margin} unter dem Eingangswiderstand des Wandlers.",
   "@emcFilterStability": {"description": "Filter: distance with its unit dB.", "placeholders": {"margin": {"type": "String"}}},
   "emcFilterStabilityLow": "Stabilität: Der Abstand zwischen Eingangswiderstand des Wandlers und Ausgangsimpedanz des Filters ist nur {margin}. Eine Regelung kann schwingen; dämpfen Sie das Filter.",

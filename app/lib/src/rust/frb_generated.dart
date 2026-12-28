@@ -12825,8 +12825,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   FilterProposalDto dco_decode_filter_proposal_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 19)
-      throw Exception('unexpected arr length: expect 19 but see ${arr.length}');
+    if (arr.length != 20)
+      throw Exception('unexpected arr length: expect 20 but see ${arr.length}');
     return FilterProposalDto(
       schematic: dco_decode_schematic_dto(arr[0]),
       settings: dco_decode_schematic_sim_dto(arr[1]),
@@ -12844,9 +12844,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       cY: dco_decode_f_64(arr[13]),
       cYMax: dco_decode_f_64(arr[14]),
       cYDrawn: dco_decode_f_64(arr[15]),
-      cConverter: dco_decode_opt_box_autoadd_f_64(arr[16]),
-      dampingR: dco_decode_opt_box_autoadd_f_64(arr[17]),
-      dampingC: dco_decode_opt_box_autoadd_f_64(arr[18]),
+      cYElsewhere: dco_decode_list_String(arr[16]),
+      cConverter: dco_decode_opt_box_autoadd_f_64(arr[17]),
+      dampingR: dco_decode_opt_box_autoadd_f_64(arr[18]),
+      dampingC: dco_decode_opt_box_autoadd_f_64(arr[19]),
     );
   }
 
@@ -20167,6 +20168,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_cY = sse_decode_f_64(deserializer);
     var var_cYMax = sse_decode_f_64(deserializer);
     var var_cYDrawn = sse_decode_f_64(deserializer);
+    var var_cYElsewhere = sse_decode_list_String(deserializer);
     var var_cConverter = sse_decode_opt_box_autoadd_f_64(deserializer);
     var var_dampingR = sse_decode_opt_box_autoadd_f_64(deserializer);
     var var_dampingC = sse_decode_opt_box_autoadd_f_64(deserializer);
@@ -20187,6 +20189,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       cY: var_cY,
       cYMax: var_cYMax,
       cYDrawn: var_cYDrawn,
+      cYElsewhere: var_cYElsewhere,
       cConverter: var_cConverter,
       dampingR: var_dampingR,
       dampingC: var_dampingC,
@@ -28971,6 +28974,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_f_64(self.cY, serializer);
     sse_encode_f_64(self.cYMax, serializer);
     sse_encode_f_64(self.cYDrawn, serializer);
+    sse_encode_list_String(self.cYElsewhere, serializer);
     sse_encode_opt_box_autoadd_f_64(self.cConverter, serializer);
     sse_encode_opt_box_autoadd_f_64(self.dampingR, serializer);
     sse_encode_opt_box_autoadd_f_64(self.dampingC, serializer);
