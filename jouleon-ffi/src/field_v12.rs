@@ -38,6 +38,7 @@ use jouleon_fem2d::thermal::{
 };
 use jouleon_fem2d::transient::drive as drive_device;
 use jouleon_fem2d::{Mesh, ModelKind, RegionId};
+use jouleon_io::field::solve_all;
 
 use crate::api::{
     CustomCheckDto, CustomShapeRegionDto, CustomSolveDto, CustomSolveKind, CustomSolveResultDto,
@@ -793,16 +794,24 @@ pub(crate) fn custom_solve(
             let names = b.coil_names().to_vec();
             let n = names.len();
             let last = *currents.last().unwrap_or(&0.0);
-            let mut curves = Vec::with_capacity(n);
+            let coils: Vec<usize> = (0..n).collect();
+            // The curves are n of n + 1 steps, the field map is the last one.
+            let mut observer =
+                |p: jouleon_io::field::SweepProgress| state.observe_count(p.done, n + 1);
+            let cancelled = || fem_error(jouleon_core::Error::Cancelled);
+            let curves: Vec<_>;
             let (map_solution, maps);
             if axisymmetric {
                 let p = b.axisymmetric_nonlinear_problem().map_err(fem_error)?;
-                for k in 0..n {
-                    state.report_step(k, n + 1)?;
-                    curves.push(
-                        inductance_curve_axisymmetric(&p, k, currents, &opts).map_err(fem_error)?,
-                    );
-                }
+                curves = solve_all(
+                    &coils,
+                    |&k, _| inductance_curve_axisymmetric(&p, k, currents, &opts),
+                    &mut observer,
+                )
+                .ok_or_else(cancelled)?
+                .into_iter()
+                .collect::<Result<_, _>>()
+                .map_err(fem_error)?;
                 map_solution = jouleon_fem2d::nonlinear::solve_nonlinear_axisymmetric(
                     &p,
                     &vec![last; n],
@@ -818,10 +827,15 @@ pub(crate) fn custom_solve(
                 .map_err(fem_error)?;
             } else {
                 let p = b.nonlinear_magnetostatic_problem().map_err(fem_error)?;
-                for k in 0..n {
-                    state.report_step(k, n + 1)?;
-                    curves.push(inductance_curve(&p, k, currents, &opts).map_err(fem_error)?);
-                }
+                curves = solve_all(
+                    &coils,
+                    |&k, _| inductance_curve(&p, k, currents, &opts),
+                    &mut observer,
+                )
+                .ok_or_else(cancelled)?
+                .into_iter()
+                .collect::<Result<_, _>>()
+                .map_err(fem_error)?;
                 map_solution = jouleon_fem2d::nonlinear::solve_nonlinear(&p, &vec![last; n], &opts)
                     .map_err(fem_error)?;
                 let map = magnetostatic_field_map(

@@ -2351,12 +2351,9 @@ pub fn field2d_rac_sweep_controlled(
     let mut with_dc = Vec::with_capacity(frequencies.len() + 1);
     with_dc.push(0.0);
     with_dc.extend(frequencies);
-    let pts = jouleon_fem2d::templates::eddy::rac_sweep_observed(
-        &model,
-        &with_dc,
-        refinement,
-        &mut |p| control.state.observe(p),
-    )
+    let pts = jouleon_io::field::rac_sweep(&model, &with_dc, refinement, &mut |p| {
+        control.state.observe_sweep(p)
+    })
     .map_err(crate::field::fem_error)?;
     Ok(crate::field::rac(&pts))
 }
