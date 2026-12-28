@@ -212,9 +212,7 @@ class _PlecsImportFormState extends ConsumerState<PlecsImportForm> {
       _error = null;
     });
     try {
-      // The library may still be loading; saving over it would lose its parts.
-      final library = await ref.read(userLibraryProvider.future);
-      if (library.error != null) throw Exception(library.error);
+      final library = await ref.read(userLibraryProvider.notifier).reload();
       final url = _url.text.trim();
       final revision = _revision.text.trim();
       final out = ref
@@ -231,7 +229,7 @@ class _PlecsImportFormState extends ConsumerState<PlecsImportForm> {
               url: url.isEmpty ? null : url,
               vDsMax: vMax,
             ),
-            library.json,
+            library,
           );
       await ref.read(userLibraryProvider.notifier).replace(out);
       if (mounted) widget.onDone(true);
