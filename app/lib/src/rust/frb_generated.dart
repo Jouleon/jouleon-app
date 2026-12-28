@@ -89,7 +89,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => 1084757825;
+  int get rustContentHash => 274570171;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -1217,6 +1217,13 @@ abstract class RustLibApi extends BaseApi {
     required String name,
     required VcsAuthorDto author,
     required VcsResolutionsDto resolutions,
+  });
+
+  VcsSaveMergeDto crateApiVcsMergeProject({
+    required String base,
+    required String ours,
+    required String theirs,
+    VcsSideDto? side,
   });
 
   Future<VcsVersionSuggestionDto> crateApiVcsNextVersions({
@@ -10101,6 +10108,43 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   );
 
   @override
+  VcsSaveMergeDto crateApiVcsMergeProject({
+    required String base,
+    required String ours,
+    required String theirs,
+    VcsSideDto? side,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(base, serializer);
+          sse_encode_String(ours, serializer);
+          sse_encode_String(theirs, serializer);
+          sse_encode_opt_box_autoadd_vcs_side_dto(side, serializer);
+          return pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 263,
+          )!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_vcs_save_merge_dto,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiVcsMergeProjectConstMeta,
+        argValues: [base, ours, theirs, side],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiVcsMergeProjectConstMeta => const TaskConstMeta(
+    debugName: "vcs_merge_project",
+    argNames: ["base", "ours", "theirs", "side"],
+  );
+
+  @override
   Future<VcsVersionSuggestionDto> crateApiVcsNextVersions({
     required String root,
     required String prefix,
@@ -10114,7 +10158,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 263,
+            funcId: 264,
             port: port_,
           );
         },
@@ -10148,7 +10192,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 264,
+            funcId: 265,
             port: port_,
           );
         },
@@ -10184,7 +10228,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 265,
+            funcId: 266,
           )!;
         },
         codec: SseCodec(
@@ -10224,7 +10268,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 266,
+            funcId: 267,
             port: port_,
           );
         },
@@ -10260,7 +10304,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 267,
+            funcId: 268,
             port: port_,
           );
         },
@@ -10297,7 +10341,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 268,
+            funcId: 269,
             port: port_,
           );
         },
@@ -10331,7 +10375,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 269,
+            funcId: 270,
           )!;
         },
         codec: SseCodec(
@@ -10375,7 +10419,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 270,
+            funcId: 271,
             port: port_,
           );
         },
@@ -10405,7 +10449,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 271,
+            funcId: 272,
           )!;
         },
         codec: SseCodec(
@@ -10431,7 +10475,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 272,
+            funcId: 273,
             port: port_,
           );
         },
@@ -10470,7 +10514,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 273,
+            funcId: 274,
             port: port_,
           );
         },
@@ -10504,7 +10548,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 274,
+            funcId: 275,
             port: port_,
           );
         },
@@ -10534,7 +10578,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 275,
+            funcId: 276,
             port: port_,
           );
         },
@@ -10566,7 +10610,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 276,
+            funcId: 277,
             port: port_,
           );
         },
@@ -10600,7 +10644,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 277,
+            funcId: 278,
             port: port_,
           );
         },
@@ -10637,7 +10681,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 278,
+            funcId: 279,
             port: port_,
           );
         },
@@ -10671,7 +10715,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 279,
+            funcId: 280,
             port: port_,
           );
         },
@@ -10701,7 +10745,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 280,
+            funcId: 281,
           )!;
         },
         codec: SseCodec(
@@ -12237,6 +12281,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   VcsResolutionsDto dco_decode_box_autoadd_vcs_resolutions_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_vcs_resolutions_dto(raw);
+  }
+
+  @protected
+  VcsSideDto dco_decode_box_autoadd_vcs_side_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_vcs_side_dto(raw);
   }
 
   @protected
@@ -15806,6 +15856,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  VcsSideDto? dco_decode_opt_box_autoadd_vcs_side_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_vcs_side_dto(raw);
+  }
+
+  @protected
   WindowStatsDto? dco_decode_opt_box_autoadd_window_stats_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_window_stats_dto(raw);
@@ -18255,6 +18311,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  VcsSaveMergeDto dco_decode_vcs_save_merge_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return VcsSaveMergeDto(
+      json: dco_decode_opt_String(arr[0]),
+      conflicts: dco_decode_list_vcs_value_conflict_dto(arr[1]),
+      reason: dco_decode_opt_String(arr[2]),
+    );
+  }
+
+  @protected
   VcsSideDto dco_decode_vcs_side_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return VcsSideDto.values[raw as int];
@@ -19992,6 +20061,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_vcs_resolutions_dto(deserializer));
+  }
+
+  @protected
+  VcsSideDto sse_decode_box_autoadd_vcs_side_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_vcs_side_dto(deserializer));
   }
 
   @protected
@@ -25366,6 +25441,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  VcsSideDto? sse_decode_opt_box_autoadd_vcs_side_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_vcs_side_dto(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
   WindowStatsDto? sse_decode_opt_box_autoadd_window_stats_dto(
     SseDeserializer deserializer,
   ) {
@@ -28236,6 +28324,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  VcsSaveMergeDto sse_decode_vcs_save_merge_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_json = sse_decode_opt_String(deserializer);
+    var var_conflicts = sse_decode_list_vcs_value_conflict_dto(deserializer);
+    var var_reason = sse_decode_opt_String(deserializer);
+    return VcsSaveMergeDto(
+      json: var_json,
+      conflicts: var_conflicts,
+      reason: var_reason,
+    );
+  }
+
+  @protected
   VcsSideDto sse_decode_vcs_side_dto(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_i_32(deserializer);
@@ -30140,6 +30241,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_vcs_resolutions_dto(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_vcs_side_dto(
+    VcsSideDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_vcs_side_dto(self, serializer);
   }
 
   @protected
@@ -34527,6 +34637,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_opt_box_autoadd_vcs_side_dto(
+    VcsSideDto? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_vcs_side_dto(self, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_opt_box_autoadd_window_stats_dto(
     WindowStatsDto? self,
     SseSerializer serializer,
@@ -36760,6 +36883,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_list_vcs_value_resolution_dto(self.values, serializer);
     sse_encode_list_vcs_file_resolution_dto(self.files, serializer);
+  }
+
+  @protected
+  void sse_encode_vcs_save_merge_dto(
+    VcsSaveMergeDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_opt_String(self.json, serializer);
+    sse_encode_list_vcs_value_conflict_dto(self.conflicts, serializer);
+    sse_encode_opt_String(self.reason, serializer);
   }
 
   @protected

@@ -87,6 +87,12 @@ abstract class VcsService {
     VcsAuthorDto author,
   );
   String projectPath(String root, String name, String? current);
+  VcsSaveMergeDto mergeProject(
+    String base,
+    String ours,
+    String theirs,
+    VcsSideDto? side,
+  );
   String? relativePath(String root, String path);
   String libraryRecordPath(String id);
   Future<String?> libraryLoad(String root);
@@ -272,6 +278,16 @@ class RustVcsService implements VcsService {
   @override
   String projectPath(String root, String name, String? current) =>
       vcsProjectPath(root: root, name: name, current: current);
+
+  @override
+  VcsSaveMergeDto mergeProject(
+    String base,
+    String ours,
+    String theirs,
+    VcsSideDto? side,
+  ) => _sync(
+    () => vcsMergeProject(base: base, ours: ours, theirs: theirs, side: side),
+  );
 
   @override
   String? relativePath(String root, String path) =>

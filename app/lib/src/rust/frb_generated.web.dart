@@ -755,6 +755,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   VcsResolutionsDto dco_decode_box_autoadd_vcs_resolutions_dto(dynamic raw);
 
   @protected
+  VcsSideDto dco_decode_box_autoadd_vcs_side_dto(dynamic raw);
+
+  @protected
   WindowStatsDto dco_decode_box_autoadd_window_stats_dto(dynamic raw);
 
   @protected
@@ -1907,6 +1910,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  VcsSideDto? dco_decode_opt_box_autoadd_vcs_side_dto(dynamic raw);
+
+  @protected
   WindowStatsDto? dco_decode_opt_box_autoadd_window_stats_dto(dynamic raw);
 
   @protected
@@ -2483,6 +2489,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   VcsResolutionsDto dco_decode_vcs_resolutions_dto(dynamic raw);
+
+  @protected
+  VcsSaveMergeDto dco_decode_vcs_save_merge_dto(dynamic raw);
 
   @protected
   VcsSideDto dco_decode_vcs_side_dto(dynamic raw);
@@ -3334,6 +3343,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   VcsResolutionsDto sse_decode_box_autoadd_vcs_resolutions_dto(
     SseDeserializer deserializer,
   );
+
+  @protected
+  VcsSideDto sse_decode_box_autoadd_vcs_side_dto(SseDeserializer deserializer);
 
   @protected
   WindowStatsDto sse_decode_box_autoadd_window_stats_dto(
@@ -4862,6 +4874,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  VcsSideDto? sse_decode_opt_box_autoadd_vcs_side_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   WindowStatsDto? sse_decode_opt_box_autoadd_window_stats_dto(
     SseDeserializer deserializer,
   );
@@ -5598,6 +5615,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   VcsResolutionsDto sse_decode_vcs_resolutions_dto(
     SseDeserializer deserializer,
   );
+
+  @protected
+  VcsSaveMergeDto sse_decode_vcs_save_merge_dto(SseDeserializer deserializer);
 
   @protected
   VcsSideDto sse_decode_vcs_side_dto(SseDeserializer deserializer);
@@ -6655,6 +6675,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_vcs_resolutions_dto(
     VcsResolutionsDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_vcs_side_dto(
+    VcsSideDto self,
     SseSerializer serializer,
   );
 
@@ -8607,6 +8633,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_vcs_side_dto(
+    VcsSideDto? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_window_stats_dto(
     WindowStatsDto? self,
     SseSerializer serializer,
@@ -9620,6 +9652,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_vcs_resolutions_dto(
     VcsResolutionsDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_vcs_save_merge_dto(
+    VcsSaveMergeDto self,
     SseSerializer serializer,
   );
 

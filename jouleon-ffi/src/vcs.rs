@@ -10,9 +10,11 @@
 // Most name helpers serve only the Git functions, which the web demo does not have.
 #![cfg_attr(target_arch = "wasm32", allow(dead_code))]
 
-use crate::api::{VcsFileChangeDto, VcsVersionSuggestionDto};
+use crate::api::{
+    VcsFileChangeDto, VcsSaveMergeDto, VcsSideDto, VcsValueConflictDto, VcsVersionSuggestionDto,
+};
 use jouleon_io::workspace::{self as ws, WorkspaceFileKind};
-use jouleon_library::merge::{JsonPath, PathSegment, ID_KEYS};
+use jouleon_library::merge::{JsonPath, PathSegment, Side, ID_KEYS};
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 
@@ -214,6 +216,122 @@ pub(crate) fn join_libraries(
         .map_err(|e| format!("[invalid] {e}"))
 }
 
+/// The project file `json` in the current format, without the stored schematic of a template
+/// study: it is laid out again from the study, so a difference there is no edit.
+fn mergeable_project(json: &str) -> Result<String, String> {
+    let text = ws::canonical(WorkspaceFileKind::Project, json)?;
+    let mut v: Value = serde_json::from_str(&text).map_err(|e| e.to_string())?;
+    if let Some(study) = v.get_mut("study").and_then(Value::as_object_mut) {
+        if study.get("type").and_then(Value::as_str) != Some("circuit") {
+            study.remove("schematic");
+        }
+    }
+    Ok(v.to_string())
+}
+
+/// Merges the editor's project `ours` and the project file `theirs` on disk, which changed
+/// since the editor read `base` ([`ws::merge_file`]). `side` decides every value that both
+/// changed; without it they are returned.
+pub(crate) fn merge_project(
+    base: &str,
+    ours: &str,
+    theirs: &str,
+    side: Option<VcsSideDto>,
+) -> VcsSaveMergeDto {
+    let failed = |reason: String| VcsSaveMergeDto {
+        json: None,
+        conflicts: Vec::new(),
+        reason: Some(reason),
+    };
+    let texts = (|| {
+        Ok::<_, String>([
+            mergeable_project(base)?,
+            mergeable_project(ours)?,
+            mergeable_project(theirs)?,
+        ])
+    })();
+    let [base, ours, theirs] = match texts {
+        Ok(t) => t,
+        Err(e) => return failed(e),
+    };
+    let side = side.map(|s| match s {
+        VcsSideDto::Ours => Side::Ours,
+        VcsSideDto::Theirs => Side::Theirs,
+    });
+    let mut chosen = std::collections::BTreeMap::new();
+    // A choice can uncover conflicts further down, so merge again until nothing new appears.
+    loop {
+        let merged = ws::merge_file(
+            WorkspaceFileKind::Project,
+            Some(&base),
+            &ours,
+            &theirs,
+            &chosen,
+        );
+        match merged {
+            Ok(ws::FileMerge::Clean(json)) => {
+                return VcsSaveMergeDto {
+                    json: Some(json),
+                    conflicts: Vec::new(),
+                    reason: None,
+                }
+            }
+            Ok(ws::FileMerge::Conflicts(c)) => {
+                let before = chosen.len();
+                if let Some(side) = side {
+                    chosen.extend(c.iter().map(|c| (c.path.clone(), side)));
+                }
+                if chosen.len() == before {
+                    return VcsSaveMergeDto {
+                        json: None,
+                        conflicts: c
+                            .into_iter()
+                            .map(|c| VcsValueConflictDto {
+                                path: c.path,
+                                base: c.base,
+                                ours: c.ours,
+                                theirs: c.theirs,
+                            })
+                            .collect(),
+                        reason: None,
+                    };
+                }
+            }
+            Ok(ws::FileMerge::Invalid(e)) => return failed(e),
+            Err(e) => return failed(e.to_string()),
+        }
+    }
+}
+
+/// Checks the address of a pinned team library, which comes from a file that others can change.
+/// The host of an `http(s)` address must be plain, so that every URL parser (the app looks up
+/// the sign-in by host, the Git client connects) sees the same one, and it must not hold a user
+/// name or password: the address is shared with everybody who has the workspace.
+pub(crate) fn check_library_url(url: &str) -> Result<(), String> {
+    if url.trim().is_empty() || url.trim() != url || url.chars().any(char::is_control) {
+        return Err("[invalid] the address of the library is not valid".into());
+    }
+    let Some(rest) = url
+        .strip_prefix("https://")
+        .or_else(|| url.strip_prefix("http://"))
+    else {
+        return Ok(());
+    };
+    let host = rest.split(['/', '?', '#']).next().unwrap_or_default();
+    if host.contains('@') {
+        return Err(
+            "[invalid] the address of the library contains a user name or password; everybody \
+             with this workspace could read it. Remove it and sign in instead"
+                .into(),
+        );
+    }
+    let plain = |c: char| c.is_ascii_alphanumeric() || matches!(c, '-' | '.' | ':' | '[' | ']');
+    if host.is_empty() || !host.chars().all(plain) {
+        return Err("[invalid] the address of the library is not valid".into());
+    }
+    Ok(())
+}
+
 /// Display name of a workspace file from its content: the project name, the library part id,
 /// the workspace name; else the path.
 pub(crate) fn file_title(path: &str, content: Option<&str>) -> String {
@@ -286,7 +404,6 @@ pub(crate) fn err_text(e: &jouleon_vcs::VcsError) -> String {
 mod native {
     use super::*;
     use crate::api::*;
-    use jouleon_library::merge::Side;
     use jouleon_vcs::{
         device_flow, ChangeStatus, Credentials, FileChoice, PullOutcome, PushOutcome, Resolutions,
         Signature, Workspace,
@@ -887,6 +1004,7 @@ mod native {
             url: l.url.trim().to_string(),
             tag: l.tag.trim().to_string(),
         };
+        check_library_url(&pin.url)?;
         match m.libraries.iter_mut().find(|x| x.name == pin.name) {
             Some(x) => *x = pin,
             None => m.libraries.push(pin),
@@ -902,6 +1020,10 @@ mod native {
         write_manifest(&w, &m)
     }
 
+    /// Held while a cached team library is cloned or fetched, so two calls for one library
+    /// never write the same folder.
+    static LIBRARY_CACHE: Mutex<()> = Mutex::new(());
+
     pub(crate) fn team_library(
         root: &str,
         name: &str,
@@ -915,16 +1037,25 @@ mod native {
             .find(|l| l.name == name)
             .ok_or_else(|| format!("[invalid] no pinned library `{name}`"))?
             .clone();
+        check_library_url(&pin.url)?;
         let creds = creds(c);
+        let _cache = LIBRARY_CACHE.lock().unwrap_or_else(PoisonError::into_inner);
         let cache = w
             .root()
             .join(ws::CACHE_DIR)
             .join("libraries")
             .join(&pin.name);
-        // Clone on first use, else fetch; offline the cached clone is used as it is.
+        // Clone on first use, else fetch; offline the cached clone is used as it is. A clone of
+        // another address (the pin was changed) holds other parts and is never used.
         let mut offline = false;
-        let lib = if cache.join(".git").is_dir() {
-            let lib = Workspace::open(&cache).map_err(e)?;
+        let cached = if cache.join(".git").is_dir() {
+            Workspace::open(&cache)
+                .ok()
+                .filter(|l| l.remote_url().ok().flatten().as_deref() == Some(pin.url.as_str()))
+        } else {
+            None
+        };
+        let lib = if let Some(lib) = cached {
             match lib.fetch(creds.as_ref()) {
                 Ok(()) => {}
                 Err(jouleon_vcs::VcsError::Network(_)) => offline = true,
@@ -1034,6 +1165,107 @@ mod native {
             let late = rx.recv_timeout(Duration::from_secs(30)).unwrap();
             assert!(late.unwrap_err().starts_with("[invalid]"));
             second.join().unwrap();
+        }
+
+        /// An empty folder of this test below the temporary folder, removed when dropped.
+        struct Temp(PathBuf);
+
+        impl Temp {
+            fn new(name: &str) -> Self {
+                let dir =
+                    std::env::temp_dir().join(format!("jouleon-ffi-{name}-{}", std::process::id()));
+                let _ = std::fs::remove_dir_all(&dir);
+                std::fs::create_dir_all(&dir).unwrap();
+                Temp(dir)
+            }
+
+            fn sub(&self, name: &str) -> String {
+                self.0.join(name).display().to_string()
+            }
+        }
+
+        impl Drop for Temp {
+            fn drop(&mut self) {
+                let _ = std::fs::remove_dir_all(&self.0);
+            }
+        }
+
+        fn ada() -> VcsAuthorDto {
+            VcsAuthorDto {
+                name: "Ada".into(),
+                email: "ada@example.com".into(),
+            }
+        }
+
+        /// A library workspace in `root` with one built-in example part, described as
+        /// `description`, released as `library/v1.0.0`.
+        fn library(root: &str, description: &str) {
+            init(root, "Parts", &ada()).unwrap();
+            let mut part = jouleon_library::builtin().into_iter().next().unwrap();
+            part.description = description.into();
+            let lib = jouleon_library::Library {
+                parts: vec![part],
+                ..Default::default()
+            };
+            library_save(root, &jouleon_library::write_library(&lib).unwrap()).unwrap();
+            commit_all(root, "part", &ada()).unwrap();
+            release(root, "library/", "1.0.0", "", &ada(), None).unwrap();
+        }
+
+        fn pin(url: &str) -> VcsPinnedLibraryDto {
+            VcsPinnedLibraryDto {
+                name: "team".into(),
+                url: url.into(),
+                tag: "library/v1.0.0".into(),
+            }
+        }
+
+        /// jouleon/jouleon-app#47: a pin that moved to another address used the cached clone of the
+        /// old one, so losses were calculated with the wrong parts.
+        #[test]
+        fn a_library_pinned_to_another_address_is_cloned_again() {
+            let t = Temp::new("repin");
+            let (old, new, w) = (t.sub("old"), t.sub("new"), t.sub("w"));
+            library(&old, "example OLD");
+            library(&new, "example NEW");
+            init(&w, "W", &ada()).unwrap();
+
+            pin_library(&w, &pin(&old)).unwrap();
+            let l = team_library(&w, "team", None).unwrap();
+            assert!(l.library_json.unwrap().contains("example OLD"));
+
+            pin_library(&w, &pin(&new)).unwrap();
+            let l = team_library(&w, "team", None).unwrap();
+            assert!(l.library_json.unwrap().contains("example NEW"));
+
+            // The same address uses the cached clone, which the marker file shows.
+            let marker = Path::new(&w)
+                .join(ws::CACHE_DIR)
+                .join("libraries")
+                .join("team")
+                .join(".git")
+                .join("marker");
+            std::fs::write(&marker, "x").unwrap();
+            team_library(&w, "team", None).unwrap();
+            assert!(marker.exists());
+
+            // An address that cannot be read gives an error, never the parts of the old one.
+            pin_library(&w, &pin(&t.sub("missing"))).unwrap();
+            assert!(team_library(&w, "team", None).is_err());
+        }
+
+        /// The address goes into a file that is pushed: no user name or password in it.
+        #[test]
+        fn a_pin_with_a_password_is_refused() {
+            let t = Temp::new("pin-password");
+            let w = t.sub("w");
+            init(&w, "W", &ada()).unwrap();
+            let err = pin_library(&w, &pin("https://ada:secret@example.com/l.git")).unwrap_err();
+            assert!(
+                err.starts_with("[invalid]") && !err.contains("secret"),
+                "{err}"
+            );
+            assert!(manifest(&w).unwrap().libraries.is_empty());
         }
     }
 }
@@ -1167,5 +1399,91 @@ mod tests {
             "my-fet"
         );
         assert_eq!(file_title("notes.txt", None), "notes.txt");
+    }
+
+    #[test]
+    fn library_addresses_have_one_plain_host() {
+        for ok in [
+            "https://github.com/acme/parts.git",
+            "https://git.example.com:8443/parts",
+            "http://[::1]:3000/parts.git",
+            "/srv/git/parts",
+            r"\\server\share\parts",
+            "https://example.com/a@b/parts.git",
+        ] {
+            assert_eq!(check_library_url(ok), Ok(()), "{ok}");
+        }
+        for bad in [
+            "",
+            " https://github.com/a.git",
+            "https://",
+            "https://user:token@github.com/a.git",
+            "https://github.com\\@evil.example/a.git",
+            "https://github.com%2f.evil.example/a.git",
+            "https://github.com\t.evil.example/a.git",
+        ] {
+            assert!(check_library_url(bad).is_err(), "{bad}");
+        }
+    }
+
+    /// The first example project with ambient temperature `t` in °C, named `name`.
+    fn project(t: f64, name: &str) -> String {
+        let text = include_str!("../../app/assets/examples/buck-inductor.jouleon");
+        let mut v: Value = serde_json::from_str(text).unwrap();
+        v["name"] = name.into();
+        v["thermal"]["t_ambient"] = t.into();
+        ws::canonical(WorkspaceFileKind::Project, &v.to_string()).unwrap()
+    }
+
+    /// jouleon/jouleon-app#46: a save must keep what a sync brought into the file.
+    #[test]
+    fn a_save_merges_the_changes_on_disk() {
+        let base = project(40.0, "Buck");
+        let mine = project(40.0, "My buck");
+        let disk = project(77.0, "Buck");
+        let m = merge_project(&base, &mine, &disk, None);
+        let v: Value = serde_json::from_str(&m.json.unwrap()).unwrap();
+        assert_eq!(v["name"], "My buck");
+        assert_eq!(v["thermal"]["t_ambient"], 77.0);
+    }
+
+    #[test]
+    fn a_value_changed_on_both_sides_needs_a_decision() {
+        let base = project(40.0, "Buck");
+        let mine = project(50.0, "My buck");
+        let disk = project(77.0, "Buck");
+        let m = merge_project(&base, &mine, &disk, None);
+        assert_eq!(m.json, None);
+        assert_eq!(m.conflicts.len(), 1, "{m:?}");
+        assert!(m.conflicts[0].path.ends_with("t_ambient"));
+        for (side, t) in [(VcsSideDto::Ours, 50.0), (VcsSideDto::Theirs, 77.0)] {
+            let m = merge_project(&base, &mine, &disk, Some(side));
+            let v: Value = serde_json::from_str(&m.json.unwrap()).unwrap();
+            // The name was changed only here, so it stays in both cases.
+            assert_eq!(v["name"], "My buck");
+            assert_eq!(v["thermal"]["t_ambient"], t);
+        }
+    }
+
+    /// The stored schematic of a template follows from its study: it never conflicts.
+    #[test]
+    fn a_template_schematic_never_conflicts() {
+        let with = |title: &str, t: f64| {
+            let mut v: Value = serde_json::from_str(&project(t, "Buck")).unwrap();
+            assert!(v["study"]["schematic"].is_object());
+            v["study"]["schematic"]["title"] = title.into();
+            v.to_string()
+        };
+        let m = merge_project(&with("a", 40.0), &with("b", 40.0), &with("c", 77.0), None);
+        let v: Value = serde_json::from_str(&m.json.unwrap()).unwrap();
+        assert_eq!(v["thermal"]["t_ambient"], 77.0);
+        assert!(v["study"].get("schematic").is_none());
+    }
+
+    #[test]
+    fn a_broken_file_on_disk_is_reported() {
+        let p = project(40.0, "Buck");
+        let m = merge_project(&p, &p, "<<<<<<< HEAD", None);
+        assert!(m.json.is_none() && m.conflicts.is_empty() && m.reason.is_some());
     }
 }
