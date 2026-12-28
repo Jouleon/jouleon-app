@@ -20,6 +20,7 @@ import 'github_publish.dart';
 import 'sync_controller.dart';
 import 'sync_status_chip.dart';
 import 'vcs_service.dart';
+import 'workspace_card.dart' show askCredentials;
 import 'workspace_config.dart';
 
 /// Text of a failure for a snack bar.
@@ -62,7 +63,7 @@ Future<void> reloadOpenProject(WidgetRef ref) async {
   final f = File(path);
   if (!await f.exists()) return;
   final text = await f.readAsString();
-  if (text != ref.read(projectProvider).savedJson) {
+  if (text != ref.read(projectProvider.notifier).diskText) {
     ref.read(projectProvider.notifier).open(text, path);
   }
 }
@@ -1449,11 +1450,30 @@ class TeamLibraryTab extends ConsumerWidget {
       builder: (_) => PinLibraryDialog(initial: old),
     );
     if (r == null || !context.mounted) return;
-    await _change(
-      context,
-      ref,
-      (root) => ref.read(vcsServiceProvider).pinLibrary(root, r),
-    );
+    await _change(context, ref, (root) async {
+      final m = await ref.read(vcsServiceProvider).pinLibrary(root, r);
+      // The user typed or confirmed the address here.
+      await ref.read(syncProvider.notifier).trustLibrary(r.url);
+      return m;
+    });
+  }
+
+  /// Stores a sign-in for the host of a team library, then loads the libraries again.
+  Future<void> _signIn(BuildContext context, WidgetRef ref, String host) async {
+    final tokens = ref.read(tokenStoreProvider);
+    try {
+      final creds = await askCredentials(context, host);
+      if (creds == null) return;
+      await tokens.write(host, creds);
+      ref.invalidate(teamLibrariesProvider);
+    } catch (e) {
+      if (context.mounted) _snack(context, vcsErrorText(e));
+    }
+  }
+
+  Future<void> _signOut(WidgetRef ref, String host) async {
+    await ref.read(tokenStoreProvider).delete(host);
+    ref.invalidate(teamLibrariesProvider);
   }
 
   Future<void> _change(
@@ -1500,76 +1520,110 @@ class TeamLibraryTab extends ConsumerWidget {
           error: (e, _) => [Text(vcsErrorText(e))],
           data: (list) => [
             if (list.isEmpty) Text(l.workspaceTeamEmpty),
-            for (final t in list)
-              Card(
-                key: Key('workspace.team.${t.pin.name}'),
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        l.workspaceTeamTitle(t.pin.name, t.pin.tag),
-                        style: Theme.of(context).textTheme.titleSmall,
-                      ),
-                      Text(
-                        t.pin.url,
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                      if (t.offline) Text(l.workspaceTeamOffline),
-                      if (t.newerTag != null)
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(l.workspaceTeamNewer(t.newerTag!)),
-                            ),
-                            TextButton(
-                              key: Key('workspace.team.${t.pin.name}.update'),
-                              onPressed: () => _change(
-                                context,
-                                ref,
-                                (root) => ref
-                                    .read(vcsServiceProvider)
-                                    .pinLibrary(
-                                      root,
-                                      VcsPinnedLibraryDto(
-                                        name: t.pin.name,
-                                        url: t.pin.url,
-                                        tag: t.newerTag!,
-                                      ),
-                                    ),
-                              ),
-                              child: Text(l.workspaceTeamUpdate),
-                            ),
-                          ],
-                        ),
-                      _TeamParts(json: t.libraryJson),
-                      Wrap(
-                        spacing: 8,
-                        children: [
-                          TextButton(
-                            onPressed: () => _pin(context, ref, t.pin),
-                            child: Text(l.workspaceTeamEdit),
-                          ),
-                          TextButton(
-                            onPressed: () => _change(
-                              context,
-                              ref,
-                              (root) => ref
-                                  .read(vcsServiceProvider)
-                                  .unpinLibrary(root, t.pin.name),
-                            ),
-                            child: Text(l.workspaceTeamRemove),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+            for (final t in list) _card(context, ref, t),
           ],
         ),
       ],
+    );
+  }
+
+  Widget _card(BuildContext context, WidgetRef ref, TeamLibraryEntry t) {
+    final l = context.l10n;
+    final pin = t.pin;
+    final lib = t.library;
+    final host = t.credentialsHost;
+    final newer = lib?.newerTag;
+    // The sign-in of the workspace's own remote is handled in the settings.
+    final ownHost = remoteHost(ref.watch(syncProvider).status?.remoteUrl);
+    final otherHost = host != null && host != ownHost;
+    return Card(
+      key: Key('workspace.team.${pin.name}'),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              l.workspaceTeamTitle(pin.name, pin.tag),
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+            Text(pin.url, style: Theme.of(context).textTheme.bodySmall),
+            if (t.needsApproval) ...[
+              const SizedBox(height: 8),
+              Text(l.workspaceTeamApprove(librarySource(pin.url))),
+              const SizedBox(height: 8),
+              FilledButton(
+                key: Key('workspace.team.${pin.name}.approve'),
+                onPressed: () =>
+                    ref.read(syncProvider.notifier).trustLibrary(pin.url),
+                child: Text(l.workspaceTeamApproveButton),
+              ),
+            ],
+            if (t.failure case final f?)
+              Text(
+                l.workspaceTeamFailed(vcsErrorText(f)),
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            if (lib?.offline ?? false) Text(l.workspaceTeamOffline),
+            if (newer != null)
+              Row(
+                children: [
+                  Expanded(child: Text(l.workspaceTeamNewer(newer))),
+                  TextButton(
+                    key: Key('workspace.team.${pin.name}.update'),
+                    onPressed: () => _change(
+                      context,
+                      ref,
+                      (root) => ref
+                          .read(vcsServiceProvider)
+                          .pinLibrary(
+                            root,
+                            VcsPinnedLibraryDto(
+                              name: pin.name,
+                              url: pin.url,
+                              tag: newer,
+                            ),
+                          ),
+                    ),
+                    child: Text(l.workspaceTeamUpdate),
+                  ),
+                ],
+              ),
+            if (lib != null) _TeamParts(json: lib.libraryJson),
+            Wrap(
+              spacing: 8,
+              children: [
+                if (otherHost && (t.failure?.authNeeded ?? false))
+                  TextButton(
+                    key: Key('workspace.team.${pin.name}.signIn'),
+                    onPressed: () => _signIn(context, ref, host),
+                    child: Text(l.workspaceTeamSignIn(host)),
+                  ),
+                if (otherHost && t.signedIn)
+                  TextButton(
+                    key: Key('workspace.team.${pin.name}.signOut'),
+                    onPressed: () => _signOut(ref, host),
+                    child: Text(l.workspaceTeamSignOut(host)),
+                  ),
+                TextButton(
+                  onPressed: () => _pin(context, ref, pin),
+                  child: Text(l.workspaceTeamEdit),
+                ),
+                TextButton(
+                  onPressed: () => _change(
+                    context,
+                    ref,
+                    (root) => ref
+                        .read(vcsServiceProvider)
+                        .unpinLibrary(root, pin.name),
+                  ),
+                  child: Text(l.workspaceTeamRemove),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -1635,10 +1689,14 @@ class _PinLibraryDialogState extends State<PinLibraryDialog> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
+    final uri = Uri.tryParse(_url.text.trim());
+    final userInfo =
+        remoteHost(_url.text) != null && (uri?.userInfo.isNotEmpty ?? false);
     final ok =
         RegExp(r'^[A-Za-z0-9_\-][A-Za-z0-9_.\-]*$')
             .hasMatch(_name.text.trim()) &&
         _url.text.trim().isNotEmpty &&
+        !userInfo &&
         _tag.text.trim().isNotEmpty;
     return AlertDialog(
       key: const Key('dialog.pin'),
@@ -1656,7 +1714,11 @@ class _PinLibraryDialogState extends State<PinLibraryDialog> {
           TextField(
             key: const Key('dialog.pin.url'),
             controller: _url,
-            decoration: InputDecoration(labelText: l.workspaceRemoteLabel),
+            decoration: InputDecoration(
+              labelText: l.workspaceRemoteLabel,
+              errorText: userInfo ? l.workspaceTeamUrlUserInfo : null,
+              errorMaxLines: 4,
+            ),
             onChanged: (_) => setState(() {}),
           ),
           TextField(

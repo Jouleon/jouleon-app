@@ -32,6 +32,7 @@ class WorkspaceConfig {
     this.authorEmail = '',
     this.mode = SyncMode.automatic,
     this.background = false,
+    this.trustedLibraries = const [],
   });
 
   /// Workspace folder (absolute).
@@ -47,6 +48,19 @@ class WorkspaceConfig {
   /// Off until the user turns it on.
   final bool background;
 
+  /// Sources ([librarySource]) of team libraries the user allowed on this device. The pins come
+  /// from a file that others can change, so a new address is contacted only after a yes.
+  final List<String> trustedLibraries;
+
+  /// `true` if the app may contact the team library at [url] in a workspace with the remote
+  /// [remoteUrl]: the same server as the remote, or a source the user allowed.
+  bool trustsLibrary(String url, String? remoteUrl) {
+    final source = librarySource(url);
+    return (source.startsWith('https://') &&
+            source == remoteOrigin(remoteUrl)) ||
+        trustedLibraries.contains(source);
+  }
+
   VcsAuthorDto get author => VcsAuthorDto(
     name: authorName.trim().isEmpty ? 'Jouleon' : authorName.trim(),
     email: authorEmail.trim().isEmpty
@@ -59,12 +73,14 @@ class WorkspaceConfig {
     String? authorEmail,
     SyncMode? mode,
     bool? background,
+    List<String>? trustedLibraries,
   }) => WorkspaceConfig(
     root: root,
     authorName: authorName ?? this.authorName,
     authorEmail: authorEmail ?? this.authorEmail,
     mode: mode ?? this.mode,
     background: background ?? this.background,
+    trustedLibraries: trustedLibraries ?? this.trustedLibraries,
   );
 
   Map<String, Object?> toJson() => {
@@ -73,6 +89,7 @@ class WorkspaceConfig {
     'author_email': authorEmail,
     'mode': mode.name,
     'background': background,
+    'trusted_libraries': trustedLibraries,
   };
 
   static WorkspaceConfig? fromJson(Object? data) {
@@ -89,6 +106,12 @@ class WorkspaceConfig {
           ? SyncMode.manual
           : SyncMode.automatic,
       background: data['background'] == true,
+      trustedLibraries: data['trusted_libraries'] is List
+          ? [
+              for (final s in data['trusted_libraries'] as List)
+                if (s is String) s,
+            ]
+          : const [],
     );
   }
 }
@@ -214,4 +237,29 @@ String? remoteHost(String? url) {
   final u = Uri.tryParse(url.trim());
   if (u == null || (u.scheme != 'https' && u.scheme != 'http')) return null;
   return u.host.isEmpty ? null : u.host.toLowerCase();
+}
+
+/// Scheme, host and port of a remote URL (`https://github.com:443`); `null` for a local folder
+/// and for a URL with a user name or password in it.
+String? remoteOrigin(String? url) {
+  final host = remoteHost(url);
+  if (host == null) return null;
+  final u = Uri.parse(url!.trim());
+  return u.userInfo.isEmpty ? '${u.scheme}://$host:${u.port}' : null;
+}
+
+/// What the user allows for a team library at [url]: its server, or the folder itself.
+String librarySource(String url) => remoteOrigin(url) ?? url.trim();
+
+/// Host whose stored sign-in belongs to the team library at [url] in a workspace with the
+/// remote [remoteUrl], `null` for none. A sign-in is stored per host and was made for the
+/// remote, so another port or scheme of that host does not get it.
+String? libraryCredentialsHost(String url, String? remoteUrl) {
+  final origin = remoteOrigin(url);
+  if (origin == null) return null;
+  final host = remoteHost(url)!;
+  if (origin == remoteOrigin(remoteUrl)) return host;
+  return origin == 'https://$host:443' && host != remoteHost(remoteUrl)
+      ? host
+      : null;
 }
