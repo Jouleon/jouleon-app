@@ -2,6 +2,7 @@
 // GitHub issue and the report buttons in the error dialog and in About. No Rust library needed.
 import 'dart:io';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jouleon/l10n/l10n.dart';
 import 'package:jouleon/src/about.dart';
@@ -161,5 +162,93 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('about.reportHint')), findsOneWidget);
     expect(find.text('Report on GitHub'), findsOneWidget);
+  });
+
+  testWidgets('a report is shown and can be changed before the browser opens', (
+    tester,
+  ) async {
+    final opened = <String>[];
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          openExternalProvider.overrideWithValue((url) async {
+            opened.add(url);
+            return true;
+          }),
+        ],
+        child: l10nApp(
+          locale: const Locale('en'),
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => reportOnGitHub(
+                  context,
+                  title: 'Error: /home/ada/x.jouleon',
+                  details: r'cannot read C:\Users\Ada Bee\p.jouleon',
+                  version: '3.15.0',
+                ),
+                child: const Text('go'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    String text(String key) =>
+        tester.widget<TextField>(find.byKey(Key(key))).controller!.text;
+
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+    expect(opened, isEmpty);
+    expect(text('dialog.report.title'), 'Error: /home/user/x.jouleon');
+    expect(
+      text('dialog.report.details'),
+      r'cannot read C:\Users\user\p.jouleon',
+    );
+    expect(find.textContaining('3.15.0'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(opened, isEmpty);
+
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('dialog.report.details')),
+      'only this',
+    );
+    await tester.tap(find.byKey(const Key('dialog.report.open')));
+    await tester.pumpAndSettle();
+    final q = Uri.parse(opened.single).queryParameters;
+    expect(q['details'], 'only this');
+    expect(q['title'], 'Error: /home/user/x.jouleon');
+  });
+
+  test('reports carry no user name of a path and no sign-in of an address', () {
+    String f(String s) => withoutPersonalPaths(s, home: '/data/home/ada');
+    expect(f('at /data/home/ada/w/p.jouleon'), 'at ~/w/p.jouleon');
+    expect(f('/home/ada: denied'), '/home/user: denied');
+    expect(f('/Users/ada/x'), '/Users/user/x');
+    expect(f(r'"C:\\Users\\Ada\\x"'), r'"C:\\Users\\user\\x"');
+    expect(
+      f('clone https://ada:tok@example.com/x.git'),
+      'clone https://example.com/x.git',
+    );
+    expect(f('T_j = 125 °C'), 'T_j = 125 °C');
+  });
+
+  test('only web addresses are opened', () {
+    expect(webAddress('https://github.com/a?b=c d'), startsWith('https://git'));
+    for (final bad in [
+      'http://example.com',
+      'file:///etc/passwd',
+      'httpx://example.com',
+      r'\\server\share\x.exe',
+      r'C:\Windows\System32\calc.exe',
+      'https:',
+      '--help',
+      '',
+    ]) {
+      expect(webAddress(bad), isNull, reason: bad);
+    }
   });
 }
