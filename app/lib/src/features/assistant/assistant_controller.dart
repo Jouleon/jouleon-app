@@ -359,7 +359,9 @@ class AssistantController extends Notifier<AssistantState> {
     final old = state.settings;
     if (!old.sameBackend(s)) _endSession();
     state = state.copyWith(settings: s);
-    _store.save(s);
+    _store.save(s).catchError((Object e, StackTrace st) {
+      ErrorReporter.instance.report(e, st, where: 'assistant settings');
+    });
   }
 
   /// Retries a failed connection.

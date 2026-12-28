@@ -85,6 +85,15 @@ void main() {
     expect(back.nCtx, 4096);
   });
 
+  test('settings file: a consent to an older text does not count', () {
+    final old = AssistantSettings.fromJson({
+      'mode': 'cloud',
+      'cloud_consent': true,
+    });
+    expect(old.mode, AssistantMode.off);
+    expect(old.cloudConsent, isFalse);
+  });
+
   testWidgets('off by default', (tester) async {
     final c = await pumpCard(tester);
     expect(mode(c), AssistantMode.off);
@@ -112,6 +121,7 @@ void main() {
         .widget<Text>(find.byKey(const Key('assistant.optIn.body')))
         .data!;
     expect(body, contains('Text des Gesprächs'));
+    expect(body, contains('Zusammenfassung des geöffneten Projekts'));
     expect(body, contains('Ergebnisse der Jouleon-Werkzeuge'));
     expect(body, contains('Anthropic'));
 
@@ -154,14 +164,25 @@ void main() {
     await tester.pump();
     expect(store.stored!.apiKey, 'sk-1');
 
-    // Withdraw: off and no consent; switching back asks again.
+    // Withdraw: off, no consent and no key; switching back asks again.
     await tester.tap(find.byKey(const Key('assistant.revoke')));
     await tester.pumpAndSettle();
     expect(mode(c), AssistantMode.off);
     expect(store.stored!.cloudConsent, isFalse);
+    expect(store.stored!.apiKey, isEmpty);
+    expect(find.byKey(const Key('assistant.deleteKey')), findsNothing);
     await tester.tap(find.byKey(const Key('assistant.mode.cloud')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('assistant.optIn')), findsOneWidget);
+  });
+
+  testWidgets('a key without a consent can be deleted', (tester) async {
+    final store = FakeSettingsStore(const AssistantSettings(apiKey: 'k'));
+    await pumpCard(tester, store: store);
+    await tester.tap(find.byKey(const Key('assistant.deleteKey')));
+    await tester.pumpAndSettle();
+    expect(store.stored!.apiKey, isEmpty);
+    expect(find.byKey(const Key('assistant.deleteKey')), findsNothing);
   });
 
   testWidgets('local: model file, context size, threads', (tester) async {
