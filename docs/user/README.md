@@ -724,7 +724,7 @@ Since 3.13.0 the lower part of the view "EMC" leads from a level above the limit
 
 Since 3.15.0 the section **"Radiated (estimate)"** at the end of the view "EMC" tells how much current a cable or a
 current loop may carry from 30 MHz to 300 MHz until its field strength reaches a limit. It needs no artificial network
-and no calculated disturbance voltage. The example "EMC: disturbance voltage of a half bridge" holds a cable of
+and no calculated disturbance voltage, unless the current comes from the schematic. The example "EMC: disturbance voltage of a half bridge" holds a cable of
 1.5 m.
 
 1. Press **"Add cable"** and enter its length, or **"Add loop"** and enter its area. A cable carries common-mode
@@ -743,6 +743,14 @@ and no calculated disturbance voltage. The example "EMC: disturbance voltage of 
   the current probe in dBµV together with its transfer impedance in dBΩ. A column title with "QP" or "AVG" sets the detector, any
   other title means peak. Jouleon then shows the field strength and the smallest
   margin to every limit. A negative margin is above the limit.
+- **Current from the schematic** (since 3.15.1). "Take from the schematic" calculates the common-mode current of the supply cable
+  between the artificial network and the converter, or for a loop the current of a part that you choose, for example the
+  capacitor of the commutation loop. It needs an artificial network and real switching edges, a constant duty cycle and DC
+  sources. The view "Current" shows the readings of a receiver with 120 kHz bandwidth. The calculation takes from seconds to
+  some minutes; a long cable takes longest, and 1 m needs a calculation of its own because the cable lies lower there. Use the
+  result to compare two designs: it depends on parasitic values that nobody knows exactly, and 20 dB of difference to a measurement are
+  possible. At 3 m and 10 m the peaks at the resonances of the cable are too high by 10 dB and more, because the
+  power that it radiates is not taken from it.
 - **1 m, 3 m and 10 m.** 1 m is the distance of the component tests for vehicles, on a bench with a metal plane; 3 m and
   10 m belong to test sites with a reflecting floor. At 1 m the near field of the cable still acts. Jouleon
   therefore calculates every distance for itself and never converts a limit to another distance.
@@ -751,8 +759,7 @@ and no calculated disturbance voltage. The example "EMC: disturbance voltage of 
   CISPR 25 has to be bought: load its limits as a CSV file with "Own limit in dBµV/m (CSV)".
 
 This is a rough estimate for a decision before the test: enclosure, shields, bends, other cables and the
-reflections of the chamber are missing, and the real level can be 10 dB or more above or below. Jouleon does not calculate the
-current above 30 MHz from the schematic. Only a measurement shows whether the equipment meets a standard.
+reflections of the chamber are missing, and the real level can be 10 dB or more above or below. Only a measurement shows whether the equipment meets a standard.
 
 ---
 

@@ -623,7 +623,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RadiatedBandDto dco_decode_box_autoadd_radiated_band_dto(dynamic raw);
 
   @protected
+  RadiatedCircuitDto dco_decode_box_autoadd_radiated_circuit_dto(dynamic raw);
+
+  @protected
   RadiatedCurrentDto dco_decode_box_autoadd_radiated_current_dto(dynamic raw);
+
+  @protected
+  RadiatedReadingsDto dco_decode_box_autoadd_radiated_readings_dto(dynamic raw);
 
   @protected
   RadiatedSettingsDto dco_decode_box_autoadd_radiated_settings_dto(dynamic raw);
@@ -1828,7 +1834,17 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RadiatedBandDto? dco_decode_opt_box_autoadd_radiated_band_dto(dynamic raw);
 
   @protected
+  RadiatedCircuitDto? dco_decode_opt_box_autoadd_radiated_circuit_dto(
+    dynamic raw,
+  );
+
+  @protected
   RadiatedCurrentDto? dco_decode_opt_box_autoadd_radiated_current_dto(
+    dynamic raw,
+  );
+
+  @protected
+  RadiatedReadingsDto? dco_decode_opt_box_autoadd_radiated_readings_dto(
     dynamic raw,
   );
 
@@ -2039,6 +2055,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RadiatedBandDto dco_decode_radiated_band_dto(dynamic raw);
 
   @protected
+  RadiatedCircuitDto dco_decode_radiated_circuit_dto(dynamic raw);
+
+  @protected
   RadiatedCurrentDto dco_decode_radiated_current_dto(dynamic raw);
 
   @protected
@@ -2061,6 +2080,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RadiatedNoteDto dco_decode_radiated_note_dto(dynamic raw);
+
+  @protected
+  RadiatedReadingsDto dco_decode_radiated_readings_dto(dynamic raw);
 
   @protected
   RadiatedResultDto dco_decode_radiated_result_dto(dynamic raw);
@@ -3151,7 +3173,17 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  RadiatedCircuitDto sse_decode_box_autoadd_radiated_circuit_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   RadiatedCurrentDto sse_decode_box_autoadd_radiated_current_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  RadiatedReadingsDto sse_decode_box_autoadd_radiated_readings_dto(
     SseDeserializer deserializer,
   );
 
@@ -4768,7 +4800,17 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  RadiatedCircuitDto? sse_decode_opt_box_autoadd_radiated_circuit_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   RadiatedCurrentDto? sse_decode_opt_box_autoadd_radiated_current_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  RadiatedReadingsDto? sse_decode_opt_box_autoadd_radiated_readings_dto(
     SseDeserializer deserializer,
   );
 
@@ -5043,6 +5085,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RadiatedBandDto sse_decode_radiated_band_dto(SseDeserializer deserializer);
 
   @protected
+  RadiatedCircuitDto sse_decode_radiated_circuit_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   RadiatedCurrentDto sse_decode_radiated_current_dto(
     SseDeserializer deserializer,
   );
@@ -5071,6 +5118,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RadiatedNoteDto sse_decode_radiated_note_dto(SseDeserializer deserializer);
+
+  @protected
+  RadiatedReadingsDto sse_decode_radiated_readings_dto(
+    SseDeserializer deserializer,
+  );
 
   @protected
   RadiatedResultDto sse_decode_radiated_result_dto(
@@ -6445,8 +6497,20 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_radiated_circuit_dto(
+    RadiatedCircuitDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_radiated_current_dto(
     RadiatedCurrentDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_radiated_readings_dto(
+    RadiatedReadingsDto self,
     SseSerializer serializer,
   );
 
@@ -8507,8 +8571,20 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_radiated_circuit_dto(
+    RadiatedCircuitDto? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_radiated_current_dto(
     RadiatedCurrentDto? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_radiated_readings_dto(
+    RadiatedReadingsDto? self,
     SseSerializer serializer,
   );
 
@@ -8867,6 +8943,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_radiated_circuit_dto(
+    RadiatedCircuitDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_radiated_current_dto(
     RadiatedCurrentDto self,
     SseSerializer serializer,
@@ -8908,6 +8990,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_radiated_note_dto(
     RadiatedNoteDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_radiated_readings_dto(
+    RadiatedReadingsDto self,
     SseSerializer serializer,
   );
 

@@ -750,6 +750,42 @@ final List<_Rule> _emcRules = [
     (m) => 'Die Transferimpedanz der Stromzange muss eine Zahl sein.',
   ),
   (
+    RegExp(
+      r'^a current from the schematic needs real switching edges: choose the devices$',
+    ),
+    (m) => 'Ein Strom aus dem Schaltplan braucht reale Schaltflanken. Wählen Sie oben auf dieser Seite die Schalter aus.',
+  ),
+  (
+    RegExp(r'source "(.*)": the schematic has one supply cable only$'),
+    (m) =>
+        '„${_g(m, 1)}“: Der Schaltplan hat nur ein Versorgungskabel, und ein anderes Kabel nutzt dessen Strom schon.',
+  ),
+  (
+    RegExp(
+      r'current from the circuit: (.*): no element of this name whose current is calculated',
+    ),
+    (m) =>
+        'Den Strom von „${_g(m, 1)}“ gibt es in der Rechnung nicht. Wählen Sie ein anderes Bauteil.',
+  ),
+  (
+    RegExp(
+      r'currents up to 300 MHz of a circuit whose waveforms repeat with (\S+) Hz, less than (\S+) Hz',
+    ),
+    (m) =>
+        'Die Schaltung wiederholt sich erst mit ${formatSi(double.parse(_g(m, 1)), 'Hz')}. Ein Strom bis 300 MHz ist erst ab ${formatSi(double.parse(_g(m, 2)), 'Hz')} möglich. Rechnen Sie einen Arbeitspunkt mit festem Tastgrad.',
+  ),
+  (
+    RegExp(
+      r'currents up to 300 MHz with the source (.*), which is not constant',
+    ),
+    (m) =>
+        'Ein Strom bis 300 MHz ist nur mit konstanten Quellen möglich, „${_g(m, 1)}“ ist nicht konstant.',
+  ),
+  (
+    RegExp(r'currents up to 300 MHz of a circuit without switches and diodes'),
+    (m) => 'Ohne Schalter und Dioden gibt es keinen Strom über 30 MHz.',
+  ),
+  (
     RegExp(r'^(?:emc\.radiated: )?the limit "(.*)" exists twice$'),
     (m) => 'Den Grenzwert „${_g(m, 1)}“ gibt es zweimal.',
   ),

@@ -683,7 +683,7 @@ pub fn emission_spice(schematic: SchematicDto) -> Result<String, String> {
     emission_netlist(&to_io(&schematic)?).map_err(|e| e.to_string())
 }
 
-fn note(n: &EmissionNote) -> EmissionNoteDto {
+pub(crate) fn note(n: &EmissionNote) -> EmissionNoteDto {
     let mut limit = None;
     let (parts, value) = match n {
         EmissionNote::NoWindingCapacitance { parts }
@@ -804,15 +804,15 @@ fn result_dto(
 }
 
 /// A circuit for the EMC analysis.
-struct Case {
-    schematic: jouleon_io::schematic::Schematic,
+pub(crate) struct Case {
+    pub(crate) schematic: jouleon_io::schematic::Schematic,
     analysis: jouleon_io::CircuitAnalysis,
-    emc: EmcSettings,
+    pub(crate) emc: EmcSettings,
     t_ambient: f64,
 }
 
 impl Case {
-    fn new(
+    pub(crate) fn new(
         schematic: &SchematicDto,
         settings: &SchematicSimDto,
         t_ambient: f64,
@@ -833,7 +833,7 @@ impl Case {
         }
     }
 
-    fn controller(&self) -> bool {
+    pub(crate) fn controller(&self) -> bool {
         self.analysis.controller.as_ref().is_some_and(|c| c.enabled)
     }
 }

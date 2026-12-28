@@ -3,13 +3,16 @@
 
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
+import 'api.dart';
 import 'emc.dart';
 import 'frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `allowed_dto`, `band`, `current_dto`, `detector`, `limit_dto`, `margins_dto`, `note_dto`, `own_limit`, `setup_dto`, `setup`, `source_dto`, `source`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+import 'schematic.dart';
+
+// These functions are ignored because they are not marked as `pub`: `allowed_dto`, `band`, `current_dto`, `detector`, `limit_dto`, `margins_dto`, `note_dto`, `own_limit`, `readings`, `setup_dto`, `setup`, `source_dto`, `source`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// The settings of the estimate in [`crate::schematic::SchematicSimDto::emc_json`]; without any, no
 /// source and the three usual distances. Errors: not the JSON of the EMC settings, values out of
@@ -69,10 +72,24 @@ List<RadiatedCurrentDto> radiatedCurrentsFromCsv({
   probe: probe,
 );
 
-/// Estimates the radiated emission with the settings in `emc_json`. Errors (text for the user): no
-/// source, values out of range, an unknown limit.
-Future<RadiatedResultDto> radiatedAnalyse({required String emcJson}) =>
-    RustLib.instance.api.crateRadiatedRadiatedAnalyse(emcJson: emcJson);
+/// Names of the parts of `schematic` whose current a loop can have; a switch and a diode have none with real
+/// edges. Empty for a schematic with errors.
+List<String> radiatedParts({required SchematicDto schematic}) =>
+    RustLib.instance.api.crateRadiatedRadiatedParts(schematic: schematic);
+
+/// Estimates the radiated emission with the settings in `settings.emc_json`. `schematic` is only read for a
+/// source with [`RadiatedSourceDto::circuit`], with cancel and progress through `control`; it then needs an
+/// artificial network and real edges. Async on the Dart side. Errors (text for the user): no source, values
+/// out of range, an unknown limit, those of the circuit.
+Future<RadiatedResultDto> radiatedAnalyse({
+  required SchematicDto schematic,
+  required SchematicSimDto settings,
+  required RunControl control,
+}) => RustLib.instance.api.crateRadiatedRadiatedAnalyse(
+  schematic: schematic,
+  settings: settings,
+  control: control,
+);
 
 /// Current that a source may carry up to one limit line.
 class RadiatedAllowedDto {
@@ -160,6 +177,25 @@ class RadiatedBandDto {
           f == other.f &&
           low == other.low &&
           high == other.high;
+}
+
+/// A current that is calculated from the schematic (`jouleon_io::emc::CircuitCurrent`).
+class RadiatedCircuitDto {
+  /// Name of the part whose current it is; `None`: the common-mode current of the supply cable between
+  /// the artificial network and the converter.
+  final String? element;
+
+  const RadiatedCircuitDto({this.element});
+
+  @override
+  int get hashCode => element.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is RadiatedCircuitDto &&
+          runtimeType == other.runtimeType &&
+          element == other.element;
 }
 
 /// A current over the frequency.
@@ -371,7 +407,8 @@ class RadiatedNoteDto {
   /// Names of the sources or of the limit.
   final List<String> names;
 
-  /// Frequency in Hz (`loop_not_small`) or distance in m (`loop_too_large`, `limit_elsewhere`).
+  /// Frequency in Hz (`loop_not_small`), distance or height in m (`loop_too_large`, `limit_elsewhere`,
+  /// `high_cable`) or change in dB (`not_settled`).
   final double? value;
 
   /// English text.
@@ -399,6 +436,42 @@ class RadiatedNoteDto {
           text == other.text;
 }
 
+/// Current calculated from the schematic, as readings of a receiver with 120 kHz bandwidth in dBµA (RMS).
+class RadiatedReadingsDto {
+  /// Tuned frequencies in Hz.
+  final Float64List f;
+
+  /// Peak readings in dBµA.
+  final Float64List peak;
+
+  /// Quasi-peak readings in dBµA.
+  final Float64List quasiPeak;
+
+  /// Average readings in dBµA.
+  final Float64List average;
+
+  const RadiatedReadingsDto({
+    required this.f,
+    required this.peak,
+    required this.quasiPeak,
+    required this.average,
+  });
+
+  @override
+  int get hashCode =>
+      f.hashCode ^ peak.hashCode ^ quasiPeak.hashCode ^ average.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is RadiatedReadingsDto &&
+          runtimeType == other.runtimeType &&
+          f == other.f &&
+          peak == other.peak &&
+          quasiPeak == other.quasiPeak &&
+          average == other.average;
+}
+
 /// Result of [`radiated_analyse`].
 class RadiatedResultDto {
   /// One result per antenna setup.
@@ -407,10 +480,25 @@ class RadiatedResultDto {
   /// What to know about it.
   final List<RadiatedNoteDto> notes;
 
-  const RadiatedResultDto({required this.setups, required this.notes});
+  /// What to know about the circuit whose currents were calculated.
+  final List<EmissionNoteDto> circuitNotes;
+
+  /// Compute time in s of a calculation of the circuit; `None` without one, and in the web demo.
+  final double? computeTimeS;
+
+  const RadiatedResultDto({
+    required this.setups,
+    required this.notes,
+    required this.circuitNotes,
+    this.computeTimeS,
+  });
 
   @override
-  int get hashCode => setups.hashCode ^ notes.hashCode;
+  int get hashCode =>
+      setups.hashCode ^
+      notes.hashCode ^
+      circuitNotes.hashCode ^
+      computeTimeS.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -418,7 +506,9 @@ class RadiatedResultDto {
       other is RadiatedResultDto &&
           runtimeType == other.runtimeType &&
           setups == other.setups &&
-          notes == other.notes;
+          notes == other.notes &&
+          circuitNotes == other.circuitNotes &&
+          computeTimeS == other.computeTimeS;
 }
 
 /// How a cable runs on a test site.
@@ -544,6 +634,9 @@ class RadiatedSourceDto {
   /// Its current, if there is one.
   final RadiatedCurrentDto? current;
 
+  /// Take the current from the schematic instead of `current`.
+  final RadiatedCircuitDto? circuit;
+
   const RadiatedSourceDto({
     required this.name,
     required this.kind,
@@ -552,6 +645,7 @@ class RadiatedSourceDto {
     required this.route,
     required this.farEnd,
     this.current,
+    this.circuit,
   });
 
   @override
@@ -562,7 +656,8 @@ class RadiatedSourceDto {
       height.hashCode ^
       route.hashCode ^
       farEnd.hashCode ^
-      current.hashCode;
+      current.hashCode ^
+      circuit.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -575,7 +670,8 @@ class RadiatedSourceDto {
           height == other.height &&
           route == other.route &&
           farEnd == other.farEnd &&
-          current == other.current;
+          current == other.current &&
+          circuit == other.circuit;
 }
 
 /// One source at one antenna setup.
@@ -586,8 +682,14 @@ class RadiatedSourceResultDto {
   /// Allowed current for every limit line of this distance.
   final List<RadiatedAllowedDto> allowed;
 
-  /// Field strength in dBµV/m of the given current.
+  /// Field strength in dBµV/m of the given current, or of the quasi-peak readings of `calculated`.
   final RadiatedBandDto? field;
+
+  /// Field strength in dBµV/m of the average readings of `calculated`.
+  final RadiatedBandDto? averageField;
+
+  /// Current from the schematic.
+  final RadiatedReadingsDto? calculated;
 
   /// Smallest margins of this field strength.
   final List<RadiatedMarginsDto> margins;
@@ -596,12 +698,19 @@ class RadiatedSourceResultDto {
     required this.source,
     required this.allowed,
     this.field,
+    this.averageField,
+    this.calculated,
     required this.margins,
   });
 
   @override
   int get hashCode =>
-      source.hashCode ^ allowed.hashCode ^ field.hashCode ^ margins.hashCode;
+      source.hashCode ^
+      allowed.hashCode ^
+      field.hashCode ^
+      averageField.hashCode ^
+      calculated.hashCode ^
+      margins.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -611,5 +720,7 @@ class RadiatedSourceResultDto {
           source == other.source &&
           allowed == other.allowed &&
           field == other.field &&
+          averageField == other.averageField &&
+          calculated == other.calculated &&
           margins == other.margins;
 }
