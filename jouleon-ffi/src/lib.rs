@@ -24,6 +24,7 @@ pub mod measurement;
 pub mod mission;
 pub mod optimizer;
 pub mod params;
+pub mod passive_loss;
 pub mod passives;
 pub mod plecs;
 mod plot;

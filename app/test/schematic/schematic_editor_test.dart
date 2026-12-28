@@ -62,8 +62,11 @@ void main() {
 
   late FakeFiles fs;
 
-  Future<ProviderContainer> pumpEditor(WidgetTester tester) async {
-    tester.view.physicalSize = const Size(1600, 1100);
+  Future<ProviderContainer> pumpEditor(
+    WidgetTester tester, {
+    double height = 1100,
+  }) async {
+    tester.view.physicalSize = Size(1600, height);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     fs = FakeFiles();
@@ -90,7 +93,7 @@ void main() {
   }
 
   testWidgets('the editor is English in English', (tester) async {
-    tester.view.physicalSize = const Size(1600, 1100);
+    tester.view.physicalSize = const Size(1600, 1200);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     // Own circuit open: the free editor (a template project shows its schematic read-only).
@@ -182,7 +185,7 @@ void main() {
   testWidgets('palette entries show the symbol picture and their key', (
     tester,
   ) async {
-    await pumpEditor(tester);
+    await pumpEditor(tester, height: 1200);
     for (final (kind, key) in [
       ('resistor', '1'),
       ('diode', '7'),

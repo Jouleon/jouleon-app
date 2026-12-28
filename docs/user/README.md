@@ -654,8 +654,10 @@ shows the whole way.
   differential mode. "Real edges" calculates whole periods
   with the MOSFET you choose, which replaces every MOSFET of the circuit (except
   those with values of their own in the project; the list shows them). The gate resistors and the
-  stray inductance work as in the view "Switching edge". Circuits with transformers or IGBTs work
-  with ideal switches only.
+  stray inductance work as in the view "Switching edge". Since 3.13.0 real edges also work for IGBTs
+  (with their tail current) and for circuits with a transformer. Enter the capacitance between its
+  windings in the schematic: it carries common-mode current. A thermal resistance lets the junction
+  temperature follow from the calculated losses.
 - **Measured curve.** "Load measured curve (CSV)" lays a measurement over the calculation. The first
   column is the frequency, every further column a level in dBµV, dBmV or dBm. If the file does not
   name the unit of the frequency, Jouleon asks.
@@ -668,6 +670,33 @@ shows the whole way.
 
 The levels are calculated, not measured. Only a measurement shows whether the equipment meets a
 standard.
+
+#### Filter and losses
+
+Since 3.13.0 the lower part of the view "EMC" leads from a level above the limit to a filter. The example
+"EMC: half bridge with a filter" on the start page shows a result.
+
+- **"Filter assistant".** It estimates a filter from the margin to the limit: capacitors between the lines
+  (C_X), capacitors from each line to the reference (C_Y), a common-mode choke and, if needed, an inductor
+  in each line. The largest C_Y follows from the leakage current that your safety standard allows, or you
+  enter the capacitance; capacitors to the reference that you have already drawn count too. "Design filter" draws the filter between the artificial network and the converter
+  and calculates again **with the same edges**; the chart shows both curves. "Put into the schematic" keeps
+  it. The parasitic values are assumptions until you enter those of the parts you buy.
+- **Stability.** A converter with a control loop draws constant power, so its input behaves like a
+  negative resistance. If the output impedance of the filter comes near it, the two can oscillate. The
+  assistant adds a damping branch (a resistor in series with a capacitor) and shows the distance that is
+  left.
+- **"Frequency response of the filter".** Insertion loss of the common and the differential mode and the output impedance
+  of the drawn filter, with its parasitic values, between 50 Ω on both sides. The
+  curves can be saved as CSV. The insertion loss between 50 Ω is a value to compare filters; the
+  calculation above decides how much a filter helps your converter.
+- **Losses of the filter.** "Losses of inductors and capacitors" (here and in the project of an own circuit) takes the winding,
+  the core, the ESR and the thermal resistance of each part. Losses and temperatures appear in a table of
+  their own and in the report; the view "EMC" also shows the sum with the semiconductors and its share of the
+  input power. A message appears when the core of a choke is close to saturation.
+- **"Disturbance against switching losses".** Calculates every gate resistor with every switching frequency
+  and shows losses against the margin to the limit. Filled points are the best ones: no other point has
+  lower losses and more margin at the same time. "Use" puts a point into the project.
 
 ---
 

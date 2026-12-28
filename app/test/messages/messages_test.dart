@@ -1,5 +1,6 @@
 // German display texts of Rust errors and warnings (translation only, no Rust needed).
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jouleon/l10n/l10n.dart';
 import 'package:jouleon/src/messages.dart';
 
 void main() {
@@ -36,6 +37,69 @@ void main() {
       'Berechnung fehlgeschlagen: Das Gleichungssystem ist singulär '
       '(offener Knoten?).',
     );
+  });
+
+  test('messages of the EMC filter are translated', () {
+    setActiveLanguageCode('de');
+    addTearDown(() => setActiveLanguageCode('en'));
+    for (final (en, de) in [
+      (
+        'the schematic has no net "bus"',
+        'Der Schaltplan hat kein Netz „bus“. Wählen Sie die Netze am Wandler neu.',
+      ),
+      (
+        'the drawn capacitors to the reference (4.700 nF per line) already take the largest '
+            'allowed capacitance of 0.500 nF',
+        'Die gezeichneten Kondensatoren zum Bezug haben schon 4,7 nF je Leitung, erlaubt sind '
+            '500 pF. Für das Filter bleibt nichts übrig.',
+      ),
+      (
+        'invalid parameter: leakage_ratio must be between 0 and 1, got 2',
+        'Der Streuanteil der Drossel muss zwischen 0 und 1 liegen.',
+      ),
+      (
+        'no datasheet values for the IGBT Q1',
+        'Für den IGBT Q1 fehlen Werte für reale Flanken.',
+      ),
+      (
+        'Q1: the chosen IGBT has no diode, but a diode is drawn at it',
+        'Am IGBT Q1 ist eine Diode gezeichnet, der gewählte IGBT hat aber keine.',
+      ),
+      (
+        'invalid parameter: insertion loss at 1000 Hz: no signal passes the filter',
+        'Bei 1 kHz kommt kein Signal durch das Filter. Prüfen Sie, ob beide Leitungen '
+            'verbunden sind.',
+      ),
+      (
+        'passives: "C1" has two entries',
+        'Für „C1“ gibt es zwei Einträge mit Verlustdaten.',
+      ),
+      (
+        'C1: the run has no current of this part',
+        'Die Simulation enthält keinen Strom von C1.',
+      ),
+      (
+        'the comparison with the switching losses needs a limit',
+        'Der Vergleich mit den Schaltverlusten braucht einen Grenzwert.',
+      ),
+      (
+        'the calculated levels already keep 12.3 dB from the limits: no filter needed',
+        'Die berechneten Pegel haben schon 12,3 dB Abstand zum Grenzwert. Für diese Reserve '
+            'braucht es kein Filter.',
+      ),
+      (
+        'the losses heat a device above 400 °C with the thermal resistance of 30 K/W',
+        'Mit R_th = 30 K/W erwärmen die Verluste einen Halbleiter über 400 °C. Geben Sie einen '
+            'kleineren Wert ein.',
+      ),
+      (
+        'passives: no part named "C9"',
+        'Für „C9“ gibt es Verlustdaten, aber kein Bauteil im Schaltplan. Entfernen Sie die '
+            'Daten.',
+      ),
+    ]) {
+      expect(germanError(en), de);
+    }
   });
 
   test('messages of the PLECS import are translated with units', () {

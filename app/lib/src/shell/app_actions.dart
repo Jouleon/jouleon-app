@@ -91,6 +91,18 @@ Map<String, Object?> circuitResultForAssistant(CircuitProjectExtras? r) => {
           't_j_max_c': d.tJMax,
         },
     ],
+    if (r.passives.isNotEmpty)
+      'passive_parts': [
+        for (final p in r.passives)
+          {
+            'part': p.symbol,
+            'winding_loss_w': p.windingW,
+            'core_loss_w': p.coreW,
+            'esr_loss_w': p.esrW,
+            'temperature_c': ?p.t,
+            'saturates': p.saturates,
+          },
+      ],
     't_sink_c': ?r.tSink,
     'warnings': r.warnings,
   },

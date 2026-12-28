@@ -9,19 +9,26 @@ import 'frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
+import 'passive_loss.dart';
 import 'schematic.dart';
 
-// These functions are ignored because they are not marked as `pub`: `curve`, `limit_dto`, `line`, `note`, `own_limit`, `settings_from_json`, `settings_to_json`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These functions are ignored because they are not marked as `pub`: `context`, `controller`, `curve`, `igbt_dto`, `igbt_from_dto`, `limit_dto`, `line`, `margin`, `new`, `note`, `own_limit`, `point_dto`, `response_dto`, `result_dto`, `settings_from_json`, `settings_to_json`
+// These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Case`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// The settings of [`SchematicSimDto::emc_json`]; the defaults for `None`. Errors: not the JSON of
 /// the settings, values out of range.
 EmcSettingsDto emcSettingsFromJson({String? json}) =>
     RustLib.instance.api.crateEmcEmcSettingsFromJson(json: json);
 
+/// The built-in IGBTs with values for real edges.
+List<EmcIgbtDto> emissionIgbtsBuiltin() =>
+    RustLib.instance.api.crateEmcEmissionIgbtsBuiltin();
+
 /// `settings` as [`SchematicSimDto::emc_json`]. What the DTO does not hold (devices of single
-/// MOSFETs, the full source of a device or a limit) is taken from `base`, the text before the
-/// change. Errors: values out of range.
+/// MOSFETs and IGBTs, the values of an IGBT, the full source of a device or a limit, the impedances
+/// at the filter) is taken from `base`, the text before the change. Errors: values out of range, an
+/// unknown IGBT.
 String emcSettingsToJson({required EmcSettingsDto settings, String? base}) =>
     RustLib.instance.api.crateEmcEmcSettingsToJson(
       settings: settings,
@@ -76,17 +83,99 @@ String emissionSpice({required SchematicDto schematic}) =>
     RustLib.instance.api.crateEmcEmissionSpice(schematic: schematic);
 
 /// Conducted emission of `schematic` with the EMC settings of `settings`
-/// (`jouleon_io::emc::analyse_emission`), with cancel and progress through `control`. Async on the
-/// Dart side. Errors: no artificial network, a circuit without a period, values out of range, the
-/// solver's errors.
+/// (`jouleon_io::emc::analyse_emission`) at the ambient temperature `t_ambient` in °C, with cancel
+/// and progress through `control`. Async on the Dart side. Errors: no artificial network, a circuit
+/// without a period, values out of range, the solver's errors.
 Future<EmissionResultDto> emissionAnalyse({
   required SchematicDto schematic,
   required SchematicSimDto settings,
+  required double tAmbient,
   required RunControl control,
 }) => RustLib.instance.api.crateEmcEmissionAnalyse(
   schematic: schematic,
   settings: settings,
+  tAmbient: tAmbient,
   control: control,
+);
+
+/// Names of the nets of `schematic` that a part is connected to, for the choice of
+/// [`EmcFilterDto`]; `0` is the ground. Nodes inside a part, such as the measuring point of the
+/// artificial network, are not among them. Empty for a schematic with errors.
+List<String> emissionNets({required SchematicDto schematic}) =>
+    RustLib.instance.api.crateEmcEmissionNets(schematic: schematic);
+
+/// Frequency response of the filter that the EMC settings of `settings` mark
+/// (`jouleon_io::emc::analyse_filter`). `supply_v` in V and `supply_p` in W: operating point of the
+/// converter for the stability margin ([`EmissionResultDto`]); `None`: no margin. Async on the Dart
+/// side. Errors: no artificial network, no filter, unknown names.
+Future<FilterResponseDto> emissionFilterResponse({
+  required SchematicDto schematic,
+  required SchematicSimDto settings,
+  double? supplyV,
+  double? supplyP,
+}) => RustLib.instance.api.crateEmcEmissionFilterResponse(
+  schematic: schematic,
+  settings: settings,
+  supplyV: supplyV,
+  supplyP: supplyP,
+);
+
+/// `response` as a table (CSV, comma separated, `.` as decimal point): frequency, insertion loss of
+/// both modes, output impedance.
+String emissionFilterCsv({required FilterResponseDto response}) =>
+    RustLib.instance.api.crateEmcEmissionFilterCsv(response: response);
+
+/// Starting values of the filter assistant: the defaults of `jouleon_io::emc::AssistantSettings` and
+/// 3.5 mA at 230 V and 50 Hz. The allowed leakage current is a safety requirement: the app asks the
+/// user to check it.
+FilterDesignDto emissionFilterDesignNew() =>
+    RustLib.instance.api.crateEmcEmissionFilterDesignNew();
+
+/// Designs a filter for `schematic`, draws it and calculates the levels again
+/// (`jouleon_io::emc::propose_filter`), with cancel and progress through `control`, which starts
+/// again for every calculation. Nothing is changed: the result holds the new schematic and settings.
+/// Async on the Dart side. Errors: those of [`emission_analyse`], no limit, no filter needed.
+Future<FilterProposalDto> emissionFilterDesign({
+  required SchematicDto schematic,
+  required SchematicSimDto settings,
+  required FilterDesignDto design,
+  required double tAmbient,
+  required RunControl control,
+}) => RustLib.instance.api.crateEmcEmissionFilterDesign(
+  schematic: schematic,
+  settings: settings,
+  design: design,
+  tAmbient: tAmbient,
+  control: control,
+);
+
+/// Levels and losses of `schematic` for all values of `values` (`jouleon_io::emc::trade_off`), with
+/// cancel and the number of finished points through `control`. Async on the Dart side. Errors: no
+/// real edges, no limit, too many or invalid values; a point that fails keeps its error.
+Future<List<TradeOffPointDto>> emissionTradeOff({
+  required SchematicDto schematic,
+  required SchematicSimDto settings,
+  required TradeOffSettingsDto values,
+  required double tAmbient,
+  required FieldControl control,
+}) => RustLib.instance.api.crateEmcEmissionTradeOff(
+  schematic: schematic,
+  settings: settings,
+  values: values,
+  tAmbient: tAmbient,
+  control: control,
+);
+
+/// `schematic` and `settings` with the gate resistances and the switching frequency of `point`
+/// (`jouleon_io::emc::apply_trade_off_to_circuit`). Errors: no real edges, no gate.
+EmissionCircuitDto emissionApplyTradeOff({
+  required SchematicDto schematic,
+  required SchematicSimDto settings,
+  required TradeOffPointDto point,
+}) => RustLib.instance.api.crateEmcEmissionApplyTradeOff(
+  schematic: schematic,
+  settings: settings,
+  point: point,
 );
 
 /// Real switching edges of the EMC analysis (`jouleon_io::emc::EmissionEdges`).
@@ -94,39 +183,55 @@ class EmcEdgesDto {
   /// Extra delay of every turn-on in s, for a bridge drawn without dead time.
   final double tDead;
 
-  /// Junction temperature in °C.
+  /// Junction temperature in °C; with `r_th` only where the search starts.
   final double tJ;
+
+  /// Thermal resistance from the junction of each device to the ambient in K/W; `None`: `t_j`
+  /// holds.
+  final double? rTh;
 
   /// Stray inductance in the drain lead of every MOSFET in H.
   final double lStray;
 
-  /// Gate drive of every MOSFET.
+  /// Gate drive of every MOSFET and IGBT.
   final GateDriveDto drive;
 
   /// Every MOSFET of the circuit that `own_devices` does not name.
-  final DetailedDeviceDto device;
+  final DetailedDeviceDto? device;
 
   /// Names of the MOSFETs with values of their own, which come from the project or a tool. The
   /// values stay in the JSON; a name that is left out loses them.
   final List<String> ownDevices;
 
+  /// Every IGBT of the circuit that `own_igbts` does not name.
+  final EmcIgbtDto? igbt;
+
+  /// Names of the IGBTs with values of their own, as `own_devices`.
+  final List<String> ownIgbts;
+
   const EmcEdgesDto({
     required this.tDead,
     required this.tJ,
+    this.rTh,
     required this.lStray,
     required this.drive,
-    required this.device,
+    this.device,
     required this.ownDevices,
+    this.igbt,
+    required this.ownIgbts,
   });
 
   @override
   int get hashCode =>
       tDead.hashCode ^
       tJ.hashCode ^
+      rTh.hashCode ^
       lStray.hashCode ^
       drive.hashCode ^
       device.hashCode ^
-      ownDevices.hashCode;
+      ownDevices.hashCode ^
+      igbt.hashCode ^
+      ownIgbts.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -135,10 +240,66 @@ class EmcEdgesDto {
           runtimeType == other.runtimeType &&
           tDead == other.tDead &&
           tJ == other.tJ &&
+          rTh == other.rTh &&
           lStray == other.lStray &&
           drive == other.drive &&
           device == other.device &&
-          ownDevices == other.ownDevices;
+          ownDevices == other.ownDevices &&
+          igbt == other.igbt &&
+          ownIgbts == other.ownIgbts;
+}
+
+/// The filter of the EMC analysis (`jouleon_io::emc::FilterSettings`).
+class EmcFilterDto {
+  /// Net of line 1 on the converter side of the filter.
+  final String line1;
+
+  /// Net of line 2 on the converter side of the filter.
+  final String line2;
+
+  /// Names of the parts of the filter; empty: all between the artificial network and the nets.
+  final List<String> parts;
+
+  const EmcFilterDto({
+    required this.line1,
+    required this.line2,
+    required this.parts,
+  });
+
+  @override
+  int get hashCode => line1.hashCode ^ line2.hashCode ^ parts.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is EmcFilterDto &&
+          runtimeType == other.runtimeType &&
+          line1 == other.line1 &&
+          line2 == other.line2 &&
+          parts == other.parts;
+}
+
+/// An IGBT with datasheet values for real edges (`jouleon_library::DetailedIgbt`). The values stay
+/// in the library or in the JSON of the settings.
+class EmcIgbtDto {
+  /// Unique id.
+  final String id;
+
+  /// Description in English.
+  final String description;
+
+  const EmcIgbtDto({required this.id, required this.description});
+
+  @override
+  int get hashCode => id.hashCode ^ description.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is EmcIgbtDto &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          description == other.description;
 }
 
 /// Settings of the EMC analysis (`jouleon_io::emc::EmcSettings`).
@@ -155,11 +316,15 @@ class EmcSettingsDto {
   /// Periods calculated before the evaluated one, count.
   final int settlePeriods;
 
+  /// The filter to evaluate; `None`: not marked.
+  final EmcFilterDto? filter;
+
   const EmcSettingsDto({
     required this.limits,
     required this.ownLimits,
     this.edges,
     required this.settlePeriods,
+    this.filter,
   });
 
   @override
@@ -167,7 +332,8 @@ class EmcSettingsDto {
       limits.hashCode ^
       ownLimits.hashCode ^
       edges.hashCode ^
-      settlePeriods.hashCode;
+      settlePeriods.hashCode ^
+      filter.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -177,7 +343,30 @@ class EmcSettingsDto {
           limits == other.limits &&
           ownLimits == other.ownLimits &&
           edges == other.edges &&
-          settlePeriods == other.settlePeriods;
+          settlePeriods == other.settlePeriods &&
+          filter == other.filter;
+}
+
+/// A schematic and its analysis settings.
+class EmissionCircuitDto {
+  /// The schematic.
+  final SchematicDto schematic;
+
+  /// The settings.
+  final SchematicSimDto settings;
+
+  const EmissionCircuitDto({required this.schematic, required this.settings});
+
+  @override
+  int get hashCode => schematic.hashCode ^ settings.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is EmissionCircuitDto &&
+          runtimeType == other.runtimeType &&
+          schematic == other.schematic &&
+          settings == other.settings;
 }
 
 /// A curve over the frequency.
@@ -208,6 +397,36 @@ class EmissionCurveDto {
           name == other.name &&
           f == other.f &&
           level == other.level;
+}
+
+/// Loss of a device with real edges.
+class EmissionDeviceDto {
+  /// Name of the device.
+  final String element;
+
+  /// Mean loss in W: conduction, switching and recovery, with the antiparallel diode.
+  final double pW;
+
+  /// Junction temperature in °C.
+  final double tJ;
+
+  const EmissionDeviceDto({
+    required this.element,
+    required this.pW,
+    required this.tJ,
+  });
+
+  @override
+  int get hashCode => element.hashCode ^ pW.hashCode ^ tJ.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is EmissionDeviceDto &&
+          runtimeType == other.runtimeType &&
+          element == other.element &&
+          pW == other.pW &&
+          tJ == other.tJ;
 }
 
 /// A limit of the conducted emission (`jouleon_library::EmissionLimit`).
@@ -378,8 +597,12 @@ class EmissionNoteDto {
   /// Names of the parts, or of the limit, that the note is about.
   final List<String> parts;
 
-  /// Value of the note: f_0 in Hz, a change in dB or an inductance in H.
+  /// Value of the note: f_0 in Hz, a change in dB or K, an inductance in H or a flux density in
+  /// T.
   final double? value;
+
+  /// Value that `value` is above: the saturation flux density in T.
+  final double? limit;
 
   /// The note in English.
   final String text;
@@ -388,12 +611,17 @@ class EmissionNoteDto {
     required this.kind,
     required this.parts,
     this.value,
+    this.limit,
     required this.text,
   });
 
   @override
   int get hashCode =>
-      kind.hashCode ^ parts.hashCode ^ value.hashCode ^ text.hashCode;
+      kind.hashCode ^
+      parts.hashCode ^
+      value.hashCode ^
+      limit.hashCode ^
+      text.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -403,6 +631,7 @@ class EmissionNoteDto {
           kind == other.kind &&
           parts == other.parts &&
           value == other.value &&
+          limit == other.limit &&
           text == other.text;
 }
 
@@ -432,8 +661,34 @@ class EmissionResultDto {
   /// Smallest margins per limit line.
   final List<EmissionLimitResultDto> margins;
 
+  /// Smallest margin of all limits in dB.
+  final double? smallestMargin;
+
   /// What the result lacks.
   final List<EmissionNoteDto> notes;
+
+  /// Losses of the devices; empty with ideal switches.
+  final List<EmissionDeviceDto> devices;
+
+  /// Losses of the passive parts with data and of every common-mode choke.
+  final List<PassiveLossDto> passives;
+
+  /// Losses of `devices` and `passives` together in W.
+  final double lossW;
+
+  /// Input power in W: the power of the DC supply and the losses of passive parts that the calculated
+  /// circuit does not contain. `None` without a DC supply that delivers power.
+  final double? inputW;
+
+  /// `loss_w` as a part of `input_w`, dimensionless. It is not 1 − efficiency: drawn resistors and
+  /// diodes are not in it.
+  final double? lossShare;
+
+  /// Mean voltage of the DC supply in V; `None` for another supply.
+  final double? supplyV;
+
+  /// Mean power that the DC supply delivers in W.
+  final double? supplyP;
 
   /// Computation time in s; `None` in the web demo.
   final double? computeTimeS;
@@ -447,7 +702,15 @@ class EmissionResultDto {
     required this.differential,
     required this.limits,
     required this.margins,
+    this.smallestMargin,
     required this.notes,
+    required this.devices,
+    required this.passives,
+    required this.lossW,
+    this.inputW,
+    this.lossShare,
+    this.supplyV,
+    this.supplyP,
     this.computeTimeS,
   });
 
@@ -461,7 +724,15 @@ class EmissionResultDto {
       differential.hashCode ^
       limits.hashCode ^
       margins.hashCode ^
+      smallestMargin.hashCode ^
       notes.hashCode ^
+      devices.hashCode ^
+      passives.hashCode ^
+      lossW.hashCode ^
+      inputW.hashCode ^
+      lossShare.hashCode ^
+      supplyV.hashCode ^
+      supplyP.hashCode ^
       computeTimeS.hashCode;
 
   @override
@@ -477,7 +748,15 @@ class EmissionResultDto {
           differential == other.differential &&
           limits == other.limits &&
           margins == other.margins &&
+          smallestMargin == other.smallestMargin &&
           notes == other.notes &&
+          devices == other.devices &&
+          passives == other.passives &&
+          lossW == other.lossW &&
+          inputW == other.inputW &&
+          lossShare == other.lossShare &&
+          supplyV == other.supplyV &&
+          supplyP == other.supplyP &&
           computeTimeS == other.computeTimeS;
 }
 
@@ -494,4 +773,476 @@ enum EmissionTrace {
 
   /// Differential mode.
   differential,
+}
+
+/// Input of the filter assistant (`jouleon_io::emc::AssistantSettings`).
+class FilterDesignDto {
+  /// Distance to keep from the limits in dB.
+  final double reserve;
+
+  /// LC stages, 1 or 2; `None`: as few as possible.
+  final int? stages;
+
+  /// `true`: `leakage_i`, `leakage_v`, `leakage_f` limit the capacitors to the reference; `false`:
+  /// `c_y_max`.
+  final bool byLeakage;
+
+  /// Largest leakage current in A (RMS).
+  final double leakageI;
+
+  /// Mains voltage from line to earth in V (RMS).
+  final double leakageV;
+
+  /// Mains frequency in Hz.
+  final double leakageF;
+
+  /// Largest capacitance from one line to the reference in F, all stages together.
+  final double cYMax;
+
+  /// Capacitance between the lines of each stage in F.
+  final double cX;
+
+  /// Stray inductance of the choke as a part of its inductance, dimensionless.
+  final double leakageRatio;
+
+  /// Id of the core material of the choke.
+  final String material;
+
+  /// Assumed resistance of each winding of the choke in Ω.
+  final double rChoke;
+
+  /// Assumed winding capacitance of the choke and the inductors in F.
+  final double cPar;
+
+  /// Assumed quality factor of the inductors at their own resonance, dimensionless.
+  final double qSelf;
+
+  /// Assumed series resistance of the capacitors between the lines in Ω.
+  final double esrX;
+
+  /// Assumed series inductance of the capacitors between the lines in H.
+  final double eslX;
+
+  /// Assumed series resistance of the capacitors to the reference in Ω.
+  final double esrY;
+
+  /// Assumed series inductance of the capacitors to the reference in H.
+  final double eslY;
+
+  /// Add a damping branch if the filter could make the converter oscillate.
+  final bool damping;
+
+  const FilterDesignDto({
+    required this.reserve,
+    this.stages,
+    required this.byLeakage,
+    required this.leakageI,
+    required this.leakageV,
+    required this.leakageF,
+    required this.cYMax,
+    required this.cX,
+    required this.leakageRatio,
+    required this.material,
+    required this.rChoke,
+    required this.cPar,
+    required this.qSelf,
+    required this.esrX,
+    required this.eslX,
+    required this.esrY,
+    required this.eslY,
+    required this.damping,
+  });
+
+  @override
+  int get hashCode =>
+      reserve.hashCode ^
+      stages.hashCode ^
+      byLeakage.hashCode ^
+      leakageI.hashCode ^
+      leakageV.hashCode ^
+      leakageF.hashCode ^
+      cYMax.hashCode ^
+      cX.hashCode ^
+      leakageRatio.hashCode ^
+      material.hashCode ^
+      rChoke.hashCode ^
+      cPar.hashCode ^
+      qSelf.hashCode ^
+      esrX.hashCode ^
+      eslX.hashCode ^
+      esrY.hashCode ^
+      eslY.hashCode ^
+      damping.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FilterDesignDto &&
+          runtimeType == other.runtimeType &&
+          reserve == other.reserve &&
+          stages == other.stages &&
+          byLeakage == other.byLeakage &&
+          leakageI == other.leakageI &&
+          leakageV == other.leakageV &&
+          leakageF == other.leakageF &&
+          cYMax == other.cYMax &&
+          cX == other.cX &&
+          leakageRatio == other.leakageRatio &&
+          material == other.material &&
+          rChoke == other.rChoke &&
+          cPar == other.cPar &&
+          qSelf == other.qSelf &&
+          esrX == other.esrX &&
+          eslX == other.eslX &&
+          esrY == other.esrY &&
+          eslY == other.eslY &&
+          damping == other.damping;
+}
+
+/// Result of [`emission_filter_design`] (`jouleon_io::emc::FilterProposal`).
+class FilterProposalDto {
+  /// The schematic with the filter.
+  final SchematicDto schematic;
+
+  /// The settings with the filter marked.
+  final SchematicSimDto settings;
+
+  /// The calculation without the filter.
+  final EmissionResultDto before;
+
+  /// The calculation with the filter and the same edges.
+  final EmissionResultDto after;
+
+  /// Frequency response of the filter.
+  final FilterResponseDto response;
+
+  /// True if the calculated levels keep the reserve.
+  final bool keepsReserve;
+
+  /// Attenuation in dB that the common mode needs, over the frequency.
+  final EmissionCurveDto neededCommon;
+
+  /// Attenuation in dB that the differential mode needs, over the frequency.
+  final EmissionCurveDto neededDifferential;
+
+  /// Names of the new parts.
+  final List<String> parts;
+
+  /// Number of stages, count.
+  final int stages;
+
+  /// Inductance of the choke in H; 0: none.
+  final double lCm;
+
+  /// Further inductance in each line in H; 0: none.
+  final double lLine;
+
+  /// Capacitance between the lines of each stage in F; 0: none.
+  final double cX;
+
+  /// Capacitance from each line to the reference of each stage in F; 0: none.
+  final double cY;
+
+  /// Largest allowed capacitance from one line to the reference in F.
+  final double cYMax;
+
+  /// Part of `c_y_max` in F that the circuit without the filter already takes.
+  final double cYDrawn;
+
+  /// Parts with a capacitance to the reference that is not at a line and not counted.
+  final List<String> cYElsewhere;
+
+  /// Capacitance between the lines at the converter in F.
+  final double? cConverter;
+
+  /// Resistance of the damping branch in Ω; `None`: no branch.
+  final double? dampingR;
+
+  /// Capacitance of the damping branch in F.
+  final double? dampingC;
+
+  const FilterProposalDto({
+    required this.schematic,
+    required this.settings,
+    required this.before,
+    required this.after,
+    required this.response,
+    required this.keepsReserve,
+    required this.neededCommon,
+    required this.neededDifferential,
+    required this.parts,
+    required this.stages,
+    required this.lCm,
+    required this.lLine,
+    required this.cX,
+    required this.cY,
+    required this.cYMax,
+    required this.cYDrawn,
+    required this.cYElsewhere,
+    this.cConverter,
+    this.dampingR,
+    this.dampingC,
+  });
+
+  @override
+  int get hashCode =>
+      schematic.hashCode ^
+      settings.hashCode ^
+      before.hashCode ^
+      after.hashCode ^
+      response.hashCode ^
+      keepsReserve.hashCode ^
+      neededCommon.hashCode ^
+      neededDifferential.hashCode ^
+      parts.hashCode ^
+      stages.hashCode ^
+      lCm.hashCode ^
+      lLine.hashCode ^
+      cX.hashCode ^
+      cY.hashCode ^
+      cYMax.hashCode ^
+      cYDrawn.hashCode ^
+      cYElsewhere.hashCode ^
+      cConverter.hashCode ^
+      dampingR.hashCode ^
+      dampingC.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FilterProposalDto &&
+          runtimeType == other.runtimeType &&
+          schematic == other.schematic &&
+          settings == other.settings &&
+          before == other.before &&
+          after == other.after &&
+          response == other.response &&
+          keepsReserve == other.keepsReserve &&
+          neededCommon == other.neededCommon &&
+          neededDifferential == other.neededDifferential &&
+          parts == other.parts &&
+          stages == other.stages &&
+          lCm == other.lCm &&
+          lLine == other.lLine &&
+          cX == other.cX &&
+          cY == other.cY &&
+          cYMax == other.cYMax &&
+          cYDrawn == other.cYDrawn &&
+          cYElsewhere == other.cYElsewhere &&
+          cConverter == other.cConverter &&
+          dampingR == other.dampingR &&
+          dampingC == other.dampingC;
+}
+
+/// Frequency response of a filter (`jouleon_io::emc::FilterAnalysis`).
+class FilterResponseDto {
+  /// Names of the parts that were taken as the filter.
+  final List<String> parts;
+
+  /// Capacitors at the converter that act on the impedance only.
+  final List<String> link;
+
+  /// Frequencies of the insertion loss in Hz.
+  final Float64List f;
+
+  /// Insertion loss of the common mode in dB; negative where the filter amplifies.
+  final Float64List common;
+
+  /// Insertion loss of the differential mode in dB.
+  final Float64List differential;
+
+  /// Local minima of the common mode in dB.
+  final List<ResonanceDto> commonMinima;
+
+  /// Local minima of the differential mode in dB.
+  final List<ResonanceDto> differentialMinima;
+
+  /// Frequencies of the output impedance in Hz.
+  final Float64List zF;
+
+  /// Magnitude of the output impedance in Ω.
+  final Float64List z;
+
+  /// Local maxima of the output impedance in Ω.
+  final List<ResonanceDto> zMaxima;
+
+  /// Distance in dB between the input resistance of the converter and the output impedance;
+  /// `None` without an operating point.
+  final double? stabilityMargin;
+
+  /// The margin in dB below which the filter can make the control oscillate.
+  final double stabilityReserve;
+
+  /// What to know about the permeability curves of its chokes.
+  final List<EmissionNoteDto> notes;
+
+  const FilterResponseDto({
+    required this.parts,
+    required this.link,
+    required this.f,
+    required this.common,
+    required this.differential,
+    required this.commonMinima,
+    required this.differentialMinima,
+    required this.zF,
+    required this.z,
+    required this.zMaxima,
+    this.stabilityMargin,
+    required this.stabilityReserve,
+    required this.notes,
+  });
+
+  @override
+  int get hashCode =>
+      parts.hashCode ^
+      link.hashCode ^
+      f.hashCode ^
+      common.hashCode ^
+      differential.hashCode ^
+      commonMinima.hashCode ^
+      differentialMinima.hashCode ^
+      zF.hashCode ^
+      z.hashCode ^
+      zMaxima.hashCode ^
+      stabilityMargin.hashCode ^
+      stabilityReserve.hashCode ^
+      notes.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FilterResponseDto &&
+          runtimeType == other.runtimeType &&
+          parts == other.parts &&
+          link == other.link &&
+          f == other.f &&
+          common == other.common &&
+          differential == other.differential &&
+          commonMinima == other.commonMinima &&
+          differentialMinima == other.differentialMinima &&
+          zF == other.zF &&
+          z == other.z &&
+          zMaxima == other.zMaxima &&
+          stabilityMargin == other.stabilityMargin &&
+          stabilityReserve == other.stabilityReserve &&
+          notes == other.notes;
+}
+
+/// Local minimum or maximum of a curve.
+class ResonanceDto {
+  /// Frequency in Hz.
+  final double f;
+
+  /// Value in the unit of the curve.
+  final double value;
+
+  const ResonanceDto({required this.f, required this.value});
+
+  @override
+  int get hashCode => f.hashCode ^ value.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ResonanceDto &&
+          runtimeType == other.runtimeType &&
+          f == other.f &&
+          value == other.value;
+}
+
+/// A point of [`emission_trade_off`] (`jouleon_io::emc::TradeOffPoint`).
+class TradeOffPointDto {
+  /// Turn-on gate resistance in Ω.
+  final double rGOn;
+
+  /// Turn-off gate resistance in Ω.
+  final double rGOff;
+
+  /// Switching frequency of the fastest gate in Hz.
+  final double fSw;
+
+  /// The line with the smallest margin; `None` if the calculation failed.
+  final EmissionMarginDto? worst;
+
+  /// Name of its limit; empty if the calculation failed.
+  final String limit;
+
+  /// `true`: average limit, `false`: quasi-peak limit.
+  final bool average;
+
+  /// Loss of all devices in W; 0 if the calculation failed.
+  final double pDevices;
+
+  /// Highest junction temperature in °C; 0 if the calculation failed.
+  final double tJMax;
+
+  /// Why the calculation failed.
+  final String? error;
+
+  /// True if no other point is better in margin and loss.
+  final bool pareto;
+
+  const TradeOffPointDto({
+    required this.rGOn,
+    required this.rGOff,
+    required this.fSw,
+    this.worst,
+    required this.limit,
+    required this.average,
+    required this.pDevices,
+    required this.tJMax,
+    this.error,
+    required this.pareto,
+  });
+
+  @override
+  int get hashCode =>
+      rGOn.hashCode ^
+      rGOff.hashCode ^
+      fSw.hashCode ^
+      worst.hashCode ^
+      limit.hashCode ^
+      average.hashCode ^
+      pDevices.hashCode ^
+      tJMax.hashCode ^
+      error.hashCode ^
+      pareto.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TradeOffPointDto &&
+          runtimeType == other.runtimeType &&
+          rGOn == other.rGOn &&
+          rGOff == other.rGOff &&
+          fSw == other.fSw &&
+          worst == other.worst &&
+          limit == other.limit &&
+          average == other.average &&
+          pDevices == other.pDevices &&
+          tJMax == other.tJMax &&
+          error == other.error &&
+          pareto == other.pareto;
+}
+
+/// Values of [`emission_trade_off`]: every gate resistance with every frequency.
+class TradeOffSettingsDto {
+  /// Turn-on gate resistances in Ω; empty: the present one.
+  final Float64List rGOn;
+
+  /// Switching frequencies in Hz of the fastest gate; empty: the present one.
+  final Float64List fSw;
+
+  const TradeOffSettingsDto({required this.rGOn, required this.fSw});
+
+  @override
+  int get hashCode => rGOn.hashCode ^ fSw.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TradeOffSettingsDto &&
+          runtimeType == other.runtimeType &&
+          rGOn == other.rGOn &&
+          fSw == other.fSw;
 }

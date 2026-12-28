@@ -21,6 +21,7 @@ import '../schematic/schematic_project.dart';
 import '../schematic/schematic_run.dart';
 import '../schematic/schematic_texts.dart';
 import 'circuit_parts.dart';
+import 'passive_losses.dart';
 import 'project_controller.dart';
 import '../../../l10n/l10n.dart';
 
@@ -79,6 +80,7 @@ class CircuitStudyForm extends ConsumerWidget {
       dcStart: dcStart ?? a.dcStart,
       controllerJson: a.controllerJson,
       emcJson: a.emcJson,
+      passivesJson: a.passivesJson,
     );
 
     final transient = a.analysis == SchematicAnalysis.transient;
@@ -324,6 +326,19 @@ class _CircuitProjectResultsState extends ConsumerState<CircuitProjectResults> {
                       iterations: x.thermalIterations,
                       warnings: x.warnings,
                     ),
+                  if (st.project case final x? when x.passives.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    PassiveLossTable(losses: x.passives),
+                    if (x.pPassivesOutsideW > 0)
+                      Text(
+                        context.l10n.passiveOutside(
+                          formatSi(x.pPassivesOutsideW, 'W', digits: 3),
+                        ),
+                        key: const Key('passives.losses.outside'),
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    const SizedBox(height: 12),
+                  ],
                   SchematicRunResults(
                     result: st.result!,
                     source: st.waveforms!,

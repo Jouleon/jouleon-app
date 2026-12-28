@@ -190,3 +190,10 @@ Quantity symbols (`T_j`, `R_th`, `V_DS`, `f_sw`, …) are not translated.
 | Gleichtakt / Gegentakt | common mode / differential mode | (V1 + V2)/2 and (V1 − V2)/2 |
 | Quasi-Spitze / Mittelwert | quasi-peak / average | detectors of the receiver |
 | Grenzwert / Abstand | limit / margin | a negative margin is above the limit |
+| Gleichtaktdrossel | common-mode choke | |
+| Einfügungsdämpfung | insertion loss | in dB |
+| Ausgangsimpedanz | output impedance | of the filter, seen by the converter |
+| Dämpfungszweig | damping branch | resistor and capacitor in series |
+| Ableitstrom | leakage current | through the Y capacitors to earth |
+| Stufe (Filter) | stage | one LC section |
+| Permeabilität | permeability | µ′ and µ″ over the frequency |

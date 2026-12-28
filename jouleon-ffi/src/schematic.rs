@@ -18,19 +18,20 @@ use std::collections::HashMap;
 use jouleon_core::circuit::{
     Circuit, NodeId, OpAmpModel, Pwm, SineModulation, TransformerCore, Waveform,
 };
-use jouleon_core::emc::ArtificialNetwork;
+use jouleon_core::emc::{ArtificialNetwork, PermeabilityPoint};
 use jouleon_core::losses::SteinmetzParams;
 use jouleon_io::schematic::{
     parasitic_parameter, parasitic_parameter_unit, parasitic_parameters, pin_offsets,
-    set_parasitic_parameter, transform, transformer_pin_offsets, AntiparallelDiode, Diagnostic,
-    GridPoint, Rotation, Schematic, SchematicError, Severity, Symbol, SymbolData, SymbolKind,
-    SymbolWinding, Wire,
+    set_parasitic_parameter, transform, transformer_pin_offsets, AntiparallelDiode, ChokeCore,
+    ChokeData, Diagnostic, GridPoint, Rotation, Schematic, SchematicError, Severity, Symbol,
+    SymbolData, SymbolKind, SymbolWinding, Wire,
 };
 use jouleon_io::{
     simulate_schematic, CircuitAnalysis, CircuitAnalysisMode, CircuitController, ControllerTemplate,
 };
 
 use crate::api::{PeriodicWaveforms, RunControl, SignalInfo, SignalKind};
+use crate::passive_loss::PassiveLossDto;
 
 // ---------------------------------------------------------------------------------------------
 // DTOs
@@ -78,6 +79,9 @@ pub enum SchematicSymbolKind {
     /// Artificial network (LISN) in both supply lines, pins `supply_1`, `supply_2`, `out_1`,
     /// `out_2`, `pe`.
     Lisn,
+    /// Common-mode choke in both lines, pins `a1`, `b1`, `a2`, `b2`; the `a` pin of each winding
+    /// is its dotted end.
+    CmChoke,
     /// Ground (node 0), one pin.
     Ground,
     /// Net label, one pin.
@@ -120,6 +124,48 @@ pub struct SchematicParamDto {
     pub value: f64,
 }
 
+/// A point of a permeability curve (mirrors `jouleon_core::emc::PermeabilityPoint`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PermeabilityDto {
+    /// Frequency in Hz.
+    pub f: f64,
+    /// Real part µ' of the relative permeability, dimensionless.
+    pub mu_re: f64,
+    /// Imaginary part µ'' of the relative permeability, dimensionless.
+    pub mu_im: f64,
+}
+
+impl PermeabilityDto {
+    fn to_core(self) -> PermeabilityPoint {
+        PermeabilityPoint {
+            f: self.f,
+            mu_re: self.mu_re,
+            mu_im: self.mu_im,
+        }
+    }
+
+    fn from_core(p: &PermeabilityPoint) -> Self {
+        Self {
+            f: p.f,
+            mu_re: p.mu_re,
+            mu_im: p.mu_im,
+        }
+    }
+}
+
+/// Core material of a common-mode choke (`jouleon_library::ChokeMaterial`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct ChokeMaterialDto {
+    /// Unique id.
+    pub id: String,
+    /// Description in English.
+    pub description: String,
+    /// Permeability over the frequency.
+    pub permeability: Vec<PermeabilityDto>,
+    /// Saturation flux density in T at the highest temperature of its table.
+    pub b_sat: f64,
+}
+
 /// A placed symbol (mirrors `jouleon_io::schematic::Symbol`).
 #[derive(Debug, Clone, PartialEq)]
 pub struct SchematicSymbolDto {
@@ -145,6 +191,9 @@ pub struct SchematicSymbolDto {
     pub pwl_t: Vec<f64>,
     /// Values of a piecewise-linear source in V or A, one per `pwl_t`; empty otherwise.
     pub pwl_v: Vec<f64>,
+    /// Permeability of the core of a common-mode choke over the frequency; empty for a constant one
+    /// and for other kinds.
+    pub permeability: Vec<PermeabilityDto>,
     /// Library part of a diode, MOSFET or IGBT symbol in a project: the id of a placement in
     /// the project's parts ([`crate::api::PartDto::id`], project format v10); the empty
     /// string for none (the ideal element as given).
@@ -278,6 +327,9 @@ pub struct SchematicSimDto {
     /// Settings of the EMC analysis as JSON (`crate::emc::emc_settings_from_json`); `None`: the
     /// defaults. The other analyses do not use them.
     pub emc_json: Option<String>,
+    /// Data for the losses of passive parts, the JSON array `study.analysis.passives` of the project
+    /// file (`crate::passive_loss`); `None`: none.
+    pub passives_json: Option<String>,
 }
 
 /// What is wrong with a controller, for display at its script.
@@ -368,6 +420,7 @@ pub(crate) fn kind_to_io(k: SchematicSymbolKind) -> SymbolKind {
         SchematicSymbolKind::Vccs => SymbolKind::Vccs,
         SchematicSymbolKind::OpAmp => SymbolKind::OpAmp,
         SchematicSymbolKind::Lisn => SymbolKind::Lisn,
+        SchematicSymbolKind::CmChoke => SymbolKind::CmChoke,
         SchematicSymbolKind::Ground => SymbolKind::Ground,
         SchematicSymbolKind::NetLabel => SymbolKind::NetLabel,
         SchematicSymbolKind::Probe => SymbolKind::Probe,
@@ -390,6 +443,7 @@ pub(crate) fn kind_from_io(k: SymbolKind) -> SchematicSymbolKind {
         SymbolKind::Vccs => SchematicSymbolKind::Vccs,
         SymbolKind::OpAmp => SchematicSymbolKind::OpAmp,
         SymbolKind::Lisn => SchematicSymbolKind::Lisn,
+        SymbolKind::CmChoke => SchematicSymbolKind::CmChoke,
         SymbolKind::Ground => SchematicSymbolKind::Ground,
         SymbolKind::NetLabel => SchematicSymbolKind::NetLabel,
         SymbolKind::Probe => SchematicSymbolKind::Probe,
@@ -592,6 +646,15 @@ fn part_defs(kind: SchematicSymbolKind, waveform: Option<SourceWaveformKind>) ->
             ("gbw", "Hz", false, Some("single_pole")),
             ("r_out", "Ω", false, Some("single_pole")),
         ],
+        SchematicSymbolKind::CmChoke => vec![
+            ("l_m", "H", false, None),
+            ("l_leak", "H", false, None),
+            ("r", "Ω", false, None),
+            ("core", "", true, None),
+            ("core_turns", "", false, Some("core")),
+            ("core_a_e", "m²", false, Some("core")),
+            ("core_b_sat", "T", false, Some("core")),
+        ],
         SchematicSymbolKind::Lisn => vec![
             ("l", "H", false, None),
             ("c_supply", "F", false, None),
@@ -689,6 +752,25 @@ impl<'a> Params<'a> {
             },
             a_e: self.get("core_a_e")?,
             v_e: self.get("core_v_e")?,
+        }))
+    }
+
+    /// Core of a common-mode choke switched on by the flag `core`.
+    fn choke_core(&self) -> Result<Option<ChokeCore>, String> {
+        if !self.flag("core") {
+            return Ok(None);
+        }
+        let turns = self.get("core_turns")?;
+        if turns.fract() != 0.0 || !(1.0..=f64::from(u32::MAX)).contains(&turns) {
+            return Err(format!(
+                "{}: core_turns = {turns} must be a whole number >= 1",
+                self.label
+            ));
+        }
+        Ok(Some(ChokeCore {
+            turns: turns as u32,
+            a_e: self.get("core_a_e")?,
+            b_sat: self.get("core_b_sat")?,
         }))
     }
 
@@ -808,6 +890,18 @@ fn symbol_data(s: &SchematicSymbolDto) -> Result<SymbolData, String> {
                 None
             },
         },
+        SchematicSymbolKind::CmChoke => SymbolData::CmChoke(ChokeData {
+            l_m: p.get("l_m")?,
+            l_leak: p.get("l_leak")?,
+            r: p.get("r")?,
+            permeability: s
+                .permeability
+                .iter()
+                .copied()
+                .map(PermeabilityDto::to_core)
+                .collect(),
+            core: p.choke_core()?,
+        }),
         SchematicSymbolKind::Lisn => SymbolData::Lisn(ArtificialNetwork {
             l: p.get("l")?,
             c_supply: p.get("c_supply")?,
@@ -962,6 +1056,7 @@ fn symbol_from_io(s: &Symbol) -> SchematicSymbolDto {
         waveform: None,
         pwl_t: Vec::new(),
         pwl_v: Vec::new(),
+        permeability: Vec::new(),
         part: s.part.clone().unwrap_or_default(),
     };
     match &s.data {
@@ -1059,6 +1154,26 @@ fn symbol_from_io(s: &Symbol) -> SchematicSymbolDto {
                     param("r_out", m.r_out),
                 ]);
             }
+        }
+        SymbolData::CmChoke(d) => {
+            out.params = vec![
+                param("l_m", d.l_m),
+                param("l_leak", d.l_leak),
+                param("r", d.r),
+                flag("core", d.core.is_some()),
+            ];
+            if let Some(c) = &d.core {
+                out.params.extend([
+                    param("core_turns", f64::from(c.turns)),
+                    param("core_a_e", c.a_e),
+                    param("core_b_sat", c.b_sat),
+                ]);
+            }
+            out.permeability = d
+                .permeability
+                .iter()
+                .map(PermeabilityDto::from_core)
+                .collect();
         }
         SymbolData::Lisn(an) => {
             out.params = vec![
@@ -1310,6 +1425,24 @@ pub fn schematic_param_defs(
         .collect()
 }
 
+/// The built-in core materials for common-mode chokes (`jouleon_library::builtin_choke_materials`).
+#[flutter_rust_bridge::frb(sync)]
+pub fn choke_materials() -> Vec<ChokeMaterialDto> {
+    jouleon_library::builtin_choke_materials()
+        .iter()
+        .map(|m| ChokeMaterialDto {
+            id: m.id.clone(),
+            description: m.description.clone(),
+            permeability: m
+                .permeability
+                .iter()
+                .map(PermeabilityDto::from_core)
+                .collect(),
+            b_sat: m.b_sat.last().map_or(0.0, |p| p.b_sat),
+        })
+        .collect()
+}
+
 /// Name prefix of new symbols of `kind` (SPICE letters; `P` for probes, none for ground and
 /// net labels).
 fn prefix(kind: SchematicSymbolKind) -> &'static str {
@@ -1330,6 +1463,7 @@ fn prefix(kind: SchematicSymbolKind) -> &'static str {
         SchematicSymbolKind::Vccs => "G",
         SchematicSymbolKind::OpAmp => "U",
         SchematicSymbolKind::Lisn => "LISN",
+        SchematicSymbolKind::CmChoke => "L",
         SchematicSymbolKind::Probe => "P",
         SchematicSymbolKind::Ground | SchematicSymbolKind::NetLabel => "",
     }
@@ -1399,6 +1533,13 @@ fn default_data(kind: SchematicSymbolKind) -> SymbolData {
         SchematicSymbolKind::Vccs => SymbolData::Vccs { gm: 1e-3 },
         SchematicSymbolKind::OpAmp => SymbolData::OpAmp { model: None },
         SchematicSymbolKind::Lisn => SymbolData::Lisn(ArtificialNetwork::LINE_50_UH),
+        SchematicSymbolKind::CmChoke => SymbolData::CmChoke(ChokeData {
+            l_m: 1e-3,
+            l_leak: 5e-6,
+            r: 0.01,
+            permeability: Vec::new(),
+            core: None,
+        }),
         SchematicSymbolKind::Ground => SymbolData::Ground,
         SchematicSymbolKind::NetLabel => SymbolData::NetLabel { net: "net".into() },
         SchematicSymbolKind::Probe => SymbolData::Probe,
@@ -1450,6 +1591,12 @@ pub fn schematic_new_symbol(
             ("core_beta", 2.5),
             ("core_a_e", 1e-4),
             ("core_v_e", 1e-6),
+        ],
+        // Starting values of the core group (a ring core of A_e 100 mm²).
+        SchematicSymbolKind::CmChoke => &[
+            ("core_turns", 10.0),
+            ("core_a_e", 1e-4),
+            ("core_b_sat", 0.35),
         ],
         _ => &[],
     };
@@ -1711,6 +1858,11 @@ pub struct CircuitProjectRunDto {
     pub run: SchematicRunDto,
     /// One entry per device of a symbol with a library part, in symbol order.
     pub devices: Vec<CircuitDeviceDto>,
+    /// Losses of the passive parts with data and of every common-mode choke.
+    pub passives: Vec<PassiveLossDto>,
+    /// Part of the losses of `passives` in W that the simulated circuit does not contain: the supply
+    /// delivers it on top of `p_sources_w`.
+    pub p_passives_outside_w: f64,
     /// Power delivered by the independent sources over the window in W.
     pub p_sources_w: f64,
     /// Ambient temperature in °C of the thermal coupling; `None` without coupling.
@@ -1799,6 +1951,12 @@ pub fn project_circuit_simulate(
     let s = study_schematic(&doc);
     Ok(CircuitProjectRunDto {
         devices: r.devices.iter().map(device_dto).collect(),
+        passives: r
+            .passives
+            .iter()
+            .map(crate::passive_loss::loss_dto)
+            .collect(),
+        p_passives_outside_w: r.passive_loss_outside(),
         p_sources_w: r.p_sources,
         t_ambient: r.t_ambient,
         t_sink: r.t_sink,
@@ -2000,6 +2158,7 @@ pub(crate) fn analysis_to_io(d: &SchematicSimDto) -> Result<CircuitAnalysis, Str
             .as_deref()
             .map(crate::emc::settings_from_json)
             .transpose()?,
+        passives: crate::passive_loss::from_json(d.passives_json.as_deref())?,
     })
 }
 
@@ -2017,6 +2176,7 @@ pub(crate) fn analysis_from_io(a: &CircuitAnalysis) -> SchematicSimDto {
         dc_start: a.dc_start,
         controller_json: a.controller.as_ref().map(controller_to_json),
         emc_json: a.emc.as_ref().map(crate::emc::settings_to_json),
+        passives_json: crate::passive_loss::to_json(&a.passives),
     }
 }
 
@@ -2052,6 +2212,7 @@ mod tests {
             dc_start: false,
             controller_json: Some(json.clone()),
             emc_json: None,
+            passives_json: None,
         };
         let io = analysis_to_io(&settings).unwrap();
         assert_eq!(analysis_from_io(&io), settings);
@@ -2091,6 +2252,7 @@ mod tests {
             SchematicSimDto {
                 controller_json: Some(bad),
                 emc_json: None,
+                passives_json: None,
                 ..settings
             },
             &RunControl::new(),
@@ -2486,6 +2648,7 @@ mod tests {
                 dc_start: false,
                 controller_json: None,
                 emc_json: None,
+                passives_json: None,
             },
             &control,
         )
@@ -2522,6 +2685,7 @@ mod tests {
                 dc_start: false,
                 controller_json: None,
                 emc_json: None,
+                passives_json: None,
             },
             &RunControl::new(),
         )
@@ -2582,6 +2746,7 @@ mod tests {
             dc_start: false,
             controller_json: None,
             emc_json: None,
+            passives_json: None,
         };
         let e = schematic_simulate(buck(), sim.clone(), &control)
             .err()
@@ -2620,6 +2785,7 @@ mod tests {
             dc_start: true,
             controller_json: None,
             emc_json: None,
+            passives_json: None,
         };
         f.project.study.circuit = Some(CircuitStudyDto {
             schematic: schematic.clone(),

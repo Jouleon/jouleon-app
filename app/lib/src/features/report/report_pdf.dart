@@ -11,10 +11,12 @@ import 'package:pdf/widgets.dart' as pw;
 
 import '../../rust/api.dart';
 import '../../units.dart';
+import '../../rust/passive_loss.dart';
 import '../../rust/schematic.dart';
 import '../project/inductor_form.dart' show acFactorSummary;
 import '../schematic/circuit_controller.dart';
 import '../schematic/schematic_texts.dart' show analysisName;
+import '../project/passive_losses.dart' show passiveSaturation;
 import '../project/project_edit.dart';
 import '../project/template_registry.dart';
 import '../results/results_format.dart';
@@ -149,6 +151,12 @@ List<ReportSection> circuitReportSections(CircuitReportData data) {
           rows: rows,
         ),
     ],
+    if (data.passives.isNotEmpty)
+      (
+        heading: l.passiveLossTitle,
+        header: _passiveHeader(),
+        rows: _passiveRows(data.passives),
+      ),
     (
       heading: l.reportSectionElementPower,
       header: [l.reportColumnElement, 'P'],
@@ -960,6 +968,18 @@ Future<Uint8List> buildCircuitReportPdf(
           pw.SizedBox(height: 6),
           _circuitDeviceTable(data.devices),
         ],
+        if (data.passives.isNotEmpty) ...[
+          _heading(currentL10n.passiveLossTitle),
+          _table(_passiveHeader(), _passiveRows(data.passives), numericFrom: 1),
+          for (final p in data.passives)
+            if (p.saturates || p.nearlySaturates)
+              _text(passiveSaturation(p), size: 9),
+          if (data.pPassivesOutsideW > 0)
+            _text(
+              currentL10n.passiveOutside(_w(data.pPassivesOutsideW)),
+              size: 9,
+            ),
+        ],
         _heading(currentL10n.reportSectionElementPower),
         _text(
           currentL10n.reportElementPowerNote(
@@ -1116,6 +1136,41 @@ pw.Widget _circuitDeviceTable(List<CircuitDeviceDto> devices) {
     numericFrom: 2,
   );
 }
+
+List<String> _passiveHeader() => [
+  currentL10n.reportTablePart,
+  currentL10n.passiveColWinding,
+  currentL10n.passiveColCore,
+  'ESR',
+  currentL10n.reportTableSum,
+  currentL10n.passiveColCurrent,
+  currentL10n.passiveColTemperature,
+];
+
+List<List<String>> _passiveRows(List<PassiveLossDto> passives) => [
+  for (final p in passives)
+    [
+      p.symbol,
+      _w(p.windingW),
+      _w(p.coreW),
+      _w(p.esrW),
+      _w(p.totalW),
+      formatSi(p.iRms, 'A', digits: 3),
+      switch (p.t) {
+        null => '–',
+        final t => formatCelsius(t),
+      },
+    ],
+  [
+    currentL10n.reportTableSum,
+    '',
+    '',
+    '',
+    _w(passives.fold(0, (a, p) => a + p.totalW)),
+    '',
+    '',
+  ],
+];
 
 List<pw.Widget> _circuitSweep(CircuitReportSweep s) {
   final points = [...s.result.points]

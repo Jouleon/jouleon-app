@@ -333,6 +333,15 @@ Map<HelpTopic, (String, List<HelpSection>)> buildHelpPages(
         lines: [l.helpEmcReadLine1, l.helpEmcReadLine2, l.helpEmcReadLine3],
       ),
       (
+        heading: l.helpEmcFilterHeading,
+        doc: null,
+        lines: [
+          l.helpEmcFilterLine1,
+          l.helpEmcFilterLine2,
+          l.helpEmcFilterLine3,
+        ],
+      ),
+      (
         heading: l.helpEmcMeasureHeading,
         doc: null,
         lines: [l.helpEmcMeasureLine1],

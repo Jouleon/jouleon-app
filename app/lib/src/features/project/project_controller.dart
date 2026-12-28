@@ -421,9 +421,17 @@ class ProjectController extends Notifier<ProjectState> {
 
   /// Sets the schematic of an own-circuit project; does nothing for other topologies.
   /// Part placements (and their thermal entries) that no symbol uses any more are dropped.
-  void setCircuitSchematic(SchematicDto schematic) {
+  /// [analysis]: new analysis settings in the same edit.
+  void setCircuitSchematic(
+    SchematicDto schematic, {
+    SchematicSimDto? analysis,
+  }) {
     final c = state.project.study.circuit;
-    if (c == null || identical(c.schematic, schematic)) return;
+    if (c == null) return;
+    if (identical(c.schematic, schematic)) {
+      if (analysis != null) setCircuitAnalysis(analysis);
+      return;
+    }
     final used = {
       for (final s in schematic.symbols)
         if (s.part_.isNotEmpty) s.part_,
@@ -441,7 +449,10 @@ class ProjectController extends Notifier<ProjectState> {
                 if (used.contains(d.part_)) d,
             ]),
           );
-    _editCircuit((c) => c.copyWith(schematic: schematic), project: cleaned);
+    _editCircuit(
+      (c) => c.copyWith(schematic: schematic, analysis: analysis),
+      project: cleaned,
+    );
   }
 
   /// Sets the analysis settings of an own-circuit project; does nothing for other

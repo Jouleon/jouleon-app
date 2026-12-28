@@ -59,6 +59,13 @@ PlotDecimator levelSamples(List<double> f, List<double> level) {
   return (lo, hi, _) => samplesInRange(x, y, lo, hi);
 }
 
+/// The samples of any curve over the frequency [f] in Hz.
+PlotDecimator curveSamples(List<double> f, List<double> values) {
+  final x = Float64List.fromList([for (final v in f) _log(v)]);
+  final y = Float64List.fromList(values);
+  return (lo, hi, _) => samplesInRange(x, y, lo, hi);
+}
+
 /// The samples of a limit: straight lines over log f, cut to the view, with points in between so
 /// that the cursor reads the limit at its place.
 PlotDecimator limitSamples(EmissionCurveDto limit) => (lo, hi, _) {
@@ -113,6 +120,41 @@ Color traceColor(EmissionTrace t) => switch (t) {
   EmissionTrace.differential => plotPalette[3],
 };
 
+/// Levels of [r] in dBµV for [t].
+Float64List traceLevels(EmissionResultDto r, EmissionTrace t) => switch (t) {
+  EmissionTrace.line1 => r.line1,
+  EmissionTrace.line2 => r.line2,
+  EmissionTrace.common => r.common,
+  EmissionTrace.differential => r.differential,
+};
+
+/// Curves over a logarithmic frequency axis from the first to the last of [f] (Hz); with [yLog] the
+/// values, all above 0, have a logarithmic axis too.
+LinePlot logFrequencyPlot({
+  Key? key,
+  required List<double> f,
+  required List<(String name, Color color, List<double> y)> curves,
+  required String Function(double) yFormat,
+  bool yLog = false,
+}) => LinePlot(
+  key: key,
+  series: [
+    for (final (name, color, y) in curves)
+      PlotSeries(
+        label: name,
+        color: color,
+        decimate: curveSamples(f, yLog ? [for (final v in y) _log(v)] : y),
+      ),
+  ],
+  xStart: _log(f.first),
+  xEnd: _log(f.last),
+  xFormat: (x) => formatSi(_exp(x), 'Hz', digits: 3),
+  yFormat: yLog ? (y) => yFormat(_exp(y)) : yFormat,
+  xTicks: logTicks,
+  showStatus: false,
+  autofocus: false,
+);
+
 const _limitColors = [4, 1, 7, 9];
 const _measuredColors = [10, 6, 11, 8];
 
@@ -120,12 +162,16 @@ class EmissionChart extends StatelessWidget {
   const EmissionChart({
     super.key,
     this.result,
+    this.before,
     this.traces = const {},
     this.limits = const [],
     this.measured = const [],
   });
 
   final EmissionResultDto? result;
+
+  /// A calculation to compare with: the circuit without its filter.
+  final EmissionResultDto? before;
   final Set<EmissionTrace> traces;
   final List<EmissionLimitDto> limits;
   final List<EmissionCurveDto> measured;
@@ -134,10 +180,11 @@ class EmissionChart extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final r = result;
+    final b = before;
     final ends = [
       emissionRange.$1,
       emissionRange.$2,
-      for (final f in [r?.f, ...measured.map((m) => m.f)])
+      for (final f in [b?.f, r?.f, ...measured.map((m) => m.f)])
         if (f != null && f.isNotEmpty) ...[f.first, f.last],
     ];
     Color color(List<int> of, int k) => plotPalette[of[k % of.length]];
@@ -152,18 +199,21 @@ class EmissionChart extends StatelessWidget {
     return LinePlot(
       key: const Key('emc.chart'),
       series: [
+        if (b != null)
+          for (final t in EmissionTrace.values)
+            if (traces.contains(t))
+              PlotSeries(
+                label: l.emcBeforeCurve(traceName(l, t)),
+                color: traceColor(t).withValues(alpha: 0.35),
+                decimate: levelSamples(b.f, traceLevels(b, t)),
+              ),
         if (r != null)
           for (final t in EmissionTrace.values)
             if (traces.contains(t))
               PlotSeries(
                 label: traceName(l, t),
                 color: traceColor(t),
-                decimate: levelSamples(r.f, switch (t) {
-                  EmissionTrace.line1 => r.line1,
-                  EmissionTrace.line2 => r.line2,
-                  EmissionTrace.common => r.common,
-                  EmissionTrace.differential => r.differential,
-                }),
+                decimate: levelSamples(r.f, traceLevels(r, t)),
               ),
         for (final (k, m) in measured.indexed)
           PlotSeries(
@@ -190,4 +240,48 @@ class EmissionChart extends StatelessWidget {
       autofocus: false,
     );
   }
+}
+
+/// Text of a note of the calculation in the language of [l].
+String emissionNoteText(AppLocalizations l, EmissionNoteDto n) {
+  final parts = n.parts.join(', ');
+  final value = n.value ?? 0;
+  return switch (n.kind) {
+    'ideal_edges' => l.emcNoteIdealEdges,
+    'no_case_capacitance' => l.emcNoteNoCase,
+    'no_winding_capacitance' => l.emcNoteNoWinding(parts),
+    'no_interwinding_capacitance' => l.emcNoteNoInterwinding(parts),
+    'constant_permeability' => l.emcNoteConstantPermeability(parts),
+    'permeability_range' => l.emcNotePermeabilityRange(parts),
+    'permeability_fit' => l.emcNotePermeabilityFit(
+      parts,
+      '${formatFixedDecimals(100 * value, 0)} %',
+    ),
+    'saturation_unknown' => l.emcNoteSaturationUnknown(parts),
+    'near_saturation' => l.emcNoteNearSaturation(
+      parts,
+      formatSi(value, 'T', digits: 3),
+      formatSi(n.limit ?? 0, 'T', digits: 3),
+    ),
+    'saturation' => l.emcNoteSaturation(
+      parts,
+      formatSi(value, 'T', digits: 3),
+      formatSi(n.limit ?? 0, 'T', digits: 3),
+    ),
+    'temperature_not_settled' => l.emcNoteTemperature(
+      formatFixedDecimals(value, 1),
+    ),
+    'no_series_inductance' => l.emcNoteNoEsl(parts),
+    'series_inductance_ignored' => l.emcNoteEslIgnored(parts),
+    'no_loop_inductance' => l.emcNoteNoLoop,
+    'ideal_diodes' => l.emcNoteIdealDiodes(parts),
+    'neighbour_lines' => l.emcNoteNeighbour(formatSi(value, 'Hz', digits: 3)),
+    'other_network' => l.emcNoteOtherNetwork(
+      limitName('', parts),
+      formatSi(value, 'H', digits: 3),
+    ),
+    'not_settled' => l.emcNoteNotSettled(formatFixedDecimals(value, 1)),
+    'controller_ignored' => l.emcNoteController,
+    _ => n.text,
+  };
 }

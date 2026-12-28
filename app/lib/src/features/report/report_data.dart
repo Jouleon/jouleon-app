@@ -1,5 +1,6 @@
 // Input of the PDF report: everything the report shows, as Rust returned it.
 import '../../rust/api.dart';
+import '../../rust/passive_loss.dart';
 import '../../rust/schematic.dart';
 import '../results/results_format.dart';
 import '../../../l10n/l10n.dart';
@@ -129,7 +130,15 @@ class CircuitReportData {
     this.tSink,
     this.thermalIterations = 0,
     this.sweep,
+    this.passives = const [],
+    this.pPassivesOutsideW = 0,
   });
+
+  /// Losses of the inductors, chokes and capacitors with loss data.
+  final List<PassiveLossDto> passives;
+
+  /// Part of these losses in W that [pSourcesW] does not contain.
+  final double pPassivesOutsideW;
 
   /// Project with its schematic, analysis settings, parts and thermal setup.
   final ProjectDto project;

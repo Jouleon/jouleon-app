@@ -137,13 +137,16 @@ class SchematicProjectLink {
     }
   }
 
-  /// Writes an editor change into the linked project: the schematic [doc] or the run
-  /// [settings]. Does nothing when the editor is not linked.
+  /// Writes an editor change into the linked project: the schematic [doc], the run [settings],
+  /// or both as one edit. Does nothing when the editor is not linked.
   void syncEditorToProject({SchematicDto? doc, SchematicSimDto? settings}) {
     if (!ref.read(schematicLinkedProvider)) return;
     final ctl = ref.read(projectProvider.notifier);
-    if (doc != null) ctl.setCircuitSchematic(doc);
-    if (settings != null) ctl.setCircuitAnalysis(settings);
+    if (doc != null) {
+      ctl.setCircuitSchematic(doc, analysis: settings);
+    } else if (settings != null) {
+      ctl.setCircuitAnalysis(settings);
+    }
     // A released version took nothing: the editor goes back to it, so that both show the same.
     if (ref.read(projectProvider).readOnly) {
       Future.microtask(syncProjectToEditor);

@@ -72,6 +72,7 @@ void main() {
       pwlT: s.pwlT,
       pwlV: s.pwlV,
       part_: s.part_,
+      permeability: s.permeability,
     );
     if (flag != null) expect(symbol.param(flag), 1);
     const side = 2 * _half * _scale;

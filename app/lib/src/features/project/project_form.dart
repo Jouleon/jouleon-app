@@ -10,7 +10,11 @@ import '../../widgets/segment_label.dart';
 import '../../messages.dart';
 import '../help/field_help.dart';
 import 'circuit_parts.dart';
+import '../schematic/circuit_controller.dart' show withPassives;
+import '../schematic/schematic_project.dart';
+import '../schematic/schematic_run.dart';
 import 'circuit_project.dart';
+import 'passive_losses.dart';
 import 'project_controller.dart';
 import 'inductor_form.dart';
 import 'lc_calculator.dart';
@@ -220,6 +224,8 @@ class ProjectForm extends ConsumerWidget {
           const CircuitStudyForm(),
           heading(context.l10n.projectSectionParts),
           const CircuitPartsForm(),
+          heading(context.l10n.passiveTitle),
+          const _ProjectPassives(),
           if (p.parts.isNotEmpty) ...[
             heading(context.l10n.projectSectionThermal),
             const CircuitJunctionForm(),
@@ -739,6 +745,31 @@ class ThermalEditor extends ConsumerWidget {
             },
           ),
       ],
+    );
+  }
+}
+
+/// Loss data of the passive parts of an own circuit.
+class _ProjectPassives extends ConsumerWidget {
+  const _ProjectPassives();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = ref.watch(projectProvider.select((s) => s.project.study.circuit));
+    if (c == null) return const SizedBox.shrink();
+    return CircuitPassivesForm(
+      schematic: c.schematic,
+      passivesJson: c.analysis.passivesJson,
+      onChanged: (json) {
+        final next = withPassives(c.analysis, json);
+        ref.read(projectProvider.notifier).setCircuitAnalysis(next);
+        // The editor shows the same settings while it is linked.
+        if (ref.read(schematicLinkedProvider)) {
+          ref
+              .read(schematicRunProvider.notifier)
+              .set(ref.read(schematicRunProvider).withSettings(next));
+        }
+      },
     );
   }
 }
