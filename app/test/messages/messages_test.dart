@@ -380,6 +380,22 @@ void main() {
       'invalid parameter: conducted emission: 50 settling periods of 0.0001 s need at '
               'least 3060000 time steps, more than 3000000: use fewer settling periods':
           '50 Einschwingperioden brauchen zu viele Zeitschritte.',
+      'invalid parameter: current from the circuit: 10 settling periods of 0.00005 s need at '
+              'least 3300000 time steps, more than 3000000: use fewer settling periods':
+          '10 Einschwingperioden brauchen zu viele Zeitschritte.',
+      'a current from the schematic needs real switching edges: choose the devices':
+          'Ein Strom aus dem Schaltplan braucht reale Schaltflanken.',
+      'emc.radiated: source "DC input": the supply cable of the schematic needs a height of at least 0.0068 m': '„DC input“: Das Versorgungskabel aus dem Schaltplan braucht mindestens 6',
+      'emc.radiated: source "Second": the schematic has one supply cable only':
+          '„Second“: Der Schaltplan hat nur ein Versorgungskabel',
+      'invalid parameter: current from the circuit: Q1: no element of this name whose current is '
+              'calculated (a device with real edges has none)':
+          'Den Strom von „Q1“ gibt es in der Rechnung nicht.',
+      'not supported: currents up to 300 MHz of a circuit whose waveforms repeat with 50.0000 Hz, less than '
+              '9000 Hz: calculate one operating point with a constant duty cycle':
+          'Die Schaltung wiederholt sich erst mit 50 Hz.',
+      'not supported: currents up to 300 MHz with the source V1, which is not constant':
+          'Ein Strom bis 300 MHz ist nur mit konstanten Quellen möglich, „V1“',
       'own-x: invalid value in average: is above the quasi-peak limit at 150000 Hz': 'Der Mittelwert-Grenzwert liegt bei 150 kHz über dem Quasi-Spitzen-Grenzwert.',
       'own-x: invalid value in quasi_peak: invalid parameter: limit line: the frequencies '
               'must ascend and span a range':

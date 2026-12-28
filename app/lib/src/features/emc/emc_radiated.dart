@@ -1,6 +1,6 @@
 // Section "Radiated (estimate)" of the EMC view: cables and loops with their current, limits at 1 m,
-// 3 m and 10 m, the allowed current and the field strength. It needs no artificial network and no
-// calculation of the circuit. Every level comes from Rust; no physics here.
+// 3 m and 10 m, the allowed current and the field strength. Only a current from the schematic needs the
+// artificial network and a calculation of the circuit. Every level comes from Rust; no physics here.
 import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,8 +10,10 @@ import '../../../l10n/l10n.dart';
 import '../../rust/radiated.dart';
 import '../../units.dart';
 import '../../widgets/line_plot.dart';
+import '../schematic/schematic_controller.dart';
 import '../schematic/schematic_fields.dart';
 import '../schematic/schematic_page.dart' show CommitTextField;
+import '../results/results_view.dart' show RunProgressText;
 import '../schematic/schematic_run.dart';
 import 'emission_chart.dart';
 import 'radiated_controller.dart';
@@ -52,9 +54,16 @@ class EmcRadiated extends ConsumerWidget {
     final settings = ref.watch(radiatedSettingsProvider);
     final s = ref.watch(radiatedProvider);
     final ctl = ref.read(radiatedProvider.notifier);
-    final now = ref.watch(
-      schematicRunProvider.select((r) => radiatedPart(r.emcJson)),
-    );
+    final fromCircuit = settings.sources.any((x) => x.circuit != null);
+    // The circuit only counts with a current from it.
+    final now = fromCircuit
+        ? radiatedInputs(
+            ref.watch(schematicProvider.select((s) => s.doc)),
+            ref.watch(schematicRunProvider.select((r) => r.settings)),
+          )
+        : ref.watch(
+            schematicRunProvider.select((r) => radiatedPart(r.emcJson)),
+          );
     final full = settings.sources.length >= maxRadiatedSources;
     return Column(
       key: const Key('emc.radiated'),
@@ -96,29 +105,48 @@ class EmcRadiated extends ConsumerWidget {
         const SizedBox(height: 16),
         _Limits(settings: settings, askFrequencyUnit: askFrequencyUnit),
         const SizedBox(height: 16),
-        FilledButton.icon(
-          key: const Key('emc.radiated.start'),
-          onPressed: settings.sources.isEmpty || s.running
-              ? null
-              : () {
-                  // The field being typed in hands over its value when it loses the focus, which the
-                  // focus manager applies in a microtask.
-                  FocusManager.instance.primaryFocus?.unfocus();
-                  Future.microtask(ctl.start);
-                },
-          icon: const Icon(Icons.play_arrow),
-          label: Text(l.radStart),
-        ),
+        if (fromCircuit)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(
+              l.radCircuitHint,
+              key: const Key('emc.radiated.circuitHint'),
+              style: theme.textTheme.bodySmall,
+            ),
+          ),
+        if (s.running && s.circuit)
+          OutlinedButton.icon(
+            key: const Key('emc.radiated.cancel'),
+            onPressed: ctl.cancel,
+            icon: const Icon(Icons.stop),
+            label: Text(l.radCancel),
+          )
+        else
+          FilledButton.icon(
+            key: const Key('emc.radiated.start'),
+            onPressed: settings.sources.isEmpty || s.running
+                ? null
+                : () {
+                    // The field being typed in hands over its value when it loses the focus, which
+                    // the focus manager applies in a microtask.
+                    FocusManager.instance.primaryFocus?.unfocus();
+                    Future.microtask(ctl.start);
+                  },
+            icon: const Icon(Icons.play_arrow),
+            label: Text(l.radStart),
+          ),
         if (settings.sources.isEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 4),
             child: Text(l.radNeedsSource, style: theme.textTheme.bodySmall),
           ),
-        if (s.running)
+        if (s.running) ...[
           const Padding(
-            padding: EdgeInsets.only(top: 12),
+            padding: EdgeInsets.only(top: 12, bottom: 4),
             child: LinearProgressIndicator(),
           ),
+          if (s.circuit) RunProgressText(progress: () => ctl.progress),
+        ],
         if (s.error case final e?)
           Padding(
             padding: const EdgeInsets.only(top: 12),
@@ -255,6 +283,33 @@ class _Source extends ConsumerWidget {
   final RadiatedSourceDto source;
   final Future<double?> Function(BuildContext context) askFrequencyUnit;
 
+  /// Takes the current from the schematic: that of the supply cable, or for a loop of a part that the user
+  /// chooses.
+  Future<void> _takeFromCircuit(BuildContext context, WidgetRef ref) async {
+    final ctl = ref.read(radiatedProvider.notifier);
+    String? part;
+    if (source.kind == RadiatedKind.loop) {
+      final l = context.l10n;
+      final parts = radiatedParts(schematic: ref.read(schematicProvider).doc);
+      if (parts.isEmpty) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l.radCircuitNoPart)));
+        return;
+      }
+      final k = await _choose(context, l.radCircuitChoose, parts);
+      if (k == null || !context.mounted) return;
+      part = parts[k];
+    }
+    ctl.setSource(
+      index,
+      source.with_(
+        circuit: () => RadiatedCircuitDto(element: part),
+        current: () => null,
+        farEnd: RadiatedFarEnd.unknown,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
@@ -290,6 +345,15 @@ class _Source extends ConsumerWidget {
       ),
     );
     final current = source.current;
+    final circuit = source.circuit;
+    // The schematic has one supply cable.
+    final taken = ref.watch(
+      radiatedSettingsProvider.select(
+        (s) => s.sources.any(
+          (x) => x.kind == RadiatedKind.cable && x.circuit != null,
+        ),
+      ),
+    );
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(12),
@@ -363,12 +427,14 @@ class _Source extends ConsumerWidget {
                   ),
                 ),
                 if (cable) ...[
-                  choice('farEnd', l.radFarEnd, source.farEnd, {
-                    RadiatedFarEnd.unknown: l.radUnknown,
-                    RadiatedFarEnd.low: l.radFarEndLow,
-                    RadiatedFarEnd.open: l.radFarEndOpen,
-                    RadiatedFarEnd.matched: l.radFarEndMatched,
-                  }, (v) => set(source.with_(farEnd: v))),
+                  // The far end of the supply cable is the artificial network.
+                  if (circuit == null)
+                    choice('farEnd', l.radFarEnd, source.farEnd, {
+                      RadiatedFarEnd.unknown: l.radUnknown,
+                      RadiatedFarEnd.low: l.radFarEndLow,
+                      RadiatedFarEnd.open: l.radFarEndOpen,
+                      RadiatedFarEnd.matched: l.radFarEndMatched,
+                    }, (v) => set(source.with_(farEnd: v))),
                   choice('route', l.radRoute, source.route, {
                     RadiatedRoute.unknown: l.radUnknown,
                     RadiatedRoute.horizontal: l.radRouteHorizontal,
@@ -417,6 +483,25 @@ class _Source extends ConsumerWidget {
                     ),
                   ),
                 ],
+                if (circuit != null)
+                  InputChip(
+                    key: Key('$key.circuit'),
+                    label: Text(switch (circuit.element) {
+                      final part? => l.radCircuitPart(part),
+                      null => l.radCircuitCable,
+                    }),
+                    deleteButtonTooltipMessage: l.radCurrentRemove,
+                    onDeleted: () => set(source.with_(circuit: () => null)),
+                  )
+                else
+                  TextButton.icon(
+                    key: Key('$key.circuit.take'),
+                    onPressed: cable && taken
+                        ? null
+                        : () => _takeFromCircuit(context, ref),
+                    icon: const Icon(Icons.schema_outlined),
+                    label: Text(l.radCircuitTake),
+                  ),
                 TextButton.icon(
                   key: Key('$key.current.load'),
                   onPressed: () => ctl.loadCurrent(
@@ -565,7 +650,11 @@ class _Result extends ConsumerWidget {
     final r =
         at.sources.where((x) => x.source == state.source).firstOrNull ??
         at.sources.firstOrNull;
-    final view = r?.field == null ? RadiatedView.allowed : state.view;
+    final view =
+        r?.field == null ||
+            (state.view == RadiatedView.current && r?.calculated == null)
+        ? RadiatedView.allowed
+        : state.view;
     return Column(
       key: const Key('emc.radiated.result'),
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -595,6 +684,11 @@ class _Result extends ConsumerWidget {
                     value: RadiatedView.allowed,
                     label: Text(l.radViewAllowed),
                   ),
+                  if (r?.calculated != null)
+                    ButtonSegment(
+                      value: RadiatedView.current,
+                      label: Text(l.radViewCurrent),
+                    ),
                   ButtonSegment(
                     value: RadiatedView.field,
                     label: Text(l.radViewField),
@@ -640,10 +734,11 @@ class _Result extends ConsumerWidget {
               key: const Key('emc.radiated.chart'),
             ),
           ),
-          Text(
-            view == RadiatedView.allowed ? l.radAllowedHint : l.radFieldHint,
-            style: theme.textTheme.bodySmall,
-          ),
+          Text(switch (view) {
+            RadiatedView.allowed => l.radAllowedHint,
+            RadiatedView.current => l.radCurrentHint,
+            RadiatedView.field => l.radFieldHint,
+          }, style: theme.textTheme.bodySmall),
         ],
         if (r != null && r.allowed.isNotEmpty) ...[
           const SizedBox(height: 16),
@@ -707,6 +802,28 @@ class _Result extends ConsumerWidget {
               ],
             ),
           ),
+        for (final n in result.circuitNotes)
+          Padding(
+            key: Key(
+              ['emc.radiated.circuitNote', n.kind, ...n.parts].join('.'),
+            ),
+            padding: const EdgeInsets.only(top: 4),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('• '),
+                Expanded(child: Text(emissionNoteText(l, n))),
+              ],
+            ),
+          ),
+        if (result.computeTimeS case final t?)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Text(
+              l.emcComputeTime(formatSi(t, 's', digits: 2)),
+              style: theme.textTheme.bodySmall,
+            ),
+          ),
       ],
     );
   }
@@ -727,6 +844,10 @@ String radiatedNoteText(AppLocalizations l, RadiatedNoteDto n) {
     'loop_not_small' => l.radNoteLoop(names, formatSi(value, 'Hz', digits: 3)),
     'loop_too_large' => l.radNoteLoopTooLarge(names, _metres(value)),
     'detector_above' => l.radNoteDetector(names),
+    'from_circuit' => l.radNoteFromCircuit(names),
+    'high_cable' => l.radNoteHighCable(names, _metres(value)),
+    'not_settled' => l.radNoteNotSettled(formatFixedDecimals(value, 1)),
+    'permeability_range' => l.radNotePermeability(names),
     'limit_elsewhere' => l.radNoteElsewhere(
       limitName('', names),
       _metres(value),
@@ -738,8 +859,9 @@ String radiatedNoteText(AppLocalizations l, RadiatedNoteDto n) {
 const _colors = [0, 5, 2, 3];
 const _limitColors = [4, 1, 7, 9];
 
-/// The allowed current for every limit line, or the field strength with the limits, over a logarithmic
-/// frequency axis. Two curves each: the lowest and the highest case.
+/// The allowed current for every limit line, the current from the schematic, or the field strength with the
+/// limits, over a logarithmic frequency axis. The first and the last have two curves each: the lowest and
+/// the highest case.
 class RadiatedChart extends StatelessWidget {
   const RadiatedChart({
     super.key,
@@ -758,7 +880,12 @@ class RadiatedChart extends StatelessWidget {
     double log(double f) => math.log(f) / math.ln10;
     Color color(List<int> of, int k) => plotPalette[of[k % of.length]];
     final allowed = view == RadiatedView.allowed;
-    final f = allowed ? result.allowed.first.band.f : result.field!.f;
+    final calculated = view == RadiatedView.current ? result.calculated : null;
+    final f = switch (view) {
+      RadiatedView.allowed => result.allowed.first.band.f,
+      RadiatedView.current => result.calculated!.f,
+      RadiatedView.field => result.field!.f,
+    };
     return LinePlot(
       series: [
         if (allowed)
@@ -776,16 +903,42 @@ class RadiatedChart extends StatelessWidget {
               decimate: curveSamples(a.band.f, a.band.high),
             ),
           ]
-        else ...[
-          if (result.field case final b?) ...[
+        else if (calculated case final c?)
+          for (final (k, (name, level)) in [
+            (l.emcDetectorPeak, c.peak),
+            (l.emcDetectorQuasiPeak, c.quasiPeak),
+            (l.emcDetectorAverage, c.average),
+          ].indexed)
             PlotSeries(
-              label: l.radFieldHigh,
-              color: color(_colors, 0),
+              label: name,
+              color: color(_colors, k),
+              decimate: curveSamples(c.f, level),
+            )
+        else ...[
+          // A current from the schematic has a field per detector.
+          for (final (k, (b, high, low)) in [
+            if (result.averageField case final average?) ...[
+              (
+                result.field!,
+                l.radFieldHighOf(l.emcDetectorQuasiPeak),
+                l.radFieldLowOf(l.emcDetectorQuasiPeak),
+              ),
+              (
+                average,
+                l.radFieldHighOf(l.emcDetectorAverage),
+                l.radFieldLowOf(l.emcDetectorAverage),
+              ),
+            ] else if (result.field case final b?)
+              (b, l.radFieldHigh, l.radFieldLow),
+          ].indexed) ...[
+            PlotSeries(
+              label: high,
+              color: color(_colors, k),
               decimate: curveSamples(b.f, b.high),
             ),
             PlotSeries(
-              label: l.radFieldLow,
-              color: color(_colors, 0).withValues(alpha: 0.35),
+              label: low,
+              color: color(_colors, k).withValues(alpha: 0.35),
               decimate: curveSamples(b.f, b.low),
             ),
           ],
@@ -808,7 +961,7 @@ class RadiatedChart extends StatelessWidget {
       xStart: log(f.first),
       xEnd: log(math.max(f.last, f.first * 1.01)),
       xFormat: (x) => formatSi(math.pow(10, x).toDouble(), 'Hz', digits: 3),
-      yFormat: allowed ? formatCurrentLevel : formatField,
+      yFormat: view == RadiatedView.field ? formatField : formatCurrentLevel,
       xTicks: logTicks,
       showStatus: false,
       autofocus: false,

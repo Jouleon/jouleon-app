@@ -2,20 +2,28 @@
 //!
 //! This module is a `rust_input` of `flutter_rust_bridge` (see `app/flutter_rust_bridge.yaml`);
 //! the generated Dart code lives in `app/lib/src/rust/radiated.dart`. Pure mapping onto
-//! `jouleon_io::emc::analyse_radiated`; `jouleon-core` calculates. The settings are a part of
+//! `jouleon_io::emc::{analyse_radiated, analyse_radiated_circuit}`; `jouleon-core` calculates. The settings are a part of
 //! `SchematicSimDto::emc_json`.
 
 use jouleon_core::emc::radiated::{
     from_dbua, AntennaSetup, Cable, FarEnd, FieldStrength, Loop, Route, Site,
 };
 use jouleon_io::emc::{
-    analyse_radiated, current_from_curve, radiated_limit_from_csv, read_current, AllowedResult,
-    CurrentCurve, CurrentDetector, Detector, EmcSettings, RadiatedLimitResult, RadiatedNote,
-    RadiatedSettings, RadiatedSource, SourceShape,
+    analyse_radiated, analyse_radiated_circuit, current_from_curve, radiated_limit_from_csv,
+    read_current, AllowedResult, CalculatedCurrent, CircuitCurrent, CurrentCurve, CurrentDetector,
+    Detector, EmcSettings, EmissionNote, RadiatedLimitResult, RadiatedNote, RadiatedSettings,
+    RadiatedSource, SourceShape,
 };
 use jouleon_library::{builtin_radiated_limits, RadiatedLimit};
 
-use crate::emc::{curve, line, settings_from_json, settings_to_json, EmissionCurveDto};
+use jouleon_io::schematic::SymbolData;
+
+use crate::api::RunControl;
+use crate::emc::{
+    curve, line, note, settings_from_json, settings_to_json, Case, EmissionCurveDto,
+    EmissionNoteDto,
+};
+use crate::schematic::{to_io, SchematicDto, SchematicSimDto};
 
 /// What radiates.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -74,6 +82,14 @@ pub struct RadiatedCurrentDto {
     pub level: Vec<f64>,
 }
 
+/// A current that is calculated from the schematic (`jouleon_io::emc::CircuitCurrent`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RadiatedCircuitDto {
+    /// Name of the part whose current it is; `None`: the common-mode current of the supply cable between
+    /// the artificial network and the converter.
+    pub element: Option<String>,
+}
+
 /// A cable or a loop.
 #[derive(Debug, Clone, PartialEq)]
 pub struct RadiatedSourceDto {
@@ -91,6 +107,8 @@ pub struct RadiatedSourceDto {
     pub far_end: RadiatedFarEnd,
     /// Its current, if there is one.
     pub current: Option<RadiatedCurrentDto>,
+    /// Take the current from the schematic instead of `current`.
+    pub circuit: Option<RadiatedCircuitDto>,
 }
 
 /// Distance of the antenna with the kind of the site.
@@ -191,6 +209,19 @@ pub struct RadiatedMarginsDto {
     pub worst: Vec<RadiatedMarginDto>,
 }
 
+/// Current calculated from the schematic, as readings of a receiver with 120 kHz bandwidth in dBµA (RMS).
+#[derive(Debug, Clone, PartialEq)]
+pub struct RadiatedReadingsDto {
+    /// Tuned frequencies in Hz.
+    pub f: Vec<f64>,
+    /// Peak readings in dBµA.
+    pub peak: Vec<f64>,
+    /// Quasi-peak readings in dBµA.
+    pub quasi_peak: Vec<f64>,
+    /// Average readings in dBµA.
+    pub average: Vec<f64>,
+}
+
 /// One source at one antenna setup.
 #[derive(Debug, Clone, PartialEq)]
 pub struct RadiatedSourceResultDto {
@@ -198,8 +229,12 @@ pub struct RadiatedSourceResultDto {
     pub source: String,
     /// Allowed current for every limit line of this distance.
     pub allowed: Vec<RadiatedAllowedDto>,
-    /// Field strength in dBµV/m of the given current.
+    /// Field strength in dBµV/m of the given current, or of the quasi-peak readings of `calculated`.
     pub field: Option<RadiatedBandDto>,
+    /// Field strength in dBµV/m of the average readings of `calculated`.
+    pub average_field: Option<RadiatedBandDto>,
+    /// Current from the schematic.
+    pub calculated: Option<RadiatedReadingsDto>,
     /// Smallest margins of this field strength.
     pub margins: Vec<RadiatedMarginsDto>,
 }
@@ -222,7 +257,8 @@ pub struct RadiatedNoteDto {
     pub kind: String,
     /// Names of the sources or of the limit.
     pub names: Vec<String>,
-    /// Frequency in Hz (`loop_not_small`) or distance in m (`loop_too_large`, `limit_elsewhere`).
+    /// Frequency in Hz (`loop_not_small`), distance or height in m (`loop_too_large`, `limit_elsewhere`,
+    /// `high_cable`) or change in dB (`not_settled`).
     pub value: Option<f64>,
     /// English text.
     pub text: String,
@@ -235,6 +271,10 @@ pub struct RadiatedResultDto {
     pub setups: Vec<RadiatedSetupResultDto>,
     /// What to know about it.
     pub notes: Vec<RadiatedNoteDto>,
+    /// What to know about the circuit whose currents were calculated.
+    pub circuit_notes: Vec<EmissionNoteDto>,
+    /// Compute time in s of a calculation of the circuit; `None` without one, and in the web demo.
+    pub compute_time_s: Option<f64>,
 }
 
 fn setup_dto(s: &AntennaSetup) -> RadiatedSetupDto {
@@ -320,6 +360,12 @@ fn source_dto(s: &RadiatedSource) -> RadiatedSourceDto {
             Some(FarEnd::Matched) => RadiatedFarEnd::Matched,
         },
         current: s.current.as_ref().map(|c| current_dto(String::new(), c)),
+        circuit: s.circuit.as_ref().map(|c| RadiatedCircuitDto {
+            element: match c {
+                CircuitCurrent::SupplyCable => None,
+                CircuitCurrent::Element { element } => Some(element.clone()),
+            },
+        }),
     }
 }
 
@@ -351,6 +397,10 @@ fn source(s: RadiatedSourceDto) -> RadiatedSource {
             detector: detector(c.detector),
             f: c.f,
             level: c.level,
+        }),
+        circuit: s.circuit.map(|c| match c.element {
+            None => CircuitCurrent::SupplyCable,
+            Some(element) => CircuitCurrent::Element { element },
         }),
     }
 }
@@ -503,7 +553,11 @@ fn note_dto(n: &RadiatedNote) -> RadiatedNoteDto {
     let (names, value) = match n {
         RadiatedNote::FarEndUnknown { sources }
         | RadiatedNote::RouteUnknown { sources }
-        | RadiatedNote::LargestCurrent { sources } => (sources.clone(), None),
+        | RadiatedNote::LargestCurrent { sources }
+        | RadiatedNote::FromCircuit { sources } => (sources.clone(), None),
+        RadiatedNote::PermeabilityRange { parts } => (parts.clone(), None),
+        RadiatedNote::HighCable { source, height } => (vec![source.clone()], Some(*height)),
+        RadiatedNote::NotSettled { change } => (vec![], Some(*change)),
         RadiatedNote::CurrentRange { source } | RadiatedNote::DetectorAbove { source } => {
             (vec![source.clone()], None)
         }
@@ -526,11 +580,66 @@ fn note_dto(n: &RadiatedNote) -> RadiatedNoteDto {
     }
 }
 
-/// Estimates the radiated emission with the settings in `emc_json`. Errors (text for the user): no
-/// source, values out of range, an unknown limit.
-pub fn radiated_analyse(emc_json: String) -> Result<RadiatedResultDto, String> {
-    let s = settings_from_json(&emc_json)?.radiated.unwrap_or_default();
-    let r = analyse_radiated(&s)?;
+/// Names of the parts of `schematic` whose current a loop can have; a switch and a diode have none with real
+/// edges. Empty for a schematic with errors.
+#[flutter_rust_bridge::frb(sync)]
+pub fn radiated_parts(schematic: SchematicDto) -> Vec<String> {
+    let Ok(s) = to_io(&schematic) else {
+        return Vec::new();
+    };
+    let parts = s.symbols.iter().filter(|s| {
+        matches!(
+            s.data,
+            SymbolData::Capacitor { .. }
+                | SymbolData::Inductor { .. }
+                | SymbolData::Resistor { .. }
+        )
+    });
+    parts.map(|s| s.name.clone()).collect()
+}
+
+fn readings(c: &CalculatedCurrent) -> RadiatedReadingsDto {
+    RadiatedReadingsDto {
+        f: c.f.clone(),
+        peak: c.readings.peak.clone(),
+        quasi_peak: c.readings.quasi_peak.clone(),
+        average: c.readings.average.clone(),
+    }
+}
+
+/// Ambient temperature in °C of [`Case`], which nothing reads here: the junction temperatures are given.
+const NO_AMBIENT: f64 = 25.0;
+
+/// Estimates the radiated emission with the settings in `settings.emc_json`. `schematic` is only read for a
+/// source with [`RadiatedSourceDto::circuit`], with cancel and progress through `control`; it then needs an
+/// artificial network and real edges. Async on the Dart side. Errors (text for the user): no source, values
+/// out of range, an unknown limit, those of the circuit.
+pub fn radiated_analyse(
+    schematic: SchematicDto,
+    settings: SchematicSimDto,
+    control: &RunControl,
+) -> Result<RadiatedResultDto, String> {
+    let emc = match &settings.emc_json {
+        Some(j) => settings_from_json(j)?,
+        None => EmcSettings::default(),
+    };
+    let radiated = emc.radiated.unwrap_or_default();
+    let mut compute_time_s = None;
+    let r = if radiated.sources.iter().any(|s| s.circuit.is_some()) {
+        let case = Case::new(&schematic, &settings, NO_AMBIENT)?;
+        let clock = crate::run::RunClock::start();
+        let mut r = analyse_radiated_circuit(&case.schematic, &case.emc, &mut |p| {
+            control.state.observe(p)
+        })
+        .map_err(|e| e.to_string())?;
+        if case.controller() {
+            r.circuit_notes.push(EmissionNote::ControllerIgnored);
+        }
+        compute_time_s = clock.elapsed_s();
+        r
+    } else {
+        analyse_radiated(&radiated)?
+    };
     Ok(RadiatedResultDto {
         setups: r
             .setups
@@ -545,12 +654,16 @@ pub fn radiated_analyse(emc_json: String) -> Result<RadiatedResultDto, String> {
                         source: x.source.clone(),
                         allowed: x.allowed.iter().filter_map(allowed_dto).collect(),
                         field: x.field.as_ref().map(band),
+                        average_field: x.average_field.as_ref().map(band),
+                        calculated: x.calculated.as_ref().map(readings),
                         margins: x.margins.iter().map(margins_dto).collect(),
                     })
                     .collect(),
             })
             .collect(),
         notes: r.notes.iter().map(note_dto).collect(),
+        circuit_notes: r.circuit_notes.iter().map(note).collect(),
+        compute_time_s,
     })
 }
 
@@ -573,7 +686,67 @@ mod tests {
                 f: vec![30e6, 300e6],
                 level: vec![30.0, 20.0],
             }),
+            circuit: None,
         }
+    }
+
+    /// The estimate without a schematic.
+    fn analyse(json: String) -> Result<RadiatedResultDto, String> {
+        let (schematic, mut settings) = half_bridge();
+        settings.emc_json = Some(json);
+        radiated_analyse(schematic, settings, &RunControl::new())
+    }
+
+    fn half_bridge() -> (SchematicDto, SchematicSimDto) {
+        let text = include_str!("../tests/shared/jouleon-io/data/v18_radiated.jouleon");
+        let p = jouleon_io::Project::from_json(text).unwrap();
+        match p.study {
+            jouleon_io::Study::Circuit {
+                schematic,
+                analysis,
+                ..
+            } => (
+                crate::schematic::from_io(&schematic),
+                crate::schematic::analysis_from_io(&analysis),
+            ),
+            _ => unreachable!(),
+        }
+    }
+
+    /// Both currents from the schematic arrive as `jouleon_io::emc` gives them.
+    #[test]
+    fn currents_from_the_schematic() {
+        let (schematic, mut settings) = half_bridge();
+        let parts = radiated_parts(schematic.clone());
+        assert!(parts.contains(&"C2".to_string()));
+        assert!(!parts.contains(&"Q1".to_string()));
+        let mut s = radiated_settings_from_json(settings.emc_json.clone()).unwrap();
+        s.sources[0].current = None;
+        s.sources[0].circuit = Some(RadiatedCircuitDto { element: None });
+        s.sources[1].circuit = Some(RadiatedCircuitDto {
+            element: Some("C2".into()),
+        });
+        let json = radiated_settings_to_json(s.clone(), settings.emc_json.clone()).unwrap();
+        assert_eq!(radiated_settings_from_json(Some(json.clone())).unwrap(), s);
+        settings.emc_json = Some(json.clone());
+        let r = radiated_analyse(schematic.clone(), settings, &RunControl::new()).unwrap();
+        let io = analyse_radiated_circuit(
+            &to_io(&schematic).unwrap(),
+            &settings_from_json(&json).unwrap(),
+            &mut |_| jouleon_core::circuit::Control::Continue,
+        )
+        .unwrap();
+        for (x, io) in r.setups[0].sources.iter().zip(&io.setups[0].sources) {
+            let (got, want) = (x.calculated.as_ref(), io.calculated.as_ref().unwrap());
+            assert_eq!(got, Some(&readings(want)));
+            assert_eq!(x.field, io.field.as_ref().map(band));
+            assert_eq!(x.average_field, io.average_field.as_ref().map(band));
+            assert!(x.average_field.is_some());
+        }
+        let kinds: Vec<_> = r.notes.iter().map(|n| n.kind.as_str()).collect();
+        assert!(kinds.contains(&"from_circuit"), "{kinds:?}");
+        assert_eq!(r.circuit_notes.len(), io.circuit_notes.len());
+        assert!(r.compute_time_s.is_some());
     }
 
     fn settings() -> RadiatedSettingsDto {
@@ -593,6 +766,7 @@ mod tests {
                     route: RadiatedRoute::Unknown,
                     far_end: RadiatedFarEnd::Unknown,
                     current: None,
+                    circuit: None,
                 },
             ],
             limits: vec!["cispr11-group1-class-a-3m".into()],
@@ -644,7 +818,7 @@ mod tests {
     #[test]
     fn the_result_is_that_of_jouleon_io() {
         let json = radiated_settings_to_json(settings(), None).unwrap();
-        let r = radiated_analyse(json.clone()).unwrap();
+        let r = analyse(json.clone()).unwrap();
         let io = analyse_radiated(&settings_from_json(&json).unwrap().radiated.unwrap()).unwrap();
         for (s, io) in r.setups.iter().zip(&io.setups) {
             assert_eq!(s.setup.distance, io.setup.distance);
@@ -669,7 +843,7 @@ mod tests {
         assert!(r.setups[2].sources[0].allowed.is_empty());
         assert_eq!(r.notes.len(), io.notes.len());
         assert!(r.notes.iter().all(|n| !n.kind.is_empty()));
-        assert!(radiated_analyse("{}".into()).is_err());
+        assert!(analyse("{}".into()).is_err());
     }
 
     #[test]

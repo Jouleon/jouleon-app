@@ -18,6 +18,7 @@ import 'package:jouleon/src/features/project/project_controller.dart';
 import 'package:jouleon/src/features/schematic/schematic_project.dart';
 import 'package:jouleon/src/features/schematic/schematic_controller.dart';
 import 'package:jouleon/src/features/schematic/schematic_run.dart';
+import 'package:jouleon/src/rust/emc.dart';
 import 'package:jouleon/src/rust/frb_generated.dart';
 import 'package:jouleon/src/rust/radiated.dart';
 import 'package:material_ui/material_ui.dart';
@@ -108,7 +109,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(key('start'));
     await tester.pump();
-    for (var i = 0; i < 1500; i++) {
+    for (var i = 0; i < 6000; i++) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 20)),
       );
@@ -226,6 +227,103 @@ void main() {
     await tap(tester, '0.current.load');
     expect(find.textContaining('ist kein Strom in dBµA'), findsOneWidget);
     expect(storedText(c), text);
+  });
+
+  testWidgets('currents from the schematic', (tester) async {
+    final c = await pump(tester);
+    await openExample(tester, c);
+    // A shorter cable is calculated faster.
+    await enter(tester, '0.size', '0,3');
+    // Only the bench: every height of the cable is a calculation of its own.
+    final ctl = c.read(radiatedProvider.notifier);
+    final s = c.read(radiatedSettingsProvider);
+    ctl.setSettings(
+      RadiatedSettingsDto(
+        sources: s.sources,
+        setups: [s.setups.first],
+        limits: s.limits,
+        ownLimits: s.ownLimits,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(key('circuitHint'), findsNothing);
+    await tap(tester, '0.circuit.take');
+    expect(stored(c).sources.single.circuit!.element, isNull);
+    expect(key('0.circuit'), findsOneWidget);
+    // The far end is the artificial network.
+    expect(find.text('Fernes Ende'), findsNothing);
+    expect(key('circuitHint'), findsOneWidget);
+    // A second cable cannot have the same current; a loop takes that of a part.
+    await tap(tester, 'addCable');
+    expect(tester.widget<TextButton>(key('1.circuit.take')).onPressed, isNull);
+    await tap(tester, '1.remove');
+    await tap(tester, 'addLoop');
+    await tap(tester, '1.circuit.take');
+    await tester.tap(find.widgetWithText(SimpleDialogOption, 'C2'));
+    await tester.pumpAndSettle();
+    expect(stored(c).sources[1].circuit!.element, 'C2');
+    expect(find.text('Strom von C2, aus dem Schaltplan'), findsOneWidget);
+
+    // Stopped, nothing is shown.
+    await tester.ensureVisible(key('start'));
+    await tester.tap(key('start'));
+    await tester.pump();
+    await tester.pump();
+    expect(c.read(radiatedProvider).running, isTrue);
+    // The run can be stopped also after a change of its settings.
+    final before = c.read(radiatedSettingsProvider);
+    ctl.setSettings(
+      RadiatedSettingsDto(
+        sources: [s.sources.single],
+        setups: before.setups,
+        limits: before.limits,
+        ownLimits: before.ownLimits,
+      ),
+    );
+    await tester.pump();
+    await tester.tap(key('cancel'));
+    await tester.pumpAndSettle();
+    expect(key('result'), findsNothing);
+    ctl.setSettings(before);
+    await tester.pumpAndSettle();
+
+    // Without real edges the error says what to do.
+    final edges = c.read(emcSettingsProvider).edges;
+    void setEdges(EmcEdgesDto? e) {
+      final emc = c.read(emcSettingsProvider);
+      c.read(emcProvider.notifier).setSettings(emc.with_(edges: () => e));
+    }
+
+    setEdges(null);
+    await estimate(tester, c);
+    expect(find.textContaining('braucht reale Schaltflanken'), findsOneWidget);
+    setEdges(edges);
+    await estimate(tester, c);
+    expect(c.read(radiatedProvider).error, isNull);
+    final r = c.read(radiatedProvider).result!.setups.single.sources;
+    expect(r.every((x) => x.calculated != null), isTrue);
+    expect(key('note.from_circuit.DC input.Schleife 1'), findsOneWidget);
+    expect(key('margin.un-r10-component-1m.quasiPeak'), findsOneWidget);
+    expect(key('margin.un-r10-component-1m.average'), findsOneWidget);
+    await tester.tap(find.text('Strom'));
+    await tester.pumpAndSettle();
+    expect(c.read(radiatedProvider).view, RadiatedView.current);
+    expect(find.text('Quasi-Spitzenwert'), findsWidgets);
+    await shot(tester, 'radiated-circuit-current');
+    await tester.tap(find.text('Feldstärke'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Feldstärke, ungünstigster Fall, Mittelwert'),
+      findsOneWidget,
+    );
+    await shot(tester, 'radiated-circuit-field');
+    // The result depends on the circuit now.
+    expect(key('outdated'), findsNothing);
+    c
+        .read(emcProvider.notifier)
+        .setSettings(c.read(emcSettingsProvider).with_(settlePeriods: 5));
+    await tester.pumpAndSettle();
+    expect(key('outdated'), findsOneWidget);
   });
 
   testWidgets('cables, loops and own limits are kept with the project', (

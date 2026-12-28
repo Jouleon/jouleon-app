@@ -8,12 +8,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../error_log.dart';
 import '../../messages.dart';
 import '../../platform_android.dart';
+import '../../rust/api.dart' show RunControl, RunProgress;
 import '../../rust/radiated.dart';
+import '../../rust/schematic.dart' show SchematicDto, SchematicSimDto;
 import '../schematic/circuit_controller.dart' show withEmc;
 import '../schematic/schematic_controller.dart';
 import '../schematic/schematic_project.dart';
 import '../schematic/schematic_run.dart';
-import 'emc_controller.dart' show EmcFile, emcFilePickerProvider;
+import 'emc_controller.dart' show EmcFile, emcFilePickerProvider, emcInputs;
 
 /// Most cables and loops (`jouleon_io::emc::MAX_SOURCES`).
 const maxRadiatedSources = 8;
@@ -33,6 +35,14 @@ String? radiatedPart(String? emcJson) {
 
 (String, String?)? _lastPart;
 
+/// What an estimate with [settings] depends on: with a current from the schematic also the circuit [doc].
+Object? radiatedInputs(SchematicDto doc, SchematicSimDto settings) {
+  final part = radiatedPart(settings.emcJson);
+  return part != null && part.contains('"circuit":')
+      ? (part, emcInputs(doc, settings, 0))
+      : part;
+}
+
 /// The settings of the circuit in the editor.
 final radiatedSettingsProvider = Provider<RadiatedSettingsDto>(
   (ref) => radiatedSettingsFromJson(
@@ -46,12 +56,13 @@ final radiatedBuiltinLimitsProvider = Provider<List<RadiatedLimitDto>>(
 );
 
 /// What the diagram shows.
-enum RadiatedView { allowed, field }
+enum RadiatedView { allowed, current, field }
 
 /// The last estimate and what is shown of it.
 class RadiatedState {
   const RadiatedState({
     this.running = false,
+    this.circuit = false,
     this.error,
     this.result,
     this.inputs,
@@ -62,12 +73,15 @@ class RadiatedState {
 
   final bool running;
 
+  /// The last calculation needs the circuit: it takes long, has a progress and can be stopped.
+  final bool circuit;
+
   /// Why the last action failed.
   final String? error;
   final RadiatedResultDto? result;
 
-  /// What [result] was calculated from ([radiatedPart]).
-  final String? inputs;
+  /// What [result] was calculated from ([radiatedInputs]).
+  final Object? inputs;
 
   /// Index of the shown antenna setup.
   final int setup;
@@ -78,8 +92,9 @@ class RadiatedState {
 
   RadiatedState copyWith({
     bool? running,
+    bool? circuit,
     String? Function()? error,
-    ({RadiatedResultDto result, String? inputs})? Function()? result,
+    ({RadiatedResultDto result, Object? inputs})? Function()? result,
     int? setup,
     String? source,
     RadiatedView? view,
@@ -87,6 +102,7 @@ class RadiatedState {
     final r = result?.call();
     return RadiatedState(
       running: running ?? this.running,
+      circuit: circuit ?? this.circuit,
       error: error == null ? this.error : error(),
       result: result == null ? this.result : r?.result,
       inputs: result == null ? inputs : r?.inputs,
@@ -107,6 +123,7 @@ typedef AskNumber = Future<double?> Function();
 
 class RadiatedController extends Notifier<RadiatedState> {
   int _token = 0;
+  RunControl? _control;
 
   /// Counts the drawings: a dialog that was opened for another one changes nothing.
   int _drawing = 0;
@@ -116,11 +133,13 @@ class RadiatedController extends Notifier<RadiatedState> {
     ref.onDispose(() {
       _token++;
       _drawing++;
+      _control?.cancel();
     });
     // Another drawing: nothing of the last one applies.
     ref.listen(schematicProvider.select((s) => s.documentId), (_, _) {
       _token++;
       _drawing++;
+      _control?.cancel();
       state = RadiatedState(setup: state.setup);
     });
     return const RadiatedState();
@@ -255,6 +274,7 @@ class RadiatedController extends Notifier<RadiatedState> {
             f: read.f,
             level: read.level,
           ),
+          circuit: () => null,
         ),
       );
     } catch (e, st) {
@@ -327,22 +347,48 @@ class RadiatedController extends Notifier<RadiatedState> {
   /// Calculates the estimate.
   Future<void> start() async {
     if (state.running) return;
-    final json = ref.read(schematicRunProvider).emcJson;
-    if (json == null) return;
+    final settings = ref.read(schematicRunProvider).settings;
+    if (settings.emcJson == null) return;
+    final doc = ref.read(schematicProvider).doc;
+    final inputs = radiatedInputs(doc, settings);
     final token = ++_token;
-    state = state.copyWith(running: true, error: () => null);
+    final control = _control = RunControl();
+    state = state.copyWith(
+      running: true,
+      circuit: ref
+          .read(radiatedSettingsProvider)
+          .sources
+          .any((s) => s.circuit != null),
+      error: () => null,
+    );
     try {
-      final r = await BackgroundRuns.guard(radiatedAnalyse(emcJson: json));
+      final r = await BackgroundRuns.guard(
+        radiatedAnalyse(schematic: doc, settings: settings, control: control),
+      );
       if (token != _token) return;
       state = state.copyWith(
         running: false,
-        result: () => (result: r, inputs: radiatedPart(json)),
+        result: () => (result: r, inputs: inputs),
       );
     } catch (e, st) {
       if (token != _token) return;
       state = state.copyWith(running: false, result: () => null);
       _failed(e, st, 'radiated emission');
+    } finally {
+      if (_control == control) _control = null;
+      control.dispose();
     }
+  }
+
+  /// Progress of the calculation of the circuit.
+  RunProgress? get progress => state.running ? _control?.progress : null;
+
+  /// Drops the running calculation.
+  void cancel() {
+    if (!state.running) return;
+    _token++;
+    _control?.cancel();
+    state = state.copyWith(running: false);
   }
 }
 
@@ -367,6 +413,7 @@ extension RadiatedSourceCopy on RadiatedSourceDto {
     RadiatedRoute? route,
     RadiatedFarEnd? farEnd,
     RadiatedCurrentDto? Function()? current,
+    RadiatedCircuitDto? Function()? circuit,
   }) => RadiatedSourceDto(
     name: name ?? this.name,
     kind: kind,
@@ -375,5 +422,6 @@ extension RadiatedSourceCopy on RadiatedSourceDto {
     route: route ?? this.route,
     farEnd: farEnd ?? this.farEnd,
     current: current == null ? this.current : current(),
+    circuit: circuit == null ? this.circuit : circuit(),
   );
 }
