@@ -9,12 +9,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../platform_android.dart';
 import '../../rust/api.dart';
+import '../../save_file.dart';
 import '../../shell/app_view.dart';
 import 'project_controller.dart';
 import 'project_form.dart';
 import 'new_project_templates.dart';
 import 'project_io.dart';
 import '../../widgets/outline_page.dart';
+import '../results/results_outdated.dart';
 import '../schematic/schematic_api.dart';
 import '../schematic/schematic_controller.dart';
 import '../schematic/schematic_project.dart';
@@ -481,15 +483,18 @@ class ProjectWorkspaceState extends ConsumerState<ProjectWorkspace> {
   Future<bool> saveAs() async {
     final name = ref.read(projectProvider).project.name;
     final safe = name.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_').trim();
-    var path = await _fs.pickSavePath(
+    final picked = await _fs.pickSavePath(
       suggestedName:
           '${safe.isEmpty ? currentL10n.projectDefaultFileName : safe}.$projectExtension',
     );
-    if (path == null) return false;
-    if (!isContentUri(path) && !path.endsWith('.$projectExtension')) {
-      path = '$path.$projectExtension';
-    }
-    return _writeTo(path);
+    if (picked == null || !mounted) return false;
+    final path = await withFileExtension(
+      context,
+      picked,
+      projectExtension,
+      exists: _fs.exists,
+    );
+    return path != null && await _writeTo(path);
   }
 
   Future<bool> _writeTo(String path) async {
@@ -817,10 +822,12 @@ class ProjectResultsView extends ConsumerWidget {
         ),
       );
     }
-    return KeyedSubtree(
-      // A new subtree per "Calculate", so the view evaluates again.
-      key: ValueKey(s.calculation),
-      child: ws.widget.resultsBuilder(s.calculated!),
+    return WithOutdatedNote(
+      child: KeyedSubtree(
+        // A new subtree per "Calculate", so the view evaluates again.
+        key: ValueKey(s.calculation),
+        child: ws.widget.resultsBuilder(s.calculated!),
+      ),
     );
   }
 }

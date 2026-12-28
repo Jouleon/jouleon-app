@@ -2,6 +2,7 @@ package dev.jouleon.jouleon
 
 import android.app.Activity
 import android.app.ActivityManager
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -127,11 +128,21 @@ class MainActivity : FlutterActivity() {
             // The abnormal end of the previous run (crash, ANR, out of memory), see CrashReports.
             "previousExit" -> background(result) { CrashReports.previousExit(this) }
             "openUrl" -> {
+                val view = Intent(Intent.ACTION_VIEW, Uri.parse(call.argument<String>("url")))
+                    .addCategory(Intent.CATEGORY_BROWSABLE)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                // In a browser, not in an app that claims the address: the GitHub app drops the
+                // text of a new issue. The selector has no host, so only browsers match it.
+                val browser = Intent(view).apply {
+                    selector = Intent(Intent.ACTION_VIEW, Uri.fromParts("https", "", null))
+                        .addCategory(Intent.CATEGORY_BROWSABLE)
+                }
                 try {
-                    startActivity(
-                        Intent(Intent.ACTION_VIEW, Uri.parse(call.argument<String>("url")))
-                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    )
+                    try {
+                        startActivity(browser)
+                    } catch (e: ActivityNotFoundException) {
+                        startActivity(view)
+                    }
                     result.success(null)
                 } catch (e: Exception) {
                     result.error("no_browser", e.message, null)

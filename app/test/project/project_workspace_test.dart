@@ -35,6 +35,9 @@ class MemoryFileSystem implements ProjectFileSystem {
   }
 
   @override
+  Future<bool> exists(String path) async => files.containsKey(path);
+
+  @override
   Future<String> read(String path) async =>
       files[path] ?? (throw 'no such file: $path');
 
@@ -113,6 +116,38 @@ void main() {
     await tester.enterText(f, text);
     await tester.pumpAndSettle();
   }
+
+  testWidgets(
+    '"Save as" asks before it replaces a file whose extension was left out',
+    (tester) async {
+      await pumpApp(tester);
+      fs.files['/p/foo.jouleon'] = 'another project';
+
+      // The system dialog asked about "/p/foo", which does not exist.
+      fs.savePaths.add('/p/foo');
+      await shortcut(tester, LogicalKeyboardKey.keyS, shift: true);
+      expect(find.byKey(const Key('dialog.replaceFile')), findsOneWidget);
+      expect(find.textContaining('/p/foo.jouleon'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('dialog.replaceFile.cancel')));
+      await tester.pumpAndSettle();
+      expect(fs.files['/p/foo.jouleon'], 'another project');
+      expect(state(tester).path, isNull);
+
+      fs.savePaths.add('/p/foo');
+      await shortcut(tester, LogicalKeyboardKey.keyS, shift: true);
+      await tester.tap(find.byKey(const Key('dialog.replaceFile.ok')));
+      await tester.pumpAndSettle();
+      expect(fs.files['/p/foo.jouleon'], contains('format_version'));
+      expect(state(tester).path, '/p/foo.jouleon');
+
+      // With the extension the system dialog has asked already.
+      fs.files['/p/bar.jouleon'] = 'another project';
+      fs.savePaths.add('/p/bar.jouleon');
+      await shortcut(tester, LogicalKeyboardKey.keyS, shift: true);
+      expect(find.byKey(const Key('dialog.replaceFile')), findsNothing);
+      expect(fs.files['/p/bar.jouleon'], contains('format_version'));
+    },
+  );
 
   testWidgets('starts with a clean default buck project', (tester) async {
     await pumpApp(tester);

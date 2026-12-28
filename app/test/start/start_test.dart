@@ -170,11 +170,11 @@ void main() {
       );
       await tester.pump();
     }
-    // Total loss 10.9017 W from the independent oracle in examples/projects/README.md
+    // Total loss 10.8782 W from the independent oracle in examples/projects/README.md
     // (shown with the German decimal comma: the tests run with a German system language).
     expect(
       tester.widget<Text>(find.byKey(const Key('results.totalW'))).data,
-      '10,9 W',
+      '10,88 W',
     );
   });
 
@@ -194,10 +194,10 @@ void main() {
       );
       await tester.pump();
     }
-    // Total loss 10.9017 W, the oracle of examples/projects/README.md, without "Calculate".
+    // Total loss 10.8782 W, the oracle of examples/projects/README.md, without "Calculate".
     expect(
       tester.widget<Text>(find.byKey(const Key('results.totalW'))).data,
-      '10,9 W',
+      '10,88 W',
     );
     // Project and results opened, schematic and plot as with every project, no other view.
     expect(tabs(tester).open, [

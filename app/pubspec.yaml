@@ -1,7 +1,7 @@
 name: jouleon
 description: "Jouleon – electro-thermal loss simulation for power electronics"
 publish_to: "none"
-version: 3.15.1
+version: 3.15.2
 
 environment:
   # material_ui (the Material library split out of the Flutter SDK) needs Flutter >= 3.47.
@@ -49,6 +49,9 @@ dependencies:
   # Photo of a hand-drawn circuit from the camera app or the gallery (Android). Needs no camera
   # permission: the camera app takes the photo. BSD-3-Clause (flutter.dev).
   image_picker: ^1.2.4
+  # Parser for the Markdown of the assistant's answers (jouleon/jouleon#458); the widgets are our own
+  # (lib/src/features/assistant/answer_markdown.dart). Pure Dart, BSD-3-Clause (dart.dev team).
+  markdown: ^7.4.0
 
 dev_dependencies:
   flutter_test:

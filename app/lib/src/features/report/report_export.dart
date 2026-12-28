@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../platform_android.dart';
 import '../../rust/api.dart';
+import '../../save_file.dart';
 import '../project/circuit_parts.dart'
     show circuitSweepTargets, sweepTargetLabel;
 import '../schematic/schematic_api.dart';
@@ -57,10 +58,11 @@ class ReportApi {
   Future<Uint8List> buildCircuit(CircuitReportData data) =>
       buildCircuitReportPdf(data);
 
+  /// Whether there is a file at [path].
+  Future<bool> exists(String path) => File(path).exists();
+
   /// Writes [bytes] to [path].
-  Future<void> write(String path, Uint8List bytes) => isContentUri(path)
-      ? AndroidPlatform.write(path, bytes)
-      : File(path).writeAsBytes(bytes, flush: true);
+  Future<void> write(String path, Uint8List bytes) => writeFile(path, bytes);
 }
 
 /// The side effects of the report export.
@@ -253,13 +255,17 @@ class _ReportExportButtonState extends ConsumerState<ReportExportButton> {
           : await api.build(
               await collectReportData(ref, widget.project, widget.simulation),
             );
-      var path = await api.pickSavePath(
+      final picked = await api.pickSavePath(
         suggestedReportName(widget.project.name),
       );
+      if (picked == null || !mounted) return;
+      final path = await withFileExtension(
+        context,
+        picked,
+        'pdf',
+        exists: api.exists,
+      );
       if (path == null) return;
-      if (!isContentUri(path) && !path.toLowerCase().endsWith('.pdf')) {
-        path = '$path.pdf';
-      }
       await api.write(path, bytes);
       messenger?.showSnackBar(
         SnackBar(
