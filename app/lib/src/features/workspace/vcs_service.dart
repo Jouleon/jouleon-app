@@ -100,9 +100,12 @@ abstract class VcsService {
   Future<VcsManifestDto> manifest(String root);
   Future<VcsManifestDto> pinLibrary(String root, VcsPinnedLibraryDto pin);
   Future<VcsManifestDto> unpinLibrary(String root, String name);
+
+  /// [creds] belong to the pin's address [url]; the call fails if the pin has another one now.
   Future<VcsTeamLibraryDto> teamLibrary(
     String root,
     String name,
+    String url,
     VcsCredentialsDto? creds,
   );
   String? joinLibraries(String? own, List<String> others);
@@ -320,8 +323,11 @@ class RustVcsService implements VcsService {
   Future<VcsTeamLibraryDto> teamLibrary(
     String root,
     String name,
+    String url,
     VcsCredentialsDto? creds,
-  ) => _run(() => vcsTeamLibrary(root: root, name: name, credentials: creds));
+  ) => _run(
+    () => vcsTeamLibrary(root: root, name: name, url: url, credentials: creds),
+  );
 
   @override
   String? joinLibraries(String? own, List<String> others) =>

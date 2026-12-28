@@ -83,6 +83,8 @@ class WorkspaceScreen extends ConsumerWidget {
     }
     return DefaultTabController(
       length: 5,
+      // Opened from the status "Team library not loaded".
+      initialIndex: ref.read(teamLibraryWaitsProvider) ? 4 : 0,
       child: Scaffold(
         appBar: AppBar(
           title: Text(s.status?.name ?? l.workspaceScreenTitle),
@@ -1689,9 +1691,8 @@ class _PinLibraryDialogState extends State<PinLibraryDialog> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final uri = Uri.tryParse(_url.text.trim());
     final userInfo =
-        remoteHost(_url.text) != null && (uri?.userInfo.isNotEmpty ?? false);
+        Uri.tryParse(_url.text.trim())?.userInfo.isNotEmpty ?? false;
     final ok =
         RegExp(r'^[A-Za-z0-9_\-][A-Za-z0-9_.\-]*$')
             .hasMatch(_name.text.trim()) &&

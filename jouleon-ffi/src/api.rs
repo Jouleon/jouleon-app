@@ -4426,13 +4426,16 @@ pub fn vcs_unpin_library(root: String, name: String) -> Result<VcsManifestDto, S
 }
 
 /// The parts of the pinned library `name` at its tag (clone or fetch below
-/// `.jouleon-cache/libraries/`, offline the cached copy) and a newer tag on its remote.
+/// `.jouleon-cache/libraries/`, offline the cached copy) and a newer tag on its remote. `url` is
+/// the address that `credentials` belong to; if the pin has another one by now, nothing is
+/// contacted and the call fails.
 pub fn vcs_team_library(
     root: String,
     name: String,
+    url: String,
     credentials: Option<VcsCredentialsDto>,
 ) -> Result<VcsTeamLibraryDto, String> {
-    git_only!(crate::vcs::team_library(&root, &name, credentials.as_ref()); root, name, credentials)
+    git_only!(crate::vcs::team_library(&root, &name, &url, credentials.as_ref()); root, name, url, credentials)
 }
 
 /// Joins library file texts for the part pickers: `own` first, then `others`; a record whose id

@@ -1302,6 +1302,7 @@ abstract class RustLibApi extends BaseApi {
   Future<VcsTeamLibraryDto> crateApiVcsTeamLibrary({
     required String root,
     required String name,
+    required String url,
     VcsCredentialsDto? credentials,
   });
 
@@ -10666,6 +10667,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Future<VcsTeamLibraryDto> crateApiVcsTeamLibrary({
     required String root,
     required String name,
+    required String url,
     VcsCredentialsDto? credentials,
   }) {
     return handler.executeNormal(
@@ -10674,6 +10676,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(root, serializer);
           sse_encode_String(name, serializer);
+          sse_encode_String(url, serializer);
           sse_encode_opt_box_autoadd_vcs_credentials_dto(
             credentials,
             serializer,
@@ -10690,7 +10693,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: sse_decode_String,
         ),
         constMeta: kCrateApiVcsTeamLibraryConstMeta,
-        argValues: [root, name, credentials],
+        argValues: [root, name, url, credentials],
         apiImpl: this,
       ),
     );
@@ -10698,7 +10701,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   TaskConstMeta get kCrateApiVcsTeamLibraryConstMeta => const TaskConstMeta(
     debugName: "vcs_team_library",
-    argNames: ["root", "name", "credentials"],
+    argNames: ["root", "name", "url", "credentials"],
   );
 
   @override

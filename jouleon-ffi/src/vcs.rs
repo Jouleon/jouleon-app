@@ -311,10 +311,7 @@ pub(crate) fn check_library_url(url: &str) -> Result<(), String> {
     if url.trim().is_empty() || url.trim() != url || url.chars().any(char::is_control) {
         return Err("[invalid] the address of the library is not valid".into());
     }
-    let Some(rest) = url
-        .strip_prefix("https://")
-        .or_else(|| url.strip_prefix("http://"))
-    else {
+    let Some((scheme, rest)) = url.split_once("://") else {
         return Ok(());
     };
     let host = rest.split(['/', '?', '#']).next().unwrap_or_default();
@@ -325,8 +322,12 @@ pub(crate) fn check_library_url(url: &str) -> Result<(), String> {
                 .into(),
         );
     }
-    let plain = |c: char| c.is_ascii_alphanumeric() || matches!(c, '-' | '.' | ':' | '[' | ']');
-    if host.is_empty() || !host.chars().all(plain) {
+    let web = ["https", "http"]
+        .iter()
+        .any(|s| scheme.eq_ignore_ascii_case(s));
+    let plain =
+        |c: char| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.' | ':' | '[' | ']');
+    if web && (host.is_empty() || !host.chars().all(plain)) {
         return Err("[invalid] the address of the library is not valid".into());
     }
     Ok(())
@@ -1024,9 +1025,12 @@ mod native {
     /// never write the same folder.
     static LIBRARY_CACHE: Mutex<()> = Mutex::new(());
 
+    /// `url` is the address the caller chose `c` for and the user allowed. The manifest may have
+    /// changed since (a sync): then nothing is contacted.
     pub(crate) fn team_library(
         root: &str,
         name: &str,
+        url: &str,
         c: Option<&VcsCredentialsDto>,
     ) -> R<VcsTeamLibraryDto> {
         let w = open(root)?;
@@ -1037,6 +1041,11 @@ mod native {
             .find(|l| l.name == name)
             .ok_or_else(|| format!("[invalid] no pinned library `{name}`"))?
             .clone();
+        if pin.url != url {
+            return Err(format!(
+                "[invalid] the address of the library `{name}` has changed"
+            ));
+        }
         check_library_url(&pin.url)?;
         let creds = creds(c);
         let _cache = LIBRARY_CACHE.lock().unwrap_or_else(PoisonError::into_inner);
@@ -1220,6 +1229,32 @@ mod native {
             }
         }
 
+        /// The library `team` at the address of the manifest, as the app asks for it.
+        fn load(w: &str) -> R<VcsTeamLibraryDto> {
+            let url = manifest(w).unwrap().libraries[0].url.clone();
+            team_library(w, "team", &url, None)
+        }
+
+        /// A sync can change the manifest between the choice of the sign-in and this call.
+        #[test]
+        fn a_library_whose_address_changed_meanwhile_is_not_contacted() {
+            let t = Temp::new("changed-pin");
+            let (lib, w) = (t.sub("lib"), t.sub("w"));
+            library(&lib, "example");
+            init(&w, "W", &ada()).unwrap();
+            pin_library(&w, &pin(&lib)).unwrap();
+            let c = VcsCredentialsDto {
+                username: "ada".into(),
+                token: "secret".into(),
+            };
+            let err = team_library(&w, "team", "https://example.com/l.git", Some(&c)).unwrap_err();
+            assert!(
+                err.starts_with("[invalid]") && !err.contains("secret"),
+                "{err}"
+            );
+            assert!(!Path::new(&w).join(ws::CACHE_DIR).join("libraries").exists());
+        }
+
         /// jouleon/jouleon-app#47: a pin that moved to another address used the cached clone of the
         /// old one, so losses were calculated with the wrong parts.
         #[test]
@@ -1231,11 +1266,11 @@ mod native {
             init(&w, "W", &ada()).unwrap();
 
             pin_library(&w, &pin(&old)).unwrap();
-            let l = team_library(&w, "team", None).unwrap();
+            let l = load(&w).unwrap();
             assert!(l.library_json.unwrap().contains("example OLD"));
 
             pin_library(&w, &pin(&new)).unwrap();
-            let l = team_library(&w, "team", None).unwrap();
+            let l = load(&w).unwrap();
             assert!(l.library_json.unwrap().contains("example NEW"));
 
             // The same address uses the cached clone, which the marker file shows.
@@ -1246,12 +1281,12 @@ mod native {
                 .join(".git")
                 .join("marker");
             std::fs::write(&marker, "x").unwrap();
-            team_library(&w, "team", None).unwrap();
+            load(&w).unwrap();
             assert!(marker.exists());
 
             // An address that cannot be read gives an error, never the parts of the old one.
             pin_library(&w, &pin(&t.sub("missing"))).unwrap();
-            assert!(team_library(&w, "team", None).is_err());
+            assert!(load(&w).is_err());
         }
 
         /// The address goes into a file that is pushed: no user name or password in it.
@@ -1405,6 +1440,8 @@ mod tests {
     fn library_addresses_have_one_plain_host() {
         for ok in [
             "https://github.com/acme/parts.git",
+            "https://git_server.example/parts",
+            "file:///srv/a@b/parts",
             "https://git.example.com:8443/parts",
             "http://[::1]:3000/parts.git",
             "/srv/git/parts",
@@ -1418,6 +1455,9 @@ mod tests {
             " https://github.com/a.git",
             "https://",
             "https://user:token@github.com/a.git",
+            "Https://user:token@github.com/a.git",
+            "ssh://git:token@github.com/a.git",
+            "HTTPS://github.com%2f.evil.example/a.git",
             "https://github.com\\@evil.example/a.git",
             "https://github.com%2f.evil.example/a.git",
             "https://github.com\t.evil.example/a.git",

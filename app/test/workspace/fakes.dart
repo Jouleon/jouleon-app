@@ -174,9 +174,11 @@ class FakeVcs implements VcsService {
   Future<VcsTeamLibraryDto> teamLibrary(
     String root,
     String name,
+    String url,
     VcsCredentialsDto? creds,
   ) async {
     final pin = pins.firstWhere((p) => p.name == name);
+    if (pin.url != url) throw const VcsFailure('invalid', 'address changed');
     calls.add('team ${pin.url} ${creds?.token ?? 'anonymous'}');
     final json = teamJson[pin.url];
     if (json == null && creds == null) {

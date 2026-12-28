@@ -433,6 +433,7 @@ fn workspace_library_and_pinned_team_library() {
     )
     .unwrap();
     vcs_push(team.clone(), None).unwrap();
+    let url = team_remote.clone();
     let pin = VcsPinnedLibraryDto {
         name: "team".into(),
         url: team_remote,
@@ -440,7 +441,7 @@ fn workspace_library_and_pinned_team_library() {
     };
     let m = vcs_pin_library(a.clone(), pin.clone()).unwrap();
     assert_eq!(m.libraries, std::slice::from_ref(&pin));
-    let lib = vcs_team_library(a.clone(), "team".into(), None).unwrap();
+    let lib = vcs_team_library(a.clone(), "team".into(), url.clone(), None).unwrap();
     assert_eq!(lib.newer_tag.as_deref(), Some("library/v1.1.0"));
     assert!(!lib.offline);
     let ids: Vec<_> = user_library_components(lib.library_json.clone().unwrap())
@@ -462,7 +463,7 @@ fn workspace_library_and_pinned_team_library() {
         },
     )
     .unwrap();
-    let lib = vcs_team_library(a.clone(), "team".into(), None).unwrap();
+    let lib = vcs_team_library(a.clone(), "team".into(), url.clone(), None).unwrap();
     assert_eq!(lib.newer_tag, None);
     let joined = vcs_join_libraries(Some(back), vec![lib.library_json.unwrap()])
         .unwrap()

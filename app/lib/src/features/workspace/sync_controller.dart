@@ -682,6 +682,8 @@ final teamLibrariesProvider = FutureProvider<List<TeamLibraryEntry>>((
   final manifest = await vcs.manifest(root);
   final out = <TeamLibraryEntry>[];
   for (final pin in manifest.libraries) {
+    // A sync changed the pins or the settings: a new run reads them.
+    if (!ref.mounted) return out;
     if (!config.trustsLibrary(pin.url, remote)) {
       out.add(TeamLibraryEntry(pin, needsApproval: true));
       continue;
@@ -691,7 +693,7 @@ final teamLibrariesProvider = FutureProvider<List<TeamLibraryEntry>>((
     VcsTeamLibraryDto? library;
     VcsFailure? failure;
     try {
-      library = await vcs.teamLibrary(root, pin.name, creds);
+      library = await vcs.teamLibrary(root, pin.name, pin.url, creds);
     } catch (e) {
       failure = e is VcsFailure ? e : VcsFailure.of(e);
     }
@@ -707,3 +709,10 @@ final teamLibrariesProvider = FutureProvider<List<TeamLibraryEntry>>((
   }
   return out;
 });
+
+/// `true` while a team library waits for the user to allow its address; its parts are missing.
+final teamLibraryWaitsProvider = Provider<bool>(
+  (ref) =>
+      ref.watch(teamLibrariesProvider).value?.any((t) => t.needsApproval) ??
+      false,
+);

@@ -37,11 +37,19 @@ class SyncStatusChip extends ConsumerWidget {
     final indicator = s.indicator;
     if (indicator == SyncIndicator.none) return const SizedBox.shrink();
     final l = context.l10n;
-    final (icon, text) = _look(l, indicator);
+    // Nothing more urgent to say: a team library that is not loaded, because parts are missing.
+    final library =
+        (indicator == SyncIndicator.synced ||
+            indicator == SyncIndicator.pending) &&
+        ref.watch(teamLibraryWaitsProvider);
+    final (icon, text) = library
+        ? (Icons.link_off, l.workspaceStatusLibrary)
+        : _look(l, indicator);
     final branch = s.status?.branch;
     final scheme = Theme.of(context).colorScheme;
     final color = switch (indicator) {
       SyncIndicator.conflict || SyncIndicator.error => scheme.error,
+      _ when library => scheme.error,
       SyncIndicator.synced => scheme.primary,
       _ => null,
     };

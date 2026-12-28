@@ -1017,14 +1017,18 @@ Future<VcsManifestDto> vcsUnpinLibrary({
 }) => RustLib.instance.api.crateApiVcsUnpinLibrary(root: root, name: name);
 
 /// The parts of the pinned library `name` at its tag (clone or fetch below
-/// `.jouleon-cache/libraries/`, offline the cached copy) and a newer tag on its remote.
+/// `.jouleon-cache/libraries/`, offline the cached copy) and a newer tag on its remote. `url` is
+/// the address that `credentials` belong to; if the pin has another one by now, nothing is
+/// contacted and the call fails.
 Future<VcsTeamLibraryDto> vcsTeamLibrary({
   required String root,
   required String name,
+  required String url,
   VcsCredentialsDto? credentials,
 }) => RustLib.instance.api.crateApiVcsTeamLibrary(
   root: root,
   name: name,
+  url: url,
   credentials: credentials,
 );
 

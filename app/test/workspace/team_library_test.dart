@@ -1,6 +1,8 @@
 // Pinned team libraries: which sign-in a server gets, and addresses the user has to allow.
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jouleon/src/features/workspace/sync_controller.dart';
+import 'package:jouleon/src/features/workspace/sync_status_chip.dart';
 import 'package:jouleon/src/features/workspace/vcs_service.dart';
 import 'package:jouleon/src/features/workspace/workspace_config.dart';
 import 'package:jouleon/src/features/workspace/workspace_screen.dart';
@@ -15,6 +17,21 @@ const _other = 'https://git.example.com/acme/parts.git';
 
 VcsPinnedLibraryDto _pin(String name, String url) =>
     VcsPinnedLibraryDto(name: name, url: url, tag: 'library/v1.0.0');
+
+/// The pin `b` moves to another server while `a` is fetched.
+class _MovingVcs extends FakeVcs {
+  @override
+  Future<VcsTeamLibraryDto> teamLibrary(
+    String root,
+    String name,
+    String url,
+    VcsCredentialsDto? creds,
+  ) async {
+    final r = super.teamLibrary(root, name, url, creds);
+    if (name == 'a') pins = [_pin('a', _same), _pin('b', _other)];
+    return r;
+  }
+}
 
 void main() {
   late FakeVcs vcs;
@@ -128,6 +145,36 @@ void main() {
     await tester.tap(find.byKey(const Key('workspace.team.other.signOut')));
     await tester.pumpAndSettle();
     expect(tokens.tokens.keys, {'github.com'});
+  });
+
+  testWidgets('a pin that a sync moves while others load gets no sign-in', (
+    tester,
+  ) async {
+    final moving = _MovingVcs()
+      ..pins = [_pin('a', _same), _pin('b', 'https://github.com/acme/b.git')]
+      ..teamJson[_same] = '{}';
+    vcs = moving;
+    await pumpTab(tester);
+    expect(teamCalls(), ['team $_same gh']);
+  });
+
+  testWidgets('the sync status names a library that is not loaded', (
+    tester,
+  ) async {
+    vcs.pins = [_pin('other', _other)];
+    final c = await pumpTab(tester);
+    expect(c.read(teamLibraryWaitsProvider), isTrue);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: c,
+        child: l10nApp(
+          locale: const Locale('en'),
+          home: const Scaffold(body: SyncStatusChip()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Team library not loaded'), findsOneWidget);
   });
 
   testWidgets('pinning allows the address; one with a password is refused', (

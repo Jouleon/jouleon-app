@@ -1711,7 +1711,8 @@ cached copy is used.
 
 The pins are part of the workspace, so a sync can bring a library that somebody else pinned. If it
 is on another server than the workspace, or in a folder, Jouleon contacts it only after you chose
-**"Load library"** in this tab; until then its parts are missing. The choice counts for this
+**"Load library"** in this tab; until then its parts are missing and the status shows "Team
+library not loaded". The choice counts for this
 device. A library on another server has its own sign-in ("Sign in to …" on its card); the sign-in
 of the workspace is used only for libraries on the same server. Enter addresses without a user
 name or password.

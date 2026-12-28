@@ -10939,13 +10939,14 @@ fn wire__crate__api__vcs_team_library_impl(
                 flutter_rust_bridge::for_generated::SseDeserializer::new(message);
             let api_root = <String>::sse_decode(&mut deserializer);
             let api_name = <String>::sse_decode(&mut deserializer);
+            let api_url = <String>::sse_decode(&mut deserializer);
             let api_credentials =
                 <Option<crate::api::VcsCredentialsDto>>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, String>((move || {
                     let output_ok =
-                        crate::api::vcs_team_library(api_root, api_name, api_credentials)?;
+                        crate::api::vcs_team_library(api_root, api_name, api_url, api_credentials)?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
