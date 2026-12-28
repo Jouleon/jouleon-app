@@ -26,6 +26,7 @@ import 'params.dart';
 import 'passive_loss.dart';
 import 'passives.dart';
 import 'plecs.dart';
+import 'radiated.dart';
 import 'schematic.dart';
 import 'sketch.dart';
 import 'spectrum.dart';
@@ -615,6 +616,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ProjectSweepDto dco_decode_box_autoadd_project_sweep_dto(dynamic raw);
+
+  @protected
+  RadiatedBandDto dco_decode_box_autoadd_radiated_band_dto(dynamic raw);
+
+  @protected
+  RadiatedCurrentDto dco_decode_box_autoadd_radiated_current_dto(dynamic raw);
+
+  @protected
+  RadiatedSettingsDto dco_decode_box_autoadd_radiated_settings_dto(dynamic raw);
+
+  @protected
+  RadiatedSetupDto dco_decode_box_autoadd_radiated_setup_dto(dynamic raw);
 
   @protected
   RecoveryPointDto dco_decode_box_autoadd_recovery_point_dto(dynamic raw);
@@ -1350,6 +1363,40 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<RacPointDto> dco_decode_list_rac_point_dto(dynamic raw);
 
   @protected
+  List<RadiatedAllowedDto> dco_decode_list_radiated_allowed_dto(dynamic raw);
+
+  @protected
+  List<RadiatedCurrentDto> dco_decode_list_radiated_current_dto(dynamic raw);
+
+  @protected
+  List<RadiatedLimitDto> dco_decode_list_radiated_limit_dto(dynamic raw);
+
+  @protected
+  List<RadiatedMarginDto> dco_decode_list_radiated_margin_dto(dynamic raw);
+
+  @protected
+  List<RadiatedMarginsDto> dco_decode_list_radiated_margins_dto(dynamic raw);
+
+  @protected
+  List<RadiatedNoteDto> dco_decode_list_radiated_note_dto(dynamic raw);
+
+  @protected
+  List<RadiatedSetupDto> dco_decode_list_radiated_setup_dto(dynamic raw);
+
+  @protected
+  List<RadiatedSetupResultDto> dco_decode_list_radiated_setup_result_dto(
+    dynamic raw,
+  );
+
+  @protected
+  List<RadiatedSourceDto> dco_decode_list_radiated_source_dto(dynamic raw);
+
+  @protected
+  List<RadiatedSourceResultDto> dco_decode_list_radiated_source_result_dto(
+    dynamic raw,
+  );
+
+  @protected
   List<RainflowCycleDto> dco_decode_list_rainflow_cycle_dto(dynamic raw);
 
   @protected
@@ -1773,6 +1820,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ProjectSweepDto? dco_decode_opt_box_autoadd_project_sweep_dto(dynamic raw);
 
   @protected
+  RadiatedBandDto? dco_decode_opt_box_autoadd_radiated_band_dto(dynamic raw);
+
+  @protected
+  RadiatedCurrentDto? dco_decode_opt_box_autoadd_radiated_current_dto(
+    dynamic raw,
+  );
+
+  @protected
   RecoveryPointDto? dco_decode_opt_box_autoadd_recovery_point_dto(dynamic raw);
 
   @protected
@@ -1968,6 +2023,57 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RacSweepDto dco_decode_rac_sweep_dto(dynamic raw);
+
+  @protected
+  RadiatedAllowedDto dco_decode_radiated_allowed_dto(dynamic raw);
+
+  @protected
+  RadiatedBandDto dco_decode_radiated_band_dto(dynamic raw);
+
+  @protected
+  RadiatedCurrentDto dco_decode_radiated_current_dto(dynamic raw);
+
+  @protected
+  RadiatedDetector dco_decode_radiated_detector(dynamic raw);
+
+  @protected
+  RadiatedFarEnd dco_decode_radiated_far_end(dynamic raw);
+
+  @protected
+  RadiatedKind dco_decode_radiated_kind(dynamic raw);
+
+  @protected
+  RadiatedLimitDto dco_decode_radiated_limit_dto(dynamic raw);
+
+  @protected
+  RadiatedMarginDto dco_decode_radiated_margin_dto(dynamic raw);
+
+  @protected
+  RadiatedMarginsDto dco_decode_radiated_margins_dto(dynamic raw);
+
+  @protected
+  RadiatedNoteDto dco_decode_radiated_note_dto(dynamic raw);
+
+  @protected
+  RadiatedResultDto dco_decode_radiated_result_dto(dynamic raw);
+
+  @protected
+  RadiatedRoute dco_decode_radiated_route(dynamic raw);
+
+  @protected
+  RadiatedSettingsDto dco_decode_radiated_settings_dto(dynamic raw);
+
+  @protected
+  RadiatedSetupDto dco_decode_radiated_setup_dto(dynamic raw);
+
+  @protected
+  RadiatedSetupResultDto dco_decode_radiated_setup_result_dto(dynamic raw);
+
+  @protected
+  RadiatedSourceDto dco_decode_radiated_source_dto(dynamic raw);
+
+  @protected
+  RadiatedSourceResultDto dco_decode_radiated_source_result_dto(dynamic raw);
 
   @protected
   RainflowCycleDto dco_decode_rainflow_cycle_dto(dynamic raw);
@@ -3029,6 +3135,26 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  RadiatedBandDto sse_decode_box_autoadd_radiated_band_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  RadiatedCurrentDto sse_decode_box_autoadd_radiated_current_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  RadiatedSettingsDto sse_decode_box_autoadd_radiated_settings_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  RadiatedSetupDto sse_decode_box_autoadd_radiated_setup_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   RecoveryPointDto sse_decode_box_autoadd_recovery_point_dto(
     SseDeserializer deserializer,
   );
@@ -3990,6 +4116,56 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<RacPointDto> sse_decode_list_rac_point_dto(SseDeserializer deserializer);
 
   @protected
+  List<RadiatedAllowedDto> sse_decode_list_radiated_allowed_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<RadiatedCurrentDto> sse_decode_list_radiated_current_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<RadiatedLimitDto> sse_decode_list_radiated_limit_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<RadiatedMarginDto> sse_decode_list_radiated_margin_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<RadiatedMarginsDto> sse_decode_list_radiated_margins_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<RadiatedNoteDto> sse_decode_list_radiated_note_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<RadiatedSetupDto> sse_decode_list_radiated_setup_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<RadiatedSetupResultDto> sse_decode_list_radiated_setup_result_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<RadiatedSourceDto> sse_decode_list_radiated_source_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<RadiatedSourceResultDto> sse_decode_list_radiated_source_result_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<RainflowCycleDto> sse_decode_list_rainflow_cycle_dto(
     SseDeserializer deserializer,
   );
@@ -4573,6 +4749,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  RadiatedBandDto? sse_decode_opt_box_autoadd_radiated_band_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  RadiatedCurrentDto? sse_decode_opt_box_autoadd_radiated_current_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   RecoveryPointDto? sse_decode_opt_box_autoadd_recovery_point_dto(
     SseDeserializer deserializer,
   );
@@ -4828,6 +5014,75 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RacSweepDto sse_decode_rac_sweep_dto(SseDeserializer deserializer);
+
+  @protected
+  RadiatedAllowedDto sse_decode_radiated_allowed_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  RadiatedBandDto sse_decode_radiated_band_dto(SseDeserializer deserializer);
+
+  @protected
+  RadiatedCurrentDto sse_decode_radiated_current_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  RadiatedDetector sse_decode_radiated_detector(SseDeserializer deserializer);
+
+  @protected
+  RadiatedFarEnd sse_decode_radiated_far_end(SseDeserializer deserializer);
+
+  @protected
+  RadiatedKind sse_decode_radiated_kind(SseDeserializer deserializer);
+
+  @protected
+  RadiatedLimitDto sse_decode_radiated_limit_dto(SseDeserializer deserializer);
+
+  @protected
+  RadiatedMarginDto sse_decode_radiated_margin_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  RadiatedMarginsDto sse_decode_radiated_margins_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  RadiatedNoteDto sse_decode_radiated_note_dto(SseDeserializer deserializer);
+
+  @protected
+  RadiatedResultDto sse_decode_radiated_result_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  RadiatedRoute sse_decode_radiated_route(SseDeserializer deserializer);
+
+  @protected
+  RadiatedSettingsDto sse_decode_radiated_settings_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  RadiatedSetupDto sse_decode_radiated_setup_dto(SseDeserializer deserializer);
+
+  @protected
+  RadiatedSetupResultDto sse_decode_radiated_setup_result_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  RadiatedSourceDto sse_decode_radiated_source_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  RadiatedSourceResultDto sse_decode_radiated_source_result_dto(
+    SseDeserializer deserializer,
+  );
 
   @protected
   RainflowCycleDto sse_decode_rainflow_cycle_dto(SseDeserializer deserializer);
@@ -6162,6 +6417,30 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_radiated_band_dto(
+    RadiatedBandDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_radiated_current_dto(
+    RadiatedCurrentDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_radiated_settings_dto(
+    RadiatedSettingsDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_radiated_setup_dto(
+    RadiatedSetupDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_recovery_point_dto(
     RecoveryPointDto self,
     SseSerializer serializer,
@@ -7419,6 +7698,66 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_radiated_allowed_dto(
+    List<RadiatedAllowedDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_radiated_current_dto(
+    List<RadiatedCurrentDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_radiated_limit_dto(
+    List<RadiatedLimitDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_radiated_margin_dto(
+    List<RadiatedMarginDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_radiated_margins_dto(
+    List<RadiatedMarginsDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_radiated_note_dto(
+    List<RadiatedNoteDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_radiated_setup_dto(
+    List<RadiatedSetupDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_radiated_setup_result_dto(
+    List<RadiatedSetupResultDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_radiated_source_dto(
+    List<RadiatedSourceDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_radiated_source_result_dto(
+    List<RadiatedSourceResultDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_rainflow_cycle_dto(
     List<RainflowCycleDto> self,
     SseSerializer serializer,
@@ -8134,6 +8473,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_radiated_band_dto(
+    RadiatedBandDto? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_radiated_current_dto(
+    RadiatedCurrentDto? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_recovery_point_dto(
     RecoveryPointDto? self,
     SseSerializer serializer,
@@ -8468,6 +8819,102 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_rac_sweep_dto(RacSweepDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_radiated_allowed_dto(
+    RadiatedAllowedDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_radiated_band_dto(
+    RadiatedBandDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_radiated_current_dto(
+    RadiatedCurrentDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_radiated_detector(
+    RadiatedDetector self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_radiated_far_end(
+    RadiatedFarEnd self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_radiated_kind(RadiatedKind self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_radiated_limit_dto(
+    RadiatedLimitDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_radiated_margin_dto(
+    RadiatedMarginDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_radiated_margins_dto(
+    RadiatedMarginsDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_radiated_note_dto(
+    RadiatedNoteDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_radiated_result_dto(
+    RadiatedResultDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_radiated_route(RadiatedRoute self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_radiated_settings_dto(
+    RadiatedSettingsDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_radiated_setup_dto(
+    RadiatedSetupDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_radiated_setup_result_dto(
+    RadiatedSetupResultDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_radiated_source_dto(
+    RadiatedSourceDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_radiated_source_result_dto(
+    RadiatedSourceResultDto self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_rainflow_cycle_dto(

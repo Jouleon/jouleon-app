@@ -46,7 +46,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -224530632;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1084757825;
 
 // Section: executor
 
@@ -8066,6 +8066,230 @@ fn wire__crate__api__project_waveforms_impl(
         },
     )
 }
+fn wire__crate__radiated__radiated_analyse_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "radiated_analyse",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_emc_json = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, String>((move || {
+                    let output_ok = crate::radiated::radiated_analyse(api_emc_json)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__radiated__radiated_currents_from_csv_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "radiated_currents_from_csv",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_text = <String>::sse_decode(&mut deserializer);
+            let api_f_unit = <Option<f64>>::sse_decode(&mut deserializer);
+            let api_probe = <Option<f64>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, String>((move || {
+                let output_ok =
+                    crate::radiated::radiated_currents_from_csv(api_text, api_f_unit, api_probe)?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__radiated__radiated_limit_from_table_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "radiated_limit_from_table",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_text = <String>::sse_decode(&mut deserializer);
+            let api_name = <String>::sse_decode(&mut deserializer);
+            let api_at = <crate::radiated::RadiatedSetupDto>::sse_decode(&mut deserializer);
+            let api_f_unit = <Option<f64>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, String>((move || {
+                let output_ok = crate::radiated::radiated_limit_from_table(
+                    api_text, api_name, api_at, api_f_unit,
+                )?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__radiated__radiated_limits_builtin_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "radiated_limits_builtin",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Ok::<_, ()>(crate::radiated::radiated_limits_builtin())?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__radiated__radiated_settings_from_json_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "radiated_settings_from_json",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_emc_json = <Option<String>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, String>((move || {
+                let output_ok = crate::radiated::radiated_settings_from_json(api_emc_json)?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__radiated__radiated_settings_keep_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "radiated_settings_keep",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_emc_json = <Option<String>>::sse_decode(&mut deserializer);
+            let api_from = <Option<String>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, String>((move || {
+                let output_ok = crate::radiated::radiated_settings_keep(api_emc_json, api_from)?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__radiated__radiated_settings_to_json_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "radiated_settings_to_json",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_settings =
+                <crate::radiated::RadiatedSettingsDto>::sse_decode(&mut deserializer);
+            let api_emc_json = <Option<String>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, String>((move || {
+                let output_ok =
+                    crate::radiated::radiated_settings_to_json(api_settings, api_emc_json)?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
 fn wire__crate__api__recommended_models_impl(
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -14693,6 +14917,144 @@ impl SseDecode for Vec<crate::api::RacPointDto> {
     }
 }
 
+impl SseDecode for Vec<crate::radiated::RadiatedAllowedDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::radiated::RadiatedAllowedDto>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::radiated::RadiatedCurrentDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::radiated::RadiatedCurrentDto>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::radiated::RadiatedLimitDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::radiated::RadiatedLimitDto>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::radiated::RadiatedMarginDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::radiated::RadiatedMarginDto>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::radiated::RadiatedMarginsDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::radiated::RadiatedMarginsDto>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::radiated::RadiatedNoteDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::radiated::RadiatedNoteDto>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::radiated::RadiatedSetupDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::radiated::RadiatedSetupDto>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::radiated::RadiatedSetupResultDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::radiated::RadiatedSetupResultDto>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::radiated::RadiatedSourceDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::radiated::RadiatedSourceDto>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::radiated::RadiatedSourceResultDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::radiated::RadiatedSourceResultDto>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Vec<crate::mission::RainflowCycleDto> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -16406,6 +16768,30 @@ impl SseDecode for Option<crate::optimizer::ProjectSweepDto> {
     }
 }
 
+impl SseDecode for Option<crate::radiated::RadiatedBandDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::radiated::RadiatedBandDto>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<crate::radiated::RadiatedCurrentDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::radiated::RadiatedCurrentDto>::sse_decode(
+                deserializer,
+            ));
+        } else {
+            return None;
+        }
+    }
+}
+
 impl SseDecode for Option<crate::detail::RecoveryPointDto> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -17354,6 +17740,275 @@ impl SseDecode for crate::api::RacSweepDto {
         return crate::api::RacSweepDto {
             r_dc_ohm_per_m: var_rDcOhmPerM,
             points: var_points,
+        };
+    }
+}
+
+impl SseDecode for crate::radiated::RadiatedAllowedDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_limit = <String>::sse_decode(deserializer);
+        let mut var_name = <String>::sse_decode(deserializer);
+        let mut var_average = <bool>::sse_decode(deserializer);
+        let mut var_band = <crate::radiated::RadiatedBandDto>::sse_decode(deserializer);
+        let mut var_f = <f64>::sse_decode(deserializer);
+        let mut var_level = <f64>::sse_decode(deserializer);
+        let mut var_current = <f64>::sse_decode(deserializer);
+        return crate::radiated::RadiatedAllowedDto {
+            limit: var_limit,
+            name: var_name,
+            average: var_average,
+            band: var_band,
+            f: var_f,
+            level: var_level,
+            current: var_current,
+        };
+    }
+}
+
+impl SseDecode for crate::radiated::RadiatedBandDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_f = <Vec<f64>>::sse_decode(deserializer);
+        let mut var_low = <Vec<f64>>::sse_decode(deserializer);
+        let mut var_high = <Vec<f64>>::sse_decode(deserializer);
+        return crate::radiated::RadiatedBandDto {
+            f: var_f,
+            low: var_low,
+            high: var_high,
+        };
+    }
+}
+
+impl SseDecode for crate::radiated::RadiatedCurrentDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_name = <String>::sse_decode(deserializer);
+        let mut var_detector = <crate::radiated::RadiatedDetector>::sse_decode(deserializer);
+        let mut var_f = <Vec<f64>>::sse_decode(deserializer);
+        let mut var_level = <Vec<f64>>::sse_decode(deserializer);
+        return crate::radiated::RadiatedCurrentDto {
+            name: var_name,
+            detector: var_detector,
+            f: var_f,
+            level: var_level,
+        };
+    }
+}
+
+impl SseDecode for crate::radiated::RadiatedDetector {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::radiated::RadiatedDetector::Peak,
+            1 => crate::radiated::RadiatedDetector::QuasiPeak,
+            2 => crate::radiated::RadiatedDetector::Average,
+            _ => unreachable!("Invalid variant for RadiatedDetector: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::radiated::RadiatedFarEnd {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::radiated::RadiatedFarEnd::Unknown,
+            1 => crate::radiated::RadiatedFarEnd::Low,
+            2 => crate::radiated::RadiatedFarEnd::Open,
+            3 => crate::radiated::RadiatedFarEnd::Matched,
+            _ => unreachable!("Invalid variant for RadiatedFarEnd: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::radiated::RadiatedKind {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::radiated::RadiatedKind::Cable,
+            1 => crate::radiated::RadiatedKind::Loop,
+            _ => unreachable!("Invalid variant for RadiatedKind: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::radiated::RadiatedLimitDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_id = <String>::sse_decode(deserializer);
+        let mut var_name = <String>::sse_decode(deserializer);
+        let mut var_setup = <crate::radiated::RadiatedSetupDto>::sse_decode(deserializer);
+        let mut var_quasiPeak = <Option<crate::emc::EmissionCurveDto>>::sse_decode(deserializer);
+        let mut var_average = <Option<crate::emc::EmissionCurveDto>>::sse_decode(deserializer);
+        let mut var_note = <String>::sse_decode(deserializer);
+        let mut var_source = <String>::sse_decode(deserializer);
+        return crate::radiated::RadiatedLimitDto {
+            id: var_id,
+            name: var_name,
+            setup: var_setup,
+            quasi_peak: var_quasiPeak,
+            average: var_average,
+            note: var_note,
+            source: var_source,
+        };
+    }
+}
+
+impl SseDecode for crate::radiated::RadiatedMarginDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_f = <f64>::sse_decode(deserializer);
+        let mut var_level = <f64>::sse_decode(deserializer);
+        let mut var_limit = <f64>::sse_decode(deserializer);
+        let mut var_margin = <f64>::sse_decode(deserializer);
+        return crate::radiated::RadiatedMarginDto {
+            f: var_f,
+            level: var_level,
+            limit: var_limit,
+            margin: var_margin,
+        };
+    }
+}
+
+impl SseDecode for crate::radiated::RadiatedMarginsDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_limit = <String>::sse_decode(deserializer);
+        let mut var_name = <String>::sse_decode(deserializer);
+        let mut var_average = <bool>::sse_decode(deserializer);
+        let mut var_worst = <Vec<crate::radiated::RadiatedMarginDto>>::sse_decode(deserializer);
+        return crate::radiated::RadiatedMarginsDto {
+            limit: var_limit,
+            name: var_name,
+            average: var_average,
+            worst: var_worst,
+        };
+    }
+}
+
+impl SseDecode for crate::radiated::RadiatedNoteDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_kind = <String>::sse_decode(deserializer);
+        let mut var_names = <Vec<String>>::sse_decode(deserializer);
+        let mut var_value = <Option<f64>>::sse_decode(deserializer);
+        let mut var_text = <String>::sse_decode(deserializer);
+        return crate::radiated::RadiatedNoteDto {
+            kind: var_kind,
+            names: var_names,
+            value: var_value,
+            text: var_text,
+        };
+    }
+}
+
+impl SseDecode for crate::radiated::RadiatedResultDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_setups =
+            <Vec<crate::radiated::RadiatedSetupResultDto>>::sse_decode(deserializer);
+        let mut var_notes = <Vec<crate::radiated::RadiatedNoteDto>>::sse_decode(deserializer);
+        return crate::radiated::RadiatedResultDto {
+            setups: var_setups,
+            notes: var_notes,
+        };
+    }
+}
+
+impl SseDecode for crate::radiated::RadiatedRoute {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::radiated::RadiatedRoute::Unknown,
+            1 => crate::radiated::RadiatedRoute::Horizontal,
+            2 => crate::radiated::RadiatedRoute::Down,
+            _ => unreachable!("Invalid variant for RadiatedRoute: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::radiated::RadiatedSettingsDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_sources = <Vec<crate::radiated::RadiatedSourceDto>>::sse_decode(deserializer);
+        let mut var_setups = <Vec<crate::radiated::RadiatedSetupDto>>::sse_decode(deserializer);
+        let mut var_limits = <Vec<String>>::sse_decode(deserializer);
+        let mut var_ownLimits = <Vec<crate::radiated::RadiatedLimitDto>>::sse_decode(deserializer);
+        return crate::radiated::RadiatedSettingsDto {
+            sources: var_sources,
+            setups: var_setups,
+            limits: var_limits,
+            own_limits: var_ownLimits,
+        };
+    }
+}
+
+impl SseDecode for crate::radiated::RadiatedSetupDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_distance = <f64>::sse_decode(deserializer);
+        let mut var_bench = <bool>::sse_decode(deserializer);
+        return crate::radiated::RadiatedSetupDto {
+            distance: var_distance,
+            bench: var_bench,
+        };
+    }
+}
+
+impl SseDecode for crate::radiated::RadiatedSetupResultDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_setup = <crate::radiated::RadiatedSetupDto>::sse_decode(deserializer);
+        let mut var_limits = <Vec<crate::radiated::RadiatedLimitDto>>::sse_decode(deserializer);
+        let mut var_sources =
+            <Vec<crate::radiated::RadiatedSourceResultDto>>::sse_decode(deserializer);
+        return crate::radiated::RadiatedSetupResultDto {
+            setup: var_setup,
+            limits: var_limits,
+            sources: var_sources,
+        };
+    }
+}
+
+impl SseDecode for crate::radiated::RadiatedSourceDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_name = <String>::sse_decode(deserializer);
+        let mut var_kind = <crate::radiated::RadiatedKind>::sse_decode(deserializer);
+        let mut var_size = <f64>::sse_decode(deserializer);
+        let mut var_height = <Option<f64>>::sse_decode(deserializer);
+        let mut var_route = <crate::radiated::RadiatedRoute>::sse_decode(deserializer);
+        let mut var_farEnd = <crate::radiated::RadiatedFarEnd>::sse_decode(deserializer);
+        let mut var_current =
+            <Option<crate::radiated::RadiatedCurrentDto>>::sse_decode(deserializer);
+        return crate::radiated::RadiatedSourceDto {
+            name: var_name,
+            kind: var_kind,
+            size: var_size,
+            height: var_height,
+            route: var_route,
+            far_end: var_farEnd,
+            current: var_current,
+        };
+    }
+}
+
+impl SseDecode for crate::radiated::RadiatedSourceResultDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_source = <String>::sse_decode(deserializer);
+        let mut var_allowed = <Vec<crate::radiated::RadiatedAllowedDto>>::sse_decode(deserializer);
+        let mut var_field = <Option<crate::radiated::RadiatedBandDto>>::sse_decode(deserializer);
+        let mut var_margins = <Vec<crate::radiated::RadiatedMarginsDto>>::sse_decode(deserializer);
+        return crate::radiated::RadiatedSourceResultDto {
+            source: var_source,
+            allowed: var_allowed,
+            field: var_field,
+            margins: var_margins,
         };
     }
 }
@@ -19939,47 +20594,48 @@ fn pde_ffi_dispatcher_primary_impl(
             data_len,
         ),
         195 => wire__crate__api__project_waveforms_impl(port, ptr, rust_vec_len, data_len),
-        211 => wire__crate__schematic__schematic_simulate_impl(port, ptr, rust_vec_len, data_len),
-        220 => wire__crate__sketch__sketch_read_claude_code_impl(port, ptr, rust_vec_len, data_len),
-        221 => wire__crate__sketch__sketch_read_cloud_impl(port, ptr, rust_vec_len, data_len),
-        222 => wire__crate__sketch__sketch_review_impl(port, ptr, rust_vec_len, data_len),
-        230 => wire__crate__detail__switching_edge_detail_impl(port, ptr, rust_vec_len, data_len),
-        233 => {
+        196 => wire__crate__radiated__radiated_analyse_impl(port, ptr, rust_vec_len, data_len),
+        218 => wire__crate__schematic__schematic_simulate_impl(port, ptr, rust_vec_len, data_len),
+        227 => wire__crate__sketch__sketch_read_claude_code_impl(port, ptr, rust_vec_len, data_len),
+        228 => wire__crate__sketch__sketch_read_cloud_impl(port, ptr, rust_vec_len, data_len),
+        229 => wire__crate__sketch__sketch_review_impl(port, ptr, rust_vec_len, data_len),
+        237 => wire__crate__detail__switching_edge_detail_impl(port, ptr, rust_vec_len, data_len),
+        240 => {
             wire__crate__transformer__transformer_evaluate_impl(port, ptr, rust_vec_len, data_len)
         }
-        237 => wire__crate__api__vcs_branches_impl(port, ptr, rust_vec_len, data_len),
-        238 => wire__crate__api__vcs_clone_impl(port, ptr, rust_vec_len, data_len),
-        239 => wire__crate__api__vcs_commit_all_impl(port, ptr, rust_vec_len, data_len),
-        240 => wire__crate__api__vcs_commit_message_impl(port, ptr, rust_vec_len, data_len),
-        241 => wire__crate__api__vcs_create_branch_impl(port, ptr, rust_vec_len, data_len),
-        242 => wire__crate__api__vcs_delete_branch_impl(port, ptr, rust_vec_len, data_len),
-        243 => wire__crate__api__vcs_device_poll_impl(port, ptr, rust_vec_len, data_len),
-        244 => wire__crate__api__vcs_device_start_impl(port, ptr, rust_vec_len, data_len),
-        245 => wire__crate__api__vcs_diff_impl(port, ptr, rust_vec_len, data_len),
-        246 => wire__crate__api__vcs_discard_changes_impl(port, ptr, rust_vec_len, data_len),
-        247 => wire__crate__api__vcs_file_at_impl(port, ptr, rust_vec_len, data_len),
-        248 => wire__crate__api__vcs_history_impl(port, ptr, rust_vec_len, data_len),
-        249 => wire__crate__api__vcs_init_impl(port, ptr, rust_vec_len, data_len),
-        251 => wire__crate__api__vcs_library_load_impl(port, ptr, rust_vec_len, data_len),
-        253 => wire__crate__api__vcs_library_save_impl(port, ptr, rust_vec_len, data_len),
-        254 => wire__crate__api__vcs_manifest_impl(port, ptr, rust_vec_len, data_len),
-        255 => wire__crate__api__vcs_merge_branch_impl(port, ptr, rust_vec_len, data_len),
-        256 => wire__crate__api__vcs_next_versions_impl(port, ptr, rust_vec_len, data_len),
-        257 => wire__crate__api__vcs_pin_library_impl(port, ptr, rust_vec_len, data_len),
-        259 => wire__crate__api__vcs_pull_impl(port, ptr, rust_vec_len, data_len),
-        260 => wire__crate__api__vcs_pull_request_url_impl(port, ptr, rust_vec_len, data_len),
-        261 => wire__crate__api__vcs_push_impl(port, ptr, rust_vec_len, data_len),
-        263 => wire__crate__api__vcs_release_impl(port, ptr, rust_vec_len, data_len),
-        265 => {
+        244 => wire__crate__api__vcs_branches_impl(port, ptr, rust_vec_len, data_len),
+        245 => wire__crate__api__vcs_clone_impl(port, ptr, rust_vec_len, data_len),
+        246 => wire__crate__api__vcs_commit_all_impl(port, ptr, rust_vec_len, data_len),
+        247 => wire__crate__api__vcs_commit_message_impl(port, ptr, rust_vec_len, data_len),
+        248 => wire__crate__api__vcs_create_branch_impl(port, ptr, rust_vec_len, data_len),
+        249 => wire__crate__api__vcs_delete_branch_impl(port, ptr, rust_vec_len, data_len),
+        250 => wire__crate__api__vcs_device_poll_impl(port, ptr, rust_vec_len, data_len),
+        251 => wire__crate__api__vcs_device_start_impl(port, ptr, rust_vec_len, data_len),
+        252 => wire__crate__api__vcs_diff_impl(port, ptr, rust_vec_len, data_len),
+        253 => wire__crate__api__vcs_discard_changes_impl(port, ptr, rust_vec_len, data_len),
+        254 => wire__crate__api__vcs_file_at_impl(port, ptr, rust_vec_len, data_len),
+        255 => wire__crate__api__vcs_history_impl(port, ptr, rust_vec_len, data_len),
+        256 => wire__crate__api__vcs_init_impl(port, ptr, rust_vec_len, data_len),
+        258 => wire__crate__api__vcs_library_load_impl(port, ptr, rust_vec_len, data_len),
+        260 => wire__crate__api__vcs_library_save_impl(port, ptr, rust_vec_len, data_len),
+        261 => wire__crate__api__vcs_manifest_impl(port, ptr, rust_vec_len, data_len),
+        262 => wire__crate__api__vcs_merge_branch_impl(port, ptr, rust_vec_len, data_len),
+        263 => wire__crate__api__vcs_next_versions_impl(port, ptr, rust_vec_len, data_len),
+        264 => wire__crate__api__vcs_pin_library_impl(port, ptr, rust_vec_len, data_len),
+        266 => wire__crate__api__vcs_pull_impl(port, ptr, rust_vec_len, data_len),
+        267 => wire__crate__api__vcs_pull_request_url_impl(port, ptr, rust_vec_len, data_len),
+        268 => wire__crate__api__vcs_push_impl(port, ptr, rust_vec_len, data_len),
+        270 => wire__crate__api__vcs_release_impl(port, ptr, rust_vec_len, data_len),
+        272 => {
             wire__crate__api__vcs_resolutions_dto_default_impl(port, ptr, rust_vec_len, data_len)
         }
-        266 => wire__crate__api__vcs_restore_impl(port, ptr, rust_vec_len, data_len),
-        267 => wire__crate__api__vcs_set_remote_impl(port, ptr, rust_vec_len, data_len),
-        268 => wire__crate__api__vcs_status_impl(port, ptr, rust_vec_len, data_len),
-        269 => wire__crate__api__vcs_switch_branch_impl(port, ptr, rust_vec_len, data_len),
-        270 => wire__crate__api__vcs_tags_impl(port, ptr, rust_vec_len, data_len),
-        271 => wire__crate__api__vcs_team_library_impl(port, ptr, rust_vec_len, data_len),
-        272 => wire__crate__api__vcs_unpin_library_impl(port, ptr, rust_vec_len, data_len),
+        273 => wire__crate__api__vcs_restore_impl(port, ptr, rust_vec_len, data_len),
+        274 => wire__crate__api__vcs_set_remote_impl(port, ptr, rust_vec_len, data_len),
+        275 => wire__crate__api__vcs_status_impl(port, ptr, rust_vec_len, data_len),
+        276 => wire__crate__api__vcs_switch_branch_impl(port, ptr, rust_vec_len, data_len),
+        277 => wire__crate__api__vcs_tags_impl(port, ptr, rust_vec_len, data_len),
+        278 => wire__crate__api__vcs_team_library_impl(port, ptr, rust_vec_len, data_len),
+        279 => wire__crate__api__vcs_unpin_library_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -20135,53 +20791,59 @@ fn pde_ffi_dispatcher_sync_impl(
         192 => wire__crate__api__project_template_schematic_impl(ptr, rust_vec_len, data_len),
         193 => wire__crate__api__project_to_json_impl(ptr, rust_vec_len, data_len),
         194 => wire__crate__api__project_validate_impl(ptr, rust_vec_len, data_len),
-        196 => wire__crate__api__recommended_models_impl(ptr, rust_vec_len, data_len),
-        197 => wire__crate__schematic__schematic_controller_check_impl(ptr, rust_vec_len, data_len),
-        198 => wire__crate__schematic__schematic_controller_gates_impl(ptr, rust_vec_len, data_len),
-        199 => {
+        197 => wire__crate__radiated__radiated_currents_from_csv_impl(ptr, rust_vec_len, data_len),
+        198 => wire__crate__radiated__radiated_limit_from_table_impl(ptr, rust_vec_len, data_len),
+        199 => wire__crate__radiated__radiated_limits_builtin_impl(ptr, rust_vec_len, data_len),
+        200 => wire__crate__radiated__radiated_settings_from_json_impl(ptr, rust_vec_len, data_len),
+        201 => wire__crate__radiated__radiated_settings_keep_impl(ptr, rust_vec_len, data_len),
+        202 => wire__crate__radiated__radiated_settings_to_json_impl(ptr, rust_vec_len, data_len),
+        203 => wire__crate__api__recommended_models_impl(ptr, rust_vec_len, data_len),
+        204 => wire__crate__schematic__schematic_controller_check_impl(ptr, rust_vec_len, data_len),
+        205 => wire__crate__schematic__schematic_controller_gates_impl(ptr, rust_vec_len, data_len),
+        206 => {
             wire__crate__schematic__schematic_controller_signals_impl(ptr, rust_vec_len, data_len)
         }
-        200 => {
+        207 => {
             wire__crate__schematic__schematic_controller_templates_impl(ptr, rust_vec_len, data_len)
         }
-        201 => wire__crate__schematic__schematic_default_period_impl(ptr, rust_vec_len, data_len),
-        202 => wire__crate__schematic__schematic_file_extension_impl(ptr, rust_vec_len, data_len),
-        203 => wire__crate__schematic__schematic_from_json_impl(ptr, rust_vec_len, data_len),
-        204 => wire__crate__schematic__schematic_from_spice_impl(ptr, rust_vec_len, data_len),
-        205 => wire__crate__schematic__schematic_nets_impl(ptr, rust_vec_len, data_len),
-        206 => wire__crate__schematic__schematic_new_impl(ptr, rust_vec_len, data_len),
-        207 => wire__crate__schematic__schematic_new_controller_impl(ptr, rust_vec_len, data_len),
-        208 => wire__crate__schematic__schematic_new_symbol_impl(ptr, rust_vec_len, data_len),
-        209 => wire__crate__schematic__schematic_param_defs_impl(ptr, rust_vec_len, data_len),
-        210 => wire__crate__schematic__schematic_pin_offsets_impl(ptr, rust_vec_len, data_len),
-        212 => wire__crate__schematic__schematic_sweep_parameters_impl(ptr, rust_vec_len, data_len),
-        213 => wire__crate__schematic__schematic_symbol_kinds_impl(ptr, rust_vec_len, data_len),
-        214 => wire__crate__schematic__schematic_symbol_pins_impl(ptr, rust_vec_len, data_len),
-        215 => {
+        208 => wire__crate__schematic__schematic_default_period_impl(ptr, rust_vec_len, data_len),
+        209 => wire__crate__schematic__schematic_file_extension_impl(ptr, rust_vec_len, data_len),
+        210 => wire__crate__schematic__schematic_from_json_impl(ptr, rust_vec_len, data_len),
+        211 => wire__crate__schematic__schematic_from_spice_impl(ptr, rust_vec_len, data_len),
+        212 => wire__crate__schematic__schematic_nets_impl(ptr, rust_vec_len, data_len),
+        213 => wire__crate__schematic__schematic_new_impl(ptr, rust_vec_len, data_len),
+        214 => wire__crate__schematic__schematic_new_controller_impl(ptr, rust_vec_len, data_len),
+        215 => wire__crate__schematic__schematic_new_symbol_impl(ptr, rust_vec_len, data_len),
+        216 => wire__crate__schematic__schematic_param_defs_impl(ptr, rust_vec_len, data_len),
+        217 => wire__crate__schematic__schematic_pin_offsets_impl(ptr, rust_vec_len, data_len),
+        219 => wire__crate__schematic__schematic_sweep_parameters_impl(ptr, rust_vec_len, data_len),
+        220 => wire__crate__schematic__schematic_symbol_kinds_impl(ptr, rust_vec_len, data_len),
+        221 => wire__crate__schematic__schematic_symbol_pins_impl(ptr, rust_vec_len, data_len),
+        222 => {
             wire__crate__schematic__schematic_symbol_with_waveform_impl(ptr, rust_vec_len, data_len)
         }
-        216 => wire__crate__sketch__schematic_templates_impl(ptr, rust_vec_len, data_len),
-        217 => wire__crate__schematic__schematic_to_json_impl(ptr, rust_vec_len, data_len),
-        218 => wire__crate__schematic__schematic_to_spice_impl(ptr, rust_vec_len, data_len),
-        219 => wire__crate__schematic__schematic_validate_impl(ptr, rust_vec_len, data_len),
-        223 => wire__crate__api__study_has_inductor_impl(ptr, rust_vec_len, data_len),
-        224 => wire__crate__api__study_has_output_capacitor_impl(ptr, rust_vec_len, data_len),
-        225 => wire__crate__api__study_inductance_impl(ptr, rust_vec_len, data_len),
-        226 => wire__crate__optimizer__surrogate_max_parameters_impl(ptr, rust_vec_len, data_len),
-        227 => wire__crate__optimizer__surrogate_max_rounds_impl(ptr, rust_vec_len, data_len),
-        228 => wire__crate__optimizer__surrogate_options_default_impl(ptr, rust_vec_len, data_len),
-        229 => wire__crate__detail__switching_edge_at_impl(ptr, rust_vec_len, data_len),
-        231 => wire__crate__detail__switching_edge_near_impl(ptr, rust_vec_len, data_len),
-        232 => wire__crate__api__template_registry_impl(ptr, rust_vec_len, data_len),
-        234 => wire__crate__transformer__transformer_example_impl(ptr, rust_vec_len, data_len),
-        235 => wire__crate__api__user_library_components_impl(ptr, rust_vec_len, data_len),
-        236 => wire__crate__api__vcs_available_impl(ptr, rust_vec_len, data_len),
-        250 => wire__crate__api__vcs_join_libraries_impl(ptr, rust_vec_len, data_len),
-        252 => wire__crate__api__vcs_library_record_path_impl(ptr, rust_vec_len, data_len),
-        258 => wire__crate__api__vcs_project_path_impl(ptr, rust_vec_len, data_len),
-        262 => wire__crate__api__vcs_relative_path_impl(ptr, rust_vec_len, data_len),
-        264 => wire__crate__api__vcs_release_prefix_impl(ptr, rust_vec_len, data_len),
-        273 => wire__crate__api__vcs_values_impl(ptr, rust_vec_len, data_len),
+        223 => wire__crate__sketch__schematic_templates_impl(ptr, rust_vec_len, data_len),
+        224 => wire__crate__schematic__schematic_to_json_impl(ptr, rust_vec_len, data_len),
+        225 => wire__crate__schematic__schematic_to_spice_impl(ptr, rust_vec_len, data_len),
+        226 => wire__crate__schematic__schematic_validate_impl(ptr, rust_vec_len, data_len),
+        230 => wire__crate__api__study_has_inductor_impl(ptr, rust_vec_len, data_len),
+        231 => wire__crate__api__study_has_output_capacitor_impl(ptr, rust_vec_len, data_len),
+        232 => wire__crate__api__study_inductance_impl(ptr, rust_vec_len, data_len),
+        233 => wire__crate__optimizer__surrogate_max_parameters_impl(ptr, rust_vec_len, data_len),
+        234 => wire__crate__optimizer__surrogate_max_rounds_impl(ptr, rust_vec_len, data_len),
+        235 => wire__crate__optimizer__surrogate_options_default_impl(ptr, rust_vec_len, data_len),
+        236 => wire__crate__detail__switching_edge_at_impl(ptr, rust_vec_len, data_len),
+        238 => wire__crate__detail__switching_edge_near_impl(ptr, rust_vec_len, data_len),
+        239 => wire__crate__api__template_registry_impl(ptr, rust_vec_len, data_len),
+        241 => wire__crate__transformer__transformer_example_impl(ptr, rust_vec_len, data_len),
+        242 => wire__crate__api__user_library_components_impl(ptr, rust_vec_len, data_len),
+        243 => wire__crate__api__vcs_available_impl(ptr, rust_vec_len, data_len),
+        257 => wire__crate__api__vcs_join_libraries_impl(ptr, rust_vec_len, data_len),
+        259 => wire__crate__api__vcs_library_record_path_impl(ptr, rust_vec_len, data_len),
+        265 => wire__crate__api__vcs_project_path_impl(ptr, rust_vec_len, data_len),
+        269 => wire__crate__api__vcs_relative_path_impl(ptr, rust_vec_len, data_len),
+        271 => wire__crate__api__vcs_release_prefix_impl(ptr, rust_vec_len, data_len),
+        280 => wire__crate__api__vcs_values_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -24709,6 +25371,393 @@ impl flutter_rust_bridge::IntoDart for crate::api::RacSweepDto {
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::RacSweepDto {}
 impl flutter_rust_bridge::IntoIntoDart<crate::api::RacSweepDto> for crate::api::RacSweepDto {
     fn into_into_dart(self) -> crate::api::RacSweepDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::radiated::RadiatedAllowedDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.limit.into_into_dart().into_dart(),
+            self.name.into_into_dart().into_dart(),
+            self.average.into_into_dart().into_dart(),
+            self.band.into_into_dart().into_dart(),
+            self.f.into_into_dart().into_dart(),
+            self.level.into_into_dart().into_dart(),
+            self.current.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::radiated::RadiatedAllowedDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::radiated::RadiatedAllowedDto>
+    for crate::radiated::RadiatedAllowedDto
+{
+    fn into_into_dart(self) -> crate::radiated::RadiatedAllowedDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::radiated::RadiatedBandDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.f.into_into_dart().into_dart(),
+            self.low.into_into_dart().into_dart(),
+            self.high.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::radiated::RadiatedBandDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::radiated::RadiatedBandDto>
+    for crate::radiated::RadiatedBandDto
+{
+    fn into_into_dart(self) -> crate::radiated::RadiatedBandDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::radiated::RadiatedCurrentDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.name.into_into_dart().into_dart(),
+            self.detector.into_into_dart().into_dart(),
+            self.f.into_into_dart().into_dart(),
+            self.level.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::radiated::RadiatedCurrentDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::radiated::RadiatedCurrentDto>
+    for crate::radiated::RadiatedCurrentDto
+{
+    fn into_into_dart(self) -> crate::radiated::RadiatedCurrentDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::radiated::RadiatedDetector {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Peak => 0.into_dart(),
+            Self::QuasiPeak => 1.into_dart(),
+            Self::Average => 2.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::radiated::RadiatedDetector
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::radiated::RadiatedDetector>
+    for crate::radiated::RadiatedDetector
+{
+    fn into_into_dart(self) -> crate::radiated::RadiatedDetector {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::radiated::RadiatedFarEnd {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Unknown => 0.into_dart(),
+            Self::Low => 1.into_dart(),
+            Self::Open => 2.into_dart(),
+            Self::Matched => 3.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::radiated::RadiatedFarEnd
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::radiated::RadiatedFarEnd>
+    for crate::radiated::RadiatedFarEnd
+{
+    fn into_into_dart(self) -> crate::radiated::RadiatedFarEnd {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::radiated::RadiatedKind {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Cable => 0.into_dart(),
+            Self::Loop => 1.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::radiated::RadiatedKind {}
+impl flutter_rust_bridge::IntoIntoDart<crate::radiated::RadiatedKind>
+    for crate::radiated::RadiatedKind
+{
+    fn into_into_dart(self) -> crate::radiated::RadiatedKind {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::radiated::RadiatedLimitDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.id.into_into_dart().into_dart(),
+            self.name.into_into_dart().into_dart(),
+            self.setup.into_into_dart().into_dart(),
+            self.quasi_peak.into_into_dart().into_dart(),
+            self.average.into_into_dart().into_dart(),
+            self.note.into_into_dart().into_dart(),
+            self.source.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::radiated::RadiatedLimitDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::radiated::RadiatedLimitDto>
+    for crate::radiated::RadiatedLimitDto
+{
+    fn into_into_dart(self) -> crate::radiated::RadiatedLimitDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::radiated::RadiatedMarginDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.f.into_into_dart().into_dart(),
+            self.level.into_into_dart().into_dart(),
+            self.limit.into_into_dart().into_dart(),
+            self.margin.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::radiated::RadiatedMarginDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::radiated::RadiatedMarginDto>
+    for crate::radiated::RadiatedMarginDto
+{
+    fn into_into_dart(self) -> crate::radiated::RadiatedMarginDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::radiated::RadiatedMarginsDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.limit.into_into_dart().into_dart(),
+            self.name.into_into_dart().into_dart(),
+            self.average.into_into_dart().into_dart(),
+            self.worst.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::radiated::RadiatedMarginsDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::radiated::RadiatedMarginsDto>
+    for crate::radiated::RadiatedMarginsDto
+{
+    fn into_into_dart(self) -> crate::radiated::RadiatedMarginsDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::radiated::RadiatedNoteDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.kind.into_into_dart().into_dart(),
+            self.names.into_into_dart().into_dart(),
+            self.value.into_into_dart().into_dart(),
+            self.text.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::radiated::RadiatedNoteDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::radiated::RadiatedNoteDto>
+    for crate::radiated::RadiatedNoteDto
+{
+    fn into_into_dart(self) -> crate::radiated::RadiatedNoteDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::radiated::RadiatedResultDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.setups.into_into_dart().into_dart(),
+            self.notes.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::radiated::RadiatedResultDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::radiated::RadiatedResultDto>
+    for crate::radiated::RadiatedResultDto
+{
+    fn into_into_dart(self) -> crate::radiated::RadiatedResultDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::radiated::RadiatedRoute {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Unknown => 0.into_dart(),
+            Self::Horizontal => 1.into_dart(),
+            Self::Down => 2.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::radiated::RadiatedRoute
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::radiated::RadiatedRoute>
+    for crate::radiated::RadiatedRoute
+{
+    fn into_into_dart(self) -> crate::radiated::RadiatedRoute {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::radiated::RadiatedSettingsDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.sources.into_into_dart().into_dart(),
+            self.setups.into_into_dart().into_dart(),
+            self.limits.into_into_dart().into_dart(),
+            self.own_limits.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::radiated::RadiatedSettingsDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::radiated::RadiatedSettingsDto>
+    for crate::radiated::RadiatedSettingsDto
+{
+    fn into_into_dart(self) -> crate::radiated::RadiatedSettingsDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::radiated::RadiatedSetupDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.distance.into_into_dart().into_dart(),
+            self.bench.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::radiated::RadiatedSetupDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::radiated::RadiatedSetupDto>
+    for crate::radiated::RadiatedSetupDto
+{
+    fn into_into_dart(self) -> crate::radiated::RadiatedSetupDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::radiated::RadiatedSetupResultDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.setup.into_into_dart().into_dart(),
+            self.limits.into_into_dart().into_dart(),
+            self.sources.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::radiated::RadiatedSetupResultDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::radiated::RadiatedSetupResultDto>
+    for crate::radiated::RadiatedSetupResultDto
+{
+    fn into_into_dart(self) -> crate::radiated::RadiatedSetupResultDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::radiated::RadiatedSourceDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.name.into_into_dart().into_dart(),
+            self.kind.into_into_dart().into_dart(),
+            self.size.into_into_dart().into_dart(),
+            self.height.into_into_dart().into_dart(),
+            self.route.into_into_dart().into_dart(),
+            self.far_end.into_into_dart().into_dart(),
+            self.current.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::radiated::RadiatedSourceDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::radiated::RadiatedSourceDto>
+    for crate::radiated::RadiatedSourceDto
+{
+    fn into_into_dart(self) -> crate::radiated::RadiatedSourceDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::radiated::RadiatedSourceResultDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.source.into_into_dart().into_dart(),
+            self.allowed.into_into_dart().into_dart(),
+            self.field.into_into_dart().into_dart(),
+            self.margins.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::radiated::RadiatedSourceResultDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::radiated::RadiatedSourceResultDto>
+    for crate::radiated::RadiatedSourceResultDto
+{
+    fn into_into_dart(self) -> crate::radiated::RadiatedSourceResultDto {
         self
     }
 }
@@ -30474,6 +31523,106 @@ impl SseEncode for Vec<crate::api::RacPointDto> {
     }
 }
 
+impl SseEncode for Vec<crate::radiated::RadiatedAllowedDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::radiated::RadiatedAllowedDto>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::radiated::RadiatedCurrentDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::radiated::RadiatedCurrentDto>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::radiated::RadiatedLimitDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::radiated::RadiatedLimitDto>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::radiated::RadiatedMarginDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::radiated::RadiatedMarginDto>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::radiated::RadiatedMarginsDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::radiated::RadiatedMarginsDto>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::radiated::RadiatedNoteDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::radiated::RadiatedNoteDto>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::radiated::RadiatedSetupDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::radiated::RadiatedSetupDto>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::radiated::RadiatedSetupResultDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::radiated::RadiatedSetupResultDto>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::radiated::RadiatedSourceDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::radiated::RadiatedSourceDto>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::radiated::RadiatedSourceResultDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::radiated::RadiatedSourceResultDto>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Vec<crate::mission::RainflowCycleDto> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -31783,6 +32932,26 @@ impl SseEncode for Option<crate::optimizer::ProjectSweepDto> {
     }
 }
 
+impl SseEncode for Option<crate::radiated::RadiatedBandDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::radiated::RadiatedBandDto>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<crate::radiated::RadiatedCurrentDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::radiated::RadiatedCurrentDto>::sse_encode(value, serializer);
+        }
+    }
+}
+
 impl SseEncode for Option<crate::detail::RecoveryPointDto> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -32485,6 +33654,207 @@ impl SseEncode for crate::api::RacSweepDto {
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <f64>::sse_encode(self.r_dc_ohm_per_m, serializer);
         <Vec<crate::api::RacPointDto>>::sse_encode(self.points, serializer);
+    }
+}
+
+impl SseEncode for crate::radiated::RadiatedAllowedDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.limit, serializer);
+        <String>::sse_encode(self.name, serializer);
+        <bool>::sse_encode(self.average, serializer);
+        <crate::radiated::RadiatedBandDto>::sse_encode(self.band, serializer);
+        <f64>::sse_encode(self.f, serializer);
+        <f64>::sse_encode(self.level, serializer);
+        <f64>::sse_encode(self.current, serializer);
+    }
+}
+
+impl SseEncode for crate::radiated::RadiatedBandDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Vec<f64>>::sse_encode(self.f, serializer);
+        <Vec<f64>>::sse_encode(self.low, serializer);
+        <Vec<f64>>::sse_encode(self.high, serializer);
+    }
+}
+
+impl SseEncode for crate::radiated::RadiatedCurrentDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.name, serializer);
+        <crate::radiated::RadiatedDetector>::sse_encode(self.detector, serializer);
+        <Vec<f64>>::sse_encode(self.f, serializer);
+        <Vec<f64>>::sse_encode(self.level, serializer);
+    }
+}
+
+impl SseEncode for crate::radiated::RadiatedDetector {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::radiated::RadiatedDetector::Peak => 0,
+                crate::radiated::RadiatedDetector::QuasiPeak => 1,
+                crate::radiated::RadiatedDetector::Average => 2,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::radiated::RadiatedFarEnd {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::radiated::RadiatedFarEnd::Unknown => 0,
+                crate::radiated::RadiatedFarEnd::Low => 1,
+                crate::radiated::RadiatedFarEnd::Open => 2,
+                crate::radiated::RadiatedFarEnd::Matched => 3,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::radiated::RadiatedKind {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::radiated::RadiatedKind::Cable => 0,
+                crate::radiated::RadiatedKind::Loop => 1,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::radiated::RadiatedLimitDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.id, serializer);
+        <String>::sse_encode(self.name, serializer);
+        <crate::radiated::RadiatedSetupDto>::sse_encode(self.setup, serializer);
+        <Option<crate::emc::EmissionCurveDto>>::sse_encode(self.quasi_peak, serializer);
+        <Option<crate::emc::EmissionCurveDto>>::sse_encode(self.average, serializer);
+        <String>::sse_encode(self.note, serializer);
+        <String>::sse_encode(self.source, serializer);
+    }
+}
+
+impl SseEncode for crate::radiated::RadiatedMarginDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <f64>::sse_encode(self.f, serializer);
+        <f64>::sse_encode(self.level, serializer);
+        <f64>::sse_encode(self.limit, serializer);
+        <f64>::sse_encode(self.margin, serializer);
+    }
+}
+
+impl SseEncode for crate::radiated::RadiatedMarginsDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.limit, serializer);
+        <String>::sse_encode(self.name, serializer);
+        <bool>::sse_encode(self.average, serializer);
+        <Vec<crate::radiated::RadiatedMarginDto>>::sse_encode(self.worst, serializer);
+    }
+}
+
+impl SseEncode for crate::radiated::RadiatedNoteDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.kind, serializer);
+        <Vec<String>>::sse_encode(self.names, serializer);
+        <Option<f64>>::sse_encode(self.value, serializer);
+        <String>::sse_encode(self.text, serializer);
+    }
+}
+
+impl SseEncode for crate::radiated::RadiatedResultDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Vec<crate::radiated::RadiatedSetupResultDto>>::sse_encode(self.setups, serializer);
+        <Vec<crate::radiated::RadiatedNoteDto>>::sse_encode(self.notes, serializer);
+    }
+}
+
+impl SseEncode for crate::radiated::RadiatedRoute {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::radiated::RadiatedRoute::Unknown => 0,
+                crate::radiated::RadiatedRoute::Horizontal => 1,
+                crate::radiated::RadiatedRoute::Down => 2,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::radiated::RadiatedSettingsDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Vec<crate::radiated::RadiatedSourceDto>>::sse_encode(self.sources, serializer);
+        <Vec<crate::radiated::RadiatedSetupDto>>::sse_encode(self.setups, serializer);
+        <Vec<String>>::sse_encode(self.limits, serializer);
+        <Vec<crate::radiated::RadiatedLimitDto>>::sse_encode(self.own_limits, serializer);
+    }
+}
+
+impl SseEncode for crate::radiated::RadiatedSetupDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <f64>::sse_encode(self.distance, serializer);
+        <bool>::sse_encode(self.bench, serializer);
+    }
+}
+
+impl SseEncode for crate::radiated::RadiatedSetupResultDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <crate::radiated::RadiatedSetupDto>::sse_encode(self.setup, serializer);
+        <Vec<crate::radiated::RadiatedLimitDto>>::sse_encode(self.limits, serializer);
+        <Vec<crate::radiated::RadiatedSourceResultDto>>::sse_encode(self.sources, serializer);
+    }
+}
+
+impl SseEncode for crate::radiated::RadiatedSourceDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.name, serializer);
+        <crate::radiated::RadiatedKind>::sse_encode(self.kind, serializer);
+        <f64>::sse_encode(self.size, serializer);
+        <Option<f64>>::sse_encode(self.height, serializer);
+        <crate::radiated::RadiatedRoute>::sse_encode(self.route, serializer);
+        <crate::radiated::RadiatedFarEnd>::sse_encode(self.far_end, serializer);
+        <Option<crate::radiated::RadiatedCurrentDto>>::sse_encode(self.current, serializer);
+    }
+}
+
+impl SseEncode for crate::radiated::RadiatedSourceResultDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.source, serializer);
+        <Vec<crate::radiated::RadiatedAllowedDto>>::sse_encode(self.allowed, serializer);
+        <Option<crate::radiated::RadiatedBandDto>>::sse_encode(self.field, serializer);
+        <Vec<crate::radiated::RadiatedMarginsDto>>::sse_encode(self.margins, serializer);
     }
 }
 

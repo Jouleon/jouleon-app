@@ -682,7 +682,7 @@ shows the whole way.
   name the unit of the frequency, Jouleon asks.
 - **"What the calculation lacks"** lists what is missing in your drawing, for example capacitors
   without ESL. Cables, the circuit board and the coupling between parts are included only if you
-  draw them as parts. Radiated emission is not calculated.
+  draw them as parts. For the radiation there is an estimate of its own, see below.
 - **"SPICE netlist"** saves the circuit with network and parasitic values to compare it in ngspice.
 - **Inverters, PFC and mains rectifiers.** Since 3.14.0 the circuit may repeat as slowly as 10 times per second, for
   example a sine PWM with a fundamental of 50 Hz. Below 20 kHz a receiver sees several spectral lines at once, so
@@ -719,6 +719,40 @@ Since 3.13.0 the lower part of the view "EMC" leads from a level above the limit
 - **"Disturbance against switching losses".** Calculates every gate resistor with every switching frequency
   and shows losses against the margin to the limit. Filled points are the best ones: no other point has
   lower losses and more margin at the same time. "Use" puts a point into the project.
+
+#### Radiated emission (estimate)
+
+Since 3.15.0 the section **"Radiated (estimate)"** at the end of the view "EMC" tells how much current a cable or a
+current loop may carry from 30 MHz to 300 MHz until its field strength reaches a limit. It needs no artificial network
+and no calculated disturbance voltage. The example "EMC: disturbance voltage of a half bridge" holds a cable of
+1.5 m.
+
+1. Press **"Add cable"** and enter its length, or **"Add loop"** and enter its area. A cable carries common-mode
+   current, a loop differential-mode current, for example the commutation loop.
+2. Enter the far end, the route and the height if you know them. If you leave them open, Jouleon calculates all cases and
+   shows the best and the worst one.
+3. Choose the limits and press **"Estimate"**. Jouleon calculates 1 m, 3 m and 10 m; choose the distance above the chart.
+
+- **Allowed current.** The most reliable result, and it needs no measurement. Compare it with the reading of a current
+  probe around **all** conductors of the cable. Move the probe along the cable and take the largest reading. The strong
+  curve holds for the worst case, the pale one for the best case. Do not use narrow peaks of the curve: they come
+  from the ideal cable.
+- **Bandwidth of the probe reading.** The limits apply to a receiver with a bandwidth of 120 kHz. Read the current with
+  120 kHz too. A smaller bandwidth, or a list of single harmonics, can show more than 10 dB too little.
+- **Field strength.** "Load current (CSV)" reads a measured current: the frequency and a level in dBµA, or the voltage of
+  the current probe in dBµV together with its transfer impedance in dBΩ. A column title with "QP" or "AVG" sets the detector, any
+  other title means peak. Jouleon then shows the field strength and the smallest
+  margin to every limit. A negative margin is above the limit.
+- **1 m, 3 m and 10 m.** 1 m is the distance of the component tests for vehicles, on a bench with a metal plane; 3 m and
+  10 m belong to test sites with a reflecting floor. At 1 m the near field of the cable still acts. Jouleon
+  therefore calculates every distance for itself and never converts a limit to another distance.
+- **Limits.** Built in are UN Regulation No. 10 for components (1 m), CISPR 11 group 1 (3 m and 10 m) and
+  47 CFR 15.109 of the FCC (class B at 3 m, class A at 10 m). Check them against the edition that applies to your equipment.
+  CISPR 25 has to be bought: load its limits as a CSV file with "Own limit in dBµV/m (CSV)".
+
+This is a rough estimate for a decision before the test: enclosure, shields, bends, other cables and the
+reflections of the chamber are missing, and the real level can be 10 dB or more above or below. Jouleon does not calculate the
+current above 30 MHz from the schematic. Only a measurement shows whether the equipment meets a standard.
 
 ---
 

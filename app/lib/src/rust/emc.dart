@@ -27,7 +27,7 @@ List<EmcIgbtDto> emissionIgbtsBuiltin() =>
 
 /// `settings` as [`SchematicSimDto::emc_json`]. What the DTO does not hold (devices of single
 /// MOSFETs and IGBTs, the values of an IGBT, the full source of a device or a limit, the impedances
-/// at the filter) is taken from `base`, the text before the change. Errors: values out of range, an
+/// at the filter, the radiated emission of [`crate::radiated`]) is taken from `base`, the text before the change. Errors: values out of range, an
 /// unknown IGBT.
 String emcSettingsToJson({required EmcSettingsDto settings, String? base}) =>
     RustLib.instance.api.crateEmcEmcSettingsToJson(

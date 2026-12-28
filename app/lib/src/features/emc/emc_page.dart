@@ -22,6 +22,7 @@ import '../schematic/schematic_run.dart';
 import '../switching/detailed_devices.dart';
 import 'emc_controller.dart';
 import 'emc_filter.dart';
+import 'emc_radiated.dart';
 import 'emc_trade_off.dart';
 import 'emission_chart.dart';
 
@@ -262,6 +263,8 @@ class EmcPage extends ConsumerWidget {
             const SizedBox(height: 24),
             EmcTradeOff(inputs: now),
           ],
+          const SizedBox(height: 24),
+          const EmcRadiated(askFrequencyUnit: _askFrequencyUnit),
         ],
       ),
     );

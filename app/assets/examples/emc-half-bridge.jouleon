@@ -1,5 +1,5 @@
 {
-  "format_version": 17,
+  "format_version": 18,
   "name": "Conducted emission of a half bridge",
   "units": "si",
   "parts": [],
@@ -600,7 +600,35 @@
             }
           }
         },
-        "settle_periods": 2
+        "settle_periods": 2,
+        "radiated": {
+          "sources": [
+            {
+              "name": "DC input",
+              "type": "cable",
+              "length": 1.5
+            }
+          ],
+          "setups": [
+            {
+              "distance": 1.0,
+              "site": "bench"
+            },
+            {
+              "distance": 3.0,
+              "site": "test_site"
+            },
+            {
+              "distance": 10.0,
+              "site": "test_site"
+            }
+          ],
+          "limits": [
+            "un-r10-component-1m",
+            "cispr11-group1-class-a-3m",
+            "cispr11-group1-class-a-10m"
+          ]
+        }
       }
     }
   },

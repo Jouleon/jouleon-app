@@ -280,11 +280,11 @@ class SchematicRunController extends Notifier<SchematicRunState> {
         if (state.controllerJson != null) {
           state = state.withSettings(withController(state.settings, null));
         }
-        // So do the loss data of its parts and the nets of its filter.
+        // So do the loss data of its parts, the nets of its filter and its cables.
         if (state.passivesJson != null) {
           state = state.withSettings(withPassives(state.settings, null));
         }
-        final emc = withoutFilter(state.emcJson);
+        final emc = withoutDrawing(state.emcJson);
         if (emc != state.emcJson) {
           state = state.withSettings(withEmc(state.settings, emc));
         }
