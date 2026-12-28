@@ -120,6 +120,10 @@ class BrowserProjectFileSystem implements ProjectFileSystem {
       ? suggestedName
       : '$suggestedName.$projectExtension';
 
+  /// A download replaces nothing.
+  @override
+  Future<bool> exists(String path) async => false;
+
   @override
   Future<String> read(String path) => _files.read(path);
 
@@ -226,6 +230,9 @@ class BrowserReportApi extends ReportApi {
 
   @override
   Future<String?> pickSavePath(String suggestedName) async => suggestedName;
+
+  @override
+  Future<bool> exists(String path) async => false;
 
   @override
   Future<void> write(String path, Uint8List bytes) async =>

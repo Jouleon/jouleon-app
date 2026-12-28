@@ -2,7 +2,6 @@
 // (`.json`) and Gmsh meshes (`.msh`). Behind an interface so widget tests inject an in-memory
 // fake through [geometryFileSystemProvider]. On Android the Storage Access Framework is used,
 // where a "path" is a content URI (as for project files, `project_io.dart`).
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
@@ -10,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../file_limits.dart';
 import '../../platform_android.dart';
+import '../../save_file.dart';
 import '../../../l10n/l10n.dart';
 
 /// Open/save dialogs and file contents of the geometry editor.
@@ -65,9 +65,8 @@ class LocalGeometryFileSystem implements GeometryFileSystem {
   Future<String> read(String path) => readTextFileLimited(path);
 
   @override
-  Future<void> write(String path, String contents) => isContentUri(path)
-      ? AndroidPlatform.write(path, utf8.encode(contents))
-      : File(path).writeAsString(contents, flush: true);
+  Future<void> write(String path, String contents) =>
+      writeTextFile(path, contents);
 }
 
 final geometryFileSystemProvider = Provider<GeometryFileSystem>(

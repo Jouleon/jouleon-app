@@ -304,10 +304,11 @@ pub(crate) fn cloud_backend(config: &AssistantConfigDto) -> Result<Box<dyn LlmBa
     Ok(Box::new(backend))
 }
 
-/// The web demo (v2.5.0) has no assistant: no HTTPS client in the browser build.
+/// The web demo has no cloud assistant: no HTTPS client in the browser build. Its assistant runs a
+/// language model in the browser (`docs/web-demo.md`).
 #[cfg(target_arch = "wasm32")]
 pub(crate) fn cloud_backend(_config: &AssistantConfigDto) -> Result<Box<dyn LlmBackend>, String> {
-    Err("the assistant is only available in the desktop and Android app".into())
+    Err("the cloud assistant is only available in the desktop and Android app".into())
 }
 
 /// UTF-16 index of the UTF-8 byte offset `byte` in `s` (clamped to the string; an offset inside

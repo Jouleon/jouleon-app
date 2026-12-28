@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../platform_android.dart';
 import '../../rust/api.dart';
+import '../../save_file.dart';
 import '../../units.dart';
 
 /// Save dialog and file writing of the plot export; the web demo and tests replace it.
@@ -47,9 +48,7 @@ class PlotExportApi {
     String path,
     Uint8List bytes, {
     required String mimeType,
-  }) => isContentUri(path)
-      ? AndroidPlatform.write(path, bytes)
-      : File(path).writeAsBytes(bytes, flush: true);
+  }) => writeFile(path, bytes);
 }
 
 /// The side effects of the plot export.

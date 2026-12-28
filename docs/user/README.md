@@ -5,9 +5,9 @@ switching and reverse-recovery losses of every semiconductor, inductor core and 
 junction and heat-sink temperatures, and 2D field solutions for conductors and lines. Everything
 runs on your computer; nothing needs an account or a network connection.
 
-This guide covers the desktop application 3.5 for Windows and Linux; the Android app is the same
-in a phone layout. The app is available in **German and English** (see
-[Language](#language)). This guide names controls by their English label in quotes.
+This guide covers the desktop application for Windows and Linux; the Android app is the same
+in a phone layout. The app is available in **German and English** (see "Language" at the end of
+[section 2](#2-first-project)). This guide names controls by their English label in quotes.
 
 Contents:
 
@@ -69,7 +69,7 @@ If a checksum differs, delete the file and download it again; do not run it.
 
 **Installer (recommended):** `jouleon-<version>-windows-x64.msi`
 
-1. Double-click the MSI. Jouleon 1.0 is **not code-signed**, so Windows SmartScreen first shows
+1. Double-click the MSI. Jouleon is **not code-signed**, so Windows SmartScreen first shows
    "Windows protected your PC". Click
    **More info**, check that the file name is the one you downloaded
    and that the publisher reads "Unknown publisher", then click **Run anyway**. Windows asks this once per downloaded file. If your organisation's policy blocks
@@ -94,7 +94,7 @@ key. Your projects, settings, downloaded models and own part library stay (see
 remove the download mark (file *Properties* → tick *Unblock* → OK); otherwise SmartScreen asks as
 described above when you first start `Jouleon.exe`.
 
-**Why unsigned?** Code-signing certificates cost money every year, and Jouleon 1.0 is a free
+**Why unsigned?** Code-signing certificates cost money every year, and Jouleon is a free
 project. Signed packages (or a version in the Microsoft Store) may follow later. Until then,
 the checksum in `SHA256SUMS` is the way to make sure the file is the one built by the release
 workflow on GitHub.
@@ -148,7 +148,7 @@ file are desktop features.
   the inputs the app shows the step count and an estimated duration, measured from the last
   run on the device; a run over the limit is blocked with a hint. The optimizer's grid is
   limited to 125 points per core (500 to 2 000 points); runs can be cancelled.
-- **Assistant:** on Android, *Lokal* uses **Gemini Nano** of the operating system (Android
+- **Assistant:** on Android, "Local model" uses **Gemini Nano** of the operating system (Android
   AICore, for example on Pixel 9/10 and Galaxy S25/S26) by default: choose the model (stable,
   or Gemini Nano 4 Fast/Full with the AICore Developer Preview), tap *Check availability*
   and, if needed, *Download model* (the system downloads it). Nothing leaves the phone. On phones
@@ -184,8 +184,9 @@ never calculates; as in the desktop app, every number comes from the calculation
 The demo lives on the project's GitHub Pages site (address in the release notes) and works in
 current desktop versions of Chrome, Edge and Firefox. On the first visit the page reloads once or
 twice (it installs a small service worker that enables the multi-threaded WebAssembly core). The
-2D field page, the magnetics designer, load profiles, the optimizer, the
-assistant and the MCP server are only in the desktop (and Android) app. Each release also has
+2D field page, the magnetics designer, load profiles and the optimizer are only in the desktop
+and Android app, and so are the cloud assistant and other local models; the MCP server is only in
+the desktop app. Each release also has
 `jouleon-<version>-web.zip`, the same site for your own web server (see
 [docs/web-demo.md](../web-demo.md)).
 
@@ -293,8 +294,10 @@ Jouleon follows the language of the operating system; if that is neither German 
 shows English. The setting changes the texts of the app, the PDF report and the assistant's
 language, the messages of the calculation engine (German translation in German, the engine's
 English text in English) and the number format (decimal comma in German, decimal point in
-English; a decimal point is accepted as input in both languages, a comma only in German). SI
-prefixes are the same in both. **Project files do not depend on the language:** a project saved
+English; in the input fields a decimal point is accepted in both languages, a comma only in
+German). Typed commands take a decimal comma in both languages (`f_sw 0,3M`) and refuse only what
+can be read in two ways, such as `1,500`. SI prefixes are the same in both.
+**Project files do not depend on the language:** a project saved
 in one language opens unchanged in the other. Names you typed (project name, part names) stay as
 typed, and a text that was stored in a result (for example a validity note) keeps the language
 it was created in until you calculate again.
@@ -493,7 +496,7 @@ iteration). "Cancel" stops the calculation. When it has finished, the pane shows
   below the losses in the collapsed section "Calculation details" (since 2.17.0).
 
 **What the controller sees (measurement chain).** In the app the page "Measurement chain"
-(since 2.14.1; switch it on under "Settings" → tabs) runs a generated test signal (DC,
+(since 2.14.1; open it with "+" next to the tabs) runs a generated test signal (DC,
 fundamental and ripple tone) through the same sensor and converter and plots the samples and
 the frequency response. Through the assistant and MCP the tool
 `measurement_chain` passes a computed signal, for example the inductor current of
@@ -538,6 +541,9 @@ model is used outside its valid range, for example core losses outside the Stein
 the material, an F_R table used outside its frequency range, or a buck beyond the DCM boundary in
 the analytical mode. Treat such values as extrapolated.
 
+**Changed inputs.** The results and the report stay those of the last "Calculate". When you change an
+input afterwards, a note above them says that they belong to other inputs.
+
 **"Parameter sweep".** Choose one parameter (load current, switching frequency,
 input voltage, output voltage, ripple current, modulation index, cos φ, ambient temperature, and
 for the transformer templates the phase shift, the turns ratio n, the series or leakage
@@ -574,7 +580,7 @@ tablet and phone.
   computed signals stay while the app runs; they are not saved in the project file.
 - **Export.** The download button saves the shown signals as CSV (every sample of the visible
   range, decimal point, comma separated; expressions, cursors and notes as `#` lines at the top)
-  or the plots as a PNG image. On Android, "Teilen" sends the CSV or PNG to another app
+  or the plots as a PNG image. On Android, "Share plot" sends the CSV or PNG to another app
   (mail, messenger, cloud storage).
 - **Phone and narrow windows.** The plots use the full width; the button "Signals" opens a sheet
   with data source, signal list, computed signals and notes.
@@ -896,7 +902,7 @@ time stepping adds a small numerical damping to the voltage. Use at least 100 st
 On phones the number of steps and triangles is limited.
 
 **"Geometry" tab (free geometry).** Build your own cross-section from rectangles,
-circles and polygons (lengths in m, entered with SI prefixes like the other forms). Each shape gets a material (σ, μ_r, ε_r,
+circles and polygons (lengths in mm, entered without a prefix). Each shape gets a material (σ, μ_r, ε_r,
 λ) and optionally a role: conductor of a coil (solid or stranded with turns), or electrode
 (voltage or ground). A shape inside another one cuts a hole into it; partly overlapping shapes
 are an error that names both shapes. The preview updates while you type, errors show next to the
@@ -923,7 +929,7 @@ Since 2.9.0:
   the other boundaries).
 - **B-H curve per material:** a table of H (A/m) and B (T), filled by hand or from a CSV file
   (two columns, `;`, tab or `,` as separator, optional header line). A material with a curve
-  is non-linear; "Nichtlineare L(I)" gives the flux linkage, the apparent inductance Ψ/I and
+  is non-linear; "Non-linear L(I) (B-H curve)" gives the flux linkage, the apparent inductance Ψ/I and
   the differential inductance dΨ/dI from I = 0 to I_max as a table and a plot.
 - **Heat conduction (F6)** on the own model, planar or axisymmetric, with the map T or the heat
   flux density |q| = λ·|∇T| (W/m²); the results list T_max, T_min, the heat source and the heat
@@ -1051,7 +1057,8 @@ custom part in the project" on the start page shows such a project.
 The built-in assistant answers questions such as "What are the losses of this buck at 30 A?" by
 calling Jouleon's own calculation tools. **The model never calculates:** it chooses the tools
 and their inputs; every number comes from Jouleon. Numbers in an answer that Jouleon cannot trace
-to a tool result are highlighted. The assistant is **off by default**, and Jouleon works fully
+to a tool result are highlighted. Answers show headings, lists and tables; "Copy answer" copies them as
+Markdown. The assistant is **off by default**, and Jouleon works fully
 without it.
 
 Until an AI is set up, the input line of the conversation takes commands only. Turn the assistant
@@ -1214,7 +1221,7 @@ of the consent changes with a new version, Jouleon asks for it again.
 
 ## 14. Troubleshooting
 
-**Windows shows "Windows protected your PC" (SmartScreen).** Expected for Jouleon 1.0, which is
+**Windows shows "Windows protected your PC" (SmartScreen).** Expected for Jouleon, which is
 not code-signed. Check the download against `SHA256SUMS` (section 1), then click "More info" →
 "Run anyway". The publisher shows as "Unknown publisher".
 
@@ -1268,13 +1275,14 @@ project file if you can share it.
 
 **"Unexpected error".** Jouleon met an error it did not expect (a
 programming error, not a wrong input). "Details" opens the full text; "Copy details" copies
-it for an issue. Every such error, and every failed calculation or file operation, is also
+it for an issue. "Report on GitHub" shows the text, copies it to the clipboard and opens the form for a new
+issue in the browser; paste the text there if the field "Error details" is empty. Every such error, and every failed calculation or file operation, is also
 written to the error log `jouleon.log` in the `logs` folder (section 13). The file is limited to
 about 0.5 MB; older entries move to `jouleon.log.1` to `jouleon.log.3`. Attach the log to an
 issue; it contains error messages and file paths, but no project contents.
 
 **Version and licences.** "Settings" → "About Jouleon" (also in every help page) shows the
-version and, under "Lizenzen anzeigen", the licences of all bundled libraries (Flutter packages,
+version and, under "View licenses", the licences of all bundled libraries (Flutter packages,
 llama.cpp, the report fonts).
 
 ---
@@ -1479,8 +1487,8 @@ push-pull project. The target inductance of a proposal is preset to the one that
 ripple ΔI_L.
 
 - **Inputs.** Core from the library ("Core (library)"), material (library or your own Steinmetz
-  parameters with μ_r and B_sat(T)), air gap l_g with optional fringing factor ("Randfeld
-  (McLyman)"), conductor (round wire, foil or litz), layers and porosity.
+  parameters with μ_r and B_sat(T)), air gap l_g with optional fringing factor ("Fringing
+  field (McLyman)"), conductor (round wire, foil or litz), layers and porosity.
 - **Real cores and materials.** `example-*` entries have invented values. `magnetics-*` entries come
   from the catalogues of Magnetics: powder toroids of 27 to 165 mm, powder and ferrite E cores, PQ
   cores, the powders Kool Mµ, Kool Mµ MAX, High Flux and XFlux with 26µ and 60µ, and the ferrite R.
@@ -1526,12 +1534,14 @@ step with the current junction temperature.
 
 ## 18. Optimizer
 
-The page "Optimizer" varies 1 to 3 project parameters within bounds.
+The page "Optimizer" varies 1 to 4 project parameters within bounds (up to 6 with the surrogate, see
+below).
 
 - **"Objective"**: total losses, efficiency or maximum junction temperature; optional
   limits T_j,max and B̂_max (the latter needs a magnetics design, section 16).
-- **"Calculate grid"** evaluates a grid (linear or logarithmic), with two parameters as a
-  heatmap. **"Optimize"** searches the best point (Brent or golden section for one parameter,
+- **"Grid evaluation"**: "Add sweep" (or "Axes from the optimizer parameters") and
+  **"Calculate sweep"** evaluate a grid (linear or logarithmic) with up to 3 axes, from two axes
+  also as a heat map. **"Optimize"** searches the best point (Brent or golden section for one parameter,
   Nelder–Mead with bounds for more; integer parameters such as turns are enumerated).
 - **"Apply best point …"** shows every change to the project and applies it only after you
   confirm. The assistant can propose parameter changes with the same dialog
@@ -1849,7 +1859,7 @@ you type, a list shows how the line can go on: arrow keys and Enter, Tab or a cl
 | `/calc` (`/rechnen`) | calculates |
 | `/show plot` (`/zeige`) | opens a page as a tab |
 | `/plot v(out), i(L1)` | shows waveforms of the last run (not in the analytic mode, which has none) |
-| `/undo` (`/zurück`) | takes back the last change made by a command or the assistant |
+| `/undo` (`/zurück`) | takes back the last change made by a command or the assistant and calculates again |
 | `/report` (`/bericht`), `/help` (`/hilfe`) | opens the report or the help |
 
 Values take the usual prefixes (`400k`, `10u`, `1.5m`) and units (`400 kHz`). If a command cannot

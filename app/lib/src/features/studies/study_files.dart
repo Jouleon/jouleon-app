@@ -6,6 +6,8 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../file_limits.dart';
+import '../../platform_android.dart';
+import '../../save_file.dart';
 
 /// Open/save dialogs and contents of CSV files.
 abstract class StudyFileSystem {
@@ -22,7 +24,8 @@ abstract class StudyFileSystem {
   Future<void> write(String path, String contents);
 }
 
-/// Native dialogs (`file_selector`) and the local file system.
+/// Native dialogs (`file_selector`) and the local file system; on Android the export goes
+/// through the Storage Access Framework, where a "path" is a content URI ([isContentUri]).
 class LocalStudyFileSystem implements StudyFileSystem {
   const LocalStudyFileSystem();
 
@@ -34,17 +37,19 @@ class LocalStudyFileSystem implements StudyFileSystem {
 
   @override
   Future<String?> pickSaveCsv({required String suggestedName}) async =>
-      (await getSaveLocation(
-        suggestedName: suggestedName,
-        acceptedTypeGroups: const [_group],
-      ))?.path;
+      Platform.isAndroid
+      ? AndroidPlatform.createDocument(suggestedName, 'text/csv')
+      : (await getSaveLocation(
+          suggestedName: suggestedName,
+          acceptedTypeGroups: const [_group],
+        ))?.path;
 
   @override
   Future<String> read(String path) => readTextFileLimited(path);
 
   @override
   Future<void> write(String path, String contents) =>
-      File(path).writeAsString(contents);
+      writeTextFile(path, contents);
 }
 
 /// File access of the study pages; tests override it.

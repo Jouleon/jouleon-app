@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../messages.dart';
+import '../../platform_android.dart';
 import '../../rust/api.dart';
 import '../../rust/mission.dart';
 import '../../rust/params.dart';
@@ -180,11 +181,21 @@ class MissionPage extends ConsumerWidget {
     LoadProfileDto profile,
   ) async {
     final fs = ref.read(studyFilesProvider);
-    final path = await fs.pickSaveCsv(
-      suggestedName: context.l10n.missionSuggestedFile,
-    );
-    if (path == null) return;
-    await fs.write(path, loadProfileToCsv(profile: profile));
+    final messenger = ScaffoldMessenger.of(context);
+    String message;
+    try {
+      final path = await fs.pickSaveCsv(
+        suggestedName: context.l10n.missionSuggestedFile,
+      );
+      if (path == null) return;
+      await fs.write(path, loadProfileToCsv(profile: profile));
+      message = currentL10n.missionExported(displayPath(path));
+    } catch (e) {
+      message = currentL10n.missionExportFailed(localizedError(e));
+    }
+    messenger
+      ..removeCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
   }
 }
 
