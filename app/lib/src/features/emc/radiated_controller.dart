@@ -38,7 +38,7 @@ String? radiatedPart(String? emcJson) {
 /// What an estimate with [settings] depends on: with a current from the schematic also the circuit [doc].
 Object? radiatedInputs(SchematicDto doc, SchematicSimDto settings) {
   final part = radiatedPart(settings.emcJson);
-  return part != null && part.contains('"circuit"')
+  return part != null && part.contains('"circuit":')
       ? (part, emcInputs(doc, settings, 0))
       : part;
 }
@@ -62,6 +62,7 @@ enum RadiatedView { allowed, current, field }
 class RadiatedState {
   const RadiatedState({
     this.running = false,
+    this.circuit = false,
     this.error,
     this.result,
     this.inputs,
@@ -71,6 +72,9 @@ class RadiatedState {
   });
 
   final bool running;
+
+  /// The last calculation needs the circuit: it takes long, has a progress and can be stopped.
+  final bool circuit;
 
   /// Why the last action failed.
   final String? error;
@@ -88,6 +92,7 @@ class RadiatedState {
 
   RadiatedState copyWith({
     bool? running,
+    bool? circuit,
     String? Function()? error,
     ({RadiatedResultDto result, Object? inputs})? Function()? result,
     int? setup,
@@ -97,6 +102,7 @@ class RadiatedState {
     final r = result?.call();
     return RadiatedState(
       running: running ?? this.running,
+      circuit: circuit ?? this.circuit,
       error: error == null ? this.error : error(),
       result: result == null ? this.result : r?.result,
       inputs: result == null ? inputs : r?.inputs,
@@ -347,7 +353,14 @@ class RadiatedController extends Notifier<RadiatedState> {
     final inputs = radiatedInputs(doc, settings);
     final token = ++_token;
     final control = _control = RunControl();
-    state = state.copyWith(running: true, error: () => null);
+    state = state.copyWith(
+      running: true,
+      circuit: ref
+          .read(radiatedSettingsProvider)
+          .sources
+          .any((s) => s.circuit != null),
+      error: () => null,
+    );
     try {
       final r = await BackgroundRuns.guard(
         radiatedAnalyse(schematic: doc, settings: settings, control: control),

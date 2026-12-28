@@ -270,9 +270,22 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(c.read(radiatedProvider).running, isTrue);
+    // The run can be stopped also after a change of its settings.
+    final before = c.read(radiatedSettingsProvider);
+    ctl.setSettings(
+      RadiatedSettingsDto(
+        sources: [s.sources.single],
+        setups: before.setups,
+        limits: before.limits,
+        ownLimits: before.ownLimits,
+      ),
+    );
+    await tester.pump();
     await tester.tap(key('cancel'));
     await tester.pumpAndSettle();
     expect(key('result'), findsNothing);
+    ctl.setSettings(before);
+    await tester.pumpAndSettle();
 
     // Without real edges the error says what to do.
     final edges = c.read(emcSettingsProvider).edges;

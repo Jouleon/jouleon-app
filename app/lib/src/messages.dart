@@ -756,6 +756,13 @@ final List<_Rule> _emcRules = [
     (m) => 'Ein Strom aus dem Schaltplan braucht reale Schaltflanken. Wählen Sie oben auf dieser Seite die Schalter aus.',
   ),
   (
+    RegExp(
+      r'source "(.*)": the supply cable of the schematic needs a height of at least (\S+) m$',
+    ),
+    (m) =>
+        '„${_g(m, 1)}“: Das Versorgungskabel aus dem Schaltplan braucht mindestens ${formatSi(double.parse(_g(m, 2)), 'm')} Höhe.',
+  ),
+  (
     RegExp(r'source "(.*)": the schematic has one supply cable only$'),
     (m) =>
         '„${_g(m, 1)}“: Der Schaltplan hat nur ein Versorgungskabel, und ein anderes Kabel nutzt dessen Strom schon.',
@@ -796,7 +803,7 @@ final List<_Rule> _emcRules = [
   ),
   (
     RegExp(
-      r'conducted emission: (\d+) settling periods of \S+ s need at least',
+      r'(?:conducted emission|current from the circuit): (\d+) settling periods of \S+ s need at least',
     ),
     (m) =>
         '${_g(m, 1)} Einschwingperioden brauchen zu viele Zeitschritte. Wählen Sie weniger.',

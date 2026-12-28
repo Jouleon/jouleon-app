@@ -114,7 +114,7 @@ class EmcRadiated extends ConsumerWidget {
               style: theme.textTheme.bodySmall,
             ),
           ),
-        if (s.running && fromCircuit)
+        if (s.running && s.circuit)
           OutlinedButton.icon(
             key: const Key('emc.radiated.cancel'),
             onPressed: ctl.cancel,
@@ -145,7 +145,7 @@ class EmcRadiated extends ConsumerWidget {
             padding: EdgeInsets.only(top: 12, bottom: 4),
             child: LinearProgressIndicator(),
           ),
-          if (fromCircuit) RunProgressText(progress: () => ctl.progress),
+          if (s.circuit) RunProgressText(progress: () => ctl.progress),
         ],
         if (s.error case final e?)
           Padding(
