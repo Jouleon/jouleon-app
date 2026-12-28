@@ -10,8 +10,8 @@ use jouleon_core::emc::radiated::{
 };
 use jouleon_io::emc::{
     analyse_radiated, current_from_curve, radiated_limit_from_csv, read_current, AllowedResult,
-    CurrentCurve, CurrentDetector, Detector, EmcSettings, RadiatedLimitResult, RadiatedNote, RadiatedSettings,
-    RadiatedSource, SourceShape,
+    CurrentCurve, CurrentDetector, Detector, EmcSettings, RadiatedLimitResult, RadiatedNote,
+    RadiatedSettings, RadiatedSource, SourceShape,
 };
 use jouleon_library::{builtin_radiated_limits, RadiatedLimit};
 
@@ -626,7 +626,10 @@ mod tests {
             Some(after)
         );
         // Without the estimate the other settings are those before it.
-        assert_eq!(radiated_settings_keep(Some(json_only()), None).unwrap(), None);
+        assert_eq!(
+            radiated_settings_keep(Some(json_only()), None).unwrap(),
+            None
+        );
         // An empty estimate leaves nothing in the project.
         let none = radiated_settings_from_json(None).unwrap();
         let json = radiated_settings_to_json(none, None).unwrap();
