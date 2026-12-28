@@ -45,7 +45,7 @@ String spectrumCsv(List<SignalSpectrum> spectra) {
       '# fundamental ${n(f.f1)} Hz, ${f.periods} periods from ${n(f.start)} s to ${n(f.end)} s',
     )
     ..writeln(
-      '# RMS values; THD_F = harmonics / fundamental, THD_R = harmonics / RMS without the mean',
+      '# RMS values; THD_F = harmonics / fundamental, THD_R = harmonics / RMS of the whole signal, mean included',
     );
   for (final (s, r) in all) {
     out.writeln(

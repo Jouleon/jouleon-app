@@ -589,7 +589,7 @@ Since 3.14.0 the switch "Time | Spectrum | Power" at the top of the page evaluat
   frequency in Hz; without one the whole range counts as one period.
 - **"Spectrum".** RMS value of every harmonic, linear or in dB, also for computed signals. The table gives the RMS
   value, the mean, the fundamental and the total harmonic distortion: THD_F relative to the fundamental, THD_R
-  relative to the RMS value without the mean. The download button saves the harmonics as CSV or the chart as PNG.
+  relative to the RMS value of the whole signal, the mean included. The download button saves the harmonics as CSV or the chart as PNG.
 - **"Power".** Choose voltage and current of one to three phases. The table gives active power P, apparent power S,
   reactive power of the fundamental Q1, cos φ1 and the power factor λ = P/S, and the sum of the phases. The current
   of a source counts into its positive terminal; "Reverse current" makes the power that your device draws positive.
@@ -819,10 +819,10 @@ rotate. The view adds no number: colours and legend are those of the 2D image, a
 read in the 2D image. Faces are drawn back to front without a depth buffer, so strongly
 interlocking bodies can show small drawing errors.
 
-**Stray field.** Since 3.14.0 the card "Stray field" below a magnetic result (eddy-current templates, own models with
-coils) shows the flux density along a line between two points and the distance from which it stays below a value
-you enter. The two points can also be the conductors of a loop: Jouleon then gives the flux linkage, the mutual
-inductance and the induced voltage at the frequency of the model. The template "Pair of busbars" is meant for this.
+**Stray field.** Since 3.14.0 the card "Stray field" for the templates "Two-wire line" and "Pair of busbars" and for own models with
+coils shows the flux density along a line between two points and the distance from which it stays below a value
+you enter. "Loop of conductors at 1 and 2" has two points of its own: Jouleon gives the flux linkage, the mutual
+inductance and the induced voltage of the loop between them. In a body of revolution it is a coaxial turn through point 1. The template "Pair of busbars" is meant for this.
 The model is two-dimensional. In a planar model the conductors are straight and endless, so the field of a real, short
 arrangement falls faster with the distance. Enclosures and ground planes count only if they are in the model.
 

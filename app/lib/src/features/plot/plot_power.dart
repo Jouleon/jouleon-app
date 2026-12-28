@@ -56,7 +56,13 @@ String powerCsv(PowerResultDto r, {String? limit}) {
       '# total: P ${n(r.p)} W, S ${n(r.s)} VA, Q1 ${n(r.q1)} var, '
       'power factor ${n(r.powerFactor)}',
     );
-  if (limit != null) out.writeln('# limit: $limit');
+  if (limit != null) {
+    out
+      ..writeln('# limit: $limit')
+      ..writeln(
+        '# calculated, not measured: no test according to the standard',
+      );
+  }
   for (final x in r.notes) {
     out.writeln('# note: ${x.text}');
   }
@@ -396,27 +402,30 @@ class PowerView extends StatelessWidget {
                         _harmonics(context, k, p),
                     ],
                   ),
+                  const SizedBox(height: 12),
+                  // Part of the exported picture: the numbers need them.
+                  for (final n in r.notes)
+                    Text(
+                      mainsNoteText(l, n),
+                      key: Key('plot.power.note.${n.kind}'),
+                      style: small,
+                    ),
+                  if (limit != null)
+                    Text(
+                      l.plotPowerCalculatedOnly,
+                      key: const Key('plot.power.calculatedOnly'),
+                      style: small,
+                    ),
                 ],
               ),
             ),
           ),
           const SizedBox(height: 12),
-          for (final n in r.notes)
-            Text(
-              mainsNoteText(l, n),
-              key: Key('plot.power.note.${n.kind}'),
-              style: small,
-            ),
           Text(l.plotPowerDefinitions, style: small),
           if (limit != null) ...[
             const SizedBox(height: 8),
             Text(harmonicLimitUse(l, limit), style: small),
             Text(l.plotPowerLimitSource(limit.source), style: small),
-            Text(
-              l.plotPowerCalculatedOnly,
-              key: const Key('plot.power.calculatedOnly'),
-              style: small,
-            ),
           ],
         ],
       ],

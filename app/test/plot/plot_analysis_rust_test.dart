@@ -19,8 +19,10 @@ import 'package:jouleon/src/features/plot/plot_data_source.dart';
 import 'package:jouleon/src/features/plot/plot_export.dart';
 import 'package:jouleon/src/features/plot/plot_page.dart';
 import 'package:jouleon/src/features/plot/plot_power.dart';
+import 'package:jouleon/src/features/schematic/schematic_run.dart';
 import 'package:jouleon/src/rust/api.dart';
 import 'package:jouleon/src/rust/frb_generated.dart';
+import 'package:jouleon/src/rust/schematic.dart';
 import 'package:jouleon/src/rust/spectrum.dart';
 import 'package:jouleon/src/widgets/line_plot.dart';
 import 'package:material_ui/material_ui.dart';
@@ -100,12 +102,13 @@ void main() {
     final c = ProviderContainer(
       overrides: [
         plotExportApiProvider.overrideWithValue(export),
-        plotSourceStatusProvider(PlotSourceKind.demo).overrideWithValue(
-          PlotSourceStatus(
-            PlotSourcePhase.ready,
-            data: _VoltageAndCurrent(wave),
+        for (final kind in [PlotSourceKind.demo, PlotSourceKind.schematic])
+          plotSourceStatusProvider(kind).overrideWithValue(
+            PlotSourceStatus(
+              PlotSourcePhase.ready,
+              data: _VoltageAndCurrent(wave),
+            ),
           ),
-        ),
       ],
     );
     addTearDown(c.dispose);
@@ -206,6 +209,25 @@ void main() {
     ctl.setFundamental(100);
     await tester.pumpAndSettle();
     expect(find.textContaining('Grundfrequenz 100 Hz, 1 Periode'), findsOne);
+  });
+
+  testWidgets('the fundamental is that of the run, not of the edited drawing', (
+    tester,
+  ) async {
+    final (c, _) = await pump(tester);
+    c
+        .read(schematicRunProvider.notifier)
+        .set(
+          SchematicRunState(
+            runDoc: schematicFromSpice(
+              text: '* sine\nV1 a 0 SIN(0 10 100)\nR1 a 0 1k\n.end\n',
+            ),
+          ),
+        );
+    c.read(plotControllerProvider.notifier).setSource(PlotSourceKind.schematic);
+    await tester.pumpAndSettle();
+    await tap(tester, find.text('Spektrum'));
+    expect(find.textContaining('Grundfrequenz 100 Hz, 2 Perioden'), findsOne);
   });
 
   testWidgets('power of voltage and current with limits, CSV', (tester) async {

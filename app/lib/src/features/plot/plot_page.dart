@@ -24,7 +24,7 @@ import '../../rust/optimizer.dart' show ProjectSweepDto;
 import '../project/project_controller.dart' show projectProvider;
 import '../results/results_format.dart' show resultDeviceLabel;
 import '../schematic/schematic_api.dart' show schematicApiProvider;
-import '../schematic/schematic_controller.dart' show schematicProvider;
+import '../schematic/schematic_run.dart' show schematicRunProvider;
 import '../sweep/sweep_model.dart';
 import '../sweep/sweep_view.dart';
 import '../switching/pick_edge.dart';
@@ -281,8 +281,9 @@ class _PlotPageState extends ConsumerState<PlotPage> {
   double? _fundamental(PlotSettings s) {
     if (s.fundamental case final f?) return f.f1;
     final schematic = switch (s.source) {
+      // The drawing of the run, not the one that is being edited.
       PlotSourceKind.schematic => ref.watch(
-        schematicProvider.select((x) => x.doc),
+        schematicRunProvider.select((x) => x.runDoc),
       ),
       PlotSourceKind.project => ref.watch(
         projectProvider.select(

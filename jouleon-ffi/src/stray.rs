@@ -118,7 +118,7 @@ pub fn field2d_stray(
     let n = r.points as usize;
     let err = |e: jouleon_core::Error| e.to_string();
     let line = field.along(from, to, n).map_err(err)?;
-    let below = r.b_limit.map(|b| field.below_from(from, to, b, n));
+    let below = r.b_limit.map(|b| field.below_from(from, to, b, n.max(500)));
     let induced = r.victim.map(|v| {
         let go = Point2::new(v.go_x, v.go_y);
         if field.is_axisymmetric() {
