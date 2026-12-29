@@ -90,6 +90,19 @@ impl FieldRunState {
         }
     }
 
+    /// Observer of field solves that run side by side: `step` is the number of finished solves.
+    pub(crate) fn observe_sweep(&self, p: jouleon_io::field::SweepProgress) -> Control {
+        self.fraction.store(p.fraction.to_bits(), Ordering::Relaxed);
+        self.step.store(count(p.done), Ordering::Relaxed);
+        self.steps.store(count(p.total), Ordering::Relaxed);
+        self.iteration.store(0, Ordering::Relaxed);
+        if self.is_cancelled() {
+            Control::Stop
+        } else {
+            Control::Continue
+        }
+    }
+
     /// Progress of a call without its own observer (direct solves): `done` of `steps` steps.
     /// Errors with the stable "cancelled by the caller" text once cancelled.
     pub(crate) fn report_step(&self, done: usize, steps: usize) -> Result<(), String> {
