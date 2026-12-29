@@ -107,7 +107,7 @@ void main() {
       // Loss balance.
       'Gesamtverluste 4,72 W',
       'Wirkungsgrad –',
-      'High-Side (example-a) 850 mW 1,5 W 0 W 2,35 W 61,0 °C 49,8 %',
+      'High-Side (example-a) 850 mW 1,5 W in Schalten enthalten 2,35 W 61,0 °C 49,8 %',
       'Low-Side (example-b) 2,25 W 0 W 120 mW 2,37 W 71,0 °C 50,2 %',
       'Summe 4,72 W',
       // Bar chart legend.
@@ -129,7 +129,7 @@ void main() {
       'Cooling Per part',
       'T_amb 40.0 °C',
       'Total losses 4.72 W',
-      'High side (example-a) 850 mW 1.5 W 0 W 2.35 W 61.0 °C 49.8 %',
+      'High side (example-a) 850 mW 1.5 W included in switching 2.35 W 61.0 °C 49.8 %',
       'Sum 4.72 W',
       'Reverse recovery',
       'Example part – not a real datasheet',

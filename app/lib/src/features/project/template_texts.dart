@@ -72,6 +72,7 @@ String? templateTextIn(AppLocalizations l, String key) => switch (key) {
   'template.flyback.l_lk' => l.templateFlybackLLk,
   'template.flyback.v_clamp' => l.templateFlybackVClamp,
   'template.flyback.f_sw' => l.templateFlybackFSw,
+  'template.flyback.c_oss' => l.templateFlybackCOss,
   'template.flyback.role.switch' => l.templateFlybackRoleSwitch,
   'template.flyback.role.rectifier' => l.templateFlybackRoleRectifier,
   'template.push_pull.name' => l.templatePushPullName,

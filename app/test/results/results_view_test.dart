@@ -88,15 +88,22 @@ void main() {
       ),
       findsNothing,
     );
-    // Zero switching (low side) and zero recovery (high side), each with its column's prefix.
+    // Zero switching (low side) with the prefix of its column. The recovery of the hard-switched high
+    // side is in its E_on, so the cell says so instead of "0 mW".
     expect(
       find.descendant(of: table, matching: find.text('0 W')),
       findsOneWidget,
     );
     expect(
-      find.descendant(of: table, matching: find.text('0 mW')),
+      find.descendant(
+        of: table,
+        matching: find.byKey(const Key('results.recovery.hs')),
+      ),
       findsOneWidget,
     );
+    expect(find.text('in Schalten enthalten'), findsOneWidget);
+    expect(find.text('0 mW'), findsNothing);
+    expect(find.byKey(const Key('results.recoveryNote')), findsOneWidget);
   });
 
   testWidgets('shared heat sink shows T_sink and a given efficiency', (

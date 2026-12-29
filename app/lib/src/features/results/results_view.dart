@@ -11,6 +11,7 @@ import '../report/report_export.dart';
 import '../sweep/sweep_model.dart';
 import '../sweep/sweep_panel.dart';
 import 'junction_temperature.dart';
+import 'recovery.dart';
 import 'results_format.dart';
 import '../project/project_edit.dart' show simulationModeLabel;
 import '../project/template_registry.dart' show deviceKindLabel;
@@ -506,7 +507,13 @@ class LossBalanceView extends StatelessWidget {
                     ),
                     num(wIn(d.conductionW, conductionScale)),
                     num(wIn(d.switchingW, switchingScale)),
-                    num(wIn(d.reverseRecoveryW, recoveryScale)),
+                    num(
+                      recoveryText(
+                        inSwitching: _inSwitching(d),
+                        value: () => wIn(d.reverseRecoveryW, recoveryScale),
+                      ),
+                      'results.recovery.${d.id}',
+                    ),
                     num(wIn(d.totalW, totalScale)),
                     if (cmp != null)
                       num(switch (cmpTotal(d.id)) {
@@ -562,9 +569,23 @@ class LossBalanceView extends StatelessWidget {
             ],
           ),
         ),
+        if (devices.any(_inSwitching)) ...[
+          const SizedBox(height: 8),
+          Text(
+            context.l10n.resultsRecoveryNote,
+            key: const Key('results.recoveryNote'),
+            style: theme.textTheme.bodySmall,
+          ),
+        ],
       ],
     );
   }
+
+  static bool _inSwitching(DeviceLoss d) => recoveryInSwitching(
+    mosfet: d.kind == DeviceKind.mosfet,
+    switchingW: d.switchingW,
+    recoveryW: d.reverseRecoveryW,
+  );
 }
 
 /// Stacked bar per device: conduction, switching and reverse-recovery loss, total at the end.
