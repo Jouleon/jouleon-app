@@ -137,9 +137,12 @@ void main() {
     final e = record['electrical'] as Map;
     expect(e['i_ref'], 75);
     expect(e['v_ref'], 600);
-    expect(e['e_on_ref'], closeTo(0.3e-3 * 1.5 * 1.075, 1e-12));
-    // 25 °C: 0.105 mJ; 175 °C: 0.1875 mJ.
-    expect(e['e_off_ref'], closeTo(0.14625e-3, 1e-12));
+    // The record holds the energies at 25 °C and their straight line through 175 °C:
+    // 0.45 mJ and 1.15·0.45 mJ, 0.105 mJ and 0.1875 mJ.
+    expect(e['e_on_ref'], closeTo(0.3e-3 * 1.5, 1e-12));
+    expect(e['e_on_tc'], closeTo(0.15 / 150, 1e-9));
+    expect(e['e_off_ref'], closeTo(0.105e-3, 1e-12));
+    expect(e['e_off_tc'], closeTo((0.1875 / 0.105 - 1) / 150, 1e-9));
     expect(e['r_ds_on_25'], closeTo(0.044, 1e-12));
     expect(e['r_ds_on_tc'], closeTo(0.004, 1e-12));
     final part = userLibraryComponents(userLibraryJson: store.json!).single;

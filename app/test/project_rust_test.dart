@@ -54,7 +54,7 @@ void main() {
       final placements = info.roles.fold<int>(0, (n, r) => n + r.count);
       expect(b.devices, hasLength(placements), reason: info.key);
       expect(b.totalW, greaterThan(0), reason: info.key);
-      // The rows add up to the total: devices, the inductor and the flyback clamp.
+      // The rows add up to the total: devices, the inductor and the clamp.
       final rows =
           b.devices.fold<double>(0, (s, d) => s + d.totalW) +
           (b.inductor?.totalW ?? 0) +
@@ -62,7 +62,7 @@ void main() {
       expect(rows, closeTo(b.totalW, 1e-9 * b.totalW), reason: info.key);
       expect(
         b.clampW != null,
-        info.topology == Topology.flyback,
+        info.topology == Topology.flyback || info.topology == Topology.pushPull,
         reason: info.key,
       );
     }

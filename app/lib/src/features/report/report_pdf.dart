@@ -19,6 +19,7 @@ import '../schematic/schematic_texts.dart' show analysisName;
 import '../project/passive_losses.dart' show passiveSaturation;
 import '../project/project_edit.dart';
 import '../project/template_registry.dart';
+import '../results/recovery.dart';
 import '../results/results_format.dart';
 import '../../messages.dart';
 import 'report_data.dart';
@@ -557,12 +558,20 @@ pw.Widget _balanceTable(LossBalance b) => _table(
         '${roleLabel(d.role)} (${d.libraryId})',
         _w(d.conductionW),
         _w(d.switchingW),
-        _w(d.reverseRecoveryW),
+        recoveryText(
+          inSwitching: recoveryInSwitching(
+            mosfet: d.kind == DeviceKind.mosfet,
+            switchingW: d.switchingW,
+            separate: b.devices.any((x) => x.reverseRecoveryW > 0),
+            role: d.role,
+          ),
+          value: () => _w(d.reverseRecoveryW),
+        ),
         _w(d.totalW),
         formatCelsius(d.tJ),
         formatPercent(displayShare(d.totalW, b.totalW)),
       ],
-    // The RCD clamp of a flyback is a loss of its own: its row makes the rows add up.
+    // The clamp of a flyback or push-pull is a loss of its own: its row makes the rows add up.
     if (b.clampW != null)
       [
         currentL10n.reportTableClamp,
@@ -1139,7 +1148,14 @@ pw.Widget _circuitDeviceTable(List<CircuitDeviceDto> devices) {
           d.libraryId,
           _w(d.conductionW),
           _w(d.switchingW),
-          _w(d.reverseRecoveryW),
+          recoveryText(
+            inSwitching: recoveryInSwitching(
+              mosfet: !devices.any((x) => x.name == '${d.name}.diode'),
+              switchingW: d.switchingW,
+              separate: devices.any((x) => x.reverseRecoveryW > 0),
+            ),
+            value: () => _w(d.reverseRecoveryW),
+          ),
           _w(_deviceTotal(d)),
           formatCelsius(d.tJ),
           if (overTime)

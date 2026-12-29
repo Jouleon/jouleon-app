@@ -350,10 +350,9 @@ void main() {
       final forward = await run(with_(tpl.withChoice('direction', 'forward')));
       expect(forward.totalW, byDefault.totalW, reason: '$t');
       expect(forward.totalW, greaterThan(0), reason: '$t');
-      // The reverse gain is V_1/(n·V_2) (core). The defaults have no first-harmonic operating
-      // point that way round (CLLC: M = 1.053, CLL: M = 1 at the end of the gain range; Rust
-      // says so as an error), so the reverse run lowers the gain: CLLC with the two voltages
-      // exchanged, CLL with V_1 = 400 V (M = 0.889).
+      // The other way round the CLLC transfers little power at its default (gain V_1/(n·V_2) = 1.053,
+      // which the exact steady state reaches). The CLL is at the end of its gain range there (gain 1;
+      // Rust says so as an error), so its reverse run lowers the gain with V_1 = 400 V (0.889).
       var reverseTpl = tpl.withChoice('direction', 'reverse');
       final error = await tester.runAsync<Object?>(() async {
         try {
@@ -363,12 +362,10 @@ void main() {
           return e;
         }
       });
-      expect(error, isNotNull, reason: '$t: no operating point at the default');
-      reverseTpl = t == Topology.cllc
-          ? reverseTpl
-                .withValue('v_in', tpl.valueOf('v_out'))
-                .withValue('v_out', tpl.valueOf('v_in'))
-          : reverseTpl.withValue('v_in', 400);
+      expect(error, t == Topology.cllc ? isNull : isNotNull, reason: '$t');
+      if (t == Topology.bidirectionalCll) {
+        reverseTpl = reverseTpl.withValue('v_in', 400);
+      }
       final reverse = await run(with_(reverseTpl));
       expect(reverse.totalW, greaterThan(0), reason: '$t');
       expect(reverse.devices, isNotEmpty, reason: '$t');

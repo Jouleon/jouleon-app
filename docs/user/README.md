@@ -390,7 +390,9 @@ Coupled inductor with RCD clamp. Inputs: V_in, V_out, I_out, n, the magnetizing 
 and the leakage inductance L_lk (both referred to the primary), the clamp voltage V_cl (> n·V_out)
 and f_sw. **CCM and DCM** follow from L_m. The leakage energy (and the magnetizing energy that
 the reset diverts into the clamp) is dissipated in the clamp resistor; the loss balance shows it
-as its own row. With L_lk = 0 there is no clamp loss. Positions: the primary switch and the
+as its own row. With L_lk = 0 there is no clamp loss. Optional: the output capacitance C_oss of the
+switch, whose energy is lost at every turn-on. In CCM the switch has a turn-on loss, lowered by the
+leakage (an estimate), and a rectifier diode a recovery loss. Positions: the primary switch and the
 output rectifier (diode or synchronous MOSFET).
 
 ### Push-pull converter
@@ -398,7 +400,10 @@ output rectifier (diode or synchronous MOSFET).
 Centre-tapped primary with two switches, centre-tapped secondary with two rectifiers and an
 output inductor. Inputs: V_in, V_out, I_out, n, ΔI_L of the output inductor and f_sw (of each
 switch; the inductor sees 2·f_sw). V_out must be below V_in/n (duty below ½) and the output
-inductor must stay in CCM. Positions: switches a and b, rectifiers a and b.
+inductor must stay in CCM. Optional: the leakage inductance L_lk; without it Jouleon assumes a small
+value. It lowers the turn-on loss of the switches (an estimate), and its energy goes to the drain
+clamps, which have their own row. Positions: switches a and b, rectifiers a
+and b.
 
 ### CLLC and bidirectional CLL (resonant)
 
@@ -419,12 +424,11 @@ Two full bridges and a resonant tank, both DC sides fixed, power set by the swit
   diode with R_DS(on), without a gate signal). The same switch ("Synchronous rectifier (no gate)") is
   available for every MOSFET in your own circuits.
 
-**Limits of the resonant templates.** In the analytical mode these two templates use the
-**first-harmonic approximation (FHA)**: the bridge voltages are replaced by their fundamentals.
-It is accurate near the series resonance and can be off by tens of percent far from it,
-because the power between two fixed DC voltages is very sensitive to the tank there. A gain the
-tank cannot deliver (no FHA operating point) is reported as an error. Use "Steady state" or
-"Switching cycle" for the exact circuit. Those modes contain a small numerical snubber across the
+**Limits of the resonant templates.** Since v3.17.1 the analytical mode of these two templates calculates
+the **exact steady state** of the switched tank with the on-resistances of the switches. Before, it
+used the first-harmonic approximation (FHA), whose losses are far off away from the resonance. An operating point
+that the tank cannot reach is reported as an error. "Steady state" and "Switching cycle" simulate
+the circuit. Those modes contain a small numerical snubber across the
 receiving bridge (see the [release notes](https://github.com/jouleon/jouleon/blob/main/docs/releases/v2.3.0.md#known-limitations)); the
 power can be a few percent above the snubber-free value (about 7 % for the tank of the example
 CLLC at 162 kHz, above its 150 kHz resonance, a sensitive point; smaller below resonance).
@@ -464,7 +468,7 @@ Under "Simulation" choose how the operating point is calculated:
 
 | Mode | Label | What it does | Speed |
 |------|-------|--------------|-------|
-| Analytical | "Analytic" | Closed-form loss equations from the datasheet curves (mode 1); for CLLC and bidirectional CLL the first-harmonic approximation | instant |
+| Analytical | "Analytic" | Closed-form loss equations from the datasheet curves (mode 1); for CLLC and bidirectional CLL the exact steady state of the tank | instant |
 | Switching cycle | "Switching cycle" | Simulates the circuit in the time domain, period by period, until it has settled (mode 2) | seconds |
 | Steady state | "Steady state" | Finds the periodic steady state directly with a shooting method, including the thermal coupling (mode 3) | seconds |
 
@@ -533,6 +537,10 @@ After "Calculate" the tab "Results" shows:
   "Recovery", "Total", junction temperature T_j and share of the
   total ("Share"). Each loss column uses one SI prefix, chosen from its largest value
   (`0.4998 W` above `7.526 W` instead of `499.8 mW`), so the values line up.
+  "Recovery" says "included in switching" for the MOSFETs of a hard-switched leg without a separate
+  diode: the datasheet turn-on energy is measured with a freewheeling body diode and contains the
+  recovery of that diode. A converter with a rectifier diode shows the recovery in the row of the diode; the
+  turn-on energy of the MOSFET can contain a part of it again (issue #466).
 - The inductor losses (section 7).
 - The output capacitor: RMS current, ESR loss and voltage ripple (section 5).
 
@@ -1160,8 +1168,8 @@ new templates: `boost_losses`, `dab_losses`, `full_bridge_losses`, `flyback_loss
 `push_pull_losses`, `cllc_losses` and `bidirectional_cll_losses` (command line: `jouleon boost`,
 `dab`, `full-bridge`, `flyback`, `push-pull`, `cllc`, `bidirectional-cll`, with inline example
 devices; `--json` prints the tool result). The two resonant tools take `direction`
-(`forward`, default, or `reverse`; command line `--direction`) and use the first-harmonic
-approximation, see "Limits of the resonant templates" above. `periodic_steady_state` also takes
+(`forward`, default, or `reverse`; command line `--direction`) and calculate the
+exact steady state; `method: "fha"` (command line `--method fha`) selects the first-harmonic approximation, see "Limits of the resonant templates" above. `periodic_steady_state` also takes
 the templates `boost`, `dab`, `full_bridge`, `flyback`, `push_pull`, `cllc` and
 `bidirectional_cll` (modes 2 and 3); for the two resonant templates the optional input
 `k_snubber` (capacitance of the numerical snubber as a fraction of the primary resonant

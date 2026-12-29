@@ -1,5 +1,5 @@
 {
-  "format_version": 21,
+  "format_version": 22,
   "name": "Example: isolated full-bridge DC-DC converter 800 V → 400 V, 25 A, 100 kHz (SiC)",
   "units": "si",
   "parts": [
@@ -335,7 +335,7 @@
           "name": "L_out",
           "kind": "inductor",
           "params": {
-            "l": 0.00007811862258892466,
+            "l": 0.00007811862258892464,
             "i0": 25.0
           },
           "position": {

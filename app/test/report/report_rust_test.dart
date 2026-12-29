@@ -85,12 +85,18 @@ Future<void> main() async {
           compress: false,
         ),
       );
-      expect(text, contains('RCD-Klemmschaltung'));
+      expect(text, contains('Klemmschaltung'));
       expect(text, contains(formatSi(balance.clampW!, 'W')));
-      // Operating-point rows come from the registry labels.
+      // Operating-point rows come from the registry labels; an optional input without a value has none.
       final info = templateInfoOf(Topology.flyback)!;
       for (final p in info.parameters) {
-        expect(text, contains(templateText(p.labelKey)), reason: p.key);
+        expect(
+          text,
+          p.key == 'c_oss'
+              ? isNot(contains(templateText(p.labelKey)))
+              : contains(templateText(p.labelKey)),
+          reason: p.key,
+        );
       }
     },
   );
@@ -110,7 +116,7 @@ Future<void> main() async {
         compress: false,
       ),
     );
-    expect(text, isNot(contains('RCD-Klemmschaltung')));
+    expect(text, isNot(contains('Klemmschaltung')));
     expect(text, contains('Gesamtverluste ${formatSi(balance.totalW, 'W')}'));
   });
 }

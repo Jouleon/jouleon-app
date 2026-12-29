@@ -18,6 +18,7 @@ import '../schematic/schematic_fields.dart';
 import '../schematic/schematic_project.dart';
 import '../schematic/schematic_texts.dart';
 import '../results/junction_temperature.dart';
+import '../results/recovery.dart';
 import '../results/results_view.dart' show BalanceWarnings;
 import 'project_controller.dart';
 import '../../../l10n/l10n.dart';
@@ -418,6 +419,13 @@ class CircuitDevicesTable extends StatelessWidget {
     final rrScale = siScaleFor(devices.map((d) => d.reverseRecoveryW));
     final totalScale = siScaleFor(devices.map(total));
     final overTime = devices.any((d) => d.tJPeak != null);
+    final names = {for (final d in devices) d.name};
+    // An IGBT has a row of its own for its diode (`<name>.diode`), a MOSFET has not.
+    bool inSwitching(CircuitDeviceDto d) => recoveryInSwitching(
+      mosfet: !names.contains('${d.name}.diode'),
+      switchingW: d.switchingW,
+      separate: devices.any((x) => x.reverseRecoveryW > 0),
+    );
     return Column(
       key: const Key('circuit.devices'),
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -504,7 +512,22 @@ class CircuitDevicesTable extends StatelessWidget {
                     DataCell(Text(formatSiScaled(d.conductionW, 'W', onScale))),
                     DataCell(Text(formatSiScaled(d.switchingW, 'W', swScale))),
                     DataCell(
-                      Text(formatSiScaled(d.reverseRecoveryW, 'W', rrScale)),
+                      // Two lines, so that the columns behind it stay in view.
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 90),
+                        child: Text(
+                          recoveryText(
+                            inSwitching: inSwitching(d),
+                            value: () => formatSiScaled(
+                              d.reverseRecoveryW,
+                              'W',
+                              rrScale,
+                            ),
+                          ),
+                          key: Key('circuit.devices.${d.name}.recovery'),
+                          textAlign: TextAlign.end,
+                        ),
+                      ),
                     ),
                     DataCell(
                       Text(
@@ -544,6 +567,15 @@ class CircuitDevicesTable extends StatelessWidget {
                 ].join(' · '),
               ),
               key: const Key('circuit.thermalNodes'),
+              style: theme.textTheme.bodySmall,
+            ),
+          ),
+        if (devices.any(inSwitching))
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              context.l10n.resultsRecoveryNote,
+              key: const Key('circuit.recoveryNote'),
               style: theme.textTheme.bodySmall,
             ),
           ),
