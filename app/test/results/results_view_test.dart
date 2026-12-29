@@ -88,23 +88,48 @@ void main() {
       ),
       findsNothing,
     );
-    // Zero switching (low side) with the prefix of its column. The recovery of the hard-switched high
-    // side is in its E_on, so the cell says so instead of "0 mW".
+    // Zero switching (low side) and zero recovery (high side), each with the prefix of its column. The low side
+    // has a recovery loss of its own, so nothing says that it is part of the switching loss.
     expect(
       find.descendant(of: table, matching: find.text('0 W')),
       findsOneWidget,
     );
     expect(
-      find.descendant(
-        of: table,
-        matching: find.byKey(const Key('results.recovery.hs')),
-      ),
+      find.descendant(of: table, matching: find.text('0 mW')),
       findsOneWidget,
     );
-    expect(find.text('in Schalten enthalten'), findsOneWidget);
-    expect(find.text('0 mW'), findsNothing);
-    expect(find.byKey(const Key('results.recoveryNote')), findsOneWidget);
+    expect(find.text('in Schalten enthalten'), findsNothing);
+    expect(find.byKey(const Key('results.recoveryNote')), findsNothing);
   });
+
+  for (final (name, balance, shown) in [
+    (
+      'a hard-switched leg',
+      roleBalance(role: 'high_side', partner: DeviceKind.mosfet, recoveryW: 0),
+      true,
+    ),
+    (
+      'a boost with a diode that has its own recovery',
+      roleBalance(role: 'high_side', partner: DeviceKind.diode, recoveryW: 1),
+      false,
+    ),
+    (
+      'a bridge that switches at zero voltage',
+      roleBalance(
+        role: 'primary_a_upper',
+        partner: DeviceKind.mosfet,
+        recoveryW: 0,
+      ),
+      false,
+    ),
+  ]) {
+    testWidgets('recovery column of $name', (tester) async {
+      await pumpResults(tester, api: FakeResultsApi(balance: balance));
+      final n = shown ? findsOneWidget : findsNothing;
+      expect(find.text('in Schalten enthalten'), n);
+      expect(find.byKey(const Key('results.recoveryNote')), n);
+    });
+  }
 
   testWidgets('shared heat sink shows T_sink and a given efficiency', (
     tester,

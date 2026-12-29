@@ -424,7 +424,7 @@ class CircuitDevicesTable extends StatelessWidget {
     bool inSwitching(CircuitDeviceDto d) => recoveryInSwitching(
       mosfet: !names.contains('${d.name}.diode'),
       switchingW: d.switchingW,
-      recoveryW: d.reverseRecoveryW,
+      separate: devices.any((x) => x.reverseRecoveryW > 0),
     );
     return Column(
       key: const Key('circuit.devices'),

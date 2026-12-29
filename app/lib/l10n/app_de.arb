@@ -1934,7 +1934,7 @@
   "@resultsTableRecovery": {"description": "UI text of the results area: Recovery"},
   "resultsRecoveryInSwitching": "in Schalten enthalten",
   "@resultsRecoveryInSwitching": {"description": "Cell of the recovery column for a hard-switched MOSFET, whose E_on contains the recovery."},
-  "resultsRecoveryNote": "Recovery bei MOSFETs: Das Datenblatt misst E_on mit einer Freilaufdiode, meist der Body-Diode des gleichen Typs. Die Recovery steckt deshalb schon in den Schaltverlusten und wird nicht noch einmal gezählt.",
+  "resultsRecoveryNote": "Recovery bei MOSFETs: Das Datenblatt misst E_on mit einer Freilaufdiode, meist der Body-Diode des gleichen Typs. Schaltet der MOSFET hart ein, steckt die Recovery deshalb schon in den Schaltverlusten und wird nicht noch einmal gezählt.",
   "@resultsRecoveryNote": {"description": "Note below the loss table when a cell says that the recovery is included in the switching loss."},
   "resultsTableTotal": "Gesamt",
   "@resultsTableTotal": {"description": "UI text of the results area: Total"},

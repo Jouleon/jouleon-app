@@ -562,7 +562,8 @@ pw.Widget _balanceTable(LossBalance b) => _table(
           inSwitching: recoveryInSwitching(
             mosfet: d.kind == DeviceKind.mosfet,
             switchingW: d.switchingW,
-            recoveryW: d.reverseRecoveryW,
+            separate: b.devices.any((x) => x.reverseRecoveryW > 0),
+            role: d.role,
           ),
           value: () => _w(d.reverseRecoveryW),
         ),
@@ -1151,7 +1152,7 @@ pw.Widget _circuitDeviceTable(List<CircuitDeviceDto> devices) {
             inSwitching: recoveryInSwitching(
               mosfet: !devices.any((x) => x.name == '${d.name}.diode'),
               switchingW: d.switchingW,
-              recoveryW: d.reverseRecoveryW,
+              separate: devices.any((x) => x.reverseRecoveryW > 0),
             ),
             value: () => _w(d.reverseRecoveryW),
           ),

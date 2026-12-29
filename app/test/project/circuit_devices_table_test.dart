@@ -92,34 +92,39 @@ void main() {
     expect(bar.thumbVisibility, isTrue);
   });
 
-  testWidgets('a hard-switched MOSFET says where its recovery is', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      l10nApp(
-        locale: const Locale('en'),
-        home: Scaffold(
-          body: SingleChildScrollView(
-            child: CircuitDevicesTable(
-              devices: [
-                device('M1', recovery: 0),
-                // An IGBT: the recovery is the loss of its diode.
-                device('T1', recovery: 0),
-                device('T1.diode', switching: 0),
-              ],
-              tAmbient: 40,
+  for (final own in [0.0, 0.0123]) {
+    testWidgets('recovery column, a diode with a recovery of its own: $own W', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        l10nApp(
+          locale: const Locale('en'),
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: CircuitDevicesTable(
+                devices: [
+                  device('M1', recovery: 0),
+                  // An IGBT: the recovery is the loss of its diode.
+                  device('T1', recovery: 0),
+                  device('T1.diode', switching: 0, recovery: own),
+                ],
+                tAmbient: 40,
+              ),
             ),
           ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    String cell(String name) => tester
-        .widget<Text>(find.byKey(Key('circuit.devices.$name.recovery')))
-        .data!;
-    expect(cell('M1'), 'included in switching');
-    expect(cell('T1'), '0 mW');
-    expect(cell('T1.diode'), '12.3 mW');
-    expect(find.byKey(const Key('circuit.recoveryNote')), findsOneWidget);
-  });
+      );
+      await tester.pumpAndSettle();
+      String cell(String name) => tester
+          .widget<Text>(find.byKey(Key('circuit.devices.$name.recovery')))
+          .data!;
+      expect(cell('M1'), own == 0 ? 'included in switching' : '0 mW');
+      expect(cell('T1'), own == 0 ? '0 W' : '0 mW');
+      expect(cell('T1.diode'), own == 0 ? '0 W' : '12.3 mW');
+      expect(
+        find.byKey(const Key('circuit.recoveryNote')),
+        own == 0 ? findsOneWidget : findsNothing,
+      );
+    });
+  }
 }

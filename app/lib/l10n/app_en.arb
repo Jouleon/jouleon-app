@@ -968,7 +968,7 @@
   "resultsTableRecovery": "Recovery",
   "resultsRecoveryInSwitching": "included in switching",
   "@resultsRecoveryInSwitching": {"description": "Cell of the recovery column for a hard-switched MOSFET, whose E_on contains the recovery."},
-  "resultsRecoveryNote": "Recovery of MOSFETs: the datasheet measures E_on with a freewheeling diode, mostly the body diode of the same part. The recovery is therefore already in the switching loss and is not counted again.",
+  "resultsRecoveryNote": "Recovery of MOSFETs: the datasheet measures E_on with a freewheeling diode, mostly the body diode of the same part. If the MOSFET turns on hard, the recovery is therefore already in the switching loss and is not counted again.",
   "@resultsRecoveryNote": {"description": "Note below the loss table when a cell says that the recovery is included in the switching loss."},
   "resultsTableTotal": "Total",
   "resultsTableShare": "Share",

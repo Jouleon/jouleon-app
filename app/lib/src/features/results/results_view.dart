@@ -581,10 +581,11 @@ class LossBalanceView extends StatelessWidget {
     );
   }
 
-  static bool _inSwitching(DeviceLoss d) => recoveryInSwitching(
+  bool _inSwitching(DeviceLoss d) => recoveryInSwitching(
     mosfet: d.kind == DeviceKind.mosfet,
     switchingW: d.switchingW,
-    recoveryW: d.reverseRecoveryW,
+    separate: balance.devices.any((x) => x.reverseRecoveryW > 0),
+    role: d.role,
   );
 }
 

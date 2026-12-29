@@ -62,6 +62,40 @@ const buckBalance = LossBalance(
   totalW: 4.72,
 );
 
+/// [buckBalance] with a diode of its own (or not) and the roles of another template.
+LossBalance roleBalance({
+  required String role,
+  required DeviceKind partner,
+  required double recoveryW,
+}) => LossBalance(
+  warnings: [],
+  devices: [
+    DeviceLoss(
+      id: 'hs',
+      role: role,
+      kind: DeviceKind.mosfet,
+      libraryId: 'example-a',
+      conductionW: 1,
+      switchingW: 1.5,
+      reverseRecoveryW: 0,
+      totalW: 2.5,
+      tJ: 60,
+    ),
+    DeviceLoss(
+      id: 'ls',
+      role: 'low_side',
+      kind: partner,
+      libraryId: 'example-b',
+      conductionW: 2,
+      switchingW: 0,
+      reverseRecoveryW: recoveryW,
+      totalW: 2 + recoveryW,
+      tJ: 70,
+    ),
+  ],
+  totalW: 4.5 + recoveryW,
+);
+
 /// Balance at sweep value [v]: losses grow linearly with v (test data, not physics).
 LossBalance sweepBalance(double v) => LossBalance(
   warnings: [],
