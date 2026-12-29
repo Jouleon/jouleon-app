@@ -164,7 +164,7 @@ void main() {
     fs.savePaths.add('/p/user.jouleon');
     await shortcut(tester, LogicalKeyboardKey.keyS);
     final saved = fs.files['/p/user.jouleon']!;
-    expect(saved, contains('"format_version": 21'));
+    expect(saved, contains('"format_version": 22'));
     expect(saved, contains('"components"'));
     expect(saved, contains(_userId));
     expect(
@@ -203,7 +203,7 @@ void main() {
       await shortcut(tester, LogicalKeyboardKey.keyS);
       expect(
         fs.files['/p/ex.jouleon'],
-        _example.replaceFirst('"format_version": 7', '"format_version": 21'),
+        _example.replaceFirst('"format_version": 7', '"format_version": 22'),
       );
     },
   );
@@ -213,8 +213,8 @@ void main() {
   ) async {
     await pumpApp(tester);
     fs.files['/p/new.jouleon'] = _example.replaceFirst(
-      '"format_version": 21',
       '"format_version": 22',
+      '"format_version": 23',
     );
     fs.openPaths.add('/p/new.jouleon');
     await shortcut(tester, LogicalKeyboardKey.keyO);

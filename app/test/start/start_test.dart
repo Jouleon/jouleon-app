@@ -282,7 +282,10 @@ void main() {
       expect(file.project.name, startsWith('Example: '));
       final b = await projectEvaluate(project: file.project);
       expect(b.totalW, greaterThan(0));
-      expect(b.clampW != null, topology == Topology.flyback);
+      expect(
+        b.clampW != null,
+        topology == Topology.flyback || topology == Topology.pushPull,
+      );
     });
   }
 }

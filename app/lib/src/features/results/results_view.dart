@@ -533,7 +533,7 @@ class LossBalanceView extends StatelessWidget {
                     num(formatPercent(displayShare(d.totalW, b.totalW))),
                   ],
                 ),
-              // The RCD clamp of a flyback is a loss of its own, not a device: its row makes
+              // The clamp of a flyback or push-pull is a loss of its own, not a device: its row makes
               // the rows add up to the total.
               if (b.clampW != null)
                 DataRow(

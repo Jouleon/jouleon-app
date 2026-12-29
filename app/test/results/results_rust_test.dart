@@ -97,7 +97,7 @@ Future<void> main() async {
       await tester.pump();
     }
     expect(find.byKey(const Key('results.clamp.total')), findsOneWidget);
-    expect(find.text('RCD-Klemmschaltung'), findsOneWidget);
+    expect(find.text('Klemmschaltung'), findsOneWidget);
     expect(
       tester.widget<Text>(find.byKey(const Key('results.clamp.total'))).data,
       formatSi(expected.clampW!, 'W'),

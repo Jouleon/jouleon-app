@@ -570,7 +570,7 @@ pw.Widget _balanceTable(LossBalance b) => _table(
         formatCelsius(d.tJ),
         formatPercent(displayShare(d.totalW, b.totalW)),
       ],
-    // The RCD clamp of a flyback is a loss of its own: its row makes the rows add up.
+    // The clamp of a flyback or push-pull is a loss of its own: its row makes the rows add up.
     if (b.clampW != null)
       [
         currentL10n.reportTableClamp,
