@@ -423,6 +423,7 @@ class SchematicPainter extends CustomPainter {
       }
     }
     _body(canvas, sym, pen, fill);
+    if (sym.characteristic != null) _nonLinear(canvas, pen);
     canvas.restore();
 
     // Pins at the positions from Rust.
@@ -611,8 +612,71 @@ class SchematicPainter extends CustomPainter {
       case SchematicSymbolKind.probe:
         c.drawLine(Offset.zero, const Offset(0.6, -0.6), pen);
         c.drawCircle(const Offset(0.8, -0.8), 0.25, pen);
+      case SchematicSymbolKind.thermalResistor:
+        // A resistor with the heat flow through it.
+        c.drawRect(const Rect.fromLTRB(-0.45, -1, 0.45, 1), pen);
+        _wave(c, const Offset(0, 0), 0.7, pen);
+      case SchematicSymbolKind.thermalCapacitor:
+        // One pin: the other side of a heat capacity is the reference of the temperature.
+        c.drawLine(const Offset(0, -1), const Offset(0, -0.2), pen);
+        c.drawLine(const Offset(-0.7, -0.2), const Offset(0.7, -0.2), pen);
+        c.drawRect(const Rect.fromLTRB(-0.7, 0.1, 0.7, 0.9), pen);
+      case SchematicSymbolKind.heatSource:
+        c.drawCircle(Offset.zero, 1, pen);
+        _wave(c, const Offset(0, 0.1), 0.5, pen);
+        _arrowHead(c, const Offset(0, -0.75), const Offset(0, -1), fill);
+      case SchematicSymbolKind.fixedTemperature:
+        _thermometer(c, pen, fill);
+        c.drawLine(const Offset(0, -1), const Offset(0, -0.9), pen);
+      case SchematicSymbolKind.thermalAmbient:
+        c.drawLine(Offset.zero, const Offset(0, 0.5), pen);
+        c.drawLine(const Offset(-0.7, 0.5), const Offset(0.7, 0.5), pen);
+        for (final x in const [-0.5, 0.0, 0.5]) {
+          _wave(c, Offset(x, 0.95), 0.35, pen);
+        }
+      case SchematicSymbolKind.deviceHeat:
+        // The part as a chip whose heat leaves through the pin at the bottom.
+        c.drawRect(const Rect.fromLTRB(-0.8, -0.9, 0.8, 0.1), pen);
+        c.drawLine(const Offset(0, 1), const Offset(0, 0.1), pen);
+        _arrowHead(c, const Offset(0, 0.75), const Offset(0, 1), fill);
+        if ((sym.param('at_junction') ?? 0) != 0) {
+          c.drawCircle(const Offset(0, -0.4), 0.18, fill);
+        } else {
+          c.drawLine(const Offset(-0.8, -0.15), const Offset(0.8, -0.15), pen);
+        }
     }
   }
+
+  /// A vertical wave of heat centred at [at], [h] from its middle to its ends.
+  void _wave(Canvas c, Offset at, double h, Paint pen) {
+    final path = Path()..moveTo(at.dx, at.dy - h);
+    for (var k = 0; k < 2; k++) {
+      final y = at.dy - h + k * h;
+      final side = k == 0 ? 0.22 : -0.22;
+      path.quadraticBezierTo(at.dx + side, y + h / 2, at.dx, y + h);
+    }
+    c.drawPath(path, pen);
+  }
+
+  /// A thermometer below the pin at the top.
+  void _thermometer(Canvas c, Paint pen, Paint fill) {
+    c.drawRRect(
+      RRect.fromLTRBR(-0.2, -0.9, 0.2, 0.5, const Radius.circular(0.2)),
+      pen,
+    );
+    c.drawCircle(const Offset(0, 0.7), 0.32, fill);
+    c.drawLine(const Offset(0, 0.6), const Offset(0, -0.2), pen);
+  }
+
+  /// The stroke across a part whose value depends on its current or voltage: a line with a foot, as for
+  /// a non-linear resistor (IEC 60617).
+  void _nonLinear(Canvas c, Paint pen) => c.drawPath(
+    Path()
+      ..moveTo(-1.1, 0.7)
+      ..lineTo(-0.7, 0.7)
+      ..lineTo(0.7, -0.7),
+    pen,
+  );
 
   /// "+" centred at [at] in the symbol frame, arms of length [h]; the same at any rotation.
   void _plus(Canvas c, Offset at, double h, Paint pen) {

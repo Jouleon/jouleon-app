@@ -23,14 +23,16 @@ use jouleon_core::losses::SteinmetzParams;
 use jouleon_io::schematic::{
     parasitic_parameter, parasitic_parameter_unit, parasitic_parameters, pin_offsets,
     set_parasitic_parameter, transform, transformer_pin_offsets, AntiparallelDiode, ChokeCore,
-    ChokeData, Diagnostic, GridPoint, Rotation, Schematic, SchematicError, Severity, Symbol,
-    SymbolData, SymbolKind, SymbolWinding, Wire,
+    ChokeData, Diagnostic, GridPoint, HeatEntry, Rotation, Schematic, SchematicError, Severity,
+    Symbol, SymbolData, SymbolKind, SymbolWinding, Wire,
 };
 use jouleon_io::{
-    simulate_schematic, CircuitAnalysis, CircuitAnalysisMode, CircuitController, ControllerTemplate,
+    simulate_schematic, CircuitAnalysis, CircuitAnalysisMode, CircuitController,
+    ControllerTemplate, JunctionOverTime, JunctionStart,
 };
 
 use crate::api::{PeriodicWaveforms, RunControl, SignalInfo, SignalKind};
+use crate::nonlinear;
 use crate::passive_loss::PassiveLossDto;
 
 // ---------------------------------------------------------------------------------------------
@@ -86,8 +88,20 @@ pub enum SchematicSymbolKind {
     Ground,
     /// Net label, one pin.
     NetLabel,
-    /// Voltage probe, one pin.
+    /// Voltage probe, one pin; on a thermal net it shows the temperature.
     Probe,
+    /// Thermal resistance between two thermal nets, pins `a`, `b`.
+    ThermalResistor,
+    /// Heat capacity of a thermal net, one pin.
+    ThermalCapacitor,
+    /// Constant heat flow into a thermal net, one pin.
+    HeatSource,
+    /// Given temperature of a thermal net, one pin.
+    FixedTemperature,
+    /// Ambient temperature of the project, one pin.
+    ThermalAmbient,
+    /// The thermal net that the losses of a semiconductor heat, one pin.
+    DeviceHeat,
 }
 
 /// Time function of a source symbol (mirrors the variants of `jouleon_core::circuit::Waveform`).
@@ -198,6 +212,12 @@ pub struct SchematicSymbolDto {
     /// the project's parts ([`crate::api::PartDto::id`], project format v10); the empty
     /// string for none (the ideal element as given).
     pub part: String,
+    /// Characteristic of an inductor that saturates or of a capacitor that depends on the voltage: the
+    /// JSON object `params.saturation` or `params.bias` of the project file ([`crate::nonlinear`]);
+    /// `None` for a constant value and for other kinds.
+    pub characteristic: Option<String>,
+    /// `DeviceHeat`: name of the diode, MOSFET or IGBT symbol, or `<name>.diode`; `None` for other kinds.
+    pub device: Option<String>,
 }
 
 /// An orthogonal wire through `points` (grid units).
@@ -330,6 +350,34 @@ pub struct SchematicSimDto {
     /// Data for the losses of passive parts, the JSON array `study.analysis.passives` of the project
     /// file (`crate::passive_loss`); `None`: none.
     pub passives_json: Option<String>,
+    /// Transient of a project with library parts: junction temperatures over time; `None`: the steady
+    /// state of the mean losses.
+    pub junction_over_time: Option<JunctionOverTimeDto>,
+}
+
+/// Temperatures at the start of a run with [`JunctionOverTimeDto`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum JunctionStartKind {
+    /// Everything at the ambient temperature.
+    Ambient,
+    /// The steady state of the mean losses.
+    SteadyState,
+    /// Everything at [`JunctionOverTimeDto::t_start`].
+    Temperature,
+}
+
+/// Junction temperatures over time (mirrors `jouleon_io::JunctionOverTime`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct JunctionOverTimeDto {
+    /// Temperatures at the start.
+    pub start: JunctionStartKind,
+    /// Start temperature in °C for `Temperature`; `None` for the other kinds.
+    pub t_start: Option<f64>,
+    /// Time in s (> 0) after which the on-state values follow the temperature again; `None`: one
+    /// period of the highest switching frequency.
+    pub update_interval: Option<f64>,
+    /// Heat capacity of the shared heat sink of the project in J/K (≥ 0); `None`: 0.
+    pub c_sink: Option<f64>,
 }
 
 /// What is wrong with a controller, for display at its script.
@@ -424,6 +472,12 @@ pub(crate) fn kind_to_io(k: SchematicSymbolKind) -> SymbolKind {
         SchematicSymbolKind::Ground => SymbolKind::Ground,
         SchematicSymbolKind::NetLabel => SymbolKind::NetLabel,
         SchematicSymbolKind::Probe => SymbolKind::Probe,
+        SchematicSymbolKind::ThermalResistor => SymbolKind::ThermalResistor,
+        SchematicSymbolKind::ThermalCapacitor => SymbolKind::ThermalCapacitor,
+        SchematicSymbolKind::HeatSource => SymbolKind::HeatSource,
+        SchematicSymbolKind::FixedTemperature => SymbolKind::FixedTemperature,
+        SchematicSymbolKind::ThermalAmbient => SymbolKind::ThermalAmbient,
+        SchematicSymbolKind::DeviceHeat => SymbolKind::DeviceHeat,
     }
 }
 
@@ -447,6 +501,12 @@ pub(crate) fn kind_from_io(k: SymbolKind) -> SchematicSymbolKind {
         SymbolKind::Ground => SchematicSymbolKind::Ground,
         SymbolKind::NetLabel => SchematicSymbolKind::NetLabel,
         SymbolKind::Probe => SchematicSymbolKind::Probe,
+        SymbolKind::ThermalResistor => SchematicSymbolKind::ThermalResistor,
+        SymbolKind::ThermalCapacitor => SchematicSymbolKind::ThermalCapacitor,
+        SymbolKind::HeatSource => SchematicSymbolKind::HeatSource,
+        SymbolKind::FixedTemperature => SchematicSymbolKind::FixedTemperature,
+        SymbolKind::ThermalAmbient => SchematicSymbolKind::ThermalAmbient,
+        SymbolKind::DeviceHeat => SchematicSymbolKind::DeviceHeat,
     }
 }
 
@@ -662,9 +722,15 @@ fn part_defs(kind: SchematicSymbolKind, waveform: Option<SourceWaveformKind>) ->
             ("r_measure", "Ω", false, None),
             ("r_bleed", "Ω", false, None),
         ],
+        SchematicSymbolKind::ThermalResistor => vec![("r_th", "K/W", false, None)],
+        SchematicSymbolKind::ThermalCapacitor => vec![("c_th", "J/K", false, None)],
+        SchematicSymbolKind::HeatSource => vec![("p", "W", false, None)],
+        SchematicSymbolKind::FixedTemperature => vec![("t", "°C", false, None)],
+        SchematicSymbolKind::DeviceHeat => vec![("at_junction", "", true, None)],
         SchematicSymbolKind::Ground
         | SchematicSymbolKind::NetLabel
-        | SchematicSymbolKind::Probe => Vec::new(),
+        | SchematicSymbolKind::Probe
+        | SchematicSymbolKind::ThermalAmbient => Vec::new(),
     }
 }
 
@@ -826,10 +892,12 @@ fn symbol_data(s: &SchematicSymbolDto) -> Result<SymbolData, String> {
         SchematicSymbolKind::Capacitor => SymbolData::Capacitor {
             c: p.get("c")?,
             v0: p.get("v0")?,
+            bias: nonlinear::from_json(&p.label, s.characteristic.as_ref())?,
         },
         SchematicSymbolKind::Inductor => SymbolData::Inductor {
             l: p.get("l")?,
             i0: p.get("i0")?,
+            saturation: nonlinear::from_json(&p.label, s.characteristic.as_ref())?,
         },
         SchematicSymbolKind::VoltageSource => SymbolData::VoltageSource {
             waveform: p.waveform(s)?,
@@ -912,10 +980,27 @@ fn symbol_data(s: &SchematicSymbolDto) -> Result<SymbolData, String> {
         SchematicSymbolKind::Ground => SymbolData::Ground,
         SchematicSymbolKind::NetLabel => SymbolData::NetLabel { net: s.net.clone() },
         SchematicSymbolKind::Probe => SymbolData::Probe,
+        SchematicSymbolKind::ThermalResistor => SymbolData::ThermalResistor {
+            r_th: p.get("r_th")?,
+        },
+        SchematicSymbolKind::ThermalCapacitor => SymbolData::ThermalCapacitor {
+            c_th: p.get("c_th")?,
+        },
+        SchematicSymbolKind::HeatSource => SymbolData::HeatSource { p: p.get("p")? },
+        SchematicSymbolKind::FixedTemperature => SymbolData::FixedTemperature { t: p.get("t")? },
+        SchematicSymbolKind::ThermalAmbient => SymbolData::ThermalAmbient,
+        SchematicSymbolKind::DeviceHeat => SymbolData::DeviceHeat {
+            device: s.device.clone().unwrap_or_default(),
+            at: if p.flag("at_junction") {
+                HeatEntry::Junction
+            } else {
+                HeatEntry::Case
+            },
+        },
     })
 }
 
-fn symbol_to_io(s: &SchematicSymbolDto) -> Result<Symbol, String> {
+pub(crate) fn to_symbol(s: &SchematicSymbolDto) -> Result<Symbol, String> {
     let mut out = Symbol {
         name: s.name.clone(),
         data: symbol_data(s)?,
@@ -1043,7 +1128,7 @@ fn waveform_params(w: &Waveform) -> WaveformParts {
     }
 }
 
-fn symbol_from_io(s: &Symbol) -> SchematicSymbolDto {
+pub(crate) fn from_symbol(s: &Symbol) -> SchematicSymbolDto {
     let mut out = SchematicSymbolDto {
         name: s.name.clone(),
         kind: kind_of(s),
@@ -1058,11 +1143,13 @@ fn symbol_from_io(s: &Symbol) -> SchematicSymbolDto {
         pwl_v: Vec::new(),
         permeability: Vec::new(),
         part: s.part.clone().unwrap_or_default(),
+        characteristic: nonlinear::json_of(&s.data),
+        device: None,
     };
     match &s.data {
         SymbolData::Resistor { r } => out.params = vec![param("r", *r)],
-        SymbolData::Capacitor { c, v0 } => out.params = vec![param("c", *c), param("v0", *v0)],
-        SymbolData::Inductor { l, i0 } => out.params = vec![param("l", *l), param("i0", *i0)],
+        SymbolData::Capacitor { c, v0, .. } => out.params = vec![param("c", *c), param("v0", *v0)],
+        SymbolData::Inductor { l, i0, .. } => out.params = vec![param("l", *l), param("i0", *i0)],
         SymbolData::VoltageSource { waveform } | SymbolData::CurrentSource { waveform } => {
             let (k, p, t, v) = waveform_params(waveform);
             out.waveform = Some(k);
@@ -1184,7 +1271,15 @@ fn symbol_from_io(s: &Symbol) -> SchematicSymbolDto {
                 param("r_bleed", an.r_bleed),
             ];
         }
-        SymbolData::Ground | SymbolData::Probe => {}
+        SymbolData::ThermalResistor { r_th } => out.params = vec![param("r_th", *r_th)],
+        SymbolData::ThermalCapacitor { c_th } => out.params = vec![param("c_th", *c_th)],
+        SymbolData::HeatSource { p } => out.params = vec![param("p", *p)],
+        SymbolData::FixedTemperature { t } => out.params = vec![param("t", *t)],
+        SymbolData::DeviceHeat { device, at } => {
+            out.device = Some(device.clone());
+            out.params = vec![flag("at_junction", *at == HeatEntry::Junction)];
+        }
+        SymbolData::Ground | SymbolData::Probe | SymbolData::ThermalAmbient => {}
         SymbolData::NetLabel { net } => out.net = net.clone(),
     }
     out.params.extend(
@@ -1199,11 +1294,7 @@ fn symbol_from_io(s: &Symbol) -> SchematicSymbolDto {
 pub(crate) fn to_io(d: &SchematicDto) -> Result<Schematic, String> {
     Ok(Schematic {
         title: d.title.clone(),
-        symbols: d
-            .symbols
-            .iter()
-            .map(symbol_to_io)
-            .collect::<Result<_, _>>()?,
+        symbols: d.symbols.iter().map(to_symbol).collect::<Result<_, _>>()?,
         wires: d
             .wires
             .iter()
@@ -1219,7 +1310,7 @@ pub(crate) fn to_io(d: &SchematicDto) -> Result<Schematic, String> {
 pub(crate) fn from_io(s: &Schematic) -> SchematicDto {
     SchematicDto {
         title: s.title.clone(),
-        symbols: s.symbols.iter().map(symbol_from_io).collect(),
+        symbols: s.symbols.iter().map(from_symbol).collect(),
         wires: s
             .wires
             .iter()
@@ -1302,7 +1393,7 @@ pub fn schematic_to_spice(schematic: SchematicDto) -> Result<String, String> {
 pub fn schematic_validate(schematic: SchematicDto) -> Vec<SchematicDiagnosticDto> {
     let mut bad = Vec::new();
     for (i, s) in schematic.symbols.iter().enumerate() {
-        if let Err(m) = symbol_to_io(s) {
+        if let Err(m) = to_symbol(s) {
             bad.push(SchematicDiagnosticDto {
                 severity: SchematicSeverity::Error,
                 symbol: Some(index(i)),
@@ -1465,6 +1556,12 @@ fn prefix(kind: SchematicSymbolKind) -> &'static str {
         SchematicSymbolKind::Lisn => "LISN",
         SchematicSymbolKind::CmChoke => "L",
         SchematicSymbolKind::Probe => "P",
+        SchematicSymbolKind::ThermalResistor => "Rth",
+        SchematicSymbolKind::ThermalCapacitor => "Cth",
+        SchematicSymbolKind::HeatSource => "Pth",
+        SchematicSymbolKind::FixedTemperature => "T",
+        SchematicSymbolKind::ThermalAmbient => "TA",
+        SchematicSymbolKind::DeviceHeat => "H",
         SchematicSymbolKind::Ground | SchematicSymbolKind::NetLabel => "",
     }
 }
@@ -1474,8 +1571,8 @@ fn default_data(kind: SchematicSymbolKind) -> SymbolData {
     let gate = Pwm::new(100e3, 0.5);
     match kind {
         SchematicSymbolKind::Resistor => SymbolData::Resistor { r: 1e3 },
-        SchematicSymbolKind::Capacitor => SymbolData::Capacitor { c: 1e-6, v0: 0.0 },
-        SchematicSymbolKind::Inductor => SymbolData::Inductor { l: 10e-6, i0: 0.0 },
+        SchematicSymbolKind::Capacitor => SymbolData::capacitor(1e-6, 0.0),
+        SchematicSymbolKind::Inductor => SymbolData::inductor(10e-6, 0.0),
         SchematicSymbolKind::VoltageSource => SymbolData::VoltageSource {
             waveform: Waveform::Dc { value: 10.0 },
         },
@@ -1543,6 +1640,15 @@ fn default_data(kind: SchematicSymbolKind) -> SymbolData {
         SchematicSymbolKind::Ground => SymbolData::Ground,
         SchematicSymbolKind::NetLabel => SymbolData::NetLabel { net: "net".into() },
         SchematicSymbolKind::Probe => SymbolData::Probe,
+        SchematicSymbolKind::ThermalResistor => SymbolData::ThermalResistor { r_th: 1.0 },
+        SchematicSymbolKind::ThermalCapacitor => SymbolData::ThermalCapacitor { c_th: 100.0 },
+        SchematicSymbolKind::HeatSource => SymbolData::HeatSource { p: 10.0 },
+        SchematicSymbolKind::FixedTemperature => SymbolData::FixedTemperature { t: 40.0 },
+        SchematicSymbolKind::ThermalAmbient => SymbolData::ThermalAmbient,
+        SchematicSymbolKind::DeviceHeat => SymbolData::DeviceHeat {
+            device: String::new(),
+            at: HeatEntry::Case,
+        },
     }
 }
 
@@ -1566,7 +1672,7 @@ pub fn schematic_new_symbol(
             .find(|n| !taken_names.contains(n))
             .unwrap_or_default()
     };
-    let mut s = symbol_from_io(&Symbol {
+    let mut s = from_symbol(&Symbol {
         name,
         data: default_data(kind),
         position: GridPoint::new(x, y),
@@ -1766,6 +1872,25 @@ fn run_dto(
             more.push(held(&run.waveforms.times, &trace.times, &s.values));
         }
     }
+    if let Some(t) = &run.thermal {
+        let devices: Vec<String> = t
+            .devices
+            .iter()
+            .map(|d| format!("P({})", d.device))
+            .collect();
+        for (name, unit, y) in run.thermal_signals() {
+            signals.push(SignalInfo {
+                kind: if devices.contains(&name) {
+                    SignalKind::Power
+                } else {
+                    SignalKind::Temperature
+                },
+                name,
+                unit: unit.into(),
+            });
+            more.push(y.to_vec());
+        }
+    }
     SchematicRunDto {
         probes,
         controller_samples,
@@ -1849,6 +1974,18 @@ pub struct CircuitDeviceDto {
     pub t_j: f64,
     /// Maximum junction temperature T_j,max of the part in °C; `None` when unknown.
     pub t_j_max: Option<f64>,
+    /// Highest junction temperature of the averaging window in °C; `None` without temperatures over
+    /// time.
+    pub t_j_peak: Option<f64>,
+}
+
+/// Temperature of a net of the drawn thermal network (mirrors `jouleon_io::CircuitNodeTemperature`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct ThermalNodeDto {
+    /// Name of the net or of its probe.
+    pub name: String,
+    /// Temperature in °C, over time the mean of the averaging window.
+    pub t: f64,
 }
 
 /// Result of [`project_circuit_simulate`].
@@ -1869,6 +2006,8 @@ pub struct CircuitProjectRunDto {
     pub t_ambient: Option<f64>,
     /// Heat-sink temperature in °C of a shared heat sink; `None` otherwise.
     pub t_sink: Option<f64>,
+    /// Temperatures of the thermal network drawn in the schematic; empty without one.
+    pub thermal_nodes: Vec<ThermalNodeDto>,
     /// Fixed-point iterations of the electro-thermal coupling, count.
     pub thermal_iterations: u32,
     /// Model validity warnings, display text (`jouleon_io::loss_warning_message`), e.g. a
@@ -1913,6 +2052,7 @@ fn device_dto(d: &jouleon_io::CircuitDeviceResult) -> CircuitDeviceDto {
         reverse_recovery_w: d.reverse_recovery,
         t_j: d.t_j,
         t_j_max: d.t_j_max,
+        t_j_peak: d.t_j_peak,
     }
 }
 
@@ -1960,6 +2100,14 @@ pub fn project_circuit_simulate(
         p_sources_w: r.p_sources,
         t_ambient: r.t_ambient,
         t_sink: r.t_sink,
+        thermal_nodes: r
+            .thermal_nodes
+            .iter()
+            .map(|n| ThermalNodeDto {
+                name: n.name.clone(),
+                t: n.t,
+            })
+            .collect(),
         thermal_iterations: u32::try_from(r.thermal_iterations).unwrap_or(u32::MAX),
         warnings: r
             .warnings
@@ -2016,11 +2164,30 @@ pub fn project_circuit_sweep(
 /// part). Errors: the symbol's conversion errors.
 #[flutter_rust_bridge::frb(sync)]
 pub fn schematic_sweep_parameters(symbol: SchematicSymbolDto) -> Result<Vec<String>, String> {
-    let s = symbol_to_io(&symbol)?;
+    let s = to_symbol(&symbol)?;
     Ok(jouleon_io::schematic::symbol_parameters(&s)
         .into_iter()
         .map(String::from)
         .collect())
+}
+
+/// SI units of the keys of [`schematic_sweep_parameters`], in their order; empty for a dimensionless one.
+/// Errors: the symbol's conversion errors.
+#[flutter_rust_bridge::frb(sync)]
+pub fn schematic_sweep_units(symbol: SchematicSymbolDto) -> Result<Vec<String>, String> {
+    let s = to_symbol(&symbol)?;
+    Ok(jouleon_io::schematic::symbol_parameters(&s)
+        .into_iter()
+        .map(|key| sweep_unit(&s, key))
+        .collect())
+}
+
+/// SI unit of the parameter `key` of `symbol`, empty for a dimensionless one.
+fn sweep_unit(symbol: &Symbol, key: &str) -> String {
+    match jouleon_io::schematic::symbol_parameter_unit(symbol, key) {
+        "1" => String::new(),
+        unit => unit.to_string(),
+    }
 }
 
 /// Checks the project's one-axis own-circuit sweep (`jouleon_io::circuit_sweep_of`) against
@@ -2053,13 +2220,7 @@ pub(crate) fn circuit_key_unit(project: &jouleon_io::Project, symbol: &str, key:
         .symbols
         .iter()
         .find(|s| s.name == symbol)
-        .map(|s| {
-            let d = symbol_from_io(s);
-            defs(d.kind, d.waveform)
-                .into_iter()
-                .find(|(k, ..)| *k == key)
-                .map_or_else(String::new, |(_, unit, ..)| unit.to_string())
-        })
+        .map(|s| sweep_unit(s, key))
         .unwrap_or_default()
 }
 
@@ -2159,6 +2320,11 @@ pub(crate) fn analysis_to_io(d: &SchematicSimDto) -> Result<CircuitAnalysis, Str
             .map(crate::emc::settings_from_json)
             .transpose()?,
         passives: crate::passive_loss::from_json(d.passives_json.as_deref())?,
+        junction_over_time: d
+            .junction_over_time
+            .as_ref()
+            .map(over_time_to_io)
+            .transpose()?,
     })
 }
 
@@ -2177,6 +2343,35 @@ pub(crate) fn analysis_from_io(a: &CircuitAnalysis) -> SchematicSimDto {
         controller_json: a.controller.as_ref().map(controller_to_json),
         emc_json: a.emc.as_ref().map(crate::emc::settings_to_json),
         passives_json: crate::passive_loss::to_json(&a.passives),
+        junction_over_time: a.junction_over_time.as_ref().map(over_time_from_io),
+    }
+}
+
+fn over_time_to_io(d: &JunctionOverTimeDto) -> Result<JunctionOverTime, String> {
+    Ok(JunctionOverTime {
+        start: match d.start {
+            JunctionStartKind::Ambient => JunctionStart::Ambient,
+            JunctionStartKind::SteadyState => JunctionStart::SteadyState,
+            JunctionStartKind::Temperature => JunctionStart::Temperature {
+                t: d.t_start.ok_or("the start temperature is missing")?,
+            },
+        },
+        update_interval: d.update_interval,
+        c_sink: d.c_sink,
+    })
+}
+
+fn over_time_from_io(j: &JunctionOverTime) -> JunctionOverTimeDto {
+    let (start, t_start) = match j.start {
+        JunctionStart::Ambient => (JunctionStartKind::Ambient, None),
+        JunctionStart::SteadyState => (JunctionStartKind::SteadyState, None),
+        JunctionStart::Temperature { t } => (JunctionStartKind::Temperature, Some(t)),
+    };
+    JunctionOverTimeDto {
+        start,
+        t_start,
+        update_interval: j.update_interval,
+        c_sink: j.c_sink,
     }
 }
 
@@ -2213,6 +2408,7 @@ mod tests {
             controller_json: Some(json.clone()),
             emc_json: None,
             passives_json: None,
+            junction_over_time: None,
         };
         let io = analysis_to_io(&settings).unwrap();
         assert_eq!(analysis_from_io(&io), settings);
@@ -2332,14 +2528,14 @@ mod tests {
             (4, true),
         ] {
             let io = transformer(n, core);
-            let dto = symbol_from_io(&io);
+            let dto = from_symbol(&io);
             let kind = match n {
                 3 => SchematicSymbolKind::Transformer3,
                 4 => SchematicSymbolKind::Transformer4,
                 _ => SchematicSymbolKind::Transformer,
             };
             assert_eq!(dto.kind, kind);
-            assert_eq!(symbol_to_io(&dto).unwrap(), io, "{n} windings, core {core}");
+            assert_eq!(to_symbol(&dto).unwrap(), io, "{n} windings, core {core}");
             // Pins: the io table of the winding count, mapped by the io transform.
             let pins = schematic_symbol_pins(kind, 5, 6, 90, true).unwrap();
             let table = transformer_pin_offsets(n);
@@ -2377,7 +2573,7 @@ mod tests {
         ] {
             let s = schematic_new_symbol(kind, 0, 0, vec![]);
             assert_eq!(s.name, "T1");
-            let io = symbol_to_io(&s).unwrap();
+            let io = to_symbol(&s).unwrap();
             let mut schematic = Schematic::default();
             schematic.symbols.push(io);
             assert_eq!(to_io(&from_io(&schematic)).unwrap(), schematic, "{kind:?}");
@@ -2389,7 +2585,7 @@ mod tests {
                 }
             }
             assert!(matches!(
-                symbol_to_io(&with_core).unwrap().data,
+                to_symbol(&with_core).unwrap().data,
                 SymbolData::Transformer { core: Some(_), .. }
             ));
         }
@@ -2419,11 +2615,11 @@ mod tests {
                 .map(|d| d.key)
                 .collect();
             assert_eq!(defs, keys);
-            let io = symbol_to_io(&s).unwrap();
+            let io = to_symbol(&s).unwrap();
             // The new symbol lists the starting values of the switched-off model too.
-            let back = symbol_from_io(&io);
+            let back = from_symbol(&io);
             assert!(back.params.iter().all(|p| s.params.contains(p)));
-            assert_eq!(symbol_to_io(&back).unwrap(), io);
+            assert_eq!(to_symbol(&back).unwrap(), io);
             if kind == SchematicSymbolKind::OpAmp {
                 let mut on = s.clone();
                 for p in &mut on.params {
@@ -2431,14 +2627,11 @@ mod tests {
                         p.value = 1.0;
                     }
                 }
-                let SymbolData::OpAmp { model: Some(m) } = symbol_to_io(&on).unwrap().data else {
+                let SymbolData::OpAmp { model: Some(m) } = to_symbol(&on).unwrap().data else {
                     panic!("single-pole flag ignored")
                 };
                 assert_eq!((m.a_ol, m.gbw, m.r_out), (1e5, 1e6, 0.0));
-                assert_eq!(
-                    symbol_from_io(&symbol_to_io(&on).unwrap()).params,
-                    on.params
-                );
+                assert_eq!(from_symbol(&to_symbol(&on).unwrap()).params, on.params);
             }
             assert_eq!(schematic_pin_offsets(kind).len(), 4);
             assert_eq!(
@@ -2502,7 +2695,7 @@ mod tests {
     fn every_kind_round_trips_with_its_param_defs() {
         for kind in schematic_symbol_kinds() {
             let s = schematic_new_symbol(kind, 3, 4, vec!["R1".into()]);
-            let io = symbol_to_io(&s).unwrap();
+            let io = to_symbol(&s).unwrap();
             assert_eq!(io.kind(), kind_to_io(kind));
             // Every parameter of the DTO has a definition (with its flag group switched on).
             let defs: Vec<String> = schematic_param_defs(kind, s.waveform)
@@ -2513,8 +2706,8 @@ mod tests {
                 assert!(defs.contains(&p.key), "{kind:?}: {}", p.key);
             }
             // Map back: the DTO from `jouleon-io` carries no values of switched-off groups.
-            let again = symbol_from_io(&io);
-            assert_eq!(symbol_to_io(&again).unwrap(), io);
+            let again = from_symbol(&io);
+            assert_eq!(to_symbol(&again).unwrap(), io);
         }
         assert_eq!(
             schematic_new_symbol(SchematicSymbolKind::Resistor, 0, 0, vec!["R1".into()]).name,
@@ -2557,8 +2750,8 @@ mod tests {
             .unwrap()
             .value = 1.0;
         assert!(sr(&m));
-        let io = symbol_to_io(&m).unwrap();
-        assert!(sr(&symbol_from_io(&io)));
+        let io = to_symbol(&m).unwrap();
+        assert!(sr(&from_symbol(&io)));
     }
 
     #[test]
@@ -2649,6 +2842,7 @@ mod tests {
                 controller_json: None,
                 emc_json: None,
                 passives_json: None,
+                junction_over_time: None,
             },
             &control,
         )
@@ -2686,6 +2880,7 @@ mod tests {
                 controller_json: None,
                 emc_json: None,
                 passives_json: None,
+                junction_over_time: None,
             },
             &RunControl::new(),
         )
@@ -2747,6 +2942,7 @@ mod tests {
             controller_json: None,
             emc_json: None,
             passives_json: None,
+            junction_over_time: None,
         };
         let e = schematic_simulate(buck(), sim.clone(), &control)
             .err()
@@ -2786,6 +2982,7 @@ mod tests {
             controller_json: None,
             emc_json: None,
             passives_json: None,
+            junction_over_time: None,
         };
         f.project.study.circuit = Some(CircuitStudyDto {
             schematic: schematic.clone(),

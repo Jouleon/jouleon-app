@@ -28,6 +28,26 @@ String kindName(SchematicSymbolKind k) => switch (k) {
   SchematicSymbolKind.ground => currentL10n.schematicKindGround,
   SchematicSymbolKind.netLabel => currentL10n.schematicKindNetLabel,
   SchematicSymbolKind.probe => currentL10n.schematicKindProbe,
+  SchematicSymbolKind.thermalResistor =>
+    currentL10n.schematicKindThermalResistor,
+  SchematicSymbolKind.thermalCapacitor =>
+    currentL10n.schematicKindThermalCapacitor,
+  SchematicSymbolKind.heatSource => currentL10n.schematicKindHeatSource,
+  SchematicSymbolKind.fixedTemperature =>
+    currentL10n.schematicKindFixedTemperature,
+  SchematicSymbolKind.thermalAmbient => currentL10n.schematicKindThermalAmbient,
+  SchematicSymbolKind.deviceHeat => currentL10n.schematicKindDeviceHeat,
+};
+
+/// `true` for the symbols of a thermal network.
+bool isThermalKind(SchematicSymbolKind k) => switch (k) {
+  SchematicSymbolKind.thermalResistor ||
+  SchematicSymbolKind.thermalCapacitor ||
+  SchematicSymbolKind.heatSource ||
+  SchematicSymbolKind.fixedTemperature ||
+  SchematicSymbolKind.thermalAmbient ||
+  SchematicSymbolKind.deviceHeat => true,
+  _ => false,
 };
 
 /// Short symbol shown as secondary text under the written-out name of a controlled source
@@ -141,6 +161,11 @@ String _paramLabel(String key) => switch (key) {
   'c_case' => currentL10n.schematicParamCCase,
   'c_winding' => currentL10n.schematicParamCWinding,
   'r_par' => currentL10n.schematicParamRPar,
+  'r_th' => 'R_th',
+  'c_th' => 'C_th',
+  'p' => currentL10n.schematicParamHeat,
+  't' => currentL10n.schematicParamTemperature,
+  'at_junction' => currentL10n.schematicParamAtJunction,
   _ => key,
 };
 
@@ -170,6 +195,10 @@ String? mainParamKey(SchematicSymbolDto s) => switch (s.kind) {
   SchematicSymbolKind.vcvs => 'gain',
   SchematicSymbolKind.vccs => 'gm',
   SchematicSymbolKind.lisn => 'l',
+  SchematicSymbolKind.thermalResistor => 'r_th',
+  SchematicSymbolKind.thermalCapacitor => 'c_th',
+  SchematicSymbolKind.heatSource => 'p',
+  SchematicSymbolKind.fixedTemperature => 't',
   // The ideal switch elements: their on-resistance; a library part replaces it.
   SchematicSymbolKind.switch_ ||
   SchematicSymbolKind.diode ||
@@ -182,6 +211,7 @@ String? mainParamKey(SchematicSymbolDto s) => switch (s.kind) {
 /// the unit of the parameter from Rust (`schematic_param_defs`); `null` if the symbol has
 /// none ([mainParamKey]).
 String? symbolValueText(SchematicSymbolDto s, SchematicApi api) {
+  if (s.kind == SchematicSymbolKind.deviceHeat) return s.device;
   final key = mainParamKey(s);
   if (key == null) return null;
   final v = s.param(key);

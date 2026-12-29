@@ -15,7 +15,7 @@ import 'schematic.dart';
 import 'transformer.dart';
 
 // These functions are ignored because they are not marked as `pub`: `lifetime_from_io`, `lifetime_result_dto`, `lifetime_to_io`, `profile_from_io`, `profile_to_io`, `series`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// Default lifetime model of `kind` for the editor: LESIT with the published coefficients
 /// (`LifetimeModel::lesit`), Bayerer with placeholder test conditions inside the fit range
@@ -37,10 +37,44 @@ LoadProfileDto loadProfileFromCsv({required String text}) =>
 String loadProfileToCsv({required LoadProfileDto profile}) =>
     RustLib.instance.api.crateMissionLoadProfileToCsv(profile: profile);
 
+/// [`load_profile_from_csv`] for the project `file`: with an own circuit a column can also be a
+/// parameter of a symbol, `<symbol>.<parameter> [<unit>]`, e.g. `Iload.value [A]`.
+///
+/// # Errors
+///
+/// The parser's message with line and column, and an invalid project file.
+LoadProfileDto projectLoadProfileFromCsv({
+  required String text,
+  required ProjectFileDto file,
+}) => RustLib.instance.api.crateMissionProjectLoadProfileFromCsv(
+  text: text,
+  file: file,
+);
+
+/// The time series of the load profile of `file` as CSV, the parameters of its own circuit with their
+/// units ([`project_load_profile_from_csv`] reads it).
+///
+/// # Errors
+///
+/// No load profile, and an invalid project file.
+String projectLoadProfileToCsv({required ProjectFileDto file}) =>
+    RustLib.instance.api.crateMissionProjectLoadProfileToCsv(file: file);
+
 /// Default profile for a new mode-4 setup: the load current at 50 % and 100 % of the project
 /// value for 60 s each (placeholder values the user edits), step interpolation.
 LoadProfileDto loadProfileNew({required double loadCurrent}) =>
     RustLib.instance.api.crateMissionLoadProfileNew(loadCurrent: loadCurrent);
+
+/// [`load_profile_new`] for the own circuit `schematic`: its first current source with a constant value,
+/// else its first resistor, runs at 50 % and 100 % of its value; without both the ambient temperature
+/// stays at `t_ambient` in °C.
+LoadProfileDto circuitLoadProfileNew({
+  required SchematicDto schematic,
+  required double tAmbient,
+}) => RustLib.instance.api.crateMissionCircuitLoadProfileNew(
+  schematic: schematic,
+  tAmbient: tAmbient,
+);
 
 /// Runs simulation mode 4 of `file` (`jouleon_io::evaluate_mission_observed`) with cancel and
 /// progress (`fraction` = simulated time / duration, `step` / `steps` = time steps) through
@@ -59,6 +93,28 @@ Future<MissionOutput> missionRunControlled({
   control: control,
   width: width,
 );
+
+/// Parameter of a symbol of an own circuit (mirrors `jouleon_io::CircuitChannel`).
+class CircuitChannelDto {
+  /// Name of the symbol.
+  final String symbol;
+
+  /// Key of its parameter, e.g. `value`.
+  final String parameter;
+
+  const CircuitChannelDto({required this.symbol, required this.parameter});
+
+  @override
+  int get hashCode => symbol.hashCode ^ parameter.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is CircuitChannelDto &&
+          runtimeType == other.runtimeType &&
+          symbol == other.symbol &&
+          parameter == other.parameter;
+}
 
 /// Power-cycling lifetime model. Exactly the fields of `kind` are set (SI units).
 class LifetimeModelDto {
@@ -183,6 +239,9 @@ class LoadProfileDto {
   /// Parameters of the value columns, each at most once.
   final List<ProjectParameterDto> channels;
 
+  /// Own circuit: parameters of symbols in the columns after `channels`, each at most once.
+  final List<CircuitChannelDto> circuitChannels;
+
   /// Sample times in s (strictly increasing, at least two).
   final Float64List time;
 
@@ -213,6 +272,7 @@ class LoadProfileDto {
 
   const LoadProfileDto({
     required this.channels,
+    required this.circuitChannels,
     required this.time,
     required this.values,
     required this.interpolation,
@@ -227,6 +287,7 @@ class LoadProfileDto {
   @override
   int get hashCode =>
       channels.hashCode ^
+      circuitChannels.hashCode ^
       time.hashCode ^
       values.hashCode ^
       interpolation.hashCode ^
@@ -243,6 +304,7 @@ class LoadProfileDto {
       other is LoadProfileDto &&
           runtimeType == other.runtimeType &&
           channels == other.channels &&
+          circuitChannels == other.circuitChannels &&
           time == other.time &&
           values == other.values &&
           interpolation == other.interpolation &&

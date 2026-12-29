@@ -36,6 +36,136 @@ String _simulationInput(String name) => switch (name) {
 /// Detail phrases of `jouleon-io` / `jouleon-core` validation (after the category prefix).
 final List<_Rule> _detailRules = [
   (
+    RegExp(r'''^the characteristic must be 0 at 0, got (.+)$'''),
+    (m) => 'Die Kennlinie muss bei 0 den Wert 0 haben (Wert: ${_g(m, 1)})',
+  ),
+  (
+    RegExp(
+      r'''^(?:characteristic|incremental values|apparent values): the current or voltage must start at 0 or above and increase strictly, .+ \(at most (\d+) points\)$''',
+    ),
+    (m) =>
+        'Strom oder Spannung der Tabelle müssen bei 0 oder darüber beginnen und streng steigen (höchstens ${_g(m, 1)} Punkte)',
+  ),
+  (
+    RegExp(
+      r'''^the (?:incremental|apparent) inductance or capacitance must be > 0 everywhere$''',
+    ),
+    (m) => 'Induktivität oder Kapazität müssen überall größer als 0 sein',
+  ),
+  (
+    RegExp(
+      r'''^the apparent inductance or capacitance falls faster than 1/x: .+$''',
+    ),
+    (m) => 'Die Werte fallen schneller als 1/x, der Fluss oder die Ladung würde also abnehmen. Sind es differentielle Werte?',
+  ),
+  (
+    RegExp(
+      r'''^the saturated inductance \((.+) H\) must be below the inductance without bias \((.+) H\)$''',
+    ),
+    (m) =>
+        'Die Restinduktivität (${_g(m, 1)} H) muss kleiner als die Induktivität ohne Strom (${_g(m, 2)} H) sein',
+  ),
+  (
+    RegExp(
+      r'''^the drop of the inductance at the saturation current must be > 0 and leave more than the saturated inductance, got (.+)$''',
+    ),
+    (m) =>
+        'Der Abfall der Induktivität beim Sättigungsstrom muss größer als 0 sein und mehr als die Restinduktivität übrig lassen (Wert: ${_g(m, 1)})',
+  ),
+  (
+    RegExp(
+      r'''^a characteristic needs 2 to (\d+) points with one flux or charge each$''',
+    ),
+    (m) => 'Eine Kennlinie braucht 2 bis ${_g(m, 1)} Punkte',
+  ),
+  (
+    RegExp(r'''^the points of a characteristic must be finite$'''),
+    (m) => 'Die Punkte der Kennlinie müssen endlich sein',
+  ),
+  (
+    RegExp(
+      r'''^current \(or voltage\) and flux \(or charge\) of a characteristic must both increase .+$''',
+    ),
+    (m) => 'Strom (oder Spannung) und Fluss (oder Ladung) der Kennlinie müssen beide steigen',
+  ),
+  (
+    RegExp(r'''^the points of a characteristic lie too close together$'''),
+    (m) => 'Die Punkte der Kennlinie liegen zu dicht beieinander',
+  ),
+  (
+    RegExp(
+      r'''^the (saturation current|drop of the inductance|saturated inductance|core|start temperature) is missing$''',
+    ),
+    (m) => switch (m.group(1)) {
+      'saturation current' => 'Der Sättigungsstrom fehlt',
+      'drop of the inductance' => 'Der Abfall der Induktivität fehlt',
+      'saturated inductance' => 'Die Induktivität in Sättigung fehlt',
+      'core' => 'Der Kern fehlt',
+      _ => 'Die Starttemperatur fehlt',
+    },
+  ),
+  (
+    RegExp(
+      r'''^(.+): the SPICE subset has no saturating inductor and no voltage-dependent capacitor; .+$''',
+    ),
+    (m) =>
+        '${_g(m, 1)}: Der SPICE-Export kennt keine sättigende Spule und keinen spannungsabhängigen Kondensator. Geben Sie dem Bauteil für den Export einen festen Wert',
+  ),
+  (
+    RegExp(
+      r'''^the name "(.+)" belongs to the shared heat sink of the thermal setup: .+$''',
+    ),
+    (m) =>
+        'Der Name „${_g(m, 1)}“ gehört dem gemeinsamen Kühlkörper des Projekts. Geben Sie dem Netz oder der Sonde im Wärmenetz einen anderen Namen',
+  ),
+  (
+    RegExp(r'''^update_interval = (\S+) s is too short: .+$'''),
+    (m) =>
+        'Der Abstand der Nachführung von ${_g(m, 1)} s ist zu kurz für diesen Lauf',
+  ),
+  (
+    RegExp(
+      r'''^junction temperatures over time need the transient analysis$''',
+    ),
+    (m) => 'Der Temperaturverlauf braucht die Analyse „Transient“',
+  ),
+  (
+    RegExp(
+      r'''^load profile: it calculates the junction temperatures: remove the fixed junction temperature of the study$''',
+    ),
+    (m) => 'Das Lastprofil berechnet die Sperrschichttemperaturen selbst. Stellen Sie die Sperrschichttemperatur auf „Gekoppelt“',
+  ),
+  (
+    RegExp(
+      r'''^load profile: an own circuit has no parameter (\S+): use the parameters of its symbols$''',
+    ),
+    (m) =>
+        'Eine eigene Schaltung hat keinen Parameter ${_g(m, 1)}. Nehmen Sie die Parameter ihrer Symbole',
+  ),
+  (
+    RegExp(
+      r'''^load profile: (\S+): the thermal network does not change with time$''',
+    ),
+    (m) => '${_g(m, 1)}: Das Wärmenetz ändert sich im Lastprofil nicht',
+  ),
+  (
+    RegExp(r'''^load profile: it needs a semiconductor with a library part$'''),
+    (m) => 'Das Lastprofil braucht einen Halbleiter mit einem Bauteil aus der Bibliothek',
+  ),
+  (
+    RegExp(
+      r'''^load profile: a channel cannot change the model of a semiconductor$''',
+    ),
+    (m) => 'Eine Spalte des Lastprofils kann das Modell eines Halbleiters nicht ändern',
+  ),
+  (
+    RegExp(
+      r'''^more than (\d+) simulations: the load profile has too many different operating points.*$''',
+    ),
+    (m) =>
+        'Das Lastprofil hat zu viele verschiedene Arbeitspunkte (mehr als ${_g(m, 1)} Simulationen)',
+  ),
+  (
     RegExp(
       r'^simulation\.(\w+) \((.+?)\) is required for the (.+?) study in the '
       r'switching / shooting modes$',
@@ -953,7 +1083,7 @@ final List<_Rule> _rules = [
   ),
   (
     RegExp(r'^not supported: (.*)$', dotAll: true),
-    (m) => 'Nicht unterstützt: ${_g(m, 1)}.',
+    (m) => 'Nicht unterstützt: ${_detail(_g(m, 1))}.',
   ),
   (
     RegExp(r'^calculation failed: (.*)$', dotAll: true),
@@ -1524,6 +1654,91 @@ final List<_Rule> _schematicRules = [
     (m) => '${_g(m, 1)}: Parameter ${_g(m, 2)} fehlt',
   ),
   (
+    RegExp(
+      r'''^(.+): this thermal net already has another given temperature$''',
+    ),
+    (m) =>
+        '${_g(m, 1)}: Dieses Wärmenetz hat schon eine andere vorgegebene Temperatur',
+  ),
+  (
+    RegExp(r'''^(.+): a thermal net has no ground: use the ambient symbol$'''),
+    (m) =>
+        '${_g(m, 1)}: Ein Wärmenetz hat keine Masse. Nehmen Sie das Symbol „Umgebung (Wärme)“',
+  ),
+  (
+    RegExp(
+      r'''^(.+): this net connects a thermal part with the circuit; .+$''',
+    ),
+    (m) =>
+        '${_g(m, 1)}: Dieses Netz verbindet ein Wärmesymbol mit der Schaltung. Wärme kommt nur über das Symbol eines Halbleiters ins Wärmenetz',
+  ),
+  (
+    RegExp(r'''^(.+): pin (\S+) is not connected to any other thermal part$'''),
+    (m) =>
+        '${_g(m, 1)}: Pin ${_g(m, 2)} ist mit keinem anderen Wärmesymbol verbunden',
+  ),
+  (
+    RegExp(
+      r'''^(.+): another net of the thermal network has the name "(.+)"$''',
+    ),
+    (m) =>
+        '${_g(m, 1)}: Ein anderes Netz des Wärmenetzes heißt schon „${_g(m, 2)}“',
+  ),
+  (
+    RegExp(
+      r'''^(.+): this thermal net has a given temperature, so the part has no effect$''',
+    ),
+    (m) =>
+        '${_g(m, 1)}: Dieses Wärmenetz hat eine vorgegebene Temperatur, das Symbol hat hier keine Wirkung',
+  ),
+  (
+    RegExp(r'''^(.+): both pins are on the same thermal net$'''),
+    (m) => '${_g(m, 1)}: Beide Pins liegen auf demselben Wärmenetz',
+  ),
+  (
+    RegExp(r'''^(.+): the circuit has no semiconductor "(.*)"$'''),
+    (m) => _g(m, 2).isEmpty
+        ? '${_g(m, 1)}: Wählen Sie den Halbleiter'
+        : '${_g(m, 1)}: Die Schaltung hat keinen Halbleiter „${_g(m, 2)}“',
+  ),
+  (
+    RegExp(
+      r'''^(.+): (.+) needs a library part: its losses come from the data sheet$''',
+    ),
+    (m) =>
+        '${_g(m, 1)}: ${_g(m, 2)} braucht ein Bauteil aus der Bibliothek, denn die Verluste kommen aus dem Datenblatt',
+  ),
+  (
+    RegExp(r'''^(.+): (.+) is already used by (.+)$'''),
+    (m) => '${_g(m, 1)}: ${_g(m, 2)} wird schon von ${_g(m, 3)} verwendet',
+  ),
+  (
+    RegExp(r'''^(.+): a junction cannot sit at a given temperature: .+$'''),
+    (m) =>
+        '${_g(m, 1)}: Eine Sperrschicht kann nicht an einer vorgegebenen Temperatur liegen. Zeichnen Sie ihren Wärmewiderstand',
+  ),
+  (
+    RegExp(
+      r'''^(.+): the diode has a junction of its own: add a symbol for (.+)$''',
+    ),
+    (m) =>
+        '${_g(m, 1)}: Die Diode hat eine eigene Sperrschicht. Ergänzen Sie ein Symbol für ${_g(m, 2)}',
+  ),
+  (
+    RegExp(
+      r'''^(.+): this part of the thermal network has no path to ambient or a fixed temperature$''',
+    ),
+    (m) =>
+        '${_g(m, 1)}: Dieser Teil des Wärmenetzes hat keinen Weg zur Umgebung oder zu einer festen Temperatur',
+  ),
+  (
+    RegExp(
+      r'''^(.+): the drawn (inductance|capacitance) is (.+), but its characteristic starts at (.+); the simulation uses the characteristic$''',
+    ),
+    (m) =>
+        '${_g(m, 1)}: ${_g(m, 2) == 'inductance' ? 'Die gezeichnete Induktivität' : 'Die gezeichnete Kapazität'} ist ${_g(m, 3)}, die Kennlinie beginnt aber bei ${_g(m, 4)}. Die Simulation rechnet mit der Kennlinie',
+  ),
+  (
     RegExp(r'^(.+?): (.+ must .+)$'),
     (m) => '${_g(m, 1)}: ${_detail(_g(m, 2))}',
   ),
@@ -1533,7 +1748,8 @@ final List<_Rule> _schematicRules = [
 /// (`jouleon_io::schematic::Symbol::label`, the kind in snake case with spaces).
 final RegExp _symbolAt = RegExp(
   r'\b(resistor|capacitor|inductor|voltage source|current source|switch|diode|mosfet|igbt|'
-  r'transformer|vcvs|vccs|op amp|lisn|cm choke|ground|net label|probe) at (\(-?\d+, -?\d+\))',
+  r'transformer|vcvs|vccs|op amp|lisn|cm choke|ground|net label|probe|thermal resistor|thermal capacitor|'
+  r'heat source|fixed temperature|thermal ambient|device heat) at (\(-?\d+, -?\d+\))',
 );
 
 /// [message] with every `<kind> at (x, y)` symbol label in German (`Masse bei (19, 15)`).
@@ -1557,6 +1773,12 @@ String _germanSymbolLabels(String message) =>
         'cm choke' => 'Gleichtaktdrossel',
         'ground' => 'Masse',
         'net label' => 'Netzname',
+        'thermal resistor' => 'Wärmewiderstand',
+        'thermal capacitor' => 'Wärmekapazität',
+        'heat source' => 'Wärmequelle',
+        'fixed temperature' => 'Feste Temperatur',
+        'thermal ambient' => 'Umgebung',
+        'device heat' => 'Verluste eines Halbleiters',
         _ => 'Messpunkt',
       };
       return '$kind bei ${_g(m, 2)}';

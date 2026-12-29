@@ -128,6 +128,7 @@ class CircuitReportData {
     required this.components,
     this.tAmbient,
     this.tSink,
+    this.thermalNodes = const [],
     this.thermalIterations = 0,
     this.sweep,
     this.passives = const [],
@@ -161,6 +162,9 @@ class CircuitReportData {
 
   /// Heat-sink temperature in °C; null without a shared heat sink.
   final double? tSink;
+
+  /// Temperatures of the thermal network drawn in the schematic.
+  final List<ThermalNodeDto> thermalNodes;
 
   /// Fixed-point iterations of the electro-thermal coupling, count.
   final int thermalIterations;

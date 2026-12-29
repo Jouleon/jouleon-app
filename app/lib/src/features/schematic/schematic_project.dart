@@ -137,6 +137,15 @@ class SchematicProjectLink {
     }
   }
 
+  /// Sets the analysis settings of the project's own circuit from the project page; the editor
+  /// shows the same settings while it is linked.
+  void setAnalysis(SchematicSimDto analysis) {
+    ref.read(projectProvider.notifier).setCircuitAnalysis(analysis);
+    if (!ref.read(schematicLinkedProvider)) return;
+    final run = ref.read(schematicRunProvider);
+    ref.read(schematicRunProvider.notifier).set(run.withSettings(analysis));
+  }
+
   /// Writes an editor change into the linked project: the schematic [doc], the run [settings],
   /// or both as one edit. Does nothing when the editor is not linked.
   void syncEditorToProject({SchematicDto? doc, SchematicSimDto? settings}) {

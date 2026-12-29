@@ -51,6 +51,16 @@ class SchematicApi {
     waveform,
   ), () => schematicParamDefs(kind: kind, waveform: waveform));
 
+  /// Parameters of [symbol] that a sweep can change, each with its SI unit (empty for a
+  /// dimensionless one).
+  List<(String, String)> sweepParameters(SchematicSymbolDto symbol) {
+    final units = schematicSweepUnits(symbol: symbol);
+    return [
+      for (final (i, key) in schematicSweepParameters(symbol: symbol).indexed)
+        (key, units[i]),
+    ];
+  }
+
   /// Every symbol kind in palette order.
   List<SchematicSymbolKind> get kinds => _kinds ??= schematicSymbolKinds();
 
