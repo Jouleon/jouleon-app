@@ -195,8 +195,12 @@ class ShellApp {
   }
 
   /// Lets a calculation in Rust finish (real time, unlike the fake clock of the test).
+  ///
+  /// The limit of 60 s only ends a test that hangs. A controlled resonant converter takes 2 to 3 s
+  /// on an idle machine and more than 5 s on a CI runner that works on several test files at once.
   Future<void> waitFor(bool Function() done) async {
-    for (var i = 0; i < 200 && !done(); i++) {
+    final waited = Stopwatch()..start();
+    while (!done() && waited.elapsed < const Duration(seconds: 60)) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 25)),
       );
