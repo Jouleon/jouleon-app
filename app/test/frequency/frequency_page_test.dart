@@ -255,4 +255,43 @@ void main() {
     await tester.tap(find.byIcon(Icons.schema_outlined));
     expect(opened, AppView.schematic);
   });
+
+  testWidgets('a refused value is never calculated, and a range can move up', (
+    tester,
+  ) async {
+    final c = example('controlled-buck');
+    await pump(tester, c);
+    Finder field(String key) =>
+        find.descendant(of: k(key), matching: find.byType(TextField));
+    String shown(String key) =>
+        tester.widget<TextField>(field(key)).controller!.text;
+    final before = c.read(frequencySettingsProvider);
+
+    // Start takes the focus away, which hands over the refused number: no calculation, the reason stays.
+    await tester.enterText(field('frequency.points'), '5000');
+    await tester.tap(k('frequency.start'));
+    await tester.pumpAndSettle();
+    expect(c.read(frequencyProvider).running, isFalse);
+    expect(c.read(frequencyProvider).result, isNull);
+    expect(k('frequency.error'), findsOneWidget);
+    expect(shown('frequency.points'), '5000');
+    expect(c.read(frequencySettingsProvider), before);
+    await tester.enterText(field('frequency.points'), '8');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(k('frequency.error'), findsNothing);
+    expect(c.read(frequencySettingsProvider).points, 8);
+
+    // First above the old end, then the new end: both count.
+    await tester.enterText(field('frequency.fMin'), '100k');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(k('frequency.error'), findsOneWidget);
+    await tester.enterText(field('frequency.fMax'), '1M');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(k('frequency.error'), findsNothing);
+    final s = c.read(frequencySettingsProvider);
+    expect((s.fMin, s.fMax, s.points), (1e5, 1e6, 8));
+  });
 }

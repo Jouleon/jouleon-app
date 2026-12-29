@@ -1500,7 +1500,8 @@ voltage, and stops when its current ends. Start with the examples "Single-phase 
   snubber can ring back through zero: then the time counts to the first forward voltage and comes out short.
 - **Losses.** With a part of the library the project calculates the conduction losses from V_T0 and r_T. The library has
   generic example thyristors only.
-- **Controller.** An output of the kind "Phase shift, firing angle" sets α in periods: 0.25 is 90°.
+- **Controller.** An output of the kind "Phase shift, firing angle" is added to the α of the drawing, in periods: 0.25 fires 90° later. Draw
+  α = 0 if the script gives the whole angle.
 - **Limits.** No reverse recovery, no gate current and no snubber behaviour of its own. SPICE has no common form for a thyristor, so the
   SPICE export of such a circuit is refused.
 

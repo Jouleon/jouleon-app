@@ -183,7 +183,8 @@ class _Settings extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
     final small = Theme.of(context).textTheme.bodySmall;
-    final s = ref.watch(frequencySettingsProvider);
+    final stored = ref.watch(frequencySettingsProvider);
+    final s = ref.watch(frequencyProvider.select((s) => s.draft)) ?? stored;
     final ctl = ref.read(frequencyProvider.notifier);
     final api = ref.read(schematicApiProvider);
     List<String> list(List<String> Function() f) {

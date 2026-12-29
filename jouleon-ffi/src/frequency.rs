@@ -3,8 +3,9 @@
 
 use jouleon_core::circuit::frequency_response::PwmSampling;
 use jouleon_io::{
-    analyse_document_frequency, new_frequency_analysis, CircuitController, FrequencyAnalysis,
-    FrequencyNote, FrequencyQuantity, FrequencyRun, OutputKind, SmallSignal, Study,
+    analyse_document_frequency, new_frequency_analysis, new_loop_frequencies, CircuitController,
+    FrequencyAnalysis, FrequencyNote, FrequencyQuantity, FrequencyRun, OutputKind, SmallSignal,
+    Study,
 };
 
 use crate::api::{ProjectDto, RunControl, Topology};
@@ -144,15 +145,18 @@ pub fn frequency_settings_from_json(
     schematic: SchematicDto,
     settings: SchematicSimDto,
 ) -> Result<FrequencySettingsDto, String> {
-    let start = to_io(&schematic).map_or_else(
-        |_| new_frequency_analysis(&Default::default()),
-        |s| new_frequency_analysis(&s),
-    );
-    // The controller only gives starting values: one that cannot be read has its own message. A
-    // switch state takes no small signal.
-    let output = (settings.controller_json.as_deref())
-        .and_then(|j| serde_json::from_str::<CircuitController>(j).ok())
-        .and_then(|c| (c.outputs.into_iter()).find(|o| o.kind != OutputKind::State));
+    // The controller only gives starting values: one that cannot be read has its own message.
+    let controller = (settings.controller_json.as_deref())
+        .and_then(|j| serde_json::from_str::<CircuitController>(j).ok());
+    let s = to_io(&schematic).unwrap_or_default();
+    let start = match controller.as_ref().filter(|c| c.enabled) {
+        // Frequencies that suit every quantity, the loop gain included.
+        Some(c) => new_loop_frequencies(&s, c),
+        None => new_frequency_analysis(&s),
+    };
+    // A switch state takes no small signal.
+    let output =
+        controller.and_then(|c| (c.outputs.into_iter()).find(|o| o.kind != OutputKind::State));
     // A test signal of 1 % of the range is small and well above rounding.
     let amplitude = match output.as_ref().map(|o| o.kind) {
         Some(OutputKind::Frequency { min, max } | OutputKind::Phase { min, max }) => {
@@ -436,7 +440,9 @@ mod tests {
         assert_eq!(r.curves[0].db, direct.curves[0].db());
         assert_eq!(r.curves[0].phase, direct.curves[0].phase_deg());
         assert_eq!(r.csv.lines().count(), 6);
-        assert_eq!(r.notes[0].kind, "controller_ignored");
+        // The load step of the example, then the controller.
+        let kinds: Vec<_> = r.notes.iter().map(|n| n.kind.as_str()).collect();
+        assert_eq!(kinds, ["slow_switch", "controller_ignored"]);
         assert!(frequency_analyse(s, sim, None, &control).is_ok());
     }
 }

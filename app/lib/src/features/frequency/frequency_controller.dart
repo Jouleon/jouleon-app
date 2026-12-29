@@ -72,6 +72,7 @@ class FrequencyState {
   const FrequencyState({
     this.running = false,
     this.error,
+    this.draft,
     this.result,
     this.inputs,
   });
@@ -80,6 +81,9 @@ class FrequencyState {
 
   /// Why the last action failed.
   final String? error;
+
+  /// Settings with a value that Rust refused: shown, with [error], but neither stored nor calculated.
+  final FrequencySettingsDto? draft;
   final FrequencyRunDto? result;
 
   /// What [result] was calculated from ([frequencyInputsProvider]).
@@ -105,19 +109,32 @@ class FrequencyController extends Notifier<FrequencyState> {
       cancel();
       state = const FrequencyState();
     });
+    // Other stored settings, e.g. from the assistant: the draft is out of date.
+    ref.listen(schematicRunProvider.select((s) => s.settings.frequencyJson), (
+      _,
+      _,
+    ) {
+      if (state.draft != null) {
+        state = FrequencyState(result: state.result, inputs: state.inputs);
+      }
+    });
     return const FrequencyState();
   }
 
-  void _failed(Object e, StackTrace st, {bool keep = false}) {
+  /// With a [draft] the last result stays.
+  void _failed(Object e, StackTrace st, {FrequencySettingsDto? draft}) {
+    final keep = draft != null;
     ErrorReporter.instance.reportFfi(e, st, 'frequency response');
     state = FrequencyState(
       error: localizedError(e),
+      draft: draft,
       result: keep ? state.result : null,
       inputs: keep ? state.inputs : null,
     );
   }
 
-  /// Stores [settings] with the circuit; a value out of range is shown and changes nothing.
+  /// Stores [settings] with the circuit. With a value out of range they stay a draft until the next change
+  /// makes them valid, e.g. a range that moves upwards: first its start, then its end.
   void setSettings(FrequencySettingsDto settings) {
     final run = ref.read(schematicRunProvider);
     try {
@@ -134,13 +151,14 @@ class FrequencyController extends Notifier<FrequencyState> {
         state = FrequencyState(result: state.result, inputs: state.inputs);
       }
     } catch (e, st) {
-      _failed(e, st, keep: true);
+      _failed(e, st, draft: settings);
     }
   }
 
   /// Calculates the frequency response of the circuit in the editor.
   Future<void> start() async {
-    if (state.running) return;
+    // With a draft the message says what is wrong.
+    if (state.running || state.draft != null) return;
     final token = ++_token;
     final inputs = ref.read(frequencyInputsProvider);
     final control = _control = RunControl();
