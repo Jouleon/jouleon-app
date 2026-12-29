@@ -14,6 +14,7 @@ import '../../units.dart';
 import '../../widgets/outline_page.dart';
 import '../report/report_export.dart';
 import '../results/results_view.dart' show RunProgressText;
+import '../schematic/circuit_controller.dart';
 import '../schematic/controller_panel.dart';
 import '../schematic/schematic_api.dart';
 import '../schematic/schematic_fields.dart';
@@ -35,7 +36,6 @@ class CircuitStudyForm extends ConsumerWidget {
     final c = ref.watch(projectProvider.select((s) => s.project.study.circuit));
     if (c == null) return const SizedBox.shrink();
     final theme = Theme.of(context);
-    final ctl = ref.read(projectProvider.notifier);
     final api = ref.read(schematicApiProvider);
     final linked = ref.watch(schematicLinkedProvider);
     List<SchematicDiagnosticDto> diags;
@@ -57,14 +57,8 @@ class CircuitStudyForm extends ConsumerWidget {
         )
         .length;
     final a = c.analysis;
-    void set(SchematicSimDto n) {
-      ctl.setCircuitAnalysis(n);
-      // The editor shows the same settings while it is linked.
-      if (linked) {
-        final run = ref.read(schematicRunProvider.notifier);
-        run.set(ref.read(schematicRunProvider).withSettings(n));
-      }
-    }
+    void set(SchematicSimDto n) =>
+        ref.read(schematicProjectLinkProvider).setAnalysis(n);
 
     SchematicSimDto copy({
       SchematicAnalysis? analysis,
@@ -72,15 +66,12 @@ class CircuitStudyForm extends ConsumerWidget {
       double? hMax,
       double? Function()? period,
       bool? dcStart,
-    }) => SchematicSimDto(
-      analysis: analysis ?? a.analysis,
-      tStop: tStop ?? a.tStop,
-      hMax: hMax ?? a.hMax,
-      period: period != null ? period() : a.period,
-      dcStart: dcStart ?? a.dcStart,
-      controllerJson: a.controllerJson,
-      emcJson: a.emcJson,
-      passivesJson: a.passivesJson,
+    }) => a.copyWith(
+      analysis: analysis,
+      tStop: tStop,
+      hMax: hMax,
+      period: period,
+      dcStart: dcStart,
     );
 
     final transient = a.analysis == SchematicAnalysis.transient;
@@ -325,6 +316,7 @@ class _CircuitProjectResultsState extends ConsumerState<CircuitProjectResults> {
                       tSink: x.tSink,
                       iterations: x.thermalIterations,
                       warnings: x.warnings,
+                      thermalNodes: x.thermalNodes,
                     ),
                   if (st.project case final x? when x.passives.isNotEmpty) ...[
                     const SizedBox(height: 12),

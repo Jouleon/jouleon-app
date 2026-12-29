@@ -4893,6 +4893,9 @@ enum SignalKind {
   /// Energy in J (e.g. the stored magnetic energy of a field device).
   energy,
 
+  /// Temperature in °C of a junction or of a thermal net.
+  temperature,
+
   /// Signal of a controller script: a measured value (V or A), a duty cycle or another number
   /// of the script (no unit), constant from sample to sample.
   controller,

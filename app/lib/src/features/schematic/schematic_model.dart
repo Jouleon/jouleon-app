@@ -30,6 +30,9 @@ extension SymbolEdit on SchematicSymbolDto {
     String? net,
     String? part,
     List<PermeabilityDto>? permeability,
+    String? device,
+    List<double>? pwlT,
+    List<double>? pwlV,
   }) => SchematicSymbolDto(
     name: name ?? this.name,
     kind: kind,
@@ -40,10 +43,12 @@ extension SymbolEdit on SchematicSymbolDto {
     params: params ?? this.params,
     net: net ?? this.net,
     waveform: waveform,
-    pwlT: pwlT,
-    pwlV: pwlV,
+    pwlT: pwlT == null ? this.pwlT : Float64List.fromList(pwlT),
+    pwlV: pwlV == null ? this.pwlV : Float64List.fromList(pwlV),
     permeability: permeability ?? this.permeability,
     part_: part ?? part_,
+    characteristic: characteristic,
+    device: device ?? this.device,
   );
 
   /// Position as a grid point.
@@ -80,21 +85,7 @@ extension SymbolEdit on SchematicSymbolDto {
 
   /// With the PWL points [t] (s) and [v] (V or A).
   SchematicSymbolDto withPwl(List<double> t, List<double> v) =>
-      SchematicSymbolDto(
-        name: name,
-        kind: kind,
-        x: x,
-        y: y,
-        rotation: rotation,
-        mirror: mirror,
-        params: params,
-        net: net,
-        waveform: waveform,
-        pwlT: Float64List.fromList(t),
-        pwlV: Float64List.fromList(v),
-        permeability: permeability,
-        part_: part_,
-      );
+      copyWith(pwlT: t, pwlV: v);
 }
 
 extension WireEdit on SchematicWireDto {
@@ -285,6 +276,8 @@ bool sameSymbol(SchematicSymbolDto a, SchematicSymbolDto b) =>
     a.mirror == b.mirror &&
     a.net == b.net &&
     a.waveform == b.waveform &&
+    a.characteristic == b.characteristic &&
+    a.device == b.device &&
     _listEq(a.params, b.params, (p, q) => p == q) &&
     _listEq(a.pwlT.toList(), b.pwlT.toList(), (p, q) => p == q) &&
     _listEq(a.pwlV.toList(), b.pwlV.toList(), (p, q) => p == q);

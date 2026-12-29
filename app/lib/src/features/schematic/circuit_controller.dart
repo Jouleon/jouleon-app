@@ -126,43 +126,46 @@ class CircuitController {
   );
 }
 
+/// Edited copies of the analysis settings; a function sets a value that can be `null`.
+extension SimEdit on SchematicSimDto {
+  SchematicSimDto copyWith({
+    SchematicAnalysis? analysis,
+    double? tStop,
+    double? hMax,
+    double? Function()? period,
+    bool? dcStart,
+    String? Function()? controllerJson,
+    String? Function()? emcJson,
+    String? Function()? passivesJson,
+    JunctionOverTimeDto? Function()? junctionOverTime,
+  }) => SchematicSimDto(
+    analysis: analysis ?? this.analysis,
+    tStop: tStop ?? this.tStop,
+    hMax: hMax ?? this.hMax,
+    period: period != null ? period() : this.period,
+    dcStart: dcStart ?? this.dcStart,
+    controllerJson: controllerJson != null
+        ? controllerJson()
+        : this.controllerJson,
+    emcJson: emcJson != null ? emcJson() : this.emcJson,
+    passivesJson: passivesJson != null ? passivesJson() : this.passivesJson,
+    junctionOverTime: junctionOverTime != null
+        ? junctionOverTime()
+        : this.junctionOverTime,
+  );
+}
+
 /// [s] with the controller [json] (`null`: none).
 SchematicSimDto withController(SchematicSimDto s, String? json) =>
-    SchematicSimDto(
-      analysis: s.analysis,
-      tStop: s.tStop,
-      hMax: s.hMax,
-      period: s.period,
-      dcStart: s.dcStart,
-      controllerJson: json,
-      emcJson: s.emcJson,
-      passivesJson: s.passivesJson,
-    );
+    s.copyWith(controllerJson: () => json);
 
 /// [s] with the settings [json] of the EMC view (`null`: the defaults).
-SchematicSimDto withEmc(SchematicSimDto s, String? json) => SchematicSimDto(
-  analysis: s.analysis,
-  tStop: s.tStop,
-  hMax: s.hMax,
-  period: s.period,
-  dcStart: s.dcStart,
-  controllerJson: s.controllerJson,
-  emcJson: json,
-  passivesJson: s.passivesJson,
-);
+SchematicSimDto withEmc(SchematicSimDto s, String? json) =>
+    s.copyWith(emcJson: () => json);
 
 /// [s] with the data [json] for the losses of passive parts (`null`: none).
 SchematicSimDto withPassives(SchematicSimDto s, String? json) =>
-    SchematicSimDto(
-      analysis: s.analysis,
-      tStop: s.tStop,
-      hMax: s.hMax,
-      period: s.period,
-      dcStart: s.dcStart,
-      controllerJson: s.controllerJson,
-      emcJson: s.emcJson,
-      passivesJson: json,
-    );
+    s.copyWith(passivesJson: () => json);
 
 /// The settings [json] of the EMC view without what belongs to one drawing: the filter, which names its nets, and
 /// the cables and loops of the estimate of the radiated emission with their currents. The limits stay.

@@ -1103,6 +1103,11 @@ pw.Widget _circuitDeviceSummary(CircuitReportData data) {
         currentL10n.reportDeviceSummarySink(formatCelsius(t)),
       if (data.thermalIterations > 0)
         currentL10n.reportDeviceSummaryIterations(data.thermalIterations),
+      if (data.thermalNodes.isNotEmpty)
+        currentL10n.projectThermalNodes(
+          [for (final n in data.thermalNodes) '${n.name} ${formatCelsius(n.t)}']
+              .join(', '),
+        ),
     ].join(' · '),
     size: 9,
   );
@@ -1110,6 +1115,7 @@ pw.Widget _circuitDeviceSummary(CircuitReportData data) {
 
 pw.Widget _circuitDeviceTable(List<CircuitDeviceDto> devices) {
   final sum = devices.fold<double>(0, (a, d) => a + _deviceTotal(d));
+  final overTime = devices.any((d) => d.tJPeak != null);
   return _table(
     [
       currentL10n.reportTablePart,
@@ -1118,7 +1124,11 @@ pw.Widget _circuitDeviceTable(List<CircuitDeviceDto> devices) {
       currentL10n.reportTableSwitching,
       currentL10n.reportTableRecovery,
       currentL10n.reportTableSum,
-      'T_j',
+      if (overTime) ...[
+        currentL10n.projectDevicesColumnTjMean,
+        currentL10n.projectDevicesColumnTjPeak,
+      ] else
+        'T_j',
     ],
     [
       for (final d in devices)
@@ -1130,8 +1140,22 @@ pw.Widget _circuitDeviceTable(List<CircuitDeviceDto> devices) {
           _w(d.reverseRecoveryW),
           _w(_deviceTotal(d)),
           formatCelsius(d.tJ),
+          if (overTime)
+            switch (d.tJPeak) {
+              null => '–',
+              final t => formatCelsius(t),
+            },
         ],
-      [currentL10n.reportTableSum, '', '', '', '', _w(sum), ''],
+      [
+        currentL10n.reportTableSum,
+        '',
+        '',
+        '',
+        '',
+        _w(sum),
+        '',
+        if (overTime) '',
+      ],
     ],
     numericFrom: 2,
   );

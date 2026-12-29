@@ -201,6 +201,7 @@ CircuitReportData collectCircuitReportData(WidgetRef ref, ProjectDto project) {
     windowEnd: run.windowEnd,
     tAmbient: x?.tAmbient,
     tSink: x?.tSink,
+    thermalNodes: x?.thermalNodes ?? const [],
     thermalIterations: x?.thermalIterations ?? 0,
     version: api.version(),
     date: api.now(),

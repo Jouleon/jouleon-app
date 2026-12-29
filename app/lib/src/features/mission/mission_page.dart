@@ -18,10 +18,14 @@ import '../../units.dart';
 import '../../widgets/line_plot.dart';
 import '../../widgets/outline_page.dart';
 import '../../widgets/segment_label.dart';
+import '../project/circuit_parts.dart'
+    show circuitSweepTargets, sweepTargetLabel;
 import '../project/project_controller.dart';
 import '../project/project_edit.dart';
 import '../results/results_format.dart'
     show inductorDeviceId, resultDeviceLabel;
+import '../schematic/schematic_api.dart';
+import '../schematic/schematic_texts.dart' show isThermalKind;
 import '../start/start_actions.dart';
 import '../studies/study_files.dart';
 import '../studies/study_run.dart';
@@ -99,9 +103,15 @@ class MissionPage extends ConsumerWidget {
             children: [
               FilledButton.icon(
                 key: const Key('mission.create'),
-                onPressed: () => setProfile(
-                  loadProfileNew(loadCurrent: projectLoadCurrent(project)),
-                ),
+                onPressed: () => setProfile(switch (project.study.circuit) {
+                  null => loadProfileNew(
+                    loadCurrent: projectLoadCurrent(project),
+                  ),
+                  final c => circuitLoadProfileNew(
+                    schematic: c.schematic,
+                    tAmbient: project.thermal.tAmbient,
+                  ),
+                }),
                 icon: const Icon(Icons.add),
                 label: Text(context.l10n.missionCreateButton),
               ),
@@ -122,7 +132,7 @@ class MissionPage extends ConsumerWidget {
             profile: profile,
             onChanged: setProfile,
             onImport: () => _importCsv(context, ref, setProfile),
-            onExport: () => _exportCsv(context, ref, profile),
+            onExport: () => _exportCsv(context, ref),
           ),
           const SizedBox(height: 16),
           const _MissionResults(),
@@ -142,20 +152,18 @@ class MissionPage extends ConsumerWidget {
     if (path == null) return;
     try {
       final old = ref.read(projectProvider).project.loadProfile;
-      var p = loadProfileFromCsv(text: await fs.read(path));
+      var p = projectLoadProfileFromCsv(
+        text: await fs.read(path),
+        file: ref.read(projectProvider).file,
+      );
       if (old != null) {
         // The CSV holds the time series only; keep the options of the current profile.
-        p = LoadProfileDto(
+        p = _copy(
+          old,
           channels: p.channels,
+          circuitChannels: p.circuitChannels,
           time: p.time,
           values: p.values,
-          interpolation: old.interpolation,
-          repeat: old.repeat,
-          hMax: old.hMax,
-          cSink: old.cSink,
-          recordEvery: old.recordEvery,
-          rainflowHysteresis: old.rainflowHysteresis,
-          lifetime: old.lifetime,
         );
       }
       setProfile(p);
@@ -175,11 +183,7 @@ class MissionPage extends ConsumerWidget {
     }
   }
 
-  static Future<void> _exportCsv(
-    BuildContext context,
-    WidgetRef ref,
-    LoadProfileDto profile,
-  ) async {
+  static Future<void> _exportCsv(BuildContext context, WidgetRef ref) async {
     final fs = ref.read(studyFilesProvider);
     final messenger = ScaffoldMessenger.of(context);
     String message;
@@ -188,7 +192,10 @@ class MissionPage extends ConsumerWidget {
         suggestedName: context.l10n.missionSuggestedFile,
       );
       if (path == null) return;
-      await fs.write(path, loadProfileToCsv(profile: profile));
+      await fs.write(
+        path,
+        projectLoadProfileToCsv(file: ref.read(projectProvider).file),
+      );
       message = currentL10n.missionExported(displayPath(path));
     } catch (e) {
       message = currentL10n.missionExportFailed(localizedError(e));
@@ -202,6 +209,7 @@ class MissionPage extends ConsumerWidget {
 LoadProfileDto _copy(
   LoadProfileDto p, {
   List<ProjectParameterDto>? channels,
+  List<CircuitChannelDto>? circuitChannels,
   Float64List? time,
   List<Float64List>? values,
   ProfileInterpolationDto? interpolation,
@@ -213,6 +221,7 @@ LoadProfileDto _copy(
   LifetimeModelDto? Function()? lifetime,
 }) => LoadProfileDto(
   channels: channels ?? p.channels,
+  circuitChannels: circuitChannels ?? p.circuitChannels,
   time: time ?? p.time,
   values: values ?? p.values,
   interpolation: interpolation ?? p.interpolation,
@@ -372,6 +381,64 @@ class _LifetimeOptions extends StatelessWidget {
   }
 }
 
+/// A column of the profile: a parameter of the project ([parameter]) or of a symbol of the own circuit
+/// ([circuit]), with the label and unit it is shown with.
+class _Column {
+  const _Column(this.label, this.unit, {this.parameter, this.circuit});
+
+  final String label, unit;
+  final ProjectParameterDto? parameter;
+  final CircuitChannelDto? circuit;
+
+  String get title => unit.isEmpty ? label : '$label [$unit]';
+}
+
+/// The columns that the project offers.
+List<_Column> _columnsOf(ProjectFileDto file, SchematicApi api) {
+  final c = file.project.study.circuit;
+  if (c == null) {
+    return [
+      for (final i in projectParameters(file: file))
+        if (i.available)
+          _Column(
+            parameterLabel(i.parameter),
+            parameterUnit(i),
+            parameter: i.parameter,
+          ),
+    ];
+  }
+  final thermal = {
+    for (final s in c.schematic.symbols)
+      if (isThermalKind(s.kind)) s.name,
+  };
+  return [
+    for (final i in projectParameters(file: file))
+      if (i.parameter == ProjectParameterDto.ambientTemperature)
+        _Column(
+          parameterLabel(i.parameter),
+          parameterUnit(i),
+          parameter: i.parameter,
+        ),
+    for (final (t, unit) in circuitSweepTargets(api, c))
+      if (t.symbol.isNotEmpty && !thermal.contains(t.symbol))
+        _Column(
+          sweepTargetLabel(t),
+          unit,
+          circuit: CircuitChannelDto(symbol: t.symbol, parameter: t.parameter),
+        ),
+  ];
+}
+
+/// The columns of [p], in the order of its values; one the project does not know has no unit.
+List<_Column> _profileColumns(LoadProfileDto p, List<_Column> offered) => [
+  for (final c in p.channels)
+    offered.where((o) => o.parameter == c).firstOrNull ??
+        _Column(parameterLabel(c), '', parameter: c),
+  for (final c in p.circuitChannels)
+    offered.where((o) => o.circuit == c).firstOrNull ??
+        _Column('${c.symbol}.${c.parameter}', '', circuit: c),
+];
+
 class _ProfileEditor extends ConsumerWidget {
   const _ProfileEditor({
     required this.profile,
@@ -389,14 +456,15 @@ class _ProfileEditor extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final file = ref.watch(projectProvider.select((s) => s.file));
-    final infos = {
-      for (final i in projectParameters(file: file)) i.parameter: i,
-    };
-    final unused = [
-      for (final i in infos.values)
-        if (i.available && !profile.channels.contains(i.parameter)) i,
-    ];
     final p = profile;
+    final offered = _columnsOf(file, ref.read(schematicApiProvider));
+    final columns = _profileColumns(p, offered);
+    final unused = [
+      for (final o in offered)
+        if (!p.channels.contains(o.parameter) &&
+            !p.circuitChannels.contains(o.circuit))
+          o,
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -476,7 +544,7 @@ class _ProfileEditor extends ConsumerWidget {
         const SizedBox(height: 12),
         _LifetimeOptions(profile: p, onChanged: onChanged),
         const SizedBox(height: 12),
-        _ProfileTable(profile: p, infos: infos, onChanged: onChanged),
+        _ProfileTable(profile: p, columns: columns, onChanged: onChanged),
         Wrap(
           spacing: 8,
           children: [
@@ -494,7 +562,7 @@ class _ProfileEditor extends ConsumerWidget {
                     values: [
                       ...p.values,
                       p.values.isEmpty
-                          ? Float64List(p.channels.length)
+                          ? Float64List(columns.length)
                           : Float64List.fromList(p.values.last),
                     ],
                   ),
@@ -504,28 +572,30 @@ class _ProfileEditor extends ConsumerWidget {
               label: Text(context.l10n.missionAddRowButton),
             ),
             if (unused.isNotEmpty)
-              PopupMenuButton<ParameterInfo>(
+              PopupMenuButton<_Column>(
                 key: const Key('mission.addChannel'),
                 tooltip: context.l10n.missionAddColumnTooltip,
-                onSelected: (i) => onChanged(
-                  _copy(
-                    p,
-                    channels: [...p.channels, i.parameter],
-                    // Placeholder 0; the user enters the values.
-                    values: [
-                      for (final r in p.values) Float64List.fromList([...r, 0]),
-                    ],
-                  ),
-                ),
-                itemBuilder: (_) => [
-                  for (final i in unused)
-                    PopupMenuItem(
-                      value: i,
-                      child: Text(
-                        '${parameterLabel(i.parameter)}'
-                        '${parameterUnit(i).isEmpty ? '' : ' [${parameterUnit(i)}]'}',
-                      ),
+                onSelected: (o) {
+                  // The parameters of the project come before those of the circuit.
+                  final at = o.parameter == null
+                      ? columns.length
+                      : p.channels.length;
+                  onChanged(
+                    _copy(
+                      p,
+                      channels: [...p.channels, ?o.parameter],
+                      circuitChannels: [...p.circuitChannels, ?o.circuit],
+                      // Placeholder 0; the user enters the values.
+                      values: [
+                        for (final r in p.values)
+                          Float64List.fromList([...r]..insert(at, 0)),
+                      ],
                     ),
+                  );
+                },
+                itemBuilder: (_) => [
+                  for (final o in unused)
+                    PopupMenuItem(value: o, child: Text(o.title)),
                 ],
                 child: Padding(
                   padding: EdgeInsets.all(8),
@@ -546,7 +616,7 @@ class _ProfileEditor extends ConsumerWidget {
           level: 2,
           style: theme.textTheme.titleSmall,
         ),
-        _ProfilePlot(profile: p, infos: infos),
+        _ProfilePlot(profile: p, columns: columns),
       ],
     );
   }
@@ -555,12 +625,12 @@ class _ProfileEditor extends ConsumerWidget {
 class _ProfileTable extends StatelessWidget {
   const _ProfileTable({
     required this.profile,
-    required this.infos,
+    required this.columns,
     required this.onChanged,
   });
 
   final LoadProfileDto profile;
-  final Map<ProjectParameterDto, ParameterInfo> infos;
+  final List<_Column> columns;
   final ValueChanged<LoadProfileDto?> onChanged;
 
   static const _cell = 170.0;
@@ -582,18 +652,17 @@ class _ProfileTable extends StatelessWidget {
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: SizedBox(
-        width: _cell * (p.channels.length + 1) + 60,
+        width: _cell * (columns.length + 1) + 60,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
                 header(context.l10n.missionTimeHeader),
-                for (var c = 0; c < p.channels.length; c++)
+                for (var c = 0; c < columns.length; c++)
                   header(
-                    '${parameterLabel(p.channels[c])}'
-                    '${_unit(c).isEmpty ? '' : ' [${_unit(c)}]'}',
-                    action: p.channels.length > 1
+                    columns[c].title,
+                    action: columns.length > 1
                         ? IconButton(
                             key: Key('mission.removeChannel.$c'),
                             tooltip: context.l10n.missionRemoveColumnTooltip,
@@ -602,7 +671,15 @@ class _ProfileTable extends StatelessWidget {
                             onPressed: () => onChanged(
                               _copy(
                                 p,
-                                channels: [...p.channels]..removeAt(c),
+                                channels: [
+                                  for (final (k, x) in p.channels.indexed)
+                                    if (k != c) x,
+                                ],
+                                circuitChannels: [
+                                  for (final (k, x)
+                                      in p.circuitChannels.indexed)
+                                    if (k + p.channels.length != c) x,
+                                ],
                                 values: [
                                   for (final r in p.values)
                                     Float64List.fromList([...r]..removeAt(c)),
@@ -628,16 +705,19 @@ class _ProfileTable extends StatelessWidget {
                       final t = Float64List.fromList(p.time)..[i] = v;
                       onChanged(_copy(p, time: t));
                     }),
-                    for (var c = 0; c < p.channels.length; c++)
-                      _cellField('mission.v.$i.$c', p.values[i][c], _unit(c), (
-                        v,
-                      ) {
-                        final vs = [
-                          for (final r in p.values) Float64List.fromList(r),
-                        ];
-                        vs[i][c] = v;
-                        onChanged(_copy(p, values: vs));
-                      }),
+                    for (var c = 0; c < columns.length; c++)
+                      _cellField(
+                        'mission.v.$i.$c',
+                        p.values[i][c],
+                        columns[c].unit,
+                        (v) {
+                          final vs = [
+                            for (final r in p.values) Float64List.fromList(r),
+                          ];
+                          vs[i][c] = v;
+                          onChanged(_copy(p, values: vs));
+                        },
+                      ),
                     if (rows > 2)
                       IconButton(
                         key: Key('mission.removeRow.$i'),
@@ -661,11 +741,6 @@ class _ProfileTable extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  String _unit(int c) {
-    final i = infos[profile.channels[c]];
-    return i == null ? '' : parameterUnit(i);
   }
 
   Widget _cellField(
@@ -693,10 +768,10 @@ class _ProfileTable extends StatelessWidget {
 /// its own y axis per unit (load current in A, ambient temperature in °C …), like the Plot
 /// page, sharing the visible time range.
 class _ProfilePlot extends StatefulWidget {
-  const _ProfilePlot({required this.profile, required this.infos});
+  const _ProfilePlot({required this.profile, required this.columns});
 
   final LoadProfileDto profile;
-  final Map<ProjectParameterDto, ParameterInfo> infos;
+  final List<_Column> columns;
 
   /// Height of one pane in logical px.
   static const double paneHeight = 180;
@@ -723,7 +798,7 @@ class _ProfilePlotState extends State<_ProfilePlot> {
     final step = p.interpolation == ProfileInterpolationDto.step;
     // Channels per unit, in order of first appearance.
     final byUnit = <String, List<PlotSeries>>{};
-    for (var c = 0; c < p.channels.length; c++) {
+    for (final (c, column) in widget.columns.indexed) {
       final xs = <double>[], ys = <double>[];
       for (var i = 0; i < p.time.length; i++) {
         if (step && i > 0) {
@@ -734,11 +809,9 @@ class _ProfilePlotState extends State<_ProfilePlot> {
         ys.add(p.values[i][c]);
       }
       final x = Float64List.fromList(xs), y = Float64List.fromList(ys);
-      final info = widget.infos[p.channels[c]];
-      final u = info == null ? '' : parameterUnit(info);
-      (byUnit[u] ??= []).add(
+      (byUnit[column.unit] ??= []).add(
         PlotSeries(
-          label: '${parameterLabel(p.channels[c])}${u.isEmpty ? '' : ' [$u]'}',
+          label: column.title,
           color: plotPalette[c % plotPalette.length],
           decimate: (lo, hi, _) => samplesInRange(x, y, lo, hi),
         ),

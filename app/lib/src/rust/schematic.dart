@@ -15,9 +15,9 @@ import 'params.dart';
 import 'passive_loss.dart';
 import 'transformer.dart';
 
-// These functions are ignored because they are not marked as `pub`: `analysis_from_io`, `analysis_to_io`, `anti_params`, `anti`, `choke_core`, `circuit_document`, `circuit_key_unit`, `controller_from_json`, `controller_signal_name`, `controller_to_json`, `default_data`, `defs`, `device_dto`, `diagnostic`, `element_power_dto`, `flag`, `flag`, `from_core`, `from_io`, `gate_params`, `gate`, `get`, `grid`, `held`, `index`, `kind_from_io`, `kind_of`, `kind_to_io`, `new`, `param`, `part_defs`, `pins_of`, `point`, `prefix`, `rotation`, `run_dto`, `schematic_error`, `signals`, `study_schematic`, `symbol_data`, `symbol_from_io`, `symbol_to_io`, `to_core`, `to_io`, `transformer_core`, `waveform_params`, `waveform`, `winding`
+// These functions are ignored because they are not marked as `pub`: `analysis_from_io`, `analysis_to_io`, `anti_params`, `anti`, `choke_core`, `circuit_document`, `circuit_key_unit`, `controller_from_json`, `controller_signal_name`, `controller_to_json`, `default_data`, `defs`, `device_dto`, `diagnostic`, `element_power_dto`, `flag`, `flag`, `from_core`, `from_io`, `from_symbol`, `gate_params`, `gate`, `get`, `grid`, `held`, `index`, `kind_from_io`, `kind_of`, `kind_to_io`, `new`, `over_time_from_io`, `over_time_to_io`, `param`, `part_defs`, `pins_of`, `point`, `prefix`, `rotation`, `run_dto`, `schematic_error`, `signals`, `study_schematic`, `sweep_unit`, `symbol_data`, `to_core`, `to_io`, `to_symbol`, `transformer_core`, `waveform_params`, `waveform`, `winding`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Params`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `hash`, `hash`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `hash`, `hash`
 
 /// An empty schematic (no title, no symbols).
 SchematicDto schematicNew() =>
@@ -189,6 +189,11 @@ Future<CircuitSweepRunDto> projectCircuitSweep({
 List<String> schematicSweepParameters({required SchematicSymbolDto symbol}) =>
     RustLib.instance.api.crateSchematicSchematicSweepParameters(symbol: symbol);
 
+/// SI units of the keys of [`schematic_sweep_parameters`], in their order; empty for a dimensionless one.
+/// Errors: the symbol's conversion errors.
+List<String> schematicSweepUnits({required SchematicSymbolDto symbol}) =>
+    RustLib.instance.api.crateSchematicSchematicSweepUnits(symbol: symbol);
+
 /// Checks the project's one-axis own-circuit sweep (`jouleon_io::circuit_sweep_of`) against
 /// the project (symbol and parameter exist, 1 to 200 finite values); `None` when it is fine or
 /// there is no sweep, else the message. Kept for one release; new code checks any sweep with
@@ -303,6 +308,10 @@ class CircuitDeviceDto {
   /// Maximum junction temperature T_j,max of the part in °C; `None` when unknown.
   final double? tJMax;
 
+  /// Highest junction temperature of the averaging window in °C; `None` without temperatures over
+  /// time.
+  final double? tJPeak;
+
   const CircuitDeviceDto({
     required this.name,
     required this.symbol,
@@ -313,6 +322,7 @@ class CircuitDeviceDto {
     required this.reverseRecoveryW,
     required this.tJ,
     this.tJMax,
+    this.tJPeak,
   });
 
   @override
@@ -325,7 +335,8 @@ class CircuitDeviceDto {
       switchingW.hashCode ^
       reverseRecoveryW.hashCode ^
       tJ.hashCode ^
-      tJMax.hashCode;
+      tJMax.hashCode ^
+      tJPeak.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -340,7 +351,8 @@ class CircuitDeviceDto {
           switchingW == other.switchingW &&
           reverseRecoveryW == other.reverseRecoveryW &&
           tJ == other.tJ &&
-          tJMax == other.tJMax;
+          tJMax == other.tJMax &&
+          tJPeak == other.tJPeak;
 }
 
 /// Result of [`project_circuit_simulate`].
@@ -367,6 +379,9 @@ class CircuitProjectRunDto {
   /// Heat-sink temperature in °C of a shared heat sink; `None` otherwise.
   final double? tSink;
 
+  /// Temperatures of the thermal network drawn in the schematic; empty without one.
+  final List<ThermalNodeDto> thermalNodes;
+
   /// Fixed-point iterations of the electro-thermal coupling, count.
   final int thermalIterations;
 
@@ -382,6 +397,7 @@ class CircuitProjectRunDto {
     required this.pSourcesW,
     this.tAmbient,
     this.tSink,
+    required this.thermalNodes,
     required this.thermalIterations,
     required this.warnings,
   });
@@ -395,6 +411,7 @@ class CircuitProjectRunDto {
       pSourcesW.hashCode ^
       tAmbient.hashCode ^
       tSink.hashCode ^
+      thermalNodes.hashCode ^
       thermalIterations.hashCode ^
       warnings.hashCode;
 
@@ -410,6 +427,7 @@ class CircuitProjectRunDto {
           pSourcesW == other.pSourcesW &&
           tAmbient == other.tAmbient &&
           tSink == other.tSink &&
+          thermalNodes == other.thermalNodes &&
           thermalIterations == other.thermalIterations &&
           warnings == other.warnings;
 }
@@ -535,6 +553,58 @@ class GridPointDto {
           runtimeType == other.runtimeType &&
           x == other.x &&
           y == other.y;
+}
+
+/// Junction temperatures over time (mirrors `jouleon_io::JunctionOverTime`).
+class JunctionOverTimeDto {
+  /// Temperatures at the start.
+  final JunctionStartKind start;
+
+  /// Start temperature in °C for `Temperature`; `None` for the other kinds.
+  final double? tStart;
+
+  /// Time in s (> 0) after which the on-state values follow the temperature again; `None`: one
+  /// period of the highest switching frequency.
+  final double? updateInterval;
+
+  /// Heat capacity of the shared heat sink of the project in J/K (≥ 0); `None`: 0.
+  final double? cSink;
+
+  const JunctionOverTimeDto({
+    required this.start,
+    this.tStart,
+    this.updateInterval,
+    this.cSink,
+  });
+
+  @override
+  int get hashCode =>
+      start.hashCode ^
+      tStart.hashCode ^
+      updateInterval.hashCode ^
+      cSink.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is JunctionOverTimeDto &&
+          runtimeType == other.runtimeType &&
+          start == other.start &&
+          tStart == other.tStart &&
+          updateInterval == other.updateInterval &&
+          cSink == other.cSink;
+}
+
+/// Temperatures at the start of a run with [`JunctionOverTimeDto`].
+enum JunctionStartKind {
+  /// Everything at the ambient temperature.
+  ambient,
+
+  /// The steady state of the mean losses.
+  steadyState,
+
+  /// Everything at [`JunctionOverTimeDto::t_start`].
+  temperature,
 }
 
 /// A point of a permeability curve (mirrors `jouleon_core::emc::PermeabilityPoint`).
@@ -990,6 +1060,10 @@ class SchematicSimDto {
   /// file (`crate::passive_loss`); `None`: none.
   final String? passivesJson;
 
+  /// Transient of a project with library parts: junction temperatures over time; `None`: the steady
+  /// state of the mean losses.
+  final JunctionOverTimeDto? junctionOverTime;
+
   const SchematicSimDto({
     required this.analysis,
     required this.tStop,
@@ -999,6 +1073,7 @@ class SchematicSimDto {
     this.controllerJson,
     this.emcJson,
     this.passivesJson,
+    this.junctionOverTime,
   });
 
   @override
@@ -1010,7 +1085,8 @@ class SchematicSimDto {
       dcStart.hashCode ^
       controllerJson.hashCode ^
       emcJson.hashCode ^
-      passivesJson.hashCode;
+      passivesJson.hashCode ^
+      junctionOverTime.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1024,7 +1100,8 @@ class SchematicSimDto {
           dcStart == other.dcStart &&
           controllerJson == other.controllerJson &&
           emcJson == other.emcJson &&
-          passivesJson == other.passivesJson;
+          passivesJson == other.passivesJson &&
+          junctionOverTime == other.junctionOverTime;
 }
 
 /// A placed symbol (mirrors `jouleon_io::schematic::Symbol`).
@@ -1071,6 +1148,14 @@ class SchematicSymbolDto {
   /// string for none (the ideal element as given).
   final String part_;
 
+  /// Characteristic of an inductor that saturates or of a capacitor that depends on the voltage: the
+  /// JSON object `params.saturation` or `params.bias` of the project file ([`crate::nonlinear`]);
+  /// `None` for a constant value and for other kinds.
+  final String? characteristic;
+
+  /// `DeviceHeat`: name of the diode, MOSFET or IGBT symbol, or `<name>.diode`; `None` for other kinds.
+  final String? device;
+
   const SchematicSymbolDto({
     required this.name,
     required this.kind,
@@ -1085,6 +1170,8 @@ class SchematicSymbolDto {
     required this.pwlV,
     required this.permeability,
     required this.part_,
+    this.characteristic,
+    this.device,
   });
 
   @override
@@ -1101,7 +1188,9 @@ class SchematicSymbolDto {
       pwlT.hashCode ^
       pwlV.hashCode ^
       permeability.hashCode ^
-      part_.hashCode;
+      part_.hashCode ^
+      characteristic.hashCode ^
+      device.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1120,7 +1209,9 @@ class SchematicSymbolDto {
           pwlT == other.pwlT &&
           pwlV == other.pwlV &&
           permeability == other.permeability &&
-          part_ == other.part_;
+          part_ == other.part_ &&
+          characteristic == other.characteristic &&
+          device == other.device;
 }
 
 /// Kind of a schematic symbol (mirrors `jouleon_io::schematic::SymbolKind`).
@@ -1190,8 +1281,26 @@ enum SchematicSymbolKind {
   /// Net label, one pin.
   netLabel,
 
-  /// Voltage probe, one pin.
+  /// Voltage probe, one pin; on a thermal net it shows the temperature.
   probe,
+
+  /// Thermal resistance between two thermal nets, pins `a`, `b`.
+  thermalResistor,
+
+  /// Heat capacity of a thermal net, one pin.
+  thermalCapacitor,
+
+  /// Constant heat flow into a thermal net, one pin.
+  heatSource,
+
+  /// Given temperature of a thermal net, one pin.
+  fixedTemperature,
+
+  /// Ambient temperature of the project, one pin.
+  thermalAmbient,
+
+  /// The thermal net that the losses of a semiconductor heat, one pin.
+  deviceHeat,
 }
 
 /// An orthogonal wire through `points` (grid units).
@@ -1228,4 +1337,26 @@ enum SourceWaveformKind {
 
   /// Piecewise linear through [`SchematicSymbolDto::pwl_t`] / [`SchematicSymbolDto::pwl_v`].
   pwl,
+}
+
+/// Temperature of a net of the drawn thermal network (mirrors `jouleon_io::CircuitNodeTemperature`).
+class ThermalNodeDto {
+  /// Name of the net or of its probe.
+  final String name;
+
+  /// Temperature in °C, over time the mean of the averaging window.
+  final double t;
+
+  const ThermalNodeDto({required this.name, required this.t});
+
+  @override
+  int get hashCode => name.hashCode ^ t.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ThermalNodeDto &&
+          runtimeType == other.runtimeType &&
+          name == other.name &&
+          t == other.t;
 }

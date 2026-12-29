@@ -760,6 +760,7 @@ mod tests {
                 controller_json: None,
                 emc_json: None,
                 passives_json: None,
+                junction_over_time: None,
             },
             &RunControl::new(),
         )

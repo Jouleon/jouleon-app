@@ -20,6 +20,7 @@ import 'frb_generated.dart';
 import 'magnetics.dart';
 import 'measurement.dart';
 import 'mission.dart';
+import 'nonlinear.dart';
 import 'optimizer.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated_web.dart';
@@ -446,6 +447,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CapacitorLoss dco_decode_box_autoadd_capacitor_loss(dynamic raw);
 
   @protected
+  CharacteristicCurveDto dco_decode_box_autoadd_characteristic_curve_dto(
+    dynamic raw,
+  );
+
+  @protected
+  CharacteristicDto dco_decode_box_autoadd_characteristic_dto(dynamic raw);
+
+  @protected
   ChatPromptDto dco_decode_box_autoadd_chat_prompt_dto(dynamic raw);
 
   @protected
@@ -548,6 +557,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int dco_decode_box_autoadd_i_32(dynamic raw);
 
   @protected
+  InductorCoreDto dco_decode_box_autoadd_inductor_core_dto(dynamic raw);
+
+  @protected
   InductorDesignDto dco_decode_box_autoadd_inductor_design_dto(dynamic raw);
 
   @protected
@@ -558,6 +570,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   JunctionCaseDto dco_decode_box_autoadd_junction_case_dto(dynamic raw);
+
+  @protected
+  JunctionOverTimeDto dco_decode_box_autoadd_junction_over_time_dto(
+    dynamic raw,
+  );
 
   @protected
   LifetimeModelDto dco_decode_box_autoadd_lifetime_model_dto(dynamic raw);
@@ -788,6 +805,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CauerElementDto dco_decode_cauer_element_dto(dynamic raw);
 
   @protected
+  CharacteristicCurveDto dco_decode_characteristic_curve_dto(dynamic raw);
+
+  @protected
+  CharacteristicDto dco_decode_characteristic_dto(dynamic raw);
+
+  @protected
+  CharacteristicKind dco_decode_characteristic_kind(dynamic raw);
+
+  @protected
   ChatPromptDto dco_decode_chat_prompt_dto(dynamic raw);
 
   @protected
@@ -798,6 +824,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ChokeMaterialDto dco_decode_choke_material_dto(dynamic raw);
+
+  @protected
+  CircuitChannelDto dco_decode_circuit_channel_dto(dynamic raw);
 
   @protected
   CircuitDeviceDto dco_decode_circuit_device_dto(dynamic raw);
@@ -1094,6 +1123,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   InductanceCurveDto dco_decode_inductance_curve_dto(dynamic raw);
 
   @protected
+  InductorCoreDto dco_decode_inductor_core_dto(dynamic raw);
+
+  @protected
   InductorDesignDto dco_decode_inductor_design_dto(dynamic raw);
 
   @protected
@@ -1113,6 +1145,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   JunctionCaseDto dco_decode_junction_case_dto(dynamic raw);
+
+  @protected
+  JunctionOverTimeDto dco_decode_junction_over_time_dto(dynamic raw);
+
+  @protected
+  JunctionStartKind dco_decode_junction_start_kind(dynamic raw);
 
   @protected
   LayerMmfDto dco_decode_layer_mmf_dto(dynamic raw);
@@ -1159,12 +1197,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<CauerElementDto> dco_decode_list_cauer_element_dto(dynamic raw);
 
   @protected
+  List<CharacteristicKind> dco_decode_list_characteristic_kind(dynamic raw);
+
+  @protected
   List<ChatPromptMessageDto> dco_decode_list_chat_prompt_message_dto(
     dynamic raw,
   );
 
   @protected
   List<ChokeMaterialDto> dco_decode_list_choke_material_dto(dynamic raw);
+
+  @protected
+  List<CircuitChannelDto> dco_decode_list_circuit_channel_dto(dynamic raw);
 
   @protected
   List<CircuitDeviceDto> dco_decode_list_circuit_device_dto(dynamic raw);
@@ -1546,6 +1590,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<ThermalDeviceDto> dco_decode_list_thermal_device_dto(dynamic raw);
 
   @protected
+  List<ThermalNodeDto> dco_decode_list_thermal_node_dto(dynamic raw);
+
+  @protected
   List<TradeOffPointDto> dco_decode_list_trade_off_point_dto(dynamic raw);
 
   @protected
@@ -1689,6 +1736,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CapacitorLoss? dco_decode_opt_box_autoadd_capacitor_loss(dynamic raw);
 
   @protected
+  CharacteristicCurveDto? dco_decode_opt_box_autoadd_characteristic_curve_dto(
+    dynamic raw,
+  );
+
+  @protected
+  CharacteristicDto? dco_decode_opt_box_autoadd_characteristic_dto(dynamic raw);
+
+  @protected
   ChatPromptDto? dco_decode_opt_box_autoadd_chat_prompt_dto(dynamic raw);
 
   @protected
@@ -1766,6 +1821,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int? dco_decode_opt_box_autoadd_i_32(dynamic raw);
 
   @protected
+  InductorCoreDto? dco_decode_opt_box_autoadd_inductor_core_dto(dynamic raw);
+
+  @protected
   InductorDesignDto? dco_decode_opt_box_autoadd_inductor_design_dto(
     dynamic raw,
   );
@@ -1778,6 +1836,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   JunctionCaseDto? dco_decode_opt_box_autoadd_junction_case_dto(dynamic raw);
+
+  @protected
+  JunctionOverTimeDto? dco_decode_opt_box_autoadd_junction_over_time_dto(
+    dynamic raw,
+  );
 
   @protected
   LifetimeModelDto? dco_decode_opt_box_autoadd_lifetime_model_dto(dynamic raw);
@@ -2361,6 +2424,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ThermalNetwork dco_decode_thermal_network(dynamic raw);
 
   @protected
+  ThermalNodeDto dco_decode_thermal_node_dto(dynamic raw);
+
+  @protected
   ThermalReferenceDto dco_decode_thermal_reference_dto(dynamic raw);
 
   @protected
@@ -2912,6 +2978,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  CharacteristicCurveDto sse_decode_box_autoadd_characteristic_curve_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  CharacteristicDto sse_decode_box_autoadd_characteristic_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   ChatPromptDto sse_decode_box_autoadd_chat_prompt_dto(
     SseDeserializer deserializer,
   );
@@ -3064,6 +3140,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int sse_decode_box_autoadd_i_32(SseDeserializer deserializer);
 
   @protected
+  InductorCoreDto sse_decode_box_autoadd_inductor_core_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   InductorDesignDto sse_decode_box_autoadd_inductor_design_dto(
     SseDeserializer deserializer,
   );
@@ -3078,6 +3159,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   JunctionCaseDto sse_decode_box_autoadd_junction_case_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  JunctionOverTimeDto sse_decode_box_autoadd_junction_over_time_dto(
     SseDeserializer deserializer,
   );
 
@@ -3408,6 +3494,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CauerElementDto sse_decode_cauer_element_dto(SseDeserializer deserializer);
 
   @protected
+  CharacteristicCurveDto sse_decode_characteristic_curve_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  CharacteristicDto sse_decode_characteristic_dto(SseDeserializer deserializer);
+
+  @protected
+  CharacteristicKind sse_decode_characteristic_kind(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   ChatPromptDto sse_decode_chat_prompt_dto(SseDeserializer deserializer);
 
   @protected
@@ -3420,6 +3519,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ChokeMaterialDto sse_decode_choke_material_dto(SseDeserializer deserializer);
+
+  @protected
+  CircuitChannelDto sse_decode_circuit_channel_dto(
+    SseDeserializer deserializer,
+  );
 
   @protected
   CircuitDeviceDto sse_decode_circuit_device_dto(SseDeserializer deserializer);
@@ -3788,6 +3892,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  InductorCoreDto sse_decode_inductor_core_dto(SseDeserializer deserializer);
+
+  @protected
   InductorDesignDto sse_decode_inductor_design_dto(
     SseDeserializer deserializer,
   );
@@ -3811,6 +3918,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   JunctionCaseDto sse_decode_junction_case_dto(SseDeserializer deserializer);
+
+  @protected
+  JunctionOverTimeDto sse_decode_junction_over_time_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  JunctionStartKind sse_decode_junction_start_kind(
+    SseDeserializer deserializer,
+  );
 
   @protected
   LayerMmfDto sse_decode_layer_mmf_dto(SseDeserializer deserializer);
@@ -3871,12 +3988,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<CharacteristicKind> sse_decode_list_characteristic_kind(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<ChatPromptMessageDto> sse_decode_list_chat_prompt_message_dto(
     SseDeserializer deserializer,
   );
 
   @protected
   List<ChokeMaterialDto> sse_decode_list_choke_material_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<CircuitChannelDto> sse_decode_list_circuit_channel_dto(
     SseDeserializer deserializer,
   );
 
@@ -4418,6 +4545,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<ThermalNodeDto> sse_decode_list_thermal_node_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<TradeOffPointDto> sse_decode_list_trade_off_point_dto(
     SseDeserializer deserializer,
   );
@@ -4609,6 +4741,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  CharacteristicCurveDto? sse_decode_opt_box_autoadd_characteristic_curve_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  CharacteristicDto? sse_decode_opt_box_autoadd_characteristic_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   ChatPromptDto? sse_decode_opt_box_autoadd_chat_prompt_dto(
     SseDeserializer deserializer,
   );
@@ -4710,6 +4852,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int? sse_decode_opt_box_autoadd_i_32(SseDeserializer deserializer);
 
   @protected
+  InductorCoreDto? sse_decode_opt_box_autoadd_inductor_core_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   InductorDesignDto? sse_decode_opt_box_autoadd_inductor_design_dto(
     SseDeserializer deserializer,
   );
@@ -4726,6 +4873,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   JunctionCaseDto? sse_decode_opt_box_autoadd_junction_case_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  JunctionOverTimeDto? sse_decode_opt_box_autoadd_junction_over_time_dto(
     SseDeserializer deserializer,
   );
 
@@ -5467,6 +5619,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ThermalNetwork sse_decode_thermal_network(SseDeserializer deserializer);
 
   @protected
+  ThermalNodeDto sse_decode_thermal_node_dto(SseDeserializer deserializer);
+
+  @protected
   ThermalReferenceDto sse_decode_thermal_reference_dto(
     SseDeserializer deserializer,
   );
@@ -6173,6 +6328,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_characteristic_curve_dto(
+    CharacteristicCurveDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_characteristic_dto(
+    CharacteristicDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_chat_prompt_dto(
     ChatPromptDto self,
     SseSerializer serializer,
@@ -6359,6 +6526,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_i_32(int self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_inductor_core_dto(
+    InductorCoreDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_inductor_design_dto(
     InductorDesignDto self,
     SseSerializer serializer,
@@ -6379,6 +6552,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_junction_case_dto(
     JunctionCaseDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_junction_over_time_dto(
+    JunctionOverTimeDto self,
     SseSerializer serializer,
   );
 
@@ -6782,6 +6961,24 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_characteristic_curve_dto(
+    CharacteristicCurveDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_characteristic_dto(
+    CharacteristicDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_characteristic_kind(
+    CharacteristicKind self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_chat_prompt_dto(ChatPromptDto self, SseSerializer serializer);
 
   @protected
@@ -6796,6 +6993,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_choke_material_dto(
     ChokeMaterialDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_circuit_channel_dto(
+    CircuitChannelDto self,
     SseSerializer serializer,
   );
 
@@ -7307,6 +7510,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_inductor_core_dto(
+    InductorCoreDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_inductor_design_dto(
     InductorDesignDto self,
     SseSerializer serializer,
@@ -7333,6 +7542,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_junction_case_dto(
     JunctionCaseDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_junction_over_time_dto(
+    JunctionOverTimeDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_junction_start_kind(
+    JunctionStartKind self,
     SseSerializer serializer,
   );
 
@@ -7412,6 +7633,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_characteristic_kind(
+    List<CharacteristicKind> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_chat_prompt_message_dto(
     List<ChatPromptMessageDto> self,
     SseSerializer serializer,
@@ -7420,6 +7647,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_choke_material_dto(
     List<ChokeMaterialDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_circuit_channel_dto(
+    List<CircuitChannelDto> self,
     SseSerializer serializer,
   );
 
@@ -8102,6 +8335,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_thermal_node_dto(
+    List<ThermalNodeDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_trade_off_point_dto(
     List<TradeOffPointDto> self,
     SseSerializer serializer,
@@ -8343,6 +8582,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_characteristic_curve_dto(
+    CharacteristicCurveDto? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_characteristic_dto(
+    CharacteristicDto? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_chat_prompt_dto(
     ChatPromptDto? self,
     SseSerializer serializer,
@@ -8463,6 +8714,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_opt_box_autoadd_i_32(int? self, SseSerializer serializer);
 
   @protected
+  void sse_encode_opt_box_autoadd_inductor_core_dto(
+    InductorCoreDto? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_inductor_design_dto(
     InductorDesignDto? self,
     SseSerializer serializer,
@@ -8483,6 +8740,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_junction_case_dto(
     JunctionCaseDto? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_junction_over_time_dto(
+    JunctionOverTimeDto? self,
     SseSerializer serializer,
   );
 
@@ -9473,6 +9736,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_thermal_network(
     ThermalNetwork self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_thermal_node_dto(
+    ThermalNodeDto self,
     SseSerializer serializer,
   );
 

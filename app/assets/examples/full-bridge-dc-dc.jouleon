@@ -1,5 +1,5 @@
 {
-  "format_version": 19,
+  "format_version": 20,
   "name": "Example: isolated full-bridge DC-DC converter 800 V → 400 V, 25 A, 100 kHz (SiC)",
   "units": "si",
   "parts": [

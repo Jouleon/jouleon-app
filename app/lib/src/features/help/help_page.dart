@@ -205,12 +205,18 @@ Map<HelpTopic, (String, List<HelpSection>)> buildHelpPages(
           l.helpSchematicEditLine2,
           l.helpSchematicEditLine3,
           l.helpSchematicEditLine4,
+          l.helpSchematicEditLine5,
+          l.helpSchematicEditLine6,
         ],
       ),
       (
         heading: l.helpSchematicSimulateHeading,
         doc: '#15-schematic-editor',
-        lines: [l.helpSchematicSimulateLine1, l.helpSchematicSimulateLine2],
+        lines: [
+          l.helpSchematicSimulateLine1,
+          l.helpSchematicSimulateLine2,
+          l.helpSchematicSimulateLine3,
+        ],
       ),
       (
         heading: l.helpSchematicFilesHeading,
@@ -265,7 +271,11 @@ Map<HelpTopic, (String, List<HelpSection>)> buildHelpPages(
       (
         heading: l.helpMissionMode4Heading,
         doc: '#17-load-profiles-mode-4',
-        lines: [l.helpMissionMode4Line1, l.helpMissionMode4Line2],
+        lines: [
+          l.helpMissionMode4Line1,
+          l.helpMissionMode4Line2,
+          l.helpMissionMode4Line3,
+        ],
       ),
     ],
   ),

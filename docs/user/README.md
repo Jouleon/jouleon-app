@@ -1419,7 +1419,50 @@ A project can hold your own schematic instead of a converter template (project t
   analysis settings, the parts with their source (example marker or datasheet citation), the
   thermal setup, losses and T_j per part, the average power of every element and the last
   sweep.
-- **Limits.** Load profiles and the optimizer are available for the templates only so far.
+- **Limits.** The optimizer is available for the templates only so far.
+
+### Junction temperature over time (since 3.16, project format 20)
+
+An own circuit with parts from the library can calculate its junction temperatures over time. The example "Inverter
+leg: junction temperature over time" on the start page shows it.
+
+1. Choose the analysis "Transient" and the thermal model "Coupled".
+2. Switch on **"Temperatures over time"** and choose the start: ambient temperature, the steady state of the mean
+   losses, or a temperature of your own.
+3. Press "Calculate". The page "Plot" has a temperature and a loss for every semiconductor, for example `T(S1)` and `P(S1)`;
+   the table shows the mean and the highest junction temperature. Warnings use the highest one.
+
+- The on-state values follow the temperature once per switching period; "Update the parts every" changes this.
+- `P(S1)` is the mean power of conduction and switching in every update interval. In `T(S1)` the energy of a switching
+  edge is a small step.
+- **Which time is enough?** A heat sink needs minutes, a chip milliseconds. For the ripple in one output period start
+  in the steady state and calculate a few periods. For the warm-up over seconds to hours use a load profile (section 17),
+  which also works for own circuits since 3.16.
+
+### Heat sink in the schematic (since 3.16)
+
+The palette has parts for a thermal network: thermal resistance, heat capacity, heat source, fixed temperature, ambient
+and **"Losses of a semiconductor"**. The last one is the place of a MOSFET, IGBT or diode of the circuit: choose the part on the right.
+Connect it through thermal resistances to the ambient. The connection is the case of the part, and its R_th,jc comes from the library; with
+"Directly at the junction" you draw the whole path yourself.
+
+- A semiconductor with a part of the library and without such a symbol stays on the thermal inputs of the project page. The
+  antiparallel diode of an IGBT needs a symbol of its own if the IGBT is connected directly at the junction.
+- Losses heat the network, probes show its temperatures, for
+  example `T(sink)`.
+- Wires of the circuit and of the thermal network cannot be connected; "Checks" reports it.
+
+### Saturating inductors and voltage-dependent capacitors (since 3.16)
+
+"Enter characteristic" in the properties of an inductor or a capacitor replaces the constant value:
+
+- **Inductor.** Data sheet values (saturation current, the drop there, the inductance that is left), a table over the
+  current, or a core of the library with turns and air gap.
+- **Capacitor.** The remaining capacitance over the voltage, as data sheets of ceramic capacitors (X7R, X5R) show it, a table of the
+  capacitance dq/dv, or of the charge.
+
+The dialog shows the curve. Both work in "Transient" and in "Steady state". The view "EMC" calculates with the value at the
+mean current or voltage and says so.
 
 ### Digital controller as a script (since 3.6, project format 14)
 
@@ -1529,6 +1572,10 @@ step with the current junction temperature.
 - **"Calculate profile"** shows T_j(t) and P(t) of every semiconductor, T_j,max/T_j,min, the energy
   and a rainflow table of the temperature cycles ΔT_j (ASTM E1049-85), the input for lifetime
   estimates. The run is cancellable; when it finishes, the page scrolls to the results.
+- **Own circuits (since 3.16).** The columns are values of the schematic, for example the current of a source, and the ambient
+  temperature. Jouleon calculates the circuit at every operating point with the analysis of the project: choose the
+  steady state, or a transient that is long enough to settle and has an averaging period. Between the points the
+  temperatures follow the heat capacities. A drawn heat sink acts here too.
 - The thermal model is the project's thermal setup; a shared heat sink can be given a heat
   capacity. The inductor (section 7) is one more heat source of the profile.
 

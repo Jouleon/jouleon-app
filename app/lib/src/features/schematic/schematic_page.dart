@@ -22,6 +22,7 @@ import '../../units.dart';
 import '../project/project_controller.dart';
 import '../sketch/sketch_page.dart';
 import '../sketch/sketch_panels.dart' show TemplateMatchCards;
+import 'characteristic_section.dart';
 import 'schematic_api.dart';
 import 'schematic_canvas.dart';
 import 'schematic_controller.dart';
@@ -1136,6 +1137,11 @@ class _SymbolProperties extends ConsumerWidget {
           ],
         if (s.kind == SchematicSymbolKind.cmChoke)
           _ChokeMaterial(symbol: s, onChanged: update),
+        if (s.kind == SchematicSymbolKind.inductor ||
+            s.kind == SchematicSymbolKind.capacitor)
+          CharacteristicSection(symbol: s, onChanged: update),
+        if (s.kind == SchematicSymbolKind.deviceHeat)
+          _HeatDevice(symbol: s, onChanged: update),
         if (s.waveform == SourceWaveformKind.pwl) ...[
           const SizedBox(height: 8),
           // Text that is not a list of pairs is marked and not applied.
@@ -1172,6 +1178,63 @@ class _SymbolProperties extends ConsumerWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+/// Whose losses heat the thermal net: the semiconductors of the drawing and, for an IGBT with an
+/// antiparallel diode, that diode, which has a junction of its own.
+class _HeatDevice extends ConsumerWidget {
+  const _HeatDevice({required this.symbol, required this.onChanged});
+
+  final SchematicSymbolDto symbol;
+  final ValueChanged<SchematicSymbolDto> onChanged;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
+    final doc = ref.watch(schematicProvider.select((s) => s.doc));
+    final names = <String>{
+      for (final s in doc.symbols)
+        ...switch (s.kind) {
+          SchematicSymbolKind.diode || SchematicSymbolKind.mosfet => [s.name],
+          SchematicSymbolKind.igbt => [
+            s.name,
+            if ((s.param('diode') ?? 0) != 0) '${s.name}.diode',
+          ],
+          _ => const <String>[],
+        },
+    };
+    final device = symbol.device ?? '';
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          DropdownButtonFormField<String>(
+            key: ValueKey(('schematic.prop.device', device)),
+            isExpanded: true,
+            initialValue: device.isEmpty ? null : device,
+            decoration: InputDecoration(
+              isDense: true,
+              labelText: l.schematicHeatDevice,
+            ),
+            items: [
+              // A name that the drawing no longer has stays visible.
+              for (final n in {...names, if (device.isNotEmpty) device})
+                DropdownMenuItem(value: n, child: Text(n)),
+            ],
+            onChanged: (n) {
+              if (n != null) onChanged(symbol.copyWith(device: n));
+            },
+          ),
+          const SizedBox(height: 4),
+          Text(
+            l.schematicHeatDeviceHint,
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ],
+      ),
     );
   }
 }

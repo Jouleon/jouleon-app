@@ -404,4 +404,36 @@ void main() {
       expect(germanError(text), startsWith(want), reason: text);
     }
   });
+
+  test('messages of own circuits with temperatures and characteristics', () {
+    for (final MapEntry(key: text, value: want) in {
+      'the saturation current is missing': 'Der Sättigungsstrom fehlt',
+      'the core is missing': 'Der Kern fehlt',
+      'the start temperature is missing': 'Die Starttemperatur fehlt',
+      'not supported: L1: the SPICE subset has no saturating inductor and no voltage-dependent '
+              'capacitor; give the part a constant value for the export':
+          'L1: Der SPICE-Export kennt keine sättigende Spule',
+      'the name "sink" belongs to the shared heat sink of the thermal setup: give the net or '
+              'probe in the thermal network another name':
+          'Der Name „sink“ gehört dem gemeinsamen Kühlkörper',
+      'invalid parameter: update_interval = 1e-12 s is too short: more than 20000000 updates '
+              'in the run':
+          'Der Abstand der Nachführung von 1e-12 s ist zu kurz',
+    }.entries) {
+      expect(germanError(text), contains(want), reason: text);
+      expect(germanError(text), isNot(contains('missing')), reason: text);
+    }
+    expect(
+      germanDiagnostic(
+        'Ct: this thermal net has a given temperature, so the part has no effect',
+      ),
+      contains('keine Wirkung'),
+    );
+    expect(
+      germanDiagnostic(
+        'P1: another net of the thermal network has the name "P1"',
+      ),
+      contains('heißt schon „P1“'),
+    );
+  });
 }

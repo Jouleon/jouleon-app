@@ -7,10 +7,11 @@
 //! thermal transient, the losses and the rainflow count are `jouleon-core`.
 
 use jouleon_core::mission::{LifetimeModel, LifetimeResult};
-use jouleon_io::{ProfileInterpolation, ProjectLoadProfile};
+use jouleon_io::{CircuitChannel, ProfileInterpolation, ProjectLoadProfile};
 
 use crate::api::{DecimatedSeries, FieldControl, ProjectFileDto};
 use crate::params::{param_from_io, param_to_io, ProjectParameterDto};
+use crate::schematic::{SchematicDto, SchematicSymbolDto, SchematicSymbolKind, SourceWaveformKind};
 
 /// Interpolation between the rows of a load profile.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -21,11 +22,22 @@ pub enum ProfileInterpolationDto {
     Linear,
 }
 
+/// Parameter of a symbol of an own circuit (mirrors `jouleon_io::CircuitChannel`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CircuitChannelDto {
+    /// Name of the symbol.
+    pub symbol: String,
+    /// Key of its parameter, e.g. `value`.
+    pub parameter: String,
+}
+
 /// The `load_profile` section (mirrors `jouleon_io::ProjectLoadProfile`).
 #[derive(Debug, Clone, PartialEq)]
 pub struct LoadProfileDto {
     /// Parameters of the value columns, each at most once.
     pub channels: Vec<ProjectParameterDto>,
+    /// Own circuit: parameters of symbols in the columns after `channels`, each at most once.
+    pub circuit_channels: Vec<CircuitChannelDto>,
     /// Sample times in s (strictly increasing, at least two).
     pub time: Vec<f64>,
     /// One row per time with one value per channel (SI unit of the channel).
@@ -157,6 +169,14 @@ pub fn lifetime_model_new(kind: LifetimeModelKind) -> LifetimeModelDto {
 pub(crate) fn profile_to_io(d: &LoadProfileDto) -> Result<ProjectLoadProfile, String> {
     Ok(ProjectLoadProfile {
         channels: d.channels.iter().map(|&c| param_to_io(c)).collect(),
+        circuit_channels: d
+            .circuit_channels
+            .iter()
+            .map(|c| CircuitChannel {
+                symbol: c.symbol.clone(),
+                parameter: c.parameter.clone(),
+            })
+            .collect(),
         time: d.time.clone(),
         values: d.values.clone(),
         interpolation: match d.interpolation {
@@ -176,6 +196,14 @@ pub(crate) fn profile_to_io(d: &LoadProfileDto) -> Result<ProjectLoadProfile, St
 pub(crate) fn profile_from_io(p: &ProjectLoadProfile) -> LoadProfileDto {
     LoadProfileDto {
         channels: p.channels.iter().map(|&c| param_from_io(c)).collect(),
+        circuit_channels: p
+            .circuit_channels
+            .iter()
+            .map(|c| CircuitChannelDto {
+                symbol: c.symbol.clone(),
+                parameter: c.parameter.clone(),
+            })
+            .collect(),
         time: p.time.clone(),
         values: p.values.clone(),
         interpolation: match p.interpolation {
@@ -219,12 +247,43 @@ pub fn load_profile_to_csv(profile: LoadProfileDto) -> String {
     }
 }
 
+/// [`load_profile_from_csv`] for the project `file`: with an own circuit a column can also be a
+/// parameter of a symbol, `<symbol>.<parameter> [<unit>]`, e.g. `Iload.value [A]`.
+///
+/// # Errors
+///
+/// The parser's message with line and column, and an invalid project file.
+#[flutter_rust_bridge::frb(sync)]
+pub fn project_load_profile_from_csv(
+    text: String,
+    file: ProjectFileDto,
+) -> Result<LoadProfileDto, String> {
+    let doc = crate::sim::to_document(&file)?;
+    jouleon_io::parse_load_profile_csv_for(&text, &doc.project)
+        .map(|p| profile_from_io(&p))
+        .map_err(|e| e.to_string())
+}
+
+/// The time series of the load profile of `file` as CSV, the parameters of its own circuit with their
+/// units ([`project_load_profile_from_csv`] reads it).
+///
+/// # Errors
+///
+/// No load profile, and an invalid project file.
+#[flutter_rust_bridge::frb(sync)]
+pub fn project_load_profile_to_csv(file: ProjectFileDto) -> Result<String, String> {
+    let project = crate::sim::to_document(&file)?.project;
+    let profile = project.load_profile.as_ref().ok_or("no load profile")?;
+    Ok(jouleon_io::load_profile_csv_for(profile, &project))
+}
+
 /// Default profile for a new mode-4 setup: the load current at 50 % and 100 % of the project
 /// value for 60 s each (placeholder values the user edits), step interpolation.
 #[flutter_rust_bridge::frb(sync)]
 pub fn load_profile_new(load_current: f64) -> LoadProfileDto {
     LoadProfileDto {
         channels: vec![ProjectParameterDto::LoadCurrent],
+        circuit_channels: Vec::new(),
         time: vec![0.0, 60.0, 120.0],
         values: vec![
             vec![0.5 * load_current],
@@ -238,6 +297,34 @@ pub fn load_profile_new(load_current: f64) -> LoadProfileDto {
         record_every: None,
         rainflow_hysteresis: None,
         lifetime: None,
+    }
+}
+
+/// [`load_profile_new`] for the own circuit `schematic`: its first current source with a constant value,
+/// else its first resistor, runs at 50 % and 100 % of its value; without both the ambient temperature
+/// stays at `t_ambient` in °C.
+#[flutter_rust_bridge::frb(sync)]
+pub fn circuit_load_profile_new(schematic: SchematicDto, t_ambient: f64) -> LoadProfileDto {
+    let load = |key: &str, wanted: &dyn Fn(&SchematicSymbolDto) -> bool| {
+        let s = schematic.symbols.iter().find(|s| wanted(s))?;
+        let value = s.params.iter().find(|p| p.key == key)?.value;
+        Some((s.name.clone(), key.to_string(), value))
+    };
+    let source = load("value", &|s| {
+        s.kind == SchematicSymbolKind::CurrentSource && s.waveform == Some(SourceWaveformKind::Dc)
+    });
+    let channel = source.or_else(|| load("r", &|s| s.kind == SchematicSymbolKind::Resistor));
+    match channel {
+        Some((symbol, parameter, value)) => LoadProfileDto {
+            channels: Vec::new(),
+            circuit_channels: vec![CircuitChannelDto { symbol, parameter }],
+            ..load_profile_new(value)
+        },
+        None => LoadProfileDto {
+            channels: vec![ProjectParameterDto::AmbientTemperature],
+            values: vec![vec![t_ambient]; 3],
+            ..load_profile_new(0.0)
+        },
     }
 }
 
