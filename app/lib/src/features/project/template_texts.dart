@@ -81,6 +81,7 @@ String? templateTextIn(AppLocalizations l, String key) => switch (key) {
   'template.push_pull.n' => l.templatePushPullN,
   'template.push_pull.i_ripple' => l.templatePushPullIRipple,
   'template.push_pull.f_sw' => l.templatePushPullFSw,
+  'template.push_pull.l_lk' => l.templatePushPullLLk,
   'template.push_pull.role.switches' => l.templatePushPullRoleSwitches,
   'template.push_pull.role.rectifier' => l.templatePushPullRoleRectifier,
   'template.cllc.name' => l.templateCllcName,

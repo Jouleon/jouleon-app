@@ -1628,6 +1628,8 @@
   "@templatePushPullIRipple": {"description": "Label of the input i_ripple of the template \"Push-pull converter\" in the project form (name and quantity symbol)."},
   "templatePushPullFSw": "Switching frequency f_sw",
   "@templatePushPullFSw": {"description": "Label of the input f_sw of the template \"Push-pull converter\" in the project form (name and quantity symbol)."},
+  "templatePushPullLLk": "Leakage inductance L_lk (referred to one primary half)",
+  "@templatePushPullLLk": {"description": "Label of the optional input l_lk of the template \"Push-pull converter\" in the project form (name and quantity symbol)."},
   "templatePushPullRoleSwitches": "Switches (primary side)",
   "@templatePushPullRoleSwitches": {"description": "Name of the part role switches of the template \"Push-pull converter\" (part pickers, loss table)."},
   "templatePushPullRoleRectifier": "Rectifier (secondary side)",
