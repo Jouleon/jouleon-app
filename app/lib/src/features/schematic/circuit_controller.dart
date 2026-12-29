@@ -8,9 +8,37 @@ import '../../rust/schematic.dart';
 /// A measured signal: [name] in the script, [signal] like `v(out)` or `i(L1)`.
 typedef ControllerInput = ({String name, String signal});
 
-/// A duty cycle: [name] in the script's result, [gates] that follow it, [initial] duty cycle
-/// (0 to 1) until the first result acts (`null`: the one drawn at the switch).
-typedef ControllerOutput = ({String name, List<String> gates, double? initial});
+/// What an output sets: [type] is a key of [outputKinds]; [min] and [max] limit a frequency in Hz or a
+/// phase shift in periods, `null` for the others.
+typedef ControllerOutputKind = ({String type, double? min, double? max});
+
+/// The types of [ControllerOutputKind] (`jouleon_io::OutputKind`).
+const outputKinds = ['duty', 'frequency', 'phase', 'state', 'level'];
+
+const ControllerOutputKind dutyOutput = (type: 'duty', min: null, max: null);
+
+/// What the script sets: [name] in its result, [gates] that follow it, [initial] value until the first
+/// result acts (`null`: the one drawn at the switch).
+typedef ControllerOutput = ({
+  String name,
+  ControllerOutputKind kind,
+  List<String> gates,
+  double? initial,
+});
+
+/// A comparator that calls the script when [signal] crosses its threshold: the fixed value [level], or
+/// the output [levelOutput] of the type `level`. The threshold changes by [slope] per s from each
+/// sample on; [edge] is a key of [comparatorEdges].
+typedef ControllerComparator = ({
+  String name,
+  String signal,
+  double? level,
+  String? levelOutput,
+  double slope,
+  String edge,
+});
+
+const comparatorEdges = ['rising', 'falling', 'both'];
 
 /// A number of the script, `p.<name>`.
 typedef ControllerParameter = ({String name, double value});
@@ -23,6 +51,8 @@ class CircuitController {
     this.tDelay,
     this.inputs = const [],
     this.outputs = const [],
+    this.comparators = const [],
+    this.tComparator = 0,
     this.parameters = const [],
     this.script = '',
   });
@@ -45,10 +75,38 @@ class CircuitController {
         for (final o in m['outputs'] as List)
           (
             name: o['name'] as String,
-            gates: [for (final g in o['gates'] as List) g as String],
+            kind: switch (o['kind']) {
+              final Map<String, dynamic> k => (
+                type: k['type'] as String,
+                min: number(k['min']),
+                max: number(k['max']),
+              ),
+              _ => dutyOutput,
+            },
+            gates: [
+              for (final g in o['gates'] as List? ?? const []) g as String,
+            ],
             initial: number(o['initial']),
           ),
       ],
+      comparators: [
+        for (final c in m['comparators'] as List? ?? const [])
+          (
+            name: c['name'] as String,
+            signal: c['signal'] as String,
+            level: switch (c['level']) {
+              final num x => x.toDouble(),
+              _ => null,
+            },
+            levelOutput: switch (c['level']) {
+              final String x => x,
+              _ => null,
+            },
+            slope: number(c['slope']) ?? 0,
+            edge: c['edge'] as String,
+          ),
+      ],
+      tComparator: number(m['t_comparator']) ?? 0,
       parameters: [
         for (final p in m['parameters'] as List? ?? const [])
           (name: p['name'] as String, value: number(p['value'])!),
@@ -70,6 +128,12 @@ class CircuitController {
   final double? tDelay;
   final List<ControllerInput> inputs;
   final List<ControllerOutput> outputs;
+
+  /// Comparators that call the script between the samples.
+  final List<ControllerComparator> comparators;
+
+  /// Time in s from the change of a comparator until the result of the script acts.
+  final double tComparator;
   final List<ControllerParameter> parameters;
 
   /// Rhai source.
@@ -87,10 +151,28 @@ class CircuitController {
       for (final o in outputs)
         {
           'name': o.name,
+          if (o.kind.type != 'duty')
+            'kind': {
+              'type': o.kind.type,
+              if (o.kind.min != null) 'min': o.kind.min,
+              if (o.kind.max != null) 'max': o.kind.max,
+            },
           'gates': o.gates,
           if (o.initial != null) 'initial': o.initial,
         },
     ],
+    if (comparators.isNotEmpty)
+      'comparators': [
+        for (final c in comparators)
+          {
+            'name': c.name,
+            'signal': c.signal,
+            'level': c.levelOutput ?? c.level,
+            if (c.slope != 0) 'slope': c.slope,
+            'edge': c.edge,
+          },
+      ],
+    if (tComparator != 0) 't_comparator': tComparator,
     'parameters': [
       for (final p in parameters) {'name': p.name, 'value': p.value},
     ],
@@ -104,6 +186,8 @@ class CircuitController {
     double? Function()? tDelay,
     List<ControllerInput>? inputs,
     List<ControllerOutput>? outputs,
+    List<ControllerComparator>? comparators,
+    double? tComparator,
     List<ControllerParameter>? parameters,
     String? script,
   }) => CircuitController(
@@ -113,6 +197,8 @@ class CircuitController {
     tDelay: tDelay != null ? tDelay() : this.tDelay,
     inputs: inputs ?? this.inputs,
     outputs: outputs ?? this.outputs,
+    comparators: comparators ?? this.comparators,
+    tComparator: tComparator ?? this.tComparator,
     parameters: parameters ?? this.parameters,
     script: script ?? this.script,
   );
@@ -137,6 +223,7 @@ extension SimEdit on SchematicSimDto {
     String? Function()? controllerJson,
     String? Function()? emcJson,
     String? Function()? passivesJson,
+    String? Function()? frequencyJson,
     JunctionOverTimeDto? Function()? junctionOverTime,
   }) => SchematicSimDto(
     analysis: analysis ?? this.analysis,
@@ -149,6 +236,7 @@ extension SimEdit on SchematicSimDto {
         : this.controllerJson,
     emcJson: emcJson != null ? emcJson() : this.emcJson,
     passivesJson: passivesJson != null ? passivesJson() : this.passivesJson,
+    frequencyJson: frequencyJson != null ? frequencyJson() : this.frequencyJson,
     junctionOverTime: junctionOverTime != null
         ? junctionOverTime()
         : this.junctionOverTime,
@@ -166,6 +254,10 @@ SchematicSimDto withEmc(SchematicSimDto s, String? json) =>
 /// [s] with the data [json] for the losses of passive parts (`null`: none).
 SchematicSimDto withPassives(SchematicSimDto s, String? json) =>
     s.copyWith(passivesJson: () => json);
+
+/// [s] with the settings [json] of the frequency response (`null`: none).
+SchematicSimDto withFrequency(SchematicSimDto s, String? json) =>
+    s.copyWith(frequencyJson: () => json);
 
 /// The settings [json] of the EMC view without what belongs to one drawing: the filter, which names its nets, and
 /// the cables and loops of the estimate of the radiated emission with their currents. The limits stay.

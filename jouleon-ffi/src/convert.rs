@@ -32,6 +32,7 @@ fn kind_to_io(k: DeviceKind) -> PartKind {
         DeviceKind::Mosfet => PartKind::Mosfet,
         DeviceKind::Igbt => PartKind::Igbt,
         DeviceKind::Diode => PartKind::Diode,
+        DeviceKind::Thyristor => PartKind::Thyristor,
     }
 }
 
@@ -40,6 +41,7 @@ fn kind_from_io(k: PartKind) -> DeviceKind {
         PartKind::Mosfet => DeviceKind::Mosfet,
         PartKind::Igbt => DeviceKind::Igbt,
         PartKind::Diode => DeviceKind::Diode,
+        PartKind::Thyristor => DeviceKind::Thyristor,
     }
 }
 

@@ -219,6 +219,20 @@ Map<HelpTopic, (String, List<HelpSection>)> buildHelpPages(
         ],
       ),
       (
+        heading: l.helpFrequencyHeading,
+        doc: '#frequency-response-bode',
+        lines: [
+          l.helpFrequencyLine1,
+          l.helpFrequencyLine2,
+          l.helpFrequencyLine3,
+        ],
+      ),
+      (
+        heading: l.helpThyristorHeading,
+        doc: '#thyristors-and-firing-angle',
+        lines: [l.helpThyristorLine1, l.helpThyristorLine2],
+      ),
+      (
         heading: l.helpSchematicFilesHeading,
         doc: '#15-schematic-editor',
         lines: [l.helpSchematicFilesLine1, l.helpSchematicFilesLine2],

@@ -20,7 +20,8 @@ String sketchKindName(SchematicSymbolKind? k) => switch (k) {
 
 /// The end of a part of [kind] that has to be known: its first pin.
 String firstPinName(SchematicSymbolKind? kind) => switch (kind) {
-  SchematicSymbolKind.diode => currentL10n.sketchEndAnode,
+  SchematicSymbolKind.diode ||
+  SchematicSymbolKind.thyristor => currentL10n.sketchEndAnode,
   SchematicSymbolKind.mosfet => currentL10n.sketchEndDrain,
   SchematicSymbolKind.igbt => currentL10n.sketchEndCollector,
   SchematicSymbolKind.currentSource => currentL10n.sketchEndArrowTail,

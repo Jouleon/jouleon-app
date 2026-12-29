@@ -62,7 +62,7 @@ extension B6PartsEdit on ProjectDto {
             libraryId: diodeId,
             kind: p.kind,
           ),
-          DeviceKind.mosfet => p,
+          DeviceKind.mosfet || DeviceKind.thyristor => p,
         },
     ],
   );

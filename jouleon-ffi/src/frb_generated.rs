@@ -46,7 +46,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 62573281;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1970533095;
 
 // Section: executor
 
@@ -5828,6 +5828,128 @@ fn wire__crate__api__field2d_transient_controlled_impl(
                     std::result::Result::Ok(output_ok)
                 })())
             }
+        },
+    )
+}
+fn wire__crate__frequency__frequency_analyse_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "frequency_analyse",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_schematic = <crate::schematic::SchematicDto>::sse_decode(&mut deserializer);
+            let api_settings = <crate::schematic::SchematicSimDto>::sse_decode(&mut deserializer);
+            let api_project = <Option<crate::api::ProjectDto>>::sse_decode(&mut deserializer);
+            let api_control = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<RunControl>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, String>((move || {
+                    let mut api_control_guard = None;
+                    let decode_indices_ =
+                        flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                            flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                &api_control,
+                                0,
+                                false,
+                            ),
+                        ]);
+                    for i in decode_indices_ {
+                        match i {
+                            0 => api_control_guard = Some(api_control.lockable_decode_sync_ref()),
+                            _ => unreachable!(),
+                        }
+                    }
+                    let api_control_guard = api_control_guard.unwrap();
+                    let output_ok = crate::frequency::frequency_analyse(
+                        api_schematic,
+                        api_settings,
+                        api_project,
+                        &*api_control_guard,
+                    )?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__frequency__frequency_settings_from_json_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "frequency_settings_from_json",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_schematic = <crate::schematic::SchematicDto>::sse_decode(&mut deserializer);
+            let api_settings = <crate::schematic::SchematicSimDto>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, String>((move || {
+                let output_ok =
+                    crate::frequency::frequency_settings_from_json(api_schematic, api_settings)?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__frequency__frequency_settings_to_json_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "frequency_settings_to_json",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_settings =
+                <crate::frequency::FrequencySettingsDto>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, String>((move || {
+                let output_ok = crate::frequency::frequency_settings_to_json(api_settings)?;
+                std::result::Result::Ok(output_ok)
+            })())
         },
     )
 }
@@ -13033,6 +13155,7 @@ impl SseDecode for crate::api::DeviceKind {
             0 => crate::api::DeviceKind::Mosfet,
             1 => crate::api::DeviceKind::Igbt,
             2 => crate::api::DeviceKind::Diode,
+            3 => crate::api::DeviceKind::Thyristor,
             _ => unreachable!("Invalid variant for DeviceKind: {}", inner),
         };
     }
@@ -13937,6 +14060,102 @@ impl SseDecode for crate::api::FosterElementDto {
         return crate::api::FosterElementDto {
             r: var_r,
             tau: var_tau,
+        };
+    }
+}
+
+impl SseDecode for crate::frequency::FrequencyCurveDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_name = <String>::sse_decode(deserializer);
+        let mut var_unit = <String>::sse_decode(deserializer);
+        let mut var_db = <Vec<f64>>::sse_decode(deserializer);
+        let mut var_phase = <Vec<f64>>::sse_decode(deserializer);
+        return crate::frequency::FrequencyCurveDto {
+            name: var_name,
+            unit: var_unit,
+            db: var_db,
+            phase: var_phase,
+        };
+    }
+}
+
+impl SseDecode for crate::frequency::FrequencyNoteDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_kind = <String>::sse_decode(deserializer);
+        let mut var_value = <Option<f64>>::sse_decode(deserializer);
+        return crate::frequency::FrequencyNoteDto {
+            kind: var_kind,
+            value: var_value,
+        };
+    }
+}
+
+impl SseDecode for crate::frequency::FrequencyQuantityDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::frequency::FrequencyQuantityDto::Response,
+            1 => crate::frequency::FrequencyQuantityDto::InputImpedance,
+            2 => crate::frequency::FrequencyQuantityDto::OutputImpedance,
+            3 => crate::frequency::FrequencyQuantityDto::LoopGain,
+            _ => unreachable!("Invalid variant for FrequencyQuantityDto: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::frequency::FrequencyRunDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_f = <Vec<f64>>::sse_decode(deserializer);
+        let mut var_curves = <Vec<crate::frequency::FrequencyCurveDto>>::sse_decode(deserializer);
+        let mut var_margins = <Option<crate::frequency::LoopMarginsDto>>::sse_decode(deserializer);
+        let mut var_notes = <Vec<crate::frequency::FrequencyNoteDto>>::sse_decode(deserializer);
+        let mut var_csv = <String>::sse_decode(deserializer);
+        let mut var_computeTimeS = <Option<f64>>::sse_decode(deserializer);
+        return crate::frequency::FrequencyRunDto {
+            f: var_f,
+            curves: var_curves,
+            margins: var_margins,
+            notes: var_notes,
+            csv: var_csv,
+            compute_time_s: var_computeTimeS,
+        };
+    }
+}
+
+impl SseDecode for crate::frequency::FrequencySettingsDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_fMin = <f64>::sse_decode(deserializer);
+        let mut var_fMax = <f64>::sse_decode(deserializer);
+        let mut var_points = <u32>::sse_decode(deserializer);
+        let mut var_quantity = <crate::frequency::FrequencyQuantityDto>::sse_decode(deserializer);
+        let mut var_input = <crate::frequency::SmallSignalDto>::sse_decode(deserializer);
+        let mut var_source = <String>::sse_decode(deserializer);
+        let mut var_gates = <Vec<String>>::sse_decode(deserializer);
+        let mut var_periodStart = <bool>::sse_decode(deserializer);
+        let mut var_outputs = <Vec<String>>::sse_decode(deserializer);
+        let mut var_at = <String>::sse_decode(deserializer);
+        let mut var_loopOutput = <String>::sse_decode(deserializer);
+        let mut var_amplitude = <f64>::sse_decode(deserializer);
+        let mut var_tSettle = <Option<f64>>::sse_decode(deserializer);
+        return crate::frequency::FrequencySettingsDto {
+            f_min: var_fMin,
+            f_max: var_fMax,
+            points: var_points,
+            quantity: var_quantity,
+            input: var_input,
+            source: var_source,
+            gates: var_gates,
+            period_start: var_periodStart,
+            outputs: var_outputs,
+            at: var_at,
+            loop_output: var_loopOutput,
+            amplitude: var_amplitude,
+            t_settle: var_tSettle,
         };
     }
 }
@@ -14916,6 +15135,34 @@ impl SseDecode for Vec<crate::api::FosterElementDto> {
         let mut ans_ = Vec::with_capacity(len_ as usize);
         for idx_ in 0..len_ {
             ans_.push(<crate::api::FosterElementDto>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::frequency::FrequencyCurveDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::frequency::FrequencyCurveDto>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::frequency::FrequencyNoteDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::frequency::FrequencyNoteDto>::sse_decode(
+                deserializer,
+            ));
         }
         return ans_;
     }
@@ -16091,6 +16338,20 @@ impl SseDecode for Vec<crate::schematic::ThermalNodeDto> {
     }
 }
 
+impl SseDecode for Vec<crate::schematic::ThyristorHoldOffDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::schematic::ThyristorHoldOffDto>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Vec<crate::emc::TradeOffPointDto> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -16317,6 +16578,24 @@ impl SseDecode for crate::mission::LoadProfileDto {
             record_every: var_recordEvery,
             rainflow_hysteresis: var_rainflowHysteresis,
             lifetime: var_lifetime,
+        };
+    }
+}
+
+impl SseDecode for crate::frequency::LoopMarginsDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_fCrossover = <Option<f64>>::sse_decode(deserializer);
+        let mut var_phaseMargin = <Option<f64>>::sse_decode(deserializer);
+        let mut var_gainMargin = <Option<f64>>::sse_decode(deserializer);
+        let mut var_fGainMargin = <Option<f64>>::sse_decode(deserializer);
+        let mut var_mS = <f64>::sse_decode(deserializer);
+        return crate::frequency::LoopMarginsDto {
+            f_crossover: var_fCrossover,
+            phase_margin: var_phaseMargin,
+            gain_margin: var_gainMargin,
+            f_gain_margin: var_fGainMargin,
+            m_s: var_mS,
         };
     }
 }
@@ -17207,6 +17486,17 @@ impl SseDecode for Option<crate::mission::LoadProfileDto> {
     }
 }
 
+impl SseDecode for Option<crate::frequency::LoopMarginsDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::frequency::LoopMarginsDto>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
 impl SseDecode for Option<crate::api::LossBalance> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -17286,6 +17576,17 @@ impl SseDecode for Option<crate::magnetics::PermeabilityBiasDto> {
             return Some(<crate::magnetics::PermeabilityBiasDto>::sse_decode(
                 deserializer,
             ));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<crate::api::ProjectDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::ProjectDto>::sse_decode(deserializer));
         } else {
             return None;
         }
@@ -18892,6 +19193,8 @@ impl SseDecode for crate::schematic::SchematicRunDto {
         let mut var_windowEnd = <f64>::sse_decode(deserializer);
         let mut var_warnings =
             <Vec<crate::schematic::SchematicDiagnosticDto>>::sse_decode(deserializer);
+        let mut var_thyristors =
+            <Vec<crate::schematic::ThyristorHoldOffDto>>::sse_decode(deserializer);
         let mut var_steps = <u64>::sse_decode(deserializer);
         let mut var_residual = <Option<f64>>::sse_decode(deserializer);
         let mut var_computeTimeS = <Option<f64>>::sse_decode(deserializer);
@@ -18903,6 +19206,7 @@ impl SseDecode for crate::schematic::SchematicRunDto {
             window_start: var_windowStart,
             window_end: var_windowEnd,
             warnings: var_warnings,
+            thyristors: var_thyristors,
             steps: var_steps,
             residual: var_residual,
             compute_time_s: var_computeTimeS,
@@ -18935,6 +19239,7 @@ impl SseDecode for crate::schematic::SchematicSimDto {
         let mut var_passivesJson = <Option<String>>::sse_decode(deserializer);
         let mut var_junctionOverTime =
             <Option<crate::schematic::JunctionOverTimeDto>>::sse_decode(deserializer);
+        let mut var_frequencyJson = <Option<String>>::sse_decode(deserializer);
         return crate::schematic::SchematicSimDto {
             analysis: var_analysis,
             t_stop: var_tStop,
@@ -18945,6 +19250,7 @@ impl SseDecode for crate::schematic::SchematicSimDto {
             emc_json: var_emcJson,
             passives_json: var_passivesJson,
             junction_over_time: var_junctionOverTime,
+            frequency_json: var_frequencyJson,
         };
     }
 }
@@ -19003,23 +19309,24 @@ impl SseDecode for crate::schematic::SchematicSymbolKind {
             6 => crate::schematic::SchematicSymbolKind::Diode,
             7 => crate::schematic::SchematicSymbolKind::Mosfet,
             8 => crate::schematic::SchematicSymbolKind::Igbt,
-            9 => crate::schematic::SchematicSymbolKind::Transformer,
-            10 => crate::schematic::SchematicSymbolKind::Transformer3,
-            11 => crate::schematic::SchematicSymbolKind::Transformer4,
-            12 => crate::schematic::SchematicSymbolKind::Vcvs,
-            13 => crate::schematic::SchematicSymbolKind::Vccs,
-            14 => crate::schematic::SchematicSymbolKind::OpAmp,
-            15 => crate::schematic::SchematicSymbolKind::Lisn,
-            16 => crate::schematic::SchematicSymbolKind::CmChoke,
-            17 => crate::schematic::SchematicSymbolKind::Ground,
-            18 => crate::schematic::SchematicSymbolKind::NetLabel,
-            19 => crate::schematic::SchematicSymbolKind::Probe,
-            20 => crate::schematic::SchematicSymbolKind::ThermalResistor,
-            21 => crate::schematic::SchematicSymbolKind::ThermalCapacitor,
-            22 => crate::schematic::SchematicSymbolKind::HeatSource,
-            23 => crate::schematic::SchematicSymbolKind::FixedTemperature,
-            24 => crate::schematic::SchematicSymbolKind::ThermalAmbient,
-            25 => crate::schematic::SchematicSymbolKind::DeviceHeat,
+            9 => crate::schematic::SchematicSymbolKind::Thyristor,
+            10 => crate::schematic::SchematicSymbolKind::Transformer,
+            11 => crate::schematic::SchematicSymbolKind::Transformer3,
+            12 => crate::schematic::SchematicSymbolKind::Transformer4,
+            13 => crate::schematic::SchematicSymbolKind::Vcvs,
+            14 => crate::schematic::SchematicSymbolKind::Vccs,
+            15 => crate::schematic::SchematicSymbolKind::OpAmp,
+            16 => crate::schematic::SchematicSymbolKind::Lisn,
+            17 => crate::schematic::SchematicSymbolKind::CmChoke,
+            18 => crate::schematic::SchematicSymbolKind::Ground,
+            19 => crate::schematic::SchematicSymbolKind::NetLabel,
+            20 => crate::schematic::SchematicSymbolKind::Probe,
+            21 => crate::schematic::SchematicSymbolKind::ThermalResistor,
+            22 => crate::schematic::SchematicSymbolKind::ThermalCapacitor,
+            23 => crate::schematic::SchematicSymbolKind::HeatSource,
+            24 => crate::schematic::SchematicSymbolKind::FixedTemperature,
+            25 => crate::schematic::SchematicSymbolKind::ThermalAmbient,
+            26 => crate::schematic::SchematicSymbolKind::DeviceHeat,
             _ => unreachable!("Invalid variant for SchematicSymbolKind: {}", inner),
         };
     }
@@ -19388,6 +19695,20 @@ impl SseDecode for crate::sketch::SketchValueSource {
             1 => crate::sketch::SketchValueSource::Entered,
             2 => crate::sketch::SketchValueSource::Default,
             _ => unreachable!("Invalid variant for SketchValueSource: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::frequency::SmallSignalDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::frequency::SmallSignalDto::Source,
+            1 => crate::frequency::SmallSignalDto::Duty,
+            2 => crate::frequency::SmallSignalDto::Phase,
+            3 => crate::frequency::SmallSignalDto::Frequency,
+            _ => unreachable!("Invalid variant for SmallSignalDto: {}", inner),
         };
     }
 }
@@ -20253,6 +20574,22 @@ impl SseDecode for crate::api::ThermalTemplateKind {
             0 => crate::api::ThermalTemplateKind::InsulatedRoundWire,
             1 => crate::api::ThermalTemplateKind::BusbarOnPlate,
             _ => unreachable!("Invalid variant for ThermalTemplateKind: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::schematic::ThyristorHoldOffDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_name = <String>::sse_decode(deserializer);
+        let mut var_holdOff = <Option<f64>>::sse_decode(deserializer);
+        let mut var_tQ = <f64>::sse_decode(deserializer);
+        let mut var_violations = <u32>::sse_decode(deserializer);
+        return crate::schematic::ThyristorHoldOffDto {
+            name: var_name,
+            hold_off: var_holdOff,
+            t_q: var_tQ,
+            violations: var_violations,
         };
     }
 }
@@ -21224,95 +21561,96 @@ fn pde_ffi_dispatcher_primary_impl(
         131 => {
             wire__crate__api__field2d_transient_controlled_impl(port, ptr, rust_vec_len, data_len)
         }
-        135 => wire__crate__api__init_app_impl(port, ptr, rust_vec_len, data_len),
-        145 => wire__crate__magnetics__magnetics_apply_to_loss_balance_impl(
+        132 => wire__crate__frequency__frequency_analyse_impl(port, ptr, rust_vec_len, data_len),
+        138 => wire__crate__api__init_app_impl(port, ptr, rust_vec_len, data_len),
+        148 => wire__crate__magnetics__magnetics_apply_to_loss_balance_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        146 => wire__crate__magnetics__magnetics_evaluate_impl(port, ptr, rust_vec_len, data_len),
-        147 => wire__crate__magnetics__magnetics_propose_impl(port, ptr, rust_vec_len, data_len),
-        150 => wire__crate__api__mcp_start_impl(port, ptr, rust_vec_len, data_len),
-        152 => wire__crate__api__mcp_stop_impl(port, ptr, rust_vec_len, data_len),
-        153 => {
+        149 => wire__crate__magnetics__magnetics_evaluate_impl(port, ptr, rust_vec_len, data_len),
+        150 => wire__crate__magnetics__magnetics_propose_impl(port, ptr, rust_vec_len, data_len),
+        153 => wire__crate__api__mcp_start_impl(port, ptr, rust_vec_len, data_len),
+        155 => wire__crate__api__mcp_stop_impl(port, ptr, rust_vec_len, data_len),
+        156 => {
             wire__crate__measurement__measurement_chain_run_impl(port, ptr, rust_vec_len, data_len)
         }
-        154 => wire__crate__mission__mission_run_controlled_impl(port, ptr, rust_vec_len, data_len),
-        155 => {
+        157 => wire__crate__mission__mission_run_controlled_impl(port, ptr, rust_vec_len, data_len),
+        158 => {
             wire__crate__optimizer__optimizer_run_controlled_impl(port, ptr, rust_vec_len, data_len)
         }
-        157 => wire__crate__optimizer__optimizer_sweep_controlled_impl(
+        160 => wire__crate__optimizer__optimizer_sweep_controlled_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        168 => {
+        171 => {
             wire__crate__schematic__project_circuit_simulate_impl(port, ptr, rust_vec_len, data_len)
         }
-        169 => {
+        172 => {
             wire__crate__schematic__project_circuit_sweep_impl(port, ptr, rust_vec_len, data_len)
         }
-        174 => wire__crate__api__project_evaluate_impl(port, ptr, rust_vec_len, data_len),
-        190 => wire__crate__api__project_run_impl(port, ptr, rust_vec_len, data_len),
-        191 => wire__crate__api__project_run_controlled_impl(port, ptr, rust_vec_len, data_len),
-        192 => wire__crate__optimizer__project_surrogate_optimize_controlled_impl(
+        177 => wire__crate__api__project_evaluate_impl(port, ptr, rust_vec_len, data_len),
+        193 => wire__crate__api__project_run_impl(port, ptr, rust_vec_len, data_len),
+        194 => wire__crate__api__project_run_controlled_impl(port, ptr, rust_vec_len, data_len),
+        195 => wire__crate__optimizer__project_surrogate_optimize_controlled_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        193 => wire__crate__api__project_sweep_impl(port, ptr, rust_vec_len, data_len),
-        195 => wire__crate__optimizer__project_sweep_grid_controlled_impl(
+        196 => wire__crate__api__project_sweep_impl(port, ptr, rust_vec_len, data_len),
+        198 => wire__crate__optimizer__project_sweep_grid_controlled_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        199 => wire__crate__api__project_waveforms_impl(port, ptr, rust_vec_len, data_len),
-        200 => wire__crate__radiated__radiated_analyse_impl(port, ptr, rust_vec_len, data_len),
-        223 => wire__crate__schematic__schematic_simulate_impl(port, ptr, rust_vec_len, data_len),
-        233 => wire__crate__sketch__sketch_read_claude_code_impl(port, ptr, rust_vec_len, data_len),
-        234 => wire__crate__sketch__sketch_read_cloud_impl(port, ptr, rust_vec_len, data_len),
-        235 => wire__crate__sketch__sketch_review_impl(port, ptr, rust_vec_len, data_len),
-        243 => wire__crate__detail__switching_edge_detail_impl(port, ptr, rust_vec_len, data_len),
-        249 => {
+        202 => wire__crate__api__project_waveforms_impl(port, ptr, rust_vec_len, data_len),
+        203 => wire__crate__radiated__radiated_analyse_impl(port, ptr, rust_vec_len, data_len),
+        226 => wire__crate__schematic__schematic_simulate_impl(port, ptr, rust_vec_len, data_len),
+        236 => wire__crate__sketch__sketch_read_claude_code_impl(port, ptr, rust_vec_len, data_len),
+        237 => wire__crate__sketch__sketch_read_cloud_impl(port, ptr, rust_vec_len, data_len),
+        238 => wire__crate__sketch__sketch_review_impl(port, ptr, rust_vec_len, data_len),
+        246 => wire__crate__detail__switching_edge_detail_impl(port, ptr, rust_vec_len, data_len),
+        252 => {
             wire__crate__transformer__transformer_evaluate_impl(port, ptr, rust_vec_len, data_len)
         }
-        253 => wire__crate__api__vcs_branches_impl(port, ptr, rust_vec_len, data_len),
-        254 => wire__crate__api__vcs_clone_impl(port, ptr, rust_vec_len, data_len),
-        255 => wire__crate__api__vcs_commit_all_impl(port, ptr, rust_vec_len, data_len),
-        256 => wire__crate__api__vcs_commit_message_impl(port, ptr, rust_vec_len, data_len),
-        257 => wire__crate__api__vcs_create_branch_impl(port, ptr, rust_vec_len, data_len),
-        258 => wire__crate__api__vcs_delete_branch_impl(port, ptr, rust_vec_len, data_len),
-        259 => wire__crate__api__vcs_device_poll_impl(port, ptr, rust_vec_len, data_len),
-        260 => wire__crate__api__vcs_device_start_impl(port, ptr, rust_vec_len, data_len),
-        261 => wire__crate__api__vcs_diff_impl(port, ptr, rust_vec_len, data_len),
-        262 => wire__crate__api__vcs_discard_changes_impl(port, ptr, rust_vec_len, data_len),
-        263 => wire__crate__api__vcs_file_at_impl(port, ptr, rust_vec_len, data_len),
-        264 => wire__crate__api__vcs_history_impl(port, ptr, rust_vec_len, data_len),
-        265 => wire__crate__api__vcs_init_impl(port, ptr, rust_vec_len, data_len),
-        267 => wire__crate__api__vcs_library_load_impl(port, ptr, rust_vec_len, data_len),
-        269 => wire__crate__api__vcs_library_save_impl(port, ptr, rust_vec_len, data_len),
-        270 => wire__crate__api__vcs_manifest_impl(port, ptr, rust_vec_len, data_len),
-        271 => wire__crate__api__vcs_merge_branch_impl(port, ptr, rust_vec_len, data_len),
-        273 => wire__crate__api__vcs_next_versions_impl(port, ptr, rust_vec_len, data_len),
-        274 => wire__crate__api__vcs_pin_library_impl(port, ptr, rust_vec_len, data_len),
-        276 => wire__crate__api__vcs_pull_impl(port, ptr, rust_vec_len, data_len),
-        277 => wire__crate__api__vcs_pull_request_url_impl(port, ptr, rust_vec_len, data_len),
-        278 => wire__crate__api__vcs_push_impl(port, ptr, rust_vec_len, data_len),
-        280 => wire__crate__api__vcs_release_impl(port, ptr, rust_vec_len, data_len),
-        282 => {
+        256 => wire__crate__api__vcs_branches_impl(port, ptr, rust_vec_len, data_len),
+        257 => wire__crate__api__vcs_clone_impl(port, ptr, rust_vec_len, data_len),
+        258 => wire__crate__api__vcs_commit_all_impl(port, ptr, rust_vec_len, data_len),
+        259 => wire__crate__api__vcs_commit_message_impl(port, ptr, rust_vec_len, data_len),
+        260 => wire__crate__api__vcs_create_branch_impl(port, ptr, rust_vec_len, data_len),
+        261 => wire__crate__api__vcs_delete_branch_impl(port, ptr, rust_vec_len, data_len),
+        262 => wire__crate__api__vcs_device_poll_impl(port, ptr, rust_vec_len, data_len),
+        263 => wire__crate__api__vcs_device_start_impl(port, ptr, rust_vec_len, data_len),
+        264 => wire__crate__api__vcs_diff_impl(port, ptr, rust_vec_len, data_len),
+        265 => wire__crate__api__vcs_discard_changes_impl(port, ptr, rust_vec_len, data_len),
+        266 => wire__crate__api__vcs_file_at_impl(port, ptr, rust_vec_len, data_len),
+        267 => wire__crate__api__vcs_history_impl(port, ptr, rust_vec_len, data_len),
+        268 => wire__crate__api__vcs_init_impl(port, ptr, rust_vec_len, data_len),
+        270 => wire__crate__api__vcs_library_load_impl(port, ptr, rust_vec_len, data_len),
+        272 => wire__crate__api__vcs_library_save_impl(port, ptr, rust_vec_len, data_len),
+        273 => wire__crate__api__vcs_manifest_impl(port, ptr, rust_vec_len, data_len),
+        274 => wire__crate__api__vcs_merge_branch_impl(port, ptr, rust_vec_len, data_len),
+        276 => wire__crate__api__vcs_next_versions_impl(port, ptr, rust_vec_len, data_len),
+        277 => wire__crate__api__vcs_pin_library_impl(port, ptr, rust_vec_len, data_len),
+        279 => wire__crate__api__vcs_pull_impl(port, ptr, rust_vec_len, data_len),
+        280 => wire__crate__api__vcs_pull_request_url_impl(port, ptr, rust_vec_len, data_len),
+        281 => wire__crate__api__vcs_push_impl(port, ptr, rust_vec_len, data_len),
+        283 => wire__crate__api__vcs_release_impl(port, ptr, rust_vec_len, data_len),
+        285 => {
             wire__crate__api__vcs_resolutions_dto_default_impl(port, ptr, rust_vec_len, data_len)
         }
-        283 => wire__crate__api__vcs_restore_impl(port, ptr, rust_vec_len, data_len),
-        284 => wire__crate__api__vcs_set_remote_impl(port, ptr, rust_vec_len, data_len),
-        285 => wire__crate__api__vcs_status_impl(port, ptr, rust_vec_len, data_len),
-        286 => wire__crate__api__vcs_switch_branch_impl(port, ptr, rust_vec_len, data_len),
-        287 => wire__crate__api__vcs_tags_impl(port, ptr, rust_vec_len, data_len),
-        288 => wire__crate__api__vcs_team_library_impl(port, ptr, rust_vec_len, data_len),
-        289 => wire__crate__api__vcs_unpin_library_impl(port, ptr, rust_vec_len, data_len),
+        286 => wire__crate__api__vcs_restore_impl(port, ptr, rust_vec_len, data_len),
+        287 => wire__crate__api__vcs_set_remote_impl(port, ptr, rust_vec_len, data_len),
+        288 => wire__crate__api__vcs_status_impl(port, ptr, rust_vec_len, data_len),
+        289 => wire__crate__api__vcs_switch_branch_impl(port, ptr, rust_vec_len, data_len),
+        290 => wire__crate__api__vcs_tags_impl(port, ptr, rust_vec_len, data_len),
+        291 => wire__crate__api__vcs_team_library_impl(port, ptr, rust_vec_len, data_len),
+        292 => wire__crate__api__vcs_unpin_library_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -21417,124 +21755,128 @@ fn pde_ffi_dispatcher_sync_impl(
         107 => wire__crate__emc__emission_nets_impl(ptr, rust_vec_len, data_len),
         108 => wire__crate__emc__emission_read_measurement_impl(ptr, rust_vec_len, data_len),
         109 => wire__crate__emc__emission_spice_impl(ptr, rust_vec_len, data_len),
-        132 => wire__crate__spectrum__harmonic_limits_builtin_impl(ptr, rust_vec_len, data_len),
-        133 => wire__crate__magnetics__inductor_design_new_impl(ptr, rust_vec_len, data_len),
-        134 => wire__crate__api__inductor_new_impl(ptr, rust_vec_len, data_len),
-        136 => wire__crate__passives__lc_from_parameters_impl(ptr, rust_vec_len, data_len),
-        137 => wire__crate__mission__lifetime_model_new_impl(ptr, rust_vec_len, data_len),
-        138 => wire__crate__api__list_components_impl(ptr, rust_vec_len, data_len),
-        139 => wire__crate__magnetics__list_magnetic_cores_impl(ptr, rust_vec_len, data_len),
-        140 => wire__crate__api__list_magnetic_materials_impl(ptr, rust_vec_len, data_len),
-        141 => wire__crate__mission__load_profile_from_csv_impl(ptr, rust_vec_len, data_len),
-        142 => wire__crate__mission__load_profile_new_impl(ptr, rust_vec_len, data_len),
-        143 => wire__crate__mission__load_profile_to_csv_impl(ptr, rust_vec_len, data_len),
-        144 => wire__crate__magnetics__magnetics_apply_candidate_impl(ptr, rust_vec_len, data_len),
-        148 => wire__crate__api__mcp_default_port_impl(ptr, rust_vec_len, data_len),
-        149 => wire__crate__api__mcp_set_current_project_impl(ptr, rust_vec_len, data_len),
-        151 => wire__crate__api__mcp_status_impl(ptr, rust_vec_len, data_len),
-        156 => wire__crate__optimizer__optimizer_settings_new_impl(ptr, rust_vec_len, data_len),
-        158 => wire__crate__passive_loss__passive_part_new_impl(ptr, rust_vec_len, data_len),
-        159 => wire__crate__passive_loss__passive_part_remove_impl(ptr, rust_vec_len, data_len),
-        160 => wire__crate__passive_loss__passive_part_set_impl(ptr, rust_vec_len, data_len),
-        161 => wire__crate__passive_loss__passive_parts_impl(ptr, rust_vec_len, data_len),
-        162 => wire__crate__plecs__plecs_read_impl(ptr, rust_vec_len, data_len),
-        163 => wire__crate__plecs__plecs_save_to_library_impl(ptr, rust_vec_len, data_len),
-        164 => wire__crate__plecs__plecs_values_impl(ptr, rust_vec_len, data_len),
-        165 => wire__crate__api__plot_cursor_span_impl(ptr, rust_vec_len, data_len),
-        166 => wire__crate__spectrum__plot_fundamental_impl(ptr, rust_vec_len, data_len),
-        167 => wire__crate__spectrum__plot_spectrum_impl(ptr, rust_vec_len, data_len),
-        170 => {
+        133 => {
+            wire__crate__frequency__frequency_settings_from_json_impl(ptr, rust_vec_len, data_len)
+        }
+        134 => wire__crate__frequency__frequency_settings_to_json_impl(ptr, rust_vec_len, data_len),
+        135 => wire__crate__spectrum__harmonic_limits_builtin_impl(ptr, rust_vec_len, data_len),
+        136 => wire__crate__magnetics__inductor_design_new_impl(ptr, rust_vec_len, data_len),
+        137 => wire__crate__api__inductor_new_impl(ptr, rust_vec_len, data_len),
+        139 => wire__crate__passives__lc_from_parameters_impl(ptr, rust_vec_len, data_len),
+        140 => wire__crate__mission__lifetime_model_new_impl(ptr, rust_vec_len, data_len),
+        141 => wire__crate__api__list_components_impl(ptr, rust_vec_len, data_len),
+        142 => wire__crate__magnetics__list_magnetic_cores_impl(ptr, rust_vec_len, data_len),
+        143 => wire__crate__api__list_magnetic_materials_impl(ptr, rust_vec_len, data_len),
+        144 => wire__crate__mission__load_profile_from_csv_impl(ptr, rust_vec_len, data_len),
+        145 => wire__crate__mission__load_profile_new_impl(ptr, rust_vec_len, data_len),
+        146 => wire__crate__mission__load_profile_to_csv_impl(ptr, rust_vec_len, data_len),
+        147 => wire__crate__magnetics__magnetics_apply_candidate_impl(ptr, rust_vec_len, data_len),
+        151 => wire__crate__api__mcp_default_port_impl(ptr, rust_vec_len, data_len),
+        152 => wire__crate__api__mcp_set_current_project_impl(ptr, rust_vec_len, data_len),
+        154 => wire__crate__api__mcp_status_impl(ptr, rust_vec_len, data_len),
+        159 => wire__crate__optimizer__optimizer_settings_new_impl(ptr, rust_vec_len, data_len),
+        161 => wire__crate__passive_loss__passive_part_new_impl(ptr, rust_vec_len, data_len),
+        162 => wire__crate__passive_loss__passive_part_remove_impl(ptr, rust_vec_len, data_len),
+        163 => wire__crate__passive_loss__passive_part_set_impl(ptr, rust_vec_len, data_len),
+        164 => wire__crate__passive_loss__passive_parts_impl(ptr, rust_vec_len, data_len),
+        165 => wire__crate__plecs__plecs_read_impl(ptr, rust_vec_len, data_len),
+        166 => wire__crate__plecs__plecs_save_to_library_impl(ptr, rust_vec_len, data_len),
+        167 => wire__crate__plecs__plecs_values_impl(ptr, rust_vec_len, data_len),
+        168 => wire__crate__api__plot_cursor_span_impl(ptr, rust_vec_len, data_len),
+        169 => wire__crate__spectrum__plot_fundamental_impl(ptr, rust_vec_len, data_len),
+        170 => wire__crate__spectrum__plot_spectrum_impl(ptr, rust_vec_len, data_len),
+        173 => {
             wire__crate__schematic__project_circuit_sweep_check_impl(ptr, rust_vec_len, data_len)
         }
-        171 => wire__crate__api__project_components_impl(ptr, rust_vec_len, data_len),
-        172 => wire__crate__api__project_drop_unused_components_impl(ptr, rust_vec_len, data_len),
-        173 => wire__crate__api__project_embed_component_impl(ptr, rust_vec_len, data_len),
-        175 => wire__crate__params__project_file_diff_impl(ptr, rust_vec_len, data_len),
-        176 => wire__crate__params__project_file_diff_json_impl(ptr, rust_vec_len, data_len),
-        177 => wire__crate__api__project_file_from_json_impl(ptr, rust_vec_len, data_len),
-        178 => wire__crate__api__project_file_new_impl(ptr, rust_vec_len, data_len),
-        179 => wire__crate__api__project_file_refresh_template_schematic_impl(
+        174 => wire__crate__api__project_components_impl(ptr, rust_vec_len, data_len),
+        175 => wire__crate__api__project_drop_unused_components_impl(ptr, rust_vec_len, data_len),
+        176 => wire__crate__api__project_embed_component_impl(ptr, rust_vec_len, data_len),
+        178 => wire__crate__params__project_file_diff_impl(ptr, rust_vec_len, data_len),
+        179 => wire__crate__params__project_file_diff_json_impl(ptr, rust_vec_len, data_len),
+        180 => wire__crate__api__project_file_from_json_impl(ptr, rust_vec_len, data_len),
+        181 => wire__crate__api__project_file_new_impl(ptr, rust_vec_len, data_len),
+        182 => wire__crate__api__project_file_refresh_template_schematic_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        180 => wire__crate__api__project_file_template_to_circuit_impl(ptr, rust_vec_len, data_len),
-        181 => wire__crate__api__project_file_to_json_impl(ptr, rust_vec_len, data_len),
-        182 => wire__crate__api__project_file_validate_impl(ptr, rust_vec_len, data_len),
-        183 => wire__crate__api__project_from_json_impl(ptr, rust_vec_len, data_len),
-        184 => wire__crate__api__project_json_is_newer_version_impl(ptr, rust_vec_len, data_len),
-        185 => {
+        183 => wire__crate__api__project_file_template_to_circuit_impl(ptr, rust_vec_len, data_len),
+        184 => wire__crate__api__project_file_to_json_impl(ptr, rust_vec_len, data_len),
+        185 => wire__crate__api__project_file_validate_impl(ptr, rust_vec_len, data_len),
+        186 => wire__crate__api__project_from_json_impl(ptr, rust_vec_len, data_len),
+        187 => wire__crate__api__project_json_is_newer_version_impl(ptr, rust_vec_len, data_len),
+        188 => {
             wire__crate__mission__project_load_profile_from_csv_impl(ptr, rust_vec_len, data_len)
         }
-        186 => wire__crate__mission__project_load_profile_to_csv_impl(ptr, rust_vec_len, data_len),
-        187 => wire__crate__api__project_new_impl(ptr, rust_vec_len, data_len),
-        188 => wire__crate__params__project_parameters_impl(ptr, rust_vec_len, data_len),
-        189 => wire__crate__api__project_part_choices_impl(ptr, rust_vec_len, data_len),
-        194 => wire__crate__optimizer__project_sweep_check_impl(ptr, rust_vec_len, data_len),
-        196 => wire__crate__api__project_template_schematic_impl(ptr, rust_vec_len, data_len),
-        197 => wire__crate__api__project_to_json_impl(ptr, rust_vec_len, data_len),
-        198 => wire__crate__api__project_validate_impl(ptr, rust_vec_len, data_len),
-        201 => wire__crate__radiated__radiated_currents_from_csv_impl(ptr, rust_vec_len, data_len),
-        202 => wire__crate__radiated__radiated_limit_from_table_impl(ptr, rust_vec_len, data_len),
-        203 => wire__crate__radiated__radiated_limits_builtin_impl(ptr, rust_vec_len, data_len),
-        204 => wire__crate__radiated__radiated_parts_impl(ptr, rust_vec_len, data_len),
-        205 => wire__crate__radiated__radiated_settings_from_json_impl(ptr, rust_vec_len, data_len),
-        206 => wire__crate__radiated__radiated_settings_keep_impl(ptr, rust_vec_len, data_len),
-        207 => wire__crate__radiated__radiated_settings_to_json_impl(ptr, rust_vec_len, data_len),
-        208 => wire__crate__api__recommended_models_impl(ptr, rust_vec_len, data_len),
-        209 => wire__crate__schematic__schematic_controller_check_impl(ptr, rust_vec_len, data_len),
-        210 => wire__crate__schematic__schematic_controller_gates_impl(ptr, rust_vec_len, data_len),
-        211 => {
+        189 => wire__crate__mission__project_load_profile_to_csv_impl(ptr, rust_vec_len, data_len),
+        190 => wire__crate__api__project_new_impl(ptr, rust_vec_len, data_len),
+        191 => wire__crate__params__project_parameters_impl(ptr, rust_vec_len, data_len),
+        192 => wire__crate__api__project_part_choices_impl(ptr, rust_vec_len, data_len),
+        197 => wire__crate__optimizer__project_sweep_check_impl(ptr, rust_vec_len, data_len),
+        199 => wire__crate__api__project_template_schematic_impl(ptr, rust_vec_len, data_len),
+        200 => wire__crate__api__project_to_json_impl(ptr, rust_vec_len, data_len),
+        201 => wire__crate__api__project_validate_impl(ptr, rust_vec_len, data_len),
+        204 => wire__crate__radiated__radiated_currents_from_csv_impl(ptr, rust_vec_len, data_len),
+        205 => wire__crate__radiated__radiated_limit_from_table_impl(ptr, rust_vec_len, data_len),
+        206 => wire__crate__radiated__radiated_limits_builtin_impl(ptr, rust_vec_len, data_len),
+        207 => wire__crate__radiated__radiated_parts_impl(ptr, rust_vec_len, data_len),
+        208 => wire__crate__radiated__radiated_settings_from_json_impl(ptr, rust_vec_len, data_len),
+        209 => wire__crate__radiated__radiated_settings_keep_impl(ptr, rust_vec_len, data_len),
+        210 => wire__crate__radiated__radiated_settings_to_json_impl(ptr, rust_vec_len, data_len),
+        211 => wire__crate__api__recommended_models_impl(ptr, rust_vec_len, data_len),
+        212 => wire__crate__schematic__schematic_controller_check_impl(ptr, rust_vec_len, data_len),
+        213 => wire__crate__schematic__schematic_controller_gates_impl(ptr, rust_vec_len, data_len),
+        214 => {
             wire__crate__schematic__schematic_controller_signals_impl(ptr, rust_vec_len, data_len)
         }
-        212 => {
+        215 => {
             wire__crate__schematic__schematic_controller_templates_impl(ptr, rust_vec_len, data_len)
         }
-        213 => wire__crate__schematic__schematic_default_period_impl(ptr, rust_vec_len, data_len),
-        214 => wire__crate__schematic__schematic_file_extension_impl(ptr, rust_vec_len, data_len),
-        215 => wire__crate__schematic__schematic_from_json_impl(ptr, rust_vec_len, data_len),
-        216 => wire__crate__schematic__schematic_from_spice_impl(ptr, rust_vec_len, data_len),
-        217 => wire__crate__schematic__schematic_nets_impl(ptr, rust_vec_len, data_len),
-        218 => wire__crate__schematic__schematic_new_impl(ptr, rust_vec_len, data_len),
-        219 => wire__crate__schematic__schematic_new_controller_impl(ptr, rust_vec_len, data_len),
-        220 => wire__crate__schematic__schematic_new_symbol_impl(ptr, rust_vec_len, data_len),
-        221 => wire__crate__schematic__schematic_param_defs_impl(ptr, rust_vec_len, data_len),
-        222 => wire__crate__schematic__schematic_pin_offsets_impl(ptr, rust_vec_len, data_len),
-        224 => wire__crate__schematic__schematic_sweep_parameters_impl(ptr, rust_vec_len, data_len),
-        225 => wire__crate__schematic__schematic_sweep_units_impl(ptr, rust_vec_len, data_len),
-        226 => wire__crate__schematic__schematic_symbol_kinds_impl(ptr, rust_vec_len, data_len),
-        227 => wire__crate__schematic__schematic_symbol_pins_impl(ptr, rust_vec_len, data_len),
-        228 => {
+        216 => wire__crate__schematic__schematic_default_period_impl(ptr, rust_vec_len, data_len),
+        217 => wire__crate__schematic__schematic_file_extension_impl(ptr, rust_vec_len, data_len),
+        218 => wire__crate__schematic__schematic_from_json_impl(ptr, rust_vec_len, data_len),
+        219 => wire__crate__schematic__schematic_from_spice_impl(ptr, rust_vec_len, data_len),
+        220 => wire__crate__schematic__schematic_nets_impl(ptr, rust_vec_len, data_len),
+        221 => wire__crate__schematic__schematic_new_impl(ptr, rust_vec_len, data_len),
+        222 => wire__crate__schematic__schematic_new_controller_impl(ptr, rust_vec_len, data_len),
+        223 => wire__crate__schematic__schematic_new_symbol_impl(ptr, rust_vec_len, data_len),
+        224 => wire__crate__schematic__schematic_param_defs_impl(ptr, rust_vec_len, data_len),
+        225 => wire__crate__schematic__schematic_pin_offsets_impl(ptr, rust_vec_len, data_len),
+        227 => wire__crate__schematic__schematic_sweep_parameters_impl(ptr, rust_vec_len, data_len),
+        228 => wire__crate__schematic__schematic_sweep_units_impl(ptr, rust_vec_len, data_len),
+        229 => wire__crate__schematic__schematic_symbol_kinds_impl(ptr, rust_vec_len, data_len),
+        230 => wire__crate__schematic__schematic_symbol_pins_impl(ptr, rust_vec_len, data_len),
+        231 => {
             wire__crate__schematic__schematic_symbol_with_waveform_impl(ptr, rust_vec_len, data_len)
         }
-        229 => wire__crate__sketch__schematic_templates_impl(ptr, rust_vec_len, data_len),
-        230 => wire__crate__schematic__schematic_to_json_impl(ptr, rust_vec_len, data_len),
-        231 => wire__crate__schematic__schematic_to_spice_impl(ptr, rust_vec_len, data_len),
-        232 => wire__crate__schematic__schematic_validate_impl(ptr, rust_vec_len, data_len),
-        236 => wire__crate__api__study_has_inductor_impl(ptr, rust_vec_len, data_len),
-        237 => wire__crate__api__study_has_output_capacitor_impl(ptr, rust_vec_len, data_len),
-        238 => wire__crate__api__study_inductance_impl(ptr, rust_vec_len, data_len),
-        239 => wire__crate__optimizer__surrogate_max_parameters_impl(ptr, rust_vec_len, data_len),
-        240 => wire__crate__optimizer__surrogate_max_rounds_impl(ptr, rust_vec_len, data_len),
-        241 => wire__crate__optimizer__surrogate_options_default_impl(ptr, rust_vec_len, data_len),
-        242 => wire__crate__detail__switching_edge_at_impl(ptr, rust_vec_len, data_len),
-        244 => wire__crate__detail__switching_edge_near_impl(ptr, rust_vec_len, data_len),
-        245 => wire__crate__nonlinear__symbol_characteristic_impl(ptr, rust_vec_len, data_len),
-        246 => {
+        232 => wire__crate__sketch__schematic_templates_impl(ptr, rust_vec_len, data_len),
+        233 => wire__crate__schematic__schematic_to_json_impl(ptr, rust_vec_len, data_len),
+        234 => wire__crate__schematic__schematic_to_spice_impl(ptr, rust_vec_len, data_len),
+        235 => wire__crate__schematic__schematic_validate_impl(ptr, rust_vec_len, data_len),
+        239 => wire__crate__api__study_has_inductor_impl(ptr, rust_vec_len, data_len),
+        240 => wire__crate__api__study_has_output_capacitor_impl(ptr, rust_vec_len, data_len),
+        241 => wire__crate__api__study_inductance_impl(ptr, rust_vec_len, data_len),
+        242 => wire__crate__optimizer__surrogate_max_parameters_impl(ptr, rust_vec_len, data_len),
+        243 => wire__crate__optimizer__surrogate_max_rounds_impl(ptr, rust_vec_len, data_len),
+        244 => wire__crate__optimizer__surrogate_options_default_impl(ptr, rust_vec_len, data_len),
+        245 => wire__crate__detail__switching_edge_at_impl(ptr, rust_vec_len, data_len),
+        247 => wire__crate__detail__switching_edge_near_impl(ptr, rust_vec_len, data_len),
+        248 => wire__crate__nonlinear__symbol_characteristic_impl(ptr, rust_vec_len, data_len),
+        249 => {
             wire__crate__nonlinear__symbol_characteristic_curve_impl(ptr, rust_vec_len, data_len)
         }
-        247 => wire__crate__nonlinear__symbol_with_characteristic_impl(ptr, rust_vec_len, data_len),
-        248 => wire__crate__api__template_registry_impl(ptr, rust_vec_len, data_len),
-        250 => wire__crate__transformer__transformer_example_impl(ptr, rust_vec_len, data_len),
-        251 => wire__crate__api__user_library_components_impl(ptr, rust_vec_len, data_len),
-        252 => wire__crate__api__vcs_available_impl(ptr, rust_vec_len, data_len),
-        266 => wire__crate__api__vcs_join_libraries_impl(ptr, rust_vec_len, data_len),
-        268 => wire__crate__api__vcs_library_record_path_impl(ptr, rust_vec_len, data_len),
-        272 => wire__crate__api__vcs_merge_project_impl(ptr, rust_vec_len, data_len),
-        275 => wire__crate__api__vcs_project_path_impl(ptr, rust_vec_len, data_len),
-        279 => wire__crate__api__vcs_relative_path_impl(ptr, rust_vec_len, data_len),
-        281 => wire__crate__api__vcs_release_prefix_impl(ptr, rust_vec_len, data_len),
-        290 => wire__crate__api__vcs_values_impl(ptr, rust_vec_len, data_len),
+        250 => wire__crate__nonlinear__symbol_with_characteristic_impl(ptr, rust_vec_len, data_len),
+        251 => wire__crate__api__template_registry_impl(ptr, rust_vec_len, data_len),
+        253 => wire__crate__transformer__transformer_example_impl(ptr, rust_vec_len, data_len),
+        254 => wire__crate__api__user_library_components_impl(ptr, rust_vec_len, data_len),
+        255 => wire__crate__api__vcs_available_impl(ptr, rust_vec_len, data_len),
+        269 => wire__crate__api__vcs_join_libraries_impl(ptr, rust_vec_len, data_len),
+        271 => wire__crate__api__vcs_library_record_path_impl(ptr, rust_vec_len, data_len),
+        275 => wire__crate__api__vcs_merge_project_impl(ptr, rust_vec_len, data_len),
+        278 => wire__crate__api__vcs_project_path_impl(ptr, rust_vec_len, data_len),
+        282 => wire__crate__api__vcs_relative_path_impl(ptr, rust_vec_len, data_len),
+        284 => wire__crate__api__vcs_release_prefix_impl(ptr, rust_vec_len, data_len),
+        293 => wire__crate__api__vcs_values_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -23288,6 +23630,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::DeviceKind {
             Self::Mosfet => 0.into_dart(),
             Self::Igbt => 1.into_dart(),
             Self::Diode => 2.into_dart(),
+            Self::Thyristor => 3.into_dart(),
             _ => unreachable!(),
         }
     }
@@ -24280,6 +24623,130 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::FosterElementDto>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::frequency::FrequencyCurveDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.name.into_into_dart().into_dart(),
+            self.unit.into_into_dart().into_dart(),
+            self.db.into_into_dart().into_dart(),
+            self.phase.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::frequency::FrequencyCurveDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::frequency::FrequencyCurveDto>
+    for crate::frequency::FrequencyCurveDto
+{
+    fn into_into_dart(self) -> crate::frequency::FrequencyCurveDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::frequency::FrequencyNoteDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.kind.into_into_dart().into_dart(),
+            self.value.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::frequency::FrequencyNoteDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::frequency::FrequencyNoteDto>
+    for crate::frequency::FrequencyNoteDto
+{
+    fn into_into_dart(self) -> crate::frequency::FrequencyNoteDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::frequency::FrequencyQuantityDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Response => 0.into_dart(),
+            Self::InputImpedance => 1.into_dart(),
+            Self::OutputImpedance => 2.into_dart(),
+            Self::LoopGain => 3.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::frequency::FrequencyQuantityDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::frequency::FrequencyQuantityDto>
+    for crate::frequency::FrequencyQuantityDto
+{
+    fn into_into_dart(self) -> crate::frequency::FrequencyQuantityDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::frequency::FrequencyRunDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.f.into_into_dart().into_dart(),
+            self.curves.into_into_dart().into_dart(),
+            self.margins.into_into_dart().into_dart(),
+            self.notes.into_into_dart().into_dart(),
+            self.csv.into_into_dart().into_dart(),
+            self.compute_time_s.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::frequency::FrequencyRunDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::frequency::FrequencyRunDto>
+    for crate::frequency::FrequencyRunDto
+{
+    fn into_into_dart(self) -> crate::frequency::FrequencyRunDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::frequency::FrequencySettingsDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.f_min.into_into_dart().into_dart(),
+            self.f_max.into_into_dart().into_dart(),
+            self.points.into_into_dart().into_dart(),
+            self.quantity.into_into_dart().into_dart(),
+            self.input.into_into_dart().into_dart(),
+            self.source.into_into_dart().into_dart(),
+            self.gates.into_into_dart().into_dart(),
+            self.period_start.into_into_dart().into_dart(),
+            self.outputs.into_into_dart().into_dart(),
+            self.at.into_into_dart().into_dart(),
+            self.loop_output.into_into_dart().into_dart(),
+            self.amplitude.into_into_dart().into_dart(),
+            self.t_settle.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::frequency::FrequencySettingsDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::frequency::FrequencySettingsDto>
+    for crate::frequency::FrequencySettingsDto
+{
+    fn into_into_dart(self) -> crate::frequency::FrequencySettingsDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::detail::GateDriveDto {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -24951,6 +25418,30 @@ impl flutter_rust_bridge::IntoIntoDart<crate::mission::LoadProfileDto>
     for crate::mission::LoadProfileDto
 {
     fn into_into_dart(self) -> crate::mission::LoadProfileDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::frequency::LoopMarginsDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.f_crossover.into_into_dart().into_dart(),
+            self.phase_margin.into_into_dart().into_dart(),
+            self.gain_margin.into_into_dart().into_dart(),
+            self.f_gain_margin.into_into_dart().into_dart(),
+            self.m_s.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::frequency::LoopMarginsDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::frequency::LoopMarginsDto>
+    for crate::frequency::LoopMarginsDto
+{
+    fn into_into_dart(self) -> crate::frequency::LoopMarginsDto {
         self
     }
 }
@@ -27007,6 +27498,7 @@ impl flutter_rust_bridge::IntoDart for crate::schematic::SchematicRunDto {
             self.window_start.into_into_dart().into_dart(),
             self.window_end.into_into_dart().into_dart(),
             self.warnings.into_into_dart().into_dart(),
+            self.thyristors.into_into_dart().into_dart(),
             self.steps.into_into_dart().into_dart(),
             self.residual.into_into_dart().into_dart(),
             self.compute_time_s.into_into_dart().into_dart(),
@@ -27059,6 +27551,7 @@ impl flutter_rust_bridge::IntoDart for crate::schematic::SchematicSimDto {
             self.emc_json.into_into_dart().into_dart(),
             self.passives_json.into_into_dart().into_dart(),
             self.junction_over_time.into_into_dart().into_dart(),
+            self.frequency_json.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -27121,23 +27614,24 @@ impl flutter_rust_bridge::IntoDart for crate::schematic::SchematicSymbolKind {
             Self::Diode => 6.into_dart(),
             Self::Mosfet => 7.into_dart(),
             Self::Igbt => 8.into_dart(),
-            Self::Transformer => 9.into_dart(),
-            Self::Transformer3 => 10.into_dart(),
-            Self::Transformer4 => 11.into_dart(),
-            Self::Vcvs => 12.into_dart(),
-            Self::Vccs => 13.into_dart(),
-            Self::OpAmp => 14.into_dart(),
-            Self::Lisn => 15.into_dart(),
-            Self::CmChoke => 16.into_dart(),
-            Self::Ground => 17.into_dart(),
-            Self::NetLabel => 18.into_dart(),
-            Self::Probe => 19.into_dart(),
-            Self::ThermalResistor => 20.into_dart(),
-            Self::ThermalCapacitor => 21.into_dart(),
-            Self::HeatSource => 22.into_dart(),
-            Self::FixedTemperature => 23.into_dart(),
-            Self::ThermalAmbient => 24.into_dart(),
-            Self::DeviceHeat => 25.into_dart(),
+            Self::Thyristor => 9.into_dart(),
+            Self::Transformer => 10.into_dart(),
+            Self::Transformer3 => 11.into_dart(),
+            Self::Transformer4 => 12.into_dart(),
+            Self::Vcvs => 13.into_dart(),
+            Self::Vccs => 14.into_dart(),
+            Self::OpAmp => 15.into_dart(),
+            Self::Lisn => 16.into_dart(),
+            Self::CmChoke => 17.into_dart(),
+            Self::Ground => 18.into_dart(),
+            Self::NetLabel => 19.into_dart(),
+            Self::Probe => 20.into_dart(),
+            Self::ThermalResistor => 21.into_dart(),
+            Self::ThermalCapacitor => 22.into_dart(),
+            Self::HeatSource => 23.into_dart(),
+            Self::FixedTemperature => 24.into_dart(),
+            Self::ThermalAmbient => 25.into_dart(),
+            Self::DeviceHeat => 26.into_dart(),
             _ => unreachable!(),
         }
     }
@@ -27635,6 +28129,29 @@ impl flutter_rust_bridge::IntoIntoDart<crate::sketch::SketchValueSource>
     for crate::sketch::SketchValueSource
 {
     fn into_into_dart(self) -> crate::sketch::SketchValueSource {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::frequency::SmallSignalDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Source => 0.into_dart(),
+            Self::Duty => 1.into_dart(),
+            Self::Phase => 2.into_dart(),
+            Self::Frequency => 3.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::frequency::SmallSignalDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::frequency::SmallSignalDto>
+    for crate::frequency::SmallSignalDto
+{
+    fn into_into_dart(self) -> crate::frequency::SmallSignalDto {
         self
     }
 }
@@ -28711,6 +29228,29 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::ThermalTemplateKind>
     for crate::api::ThermalTemplateKind
 {
     fn into_into_dart(self) -> crate::api::ThermalTemplateKind {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::schematic::ThyristorHoldOffDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.name.into_into_dart().into_dart(),
+            self.hold_off.into_into_dart().into_dart(),
+            self.t_q.into_into_dart().into_dart(),
+            self.violations.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::schematic::ThyristorHoldOffDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::schematic::ThyristorHoldOffDto>
+    for crate::schematic::ThyristorHoldOffDto
+{
+    fn into_into_dart(self) -> crate::schematic::ThyristorHoldOffDto {
         self
     }
 }
@@ -30871,6 +31411,7 @@ impl SseEncode for crate::api::DeviceKind {
                 crate::api::DeviceKind::Mosfet => 0,
                 crate::api::DeviceKind::Igbt => 1,
                 crate::api::DeviceKind::Diode => 2,
+                crate::api::DeviceKind::Thyristor => 3,
                 _ => {
                     unimplemented!("");
                 }
@@ -31469,6 +32010,73 @@ impl SseEncode for crate::api::FosterElementDto {
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <f64>::sse_encode(self.r, serializer);
         <f64>::sse_encode(self.tau, serializer);
+    }
+}
+
+impl SseEncode for crate::frequency::FrequencyCurveDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.name, serializer);
+        <String>::sse_encode(self.unit, serializer);
+        <Vec<f64>>::sse_encode(self.db, serializer);
+        <Vec<f64>>::sse_encode(self.phase, serializer);
+    }
+}
+
+impl SseEncode for crate::frequency::FrequencyNoteDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.kind, serializer);
+        <Option<f64>>::sse_encode(self.value, serializer);
+    }
+}
+
+impl SseEncode for crate::frequency::FrequencyQuantityDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::frequency::FrequencyQuantityDto::Response => 0,
+                crate::frequency::FrequencyQuantityDto::InputImpedance => 1,
+                crate::frequency::FrequencyQuantityDto::OutputImpedance => 2,
+                crate::frequency::FrequencyQuantityDto::LoopGain => 3,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::frequency::FrequencyRunDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Vec<f64>>::sse_encode(self.f, serializer);
+        <Vec<crate::frequency::FrequencyCurveDto>>::sse_encode(self.curves, serializer);
+        <Option<crate::frequency::LoopMarginsDto>>::sse_encode(self.margins, serializer);
+        <Vec<crate::frequency::FrequencyNoteDto>>::sse_encode(self.notes, serializer);
+        <String>::sse_encode(self.csv, serializer);
+        <Option<f64>>::sse_encode(self.compute_time_s, serializer);
+    }
+}
+
+impl SseEncode for crate::frequency::FrequencySettingsDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <f64>::sse_encode(self.f_min, serializer);
+        <f64>::sse_encode(self.f_max, serializer);
+        <u32>::sse_encode(self.points, serializer);
+        <crate::frequency::FrequencyQuantityDto>::sse_encode(self.quantity, serializer);
+        <crate::frequency::SmallSignalDto>::sse_encode(self.input, serializer);
+        <String>::sse_encode(self.source, serializer);
+        <Vec<String>>::sse_encode(self.gates, serializer);
+        <bool>::sse_encode(self.period_start, serializer);
+        <Vec<String>>::sse_encode(self.outputs, serializer);
+        <String>::sse_encode(self.at, serializer);
+        <String>::sse_encode(self.loop_output, serializer);
+        <f64>::sse_encode(self.amplitude, serializer);
+        <Option<f64>>::sse_encode(self.t_settle, serializer);
     }
 }
 
@@ -32203,6 +32811,26 @@ impl SseEncode for Vec<crate::api::FosterElementDto> {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <crate::api::FosterElementDto>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::frequency::FrequencyCurveDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::frequency::FrequencyCurveDto>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::frequency::FrequencyNoteDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::frequency::FrequencyNoteDto>::sse_encode(item, serializer);
         }
     }
 }
@@ -33127,6 +33755,16 @@ impl SseEncode for Vec<crate::schematic::ThermalNodeDto> {
     }
 }
 
+impl SseEncode for Vec<crate::schematic::ThyristorHoldOffDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::schematic::ThyristorHoldOffDto>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Vec<crate::emc::TradeOffPointDto> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -33301,6 +33939,17 @@ impl SseEncode for crate::mission::LoadProfileDto {
         <Option<u32>>::sse_encode(self.record_every, serializer);
         <Option<f64>>::sse_encode(self.rainflow_hysteresis, serializer);
         <Option<crate::mission::LifetimeModelDto>>::sse_encode(self.lifetime, serializer);
+    }
+}
+
+impl SseEncode for crate::frequency::LoopMarginsDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Option<f64>>::sse_encode(self.f_crossover, serializer);
+        <Option<f64>>::sse_encode(self.phase_margin, serializer);
+        <Option<f64>>::sse_encode(self.gain_margin, serializer);
+        <Option<f64>>::sse_encode(self.f_gain_margin, serializer);
+        <f64>::sse_encode(self.m_s, serializer);
     }
 }
 
@@ -33957,6 +34606,16 @@ impl SseEncode for Option<crate::mission::LoadProfileDto> {
     }
 }
 
+impl SseEncode for Option<crate::frequency::LoopMarginsDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::frequency::LoopMarginsDto>::sse_encode(value, serializer);
+        }
+    }
+}
+
 impl SseEncode for Option<crate::api::LossBalance> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -34023,6 +34682,16 @@ impl SseEncode for Option<crate::magnetics::PermeabilityBiasDto> {
         <bool>::sse_encode(self.is_some(), serializer);
         if let Some(value) = self {
             <crate::magnetics::PermeabilityBiasDto>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<crate::api::ProjectDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::ProjectDto>::sse_encode(value, serializer);
         }
     }
 }
@@ -35198,6 +35867,7 @@ impl SseEncode for crate::schematic::SchematicRunDto {
         <f64>::sse_encode(self.window_start, serializer);
         <f64>::sse_encode(self.window_end, serializer);
         <Vec<crate::schematic::SchematicDiagnosticDto>>::sse_encode(self.warnings, serializer);
+        <Vec<crate::schematic::ThyristorHoldOffDto>>::sse_encode(self.thyristors, serializer);
         <u64>::sse_encode(self.steps, serializer);
         <Option<f64>>::sse_encode(self.residual, serializer);
         <Option<f64>>::sse_encode(self.compute_time_s, serializer);
@@ -35235,6 +35905,7 @@ impl SseEncode for crate::schematic::SchematicSimDto {
             self.junction_over_time,
             serializer,
         );
+        <Option<String>>::sse_encode(self.frequency_json, serializer);
     }
 }
 
@@ -35273,23 +35944,24 @@ impl SseEncode for crate::schematic::SchematicSymbolKind {
                 crate::schematic::SchematicSymbolKind::Diode => 6,
                 crate::schematic::SchematicSymbolKind::Mosfet => 7,
                 crate::schematic::SchematicSymbolKind::Igbt => 8,
-                crate::schematic::SchematicSymbolKind::Transformer => 9,
-                crate::schematic::SchematicSymbolKind::Transformer3 => 10,
-                crate::schematic::SchematicSymbolKind::Transformer4 => 11,
-                crate::schematic::SchematicSymbolKind::Vcvs => 12,
-                crate::schematic::SchematicSymbolKind::Vccs => 13,
-                crate::schematic::SchematicSymbolKind::OpAmp => 14,
-                crate::schematic::SchematicSymbolKind::Lisn => 15,
-                crate::schematic::SchematicSymbolKind::CmChoke => 16,
-                crate::schematic::SchematicSymbolKind::Ground => 17,
-                crate::schematic::SchematicSymbolKind::NetLabel => 18,
-                crate::schematic::SchematicSymbolKind::Probe => 19,
-                crate::schematic::SchematicSymbolKind::ThermalResistor => 20,
-                crate::schematic::SchematicSymbolKind::ThermalCapacitor => 21,
-                crate::schematic::SchematicSymbolKind::HeatSource => 22,
-                crate::schematic::SchematicSymbolKind::FixedTemperature => 23,
-                crate::schematic::SchematicSymbolKind::ThermalAmbient => 24,
-                crate::schematic::SchematicSymbolKind::DeviceHeat => 25,
+                crate::schematic::SchematicSymbolKind::Thyristor => 9,
+                crate::schematic::SchematicSymbolKind::Transformer => 10,
+                crate::schematic::SchematicSymbolKind::Transformer3 => 11,
+                crate::schematic::SchematicSymbolKind::Transformer4 => 12,
+                crate::schematic::SchematicSymbolKind::Vcvs => 13,
+                crate::schematic::SchematicSymbolKind::Vccs => 14,
+                crate::schematic::SchematicSymbolKind::OpAmp => 15,
+                crate::schematic::SchematicSymbolKind::Lisn => 16,
+                crate::schematic::SchematicSymbolKind::CmChoke => 17,
+                crate::schematic::SchematicSymbolKind::Ground => 18,
+                crate::schematic::SchematicSymbolKind::NetLabel => 19,
+                crate::schematic::SchematicSymbolKind::Probe => 20,
+                crate::schematic::SchematicSymbolKind::ThermalResistor => 21,
+                crate::schematic::SchematicSymbolKind::ThermalCapacitor => 22,
+                crate::schematic::SchematicSymbolKind::HeatSource => 23,
+                crate::schematic::SchematicSymbolKind::FixedTemperature => 24,
+                crate::schematic::SchematicSymbolKind::ThermalAmbient => 25,
+                crate::schematic::SchematicSymbolKind::DeviceHeat => 26,
                 _ => {
                     unimplemented!("");
                 }
@@ -35572,6 +36244,24 @@ impl SseEncode for crate::sketch::SketchValueSource {
                 crate::sketch::SketchValueSource::Read => 0,
                 crate::sketch::SketchValueSource::Entered => 1,
                 crate::sketch::SketchValueSource::Default => 2,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::frequency::SmallSignalDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::frequency::SmallSignalDto::Source => 0,
+                crate::frequency::SmallSignalDto::Duty => 1,
+                crate::frequency::SmallSignalDto::Phase => 2,
+                crate::frequency::SmallSignalDto::Frequency => 3,
                 _ => {
                     unimplemented!("");
                 }
@@ -36219,6 +36909,16 @@ impl SseEncode for crate::api::ThermalTemplateKind {
             },
             serializer,
         );
+    }
+}
+
+impl SseEncode for crate::schematic::ThyristorHoldOffDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.name, serializer);
+        <Option<f64>>::sse_encode(self.hold_off, serializer);
+        <f64>::sse_encode(self.t_q, serializer);
+        <u32>::sse_encode(self.violations, serializer);
     }
 }
 

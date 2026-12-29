@@ -469,6 +469,7 @@ String _kindLabel(DeviceKind k) => switch (k) {
   DeviceKind.mosfet => 'MOSFET',
   DeviceKind.igbt => 'IGBT',
   DeviceKind.diode => 'Diode',
+  DeviceKind.thyristor => 'Thyristor',
 };
 
 /// Library text (id, description, technology) and origin (example marker or datasheet
@@ -1071,6 +1072,7 @@ String _symbolKindLabel(SchematicSymbolKind k) => switch (k) {
   SchematicSymbolKind.mosfet => 'MOSFET',
   SchematicSymbolKind.igbt => 'IGBT',
   SchematicSymbolKind.diode => 'Diode',
+  SchematicSymbolKind.thyristor => 'Thyristor',
   _ => k.name,
 };
 

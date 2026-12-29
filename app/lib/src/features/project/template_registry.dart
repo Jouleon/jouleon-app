@@ -69,6 +69,7 @@ String deviceKindLabel(DeviceKind k) => switch (k) {
   DeviceKind.mosfet => currentL10n.projectPartKindMosfet,
   DeviceKind.igbt => currentL10n.projectPartKindIgbt,
   DeviceKind.diode => currentL10n.projectPartKindDiode,
+  DeviceKind.thyristor => currentL10n.schematicKindThyristor,
 };
 
 /// Written-out name of the part placement [partId] of [p], as the part pickers, the thermal

@@ -80,6 +80,9 @@ class SchematicRunState {
   /// Settings of the EMC view (`SchematicSimDto.emcJson`); `null`: the defaults.
   String? get emcJson => settings.emcJson;
 
+  /// Settings of the Bode view (`SchematicSimDto.frequencyJson`); `null`: none.
+  String? get frequencyJson => settings.frequencyJson;
+
   /// Data for the losses of passive parts (`SchematicSimDto.passivesJson`); `null`: none.
   String? get passivesJson => settings.passivesJson;
 
@@ -243,6 +246,10 @@ class SchematicRunController extends Notifier<SchematicRunState> {
         // are not those of the new one. A linked project brings its own.
         if (state.controllerJson != null) {
           state = state.withSettings(withController(state.settings, null));
+        }
+        // So do the names in the settings of its frequency response.
+        if (state.frequencyJson != null) {
+          state = state.withSettings(withFrequency(state.settings, null));
         }
         // So do the loss data of its parts, the nets of its filter and its cables.
         if (state.passivesJson != null) {
@@ -671,6 +678,10 @@ class SchematicRunResults extends StatelessWidget {
           source: source,
           initialSelection: probes.isEmpty ? null : probes,
         ),
+        if (result.thyristors.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          _HoldOffTimes(times: result.thyristors),
+        ],
         const SizedBox(height: 12),
         Text(
           context.l10n.schematicRunPowerTitle(
@@ -713,6 +724,49 @@ class SchematicRunResults extends StatelessWidget {
           for (final w in result.warnings)
             Text(context.l10n.schematicRunNote(localizedDiagnostic(w.message))),
         ],
+      ],
+    );
+  }
+}
+
+/// Hold-off times of the thyristors: how long each one has after the end of its current before it has
+/// to block again, against its turn-off time.
+class _HoldOffTimes extends StatelessWidget {
+  const _HoldOffTimes({required this.times});
+
+  final List<ThyristorHoldOffDto> times;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final theme = Theme.of(context);
+    String time(double t) => formatSi(t, 's', digits: 3);
+    return Column(
+      key: const Key('schematic.holdOff'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(l.schematicHoldOffTitle, style: theme.textTheme.titleSmall),
+        for (final t in times)
+          Text(
+            switch (t.holdOff) {
+              null => l.schematicHoldOffNone(t.name),
+              final h when t.violations > 0 => l.schematicHoldOffShort(
+                t.name,
+                time(h),
+                time(t.tQ),
+              ),
+              final h when t.tQ > 0 => l.schematicHoldOffOk(
+                t.name,
+                time(h),
+                time(t.tQ),
+              ),
+              final h => l.schematicHoldOffOnly(t.name, time(h)),
+            },
+            key: Key('schematic.holdOff.${t.name}'),
+            style: t.violations > 0
+                ? TextStyle(color: theme.colorScheme.error)
+                : null,
+          ),
       ],
     );
   }

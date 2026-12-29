@@ -64,7 +64,7 @@ void main() {
 
   Future<ProviderContainer> pumpEditor(
     WidgetTester tester, {
-    double height = 1100,
+    double height = 1140,
   }) async {
     tester.view.physicalSize = Size(1600, height);
     tester.view.devicePixelRatio = 1;
@@ -185,7 +185,7 @@ void main() {
   testWidgets('palette entries show the symbol picture and their key', (
     tester,
   ) async {
-    await pumpEditor(tester, height: 1200);
+    await pumpEditor(tester, height: 1300);
     for (final (kind, key) in [
       ('resistor', '1'),
       ('diode', '7'),

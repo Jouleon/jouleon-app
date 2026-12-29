@@ -38,6 +38,7 @@ const webDemoViews = {
   AppView.plot,
   AppView.switching,
   AppView.emc,
+  AppView.frequency,
   AppView.report,
   AppView.help,
 };

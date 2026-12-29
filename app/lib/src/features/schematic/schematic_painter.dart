@@ -562,6 +562,11 @@ class SchematicPainter extends CustomPainter {
         c.drawLine(const Offset(-0.9, 0.2), const Offset(-0.35, 0.2), pen);
       case SchematicSymbolKind.diode:
         _diode(c, Offset.zero, 1, pen, fill);
+      case SchematicSymbolKind.thyristor:
+        // A diode with a gate at the cathode.
+        _diode(c, Offset.zero, 1, pen, fill);
+        c.drawLine(const Offset(0, 0.5), const Offset(-0.5, 0.9), pen);
+        c.drawLine(const Offset(-0.5, 0.9), const Offset(-1, 0.9), pen);
       case SchematicSymbolKind.mosfet || SchematicSymbolKind.igbt:
         // Gate electrode and its lead, the same for both.
         c.drawLine(const Offset(-0.7, -0.6), const Offset(-0.7, 0.6), pen);

@@ -649,6 +649,28 @@ shows the heat in each chip over the window and the peaks of V_DS, I_D and V_GS.
   the temperature: enter the datasheet value at your junction temperature. The losses of the
   normal simulation do not use these results.
 
+### Frequency response (Bode)
+
+Since 3.17.0: the view **"Bode plot"** ("+" menu) calculates curves of the circuit in the schematic over the
+frequency, with the real switching and not with an averaged model.
+
+- **"Response from an input to signals".** A small sine on a source, on the duty cycle of chosen switches, on their phase shift
+  (thyristors: the firing angle) or on the switching frequency, and the voltages and currents that follow. "Read once per period, as in a
+  microcontroller" takes the duty cycle or phase at the start of each period; without it the comparison is analogue.
+- **"Input impedance"** that a voltage source sees, and **"Output impedance"** of a net, load included.
+- **"Loop gain of the controller"** with crossover frequency, phase margin, gain margin and maximum sensitivity. Jouleon adds a small
+  test signal to one output of the controller script and measures in the simulation, which takes longer. "Time to settle" is the
+  time that the circuit needs to reach its steady state first.
+- **Chart.** Magnitude and phase over a logarithmic frequency axis. Impedances are drawn in Ω, everything else in dB. The table
+  button saves all curves as CSV.
+- **What it needs.** A periodic steady state: sources that are constant, a sine or a pulse. A switch that steps the load slowly makes
+  the period long and disturbs the loop gain; Jouleon points to it, take it out first. The first three quantities use the duty cycles of the drawing and
+  leave the controller out.
+- **Read the margins with care.** Jouleon shows them only if the loop gain had settled at the end of the measurement. Positive margins mean a stable loop only if the loop also settles in the simulation. Above half the
+  switching frequency the curves depend on when the modulator switches.
+
+The settings are saved with the project.
+
 ### Conducted emission (EMC)
 
 Since 3.12.0: the view **"EMC"** ("+" menu) calculates the disturbance voltage that a converter puts
@@ -1464,6 +1486,25 @@ Connect it through thermal resistances to the ambient. The connection is the cas
 The dialog shows the curve. Both work in "Transient" and in "Steady state". The view "EMC" calculates with the value at the
 mean current or voltage and says so.
 
+### Thyristors and firing angle
+
+Since 3.17.0 the palette has a thyristor for line-commutated rectifiers. It starts to conduct when it gets a gate pulse at forward
+voltage, and stops when its current ends. Start with the examples "Single-phase thyristor bridge" and "Three-phase thyristor bridge".
+
+- **Firing angle α.** It counts from the natural firing instant, at which a diode in the same place would start to conduct. Enter this
+  instant per thyristor as an angle after the zero crossing of the line voltage; a three-phase bridge has six of them, 60° apart.
+- **"Firing angle from".** In a bridge let all thyristors take the line frequency, the angle and the pulse width of one of them. Then one
+  value sets the whole bridge, also for a sweep.
+- **Turn-off time t_q.** After its current ends, a real thyristor needs this time before it blocks forward voltage again. The results of a
+  run list the shortest time that each one got. If it is too short, Jouleon warns; it does not simulate the failure. A lightly damped
+  snubber can ring back through zero: then the time counts to the first forward voltage and comes out short.
+- **Losses.** With a part of the library the project calculates the conduction losses from V_T0 and r_T. The library has
+  generic example thyristors only.
+- **Controller.** An output of the kind "Phase shift, firing angle" is added to the α of the drawing, in periods: 0.25 fires 90° later. Draw
+  α = 0 if the script gives the whole angle.
+- **Limits.** No reverse recovery, no gate current and no snubber behaviour of its own. SPICE has no common form for a thyristor, so the
+  SPICE export of such a circuit is refused.
+
 ### Digital controller as a script (since 3.6, project format 14)
 
 The gates of a circuit normally follow a fixed duty cycle. A controller closes the loop: once per
@@ -1507,6 +1548,15 @@ web demo. Start with the example "Controlled buck 48 V → 12 V with a load step
   }
   ```
 
+- **More than duty cycles (since 3.17, project format 21).** Each output has a kind: duty cycle, switching frequency (Hz), phase shift or firing
+  angle (periods, added to the drawn phase), "Switch on or off" (1 or 0, acts at once) or the threshold of a comparator. Templates:
+  "Hysteresis controller of the output voltage", "Frequency controller (LLC, CLLC)" and "Phase shift controller (DAB)".
+- **Comparators (since 3.17).** A comparator calls the script between the samples, at the instant at which a signal crosses its threshold.
+  `m.event` has its name then, and is empty at a sample. The threshold is a fixed value or an output of the script, with a slope if
+  you need one (slope compensation of a peak current control). "Delay of comparator and driver" is the time until the
+  switches follow. The example "Buck with hysteresis control" shows it: the switching frequency follows from the current band.
+- **Junction temperature as a measured value (since 3.17).** The signal `t(S1)` gives the junction temperature of a semiconductor with a
+  library part, when the project calculates temperatures over time. Use it, for example, to reduce the current when a part gets hot.
 - **Timing.** Without your own values the controller samples once per PWM period, and the new
   duty cycle acts one sampling period later, from the start of a PWM period on. For a half bridge
   choose both switches; the complementary one is on for the rest of the period, less the

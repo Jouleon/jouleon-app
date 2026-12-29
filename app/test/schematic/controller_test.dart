@@ -327,7 +327,7 @@ void main() {
       ('t_delay = 1 s must be in [0, 1000·t_sample]', 'höchstens 1000'),
       ('t_delay = -1 s must be finite and at least 0', 'nicht negativ'),
       ('t_offset = 1 s must be in [0, t_sample)', 'ersten Abtastzeit'),
-      ('HS is set twice', 'mehr als einem Tastgrad'),
+      ('HS is set twice', 'mehr als einer Stellgröße'),
       ('HS has no gate signal', 'keine Ansteuerung'),
       ('HS has sine modulation, its duty is not free', 'Sinusmodulation'),
       (
@@ -344,8 +344,67 @@ void main() {
         'nur Zahlen',
       ),
       ('index 7 is not in an array of 3 values', 'Stelle 7'),
+      // Outputs, comparators and junction temperatures (jouleon/jouleon#425).
+      (
+        'output d: L1 is not a switch whose gate can be set (an ideal '
+            'synchronous rectifier and a gate with sine modulation cannot)',
+        'L1 lässt sich nicht stellen',
+      ),
+      (
+        'output f: the frequency limits 0 and 100000 Hz need 0 < min <= max',
+        'Frequenzgrenzen',
+      ),
+      (
+        'output f: the upper frequency limit 1e25 Hz has more than 1000000 '
+            'switching periods per sampling period of 0.00001 s',
+        'zu hoch',
+      ),
+      (
+        'output p: the limits -2 and 1 periods of the phase shift need '
+            '-1 <= min <= max <= 1',
+        'zwischen -1 und 1 Perioden',
+      ),
+      (
+        'output f: the initial value 5 Hz is not in 10 to 20',
+        'Startwert 5 Hz liegt nicht zwischen 10 und 20',
+      ),
+      ('output i: a threshold sets no switch', 'keinen Schalter'),
+      ('comparator "a" exists twice', 'Komparator „a“ ist doppelt'),
+      ('comparator a: the slope inf is not finite', 'Steigung'),
+      (
+        'comparator a: there is no output "i" of the kind level',
+        'keine Stellgröße „i“',
+      ),
+      (
+        'comparator a: "x" is no signal; write v(net), v(net, net), '
+            'i(element) or t(semiconductor)',
+        't(Halbleiter)',
+      ),
+      (
+        'input t_j: there is no semiconductor "S1" with a library part, '
+            'which a junction temperature needs',
+        'Halbleiter „S1“',
+      ),
+      ('t_comparator = -1 s must be finite and at least 0', 'Komparator'),
     ]) {
       expect(localizedControllerError(text), contains(german));
+    }
+    for (final (text, german) in [
+      (
+        'frequency_response needs 0 < f_min < f_max, got 100000 and 90000 Hz',
+        'unter der höchsten',
+      ),
+      ('frequency_response needs 2 to 1000 points, got 5000', '2 bis 1000'),
+      ('frequency_response: HS is not a switch with a gate signal', 'HS ist'),
+      (
+        'T2: the firing angle follows "T9", which is not a thyristor with a '
+            'firing angle of its own',
+        'T2: Der Zündwinkel kommt von „T9“',
+      ),
+    ]) {
+      final shown = localizedError(text);
+      expect(shown, contains(german));
+      expect(shown, isNot(contains('Rechenkern')));
     }
   });
 

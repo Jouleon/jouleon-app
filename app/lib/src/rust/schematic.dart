@@ -17,7 +17,7 @@ import 'transformer.dart';
 
 // These functions are ignored because they are not marked as `pub`: `analysis_from_io`, `analysis_to_io`, `anti_params`, `anti`, `choke_core`, `circuit_document`, `circuit_key_unit`, `controller_from_json`, `controller_signal_name`, `controller_to_json`, `default_data`, `defs`, `device_dto`, `diagnostic`, `element_power_dto`, `flag`, `flag`, `from_core`, `from_io`, `from_symbol`, `gate_params`, `gate`, `get`, `grid`, `held`, `index`, `kind_from_io`, `kind_of`, `kind_to_io`, `new`, `over_time_from_io`, `over_time_to_io`, `param`, `part_defs`, `pins_of`, `point`, `prefix`, `rotation`, `run_dto`, `schematic_error`, `signals`, `study_schematic`, `sweep_unit`, `symbol_data`, `to_core`, `to_io`, `to_symbol`, `transformer_core`, `waveform_params`, `waveform`, `winding`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Params`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `hash`, `hash`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `hash`, `hash`
 
 /// An empty schematic (no title, no symbols).
 SchematicDto schematicNew() =>
@@ -130,7 +130,7 @@ SchematicSymbolDto schematicSymbolWithWaveform({
   waveform: waveform,
 );
 
-/// Period of the first gated symbol (switch, MOSFET, IGBT) in s (`Pwm::period`), as the
+/// Period of the first gated symbol (switch, MOSFET, IGBT, thyristor) in s (`Pwm::period`), as the
 /// default period of the periodic analyses; `None` without a gated symbol or if a symbol
 /// cannot be converted.
 double? schematicDefaultPeriod({required SchematicDto schematic}) => RustLib
@@ -227,14 +227,14 @@ ControllerIssueDto? schematicControllerCheck({
   controllerJson: controllerJson,
 );
 
-/// Names of the switches whose duty cycle a controller can set.
+/// Names of the switches that a controller can set.
 List<String> schematicControllerGates({required SchematicDto schematic}) =>
     RustLib.instance.api.crateSchematicSchematicControllerGates(
       schematic: schematic,
     );
 
 /// The signals a controller can measure: `v(<net>)` of labelled and probed nets in V, then
-/// `i(<element>)` in A.
+/// `i(<element>)` in A and `t(<device>)` in °C of a semiconductor with a library part.
 List<String> schematicControllerSignals({required SchematicDto schematic}) =>
     RustLib.instance.api.crateSchematicSchematicControllerSignals(
       schematic: schematic,
@@ -964,6 +964,9 @@ class SchematicRunDto {
   /// Warnings of the schematic (the run went ahead).
   final List<SchematicDiagnosticDto> warnings;
 
+  /// Hold-off times of the thyristors that turned off, in element order.
+  final List<ThyristorHoldOffDto> thyristors;
+
   /// Accepted time steps of the returned waveforms, count.
   final BigInt steps;
 
@@ -984,6 +987,7 @@ class SchematicRunDto {
     required this.windowStart,
     required this.windowEnd,
     required this.warnings,
+    required this.thyristors,
     required this.steps,
     this.residual,
     this.computeTimeS,
@@ -998,6 +1002,7 @@ class SchematicRunDto {
       windowStart.hashCode ^
       windowEnd.hashCode ^
       warnings.hashCode ^
+      thyristors.hashCode ^
       steps.hashCode ^
       residual.hashCode ^
       computeTimeS.hashCode;
@@ -1014,6 +1019,7 @@ class SchematicRunDto {
           windowStart == other.windowStart &&
           windowEnd == other.windowEnd &&
           warnings == other.warnings &&
+          thyristors == other.thyristors &&
           steps == other.steps &&
           residual == other.residual &&
           computeTimeS == other.computeTimeS;
@@ -1064,6 +1070,10 @@ class SchematicSimDto {
   /// state of the mean losses.
   final JunctionOverTimeDto? junctionOverTime;
 
+  /// Settings of the frequency response, the JSON object `study.analysis.frequency_response` of the
+  /// project file ([`crate::frequency`]); `None`: none. The other analyses do not use them.
+  final String? frequencyJson;
+
   const SchematicSimDto({
     required this.analysis,
     required this.tStop,
@@ -1074,6 +1084,7 @@ class SchematicSimDto {
     this.emcJson,
     this.passivesJson,
     this.junctionOverTime,
+    this.frequencyJson,
   });
 
   @override
@@ -1086,7 +1097,8 @@ class SchematicSimDto {
       controllerJson.hashCode ^
       emcJson.hashCode ^
       passivesJson.hashCode ^
-      junctionOverTime.hashCode;
+      junctionOverTime.hashCode ^
+      frequencyJson.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1101,7 +1113,8 @@ class SchematicSimDto {
           controllerJson == other.controllerJson &&
           emcJson == other.emcJson &&
           passivesJson == other.passivesJson &&
-          junctionOverTime == other.junctionOverTime;
+          junctionOverTime == other.junctionOverTime &&
+          frequencyJson == other.frequencyJson;
 }
 
 /// A placed symbol (mirrors `jouleon_io::schematic::Symbol`).
@@ -1153,7 +1166,9 @@ class SchematicSymbolDto {
   /// `None` for a constant value and for other kinds.
   final String? characteristic;
 
-  /// `DeviceHeat`: name of the diode, MOSFET or IGBT symbol, or `<name>.diode`; `None` for other kinds.
+  /// `DeviceHeat`: name of the diode, MOSFET, IGBT or thyristor symbol, or `<name>.diode`. `Thyristor`:
+  /// name of the thyristor whose line frequency, firing angle and pulse width it takes, `None` for its
+  /// own. `None` for other kinds.
   final String? device;
 
   const SchematicSymbolDto({
@@ -1242,6 +1257,9 @@ enum SchematicSymbolKind {
 
   /// IGBT (plus optional antiparallel diode), pins `collector`, `emitter`.
   igbt,
+
+  /// Thyristor with firing control, pins `anode`, `cathode`.
+  thyristor,
 
   /// Transformer with two windings (`jouleon_io::schematic::SymbolData::Transformer`), pins
   /// `a1`, `b1`, `a2`, `b2`; the `a` pin of each winding is its dotted end.
@@ -1359,4 +1377,40 @@ class ThermalNodeDto {
           runtimeType == other.runtimeType &&
           name == other.name &&
           t == other.t;
+}
+
+/// Shortest hold-off time of a thyristor (mirrors `jouleon_io::ThyristorHoldOff`).
+class ThyristorHoldOffDto {
+  /// Name of the symbol.
+  final String name;
+
+  /// Shortest time in s from the end of the current to the next forward voltage; `None` if none came.
+  final double? holdOff;
+
+  /// Turn-off time t_q in s; 0 if it is not known.
+  final double tQ;
+
+  /// Number of turn-offs with less than t_q (count): a real thyristor would conduct again there.
+  final int violations;
+
+  const ThyristorHoldOffDto({
+    required this.name,
+    this.holdOff,
+    required this.tQ,
+    required this.violations,
+  });
+
+  @override
+  int get hashCode =>
+      name.hashCode ^ holdOff.hashCode ^ tQ.hashCode ^ violations.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ThyristorHoldOffDto &&
+          runtimeType == other.runtimeType &&
+          name == other.name &&
+          holdOff == other.holdOff &&
+          tQ == other.tQ &&
+          violations == other.violations;
 }

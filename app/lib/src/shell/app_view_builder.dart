@@ -6,6 +6,7 @@ import '../features/buck/buck_page.dart';
 import '../features/datasheet/datasheet_import.dart' show DatasheetView;
 import '../features/emc/emc_page.dart';
 import '../features/field2d/field_page.dart';
+import '../features/frequency/frequency_page.dart';
 import '../features/help/help_page.dart';
 import '../features/magnetics/magnetics_page.dart';
 import '../features/measurement/measurement_page.dart';
@@ -41,6 +42,7 @@ Widget buildAppView(AppView view) => switch (view) {
   AppView.plot => const PlotPage(),
   AppView.switching => const SwitchingPage(),
   AppView.emc => const EmcPage(),
+  AppView.frequency => const FrequencyPage(),
   AppView.field => const FieldPage(),
   AppView.magnetics => Builder(
     builder: (context) => MagneticsPage(

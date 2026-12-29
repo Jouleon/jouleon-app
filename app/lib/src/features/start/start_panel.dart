@@ -73,6 +73,12 @@ class ExampleProject {
     'emc-isolated-bridge' => l.startExampleEmcIsolatedText,
     'mains-rectifier' => l.startExampleMainsRectifierText,
     'inverter-leg-temperature' => l.startExampleInverterLegText,
+    'hysteresis-buck' => l.startExampleHysteresisBuckText,
+    'cllc-frequency-control' => l.startExampleCllcFrequencyText,
+    'dab-phase-control' => l.startExampleDabPhaseText,
+    'thyristor-bridge' => l.startExampleThyristorBridgeText,
+    'thyristor-bridge-three-phase' =>
+      l.startExampleThyristorBridgeThreePhaseText,
     _ => '',
   };
 }
@@ -99,6 +105,11 @@ const exampleProjects = [
   ExampleProject(id: 'emc-isolated-bridge', page: AppView.emc),
   ExampleProject(id: 'mains-rectifier'),
   ExampleProject(id: 'inverter-leg-temperature'),
+  ExampleProject(id: 'hysteresis-buck'),
+  ExampleProject(id: 'cllc-frequency-control'),
+  ExampleProject(id: 'dab-phase-control'),
+  ExampleProject(id: 'thyristor-bridge'),
+  ExampleProject(id: 'thyristor-bridge-three-phase'),
 ];
 
 /// The example with file name [id] (`buck-optimizer`); `null` if there is none.

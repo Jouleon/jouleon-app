@@ -1,5 +1,5 @@
 {
-  "format_version": 20,
+  "format_version": 21,
   "name": "Junction temperatures of an inverter leg",
   "units": "si",
   "parts": [

@@ -30,7 +30,7 @@ extension SymbolEdit on SchematicSymbolDto {
     String? net,
     String? part,
     List<PermeabilityDto>? permeability,
-    String? device,
+    String? Function()? device,
     List<double>? pwlT,
     List<double>? pwlV,
   }) => SchematicSymbolDto(
@@ -48,7 +48,7 @@ extension SymbolEdit on SchematicSymbolDto {
     permeability: permeability ?? this.permeability,
     part_: part ?? part_,
     characteristic: characteristic,
-    device: device ?? this.device,
+    device: device != null ? device() : this.device,
   );
 
   /// Position as a grid point.

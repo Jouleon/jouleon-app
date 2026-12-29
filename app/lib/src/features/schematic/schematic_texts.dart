@@ -17,6 +17,7 @@ String kindName(SchematicSymbolKind k) => switch (k) {
   SchematicSymbolKind.diode => currentL10n.schematicKindDiode,
   SchematicSymbolKind.mosfet => currentL10n.schematicKindMosfet,
   SchematicSymbolKind.igbt => currentL10n.schematicKindIgbt,
+  SchematicSymbolKind.thyristor => currentL10n.schematicKindThyristor,
   SchematicSymbolKind.transformer => currentL10n.schematicKindTransformer,
   SchematicSymbolKind.transformer3 => currentL10n.schematicKindTransformer3,
   SchematicSymbolKind.transformer4 => currentL10n.schematicKindTransformer4,
@@ -85,6 +86,9 @@ String paramLabel(String key, {SchematicSymbolKind? kind}) {
   if (key == 'core' && kind == SchematicSymbolKind.cmChoke) {
     return currentL10n.schematicParamChokeCore;
   }
+  if (key == 'width' && kind == SchematicSymbolKind.thyristor) {
+    return currentL10n.schematicParamGatePulse;
+  }
   final w = _windingKey.firstMatch(key);
   if (w != null) {
     final k = int.parse(w.group(1)!);
@@ -130,6 +134,11 @@ String _paramLabel(String key) => switch (key) {
   'r_off' => 'R_off',
   'v_f0' => currentL10n.schematicParamVf0,
   'v_ce0' => 'V_CE0',
+  'v_t0' => 'V_T0',
+  't_q' => currentL10n.schematicParamTurnOffTime,
+  'f_line' => currentL10n.schematicParamLineFrequency,
+  'natural' => currentL10n.schematicParamNaturalFiring,
+  'alpha' => currentL10n.schematicParamFiringAngle,
   'f_sw' => currentL10n.schematicParamFsw,
   'duty' => currentL10n.schematicParamDuty,
   't_dead' => currentL10n.schematicParamDeadTime,
@@ -169,6 +178,9 @@ String _paramLabel(String key) => switch (key) {
   _ => key,
 };
 
+/// The parameters of a thyristor that it takes from the one it follows.
+const followedKeys = {'f_line', 'alpha', 'width'};
+
 /// The parameters that only the EMC analysis uses (`jouleon_io::schematic::Parasitics`); 0 means
 /// not given.
 const parasiticKeys = {'esr', 'esl', 'c_par', 'r_par', 'c_case', 'c_winding'};
@@ -203,7 +215,8 @@ String? mainParamKey(SchematicSymbolDto s) => switch (s.kind) {
   SchematicSymbolKind.switch_ ||
   SchematicSymbolKind.diode ||
   SchematicSymbolKind.mosfet ||
-  SchematicSymbolKind.igbt => s.part_.isEmpty ? 'r_on' : null,
+  SchematicSymbolKind.igbt ||
+  SchematicSymbolKind.thyristor => s.part_.isEmpty ? 'r_on' : null,
   _ => null,
 };
 
