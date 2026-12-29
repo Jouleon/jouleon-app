@@ -381,7 +381,7 @@ void main() {
     await shortcut(tester, LogicalKeyboardKey.keyS);
     final json = fs.files['/p/mode.jouleon']!;
     expect(json, contains('"mode": "shooting"'));
-    expect(json, contains('"format_version": 20'));
+    expect(json, contains('"format_version": 21'));
     final f = projectFileFromJson(json: json);
     expect(f.simulation.mode, SimulationModeDto.shooting);
     expect(f.simulation.cOut, closeTo(1e-4, 1e-18));

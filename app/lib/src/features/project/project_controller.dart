@@ -487,6 +487,7 @@ class ProjectController extends Notifier<ProjectState> {
       SchematicSymbolKind.mosfet => DeviceKind.mosfet,
       SchematicSymbolKind.igbt => DeviceKind.igbt,
       SchematicSymbolKind.diode => DeviceKind.diode,
+      SchematicSymbolKind.thyristor => DeviceKind.thyristor,
       _ => null,
     };
     if (kind == null) return;

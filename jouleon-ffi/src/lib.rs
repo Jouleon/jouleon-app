@@ -17,6 +17,7 @@ pub mod emc;
 mod field;
 pub mod field_probe;
 mod field_v12;
+pub mod frequency;
 mod inductor;
 pub mod magnetics;
 mod mcp_host;

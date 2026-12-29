@@ -6,6 +6,8 @@
 // properties and the simulation. The
 // document format, pins, checks, SPICE conversion and the simulation are Rust's
 // (jouleon-ffi `schematic`); this page edits and presents.
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -1101,7 +1103,8 @@ class _SymbolProperties extends ConsumerWidget {
           ),
         ],
         for (final d in defs)
-          if (d.enabledBy == null || (s.param(d.enabledBy!) ?? 0) != 0) ...[
+          if ((d.enabledBy == null || (s.param(d.enabledBy!) ?? 0) != 0) &&
+              !(s.device != null && followedKeys.contains(d.key))) ...[
             if (parasiticKeys.contains(d.key) &&
                 d == defs.firstWhere((x) => parasiticKeys.contains(x.key)))
               Padding(
@@ -1124,6 +1127,21 @@ class _SymbolProperties extends ConsumerWidget {
                       onChanged: (v) =>
                           update(s.withParam(d.key, v == true ? 1 : 0)),
                     )
+                  : s.kind == SchematicSymbolKind.thyristor && d.unit == 'rad'
+                  // Firing angles are given in degrees.
+                  ? SiField(
+                      key: Key('schematic.prop.${d.key}'),
+                      label: paramLabel(d.key, kind: s.kind),
+                      unit: '°',
+                      value: switch (s.param(d.key)) {
+                        null => null,
+                        final x => toDegrees(x),
+                      },
+                      onCommit: (v) {
+                        if (v == null) return;
+                        update(s.withParam(d.key, v * math.pi / 180));
+                      },
+                    )
                   : SiField(
                       key: Key('schematic.prop.${d.key}'),
                       label: paramLabel(d.key),
@@ -1142,6 +1160,8 @@ class _SymbolProperties extends ConsumerWidget {
           CharacteristicSection(symbol: s, onChanged: update),
         if (s.kind == SchematicSymbolKind.deviceHeat)
           _HeatDevice(symbol: s, onChanged: update),
+        if (s.kind == SchematicSymbolKind.thyristor)
+          _FiringSource(symbol: s, onChanged: update),
         if (s.waveform == SourceWaveformKind.pwl) ...[
           const SizedBox(height: 8),
           // Text that is not a list of pairs is marked and not applied.
@@ -1197,7 +1217,9 @@ class _HeatDevice extends ConsumerWidget {
     final names = <String>{
       for (final s in doc.symbols)
         ...switch (s.kind) {
-          SchematicSymbolKind.diode || SchematicSymbolKind.mosfet => [s.name],
+          SchematicSymbolKind.diode ||
+          SchematicSymbolKind.mosfet ||
+          SchematicSymbolKind.thyristor => [s.name],
           SchematicSymbolKind.igbt => [
             s.name,
             if ((s.param('diode') ?? 0) != 0) '${s.name}.diode',
@@ -1225,12 +1247,71 @@ class _HeatDevice extends ConsumerWidget {
                 DropdownMenuItem(value: n, child: Text(n)),
             ],
             onChanged: (n) {
-              if (n != null) onChanged(symbol.copyWith(device: n));
+              if (n != null) onChanged(symbol.copyWith(device: () => n));
             },
           ),
           const SizedBox(height: 4),
           Text(
             l.schematicHeatDeviceHint,
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// [rad] in degrees, without the rounding error of the conversion.
+double toDegrees(double rad) =>
+    double.parse((rad * 180 / math.pi).toStringAsPrecision(12));
+
+/// The thyristor whose line frequency, firing angle and pulse width this one takes, so that one angle
+/// sets a whole bridge; its own natural firing instant stays.
+class _FiringSource extends ConsumerWidget {
+  const _FiringSource({required this.symbol, required this.onChanged});
+
+  final SchematicSymbolDto symbol;
+  final ValueChanged<SchematicSymbolDto> onChanged;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
+    final doc = ref.watch(schematicProvider.select((s) => s.doc));
+    final follows = symbol.device ?? '';
+    final names = {
+      for (final s in doc.symbols)
+        if (s.kind == SchematicSymbolKind.thyristor &&
+            s.name != symbol.name &&
+            s.device == null)
+          s.name,
+      // A name that the drawing no longer has stays visible.
+      if (follows.isNotEmpty) follows,
+    };
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          DropdownButtonFormField<String>(
+            key: ValueKey(('schematic.prop.follows', follows)),
+            isExpanded: true,
+            initialValue: follows,
+            decoration: InputDecoration(
+              isDense: true,
+              labelText: l.schematicFiringFrom,
+            ),
+            items: [
+              DropdownMenuItem(value: '', child: Text(l.schematicFiringOwn)),
+              for (final n in names) DropdownMenuItem(value: n, child: Text(n)),
+            ],
+            onChanged: (n) {
+              if (n == null) return;
+              onChanged(symbol.copyWith(device: () => n.isEmpty ? null : n));
+            },
+          ),
+          const SizedBox(height: 4),
+          Text(
+            l.schematicFiringHint,
             style: Theme.of(context).textTheme.bodySmall,
           ),
         ],

@@ -23,8 +23,8 @@ use jouleon_core::losses::SteinmetzParams;
 use jouleon_io::schematic::{
     parasitic_parameter, parasitic_parameter_unit, parasitic_parameters, pin_offsets,
     set_parasitic_parameter, transform, transformer_pin_offsets, AntiparallelDiode, ChokeCore,
-    ChokeData, Diagnostic, GridPoint, HeatEntry, Rotation, Schematic, SchematicError, Severity,
-    Symbol, SymbolData, SymbolKind, SymbolWinding, Wire,
+    ChokeData, Diagnostic, Firing, GridPoint, HeatEntry, Rotation, Schematic, SchematicError,
+    Severity, Symbol, SymbolData, SymbolKind, SymbolWinding, Wire,
 };
 use jouleon_io::{
     simulate_schematic, CircuitAnalysis, CircuitAnalysisMode, CircuitController,
@@ -60,6 +60,8 @@ pub enum SchematicSymbolKind {
     Mosfet,
     /// IGBT (plus optional antiparallel diode), pins `collector`, `emitter`.
     Igbt,
+    /// Thyristor with firing control, pins `anode`, `cathode`.
+    Thyristor,
     /// Transformer with two windings (`jouleon_io::schematic::SymbolData::Transformer`), pins
     /// `a1`, `b1`, `a2`, `b2`; the `a` pin of each winding is its dotted end.
     Transformer,
@@ -216,7 +218,9 @@ pub struct SchematicSymbolDto {
     /// JSON object `params.saturation` or `params.bias` of the project file ([`crate::nonlinear`]);
     /// `None` for a constant value and for other kinds.
     pub characteristic: Option<String>,
-    /// `DeviceHeat`: name of the diode, MOSFET or IGBT symbol, or `<name>.diode`; `None` for other kinds.
+    /// `DeviceHeat`: name of the diode, MOSFET, IGBT or thyristor symbol, or `<name>.diode`. `Thyristor`:
+    /// name of the thyristor whose line frequency, firing angle and pulse width it takes, `None` for its
+    /// own. `None` for other kinds.
     pub device: Option<String>,
 }
 
@@ -353,6 +357,9 @@ pub struct SchematicSimDto {
     /// Transient of a project with library parts: junction temperatures over time; `None`: the steady
     /// state of the mean losses.
     pub junction_over_time: Option<JunctionOverTimeDto>,
+    /// Settings of the frequency response, the JSON object `study.analysis.frequency_response` of the
+    /// project file ([`crate::frequency`]); `None`: none. The other analyses do not use them.
+    pub frequency_json: Option<String>,
 }
 
 /// Temperatures at the start of a run with [`JunctionOverTimeDto`].
@@ -415,6 +422,19 @@ pub struct SchematicElementPower {
     pub p_w: f64,
 }
 
+/// Shortest hold-off time of a thyristor (mirrors `jouleon_io::ThyristorHoldOff`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct ThyristorHoldOffDto {
+    /// Name of the symbol.
+    pub name: String,
+    /// Shortest time in s from the end of the current to the next forward voltage; `None` if none came.
+    pub hold_off: Option<f64>,
+    /// Turn-off time t_q in s; 0 if it is not known.
+    pub t_q: f64,
+    /// Number of turn-offs with less than t_q (count): a real thyristor would conduct again there.
+    pub violations: u32,
+}
+
 /// Result of [`schematic_simulate`].
 #[flutter_rust_bridge::frb(non_opaque)]
 pub struct SchematicRunDto {
@@ -435,6 +455,8 @@ pub struct SchematicRunDto {
     pub window_end: f64,
     /// Warnings of the schematic (the run went ahead).
     pub warnings: Vec<SchematicDiagnosticDto>,
+    /// Hold-off times of the thyristors that turned off, in element order.
+    pub thyristors: Vec<ThyristorHoldOffDto>,
     /// Accepted time steps of the returned waveforms, count.
     pub steps: u64,
     /// Periodic analyses: scaled steady-state residual, dimensionless; `None` for the
@@ -461,6 +483,7 @@ pub(crate) fn kind_to_io(k: SchematicSymbolKind) -> SymbolKind {
         SchematicSymbolKind::Diode => SymbolKind::Diode,
         SchematicSymbolKind::Mosfet => SymbolKind::Mosfet,
         SchematicSymbolKind::Igbt => SymbolKind::Igbt,
+        SchematicSymbolKind::Thyristor => SymbolKind::Thyristor,
         SchematicSymbolKind::Transformer
         | SchematicSymbolKind::Transformer3
         | SchematicSymbolKind::Transformer4 => SymbolKind::Transformer,
@@ -492,6 +515,7 @@ pub(crate) fn kind_from_io(k: SymbolKind) -> SchematicSymbolKind {
         SymbolKind::Diode => SchematicSymbolKind::Diode,
         SymbolKind::Mosfet => SchematicSymbolKind::Mosfet,
         SymbolKind::Igbt => SchematicSymbolKind::Igbt,
+        SymbolKind::Thyristor => SchematicSymbolKind::Thyristor,
         SymbolKind::Transformer => SchematicSymbolKind::Transformer,
         SymbolKind::Vcvs => SchematicSymbolKind::Vcvs,
         SymbolKind::Vccs => SchematicSymbolKind::Vccs,
@@ -683,6 +707,16 @@ fn part_defs(kind: SchematicSymbolKind, waveform: Option<SourceWaveformKind>) ->
             ("diode_v_f0", "V", false, Some("diode")),
         ])
         .collect(),
+        SchematicSymbolKind::Thyristor => vec![
+            ("r_on", "Ω", false, None),
+            ("r_off", "Ω", false, None),
+            ("v_t0", "V", false, None),
+            ("t_q", "s", false, None),
+            ("f_line", "Hz", false, None),
+            ("natural", "rad", false, None),
+            ("alpha", "rad", false, None),
+            ("width", "rad", false, None),
+        ],
         SchematicSymbolKind::Transformer
         | SchematicSymbolKind::Transformer3
         | SchematicSymbolKind::Transformer4 => {
@@ -928,6 +962,19 @@ fn symbol_data(s: &SchematicSymbolDto) -> Result<SymbolData, String> {
             v_ce0: p.get("v_ce0")?,
             gate: p.gate()?,
             diode: p.anti("diode", "diode")?,
+        },
+        SchematicSymbolKind::Thyristor => SymbolData::Thyristor {
+            r_on: p.get("r_on")?,
+            r_off: p.get("r_off")?,
+            v_t0: p.get("v_t0")?,
+            t_q: p.get("t_q")?,
+            firing: Firing {
+                f_line: p.get("f_line")?,
+                natural: p.get("natural")?,
+                alpha: p.get("alpha")?,
+                width: p.get("width")?,
+                follows: s.device.clone().filter(|n| !n.is_empty()),
+            },
         },
         SchematicSymbolKind::Transformer
         | SchematicSymbolKind::Transformer3
@@ -1196,6 +1243,25 @@ pub(crate) fn from_symbol(s: &Symbol) -> SchematicSymbolDto {
             ];
             out.params.extend(gate_params(gate));
             out.params.extend(anti_params("diode", "diode", diode));
+        }
+        SymbolData::Thyristor {
+            r_on,
+            r_off,
+            v_t0,
+            t_q,
+            firing,
+        } => {
+            out.params = vec![
+                param("r_on", *r_on),
+                param("r_off", *r_off),
+                param("v_t0", *v_t0),
+                param("t_q", *t_q),
+                param("f_line", firing.f_line),
+                param("natural", firing.natural),
+                param("alpha", firing.alpha),
+                param("width", firing.width),
+            ];
+            out.device = firing.follows.clone();
         }
         SymbolData::Transformer {
             l_m,
@@ -1547,6 +1613,7 @@ fn prefix(kind: SchematicSymbolKind) -> &'static str {
         SchematicSymbolKind::Diode => "D",
         SchematicSymbolKind::Mosfet => "M",
         SchematicSymbolKind::Igbt => "Q",
+        SchematicSymbolKind::Thyristor => "T",
         SchematicSymbolKind::Transformer
         | SchematicSymbolKind::Transformer3
         | SchematicSymbolKind::Transformer4 => "T",
@@ -1602,6 +1669,21 @@ fn default_data(kind: SchematicSymbolKind) -> SymbolData {
             v_ce0: 1.0,
             gate,
             diode: None,
+        },
+        // A pulse of 120° also starts a three-phase bridge. With 1 MΩ some AC controllers with a line
+        // inductance find no solution at an instant at which both thyristors block.
+        SchematicSymbolKind::Thyristor => SymbolData::Thyristor {
+            r_on: 0.01,
+            r_off: 1e7,
+            v_t0: 0.9,
+            t_q: 0.0,
+            firing: Firing {
+                f_line: 50.0,
+                natural: 0.0,
+                alpha: 0.0,
+                width: 2.0 * std::f64::consts::FRAC_PI_3,
+                follows: None,
+            },
         },
         // 1:1 windings with a small leakage inductance (L_σ > 0 is required), no core data.
         SchematicSymbolKind::Transformer
@@ -1782,7 +1864,7 @@ pub fn schematic_symbol_with_waveform(
     }
 }
 
-/// Period of the first gated symbol (switch, MOSFET, IGBT) in s (`Pwm::period`), as the
+/// Period of the first gated symbol (switch, MOSFET, IGBT, thyristor) in s (`Pwm::period`), as the
 /// default period of the periodic analyses; `None` without a gated symbol or if a symbol
 /// cannot be converted.
 #[flutter_rust_bridge::frb(sync)]
@@ -1792,6 +1874,7 @@ pub fn schematic_default_period(schematic: SchematicDto) -> Option<f64> {
         SymbolData::Switch { gate, .. }
         | SymbolData::Mosfet { gate, .. }
         | SymbolData::Igbt { gate, .. } => Some(gate.period()),
+        SymbolData::Thyristor { firing, .. } => Some(firing.gate().period()),
         _ => None,
     })
 }
@@ -1899,6 +1982,14 @@ fn run_dto(
         window_end: run.window_end,
         warnings: run.netlist.warnings.iter().map(diagnostic).collect(),
         steps,
+        thyristors: (run.thyristors.iter())
+            .map(|t| ThyristorHoldOffDto {
+                name: t.name.clone(),
+                hold_off: t.hold_off,
+                t_q: t.t_q,
+                violations: index(t.violations),
+            })
+            .collect(),
         residual: run.residual,
         compute_time_s,
         waveforms: PeriodicWaveforms {
@@ -2284,14 +2375,14 @@ pub fn schematic_controller_check(
     })
 }
 
-/// Names of the switches whose duty cycle a controller can set.
+/// Names of the switches that a controller can set.
 #[flutter_rust_bridge::frb(sync)]
 pub fn schematic_controller_gates(schematic: SchematicDto) -> Result<Vec<String>, String> {
     Ok(jouleon_io::controller_gates(&to_io(&schematic)?))
 }
 
 /// The signals a controller can measure: `v(<net>)` of labelled and probed nets in V, then
-/// `i(<element>)` in A.
+/// `i(<element>)` in A and `t(<device>)` in °C of a semiconductor with a library part.
 #[flutter_rust_bridge::frb(sync)]
 pub fn schematic_controller_signals(schematic: SchematicDto) -> Result<Vec<String>, String> {
     Ok(jouleon_io::controller_signals(&to_io(&schematic)?))
@@ -2325,6 +2416,11 @@ pub(crate) fn analysis_to_io(d: &SchematicSimDto) -> Result<CircuitAnalysis, Str
             .as_ref()
             .map(over_time_to_io)
             .transpose()?,
+        frequency_response: d
+            .frequency_json
+            .as_deref()
+            .map(crate::frequency::settings_from_json)
+            .transpose()?,
     })
 }
 
@@ -2344,6 +2440,7 @@ pub(crate) fn analysis_from_io(a: &CircuitAnalysis) -> SchematicSimDto {
         emc_json: a.emc.as_ref().map(crate::emc::settings_to_json),
         passives_json: crate::passive_loss::to_json(&a.passives),
         junction_over_time: a.junction_over_time.as_ref().map(over_time_from_io),
+        frequency_json: (a.frequency_response.as_ref()).map(crate::frequency::settings_to_json),
     }
 }
 
@@ -2392,7 +2489,10 @@ mod tests {
     #[test]
     fn a_controller_runs_and_gives_signals() {
         let d = schematic_from_json(BUCK.to_string()).unwrap();
-        assert_eq!(schematic_controller_templates(), ["pi", "pid"]);
+        assert_eq!(
+            schematic_controller_templates(),
+            ["pi", "pid", "hysteresis", "frequency", "phase"]
+        );
         assert_eq!(schematic_controller_gates(d.clone()).unwrap(), ["HS", "LS"]);
         let signals = schematic_controller_signals(d.clone()).unwrap();
         assert!(signals.contains(&"v(out)".to_string()) && signals.contains(&"i(L)".to_string()));
@@ -2408,6 +2508,7 @@ mod tests {
             controller_json: Some(json.clone()),
             emc_json: None,
             passives_json: None,
+            frequency_json: None,
             junction_over_time: None,
         };
         let io = analysis_to_io(&settings).unwrap();
@@ -2449,6 +2550,7 @@ mod tests {
                 controller_json: Some(bad),
                 emc_json: None,
                 passives_json: None,
+                frequency_json: None,
                 ..settings
             },
             &RunControl::new(),
@@ -2844,6 +2946,7 @@ mod tests {
                 controller_json: None,
                 emc_json: None,
                 passives_json: None,
+                frequency_json: None,
                 junction_over_time: None,
             },
             &control,
@@ -2882,6 +2985,7 @@ mod tests {
                 controller_json: None,
                 emc_json: None,
                 passives_json: None,
+                frequency_json: None,
                 junction_over_time: None,
             },
             &RunControl::new(),
@@ -2944,6 +3048,7 @@ mod tests {
             controller_json: None,
             emc_json: None,
             passives_json: None,
+            frequency_json: None,
             junction_over_time: None,
         };
         let e = schematic_simulate(buck(), sim.clone(), &control)
@@ -2984,6 +3089,7 @@ mod tests {
             controller_json: None,
             emc_json: None,
             passives_json: None,
+            frequency_json: None,
             junction_over_time: None,
         };
         f.project.study.circuit = Some(CircuitStudyDto {

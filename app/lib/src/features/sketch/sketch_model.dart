@@ -128,6 +128,7 @@ bool hasDirection(SchematicSymbolKind? kind) => switch (kind) {
   SchematicSymbolKind.diode ||
   SchematicSymbolKind.mosfet ||
   SchematicSymbolKind.igbt ||
+  SchematicSymbolKind.thyristor ||
   SchematicSymbolKind.vcvs ||
   SchematicSymbolKind.vccs ||
   SchematicSymbolKind.opAmp => true,

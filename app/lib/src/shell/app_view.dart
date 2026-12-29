@@ -22,6 +22,9 @@ enum AppView {
 
   /// Conducted emission of the drawn circuit against limits and a measurement.
   emc(HelpTopic.emc, minWidth: 640),
+
+  /// Frequency response, impedances and loop gain of the drawn circuit.
+  frequency(HelpTopic.schematic, minWidth: 640),
   field(HelpTopic.field, minWidth: 720),
   magnetics(HelpTopic.magnetics, minWidth: 560),
   mission(HelpTopic.mission, minWidth: 560),
@@ -71,6 +74,7 @@ String appViewLabel(AppLocalizations l, AppView view) => switch (view) {
   AppView.plot => l.navPlot,
   AppView.switching => l.navSwitching,
   AppView.emc => l.navEmc,
+  AppView.frequency => l.navFrequency,
   AppView.field => l.navField,
   AppView.magnetics => l.navMagnetics,
   AppView.mission => l.navMission,
@@ -92,6 +96,7 @@ IconData appViewIcon(AppView view) => switch (view) {
   AppView.plot => Icons.show_chart,
   AppView.switching => Icons.ssid_chart,
   AppView.emc => Icons.graphic_eq,
+  AppView.frequency => Icons.stacked_line_chart,
   AppView.field => Icons.grid_on,
   AppView.magnetics => Icons.radio_button_checked,
   AppView.mission => Icons.timeline,

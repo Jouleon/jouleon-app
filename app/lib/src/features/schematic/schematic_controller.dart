@@ -790,8 +790,8 @@ class SchematicController extends Notifier<SchematicState> {
   ) {
     final device = s.device;
     if (device == null || old.isEmpty || old == name) return s;
-    if (device == old) return s.copyWith(device: name);
-    if (device == '$old.diode') return s.copyWith(device: '$name.diode');
+    if (device == old) return s.copyWith(device: () => name);
+    if (device == '$old.diode') return s.copyWith(device: () => '$name.diode');
     return s;
   }
 

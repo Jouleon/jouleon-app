@@ -69,6 +69,21 @@ pub(crate) fn infos(
     mosfets.chain(igbts).chain(diodes).collect()
 }
 
+/// Display entries of the built-in thyristors. Unlike the other classes they are in no library file.
+pub(crate) fn builtin_thyristors() -> impl Iterator<Item = ComponentInfo> {
+    jouleon_library::builtin_thyristors()
+        .into_iter()
+        .map(|r| ComponentInfo {
+            is_example: r.source.is_example(),
+            datasheet: crate::api::datasheet(&r.source),
+            id: r.id,
+            description: r.description,
+            technology: r.technology,
+            kind: DeviceKind::Thyristor,
+            origin: ComponentOriginDto::Builtin,
+        })
+}
+
 /// Copy of `project` with the record `id` of `user_library` embedded. A component that the
 /// project already embeds under this id is kept as it is (the project's copy wins, so that a
 /// stored project keeps its values).

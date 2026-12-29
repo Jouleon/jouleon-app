@@ -15,6 +15,7 @@ import '../../widgets/field_width.dart';
 import 'circuit_controller.dart';
 import 'schematic_api.dart';
 import 'schematic_fields.dart';
+import 'schematic_model.dart';
 
 /// Section "Controller" of the simulation settings [settings] of [schematic].
 class ControllerSection extends ConsumerWidget {
@@ -216,6 +217,9 @@ class ControllerSection extends ConsumerWidget {
 String controllerTemplateName(AppLocalizations l, String key) => switch (key) {
   'pi' => l.schematicControllerTemplatePi,
   'pid' => l.schematicControllerTemplatePid,
+  'hysteresis' => l.schematicControllerTemplateHysteresis,
+  'frequency' => l.schematicControllerTemplateFrequency,
+  'phase' => l.schematicControllerTemplatePhase,
   _ => key,
 };
 
@@ -247,6 +251,7 @@ class _ControllerDialogState extends ConsumerState<ControllerDialog> {
   late CircuitController _c = widget.controller;
   late final _inputs = [for (final x in _c.inputs) _Row(x)];
   late final _outputs = [for (final x in _c.outputs) _Row(x)];
+  late final _comparators = [for (final x in _c.comparators) _Row(x)];
   late final _parameters = [for (final x in _c.parameters) _Row(x)];
   late final _script = TextEditingController(text: _c.script);
   late final List<String> _signals, _gates;
@@ -282,6 +287,7 @@ class _ControllerDialogState extends ConsumerState<ControllerDialog> {
   CircuitController _current() => _c.copyWith(
     inputs: [for (final r in _inputs) r.value],
     outputs: [for (final r in _outputs) r.value],
+    comparators: [for (final r in _comparators) r.value],
     parameters: [for (final r in _parameters) r.value],
     script: _script.text,
   );
@@ -464,12 +470,28 @@ class _ControllerDialogState extends ConsumerState<ControllerDialog> {
           _outputs.add(
             _Row((
               name: _free('duty', _outputs.map((r) => r.value.name)),
+              kind: dutyOutput,
               gates: const [],
               initial: 0,
             )),
           );
         }),
         for (final r in _outputs) ..._outputRow(context, r),
+        const SizedBox(height: 16),
+        _title(l.schematicControllerComparators, 'comparators', () {
+          final level = _levels.firstOrNull;
+          _comparators.add(
+            _Row((
+              name: _free('limit', _comparators.map((r) => r.value.name)),
+              signal: _signals.firstOrNull ?? 'v(out)',
+              level: level == null ? 1.0 : null,
+              levelOutput: level,
+              slope: 0.0,
+              edge: 'rising',
+            )),
+          );
+        }),
+        for (final r in _comparators) ..._comparatorRow(context, r),
         const SizedBox(height: 16),
         _title(l.schematicControllerParameters, 'parameters', () {
           _parameters.add(
@@ -523,6 +545,16 @@ class _ControllerDialogState extends ConsumerState<ControllerDialog> {
           optional: true,
           onCommit: (v) => _changed(_c.copyWith(tDelay: () => v)),
         ),
+        if (_comparators.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          SiField(
+            key: const Key('controller.dialog.tComparator'),
+            label: l.schematicControllerComparatorDelay,
+            unit: 's',
+            value: _c.tComparator,
+            onCommit: (v) => _changed(_c.copyWith(tComparator: v ?? 0)),
+          ),
+        ],
       ],
     );
   }
@@ -605,45 +637,259 @@ class _ControllerDialogState extends ConsumerState<ControllerDialog> {
     rows: _inputs,
     name: r.value.name,
     onName: (n) => r.value = (name: n, signal: r.value.signal),
-    // Typed or chosen: `v(a, b)` between two nets is not in the list.
-    child: Autocomplete<String>(
-      initialValue: TextEditingValue(text: r.value.signal),
-      optionsBuilder: (v) =>
-          _signals.contains(v.text.trim()) || v.text.trim().isEmpty
-          ? _signals
-          : _signals.where(
-              (s) => s.toLowerCase().contains(v.text.trim().toLowerCase()),
-            ),
-      onSelected: (s) {
-        r.value = (name: r.value.name, signal: s);
-        _changed();
-      },
-      fieldViewBuilder: (context, text, focus, submit) => TextField(
-        key: Key('controller.dialog.input.${_inputs.indexOf(r)}.signal'),
-        controller: text,
-        focusNode: focus,
-        decoration: InputDecoration(
-          isDense: true,
-          labelText: context.l10n.schematicControllerSignal,
-        ),
-        onChanged: (s) {
-          r.value = (name: r.value.name, signal: s.trim());
-          _changed();
-        },
-        onSubmitted: (_) => submit(),
-      ),
+    child: _signalField(
+      context,
+      key: 'controller.dialog.input.${_inputs.indexOf(r)}.signal',
+      value: r.value.signal,
+      onChanged: (s) => r.value = (name: r.value.name, signal: s),
     ),
   );
 
-  List<Widget> _outputRow(BuildContext context, _Row<ControllerOutput> r) {
-    void set({String? name, List<String>? gates, double? Function()? initial}) {
+  /// Typed or chosen: `v(a, b)` between two nets is not in the list.
+  Widget _signalField(
+    BuildContext context, {
+    required String key,
+    required String value,
+    required void Function(String signal) onChanged,
+  }) => Autocomplete<String>(
+    initialValue: TextEditingValue(text: value),
+    optionsBuilder: (v) =>
+        _signals.contains(v.text.trim()) || v.text.trim().isEmpty
+        ? _signals
+        : _signals.where(
+            (s) => s.toLowerCase().contains(v.text.trim().toLowerCase()),
+          ),
+    onSelected: (s) {
+      onChanged(s);
+      _changed();
+    },
+    fieldViewBuilder: (context, text, focus, submit) => TextField(
+      key: Key(key),
+      controller: text,
+      focusNode: focus,
+      decoration: InputDecoration(
+        isDense: true,
+        labelText: context.l10n.schematicControllerSignal,
+      ),
+      onChanged: (s) {
+        onChanged(s.trim());
+        _changed();
+      },
+      onSubmitted: (_) => submit(),
+    ),
+  );
+
+  /// Names of the thresholds that the script sets.
+  List<String> get _levels => [
+    for (final r in _outputs)
+      if (r.value.kind.type == 'level') r.value.name,
+  ];
+
+  /// The type [type] with limits that fit the switches of the drawing: half to twice their drawn
+  /// frequency, or a quarter of a period to both sides.
+  ControllerOutputKind _kind(String type) {
+    if (type == 'phase') return (type: type, min: -0.25, max: 0.25);
+    if (type != 'frequency') return (type: type, min: null, max: null);
+    final f = widget.schematic.symbols
+        .where((s) => _gates.contains(s.name))
+        .map((s) => s.param('f_sw') ?? s.param('f_line'))
+        .nonNulls
+        .firstOrNull;
+    return (type: type, min: 0.5 * (f ?? 1e5), max: 2 * (f ?? 1e5));
+  }
+
+  /// A drop-down list of [items] (key, text).
+  Widget _choice(
+    String key,
+    String label,
+    String value,
+    List<(String, String)> items,
+    void Function(String) onChanged,
+  ) => DropdownButtonFormField<String>(
+    key: ValueKey((key, value)),
+    isExpanded: true,
+    initialValue: value,
+    decoration: InputDecoration(isDense: true, labelText: label),
+    items: [
+      for (final (k, text) in items)
+        DropdownMenuItem(
+          value: k,
+          child: Text(
+            text,
+            key: Key('$key.$k'),
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+    ],
+    onChanged: (v) {
+      if (v == null) return;
+      onChanged(v);
+      _changed();
+    },
+  );
+
+  List<Widget> _comparatorRow(
+    BuildContext context,
+    _Row<ControllerComparator> r,
+  ) {
+    final l = context.l10n;
+    final key = 'controller.dialog.comparator.${_comparators.indexOf(r)}';
+    void set({
+      String? name,
+      String? signal,
+      (double?, String?)? level,
+      double? slope,
+      String? edge,
+    }) {
       final v = r.value;
       r.value = (
         name: name ?? v.name,
+        signal: signal ?? v.signal,
+        level: level == null ? v.level : level.$1,
+        levelOutput: level == null ? v.levelOutput : level.$2,
+        slope: slope ?? v.slope,
+        edge: edge ?? v.edge,
+      );
+    }
+
+    final v = r.value;
+    // The names of outputs carry a prefix, so that none can be taken for the fixed value.
+    final level = v.levelOutput == null ? 'fixed' : 'output:${v.levelOutput}';
+    final unit = switch (v.signal.isEmpty ? '' : v.signal[0]) {
+      'v' => 'V',
+      'i' => 'A',
+      't' => '°C',
+      _ => '',
+    };
+    return [
+      _line(
+        key: 'comparator',
+        row: r,
+        rows: _comparators,
+        name: v.name,
+        onName: (n) => set(name: n),
+        child: _signalField(
+          context,
+          key: '$key.signal',
+          value: v.signal,
+          onChanged: (s) => set(signal: s),
+        ),
+      ),
+      Padding(
+        key: ValueKey('controller.dialog.comparator.${r.id}.more'),
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Column(
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: _choice(
+                    '$key.level',
+                    l.schematicControllerThreshold,
+                    level,
+                    [
+                      ('fixed', l.schematicControllerThresholdFixed),
+                      for (final n in {..._levels, ?v.levelOutput})
+                        ('output:$n', n),
+                    ],
+                    (k) => set(
+                      level: k == 'fixed'
+                          ? (v.level ?? 1.0, null)
+                          : (null, k.substring('output:'.length)),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _choice(
+                    '$key.edge',
+                    l.schematicControllerEdge,
+                    v.edge,
+                    [
+                      ('rising', l.schematicControllerEdgeRising),
+                      ('falling', l.schematicControllerEdgeFalling),
+                      ('both', l.schematicControllerEdgeBoth),
+                    ],
+                    (k) => set(edge: k),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                if (v.levelOutput == null) ...[
+                  Expanded(
+                    child: SiField(
+                      key: Key('$key.value'),
+                      label: l.schematicControllerValue,
+                      unit: unit,
+                      value: v.level,
+                      onCommit: (x) {
+                        if (x == null) return;
+                        set(level: (x, null));
+                        _changed();
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                ],
+                Expanded(
+                  child: SiField(
+                    key: Key('$key.slope'),
+                    label: l.schematicControllerSlope,
+                    unit: unit.isEmpty ? '' : '$unit/s',
+                    value: v.slope,
+                    onCommit: (x) {
+                      set(slope: x ?? 0);
+                      _changed();
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    ];
+  }
+
+  List<Widget> _outputRow(BuildContext context, _Row<ControllerOutput> r) {
+    void set({
+      String? name,
+      ControllerOutputKind? kind,
+      List<String>? gates,
+      double? Function()? initial,
+    }) {
+      final v = r.value;
+      r.value = (
+        name: name ?? v.name,
+        kind: kind ?? v.kind,
         gates: gates ?? v.gates,
         initial: initial != null ? initial() : v.initial,
       );
     }
+
+    final l = context.l10n;
+    final kind = r.value.kind;
+    final key = 'controller.dialog.output.${_outputs.indexOf(r)}';
+    final unit = kind.type == 'frequency' ? 'Hz' : '';
+    SiField limit(
+      String name,
+      String label,
+      double? value,
+      ControllerOutputKind Function(double) change,
+    ) => SiField(
+      key: Key('$key.$name'),
+      label: label,
+      unit: unit,
+      value: value,
+      onCommit: (v) {
+        if (v == null) return;
+        set(kind: change(v));
+        _changed();
+      },
+    );
 
     return [
       _line(
@@ -653,10 +899,13 @@ class _ControllerDialogState extends ConsumerState<ControllerDialog> {
         name: r.value.name,
         onName: (n) => set(name: n),
         child: SiField(
-          key: Key('controller.dialog.output.${_outputs.indexOf(r)}.initial'),
-          label: context.l10n.schematicControllerInitial,
-          hint: context.l10n.schematicControllerInitialAuto,
-          unit: '',
+          key: Key('$key.initial'),
+          label: l.schematicControllerInitial,
+          hint: switch (kind.type) {
+            'duty' || 'frequency' => l.schematicControllerInitialAuto,
+            _ => '0',
+          },
+          unit: unit,
           value: r.value.initial,
           optional: true,
           onCommit: (v) {
@@ -666,38 +915,84 @@ class _ControllerDialogState extends ConsumerState<ControllerDialog> {
         ),
       ),
       Padding(
+        key: ValueKey('controller.dialog.output.${r.id}.kind'),
         padding: const EdgeInsets.only(bottom: 8),
-        child: Semantics(
-          container: true,
-          explicitChildNodes: true,
-          label: context.l10n.schematicControllerGates(r.value.name),
-          child: Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              // Also names that are not in the drawing any more, so that they can be taken out.
-              for (final g in {..._gates, ...r.value.gates})
-                FilterChip(
-                  key: Key(
-                    'controller.dialog.output.${_outputs.indexOf(r)}.gate.$g',
-                  ),
-                  label: Text(g),
-                  selected: r.value.gates.contains(g),
-                  onSelected: (on) {
-                    set(
-                      gates: [
-                        for (final x in r.value.gates)
-                          if (x != g) x,
-                        if (on) g,
-                      ],
-                    );
-                    _changed();
-                  },
-                ),
-            ],
+        child: _choice(
+          '$key.kind',
+          l.schematicControllerKind,
+          kind.type,
+          [
+            ('duty', l.schematicControllerKindDuty),
+            ('frequency', l.schematicControllerKindFrequency),
+            ('phase', l.schematicControllerKindPhase),
+            ('state', l.schematicControllerKindState),
+            ('level', l.schematicControllerKindLevel),
+          ],
+          (k) => set(
+            kind: _kind(k),
+            gates: k == 'level' ? const [] : null,
+            initial: () => null,
           ),
         ),
       ),
+      if (kind.min != null || kind.max != null)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Row(
+            children: [
+              Expanded(
+                child: limit(
+                  'min',
+                  l.schematicControllerMin,
+                  kind.min,
+                  (v) => (type: kind.type, min: v, max: kind.max),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: limit(
+                  'max',
+                  l.schematicControllerMax,
+                  kind.max,
+                  (v) => (type: kind.type, min: kind.min, max: v),
+                ),
+              ),
+            ],
+          ),
+        ),
+      // A threshold has no switches.
+      if (kind.type != 'level' || r.value.gates.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Semantics(
+            container: true,
+            explicitChildNodes: true,
+            label: l.schematicControllerGates(r.value.name),
+            child: Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                // Also names that are not in the drawing any more, so that they can be taken out.
+                for (final g in {..._gates, ...r.value.gates})
+                  FilterChip(
+                    key: Key('$key.gate.$g'),
+                    label: Text(g),
+                    selected: r.value.gates.contains(g),
+                    onSelected: (on) {
+                      set(
+                        gates: [
+                          for (final x in r.value.gates)
+                            if (x != g) x,
+                          if (on) g,
+                        ],
+                      );
+                      _changed();
+                    },
+                  ),
+              ],
+            ),
+          ),
+        ),
     ];
   }
 }

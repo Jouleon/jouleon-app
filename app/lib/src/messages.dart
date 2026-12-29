@@ -188,6 +188,98 @@ final List<_Rule> _detailRules = [
     (m) => 'nötig ist ${_g(m, 1)} (Wert: ${_g(m, 2)})',
   ),
   (
+    RegExp(
+      r'^loop gain: the frequencies must be below half the sampling frequency, (\S+) Hz$',
+    ),
+    (m) =>
+        'Die Schleifenverstärkung geht nur bis unter die halbe Abtastfrequenz (${formatSi(double.parse(_g(m, 1)), 'Hz')}). Bitte die höchste Frequenz kleiner wählen',
+  ),
+  (
+    RegExp(
+      r'^frequency_response needs 0 < f_min < f_max, got (\S+) and (\S+) Hz$',
+    ),
+    (m) =>
+        'Die Frequenzen müssen größer als 0 sein, und die niedrigste muss '
+        'unter der höchsten liegen (${_g(m, 1)} und ${_g(m, 2)} Hz)',
+  ),
+  (
+    RegExp(r'^frequency_response needs 2 to (\d+) points, got (\d+)$'),
+    (m) => 'Es müssen 2 bis ${_g(m, 1)} Frequenzen sein (Wert: ${_g(m, 2)})',
+  ),
+  (
+    RegExp(r'^frequency_response: the loop gain needs an amplitude > 0'),
+    (m) =>
+        'Das Testsignal der Schleifenverstärkung muss größer als 0 sein, und '
+        'die Einschwingzeit darf nicht negativ sein',
+  ),
+  (
+    RegExp(r'^frequency_response needs at least one output signal$'),
+    (m) => 'Wähle mindestens ein Signal',
+  ),
+  (
+    RegExp(r'^frequency_response: choose at least one switch$'),
+    (m) => 'Wähle mindestens einen Schalter',
+  ),
+  (
+    RegExp(r'^frequency_response: (.+) is not a switch with a gate signal$'),
+    (m) =>
+        '${_g(m, 1)} ist kein Schalter mit Ansteuerung. Wähle die Schalter '
+        'für den Frequenzgang neu',
+  ),
+  (
+    RegExp(r'^frequency_response: (.+) is not a voltage or current source$'),
+    (m) => '${_g(m, 1)} ist keine Spannungs- oder Stromquelle',
+  ),
+  (
+    RegExp(r'^the output impedance needs two nets'),
+    (m) =>
+        'Die Ausgangsimpedanz braucht zwei Netze: v(Netz) oder v(Netz, Netz)',
+  ),
+  (
+    RegExp(
+      r'^(.+): the frequency response needs sources that repeat',
+      dotAll: true,
+    ),
+    (m) =>
+        '${_g(m, 1)}: Der Frequenzgang braucht Quellen, die sich wiederholen '
+        '(Gleich-, Sinus- oder Pulsquelle), weil er zu einem periodischen '
+        'Zustand gehört',
+  ),
+  (
+    RegExp(r'^the loop gain needs a controller'),
+    (m) => 'Die Schleifenverstärkung braucht einen Regler',
+  ),
+  (
+    RegExp(r'^the loop gain has at most (\d+) frequencies$'),
+    (m) => 'Die Schleifenverstärkung hat höchstens ${_g(m, 1)} Frequenzen',
+  ),
+  (
+    RegExp(r'^the controller has no output "(.*)" with a duty cycle'),
+    (m) =>
+        'Der Regler hat keine Stellgröße „${_g(m, 1)}“ mit Tastgrad, '
+        'Frequenz, Phasenverschiebung oder Schwelle',
+  ),
+  (
+    RegExp(r'^the loop gain has fixed junction temperatures'),
+    (m) =>
+        'Die Schleifenverstärkung rechnet mit festen Sperrschichttemperaturen: '
+        'Der Regler darf keine messen',
+  ),
+  (
+    RegExp(
+      r'^(.+: )?the firing angle follows "(.*)", which is not a thyristor',
+    ),
+    (m) =>
+        '${m.group(1) ?? ''}Der Zündwinkel kommt von „${_g(m, 2)}“, das ist '
+        'kein Thyristor mit eigenem Zündwinkel',
+  ),
+  (
+    RegExp(r'^(.+: )?firing needs f_line > 0 Hz'),
+    (m) =>
+        '${m.group(1) ?? ''}Der Thyristor braucht eine Netzfrequenz über 0 Hz, '
+        'endliche Winkel und eine Pulsbreite zwischen 0° und 360°',
+  ),
+  (
     RegExp(r'^(.+?) must be below (.+)$'),
     (m) => '${_g(m, 1)} muss kleiner als ${_g(m, 2)} sein',
   ),
@@ -1194,26 +1286,27 @@ String _controllerDetail(String message) {
 
 String _controllerKind(String s) => switch (s) {
   'input' => 'Messwert',
-  'output' => 'Tastgrad',
+  'output' => 'Stellgröße',
+  'comparator' => 'Komparator',
   'parameter' => 'Parameter',
   _ => s,
 };
 
 final List<_Rule> _controllerRules = [
   (
-    RegExp(r'^(input|output|parameter) "(.*)": a name has letters'),
+    RegExp(r'^(input|output|comparator|parameter) "(.*)": a name has letters'),
     (m) =>
         '${_controllerKind(_g(m, 1))} „${_g(m, 2)}“: Ein Name besteht aus '
         'Buchstaben ohne Umlaute, Ziffern und _ und beginnt mit einem Buchstaben',
   ),
   (
-    RegExp(r'^(input|output|parameter) "(.*)": this name is taken'),
+    RegExp(r'^(input|output|comparator|parameter) "(.*)": this name is taken'),
     (m) =>
         '${_controllerKind(_g(m, 1))} „${_g(m, 2)}“: Diesen Namen benutzt '
         'Jouleon selbst',
   ),
   (
-    RegExp(r'^(input|output|parameter) "(.*)" exists twice$'),
+    RegExp(r'^(input|output|comparator|parameter) "(.*)" exists twice$'),
     (m) => '${_controllerKind(_g(m, 1))} „${_g(m, 2)}“ ist doppelt vorhanden',
   ),
   (
@@ -1240,7 +1333,7 @@ final List<_Rule> _controllerRules = [
   ),
   (
     RegExp(r'^(\S+) is set twice$'),
-    (m) => 'Der Schalter ${_g(m, 1)} gehört zu mehr als einem Tastgrad',
+    (m) => 'Der Schalter ${_g(m, 1)} gehört zu mehr als einer Stellgröße',
   ),
   (
     RegExp(r'^(\S+) has no gate signal$'),
@@ -1322,39 +1415,106 @@ final List<_Rule> _controllerRules = [
   (
     RegExp(r'^output (\S+): initial duty (\S+) is not in 0 to 1$'),
     (m) =>
-        'Tastgrad ${_g(m, 1)}: Der Startwert ${_g(m, 2)} liegt nicht '
+        'Stellgröße ${_g(m, 1)}: Der Startwert ${_g(m, 2)} liegt nicht '
         'zwischen 0 und 1',
   ),
   (
     RegExp(r'^output (\S+): choose at least one switch$'),
-    (m) => 'Tastgrad ${_g(m, 1)}: Wähle mindestens einen Schalter',
+    (m) => 'Stellgröße ${_g(m, 1)}: Wähle mindestens einen Schalter',
   ),
   (
-    RegExp(r'^output (\S+): (.+?) is not a switch whose duty cycle can be set'),
+    RegExp(r'^output (\S+): (.+?) is not a switch whose gate can be set'),
     (m) =>
-        'Tastgrad ${_g(m, 1)}: Der Tastgrad von ${_g(m, 2)} lässt sich nicht '
+        'Stellgröße ${_g(m, 1)}: ${_g(m, 2)} lässt sich nicht '
         'stellen (kein Schalter, idealer Synchrongleichrichter oder '
         'Sinusmodulation)',
   ),
   (
     RegExp(r'^no output: the controller has to set'),
-    (m) => 'Der Regler muss den Tastgrad mindestens eines Schalters stellen',
+    (m) => 'Der Regler muss mindestens einen Schalter stellen',
   ),
   (
-    RegExp(r'^input (\S+): there is no net label or probe "(.*)"$'),
+    RegExp(
+      r'^(input|comparator) (\S+): there is no net label or probe "(.*)"$',
+    ),
     (m) =>
-        'Messwert ${_g(m, 1)}: Es gibt keinen Netznamen und keine Sonde '
-        '„${_g(m, 2)}“',
+        '${_controllerKind(_g(m, 1))} ${_g(m, 2)}: Es gibt keinen Netznamen '
+        'und keine Sonde „${_g(m, 3)}“',
   ),
   (
-    RegExp(r'^input (\S+): there is no element "(.*)"$'),
-    (m) => 'Messwert ${_g(m, 1)}: Es gibt kein Bauelement „${_g(m, 2)}“',
-  ),
-  (
-    RegExp(r'^input (\S+): "(.*)" is no signal; write'),
+    RegExp(r'^(input|comparator) (\S+): there is no element "(.*)"$'),
     (m) =>
-        'Messwert ${_g(m, 1)}: „${_g(m, 2)}“ ist kein Signal. Schreibe '
-        'v(Netz), v(Netz, Netz) oder i(Bauelement)',
+        '${_controllerKind(_g(m, 1))} ${_g(m, 2)}: Es gibt kein Bauelement '
+        '„${_g(m, 3)}“',
+  ),
+  (
+    RegExp(
+      r'^(input|comparator) (\S+): there is no semiconductor "(.*)" with a library part',
+    ),
+    (m) =>
+        '${_controllerKind(_g(m, 1))} ${_g(m, 2)}: Es gibt keinen Halbleiter '
+        '„${_g(m, 3)}“ mit einem Bauteil der Bibliothek. Eine '
+        'Sperrschichttemperatur braucht ihn',
+  ),
+  (
+    RegExp(r'^(input|comparator) (\S+): "(.*)" is no signal; write'),
+    (m) =>
+        '${_controllerKind(_g(m, 1))} ${_g(m, 2)}: „${_g(m, 3)}“ ist kein '
+        'Signal. Schreibe v(Netz), v(Netz, Netz), i(Bauelement) oder '
+        't(Halbleiter)',
+  ),
+  (
+    RegExp(r'^output (\S+): the frequency limits (\S+) and (\S+) Hz need'),
+    (m) =>
+        'Stellgröße ${_g(m, 1)}: Die Frequenzgrenzen müssen größer als 0 sein, '
+        'und die untere darf nicht über der oberen liegen '
+        '(${_g(m, 2)} und ${_g(m, 3)} Hz)',
+  ),
+  (
+    RegExp(
+      r'^output (\S+): the upper frequency limit (\S+) Hz has more than (\S+) switching periods',
+    ),
+    (m) =>
+        'Stellgröße ${_g(m, 1)}: Die obere Frequenzgrenze ${_g(m, 2)} Hz ist '
+        'zu hoch, sie hat mehr als ${_g(m, 3)} Schaltperioden je Abtastzeit',
+  ),
+  (
+    RegExp(
+      r'^output (\S+): the limits (\S+) and (\S+) periods of the phase shift',
+    ),
+    (m) =>
+        'Stellgröße ${_g(m, 1)}: Die Grenzen der Phasenverschiebung müssen '
+        'zwischen -1 und 1 Perioden liegen, und die untere darf nicht über der '
+        'oberen liegen (${_g(m, 2)} und ${_g(m, 3)})',
+  ),
+  (
+    RegExp(r'^output (\S+): the initial value (.+) is not in (\S+) to (\S+)$'),
+    (m) =>
+        'Stellgröße ${_g(m, 1)}: Der Startwert ${_g(m, 2)} liegt nicht '
+        'zwischen ${_g(m, 3)} und ${_g(m, 4)}',
+  ),
+  (
+    RegExp(r'^output (\S+): a threshold sets no switch$'),
+    (m) => 'Stellgröße ${_g(m, 1)}: Eine Schwelle stellt keinen Schalter',
+  ),
+  (
+    RegExp(r'^comparator (\S+): the (slope|threshold) (\S+) is not finite$'),
+    (m) =>
+        'Komparator ${_g(m, 1)}: Die '
+        '${_g(m, 2) == 'slope' ? 'Steigung' : 'Schwelle'} ist keine endliche '
+        'Zahl',
+  ),
+  (
+    RegExp(r'^comparator (\S+): there is no output "(.*)" of the kind level$'),
+    (m) =>
+        'Komparator ${_g(m, 1)}: Es gibt keine Stellgröße „${_g(m, 2)}“ der '
+        'Art Schwelle',
+  ),
+  (
+    RegExp(r'^t_comparator = (\S+) s must'),
+    (m) =>
+        'Die Verzögerung von Komparator und Treiber darf nicht negativ sein '
+        '(Wert: ${_g(m, 1)} s)',
   ),
   (
     RegExp(r'^the script needs the function control'),
@@ -1747,7 +1907,7 @@ final List<_Rule> _schematicRules = [
 /// Symbol labels of Rust's messages for an unnamed symbol: `<kind> at (x, y)`
 /// (`jouleon_io::schematic::Symbol::label`, the kind in snake case with spaces).
 final RegExp _symbolAt = RegExp(
-  r'\b(resistor|capacitor|inductor|voltage source|current source|switch|diode|mosfet|igbt|'
+  r'\b(resistor|capacitor|inductor|voltage source|current source|switch|diode|mosfet|igbt|thyristor|'
   r'transformer|vcvs|vccs|op amp|lisn|cm choke|ground|net label|probe|thermal resistor|thermal capacitor|'
   r'heat source|fixed temperature|thermal ambient|device heat) at (\(-?\d+, -?\d+\))',
 );
@@ -1765,6 +1925,7 @@ String _germanSymbolLabels(String message) =>
         'diode' => 'Diode',
         'mosfet' => 'MOSFET',
         'igbt' => 'IGBT',
+        'thyristor' => 'Thyristor',
         'transformer' => 'Transformator',
         'vcvs' => 'VCVS',
         'vccs' => 'VCCS',

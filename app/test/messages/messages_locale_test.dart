@@ -22,7 +22,7 @@ void main() {
       );
       expect(
         localizedControllerError('output duty: choose at least one switch'),
-        'Tastgrad duty: Wähle mindestens einen Schalter',
+        'Stellgröße duty: Wähle mindestens einen Schalter',
       );
       // Rhai's own text stays.
       expect(localizedControllerError("Expecting ';'"), "Expecting ';'");
