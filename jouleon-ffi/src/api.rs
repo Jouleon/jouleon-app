@@ -122,14 +122,17 @@ pub fn core_version() -> String {
 /// Order: every MOSFET (kind [`DeviceKind::Mosfet`]), then every IGBT record (kind
 /// [`DeviceKind::Igbt`]), then the antiparallel diode of every IGBT record (kind
 /// [`DeviceKind::Diode`], same `id` as its IGBT record, because a `diode` placement references
-/// the IGBT record that holds the diode data).
+/// the IGBT record that holds the diode data), then every thyristor (kind
+/// [`DeviceKind::Thyristor`]).
 #[flutter_rust_bridge::frb(sync)]
 pub fn list_components() -> Vec<ComponentInfo> {
     let lib = jouleon_library::Library {
         parts: jouleon_library::builtin(),
         igbts: jouleon_library::builtin_igbts(),
     };
-    crate::components::infos(&lib, ComponentOriginDto::Builtin, true)
+    let mut all = crate::components::infos(&lib, ComponentOriginDto::Builtin, true);
+    all.extend(crate::components::builtin_thyristors());
+    all
 }
 
 /// Calculates losses and junction temperatures of a synchronous buck converter.
@@ -416,6 +419,8 @@ pub enum DeviceKind {
     Igbt,
     /// Antiparallel diode of an IGBT library record (same library id as the IGBT record).
     Diode,
+    /// Thyristor (library: `jouleon_library::builtin_thyristors`).
+    Thyristor,
 }
 
 /// Converter topology of a project's study.

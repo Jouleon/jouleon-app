@@ -454,14 +454,11 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pumpAndSettle();
       expect(tester.widget<TextField>(field).controller!.text, '/zeige ');
-      expect(
-        find.byKey(const Key('input.completion.magnetics')),
-        findsOneWidget,
-      );
-      await app.tap('input.completion.magnetics');
+      expect(find.byKey(const Key('input.completion.plot')), findsOneWidget);
+      await app.tap('input.completion.plot');
       await app.tapOnly('assistant.send');
       await tester.pumpAndSettle();
-      expect(app.tabs.active, AppView.magnetics);
+      expect(app.tabs.active, AppView.plot);
       expect(tester.widget<TextField>(field).controller!.text, isEmpty);
       expect(find.byKey(const Key('input.completions')), findsNothing);
     });

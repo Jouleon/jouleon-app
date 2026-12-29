@@ -188,6 +188,13 @@ final List<_Rule> _detailRules = [
     (m) => 'nötig ist ${_g(m, 1)} (Wert: ${_g(m, 2)})',
   ),
   (
+    RegExp(
+      r'^loop gain: the frequencies must be below half the sampling frequency, (\S+) Hz$',
+    ),
+    (m) =>
+        'Die Schleifenverstärkung geht nur bis unter die halbe Abtastfrequenz (${formatSi(double.parse(_g(m, 1)), 'Hz')}). Bitte die höchste Frequenz kleiner wählen',
+  ),
+  (
     RegExp(r'^(.+?) must be below (.+)$'),
     (m) => '${_g(m, 1)} muss kleiner als ${_g(m, 2)} sein',
   ),
@@ -1747,7 +1754,7 @@ final List<_Rule> _schematicRules = [
 /// Symbol labels of Rust's messages for an unnamed symbol: `<kind> at (x, y)`
 /// (`jouleon_io::schematic::Symbol::label`, the kind in snake case with spaces).
 final RegExp _symbolAt = RegExp(
-  r'\b(resistor|capacitor|inductor|voltage source|current source|switch|diode|mosfet|igbt|'
+  r'\b(resistor|capacitor|inductor|voltage source|current source|switch|diode|mosfet|igbt|thyristor|'
   r'transformer|vcvs|vccs|op amp|lisn|cm choke|ground|net label|probe|thermal resistor|thermal capacitor|'
   r'heat source|fixed temperature|thermal ambient|device heat) at (\(-?\d+, -?\d+\))',
 );
@@ -1765,6 +1772,7 @@ String _germanSymbolLabels(String message) =>
         'diode' => 'Diode',
         'mosfet' => 'MOSFET',
         'igbt' => 'IGBT',
+        'thyristor' => 'Thyristor',
         'transformer' => 'Transformator',
         'vcvs' => 'VCVS',
         'vccs' => 'VCCS',

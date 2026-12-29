@@ -269,7 +269,12 @@ fn bad_input_gives_err() {
 #[test]
 fn list_components_has_every_kind() {
     let c = list_components();
-    for kind in [DeviceKind::Mosfet, DeviceKind::Igbt, DeviceKind::Diode] {
+    for kind in [
+        DeviceKind::Mosfet,
+        DeviceKind::Igbt,
+        DeviceKind::Diode,
+        DeviceKind::Thyristor,
+    ] {
         assert!(c.iter().any(|x| x.kind == kind), "{kind:?}");
     }
     let has = |id: &str, kind| c.iter().any(|x| x.id == id && x.kind == kind);

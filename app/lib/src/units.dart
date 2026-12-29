@@ -385,10 +385,10 @@ String formatScientific(double v) => _decimal(v.toStringAsExponential(2));
 String displayUnit(String unit) =>
     unit.replaceAll('^2', '²').replaceAll('^3', '³');
 
-/// `true` if values in [unit] take an SI prefix in display and input: not for °C, for
+/// `true` if values in [unit] take an SI prefix in display and input: not for °C and °, for
 /// dimensionless values (empty unit) or reciprocal units such as `1/K`.
 bool unitTakesPrefix(String unit) =>
-    unit.isNotEmpty && unit != '°C' && !unit.startsWith('1/');
+    unit.isNotEmpty && unit != '°C' && unit != '°' && !unit.startsWith('1/');
 
 /// Formats a value of any SI [unit] from Rust (e.g. a datasheet value): with an engineering
 /// prefix where the unit takes one ([unitTakesPrefix]), otherwise as a plain number with

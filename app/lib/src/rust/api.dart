@@ -25,7 +25,8 @@ String coreVersion() => RustLib.instance.api.crateApiCoreVersion();
 /// Order: every MOSFET (kind [`DeviceKind::Mosfet`]), then every IGBT record (kind
 /// [`DeviceKind::Igbt`]), then the antiparallel diode of every IGBT record (kind
 /// [`DeviceKind::Diode`], same `id` as its IGBT record, because a `diode` placement references
-/// the IGBT record that holds the diode data).
+/// the IGBT record that holds the diode data), then every thyristor (kind
+/// [`DeviceKind::Thyristor`]).
 List<ComponentInfo> listComponents() =>
     RustLib.instance.api.crateApiListComponents();
 
@@ -2678,6 +2679,9 @@ enum DeviceKind {
 
   /// Antiparallel diode of an IGBT library record (same library id as the IGBT record).
   diode,
+
+  /// Thyristor (library: `jouleon_library::builtin_thyristors`).
+  thyristor,
 }
 
 /// Loss balance of one device.
