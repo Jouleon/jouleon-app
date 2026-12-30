@@ -87,6 +87,8 @@ Map<String, Object?> circuitResultForAssistant(CircuitProjectExtras? r) => {
           'conduction_loss_w': d.conductionW,
           'switching_loss_w': d.switchingW,
           'reverse_recovery_loss_w': d.reverseRecoveryW,
+          if (d.recovery != RecoveryPlace.ownValue)
+            'reverse_recovery_counted': d.recovery.name,
           't_j_c': d.tJ,
           't_j_max_c': d.tJMax,
         },

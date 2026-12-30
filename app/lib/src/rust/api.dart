@@ -2289,7 +2289,8 @@ class DatasheetConfirmDto {
   /// Where the datasheet was obtained, if known.
   final String? url;
 
-  /// Freewheeling device of the E_on test (ignored for IGBTs).
+  /// Freewheeling device of the E_on test. For an IGBT only `recovery_free` counts: its antiparallel diode has no
+  /// recovery.
   final FreewheelDto freewheel;
 
   const DatasheetConfirmDto({
@@ -3533,7 +3534,7 @@ class FreewheelDto {
   /// E_on in J with the other kind of freewheeling device, at the same test point; needs `e_on_diode`.
   final double? eOnOther;
 
-  /// The part has no body diode and no recovery (GaN HEMT).
+  /// The part conducts in reverse without recovery (GaN HEMT, IGBT with a SiC Schottky diode).
   final bool recoveryFree;
 
   const FreewheelDto({
@@ -4873,6 +4874,10 @@ enum RecoveryPlace {
 
   /// The turn-on energy was measured without the recovery of the freewheeling device; the result has a warning.
   notCounted,
+
+  /// The data of the parts do not say whether the turn-on energy has the recovery of this position; the result has
+  /// a warning.
+  unknown,
 }
 
 /// Progress of a running switching / shooting simulation (from the core's `Progress`).

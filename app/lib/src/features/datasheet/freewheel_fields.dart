@@ -11,11 +11,13 @@ class FreewheelInput {
   bool recoveryFree = false;
   final other = TextEditingController();
 
-  /// The entered data, `null` if the second energy is not a number.
+  /// The entered data, `null` if the second energy is not a number or negative.
   FreewheelDto? read() {
     final text = other.text.trim();
     final energy = eOnDiode == null || text.isEmpty ? null : parseSi(text);
-    if (eOnDiode != null && text.isNotEmpty && energy == null) return null;
+    if (eOnDiode != null && text.isNotEmpty && !((energy ?? -1) >= 0)) {
+      return null;
+    }
     return FreewheelDto(
       eOnDiode: eOnDiode,
       eOnOther: energy,
@@ -27,18 +29,20 @@ class FreewheelInput {
 }
 
 /// Freewheeling diode of the E_on measurement, optionally the energy with the other kind of diode
-/// ([secondEnergy]), and whether the part has a recovery.
+/// ([secondEnergy]), and whether the part has a recovery. For an [igbt] only whether its antiparallel diode has one.
 class FreewheelFields extends StatelessWidget {
   const FreewheelFields({
     super.key,
     required this.input,
     required this.onChanged,
     this.secondEnergy = true,
+    this.igbt = false,
   });
 
   final FreewheelInput input;
   final VoidCallback onChanged;
   final bool secondEnergy;
+  final bool igbt;
 
   @override
   Widget build(BuildContext context) {
@@ -48,45 +52,53 @@ class FreewheelFields extends StatelessWidget {
       runSpacing: 8,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        SizedBox(
-          width: 320,
-          child: DropdownButtonFormField<FreewheelKindDto?>(
-            key: const Key('freewheel.diode'),
-            initialValue: input.eOnDiode,
-            isExpanded: true,
-            decoration: InputDecoration(
-              labelText: l.freewheelTitle,
-              isDense: true,
-            ),
-            items: [
-              DropdownMenuItem(child: Text(l.freewheelUnknown)),
-              DropdownMenuItem(
-                value: FreewheelKindDto.withRecovery,
-                child: Text(l.freewheelWithRecovery),
-              ),
-              DropdownMenuItem(
-                value: FreewheelKindDto.withoutRecovery,
-                child: Text(l.freewheelWithoutRecovery),
-              ),
-            ],
-            onChanged: (v) {
-              input.eOnDiode = v;
-              onChanged();
-            },
-          ),
-        ),
-        if (secondEnergy && input.eOnDiode != null)
+        if (!igbt)
           SizedBox(
             width: 320,
-            child: TextField(
-              key: const Key('freewheel.other'),
-              controller: input.other,
+            child: DropdownButtonFormField<FreewheelKindDto?>(
+              key: const Key('freewheel.diode'),
+              initialValue: input.eOnDiode,
+              isExpanded: true,
               decoration: InputDecoration(
-                labelText: l.freewheelOther,
-                helperText: l.freewheelOtherHint,
-                helperMaxLines: 3,
-                suffixText: 'J',
+                labelText: l.freewheelTitle,
                 isDense: true,
+              ),
+              items: [
+                DropdownMenuItem(child: Text(l.freewheelUnknown)),
+                DropdownMenuItem(
+                  value: FreewheelKindDto.withRecovery,
+                  child: Text(l.freewheelWithRecovery),
+                ),
+                DropdownMenuItem(
+                  value: FreewheelKindDto.withoutRecovery,
+                  child: Text(l.freewheelWithoutRecovery),
+                ),
+              ],
+              onChanged: (v) {
+                input.eOnDiode = v;
+                onChanged();
+              },
+            ),
+          ),
+        if (!igbt && secondEnergy && input.eOnDiode != null)
+          SizedBox(
+            width: 320,
+            child: ValueListenableBuilder(
+              valueListenable: input.other,
+              builder: (context, text, _) => TextField(
+                key: const Key('freewheel.other'),
+                controller: input.other,
+                decoration: InputDecoration(
+                  labelText: l.freewheelOther,
+                  // Shows how the entry was read: without a prefix it is in J, not mJ.
+                  helperText: switch (parseSi(text.text)) {
+                    null => l.freewheelOtherHint,
+                    final e => '= ${formatSiAny(e, 'J')}',
+                  },
+                  helperMaxLines: 3,
+                  suffixText: 'J',
+                  isDense: true,
+                ),
               ),
             ),
           ),
@@ -98,7 +110,9 @@ class FreewheelFields extends StatelessWidget {
             dense: true,
             contentPadding: EdgeInsets.zero,
             controlAffinity: ListTileControlAffinity.leading,
-            title: Text(l.freewheelRecoveryFree),
+            title: Text(
+              igbt ? l.freewheelDiodeRecoveryFree : l.freewheelRecoveryFree,
+            ),
             onChanged: (v) {
               input.recoveryFree = v ?? false;
               onChanged();

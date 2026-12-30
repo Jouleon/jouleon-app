@@ -1085,6 +1085,14 @@ final List<_Rule> _rules = [
   ),
   (
     RegExp(
+      r'^.+: invalid value in diode\.recovery_free: a diode without recovery has no recovery energy$',
+    ),
+    (_) =>
+        'Das Datenblatt nennt ein E_rec, die Diode hat also eine Recovery. Den Haken '
+        '„Antiparalleldiode ohne Recovery“ wegnehmen.',
+  ),
+  (
+    RegExp(
       r'^(?:invalid parameter: )?.+: invalid value in (v_ds_max|transfer|capacitances|'
       r'body\.recovery|package|model): (?:invalid parameter: )?(.*)$',
       dotAll: true,
@@ -1601,12 +1609,12 @@ String? _turnOnWarning(String w) {
   return switch ((_g(m, 1), _g(m, 2))) {
     ('is', 'high') =>
       'Die Einschaltverluste eines MOSFETs sind zu hoch: Sein E_on enthält die Recovery einer '
-          'Body-Diode, die Freilaufdiode dieser Schaltung hat aber keine. Abhilfe: im Bauteil auch '
-          'das E_on eintragen, das mit einer Diode ohne Recovery gemessen wurde.',
+          'Body-Diode, die Freilaufdiode dieser Schaltung hat aber keine. Abhilfe: ein Bauteil '
+          'verwenden, das auch das E_on mit einer Diode ohne Recovery hat (mit neuer ID neu importieren).',
     ('is', _) =>
       'Die Einschaltverluste eines MOSFETs sind zu niedrig: Sein E_on wurde ohne Recovery '
-          'gemessen, die Freilaufdiode dieser Schaltung hat aber eine. Abhilfe: im Bauteil auch '
-          'das E_on eintragen, das mit einer Body-Diode gemessen wurde.',
+          'gemessen, die Freilaufdiode dieser Schaltung hat aber eine. Abhilfe: ein Bauteil '
+          'verwenden, das auch das E_on mit einer Body-Diode hat (mit neuer ID neu importieren).',
     (_, 'high') =>
       'Die Einschaltverluste eines MOSFETs sind vielleicht zu hoch: Sein E_on kann eine Recovery '
           'enthalten, die die Freilaufdiode dieser Schaltung nicht hat. Die Daten der Bauteile '

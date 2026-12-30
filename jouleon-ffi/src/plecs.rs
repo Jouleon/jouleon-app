@@ -276,6 +276,21 @@ mod tests {
         };
         let one = save("part-1", None).unwrap();
         let two = save("part-2", Some(one.clone())).unwrap();
+        assert!(!two.contains("\"freewheel\""));
+        let stated = PlecsRecordDto {
+            freewheel: FreewheelDto {
+                e_on_diode: Some(crate::api::FreewheelKindDto::WithoutRecovery),
+                e_on_other: None,
+                recovery_free: true,
+            },
+            ..record("part-gan")
+        };
+        let gan = plecs_save_to_library(FILE.to_vec(), at(50.0, 125.0, 10.0), stated, None);
+        let lib: serde_json::Value = serde_json::from_str(&gan.unwrap()).unwrap();
+        assert_eq!(
+            lib["parts"][0]["electrical"]["freewheel"],
+            serde_json::json!({ "e_on_diode": "without_recovery", "recovery_free": true })
+        );
         let parts = crate::api::user_library_components(two).unwrap();
         let ids: Vec<_> = parts.iter().map(|p| p.id.as_str()).collect();
         assert_eq!(ids, ["part-1", "part-2"]);

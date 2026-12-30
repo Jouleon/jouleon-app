@@ -540,7 +540,7 @@ After "Calculate" the tab "Results" shows:
   "Recovery" says where the reverse recovery of a MOSFET with a hard turn-on is counted. "included in
   switching": its turn-on energy was measured with a body diode and contains the recovery. "none": the
   freewheeling device stores no charge (SiC Schottky diode, GaN). "missing": the turn-on energy was
-  measured without a recovery, but the converter has one. A rectifier diode with a recovery energy shows
+  measured without a recovery, but the converter has one. "not known": the data of the parts do not say. A rectifier diode with a recovery energy shows
   the heat in the diode as a value of its own. [Section 10](#10-datasheet-import-and-your-own-part-library) tells how a part gets both
   turn-on energies.
 - The inductor losses (section 7).
@@ -1047,9 +1047,12 @@ freewheeling diode, usually the body diode of the same part. E_on then contains 
 reverse recovery of this diode causes in the switch. With a SiC Schottky diode or a GaN HEMT it is much
 smaller. "Freewheeling diode of the E_on measurement" stores which one it was; the test circuit or the
 conditions in the datasheet name it. Some datasheets give both values: enter the second one in "E_on
-with the other kind of diode". The calculation then takes the value that fits the converter. If it is
+with the other diode". The calculation then takes the value that fits the converter. If it is
 missing, the calculation uses the only value and the "Validity notes" say whether the turn-on loss is too high or
-too low. Nothing is estimated from Q_rr, because that is too inaccurate.
+too low. Nothing is estimated from Q_rr, because that is too inaccurate. A part in the library cannot be
+changed: to add a second energy, import it again under a new ID. Tick "GaN HEMT: conducts in reverse
+without recovery" for such a part. For an IGBT there is only "Antiparallel diode without recovery (SiC
+Schottky)". The PLECS import asks for the kind of diode, but not for a second energy.
 
 ### Importing a PLECS model
 
@@ -1446,7 +1449,8 @@ A project can hold your own schematic instead of a converter template (project t
   switching (E_on + E_off, scaled with the simulated current and voltage of every switching
   event) and reverse recovery. An IGBT part also gives the antiparallel diode its library model
   (shown as "<name>.diode"); a MOSFET's body diode keeps the symbol values (independent of
-  temperature, without reverse recovery; its loss heats the MOSFET junction).
+  temperature; its loss heats the MOSFET junction). Its reverse recovery is part of the turn-on energy of the
+  switch that takes the current over.
 - **Thermal model.** "Thermal" offers a fixed junction temperature for all parts ("Fixed T_j"), or the
   electro-thermal coupling ("Coupled") with the project's thermal setup (per device or shared heat sink,
   R_th per part, ambient temperature, as for the templates). With coupling the circuit is

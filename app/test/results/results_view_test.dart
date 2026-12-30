@@ -113,6 +113,7 @@ void main() {
     (RecoveryPlace.inSwitching, DeviceKind.diode, 1.0, 'in Schalten enthalten'),
     (RecoveryPlace.absent, DeviceKind.diode, 0.0, 'keine'),
     (RecoveryPlace.notCounted, DeviceKind.mosfet, 0.0, 'fehlt'),
+    (RecoveryPlace.unknown, DeviceKind.mosfet, 0.0, 'nicht bekannt'),
     (RecoveryPlace.ownValue, DeviceKind.mosfet, 0.0, null),
   ]) {
     testWidgets('recovery column: $place, partner $partner with $watts W', (

@@ -12,6 +12,7 @@ String recoveryText(RecoveryPlace place, String Function() value) =>
       RecoveryPlace.inSwitching => currentL10n.resultsRecoveryInSwitching,
       RecoveryPlace.absent => currentL10n.resultsRecoveryAbsent,
       RecoveryPlace.notCounted => currentL10n.resultsRecoveryNotCounted,
+      RecoveryPlace.unknown => currentL10n.resultsRecoveryUnknown,
     };
 
 /// Whether the note on the recovery column is needed below a table with these [places].

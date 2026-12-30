@@ -19047,6 +19047,7 @@ impl SseDecode for crate::api::RecoveryPlace {
             1 => crate::api::RecoveryPlace::InSwitching,
             2 => crate::api::RecoveryPlace::Absent,
             3 => crate::api::RecoveryPlace::NotCounted,
+            4 => crate::api::RecoveryPlace::Unknown,
             _ => unreachable!("Invalid variant for RecoveryPlace: {}", inner),
         };
     }
@@ -27317,6 +27318,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::RecoveryPlace {
             Self::InSwitching => 1.into_dart(),
             Self::Absent => 2.into_dart(),
             Self::NotCounted => 3.into_dart(),
+            Self::Unknown => 4.into_dart(),
             _ => unreachable!(),
         }
     }
@@ -35893,6 +35895,7 @@ impl SseEncode for crate::api::RecoveryPlace {
                 crate::api::RecoveryPlace::InSwitching => 1,
                 crate::api::RecoveryPlace::Absent => 2,
                 crate::api::RecoveryPlace::NotCounted => 3,
+                crate::api::RecoveryPlace::Unknown => 4,
                 _ => {
                     unimplemented!("");
                 }

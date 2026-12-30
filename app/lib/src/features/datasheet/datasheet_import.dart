@@ -900,13 +900,12 @@ class _DatasheetImportFormState extends ConsumerState<DatasheetImportForm> {
                       ),
                   ],
                 ),
-                if (_view.deviceKind == 'mosfet') ...[
-                  const SizedBox(height: 12),
-                  FreewheelFields(
-                    input: _freewheel,
-                    onChanged: () => setState(() {}),
-                  ),
-                ],
+                const SizedBox(height: 12),
+                FreewheelFields(
+                  input: _freewheel,
+                  igbt: _view.deviceKind == 'igbt',
+                  onChanged: () => setState(() {}),
+                ),
               ],
             ),
           ),

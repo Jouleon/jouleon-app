@@ -332,6 +332,11 @@ mod tests {
         let lib = api::datasheet_save_to_library(v.candidate_json.clone(), input(), None).unwrap();
         let parts = api::user_library_components(lib.clone()).unwrap();
         assert_eq!(parts.len(), 1);
+        let saved: serde_json::Value = serde_json::from_str(&lib).unwrap();
+        assert_eq!(
+            saved["parts"][0]["electrical"]["freewheel"],
+            serde_json::json!({ "e_on_diode": "with_recovery", "e_on_other": { "e_ref": 70e-6 } })
+        );
         assert_eq!(parts[0].id, "fixture-fictional-mosfet-650v");
         assert_eq!(
             parts[0].datasheet.as_ref().unwrap().revision,

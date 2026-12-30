@@ -311,6 +311,16 @@ void main() {
     await tester.tap(find.text('Body-Diode oder andere pn-Diode').last);
     await tester.pumpAndSettle();
     final other = find.byKey(const Key('freewheel.other'));
+    await tester.enterText(other, '0,28');
+    await tester.pump();
+    // Without a prefix the entry is in J: the field says so.
+    expect(find.text('= 280 mJ'), findsOneWidget);
+    await tester.enterText(other, '-70u');
+    await tester.ensureVisible(find.byKey(const Key('datasheet.save')));
+    await tester.tap(find.byKey(const Key('datasheet.save')));
+    await tester.pumpAndSettle();
+    expect(svc.saved, isEmpty);
+    await tester.ensureVisible(other);
     await tester.enterText(other, 'viel');
     await tester.ensureVisible(find.byKey(const Key('datasheet.save')));
     await tester.tap(find.byKey(const Key('datasheet.save')));

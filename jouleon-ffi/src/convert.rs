@@ -623,8 +623,9 @@ pub(crate) fn recovery_place(
     match turn_on {
         _ if reverse_recovery > 0.0 => RecoveryPlace::OwnValue,
         Some(NoRecovery) => RecoveryPlace::Absent,
-        Some(IncludesRecovery | NotStated | TooHigh | MaybeTooHigh) => RecoveryPlace::InSwitching,
-        Some(TooLow | MaybeTooLow) => RecoveryPlace::NotCounted,
+        Some(IncludesRecovery | NotStated | TooHigh) => RecoveryPlace::InSwitching,
+        Some(TooLow) => RecoveryPlace::NotCounted,
+        Some(MaybeTooHigh | MaybeTooLow) => RecoveryPlace::Unknown,
         None if recovery_free => RecoveryPlace::Absent,
         None => RecoveryPlace::OwnValue,
     }
@@ -773,7 +774,10 @@ mod recovery_tests {
             (0.0, Some(TurnOnBasis::IncludesRecovery), false, InSwitching),
             (0.0, Some(TurnOnBasis::TooHigh), true, InSwitching),
             (0.0, Some(TurnOnBasis::NoRecovery), false, Absent),
+            (0.0, Some(TurnOnBasis::NotStated), false, InSwitching),
             (0.0, Some(TurnOnBasis::TooLow), false, NotCounted),
+            (0.0, Some(TurnOnBasis::MaybeTooLow), false, Unknown),
+            (0.0, Some(TurnOnBasis::MaybeTooHigh), false, Unknown),
             (0.0, None, true, Absent),
             (0.0, None, false, OwnValue),
         ] {

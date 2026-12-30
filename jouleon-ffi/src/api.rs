@@ -1014,6 +1014,9 @@ pub enum RecoveryPlace {
     Absent,
     /// The turn-on energy was measured without the recovery of the freewheeling device; the result has a warning.
     NotCounted,
+    /// The data of the parts do not say whether the turn-on energy has the recovery of this position; the result has
+    /// a warning.
+    Unknown,
 }
 
 /// Loss balance of one device.
@@ -3759,7 +3762,8 @@ pub struct DatasheetConfirmDto {
     pub reviewer: String,
     /// Where the datasheet was obtained, if known.
     pub url: Option<String>,
-    /// Freewheeling device of the E_on test (ignored for IGBTs).
+    /// Freewheeling device of the E_on test. For an IGBT only `recovery_free` counts: its antiparallel diode has no
+    /// recovery.
     pub freewheel: FreewheelDto,
 }
 
@@ -3779,7 +3783,7 @@ pub struct FreewheelDto {
     pub e_on_diode: Option<FreewheelKindDto>,
     /// E_on in J with the other kind of freewheeling device, at the same test point; needs `e_on_diode`.
     pub e_on_other: Option<f64>,
-    /// The part has no body diode and no recovery (GaN HEMT).
+    /// The part conducts in reverse without recovery (GaN HEMT, IGBT with a SiC Schottky diode).
     pub recovery_free: bool,
 }
 

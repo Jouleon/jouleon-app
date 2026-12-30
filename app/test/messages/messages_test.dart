@@ -31,6 +31,15 @@ void main() {
     }
   });
 
+  test('E_rec of a diode without recovery', () {
+    expect(
+      germanError(
+        'my-igbt: invalid value in diode.recovery_free: a diode without recovery has no recovery energy',
+      ),
+      startsWith('Das Datenblatt nennt ein E_rec'),
+    );
+  });
+
   test('known error forms are translated, the detail is kept', () {
     expect(germanError('cancelled by the caller'), 'Abgebrochen.');
     expect(
