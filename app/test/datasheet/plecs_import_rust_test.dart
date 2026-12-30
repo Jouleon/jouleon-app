@@ -128,6 +128,13 @@ void main() {
     await enter(tester, 'vMax', '1.000');
     expect(find.text('= 1 V'), findsOneWidget);
     await enter(tester, 'vMax', '1000');
+    await tester.ensureVisible(find.byKey(const Key('freewheel.diode')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('freewheel.diode')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Body-Diode oder andere pn-Diode').last);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('freewheel.other')), findsNothing);
     await tester.tap(save);
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('library.part.my-mosfet')), findsOneWidget);
@@ -145,6 +152,7 @@ void main() {
     expect(e['e_off_tc'], closeTo((0.1875 / 0.105 - 1) / 150, 1e-9));
     expect(e['r_ds_on_25'], closeTo(0.044, 1e-12));
     expect(e['r_ds_on_tc'], closeTo(0.004, 1e-12));
+    expect(e['freewheel'], {'e_on_diode': 'with_recovery'});
     final part = userLibraryComponents(userLibraryJson: store.json!).single;
     expect(part.id, 'my-mosfet');
     expect(part.datasheet!.title, 'PLECS thermal model example-sic-mosfet');

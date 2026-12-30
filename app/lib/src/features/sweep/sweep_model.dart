@@ -325,6 +325,7 @@ CircuitSweepRunDto? circuitSweepRunOf(
                           p.values[keys.indexOf('loss:$d')] ?? double.nan,
                       switchingW: 0,
                       reverseRecoveryW: 0,
+                      recovery: RecoveryPlace.ownValue,
                       tJ: switch (keys.indexOf('t_j:$d')) {
                         < 0 => double.nan,
                         final k => p.values[k] ?? double.nan,

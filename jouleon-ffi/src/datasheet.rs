@@ -190,6 +190,7 @@ pub(crate) fn save(
             .url
             .map(|u| u.trim().to_string())
             .filter(|u| !u.is_empty()),
+        freewheel: crate::convert::freewheel(&input.freewheel),
     };
     let record = datasheet::confirm(&c, &input).map_err(|e| e.to_string())?;
     let id = record.id().to_string();
@@ -243,6 +244,11 @@ mod tests {
             package: None,
             reviewer: "test reviewer".into(),
             url: Some(" ".into()),
+            freewheel: api::FreewheelDto {
+                e_on_diode: Some(api::FreewheelKindDto::WithRecovery),
+                e_on_other: Some(70e-6),
+                recovery_free: false,
+            },
         }
     }
 

@@ -12481,6 +12481,7 @@ impl SseDecode for crate::schematic::CircuitDeviceDto {
         let mut var_conductionW = <f64>::sse_decode(deserializer);
         let mut var_switchingW = <f64>::sse_decode(deserializer);
         let mut var_reverseRecoveryW = <f64>::sse_decode(deserializer);
+        let mut var_recovery = <crate::api::RecoveryPlace>::sse_decode(deserializer);
         let mut var_tJ = <f64>::sse_decode(deserializer);
         let mut var_tJMax = <Option<f64>>::sse_decode(deserializer);
         let mut var_tJPeak = <Option<f64>>::sse_decode(deserializer);
@@ -12492,6 +12493,7 @@ impl SseDecode for crate::schematic::CircuitDeviceDto {
             conduction_w: var_conductionW,
             switching_w: var_switchingW,
             reverse_recovery_w: var_reverseRecoveryW,
+            recovery: var_recovery,
             t_j: var_tJ,
             t_j_max: var_tJMax,
             t_j_peak: var_tJPeak,
@@ -12862,6 +12864,7 @@ impl SseDecode for crate::api::DatasheetConfirmDto {
         let mut var_package = <Option<String>>::sse_decode(deserializer);
         let mut var_reviewer = <String>::sse_decode(deserializer);
         let mut var_url = <Option<String>>::sse_decode(deserializer);
+        let mut var_freewheel = <crate::api::FreewheelDto>::sse_decode(deserializer);
         return crate::api::DatasheetConfirmDto {
             id: var_id,
             description: var_description,
@@ -12869,6 +12872,7 @@ impl SseDecode for crate::api::DatasheetConfirmDto {
             package: var_package,
             reviewer: var_reviewer,
             url: var_url,
+            freewheel: var_freewheel,
         };
     }
 }
@@ -13171,6 +13175,7 @@ impl SseDecode for crate::api::DeviceLoss {
         let mut var_conductionW = <f64>::sse_decode(deserializer);
         let mut var_switchingW = <f64>::sse_decode(deserializer);
         let mut var_reverseRecoveryW = <f64>::sse_decode(deserializer);
+        let mut var_recovery = <crate::api::RecoveryPlace>::sse_decode(deserializer);
         let mut var_totalW = <f64>::sse_decode(deserializer);
         let mut var_tJ = <f64>::sse_decode(deserializer);
         let mut var_tJMax = <Option<f64>>::sse_decode(deserializer);
@@ -13182,6 +13187,7 @@ impl SseDecode for crate::api::DeviceLoss {
             conduction_w: var_conductionW,
             switching_w: var_switchingW,
             reverse_recovery_w: var_reverseRecoveryW,
+            recovery: var_recovery,
             total_w: var_totalW,
             t_j: var_tJ,
             t_j_max: var_tJMax,
@@ -14060,6 +14066,32 @@ impl SseDecode for crate::api::FosterElementDto {
         return crate::api::FosterElementDto {
             r: var_r,
             tau: var_tau,
+        };
+    }
+}
+
+impl SseDecode for crate::api::FreewheelDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_eOnDiode = <Option<crate::api::FreewheelKindDto>>::sse_decode(deserializer);
+        let mut var_eOnOther = <Option<f64>>::sse_decode(deserializer);
+        let mut var_recoveryFree = <bool>::sse_decode(deserializer);
+        return crate::api::FreewheelDto {
+            e_on_diode: var_eOnDiode,
+            e_on_other: var_eOnOther,
+            recovery_free: var_recoveryFree,
+        };
+    }
+}
+
+impl SseDecode for crate::api::FreewheelKindDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::FreewheelKindDto::WithRecovery,
+            1 => crate::api::FreewheelKindDto::WithoutRecovery,
+            _ => unreachable!("Invalid variant for FreewheelKindDto: {}", inner),
         };
     }
 }
@@ -17335,6 +17367,17 @@ impl SseDecode for Option<crate::api::FieldMapDto> {
     }
 }
 
+impl SseDecode for Option<crate::api::FreewheelKindDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::FreewheelKindDto>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
 impl SseDecode for Option<crate::schematic::GridPointDto> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -18318,6 +18361,7 @@ impl SseDecode for crate::plecs::PlecsRecordDto {
         let mut var_revision = <Option<String>>::sse_decode(deserializer);
         let mut var_url = <Option<String>>::sse_decode(deserializer);
         let mut var_vDsMax = <Option<f64>>::sse_decode(deserializer);
+        let mut var_freewheel = <crate::api::FreewheelDto>::sse_decode(deserializer);
         return crate::plecs::PlecsRecordDto {
             id: var_id,
             description: var_description,
@@ -18326,6 +18370,7 @@ impl SseDecode for crate::plecs::PlecsRecordDto {
             revision: var_revision,
             url: var_url,
             v_ds_max: var_vDsMax,
+            freewheel: var_freewheel,
         };
     }
 }
@@ -18989,6 +19034,20 @@ impl SseDecode for crate::api::RecommendedModelDto {
             min_ram_bytes: var_minRamBytes,
             extra_parts: var_extraParts,
             total_size_bytes: var_totalSizeBytes,
+        };
+    }
+}
+
+impl SseDecode for crate::api::RecoveryPlace {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::RecoveryPlace::OwnValue,
+            1 => crate::api::RecoveryPlace::InSwitching,
+            2 => crate::api::RecoveryPlace::Absent,
+            3 => crate::api::RecoveryPlace::NotCounted,
+            _ => unreachable!("Invalid variant for RecoveryPlace: {}", inner),
         };
     }
 }
@@ -22836,6 +22895,7 @@ impl flutter_rust_bridge::IntoDart for crate::schematic::CircuitDeviceDto {
             self.conduction_w.into_into_dart().into_dart(),
             self.switching_w.into_into_dart().into_dart(),
             self.reverse_recovery_w.into_into_dart().into_dart(),
+            self.recovery.into_into_dart().into_dart(),
             self.t_j.into_into_dart().into_dart(),
             self.t_j_max.into_into_dart().into_dart(),
             self.t_j_peak.into_into_dart().into_dart(),
@@ -23304,6 +23364,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::DatasheetConfirmDto {
             self.package.into_into_dart().into_dart(),
             self.reviewer.into_into_dart().into_dart(),
             self.url.into_into_dart().into_dart(),
+            self.freewheel.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -23652,6 +23713,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::DeviceLoss {
             self.conduction_w.into_into_dart().into_dart(),
             self.switching_w.into_into_dart().into_dart(),
             self.reverse_recovery_w.into_into_dart().into_dart(),
+            self.recovery.into_into_dart().into_dart(),
             self.total_w.into_into_dart().into_dart(),
             self.t_j.into_into_dart().into_dart(),
             self.t_j_max.into_into_dart().into_dart(),
@@ -24619,6 +24681,41 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::FosterElementDto>
     for crate::api::FosterElementDto
 {
     fn into_into_dart(self) -> crate::api::FosterElementDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::FreewheelDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.e_on_diode.into_into_dart().into_dart(),
+            self.e_on_other.into_into_dart().into_dart(),
+            self.recovery_free.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::FreewheelDto {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::FreewheelDto> for crate::api::FreewheelDto {
+    fn into_into_dart(self) -> crate::api::FreewheelDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::FreewheelKindDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::WithRecovery => 0.into_dart(),
+            Self::WithoutRecovery => 1.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::FreewheelKindDto {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::FreewheelKindDto>
+    for crate::api::FreewheelKindDto
+{
+    fn into_into_dart(self) -> crate::api::FreewheelKindDto {
         self
     }
 }
@@ -26325,6 +26422,7 @@ impl flutter_rust_bridge::IntoDart for crate::plecs::PlecsRecordDto {
             self.revision.into_into_dart().into_dart(),
             self.url.into_into_dart().into_dart(),
             self.v_ds_max.into_into_dart().into_dart(),
+            self.freewheel.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -27208,6 +27306,24 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::RecommendedModelDto>
     for crate::api::RecommendedModelDto
 {
     fn into_into_dart(self) -> crate::api::RecommendedModelDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::RecoveryPlace {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::OwnValue => 0.into_dart(),
+            Self::InSwitching => 1.into_dart(),
+            Self::Absent => 2.into_dart(),
+            Self::NotCounted => 3.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::RecoveryPlace {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::RecoveryPlace> for crate::api::RecoveryPlace {
+    fn into_into_dart(self) -> crate::api::RecoveryPlace {
         self
     }
 }
@@ -30973,6 +31089,7 @@ impl SseEncode for crate::schematic::CircuitDeviceDto {
         <f64>::sse_encode(self.conduction_w, serializer);
         <f64>::sse_encode(self.switching_w, serializer);
         <f64>::sse_encode(self.reverse_recovery_w, serializer);
+        <crate::api::RecoveryPlace>::sse_encode(self.recovery, serializer);
         <f64>::sse_encode(self.t_j, serializer);
         <Option<f64>>::sse_encode(self.t_j_max, serializer);
         <Option<f64>>::sse_encode(self.t_j_peak, serializer);
@@ -31240,6 +31357,7 @@ impl SseEncode for crate::api::DatasheetConfirmDto {
         <Option<String>>::sse_encode(self.package, serializer);
         <String>::sse_encode(self.reviewer, serializer);
         <Option<String>>::sse_encode(self.url, serializer);
+        <crate::api::FreewheelDto>::sse_encode(self.freewheel, serializer);
     }
 }
 
@@ -31431,6 +31549,7 @@ impl SseEncode for crate::api::DeviceLoss {
         <f64>::sse_encode(self.conduction_w, serializer);
         <f64>::sse_encode(self.switching_w, serializer);
         <f64>::sse_encode(self.reverse_recovery_w, serializer);
+        <crate::api::RecoveryPlace>::sse_encode(self.recovery, serializer);
         <f64>::sse_encode(self.total_w, serializer);
         <f64>::sse_encode(self.t_j, serializer);
         <Option<f64>>::sse_encode(self.t_j_max, serializer);
@@ -32010,6 +32129,31 @@ impl SseEncode for crate::api::FosterElementDto {
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <f64>::sse_encode(self.r, serializer);
         <f64>::sse_encode(self.tau, serializer);
+    }
+}
+
+impl SseEncode for crate::api::FreewheelDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Option<crate::api::FreewheelKindDto>>::sse_encode(self.e_on_diode, serializer);
+        <Option<f64>>::sse_encode(self.e_on_other, serializer);
+        <bool>::sse_encode(self.recovery_free, serializer);
+    }
+}
+
+impl SseEncode for crate::api::FreewheelKindDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::FreewheelKindDto::WithRecovery => 0,
+                crate::api::FreewheelKindDto::WithoutRecovery => 1,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
     }
 }
 
@@ -34476,6 +34620,16 @@ impl SseEncode for Option<crate::api::FieldMapDto> {
     }
 }
 
+impl SseEncode for Option<crate::api::FreewheelKindDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::FreewheelKindDto>::sse_encode(value, serializer);
+        }
+    }
+}
+
 impl SseEncode for Option<crate::schematic::GridPointDto> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -35266,6 +35420,7 @@ impl SseEncode for crate::plecs::PlecsRecordDto {
         <Option<String>>::sse_encode(self.revision, serializer);
         <Option<String>>::sse_encode(self.url, serializer);
         <Option<f64>>::sse_encode(self.v_ds_max, serializer);
+        <crate::api::FreewheelDto>::sse_encode(self.freewheel, serializer);
     }
 }
 
@@ -35726,6 +35881,24 @@ impl SseEncode for crate::api::RecommendedModelDto {
         <u64>::sse_encode(self.min_ram_bytes, serializer);
         <Vec<crate::api::ModelFilePartDto>>::sse_encode(self.extra_parts, serializer);
         <Option<u64>>::sse_encode(self.total_size_bytes, serializer);
+    }
+}
+
+impl SseEncode for crate::api::RecoveryPlace {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::RecoveryPlace::OwnValue => 0,
+                crate::api::RecoveryPlace::InSwitching => 1,
+                crate::api::RecoveryPlace::Absent => 2,
+                crate::api::RecoveryPlace::NotCounted => 3,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
     }
 }
 

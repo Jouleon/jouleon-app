@@ -537,10 +537,12 @@ After "Calculate" the tab "Results" shows:
   "Recovery", "Total", junction temperature T_j and share of the
   total ("Share"). Each loss column uses one SI prefix, chosen from its largest value
   (`0.4998 W` above `7.526 W` instead of `499.8 mW`), so the values line up.
-  "Recovery" says "included in switching" for the MOSFETs of a hard-switched leg without a separate
-  diode: the datasheet turn-on energy is measured with a freewheeling body diode and contains the
-  recovery of that diode. A converter with a rectifier diode shows the recovery in the row of the diode; the
-  turn-on energy of the MOSFET can contain a part of it again (issue #466).
+  "Recovery" says where the reverse recovery of a MOSFET with a hard turn-on is counted. "included in
+  switching": its turn-on energy was measured with a body diode and contains the recovery. "none": the
+  freewheeling device stores no charge (SiC Schottky diode, GaN). "missing": the turn-on energy was
+  measured without a recovery, but the converter has one. A rectifier diode with a recovery energy shows
+  the heat in the diode as a value of its own. [Section 10](#10-datasheet-import-and-your-own-part-library) tells how a part gets both
+  turn-on energies.
 - The inductor losses (section 7).
 - The output capacitor: RMS current, ESR loss and voltage ripple (section 5).
 
@@ -1039,6 +1041,15 @@ unconfirmed. "Save to library" stores the part with the datasheet name, revision
 page as the source of every value. IDs `example-*` are reserved for the generic example parts.
 
 Step-by-step description: [docs/assistant/README.md, "Datasheet import"](https://github.com/jouleon/jouleon/blob/main/docs/assistant/README.md#datasheet-import).
+
+**Freewheeling diode (since 3.17.2).** A datasheet measures the turn-on energy E_on of a MOSFET with a
+freewheeling diode, usually the body diode of the same part. E_on then contains the loss that the
+reverse recovery of this diode causes in the switch. With a SiC Schottky diode or a GaN HEMT it is much
+smaller. "Freewheeling diode of the E_on measurement" stores which one it was; the test circuit or the
+conditions in the datasheet name it. Some datasheets give both values: enter the second one in "E_on
+with the other kind of diode". The calculation then takes the value that fits the converter. If it is
+missing, the calculation uses the only value and the "Validity notes" say whether the turn-on loss is too high or
+too low. Nothing is estimated from Q_rr, because that is too inaccurate.
 
 ### Importing a PLECS model
 

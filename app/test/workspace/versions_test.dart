@@ -199,6 +199,7 @@ void main() {
             conductionW: 2.5,
             switchingW: 0,
             reverseRecoveryW: 0.12,
+            recovery: RecoveryPlace.ownValue,
             totalW: 2.62,
             tJ: 72.5,
           ),

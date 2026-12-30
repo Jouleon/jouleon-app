@@ -8,6 +8,8 @@
 
 use jouleon_io::plecs::{PlecsConditions, PlecsModel, PlecsRecordInput};
 
+use crate::api::FreewheelDto;
+
 /// A variable of the file, e.g. a gate resistance.
 #[derive(Debug, Clone, PartialEq)]
 pub struct PlecsVariableDto {
@@ -104,6 +106,8 @@ pub struct PlecsRecordDto {
     pub url: Option<String>,
     /// Voltage rating in V; needed if the file has none.
     pub v_ds_max: Option<f64>,
+    /// Freewheeling device of the E_on measurement, which the file does not state.
+    pub freewheel: FreewheelDto,
 }
 
 fn message(e: impl std::fmt::Display) -> String {
@@ -191,6 +195,7 @@ pub fn plecs_save_to_library(
     input.revision = record.revision;
     input.url = record.url;
     input.v_ds_max = record.v_ds_max;
+    input.freewheel = crate::convert::freewheel(&record.freewheel);
     let part = model(&file)?
         .mosfet_record(&conditions(at), &input)
         .map_err(message)?;
@@ -228,6 +233,11 @@ mod tests {
             revision: None,
             url: None,
             v_ds_max: None,
+            freewheel: FreewheelDto {
+                e_on_diode: None,
+                e_on_other: None,
+                recovery_free: false,
+            },
         }
     }
 

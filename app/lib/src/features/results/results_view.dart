@@ -509,8 +509,8 @@ class LossBalanceView extends StatelessWidget {
                     num(wIn(d.switchingW, switchingScale)),
                     num(
                       recoveryText(
-                        inSwitching: _inSwitching(d),
-                        value: () => wIn(d.reverseRecoveryW, recoveryScale),
+                        d.recovery,
+                        () => wIn(d.reverseRecoveryW, recoveryScale),
                       ),
                       'results.recovery.${d.id}',
                     ),
@@ -569,7 +569,7 @@ class LossBalanceView extends StatelessWidget {
             ],
           ),
         ),
-        if (devices.any(_inSwitching)) ...[
+        if (needsRecoveryNote(devices.map((d) => d.recovery))) ...[
           const SizedBox(height: 8),
           Text(
             context.l10n.resultsRecoveryNote,
@@ -580,13 +580,6 @@ class LossBalanceView extends StatelessWidget {
       ],
     );
   }
-
-  bool _inSwitching(DeviceLoss d) => recoveryInSwitching(
-    mosfet: d.kind == DeviceKind.mosfet,
-    switchingW: d.switchingW,
-    separate: balance.devices.any((x) => x.reverseRecoveryW > 0),
-    role: d.role,
-  );
 }
 
 /// Stacked bar per device: conduction, switching and reverse-recovery loss, total at the end.

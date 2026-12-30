@@ -1591,11 +1591,38 @@ String? permeabilityDropWarning(String w) {
   );
 }
 
+/// German text of the warnings about a turn-on energy that does not fit the freewheeling device
+/// (`turn_on_message` of `jouleon-io`), `null` for any other text.
+String? _turnOnWarning(String w) {
+  final m = RegExp(
+    r'^the turn-on loss of a MOSFET (is|may be) too (high|low): ',
+  ).firstMatch(w);
+  if (m == null) return null;
+  return switch ((_g(m, 1), _g(m, 2))) {
+    ('is', 'high') =>
+      'Die Einschaltverluste eines MOSFETs sind zu hoch: Sein E_on enthält die Recovery einer '
+          'Body-Diode, die Freilaufdiode dieser Schaltung hat aber keine. Abhilfe: im Bauteil auch '
+          'das E_on eintragen, das mit einer Diode ohne Recovery gemessen wurde.',
+    ('is', _) =>
+      'Die Einschaltverluste eines MOSFETs sind zu niedrig: Sein E_on wurde ohne Recovery '
+          'gemessen, die Freilaufdiode dieser Schaltung hat aber eine. Abhilfe: im Bauteil auch '
+          'das E_on eintragen, das mit einer Body-Diode gemessen wurde.',
+    (_, 'high') =>
+      'Die Einschaltverluste eines MOSFETs sind vielleicht zu hoch: Sein E_on kann eine Recovery '
+          'enthalten, die die Freilaufdiode dieser Schaltung nicht hat. Die Daten der Bauteile '
+          'sagen es nicht.',
+    _ =>
+      'Die Einschaltverluste eines MOSFETs sind vielleicht zu niedrig: Sein E_on enthält keine '
+          'Recovery, und die Daten der Freilaufdiode sagen nicht, ob sie eine hat.',
+  };
+}
+
 /// German text of a model-validity warning of a loss balance (`LossBalance.warnings`,
 /// `jouleon_io::loss_warning_message`). Numbers are reformatted for display only.
 String germanWarning(String w) {
   if (permeabilityDropWarning(w) case final p?) return p;
   if (_switchingText(w) case final s?) return s;
+  if (_turnOnWarning(w) case final s?) return s;
   final fit = RegExp(
     r'^core loss outside the Steinmetz fit range: (frequency|peak flux density|core '
     r'temperature) (\S+) (Hz|T|°C) is outside \[(\S+), (\S+)\] (?:Hz|T|°C)',

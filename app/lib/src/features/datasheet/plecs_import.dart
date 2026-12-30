@@ -12,6 +12,7 @@ import '../../messages.dart';
 import '../../rust/plecs.dart';
 import '../../units.dart';
 import 'datasheet_import.dart';
+import 'freewheel_fields.dart';
 import '../../widgets/outline_page.dart';
 
 /// The bridge calls; replaced by a fake in widget tests.
@@ -133,6 +134,7 @@ class _PlecsImportFormState extends ConsumerState<PlecsImportForm> {
   final _reviewer = TextEditingController();
   final _revision = TextEditingController();
   final _url = TextEditingController();
+  final _freewheel = FreewheelInput();
 
   PlecsValuesDto? _values;
 
@@ -167,6 +169,7 @@ class _PlecsImportFormState extends ConsumerState<PlecsImportForm> {
     ]) {
       c.dispose();
     }
+    _freewheel.dispose();
     super.dispose();
   }
 
@@ -228,6 +231,7 @@ class _PlecsImportFormState extends ConsumerState<PlecsImportForm> {
               revision: revision.isEmpty ? null : revision,
               url: url.isEmpty ? null : url,
               vDsMax: vMax,
+              freewheel: _freewheel.read()!,
             ),
             library,
           );
@@ -442,6 +446,13 @@ class _PlecsImportFormState extends ConsumerState<PlecsImportForm> {
                     _field('revision', l.plecsRevision, _revision, width: 260),
                     _field('url', l.plecsUrl, _url, width: 420),
                   ],
+                ),
+                const SizedBox(height: 12),
+                // The second energy would have to be read at the operating point above.
+                FreewheelFields(
+                  input: _freewheel,
+                  secondEnergy: false,
+                  onChanged: () => setState(() {}),
                 ),
               ],
             ),

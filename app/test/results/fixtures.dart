@@ -44,6 +44,7 @@ const buckBalance = LossBalance(
       conductionW: 0.85,
       switchingW: 1.5,
       reverseRecoveryW: 0,
+      recovery: RecoveryPlace.ownValue,
       totalW: 2.35,
       tJ: 61.04,
     ),
@@ -55,6 +56,7 @@ const buckBalance = LossBalance(
       conductionW: 2.25,
       switchingW: 0,
       reverseRecoveryW: 0.12,
+      recovery: RecoveryPlace.ownValue,
       totalW: 2.37,
       tJ: 70.96,
     ),
@@ -62,22 +64,23 @@ const buckBalance = LossBalance(
   totalW: 4.72,
 );
 
-/// [buckBalance] with a diode of its own (or not) and the roles of another template.
-LossBalance roleBalance({
-  required String role,
+/// [buckBalance] with the recovery of the switch counted at [recovery] and a partner with or without a loss.
+LossBalance recoveryBalance({
+  required RecoveryPlace recovery,
   required DeviceKind partner,
-  required double recoveryW,
+  double recoveryW = 0,
 }) => LossBalance(
   warnings: [],
   devices: [
     DeviceLoss(
       id: 'hs',
-      role: role,
+      role: 'high_side',
       kind: DeviceKind.mosfet,
       libraryId: 'example-a',
       conductionW: 1,
       switchingW: 1.5,
       reverseRecoveryW: 0,
+      recovery: recovery,
       totalW: 2.5,
       tJ: 60,
     ),
@@ -89,6 +92,7 @@ LossBalance roleBalance({
       conductionW: 2,
       switchingW: 0,
       reverseRecoveryW: recoveryW,
+      recovery: RecoveryPlace.ownValue,
       totalW: 2 + recoveryW,
       tJ: 70,
     ),
@@ -108,6 +112,7 @@ LossBalance sweepBalance(double v) => LossBalance(
       conductionW: v,
       switchingW: 1,
       reverseRecoveryW: 0,
+      recovery: RecoveryPlace.ownValue,
       totalW: v + 1,
       tJ: 40 + 2 * v,
     ),
@@ -119,6 +124,7 @@ LossBalance sweepBalance(double v) => LossBalance(
       conductionW: 2 * v,
       switchingW: 0,
       reverseRecoveryW: 0,
+      recovery: RecoveryPlace.ownValue,
       totalW: 2 * v,
       tJ: 40 + 3 * v,
     ),

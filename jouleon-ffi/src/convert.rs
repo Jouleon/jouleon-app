@@ -3,6 +3,7 @@
 //! Pure data mapping: no formula, no physics. Inconsistent DTOs (fields of another variant
 //! set, wrong number of B6 positions) are reported as `Err(String)`.
 
+use jouleon_core::losses::{FreewheelData, FreewheelKind, TurnOnBasis, TurnOnEnergy};
 use jouleon_core::thermal::{Cauer, CauerElement, Foster, FosterElement};
 use jouleon_core::topology::{B6OperatingPoint, HalfBridgeOperatingPoint};
 use jouleon_io::{
@@ -13,10 +14,11 @@ use jouleon_io::{
 
 use crate::api::{
     B6StudyDto, BuckStudyDto, CauerElementDto, CircuitStudyDto, DeviceKind, DeviceLoss,
-    FosterElementDto, HalfBridgeStudyDto, JunctionCaseDto, LossBalance, PartDto, ProjectDto,
-    StudyDto, SweepParam, TemplateChoiceDto, TemplateChoiceValueDto, TemplateGroupDto,
-    TemplateInfoDto, TemplateParameterDto, TemplatePartsDto, TemplateRoleDto, TemplateStudyDto,
-    TemplateValueDto, ThermalDeviceDto, ThermalDto, ThermalKind, ThermalNetwork, Topology,
+    FosterElementDto, FreewheelDto, FreewheelKindDto, HalfBridgeStudyDto, JunctionCaseDto,
+    LossBalance, PartDto, ProjectDto, RecoveryPlace, StudyDto, SweepParam, TemplateChoiceDto,
+    TemplateChoiceValueDto, TemplateGroupDto, TemplateInfoDto, TemplateParameterDto,
+    TemplatePartsDto, TemplateRoleDto, TemplateStudyDto, TemplateValueDto, ThermalDeviceDto,
+    ThermalDto, ThermalKind, ThermalNetwork, Topology,
 };
 
 #[cfg(test)]
@@ -610,6 +612,36 @@ fn roles(study: &Study) -> Vec<String> {
     }
 }
 
+/// Where the recovery of a device is counted: `reverse_recovery` in W, the turn-on basis of the core and whether the
+/// part has no recovery.
+pub(crate) fn recovery_place(
+    reverse_recovery: f64,
+    turn_on: Option<TurnOnBasis>,
+    recovery_free: bool,
+) -> RecoveryPlace {
+    use TurnOnBasis::*;
+    match turn_on {
+        _ if reverse_recovery > 0.0 => RecoveryPlace::OwnValue,
+        Some(NoRecovery) => RecoveryPlace::Absent,
+        Some(IncludesRecovery | NotStated | TooHigh | MaybeTooHigh) => RecoveryPlace::InSwitching,
+        Some(TooLow | MaybeTooLow) => RecoveryPlace::NotCounted,
+        None if recovery_free => RecoveryPlace::Absent,
+        None => RecoveryPlace::OwnValue,
+    }
+}
+
+/// The freewheeling data of an import dialog for the library record.
+pub(crate) fn freewheel(f: &FreewheelDto) -> FreewheelData {
+    FreewheelData {
+        e_on_diode: f.e_on_diode.map(|k| match k {
+            FreewheelKindDto::WithRecovery => FreewheelKind::WithRecovery,
+            FreewheelKindDto::WithoutRecovery => FreewheelKind::WithoutRecovery,
+        }),
+        e_on_other: f.e_on_other.map(|e_ref| TurnOnEnergy { e_ref, tc: 0.0 }),
+        recovery_free: f.recovery_free,
+    }
+}
+
 /// `jouleon_io::ProjectResult` → [`LossBalance`], adding role, kind and library id of each
 /// placement. `total_w` of a device is the sum of its three reported components.
 pub(crate) fn balance(p: &Project, r: ProjectResult) -> LossBalance {
@@ -628,6 +660,7 @@ pub(crate) fn balance(p: &Project, r: ProjectResult) -> LossBalance {
                 conduction_w: d.conduction,
                 switching_w: d.switching,
                 reverse_recovery_w: d.reverse_recovery,
+                recovery: recovery_place(d.reverse_recovery, d.turn_on, d.recovery_free),
                 t_j: d.t_j,
                 t_j_max: d.t_j_max,
             }
@@ -724,5 +757,27 @@ fn default_project_without_schematic(topology: Topology) -> Project {
             transformer: None,
             sweep: None,
         },
+    }
+}
+
+#[cfg(test)]
+mod recovery_tests {
+    use super::*;
+
+    /// A value of its own always counts; else the turn-on energy of the position decides, then the part.
+    #[test]
+    fn recovery_is_counted_in_one_place() {
+        use RecoveryPlace::*;
+        for (watts, turn_on, free, want) in [
+            (2.0, Some(TurnOnBasis::IncludesRecovery), false, OwnValue),
+            (0.0, Some(TurnOnBasis::IncludesRecovery), false, InSwitching),
+            (0.0, Some(TurnOnBasis::TooHigh), true, InSwitching),
+            (0.0, Some(TurnOnBasis::NoRecovery), false, Absent),
+            (0.0, Some(TurnOnBasis::TooLow), false, NotCounted),
+            (0.0, None, true, Absent),
+            (0.0, None, false, OwnValue),
+        ] {
+            assert_eq!(recovery_place(watts, turn_on, free), want);
+        }
     }
 }

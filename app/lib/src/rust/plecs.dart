@@ -3,6 +3,7 @@
 
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
+import 'api.dart';
 import 'frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
@@ -171,6 +172,9 @@ class PlecsRecordDto {
   /// Voltage rating in V; needed if the file has none.
   final double? vDsMax;
 
+  /// Freewheeling device of the E_on measurement, which the file does not state.
+  final FreewheelDto freewheel;
+
   const PlecsRecordDto({
     required this.id,
     required this.description,
@@ -179,6 +183,7 @@ class PlecsRecordDto {
     this.revision,
     this.url,
     this.vDsMax,
+    required this.freewheel,
   });
 
   @override
@@ -189,7 +194,8 @@ class PlecsRecordDto {
       reviewer.hashCode ^
       revision.hashCode ^
       url.hashCode ^
-      vDsMax.hashCode;
+      vDsMax.hashCode ^
+      freewheel.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -202,7 +208,8 @@ class PlecsRecordDto {
           reviewer == other.reviewer &&
           revision == other.revision &&
           url == other.url &&
-          vDsMax == other.vDsMax;
+          vDsMax == other.vDsMax &&
+          freewheel == other.freewheel;
 }
 
 /// Values of the file at an operating point.

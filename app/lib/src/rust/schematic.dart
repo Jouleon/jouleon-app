@@ -302,6 +302,9 @@ class CircuitDeviceDto {
   /// Reverse-recovery loss in W.
   final double reverseRecoveryW;
 
+  /// Where the reverse recovery of this position is counted.
+  final RecoveryPlace recovery;
+
   /// Junction temperature in °C.
   final double tJ;
 
@@ -320,6 +323,7 @@ class CircuitDeviceDto {
     required this.conductionW,
     required this.switchingW,
     required this.reverseRecoveryW,
+    required this.recovery,
     required this.tJ,
     this.tJMax,
     this.tJPeak,
@@ -334,6 +338,7 @@ class CircuitDeviceDto {
       conductionW.hashCode ^
       switchingW.hashCode ^
       reverseRecoveryW.hashCode ^
+      recovery.hashCode ^
       tJ.hashCode ^
       tJMax.hashCode ^
       tJPeak.hashCode;
@@ -350,6 +355,7 @@ class CircuitDeviceDto {
           conductionW == other.conductionW &&
           switchingW == other.switchingW &&
           reverseRecoveryW == other.reverseRecoveryW &&
+          recovery == other.recovery &&
           tJ == other.tJ &&
           tJMax == other.tJMax &&
           tJPeak == other.tJPeak;

@@ -302,6 +302,22 @@ void main() {
       'my-mosfet-650v',
     );
     await tester.enterText(find.byKey(const Key('datasheet.reviewer')), 'LK');
+    // The second energy only makes sense with the diode of the first one.
+    expect(find.byKey(const Key('freewheel.other')), findsNothing);
+    await tester.ensureVisible(find.byKey(const Key('freewheel.diode')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('freewheel.diode')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Body-Diode oder andere pn-Diode').last);
+    await tester.pumpAndSettle();
+    final other = find.byKey(const Key('freewheel.other'));
+    await tester.enterText(other, 'viel');
+    await tester.ensureVisible(find.byKey(const Key('datasheet.save')));
+    await tester.tap(find.byKey(const Key('datasheet.save')));
+    await tester.pumpAndSettle();
+    expect(svc.saved, isEmpty);
+    await tester.ensureVisible(other);
+    await tester.enterText(other, '70u');
     await tester.ensureVisible(find.byKey(const Key('datasheet.save')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('datasheet.save')));
@@ -311,6 +327,13 @@ void main() {
     expect(svc.saved.single.$1.id, 'my-mosfet-650v');
     expect(svc.saved.single.$1.reviewer, 'LK');
     expect(svc.saved.single.$1.package, isNull);
+    expect(
+      svc.saved.single.$1.freewheel,
+      isA<FreewheelDto>()
+          .having((f) => f.eOnDiode, 'diode', FreewheelKindDto.withRecovery)
+          .having((f) => f.eOnOther, 'other', closeTo(70e-6, 1e-15))
+          .having((f) => f.recoveryFree, 'recovery free', isFalse),
+    );
     expect(store.json, contains('my-mosfet-650v'));
     expect(
       find.byKey(const Key('library.part.my-mosfet-650v')),
