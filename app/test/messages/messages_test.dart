@@ -17,6 +17,29 @@ void main() {
     );
   });
 
+  test('turn-on energy that does not fit the freewheeling device', () {
+    for (final (en, de) in [
+      ('is too high: its E_on contains', 'sind zu hoch: '),
+      ('is too low: its E_on was measured', 'sind zu niedrig: '),
+      ('may be too high: its E_on may', 'sind vielleicht zu hoch: '),
+      ('may be too low: its E_on contains', 'sind vielleicht zu niedrig: '),
+    ]) {
+      expect(
+        germanWarning('the turn-on loss of a MOSFET $en …'),
+        startsWith('Die Einschaltverluste eines MOSFETs $de'),
+      );
+    }
+  });
+
+  test('E_rec of a diode without recovery', () {
+    expect(
+      germanError(
+        'my-igbt: invalid value in diode.recovery_free: a diode without recovery has no recovery energy',
+      ),
+      startsWith('Das Datenblatt nennt ein E_rec'),
+    );
+  });
+
   test('known error forms are translated, the detail is kept', () {
     expect(germanError('cancelled by the caller'), 'Abgebrochen.');
     expect(

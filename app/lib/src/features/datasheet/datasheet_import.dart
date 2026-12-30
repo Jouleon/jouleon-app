@@ -23,6 +23,7 @@ import '../assistant/assistant_settings.dart';
 import '../workspace/sync_controller.dart';
 import '../workspace/vcs_service.dart';
 import '../../../l10n/l10n.dart';
+import 'freewheel_fields.dart';
 import 'plecs_import.dart';
 
 // ------------------------------------------------------------------------------------------
@@ -617,6 +618,7 @@ class _DatasheetImportFormState extends ConsumerState<DatasheetImportForm> {
   String? _info;
   bool _busy = false;
   String _package = 'discrete';
+  final _freewheel = FreewheelInput();
 
   late final _meta = <String, TextEditingController>{
     'partNumber': TextEditingController(text: _view.partNumber),
@@ -641,6 +643,7 @@ class _DatasheetImportFormState extends ConsumerState<DatasheetImportForm> {
     for (final c in [..._meta.values, ..._record.values]) {
       c.dispose();
     }
+    _freewheel.dispose();
     super.dispose();
   }
 
@@ -731,6 +734,11 @@ class _DatasheetImportFormState extends ConsumerState<DatasheetImportForm> {
   Future<void> _save() async {
     _applyMeta();
     if (_error != null) return;
+    final freewheel = _freewheel.read();
+    if (freewheel == null) {
+      setState(() => _error = currentL10n.datasheetInvalidNumber);
+      return;
+    }
     setState(() => _busy = true);
     try {
       final lib = await ref.read(userLibraryProvider.notifier).reload();
@@ -743,6 +751,7 @@ class _DatasheetImportFormState extends ConsumerState<DatasheetImportForm> {
           package: _view.deviceKind == 'igbt' ? _package : null,
           reviewer: _record['reviewer']!.text,
           url: _record['url']!.text,
+          freewheel: freewheel,
         ),
         lib,
       );
@@ -890,6 +899,12 @@ class _DatasheetImportFormState extends ConsumerState<DatasheetImportForm> {
                         ),
                       ),
                   ],
+                ),
+                const SizedBox(height: 12),
+                FreewheelFields(
+                  input: _freewheel,
+                  igbt: _view.deviceKind == 'igbt',
+                  onChanged: () => setState(() {}),
                 ),
               ],
             ),

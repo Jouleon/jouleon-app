@@ -1,6 +1,7 @@
 // Layout of the device-loss table of an own-circuit run (no Rust needed).
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jouleon/src/features/project/circuit_parts.dart';
+import 'package:jouleon/src/rust/api.dart' show RecoveryPlace;
 import 'package:jouleon/src/rust/schematic.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -11,6 +12,7 @@ void main() {
     String name, {
     double switching = 0.5678,
     double recovery = 0.0123,
+    RecoveryPlace place = RecoveryPlace.ownValue,
   }) => CircuitDeviceDto(
     name: name,
     symbol: 0,
@@ -19,6 +21,7 @@ void main() {
     conductionW: 1.234,
     switchingW: switching,
     reverseRecoveryW: recovery,
+    recovery: place,
     tJ: 87.65,
     tJMax: 150,
   );
@@ -92,39 +95,42 @@ void main() {
     expect(bar.thumbVisibility, isTrue);
   });
 
-  for (final own in [0.0, 0.0123]) {
-    testWidgets('recovery column, a diode with a recovery of its own: $own W', (
-      tester,
-    ) async {
+  testWidgets('recovery column says where the recovery is counted', (
+    tester,
+  ) async {
+    Future<void> pump(List<CircuitDeviceDto> devices) async {
       await tester.pumpWidget(
         l10nApp(
           locale: const Locale('en'),
           home: Scaffold(
             body: SingleChildScrollView(
-              child: CircuitDevicesTable(
-                devices: [
-                  device('M1', recovery: 0),
-                  // An IGBT: the recovery is the loss of its diode.
-                  device('T1', recovery: 0),
-                  device('T1.diode', switching: 0, recovery: own),
-                ],
-                tAmbient: 40,
-              ),
+              child: CircuitDevicesTable(devices: devices, tAmbient: 40),
             ),
           ),
         ),
       );
       await tester.pumpAndSettle();
-      String cell(String name) => tester
-          .widget<Text>(find.byKey(Key('circuit.devices.$name.recovery')))
-          .data!;
-      expect(cell('M1'), own == 0 ? 'included in switching' : '0 mW');
-      expect(cell('T1'), own == 0 ? '0 W' : '0 mW');
-      expect(cell('T1.diode'), own == 0 ? '0 W' : '12.3 mW');
-      expect(
-        find.byKey(const Key('circuit.recoveryNote')),
-        own == 0 ? findsOneWidget : findsNothing,
-      );
-    });
-  }
+    }
+
+    String cell(String name) => tester
+        .widget<Text>(find.byKey(Key('circuit.devices.$name.recovery')))
+        .data!;
+    // An IGBT: the recovery is the loss of its diode.
+    final igbt = [device('T1', recovery: 0), device('T1.diode', switching: 0)];
+    await pump(igbt);
+    expect(cell('T1'), '0 mW');
+    expect(cell('T1.diode'), '12.3 mW');
+    expect(find.byKey(const Key('circuit.recoveryNote')), findsNothing);
+
+    await pump([
+      ...igbt,
+      device('M1', recovery: 0, place: RecoveryPlace.inSwitching),
+      device('M2', recovery: 0, place: RecoveryPlace.absent),
+      device('M3', recovery: 0, place: RecoveryPlace.notCounted),
+    ]);
+    expect(cell('M1'), 'included in switching');
+    expect(cell('M2'), 'none');
+    expect(cell('M3'), 'missing');
+    expect(find.byKey(const Key('circuit.recoveryNote')), findsOneWidget);
+  });
 }

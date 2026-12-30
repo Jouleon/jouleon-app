@@ -8,6 +8,8 @@
 
 use jouleon_io::plecs::{PlecsConditions, PlecsModel, PlecsRecordInput};
 
+use crate::api::FreewheelDto;
+
 /// A variable of the file, e.g. a gate resistance.
 #[derive(Debug, Clone, PartialEq)]
 pub struct PlecsVariableDto {
@@ -104,6 +106,8 @@ pub struct PlecsRecordDto {
     pub url: Option<String>,
     /// Voltage rating in V; needed if the file has none.
     pub v_ds_max: Option<f64>,
+    /// Freewheeling device of the E_on measurement, which the file does not state.
+    pub freewheel: FreewheelDto,
 }
 
 fn message(e: impl std::fmt::Display) -> String {
@@ -191,6 +195,7 @@ pub fn plecs_save_to_library(
     input.revision = record.revision;
     input.url = record.url;
     input.v_ds_max = record.v_ds_max;
+    input.freewheel = crate::convert::freewheel(&record.freewheel);
     let part = model(&file)?
         .mosfet_record(&conditions(at), &input)
         .map_err(message)?;
@@ -228,6 +233,11 @@ mod tests {
             revision: None,
             url: None,
             v_ds_max: None,
+            freewheel: FreewheelDto {
+                e_on_diode: None,
+                e_on_other: None,
+                recovery_free: false,
+            },
         }
     }
 
@@ -266,6 +276,21 @@ mod tests {
         };
         let one = save("part-1", None).unwrap();
         let two = save("part-2", Some(one.clone())).unwrap();
+        assert!(!two.contains("\"freewheel\""));
+        let stated = PlecsRecordDto {
+            freewheel: FreewheelDto {
+                e_on_diode: Some(crate::api::FreewheelKindDto::WithoutRecovery),
+                e_on_other: None,
+                recovery_free: true,
+            },
+            ..record("part-gan")
+        };
+        let gan = plecs_save_to_library(FILE.to_vec(), at(50.0, 125.0, 10.0), stated, None);
+        let lib: serde_json::Value = serde_json::from_str(&gan.unwrap()).unwrap();
+        assert_eq!(
+            lib["parts"][0]["electrical"]["freewheel"],
+            serde_json::json!({ "e_on_diode": "without_recovery", "recovery_free": true })
+        );
         let parts = crate::api::user_library_components(two).unwrap();
         let ids: Vec<_> = parts.iter().map(|p| p.id.as_str()).collect();
         assert_eq!(ids, ["part-1", "part-2"]);

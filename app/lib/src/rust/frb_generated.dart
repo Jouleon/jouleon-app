@@ -12334,6 +12334,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  FreewheelKindDto dco_decode_box_autoadd_freewheel_kind_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_freewheel_kind_dto(raw);
+  }
+
+  @protected
   FrequencySettingsDto dco_decode_box_autoadd_frequency_settings_dto(
     dynamic raw,
   ) {
@@ -13028,8 +13034,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   CircuitDeviceDto dco_decode_circuit_device_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 10)
-      throw Exception('unexpected arr length: expect 10 but see ${arr.length}');
+    if (arr.length != 11)
+      throw Exception('unexpected arr length: expect 11 but see ${arr.length}');
     return CircuitDeviceDto(
       name: dco_decode_String(arr[0]),
       symbol: dco_decode_u_32(arr[1]),
@@ -13038,9 +13044,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       conductionW: dco_decode_f_64(arr[4]),
       switchingW: dco_decode_f_64(arr[5]),
       reverseRecoveryW: dco_decode_f_64(arr[6]),
-      tJ: dco_decode_f_64(arr[7]),
-      tJMax: dco_decode_opt_box_autoadd_f_64(arr[8]),
-      tJPeak: dco_decode_opt_box_autoadd_f_64(arr[9]),
+      recovery: dco_decode_recovery_place(arr[7]),
+      tJ: dco_decode_f_64(arr[8]),
+      tJMax: dco_decode_opt_box_autoadd_f_64(arr[9]),
+      tJPeak: dco_decode_opt_box_autoadd_f_64(arr[10]),
     );
   }
 
@@ -13319,8 +13326,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   DatasheetConfirmDto dco_decode_datasheet_confirm_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 6)
-      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    if (arr.length != 7)
+      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
     return DatasheetConfirmDto(
       id: dco_decode_String(arr[0]),
       description: dco_decode_String(arr[1]),
@@ -13328,6 +13335,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       package: dco_decode_opt_String(arr[3]),
       reviewer: dco_decode_String(arr[4]),
       url: dco_decode_opt_String(arr[5]),
+      freewheel: dco_decode_freewheel_dto(arr[6]),
     );
   }
 
@@ -13549,8 +13557,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   DeviceLoss dco_decode_device_loss(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 10)
-      throw Exception('unexpected arr length: expect 10 but see ${arr.length}');
+    if (arr.length != 11)
+      throw Exception('unexpected arr length: expect 11 but see ${arr.length}');
     return DeviceLoss(
       id: dco_decode_String(arr[0]),
       role: dco_decode_String(arr[1]),
@@ -13559,9 +13567,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       conductionW: dco_decode_f_64(arr[4]),
       switchingW: dco_decode_f_64(arr[5]),
       reverseRecoveryW: dco_decode_f_64(arr[6]),
-      totalW: dco_decode_f_64(arr[7]),
-      tJ: dco_decode_f_64(arr[8]),
-      tJMax: dco_decode_opt_box_autoadd_f_64(arr[9]),
+      recovery: dco_decode_recovery_place(arr[7]),
+      totalW: dco_decode_f_64(arr[8]),
+      tJ: dco_decode_f_64(arr[9]),
+      tJMax: dco_decode_opt_box_autoadd_f_64(arr[10]),
     );
   }
 
@@ -14231,6 +14240,25 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       r: dco_decode_f_64(arr[0]),
       tau: dco_decode_f_64(arr[1]),
     );
+  }
+
+  @protected
+  FreewheelDto dco_decode_freewheel_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return FreewheelDto(
+      eOnDiode: dco_decode_opt_box_autoadd_freewheel_kind_dto(arr[0]),
+      eOnOther: dco_decode_opt_box_autoadd_f_64(arr[1]),
+      recoveryFree: dco_decode_bool(arr[2]),
+    );
+  }
+
+  @protected
+  FreewheelKindDto dco_decode_freewheel_kind_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return FreewheelKindDto.values[raw as int];
   }
 
   @protected
@@ -16292,6 +16320,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  FreewheelKindDto? dco_decode_opt_box_autoadd_freewheel_kind_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_freewheel_kind_dto(raw);
+  }
+
+  @protected
   GridPointDto? dco_decode_opt_box_autoadd_grid_point_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_grid_point_dto(raw);
@@ -16945,8 +16979,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   PlecsRecordDto dco_decode_plecs_record_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 7)
-      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
+    if (arr.length != 8)
+      throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
     return PlecsRecordDto(
       id: dco_decode_String(arr[0]),
       description: dco_decode_String(arr[1]),
@@ -16955,6 +16989,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       revision: dco_decode_opt_String(arr[4]),
       url: dco_decode_opt_String(arr[5]),
       vDsMax: dco_decode_opt_box_autoadd_f_64(arr[6]),
+      freewheel: dco_decode_freewheel_dto(arr[7]),
     );
   }
 
@@ -17466,6 +17501,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       extraParts: dco_decode_list_model_file_part_dto(arr[8]),
       totalSizeBytes: dco_decode_opt_box_autoadd_u_64(arr[9]),
     );
+  }
+
+  @protected
+  RecoveryPlace dco_decode_recovery_place(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return RecoveryPlace.values[raw as int];
   }
 
   @protected
@@ -20425,6 +20466,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  FreewheelKindDto sse_decode_box_autoadd_freewheel_kind_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_freewheel_kind_dto(deserializer));
+  }
+
+  @protected
   FrequencySettingsDto sse_decode_box_autoadd_frequency_settings_dto(
     SseDeserializer deserializer,
   ) {
@@ -21245,6 +21294,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_conductionW = sse_decode_f_64(deserializer);
     var var_switchingW = sse_decode_f_64(deserializer);
     var var_reverseRecoveryW = sse_decode_f_64(deserializer);
+    var var_recovery = sse_decode_recovery_place(deserializer);
     var var_tJ = sse_decode_f_64(deserializer);
     var var_tJMax = sse_decode_opt_box_autoadd_f_64(deserializer);
     var var_tJPeak = sse_decode_opt_box_autoadd_f_64(deserializer);
@@ -21256,6 +21306,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       conductionW: var_conductionW,
       switchingW: var_switchingW,
       reverseRecoveryW: var_reverseRecoveryW,
+      recovery: var_recovery,
       tJ: var_tJ,
       tJMax: var_tJMax,
       tJPeak: var_tJPeak,
@@ -21597,6 +21648,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_package = sse_decode_opt_String(deserializer);
     var var_reviewer = sse_decode_String(deserializer);
     var var_url = sse_decode_opt_String(deserializer);
+    var var_freewheel = sse_decode_freewheel_dto(deserializer);
     return DatasheetConfirmDto(
       id: var_id,
       description: var_description,
@@ -21604,6 +21656,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       package: var_package,
       reviewer: var_reviewer,
       url: var_url,
+      freewheel: var_freewheel,
     );
   }
 
@@ -21891,6 +21944,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_conductionW = sse_decode_f_64(deserializer);
     var var_switchingW = sse_decode_f_64(deserializer);
     var var_reverseRecoveryW = sse_decode_f_64(deserializer);
+    var var_recovery = sse_decode_recovery_place(deserializer);
     var var_totalW = sse_decode_f_64(deserializer);
     var var_tJ = sse_decode_f_64(deserializer);
     var var_tJMax = sse_decode_opt_box_autoadd_f_64(deserializer);
@@ -21902,6 +21956,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       conductionW: var_conductionW,
       switchingW: var_switchingW,
       reverseRecoveryW: var_reverseRecoveryW,
+      recovery: var_recovery,
       totalW: var_totalW,
       tJ: var_tJ,
       tJMax: var_tJMax,
@@ -22724,6 +22779,28 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_r = sse_decode_f_64(deserializer);
     var var_tau = sse_decode_f_64(deserializer);
     return FosterElementDto(r: var_r, tau: var_tau);
+  }
+
+  @protected
+  FreewheelDto sse_decode_freewheel_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_eOnDiode = sse_decode_opt_box_autoadd_freewheel_kind_dto(
+      deserializer,
+    );
+    var var_eOnOther = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_recoveryFree = sse_decode_bool(deserializer);
+    return FreewheelDto(
+      eOnDiode: var_eOnDiode,
+      eOnOther: var_eOnOther,
+      recoveryFree: var_recoveryFree,
+    );
+  }
+
+  @protected
+  FreewheelKindDto sse_decode_freewheel_kind_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return FreewheelKindDto.values[inner];
   }
 
   @protected
@@ -26139,6 +26216,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  FreewheelKindDto? sse_decode_opt_box_autoadd_freewheel_kind_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_freewheel_kind_dto(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
   GridPointDto? sse_decode_opt_box_autoadd_grid_point_dto(
     SseDeserializer deserializer,
   ) {
@@ -27156,6 +27246,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_revision = sse_decode_opt_String(deserializer);
     var var_url = sse_decode_opt_String(deserializer);
     var var_vDsMax = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_freewheel = sse_decode_freewheel_dto(deserializer);
     return PlecsRecordDto(
       id: var_id,
       description: var_description,
@@ -27164,6 +27255,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       revision: var_revision,
       url: var_url,
       vDsMax: var_vDsMax,
+      freewheel: var_freewheel,
     );
   }
 
@@ -27760,6 +27852,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       extraParts: var_extraParts,
       totalSizeBytes: var_totalSizeBytes,
     );
+  }
+
+  @protected
+  RecoveryPlace sse_decode_recovery_place(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return RecoveryPlace.values[inner];
   }
 
   @protected
@@ -31098,6 +31197,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_freewheel_kind_dto(
+    FreewheelKindDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_freewheel_kind_dto(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_frequency_settings_dto(
     FrequencySettingsDto self,
     SseSerializer serializer,
@@ -31940,6 +32048,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_f_64(self.conductionW, serializer);
     sse_encode_f_64(self.switchingW, serializer);
     sse_encode_f_64(self.reverseRecoveryW, serializer);
+    sse_encode_recovery_place(self.recovery, serializer);
     sse_encode_f_64(self.tJ, serializer);
     sse_encode_opt_box_autoadd_f_64(self.tJMax, serializer);
     sse_encode_opt_box_autoadd_f_64(self.tJPeak, serializer);
@@ -32199,6 +32308,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_String(self.package, serializer);
     sse_encode_String(self.reviewer, serializer);
     sse_encode_opt_String(self.url, serializer);
+    sse_encode_freewheel_dto(self.freewheel, serializer);
   }
 
   @protected
@@ -32401,6 +32511,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_f_64(self.conductionW, serializer);
     sse_encode_f_64(self.switchingW, serializer);
     sse_encode_f_64(self.reverseRecoveryW, serializer);
+    sse_encode_recovery_place(self.recovery, serializer);
     sse_encode_f_64(self.totalW, serializer);
     sse_encode_f_64(self.tJ, serializer);
     sse_encode_opt_box_autoadd_f_64(self.tJMax, serializer);
@@ -32981,6 +33092,23 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_f_64(self.r, serializer);
     sse_encode_f_64(self.tau, serializer);
+  }
+
+  @protected
+  void sse_encode_freewheel_dto(FreewheelDto self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_opt_box_autoadd_freewheel_kind_dto(self.eOnDiode, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.eOnOther, serializer);
+    sse_encode_bool(self.recoveryFree, serializer);
+  }
+
+  @protected
+  void sse_encode_freewheel_kind_dto(
+    FreewheelKindDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
   }
 
   @protected
@@ -35839,6 +35967,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_opt_box_autoadd_freewheel_kind_dto(
+    FreewheelKindDto? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_freewheel_kind_dto(self, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_opt_box_autoadd_grid_point_dto(
     GridPointDto? self,
     SseSerializer serializer,
@@ -36775,6 +36916,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_String(self.revision, serializer);
     sse_encode_opt_String(self.url, serializer);
     sse_encode_opt_box_autoadd_f_64(self.vDsMax, serializer);
+    sse_encode_freewheel_dto(self.freewheel, serializer);
   }
 
   @protected
@@ -37232,6 +37374,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_u_64(self.minRamBytes, serializer);
     sse_encode_list_model_file_part_dto(self.extraParts, serializer);
     sse_encode_opt_box_autoadd_u_64(self.totalSizeBytes, serializer);
+  }
+
+  @protected
+  void sse_encode_recovery_place(RecoveryPlace self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
   }
 
   @protected

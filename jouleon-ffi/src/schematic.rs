@@ -2061,6 +2061,8 @@ pub struct CircuitDeviceDto {
     pub switching_w: f64,
     /// Reverse-recovery loss in W.
     pub reverse_recovery_w: f64,
+    /// Where the reverse recovery of this position is counted.
+    pub recovery: crate::api::RecoveryPlace,
     /// Junction temperature in °C.
     pub t_j: f64,
     /// Maximum junction temperature T_j,max of the part in °C; `None` when unknown.
@@ -2141,6 +2143,7 @@ fn device_dto(d: &jouleon_io::CircuitDeviceResult) -> CircuitDeviceDto {
         conduction_w: d.conduction,
         switching_w: d.switching,
         reverse_recovery_w: d.reverse_recovery,
+        recovery: crate::convert::recovery_place(d.reverse_recovery, d.turn_on, d.recovery_free),
         t_j: d.t_j,
         t_j_max: d.t_j_max,
         t_j_peak: d.t_j_peak,
@@ -2761,6 +2764,7 @@ mod tests {
             v_ref: 48.0,
             e_on_tc: 0.0,
             e_off_tc: 0.0,
+            freewheel: Default::default(),
         };
         let fet = TemplateDevice::Mosfet {
             params: m,

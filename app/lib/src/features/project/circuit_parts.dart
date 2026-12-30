@@ -419,13 +419,6 @@ class CircuitDevicesTable extends StatelessWidget {
     final rrScale = siScaleFor(devices.map((d) => d.reverseRecoveryW));
     final totalScale = siScaleFor(devices.map(total));
     final overTime = devices.any((d) => d.tJPeak != null);
-    final names = {for (final d in devices) d.name};
-    // An IGBT has a row of its own for its diode (`<name>.diode`), a MOSFET has not.
-    bool inSwitching(CircuitDeviceDto d) => recoveryInSwitching(
-      mosfet: !names.contains('${d.name}.diode'),
-      switchingW: d.switchingW,
-      separate: devices.any((x) => x.reverseRecoveryW > 0),
-    );
     return Column(
       key: const Key('circuit.devices'),
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -517,8 +510,8 @@ class CircuitDevicesTable extends StatelessWidget {
                         constraints: const BoxConstraints(maxWidth: 90),
                         child: Text(
                           recoveryText(
-                            inSwitching: inSwitching(d),
-                            value: () => formatSiScaled(
+                            d.recovery,
+                            () => formatSiScaled(
                               d.reverseRecoveryW,
                               'W',
                               rrScale,
@@ -570,7 +563,7 @@ class CircuitDevicesTable extends StatelessWidget {
               style: theme.textTheme.bodySmall,
             ),
           ),
-        if (devices.any(inSwitching))
+        if (needsRecoveryNote(devices.map((d) => d.recovery)))
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: Text(

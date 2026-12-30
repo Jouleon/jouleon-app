@@ -1002,6 +1002,23 @@ pub struct CapacitorLoss {
     pub v_ripple: Option<f64>,
 }
 
+/// Where a loss result counts the reverse recovery of a position (jouleon/jouleon#466), from the turn-on basis of
+/// the core and the record of the part.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RecoveryPlace {
+    /// `reverse_recovery_w` is the value; it can be 0.
+    OwnValue,
+    /// Contained in the switching loss: the turn-on energy was measured with a recovery.
+    InSwitching,
+    /// No recovery: the freewheeling device of a hard turn-on, or the device itself, stores no charge.
+    Absent,
+    /// The turn-on energy was measured without the recovery of the freewheeling device; the result has a warning.
+    NotCounted,
+    /// The data of the parts do not say whether the turn-on energy has the recovery of this position; the result has
+    /// a warning.
+    Unknown,
+}
+
 /// Loss balance of one device.
 #[derive(Debug, Clone, PartialEq)]
 pub struct DeviceLoss {
@@ -1020,6 +1037,8 @@ pub struct DeviceLoss {
     pub switching_w: f64,
     /// Reverse-recovery loss in W; 0 for a switch.
     pub reverse_recovery_w: f64,
+    /// Where the reverse recovery of this position is counted.
+    pub recovery: RecoveryPlace,
     /// Sum of the three loss components above in W.
     pub total_w: f64,
     /// Junction temperature in °C at the electro-thermal steady state.
@@ -3743,6 +3762,29 @@ pub struct DatasheetConfirmDto {
     pub reviewer: String,
     /// Where the datasheet was obtained, if known.
     pub url: Option<String>,
+    /// Freewheeling device of the E_on test. For an IGBT only `recovery_free` counts: its antiparallel diode has no
+    /// recovery.
+    pub freewheel: FreewheelDto,
+}
+
+/// Kind of a freewheeling device (`jouleon_core::losses::FreewheelKind`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FreewheelKindDto {
+    /// Body diode of a MOSFET or another pn diode.
+    WithRecovery,
+    /// SiC Schottky diode or GaN HEMT.
+    WithoutRecovery,
+}
+
+/// What a datasheet says about freewheeling and recovery of a MOSFET (`jouleon_core::losses::FreewheelData`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct FreewheelDto {
+    /// Freewheeling device of the test that gave E_on; `None`: not stated.
+    pub e_on_diode: Option<FreewheelKindDto>,
+    /// E_on in J with the other kind of freewheeling device, at the same test point; needs `e_on_diode`.
+    pub e_on_other: Option<f64>,
+    /// The part conducts in reverse without recovery (GaN HEMT, IGBT with a SiC Schottky diode).
+    pub recovery_free: bool,
 }
 
 /// Builds the library record from the reviewed candidate (`jouleon_library::datasheet::confirm`)

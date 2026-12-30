@@ -190,6 +190,7 @@ pub(crate) fn save(
             .url
             .map(|u| u.trim().to_string())
             .filter(|u| !u.is_empty()),
+        freewheel: crate::convert::freewheel(&input.freewheel),
     };
     let record = datasheet::confirm(&c, &input).map_err(|e| e.to_string())?;
     let id = record.id().to_string();
@@ -243,6 +244,11 @@ mod tests {
             package: None,
             reviewer: "test reviewer".into(),
             url: Some(" ".into()),
+            freewheel: api::FreewheelDto {
+                e_on_diode: Some(api::FreewheelKindDto::WithRecovery),
+                e_on_other: Some(70e-6),
+                recovery_free: false,
+            },
         }
     }
 
@@ -326,6 +332,11 @@ mod tests {
         let lib = api::datasheet_save_to_library(v.candidate_json.clone(), input(), None).unwrap();
         let parts = api::user_library_components(lib.clone()).unwrap();
         assert_eq!(parts.len(), 1);
+        let saved: serde_json::Value = serde_json::from_str(&lib).unwrap();
+        assert_eq!(
+            saved["parts"][0]["electrical"]["freewheel"],
+            serde_json::json!({ "e_on_diode": "with_recovery", "e_on_other": { "e_ref": 70e-6 } })
+        );
         assert_eq!(parts[0].id, "fixture-fictional-mosfet-650v");
         assert_eq!(
             parts[0].datasheet.as_ref().unwrap().revision,

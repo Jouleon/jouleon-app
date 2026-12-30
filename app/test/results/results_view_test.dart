@@ -88,8 +88,8 @@ void main() {
       ),
       findsNothing,
     );
-    // Zero switching (low side) and zero recovery (high side), each with the prefix of its column. The low side
-    // has a recovery loss of its own, so nothing says that it is part of the switching loss.
+    // Zero switching (low side) and zero recovery (high side), each with the prefix of its column. Nothing
+    // says that the recovery is part of the switching loss.
     expect(
       find.descendant(of: table, matching: find.text('0 W')),
       findsOneWidget,
@@ -102,32 +102,44 @@ void main() {
     expect(find.byKey(const Key('results.recoveryNote')), findsNothing);
   });
 
-  for (final (name, balance, shown) in [
+  for (final (place, partner, watts, cell) in [
     (
-      'a hard-switched leg',
-      roleBalance(role: 'high_side', partner: DeviceKind.mosfet, recoveryW: 0),
-      true,
+      RecoveryPlace.inSwitching,
+      DeviceKind.mosfet,
+      0.0,
+      'in Schalten enthalten',
     ),
-    (
-      'a boost with a diode that has its own recovery',
-      roleBalance(role: 'high_side', partner: DeviceKind.diode, recoveryW: 1),
-      false,
-    ),
-    (
-      'a bridge that switches at zero voltage',
-      roleBalance(
-        role: 'primary_a_upper',
-        partner: DeviceKind.mosfet,
-        recoveryW: 0,
-      ),
-      false,
-    ),
+    // The heat in the diode is a loss of its own next to the share in the switch.
+    (RecoveryPlace.inSwitching, DeviceKind.diode, 1.0, 'in Schalten enthalten'),
+    (RecoveryPlace.absent, DeviceKind.diode, 0.0, 'keine'),
+    (RecoveryPlace.notCounted, DeviceKind.mosfet, 0.0, 'fehlt'),
+    (RecoveryPlace.unknown, DeviceKind.mosfet, 0.0, 'nicht bekannt'),
+    (RecoveryPlace.ownValue, DeviceKind.mosfet, 0.0, null),
   ]) {
-    testWidgets('recovery column of $name', (tester) async {
-      await pumpResults(tester, api: FakeResultsApi(balance: balance));
-      final n = shown ? findsOneWidget : findsNothing;
-      expect(find.text('in Schalten enthalten'), n);
-      expect(find.byKey(const Key('results.recoveryNote')), n);
+    testWidgets('recovery column: $place, partner $partner with $watts W', (
+      tester,
+    ) async {
+      await pumpResults(
+        tester,
+        api: FakeResultsApi(
+          balance: recoveryBalance(
+            recovery: place,
+            partner: partner,
+            recoveryW: watts,
+          ),
+        ),
+      );
+      if (cell != null) expect(find.text(cell), findsOneWidget);
+      if (watts > 0) {
+        final own = tester.widget<Text>(
+          find.byKey(const Key('results.recovery.ls')),
+        );
+        expect(own.data, '1 W');
+      }
+      expect(
+        find.byKey(const Key('results.recoveryNote')),
+        cell == null ? findsNothing : findsOneWidget,
+      );
     });
   }
 

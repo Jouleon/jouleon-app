@@ -546,6 +546,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FilterResponseDto dco_decode_box_autoadd_filter_response_dto(dynamic raw);
 
   @protected
+  FreewheelKindDto dco_decode_box_autoadd_freewheel_kind_dto(dynamic raw);
+
+  @protected
   FrequencySettingsDto dco_decode_box_autoadd_frequency_settings_dto(
     dynamic raw,
   );
@@ -1076,6 +1079,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   FosterElementDto dco_decode_foster_element_dto(dynamic raw);
+
+  @protected
+  FreewheelDto dco_decode_freewheel_dto(dynamic raw);
+
+  @protected
+  FreewheelKindDto dco_decode_freewheel_kind_dto(dynamic raw);
 
   @protected
   FrequencyCurveDto dco_decode_frequency_curve_dto(dynamic raw);
@@ -1843,6 +1852,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FieldMapDto? dco_decode_opt_box_autoadd_field_map_dto(dynamic raw);
 
   @protected
+  FreewheelKindDto? dco_decode_opt_box_autoadd_freewheel_kind_dto(dynamic raw);
+
+  @protected
   GridPointDto? dco_decode_opt_box_autoadd_grid_point_dto(dynamic raw);
 
   @protected
@@ -2215,6 +2227,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RecommendedModelDto dco_decode_recommended_model_dto(dynamic raw);
+
+  @protected
+  RecoveryPlace dco_decode_recovery_place(dynamic raw);
 
   @protected
   RecoveryPointDto dco_decode_recovery_point_dto(dynamic raw);
@@ -3170,6 +3185,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  FreewheelKindDto sse_decode_box_autoadd_freewheel_kind_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   FrequencySettingsDto sse_decode_box_autoadd_frequency_settings_dto(
     SseDeserializer deserializer,
   );
@@ -3886,6 +3906,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   FosterElementDto sse_decode_foster_element_dto(SseDeserializer deserializer);
+
+  @protected
+  FreewheelDto sse_decode_freewheel_dto(SseDeserializer deserializer);
+
+  @protected
+  FreewheelKindDto sse_decode_freewheel_kind_dto(SseDeserializer deserializer);
 
   @protected
   FrequencyCurveDto sse_decode_frequency_curve_dto(
@@ -4931,6 +4957,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  FreewheelKindDto? sse_decode_opt_box_autoadd_freewheel_kind_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   GridPointDto? sse_decode_opt_box_autoadd_grid_point_dto(
     SseDeserializer deserializer,
   );
@@ -5421,6 +5452,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RecommendedModelDto sse_decode_recommended_model_dto(
     SseDeserializer deserializer,
   );
+
+  @protected
+  RecoveryPlace sse_decode_recovery_place(SseDeserializer deserializer);
 
   @protected
   RecoveryPointDto sse_decode_recovery_point_dto(SseDeserializer deserializer);
@@ -6620,6 +6654,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_freewheel_kind_dto(
+    FreewheelKindDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_frequency_settings_dto(
     FrequencySettingsDto self,
     SseSerializer serializer,
@@ -7543,6 +7583,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_foster_element_dto(
     FosterElementDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_freewheel_dto(FreewheelDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_freewheel_kind_dto(
+    FreewheelKindDto self,
     SseSerializer serializer,
   );
 
@@ -8874,6 +8923,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_freewheel_kind_dto(
+    FreewheelKindDto? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_grid_point_dto(
     GridPointDto? self,
     SseSerializer serializer,
@@ -9505,6 +9560,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     RecommendedModelDto self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_recovery_place(RecoveryPlace self, SseSerializer serializer);
 
   @protected
   void sse_encode_recovery_point_dto(

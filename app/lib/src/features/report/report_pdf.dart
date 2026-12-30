@@ -225,6 +225,7 @@ Future<Uint8List> buildReportPdf(
         if (warnings.isNotEmpty) _warnings(warnings),
         pw.SizedBox(height: 10),
         _balanceTable(data.balance),
+        ..._recoveryNote(data.balance.devices.map((d) => d.recovery)),
         if (data.balance.inductor case final i?) ...[
           pw.SizedBox(height: 8),
           _inductorTable(i, data.balance.totalW),
@@ -293,6 +294,19 @@ pw.Widget _text(
     color: color,
   ),
 );
+
+/// The note on the recovery column below a loss table, if one of its [places] needs it.
+List<pw.Widget> _recoveryNote(Iterable<RecoveryPlace> places) => [
+  if (needsRecoveryNote(places))
+    pw.Padding(
+      padding: const pw.EdgeInsets.only(top: 4),
+      child: _text(
+        currentL10n.resultsRecoveryNote,
+        size: 8,
+        color: PdfColors.grey700,
+      ),
+    ),
+];
 
 pw.Widget _heading(String s) => pw.Padding(
   padding: const pw.EdgeInsets.only(top: 16, bottom: 6),
@@ -558,15 +572,7 @@ pw.Widget _balanceTable(LossBalance b) => _table(
         '${roleLabel(d.role)} (${d.libraryId})',
         _w(d.conductionW),
         _w(d.switchingW),
-        recoveryText(
-          inSwitching: recoveryInSwitching(
-            mosfet: d.kind == DeviceKind.mosfet,
-            switchingW: d.switchingW,
-            separate: b.devices.any((x) => x.reverseRecoveryW > 0),
-            role: d.role,
-          ),
-          value: () => _w(d.reverseRecoveryW),
-        ),
+        recoveryText(d.recovery, () => _w(d.reverseRecoveryW)),
         _w(d.totalW),
         formatCelsius(d.tJ),
         formatPercent(displayShare(d.totalW, b.totalW)),
@@ -977,6 +983,7 @@ Future<Uint8List> buildCircuitReportPdf(
           _circuitDeviceSummary(data),
           pw.SizedBox(height: 6),
           _circuitDeviceTable(data.devices),
+          ..._recoveryNote(data.devices.map((d) => d.recovery)),
         ],
         if (data.passives.isNotEmpty) ...[
           _heading(currentL10n.passiveLossTitle),
@@ -1148,14 +1155,7 @@ pw.Widget _circuitDeviceTable(List<CircuitDeviceDto> devices) {
           d.libraryId,
           _w(d.conductionW),
           _w(d.switchingW),
-          recoveryText(
-            inSwitching: recoveryInSwitching(
-              mosfet: !devices.any((x) => x.name == '${d.name}.diode'),
-              switchingW: d.switchingW,
-              separate: devices.any((x) => x.reverseRecoveryW > 0),
-            ),
-            value: () => _w(d.reverseRecoveryW),
-          ),
+          recoveryText(d.recovery, () => _w(d.reverseRecoveryW)),
           _w(_deviceTotal(d)),
           formatCelsius(d.tJ),
           if (overTime)

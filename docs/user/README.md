@@ -537,10 +537,12 @@ After "Calculate" the tab "Results" shows:
   "Recovery", "Total", junction temperature T_j and share of the
   total ("Share"). Each loss column uses one SI prefix, chosen from its largest value
   (`0.4998 W` above `7.526 W` instead of `499.8 mW`), so the values line up.
-  "Recovery" says "included in switching" for the MOSFETs of a hard-switched leg without a separate
-  diode: the datasheet turn-on energy is measured with a freewheeling body diode and contains the
-  recovery of that diode. A converter with a rectifier diode shows the recovery in the row of the diode; the
-  turn-on energy of the MOSFET can contain a part of it again (issue #466).
+  "Recovery" says where the reverse recovery of a MOSFET with a hard turn-on is counted. "included in
+  switching": its turn-on energy was measured with a body diode and contains the recovery. "none": the
+  freewheeling device stores no charge (SiC Schottky diode, GaN). "missing": the turn-on energy was
+  measured without a recovery, but the converter has one. "not known": the data of the parts do not say. A rectifier diode with a recovery energy shows
+  the heat in the diode as a value of its own. [Section 10](#10-datasheet-import-and-your-own-part-library) tells how a part gets both
+  turn-on energies.
 - The inductor losses (section 7).
 - The output capacitor: RMS current, ESR loss and voltage ripple (section 5).
 
@@ -1040,6 +1042,18 @@ page as the source of every value. IDs `example-*` are reserved for the generic 
 
 Step-by-step description: [docs/assistant/README.md, "Datasheet import"](https://github.com/jouleon/jouleon/blob/main/docs/assistant/README.md#datasheet-import).
 
+**Freewheeling diode (since 3.17.2).** A datasheet measures the turn-on energy E_on of a MOSFET with a
+freewheeling diode, usually the body diode of the same part. E_on then contains the loss that the
+reverse recovery of this diode causes in the switch. With a SiC Schottky diode or a GaN HEMT it is much
+smaller. "Freewheeling diode of the E_on measurement" stores which one it was; the test circuit or the
+conditions in the datasheet name it. Some datasheets give both values: enter the second one in "E_on
+with the other diode". The calculation then takes the value that fits the converter. If it is
+missing, the calculation uses the only value and the "Validity notes" say whether the turn-on loss is too high or
+too low. Nothing is estimated from Q_rr, because that is too inaccurate. A part in the library cannot be
+changed: to add a second energy, import it again under a new ID. Tick "GaN HEMT: conducts in reverse
+without recovery" for such a part. For an IGBT there is only "Antiparallel diode without recovery (SiC
+Schottky)". The PLECS import asks for the kind of diode, but not for a second energy.
+
 ### Importing a PLECS model
 
 "Import PLECS model …" on the same card reads the thermal description of a MOSFET in the PLECS
@@ -1435,7 +1449,8 @@ A project can hold your own schematic instead of a converter template (project t
   switching (E_on + E_off, scaled with the simulated current and voltage of every switching
   event) and reverse recovery. An IGBT part also gives the antiparallel diode its library model
   (shown as "<name>.diode"); a MOSFET's body diode keeps the symbol values (independent of
-  temperature, without reverse recovery; its loss heats the MOSFET junction).
+  temperature; its loss heats the MOSFET junction). Its reverse recovery is part of the turn-on energy of the
+  switch that takes the current over.
 - **Thermal model.** "Thermal" offers a fixed junction temperature for all parts ("Fixed T_j"), or the
   electro-thermal coupling ("Coupled") with the project's thermal setup (per device or shared heat sink,
   R_th per part, ambient temperature, as for the templates). With coupling the circuit is
