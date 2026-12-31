@@ -11,7 +11,6 @@
   "study": {
     "type": "circuit",
     "schematic": {
-      "format_version": 1,
       "title": "Heat sink warming up",
       "symbols": [
         {
@@ -177,7 +176,6 @@
       "mode": "transient",
       "t_stop": 3600.0,
       "h_max": 1.0,
-      "period": null,
       "dc_start": false
     }
   },
