@@ -406,21 +406,28 @@ List<double> linearValues(double start, double stop, int count) {
 /// Temperatures of the thermal network drawn in the schematic: the steady state, or the mean of the
 /// averaging window.
 class ThermalNodesText extends StatelessWidget {
-  const ThermalNodesText({super.key, required this.nodes});
+  const ThermalNodesText({super.key, required this.nodes, this.alone = false});
 
   final List<ThermalNodeDto> nodes;
 
+  /// Without semiconductor: the temperatures are the steady state, whatever the end time of the run.
+  final bool alone;
+
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 8),
-    child: Text(
-      context.l10n.projectThermalNodes(
-        [for (final n in nodes) '${n.name} ${formatCelsius(n.t)}'].join(' · '),
+  Widget build(BuildContext context) {
+    final list = [for (final n in nodes) '${n.name} ${formatCelsius(n.t)}']
+        .join(' · ');
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Text(
+        alone
+            ? context.l10n.projectThermalNodesAlone(list)
+            : context.l10n.projectThermalNodes(list),
+        key: const Key('circuit.thermalNodes'),
+        style: Theme.of(context).textTheme.bodySmall,
       ),
-      key: const Key('circuit.thermalNodes'),
-      style: Theme.of(context).textTheme.bodySmall,
-    ),
-  );
+    );
+  }
 }
 
 /// Loss and junction temperature table of the devices of an own-circuit run.

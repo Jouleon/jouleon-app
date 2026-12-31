@@ -6096,6 +6096,8 @@
   "@projectDevicesColumnTjPeak": {"description": "Table column: highest junction temperature of the averaging window."},
   "projectThermalNodes": "Gezeichnetes Wärmenetz: {nodes}",
   "@projectThermalNodes": {"description": "Temperatures of the drawn thermal network; nodes is a list of names with temperatures.", "placeholders": {"nodes": {"type": "String"}}},
+  "projectThermalNodesAlone": "Endzustand des Wärmenetzes: {nodes}",
+  "@projectThermalNodesAlone": {"description": "Final temperatures of a drawn thermal network without semiconductor, whatever the end time of the run; nodes is a list of names with temperatures.", "placeholders": {"nodes": {"type": "String"}}},
   "schematicKindThyristor": "Thyristor",
   "@schematicKindThyristor": {"description": "Symbol and device class: thyristor."},
   "schematicParamTurnOffTime": "Freiwerdezeit t_q (0: ohne Prüfung)",

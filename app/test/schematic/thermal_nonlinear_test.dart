@@ -350,18 +350,37 @@ void main() {
     expect(key('circuit.overTime.start'), findsOneWidget);
     expect(key('circuit.overTime.cSink'), findsNothing);
     expect(key('thermal.kind'), findsNothing);
-    c.read(projectCircuitRunProvider.notifier).startProject(file);
+    await tester.ensureVisible(key('project.calculate'));
+    await tester.tap(key('project.calculate'));
+    await tester.pump();
     await finish(() => c.read(projectCircuitRunProvider));
     final project = c.read(projectCircuitRunProvider);
     expect(
       {for (final n in project.project!.thermalNodes) n.name: n.t.round()},
       {'plate': 85, 'sink': 73},
     );
+    await openView(tester, AppView.results);
+    expect(
+      tester.widget<Text>(key('circuit.thermalNodes')).data,
+      startsWith(currentL10n.projectThermalNodesAlone('')),
+    );
 
     // In the editor without a project: the ambient temperature is a field, the end time a proposal.
-    c.read(schematicProvider.notifier).load(doc);
+    // The start temperature of the last drawing does not stay behind.
     final run = c.read(schematicRunProvider.notifier);
-    run.set(c.read(schematicRunProvider).copyWith(tStop: 1e-3));
+    final old = c.read(schematicRunProvider).copyWith(tStop: 1e-3);
+    run.set(
+      old.withSettings(
+        old.settings.copyWith(
+          junctionOverTime: () => const JunctionOverTimeDto(
+            start: JunctionStartKind.temperature,
+            tStart: 95,
+          ),
+        ),
+      ),
+    );
+    c.read(schematicProvider.notifier).load(doc);
+    expect(c.read(schematicRunProvider).settings.junctionOverTime, isNull);
     await openView(tester, AppView.schematic);
     await tester.tap(find.text(currentL10n.schematicTouchSimulation));
     await tester.pumpAndSettle();
@@ -388,6 +407,10 @@ void main() {
     double last(int k) => source.decimate(k, 0, 5000, 400).y.last;
     expect(last(0), closeTo(95, 0.01));
     expect(last(1), closeTo(83, 0.01));
+    // A project made of the drawing keeps the ambient temperature.
+    c.read(schematicProjectLinkProvider).adoptEditorAsProject();
+    await tester.pumpAndSettle();
+    expect(c.read(projectProvider).project.thermal.tAmbient, 35);
     expect(tester.takeException(), isNull);
   });
 }

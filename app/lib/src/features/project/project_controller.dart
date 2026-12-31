@@ -328,11 +328,13 @@ class ProjectController extends Notifier<ProjectState> {
   }
 
   /// Replaces the workspace with a new own-circuit project (format v9) holding [schematic]
-  /// (default: empty) and [analysis] (default: Rust's defaults), named [name] (default: the
-  /// schematic title, else Rust's default name). Returns the new generation.
+  /// (default: empty) and [analysis] (default: Rust's defaults) at the ambient temperature [tAmbient] in °C
+  /// (default: Rust's default), named [name] (default: the schematic title, else Rust's default name).
+  /// Returns the new generation.
   int newCircuit({
     SchematicDto? schematic,
     SchematicSimDto? analysis,
+    double? tAmbient,
     String? name,
   }) {
     final f = projectFileNew(topology: Topology.circuit);
@@ -340,6 +342,9 @@ class ProjectController extends Notifier<ProjectState> {
     final title = schematic?.title.trim() ?? '';
     final project = f.project.copyWith(
       name: name ?? (title.isEmpty ? null : title),
+      thermal: tAmbient == null
+          ? null
+          : f.project.thermal.withTAmbient(tAmbient),
       study: StudyDto(
         topology: Topology.circuit,
         circuit: CircuitStudyDto(

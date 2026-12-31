@@ -32,7 +32,6 @@ class HeatingTimeHint extends ConsumerWidget {
     }
     final t = ref.watch(schematicApiProvider).heatingEndTime(schematic);
     if (t == null || settings.tStop >= t / 5) return const SizedBox.shrink();
-    final time = formatSi(t, 's');
     return Padding(
       padding: const EdgeInsets.only(top: 8),
       child: Wrap(
@@ -40,14 +39,14 @@ class HeatingTimeHint extends ConsumerWidget {
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           Text(
-            context.l10n.schematicHeatingTime(time),
+            context.l10n.schematicHeatingTime(formatLifetime(t)),
             key: const Key('schematic.heatingTime'),
             style: Theme.of(context).textTheme.bodySmall,
           ),
           TextButton(
             key: const Key('schematic.heatingTime.use'),
             onPressed: () => onEndTime(t),
-            child: Text(context.l10n.schematicHeatingTimeUse(time)),
+            child: Text(context.l10n.schematicHeatingTimeUse(formatSi(t, 's'))),
           ),
         ],
       ),

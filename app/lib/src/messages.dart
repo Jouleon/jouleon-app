@@ -1071,6 +1071,22 @@ final List<_Rule> _emcRules = [
 
 /// Whole messages and category prefixes (`IoError`, `jouleon_core::Error`, field solver).
 final List<_Rule> _rules = [
+  (
+    RegExp(
+      r'^the heat sources would cool the thermal network to (\S+) °C in the steady state, below absolute zero$',
+    ),
+    (m) =>
+        'Die Wärmequellen entziehen dem Wärmenetz mehr Wärme, als ihm zufließen kann: Der Endzustand läge '
+        'bei ${_comma(_g(m, 1))} °C, unter dem absoluten Nullpunkt.',
+  ),
+  (
+    RegExp(
+      r'^(?:invalid parameter: )?the heat sources cool node \d+ below absolute zero \(.+\)$',
+    ),
+    (m) =>
+        'Die Wärmequellen entziehen dem Wärmenetz mehr Wärme, als ihm zufließen kann: Eine Temperatur '
+        'fällt unter den absoluten Nullpunkt.',
+  ),
   (RegExp(r'^cancelled by the caller$'), (m) => 'Abgebrochen.'),
   ..._emcRules,
   (
@@ -2008,7 +2024,9 @@ final List<RegExp> _openConnectionForms = [
   RegExp(r': the probe is on no net of the circuit$'),
   RegExp(r': pin \S+ is not connected to any other thermal part$'),
   RegExp(r': pin \S+ is open and counts as connected to ambient$'),
-  RegExp(r': this part of the thermal network has no path to ambient or a fixed'),
+  RegExp(
+    r': this part of the thermal network has no path to ambient or a fixed',
+  ),
 ];
 
 /// `true` if the schematic diagnostic [message] (`SchematicDiagnosticDto.message`) is about

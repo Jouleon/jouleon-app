@@ -12,6 +12,7 @@ import '../../rust/schematic.dart';
 import '../../shell/app_view.dart';
 import '../project/project_controller.dart';
 import '../start/start_panel.dart' show ExampleProject;
+import 'schematic_api.dart';
 import 'schematic_controller.dart';
 import 'schematic_run.dart';
 
@@ -114,7 +115,16 @@ class SchematicProjectLink {
     final run = ref.read(schematicRunProvider);
     final generation = ref
         .read(projectProvider.notifier)
-        .newCircuit(schematic: st.doc, analysis: run.settings);
+        .newCircuit(
+          schematic: st.doc,
+          analysis: run.settings,
+          // The editor has a field for it only next to such a network.
+          tAmbient:
+              ref.read(schematicApiProvider).thermalUse(st.doc) ==
+                  ThermalNetworkUse.alone
+              ? run.tAmbient
+              : null,
+        );
     ref.read(schematicProvider.notifier).linkTo(generation);
     ref.read(navigationRequestProvider.notifier).show(AppView.project);
   }

@@ -326,7 +326,7 @@ class _CircuitProjectResultsState extends ConsumerState<CircuitProjectResults> {
                     )
                   else if (st.project case final x?
                       when x.thermalNodes.isNotEmpty)
-                    ThermalNodesText(nodes: x.thermalNodes),
+                    ThermalNodesText(nodes: x.thermalNodes, alone: true),
                   if (st.project case final x? when x.passives.isNotEmpty) ...[
                     const SizedBox(height: 12),
                     PassiveLossTable(losses: x.passives),

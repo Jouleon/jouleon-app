@@ -272,6 +272,12 @@ class SchematicRunController extends Notifier<SchematicRunState> {
         if (state.frequencyJson != null) {
           state = state.withSettings(withFrequency(state.settings, null));
         }
+        // So does the start temperature, which has no field in the editor.
+        if (state.settings.junctionOverTime != null) {
+          state = state.withSettings(
+            state.settings.copyWith(junctionOverTime: () => null),
+          );
+        }
         // So do the loss data of its parts, the nets of its filter and its cables.
         if (state.passivesJson != null) {
           state = state.withSettings(withPassives(state.settings, null));

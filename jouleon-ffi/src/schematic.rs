@@ -1935,9 +1935,11 @@ pub fn schematic_heating_end_time(schematic: SchematicDto) -> Option<f64> {
 pub enum ThermalNetworkUse {
     /// No thermal symbols.
     None,
-    /// Heated by heat sources alone: every run gives the temperatures.
+    /// Heated by heat sources alone: a run of the editor gives the temperatures, and a run of the project
+    /// if its circuit has no library parts (with them as for [`Self::Devices`]).
     Alone,
-    /// Heated by semiconductors: a run of the project gives the temperatures.
+    /// Heated by semiconductors: a run of the project gives the temperatures, over time with
+    /// `junction_over_time`.
     Devices,
 }
 

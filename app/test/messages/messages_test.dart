@@ -17,6 +17,21 @@ void main() {
     );
   });
 
+  test('heat sources that cool below absolute zero', () {
+    expect(
+      germanError(
+        'the heat sources would cool the thermal network to -375 °C in the steady state, below absolute zero',
+      ),
+      contains('läge bei -375 °C, unter dem absoluten Nullpunkt'),
+    );
+    expect(
+      germanError(
+        'invalid parameter: the heat sources cool node 1 below absolute zero (-280.5 °C at 3 s)',
+      ),
+      contains('unter den absoluten Nullpunkt'),
+    );
+  });
+
   test('turn-on energy that does not fit the freewheeling device', () {
     for (final (en, de) in [
       ('is too high: its E_on contains', 'sind zu hoch: '),
