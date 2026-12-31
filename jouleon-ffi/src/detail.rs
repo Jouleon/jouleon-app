@@ -763,6 +763,7 @@ mod tests {
                 frequency_json: None,
                 junction_over_time: None,
             },
+            25.0,
             &RunControl::new(),
         )
         .unwrap();

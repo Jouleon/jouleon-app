@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../rust/api.dart';
+import '../../rust/schematic.dart' show ThermalNetworkUse;
 import '../../units.dart';
 import '../../widgets/outline_page.dart';
 import '../../widgets/segment_label.dart';
@@ -11,6 +12,7 @@ import '../../messages.dart';
 import '../help/field_help.dart';
 import 'circuit_parts.dart';
 import '../schematic/circuit_controller.dart' show withPassives;
+import '../schematic/schematic_api.dart';
 import '../schematic/schematic_project.dart';
 import '../schematic/schematic_run.dart';
 import 'circuit_project.dart';
@@ -233,6 +235,14 @@ class ProjectForm extends ConsumerWidget {
               const SizedBox(height: 8),
               const ThermalEditor(),
             ],
+          ] else if (ref
+                  .read(schematicApiProvider)
+                  .thermalUse(p.study.circuit!.schematic) ==
+              ThermalNetworkUse.alone) ...[
+            heading(context.l10n.projectSectionThermal),
+            const JunctionOverTimeForm(alone: true),
+            const SizedBox(height: 8),
+            const ThermalEditor(ambientOnly: true),
           ],
           heading(context.l10n.projectSectionSweep),
           const SweepPanel(kind: SweepPanelKind.circuit),
@@ -656,7 +666,10 @@ Future<void> _b6Uniform(
 }
 
 class ThermalEditor extends ConsumerWidget {
-  const ThermalEditor({super.key});
+  const ThermalEditor({super.key, this.ambientOnly = false});
+
+  /// Only the ambient temperature: a circuit without parts.
+  final bool ambientOnly;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -672,32 +685,33 @@ class ThermalEditor extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SegmentedButton<ThermalKind>(
-          key: const Key('thermal.kind'),
-          // Two segments in the 440 px form: one line each.
-          showSelectedIcon: false,
-          style: compactSegmentStyle,
-          segments: [
-            ButtonSegment(
-              value: ThermalKind.perDevice,
-              label: SegmentLabel(context.l10n.projectThermalPerDevice),
-              icon: const Icon(Icons.view_module_outlined),
-            ),
-            ButtonSegment(
-              value: ThermalKind.sharedHeatsink,
-              label: SegmentLabel(context.l10n.projectThermalSharedHeatsink),
-              icon: const Icon(Icons.dehaze),
-            ),
-          ],
-          selected: {th.kind},
-          onSelectionChanged: (sel) {
-            final kind = sel.single;
-            // These fields are re-created (or removed) with the kind.
-            ctl.clearFieldErrors('thermal.rSinkAmbient');
-            ctl.clearFieldErrors('thermal.rTh.');
-            edit((t) => t.withKind(kind, ctl.lastRSinkAmbient));
-          },
-        ),
+        if (!ambientOnly)
+          SegmentedButton<ThermalKind>(
+            key: const Key('thermal.kind'),
+            // Two segments in the 440 px form: one line each.
+            showSelectedIcon: false,
+            style: compactSegmentStyle,
+            segments: [
+              ButtonSegment(
+                value: ThermalKind.perDevice,
+                label: SegmentLabel(context.l10n.projectThermalPerDevice),
+                icon: const Icon(Icons.view_module_outlined),
+              ),
+              ButtonSegment(
+                value: ThermalKind.sharedHeatsink,
+                label: SegmentLabel(context.l10n.projectThermalSharedHeatsink),
+                icon: const Icon(Icons.dehaze),
+              ),
+            ],
+            selected: {th.kind},
+            onSelectionChanged: (sel) {
+              final kind = sel.single;
+              // These fields are re-created (or removed) with the kind.
+              ctl.clearFieldErrors('thermal.rSinkAmbient');
+              ctl.clearFieldErrors('thermal.rTh.');
+              edit((t) => t.withKind(kind, ctl.lastRSinkAmbient));
+            },
+          ),
         SiField(
           fieldKey: 'thermal.tAmbient',
           label: context.l10n.projectThermalTAmbientLabel,
@@ -706,7 +720,7 @@ class ThermalEditor extends ConsumerWidget {
           value: th.tAmbient,
           onChanged: (v) => edit((t) => t.withTAmbient(v)),
         ),
-        if (shared)
+        if (shared && !ambientOnly)
           SiField(
             fieldKey: 'thermal.rSinkAmbient',
             label: context.l10n.projectThermalSinkResistanceLabel,

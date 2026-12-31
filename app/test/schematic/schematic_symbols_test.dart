@@ -194,9 +194,14 @@ void main() {
     expect(r.ink(0.45, 0), isTrue);
     expect(r.ink(0, 0), isTrue);
     final c = await draw(SchematicSymbolKind.thermalCapacitor);
-    // One pin at the top, nothing below the body: a heat capacity has no second pin.
-    expect(c.ink(0, -1.5), isTrue);
-    expect(c.ink(0, 1.5), isFalse);
+    // Two pins that close the circuit, for the heat source too.
+    final p = await draw(SchematicSymbolKind.heatSource);
+    for (final y in [-1.5, 1.5]) {
+      expect(c.ink(0, y), isTrue);
+      expect(p.ink(0, y), isTrue);
+    }
+    // The gap between the plate and the body.
+    expect(c.ink(0, -0.2), isFalse);
     final a = await draw(SchematicSymbolKind.thermalAmbient);
     expect(a.ink(0, 0.3), isTrue);
     expect(a.ink(0.7, 0.5), isTrue);

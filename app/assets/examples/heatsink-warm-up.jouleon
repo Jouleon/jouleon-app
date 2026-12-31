@@ -1,0 +1,187 @@
+{
+  "format_version": 23,
+  "name": "Heat sink warming up",
+  "units": "si",
+  "parts": [],
+  "thermal": {
+    "type": "per_device",
+    "t_ambient": 25.0,
+    "devices": []
+  },
+  "study": {
+    "type": "circuit",
+    "schematic": {
+      "format_version": 1,
+      "title": "Heat sink warming up",
+      "symbols": [
+        {
+          "name": "P1",
+          "kind": "heat_source",
+          "params": {
+            "p": 40.0
+          },
+          "position": {
+            "x": 0,
+            "y": 2
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "Cth1",
+          "kind": "thermal_capacitor",
+          "params": {
+            "c_th": 20.0
+          },
+          "position": {
+            "x": 6,
+            "y": 2
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "Rth1",
+          "kind": "thermal_resistor",
+          "params": {
+            "r_th": 0.3
+          },
+          "position": {
+            "x": 10,
+            "y": 0
+          },
+          "rotation": 90,
+          "mirror": false
+        },
+        {
+          "name": "Cth2",
+          "kind": "thermal_capacitor",
+          "params": {
+            "c_th": 400.0
+          },
+          "position": {
+            "x": 14,
+            "y": 2
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "Rth2",
+          "kind": "thermal_resistor",
+          "params": {
+            "r_th": 1.2
+          },
+          "position": {
+            "x": 20,
+            "y": 2
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "TA1",
+          "kind": "thermal_ambient",
+          "position": {
+            "x": 20,
+            "y": 4
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "",
+          "kind": "net_label",
+          "params": {
+            "net": "plate"
+          },
+          "position": {
+            "x": 3,
+            "y": 0
+          },
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "name": "",
+          "kind": "net_label",
+          "params": {
+            "net": "sink"
+          },
+          "position": {
+            "x": 17,
+            "y": 0
+          },
+          "rotation": 0,
+          "mirror": false
+        }
+      ],
+      "wires": [
+        {
+          "points": [
+            {
+              "x": 0,
+              "y": 0
+            },
+            {
+              "x": 8,
+              "y": 0
+            }
+          ]
+        },
+        {
+          "points": [
+            {
+              "x": 12,
+              "y": 0
+            },
+            {
+              "x": 20,
+              "y": 0
+            }
+          ]
+        },
+        {
+          "points": [
+            {
+              "x": 0,
+              "y": 4
+            },
+            {
+              "x": 20,
+              "y": 4
+            }
+          ]
+        }
+      ],
+      "junctions": [
+        {
+          "x": 6,
+          "y": 0
+        },
+        {
+          "x": 14,
+          "y": 0
+        },
+        {
+          "x": 6,
+          "y": 4
+        },
+        {
+          "x": 14,
+          "y": 4
+        }
+      ]
+    },
+    "analysis": {
+      "mode": "transient",
+      "t_stop": 3600.0,
+      "h_max": 1.0,
+      "period": null,
+      "dc_start": false
+    }
+  },
+  "simulation": {
+    "mode": "analytic"
+  }
+}

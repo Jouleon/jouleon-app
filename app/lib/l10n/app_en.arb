@@ -3513,5 +3513,15 @@
   "startExampleThyristorBridgeText": "Single-phase thyristor bridge at the mains; one firing angle sets the output voltage.",
   "@startExampleThyristorBridgeText": {"description": "Start page: text of an example."},
   "startExampleThyristorBridgeThreePhaseText": "Three-phase thyristor bridge at the mains with line inductance and commutation notches.",
-  "@startExampleThyristorBridgeThreePhaseText": {"description": "Start page: text of an example."}
+  "@startExampleThyristorBridgeThreePhaseText": {"description": "Start page: text of an example."},
+  "schematicHeatingTime": "This thermal network takes about {time} to settle.",
+  "@schematicHeatingTime": {"description": "Hint: the end time of the transient is much too short for a drawn thermal network; time with unit.", "placeholders": {"time": {"type": "String"}}},
+  "schematicHeatingTimeUse": "Use end time {time}",
+  "@schematicHeatingTimeUse": {"description": "Button that sets the end time of the transient; time with unit.", "placeholders": {"time": {"type": "String"}}},
+  "projectOverTimeAlone": "This thermal network has no semiconductor. The analysis “Transient” always calculates its temperatures over time; they appear in the plot.",
+  "@projectOverTimeAlone": {"description": "Hint in the thermal section of an own circuit whose thermal network has only heat sources."},
+  "startExampleHeatsinkTitle": "Heat sink warming up",
+  "@startExampleHeatsinkTitle": {"description": "Title of the example project with a thermal network alone."},
+  "startExampleHeatsinkText": "A thermal circuit alone, without an electrical one: 40 W on a plate and a heat sink. The plot shows how they warm up over one hour.",
+  "@startExampleHeatsinkText": {"description": "Description of the example project with a thermal network alone."}
 }

@@ -27,8 +27,8 @@ use jouleon_io::schematic::{
     Severity, Symbol, SymbolData, SymbolKind, SymbolWinding, Wire,
 };
 use jouleon_io::{
-    simulate_schematic, CircuitAnalysis, CircuitAnalysisMode, CircuitController,
-    ControllerTemplate, JunctionOverTime, JunctionStart,
+    heating_end_time, simulate_schematic_at, CircuitAnalysis, CircuitAnalysisMode,
+    CircuitController, ControllerTemplate, JunctionOverTime, JunctionStart,
 };
 
 use crate::api::{PeriodicWaveforms, RunControl, SignalInfo, SignalKind};
@@ -1903,19 +1903,55 @@ fn signals(c: &Circuit) -> Vec<SignalInfo> {
 /// `PeriodicOptions::new`), with cancel and progress through `control`. Returns the waveforms,
 /// the probe signals and the average power per element over the window (transient: the last
 /// `period` if it is set and shorter than `t_stop`, else the whole run; periodic: one period).
+/// A thermal network that no semiconductor heats gives its temperatures over time at the ambient
+/// temperature `t_ambient` in °C (finite, above −273.15); it may be all there is in the schematic.
 /// Async on the Dart side. Errors: the validation errors of the schematic, invalid settings
 /// and the solver errors; "cancelled by the caller" after `control.cancel()`.
 pub fn schematic_simulate(
     schematic: SchematicDto,
     settings: SchematicSimDto,
+    t_ambient: f64,
     control: &RunControl,
 ) -> Result<SchematicRunDto, String> {
     let s = to_io(&schematic)?;
     let mut observer = |p| control.state.observe(p);
     let clock = crate::run::RunClock::start();
-    let run = simulate_schematic(&s, &analysis_to_io(&settings)?, &mut observer)
+    let settings = analysis_to_io(&settings)?;
+    let run = simulate_schematic_at(&s, &settings, t_ambient, &mut observer)
         .map_err(|e| e.to_string())?;
     Ok(run_dto(&s, run, clock.elapsed_s()))
+}
+
+/// Proposal for the end time in s of a transient of a drawn thermal network that no semiconductor heats,
+/// long enough for the steady state (`jouleon_io::heating_end_time`). `None` for another schematic, for one
+/// with errors and without a heat capacity.
+#[flutter_rust_bridge::frb(sync)]
+pub fn schematic_heating_end_time(schematic: SchematicDto) -> Option<f64> {
+    heating_end_time(&to_io(&schematic).ok()?)
+}
+
+/// What the thermal symbols of a schematic need for temperatures over time.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ThermalNetworkUse {
+    /// No thermal symbols.
+    None,
+    /// Heated by heat sources alone: every run gives the temperatures.
+    Alone,
+    /// Heated by semiconductors: a run of the project gives the temperatures.
+    Devices,
+}
+
+/// [`ThermalNetworkUse`] of `schematic`, from its symbols.
+#[flutter_rust_bridge::frb(sync)]
+pub fn schematic_thermal_use(schematic: SchematicDto) -> ThermalNetworkUse {
+    let kinds = || schematic.symbols.iter().map(|s| s.kind);
+    if kinds().any(|k| k == SchematicSymbolKind::DeviceHeat) {
+        ThermalNetworkUse::Devices
+    } else if kinds().any(|k| kind_to_io(k).is_thermal()) {
+        ThermalNetworkUse::Alone
+    } else {
+        ThermalNetworkUse::None
+    }
 }
 
 /// The DTO of a run of `s`.
@@ -2517,14 +2553,15 @@ mod tests {
         let io = analysis_to_io(&settings).unwrap();
         assert_eq!(analysis_from_io(&io), settings);
 
-        let run = schematic_simulate(d.clone(), settings.clone(), &RunControl::new()).unwrap();
+        let run =
+            schematic_simulate(d.clone(), settings.clone(), 25.0, &RunControl::new()).unwrap();
         assert_eq!(run.controller_samples, 10);
         let w = &run.waveforms;
         let find = |n: &str| w.signals().iter().position(|s| s.name == n).unwrap() as u32;
         let (v, duty) = (find("ctrl(v_out)"), find("ctrl(duty)"));
         assert_eq!(w.signals()[v as usize].unit, "V");
         assert_eq!(w.signals()[duty as usize].unit, "");
-        let direct = simulate_schematic(&to_io(&d).unwrap(), &io, &mut |_| {
+        let direct = jouleon_io::simulate_schematic(&to_io(&d).unwrap(), &io, &mut |_| {
             jouleon_core::circuit::Control::Continue
         })
         .unwrap();
@@ -2556,11 +2593,61 @@ mod tests {
                 frequency_json: None,
                 ..settings
             },
+            25.0,
             &RunControl::new(),
         )
         .err()
         .unwrap();
         assert!(e.contains(&format!("line {line}")), "{e}");
+    }
+
+    /// 10 W into 100 J/K with 2 K/W to ambient at 30 °C and no circuit, open second pins: τ = 200 s.
+    #[test]
+    fn simulates_a_thermal_network_alone() {
+        let new = |kind, x, y| schematic_new_symbol(kind, x, y, Vec::new());
+        let mut source = new(SchematicSymbolKind::HeatSource, 0, 2);
+        source.params = vec![param("p", 10.0)];
+        let mut mass = new(SchematicSymbolKind::ThermalCapacitor, 0, 2);
+        mass.params = vec![param("c_th", 100.0)];
+        let mut path = new(SchematicSymbolKind::ThermalResistor, 0, 2);
+        path.params = vec![param("r_th", 2.0)];
+        // Side by side on a wire at y = 0, the resistor ends at the ambient symbol.
+        let pins = schematic_pin_offsets(SchematicSymbolKind::HeatSource);
+        assert_eq!((pins[1].x, pins[1].y), (0, 2));
+        (mass.x, path.x) = (6, 12);
+        mass.name = "Cth1".into();
+        path.name = "Rth1".into();
+        let d = SchematicDto {
+            title: String::new(),
+            symbols: vec![
+                source,
+                mass,
+                path,
+                new(SchematicSymbolKind::ThermalAmbient, 12, 4),
+            ],
+            wires: vec![SchematicWireDto {
+                points: [0, 6, 12].map(|x| GridPointDto { x, y: 0 }).to_vec(),
+            }],
+            junctions: vec![GridPointDto { x: 6, y: 0 }],
+        };
+        assert_eq!(schematic_thermal_use(d.clone()), ThermalNetworkUse::Alone);
+        assert_eq!(schematic_heating_end_time(d.clone()), Some(1000.0));
+        let settings = SchematicSimDto {
+            t_stop: 1000.0,
+            ..analysis_from_io(&CircuitAnalysis::default())
+        };
+        let run = schematic_simulate(d, settings, 30.0, &RunControl::new()).unwrap();
+        assert_eq!(run.warnings.len(), 2, "{:?}", run.warnings);
+        let [signal] = &run.waveforms.signals[..] else {
+            panic!("{:?}", run.waveforms.signals);
+        };
+        assert_eq!(signal.kind, SignalKind::Temperature);
+        let (t, y) = (&run.waveforms.result.times, &run.waveforms.more[0]);
+        for (t, y) in t.iter().zip(y) {
+            assert!((y - (50.0 - 20.0 * (-t / 200.0).exp())).abs() < 1e-9);
+        }
+        assert_eq!(schematic_thermal_use(buck()), ThermalNetworkUse::None);
+        assert_eq!(schematic_heating_end_time(buck()), None);
     }
 
     /// Line (from 1) of the script that starts with `text`.
@@ -2953,6 +3040,7 @@ mod tests {
                 frequency_json: None,
                 junction_over_time: None,
             },
+            25.0,
             &control,
         )
         .unwrap();
@@ -2992,6 +3080,7 @@ mod tests {
                 frequency_json: None,
                 junction_over_time: None,
             },
+            25.0,
             &RunControl::new(),
         )
         .unwrap();
@@ -3055,7 +3144,7 @@ mod tests {
             frequency_json: None,
             junction_over_time: None,
         };
-        let e = schematic_simulate(buck(), sim.clone(), &control)
+        let e = schematic_simulate(buck(), sim.clone(), 25.0, &control)
             .err()
             .unwrap();
         assert!(e.contains("needs a period"), "{e}");
@@ -3066,7 +3155,7 @@ mod tests {
             0,
             vec![],
         ));
-        let e = schematic_simulate(lone, sim, &control).err().unwrap();
+        let e = schematic_simulate(lone, sim, 25.0, &control).err().unwrap();
         assert!(e.contains("invalid schematic"), "{e}");
     }
 

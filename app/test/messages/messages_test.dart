@@ -458,5 +458,15 @@ void main() {
       ),
       contains('heißt schon „P1“'),
     );
+    const open = 'C1: pin ref is open and counts as connected to ambient';
+    expect(germanDiagnostic(open), contains('mit der Umgebung verbunden'));
+    expect(isOpenConnectionDiagnostic(open), isTrue);
+    expect(
+      germanDiagnostic(
+        'C1: a heat capacity stores heat against the surroundings: connect one of its pins to '
+        'ambient or to a fixed temperature',
+      ),
+      contains('speichert Wärme gegen die Umgebung'),
+    );
   });
 }

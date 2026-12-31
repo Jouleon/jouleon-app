@@ -14,11 +14,13 @@ import '../../rust/passive_loss.dart';
 import '../../rust/schematic.dart';
 import '../../units.dart';
 import '../../widgets/field_width.dart';
+import '../project/project_controller.dart';
 import '../results/results_providers.dart';
 import '../results/results_view.dart' show RunProgressText;
 import '../results/waveform_panel.dart';
 import 'circuit_controller.dart';
 import 'controller_panel.dart';
+import 'heating_time_hint.dart';
 import 'schematic_api.dart';
 import 'schematic_controller.dart';
 import 'schematic_fields.dart';
@@ -44,9 +46,13 @@ class SchematicRunState {
     this.error,
     this.project,
     this.runDoc,
+    this.tAmbient = SchematicApi.defaultTAmbient,
   });
 
   final SchematicRunPhase phase;
+
+  /// Ambient temperature in °C for a drawn thermal network of a schematic without a project.
+  final double tAmbient;
 
   /// The schematic of the last started run, `null` before the first run. The run panel
   /// compares it with the editor's document to say that the results are out of date.
@@ -99,6 +105,19 @@ class SchematicRunState {
     error: error,
     project: project,
     runDoc: runDoc,
+    tAmbient: tAmbient,
+  );
+
+  /// Same state with another ambient temperature in °C.
+  SchematicRunState withTAmbient(double t) => SchematicRunState(
+    phase: phase,
+    settings: settings,
+    result: result,
+    waveforms: waveforms,
+    error: error,
+    project: project,
+    runDoc: runDoc,
+    tAmbient: t,
   );
 
   SchematicRunState copyWith({
@@ -135,10 +154,12 @@ class SchematicRunState {
     error: error,
     project: project,
     runDoc: runDoc ?? this.runDoc,
+    tAmbient: tAmbient,
   );
 
   /// Same settings, no run result (the editor's document was replaced).
-  SchematicRunState cleared() => SchematicRunState(settings: settings);
+  SchematicRunState cleared() =>
+      SchematicRunState(settings: settings, tAmbient: tAmbient);
 }
 
 /// The parts of a project run beyond the schematic run: device losses, junction and
@@ -312,7 +333,17 @@ class SchematicRunController extends Notifier<SchematicRunState> {
     state = state.withRun(phase: SchematicRunPhase.running, runDoc: doc);
     try {
       final r = await BackgroundRuns.guard(
-        ref.read(schematicApiProvider).simulate(doc, settings, control),
+        ref
+            .read(schematicApiProvider)
+            .simulate(
+              doc,
+              settings,
+              control,
+              // A linked project has its own ambient temperature.
+              tAmbient: ref.read(schematicLinkedProvider)
+                  ? ref.read(projectProvider).project.thermal.tAmbient
+                  : state.tAmbient,
+            ),
       );
       if (token != _token) {
         r.waveforms.dispose();
@@ -457,6 +488,8 @@ class SchematicRunPanel extends ConsumerWidget {
         !sameDoc(runDoc, doc);
     final transient = st.analysis == SchematicAnalysis.transient;
     final defaultPeriod = st.period == null ? ctl.effectivePeriod() : null;
+    final linked = ref.watch(schematicLinkedProvider);
+    final thermal = ref.read(schematicApiProvider).thermalUse(doc);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -549,6 +582,19 @@ class SchematicRunPanel extends ConsumerWidget {
                   Flexible(child: Text(context.l10n.schematicRunDcStart)),
                 ],
               ),
+            if (thermal == ThermalNetworkUse.alone && !linked)
+              SizedBox(
+                width: 170,
+                child: SiField(
+                  key: const Key('schematic.run.tAmbient'),
+                  label: context.l10n.projectThermalTAmbientLabel,
+                  unit: '°C',
+                  value: st.tAmbient,
+                  onCommit: (v) {
+                    if (v != null) ctl.set(st.withTAmbient(v));
+                  },
+                ),
+              ),
             if (running)
               OutlinedButton.icon(
                 key: const Key('schematic.run.cancel'),
@@ -565,14 +611,18 @@ class SchematicRunPanel extends ConsumerWidget {
               ),
           ],
         ),
+        if (!running)
+          HeatingTimeHint(
+            schematic: doc,
+            settings: st.settings,
+            onEndTime: (t) => ctl.set(st.copyWith(tStop: t)),
+          ),
         const SizedBox(height: 8),
         ControllerSection(
           schematic: doc,
           settings: st.settings,
           locked: running,
-          hint: ref.watch(schematicLinkedProvider)
-              ? null
-              : context.l10n.schematicControllerDrawingOnly,
+          hint: linked ? null : context.l10n.schematicControllerDrawingOnly,
           onChanged: (v) => ctl.set(st.withSettings(v)),
         ),
         if (blocked)
@@ -649,6 +699,12 @@ class SchematicRunResults extends StatelessWidget {
       for (final p in result.probes)
         if (p.signal != null) p.signal!,
     ];
+    // A thermal network alone: all its temperatures.
+    final signals = source.signals;
+    if (probes.isEmpty &&
+        signals.every((s) => s.kind == SignalKind.temperature)) {
+      probes.addAll([for (var i = 0; i < signals.length; i++) i]);
+    }
     final residual = result.residual;
     final computeTime = result.computeTimeS;
     return Column(
@@ -658,7 +714,8 @@ class SchematicRunResults extends StatelessWidget {
         const SizedBox(height: 12),
         Text(
           [
-            context.l10n.schematicRunSteps(result.steps.toString()),
+            if (result.steps > BigInt.zero)
+              context.l10n.schematicRunSteps(result.steps.toString()),
             if (residual != null)
               context.l10n.schematicRunResidual(formatScientific(residual)),
             if (computeTime != null)
@@ -682,43 +739,45 @@ class SchematicRunResults extends StatelessWidget {
           const SizedBox(height: 12),
           _HoldOffTimes(times: result.thyristors),
         ],
-        const SizedBox(height: 12),
-        Text(
-          context.l10n.schematicRunPowerTitle(
-            formatSi(result.windowStart, 's'),
-            formatSi(result.windowEnd, 's'),
+        if (result.elementPower.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          Text(
+            context.l10n.schematicRunPowerTitle(
+              formatSi(result.windowStart, 's'),
+              formatSi(result.windowEnd, 's'),
+            ),
+            style: Theme.of(context).textTheme.titleSmall,
           ),
-          style: Theme.of(context).textTheme.titleSmall,
-        ),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: DataTable(
-            key: const Key('schematic.power'),
-            columns: [
-              DataColumn(label: Text(context.l10n.schematicRunColumnElement)),
-              DataColumn(label: Text(context.l10n.schematicRunColumnKind)),
-              DataColumn(
-                label: Text(context.l10n.schematicRunColumnPower),
-                numeric: true,
-              ),
-            ],
-            rows: [
-              for (final e in result.elementPower)
-                DataRow(
-                  cells: [
-                    DataCell(Text(e.element)),
-                    DataCell(Text(e.kind == null ? '' : kindName(e.kind!))),
-                    DataCell(
-                      Text(
-                        formatSi(e.pW, 'W'),
-                        key: Key('schematic.power.${e.element}'),
-                      ),
-                    ),
-                  ],
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: DataTable(
+              key: const Key('schematic.power'),
+              columns: [
+                DataColumn(label: Text(context.l10n.schematicRunColumnElement)),
+                DataColumn(label: Text(context.l10n.schematicRunColumnKind)),
+                DataColumn(
+                  label: Text(context.l10n.schematicRunColumnPower),
+                  numeric: true,
                 ),
-            ],
+              ],
+              rows: [
+                for (final e in result.elementPower)
+                  DataRow(
+                    cells: [
+                      DataCell(Text(e.element)),
+                      DataCell(Text(e.kind == null ? '' : kindName(e.kind!))),
+                      DataCell(
+                        Text(
+                          formatSi(e.pW, 'W'),
+                          key: Key('schematic.power.${e.element}'),
+                        ),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
           ),
-        ),
+        ],
         if (result.warnings.isNotEmpty) ...[
           const SizedBox(height: 8),
           for (final w in result.warnings)
