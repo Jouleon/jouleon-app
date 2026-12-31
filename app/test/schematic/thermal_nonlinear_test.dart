@@ -306,4 +306,111 @@ void main() {
     expect(find.textContaining('R1'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
+
+  // 40 W on a plate (20 J/K, 0.3 K/W) and a heat sink (400 J/K, 1.2 K/W): 85 °C and 73 °C in the steady
+  // state at 25 °C, all of it moves with the ambient temperature. On a phone.
+  testWidgets('thermal network alone: project page and editor on a phone', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(412, 915);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          recentFilesStoreProvider.overrideWithValue(MemoryRecentStore()),
+        ],
+        child: const JouleonApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final c = appContainer(tester);
+    final file = projectFileFromJson(
+      json: File('assets/examples/heatsink-warm-up.jouleon').readAsStringSync(),
+    );
+    final doc = file.project.study.circuit!.schematic;
+    expect(api.thermalUse(doc), ThermalNetworkUse.alone);
+    expect(api.heatingEndTime(doc), 5000);
+
+    Future<void> finish(SchematicRunState Function() run) async {
+      for (var i = 0; i < 500 && run().result == null; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump();
+      }
+      await tester.pumpAndSettle();
+      expect(run().error, isNull);
+    }
+
+    // The project page has only what counts here: the start and the ambient temperature.
+    c.read(projectProvider.notifier).newFromFile(file);
+    await openView(tester, AppView.project);
+    expect(key('circuit.overTime.alone'), findsOneWidget);
+    expect(key('circuit.overTime.start'), findsOneWidget);
+    expect(key('circuit.overTime.cSink'), findsNothing);
+    expect(key('thermal.kind'), findsNothing);
+    await tester.ensureVisible(key('project.calculate'));
+    await tester.tap(key('project.calculate'));
+    await tester.pump();
+    await finish(() => c.read(projectCircuitRunProvider));
+    final project = c.read(projectCircuitRunProvider);
+    expect(
+      {for (final n in project.project!.thermalNodes) n.name: n.t.round()},
+      {'plate': 85, 'sink': 73},
+    );
+    await openView(tester, AppView.results);
+    expect(
+      tester.widget<Text>(key('circuit.thermalNodes')).data,
+      startsWith(currentL10n.projectThermalNodesAlone('')),
+    );
+
+    // In the editor without a project: the ambient temperature is a field, the end time a proposal.
+    // The start temperature of the last drawing does not stay behind.
+    final run = c.read(schematicRunProvider.notifier);
+    final old = c.read(schematicRunProvider).copyWith(tStop: 1e-3);
+    run.set(
+      old.withSettings(
+        old.settings.copyWith(
+          junctionOverTime: () => const JunctionOverTimeDto(
+            start: JunctionStartKind.temperature,
+            tStart: 95,
+          ),
+        ),
+      ),
+    );
+    c.read(schematicProvider.notifier).load(doc);
+    expect(c.read(schematicRunProvider).settings.junctionOverTime, isNull);
+    await openView(tester, AppView.schematic);
+    await tester.tap(find.text(currentL10n.schematicTouchSimulation));
+    await tester.pumpAndSettle();
+    expect(key('schematic.run.tAmbient'), findsOneWidget);
+    expect(key('schematic.heatingTime'), findsOneWidget);
+    await tester.ensureVisible(key('schematic.heatingTime.use'));
+    await tester.tap(key('schematic.heatingTime.use'));
+    await tester.pumpAndSettle();
+    expect(c.read(schematicRunProvider).tStop, 5000);
+    expect(key('schematic.heatingTime'), findsNothing);
+    await tester.enterText(key('schematic.run.tAmbient'), '35');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(key('schematic.run.start'));
+    await tester.tap(key('schematic.run.start'));
+    await tester.pump();
+    await finish(() => c.read(schematicRunProvider));
+    final waves = c.read(schematicRunProvider).result!.waveforms;
+    expect([for (final s in waves.signals) s.name], ['T(plate)', 'T(sink)']);
+    // The plot starts with both temperatures; there is no table of powers.
+    expect(key('schematic.results'), findsOneWidget);
+    expect(key('schematic.power'), findsNothing);
+    final source = c.read(schematicRunProvider).waveforms!;
+    double last(int k) => source.decimate(k, 0, 5000, 400).y.last;
+    expect(last(0), closeTo(95, 0.01));
+    expect(last(1), closeTo(83, 0.01));
+    // A project made of the drawing keeps the ambient temperature.
+    c.read(schematicProjectLinkProvider).adoptEditorAsProject();
+    await tester.pumpAndSettle();
+    expect(c.read(projectProvider).project.thermal.tAmbient, 35);
+    expect(tester.takeException(), isNull);
+  });
 }

@@ -6096,6 +6096,8 @@
   "@projectDevicesColumnTjPeak": {"description": "Table column: highest junction temperature of the averaging window."},
   "projectThermalNodes": "Gezeichnetes Wärmenetz: {nodes}",
   "@projectThermalNodes": {"description": "Temperatures of the drawn thermal network; nodes is a list of names with temperatures.", "placeholders": {"nodes": {"type": "String"}}},
+  "projectThermalNodesAlone": "Endzustand des Wärmenetzes: {nodes}",
+  "@projectThermalNodesAlone": {"description": "Final temperatures of a drawn thermal network without semiconductor, whatever the end time of the run; nodes is a list of names with temperatures.", "placeholders": {"nodes": {"type": "String"}}},
   "schematicKindThyristor": "Thyristor",
   "@schematicKindThyristor": {"description": "Symbol and device class: thyristor."},
   "schematicParamTurnOffTime": "Freiwerdezeit t_q (0: ohne Prüfung)",
@@ -6267,5 +6269,15 @@
   "startExampleThyristorBridgeText": "Einphasige Thyristorbrücke am Netz; ein Zündwinkel stellt die Ausgangsspannung.",
   "@startExampleThyristorBridgeText": {"description": "Start page: text of an example."},
   "startExampleThyristorBridgeThreePhaseText": "Dreiphasige Thyristorbrücke am Netz mit Netzinduktivität und Kommutierungseinbrüchen.",
-  "@startExampleThyristorBridgeThreePhaseText": {"description": "Start page: text of an example."}
+  "@startExampleThyristorBridgeThreePhaseText": {"description": "Start page: text of an example."},
+  "schematicHeatingTime": "Dieses Wärmenetz braucht etwa {time}, bis es eingeschwungen ist.",
+  "@schematicHeatingTime": {"description": "Hint: the end time of the transient is much too short for a drawn thermal network; time with unit.", "placeholders": {"time": {"type": "String"}}},
+  "schematicHeatingTimeUse": "Endzeit {time} übernehmen",
+  "@schematicHeatingTimeUse": {"description": "Button that sets the end time of the transient; time with unit.", "placeholders": {"time": {"type": "String"}}},
+  "projectOverTimeAlone": "Dieses Wärmenetz hat keinen Halbleiter. Die Analyse „Transient“ berechnet seinen Temperaturverlauf immer, er erscheint im Plot.",
+  "@projectOverTimeAlone": {"description": "Hint in the thermal section of an own circuit whose thermal network has only heat sources."},
+  "startExampleHeatsinkTitle": "Kühlkörper erwärmt sich",
+  "@startExampleHeatsinkTitle": {"description": "Title of the example project with a thermal network alone."},
+  "startExampleHeatsinkText": "Ein reiner Wärmekreis ohne elektrische Schaltung: 40 W auf einer Platte und einem Kühlkörper. Der Plot zeigt die Erwärmung über eine Stunde.",
+  "@startExampleHeatsinkText": {"description": "Description of the example project with a thermal network alone."}
 }

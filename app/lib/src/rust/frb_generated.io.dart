@@ -2482,6 +2482,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ThermalNetwork dco_decode_thermal_network(dynamic raw);
 
   @protected
+  ThermalNetworkUse dco_decode_thermal_network_use(dynamic raw);
+
+  @protected
   ThermalNodeDto dco_decode_thermal_node_dto(dynamic raw);
 
   @protected
@@ -5759,6 +5762,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ThermalNetwork sse_decode_thermal_network(SseDeserializer deserializer);
+
+  @protected
+  ThermalNetworkUse sse_decode_thermal_network_use(
+    SseDeserializer deserializer,
+  );
 
   @protected
   ThermalNodeDto sse_decode_thermal_node_dto(SseDeserializer deserializer);
@@ -9991,6 +9999,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_thermal_network(
     ThermalNetwork self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_thermal_network_use(
+    ThermalNetworkUse self,
     SseSerializer serializer,
   );
 

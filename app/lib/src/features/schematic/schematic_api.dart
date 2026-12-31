@@ -105,12 +105,31 @@ class SchematicApi {
   List<String> controllerGates(SchematicDto d) =>
       schematicControllerGates(schematic: d);
 
-  /// Starts a simulation; [control] cancels it and reports progress.
+  /// Starts a simulation; [control] cancels it and reports progress. [tAmbient] in °C counts for a
+  /// thermal network without semiconductor.
   Future<SchematicRunDto> simulate(
     SchematicDto d,
     SchematicSimDto settings,
-    RunControl control,
-  ) => schematicSimulate(schematic: d, settings: settings, control: control);
+    RunControl control, {
+    double tAmbient = defaultTAmbient,
+  }) => schematicSimulate(
+    schematic: d,
+    settings: settings,
+    tAmbient: tAmbient,
+    control: control,
+  );
+
+  /// Ambient temperature in °C of a schematic without a project.
+  static const double defaultTAmbient = 25;
+
+  /// What heats the thermal network of [d].
+  ThermalNetworkUse thermalUse(SchematicDto d) =>
+      schematicThermalUse(schematic: d);
+
+  /// End time in s after which a thermal network without semiconductor has reached its steady state;
+  /// `null` for another schematic.
+  double? heatingEndTime(SchematicDto d) =>
+      schematicHeatingEndTime(schematic: d);
 }
 
 final schematicApiProvider = Provider<SchematicApi>((ref) => SchematicApi());

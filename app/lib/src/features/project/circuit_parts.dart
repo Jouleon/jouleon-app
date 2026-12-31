@@ -195,16 +195,20 @@ class CircuitJunctionForm extends ConsumerWidget {
             context.l10n.projectJunctionCoupledHint,
             style: Theme.of(context).textTheme.bodySmall,
           ),
-          const _JunctionOverTimeForm(),
+          const JunctionOverTimeForm(),
         ],
       ],
     );
   }
 }
 
-/// Junction temperatures over time in a transient: on or off, the start and the update interval.
-class _JunctionOverTimeForm extends ConsumerWidget {
-  const _JunctionOverTimeForm();
+/// Junction temperatures over time in a transient: on or off, the start and the update interval. With
+/// [alone], for a drawn thermal network without semiconductor, only the start: its temperatures over time
+/// are always calculated.
+class JunctionOverTimeForm extends ConsumerWidget {
+  const JunctionOverTimeForm({super.key, this.alone = false});
+
+  final bool alone;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -224,7 +228,11 @@ class _JunctionOverTimeForm extends ConsumerWidget {
         ),
       );
     }
-    final t = a.junctionOverTime;
+    final t =
+        a.junctionOverTime ??
+        (alone
+            ? const JunctionOverTimeDto(start: JunctionStartKind.ambient)
+            : null);
     void set(JunctionOverTimeDto? next) => ref
         .read(schematicProjectLinkProvider)
         .setAnalysis(a.copyWith(junctionOverTime: () => next));
@@ -248,19 +256,29 @@ class _JunctionOverTimeForm extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        CheckboxListTile(
-          key: const Key('circuit.overTime'),
-          contentPadding: EdgeInsets.zero,
-          controlAffinity: ListTileControlAffinity.leading,
-          title: Text(l.projectOverTimeTitle),
-          subtitle: Text(l.projectOverTimeHint),
-          value: t != null,
-          onChanged: (v) => set(
-            v == true
-                ? const JunctionOverTimeDto(start: JunctionStartKind.ambient)
-                : null,
+        if (alone)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Text(
+              l.projectOverTimeAlone,
+              key: const Key('circuit.overTime.alone'),
+              style: small,
+            ),
+          )
+        else
+          CheckboxListTile(
+            key: const Key('circuit.overTime'),
+            contentPadding: EdgeInsets.zero,
+            controlAffinity: ListTileControlAffinity.leading,
+            title: Text(l.projectOverTimeTitle),
+            subtitle: Text(l.projectOverTimeHint),
+            value: t != null,
+            onChanged: (v) => set(
+              v == true
+                  ? const JunctionOverTimeDto(start: JunctionStartKind.ambient)
+                  : null,
+            ),
           ),
-        ),
         if (t != null)
           Wrap(
             spacing: 12,
@@ -312,29 +330,31 @@ class _JunctionOverTimeForm extends ConsumerWidget {
                     },
                   ),
                 ),
-              SizedBox(
-                width: 220,
-                child: SiField(
-                  key: const Key('circuit.overTime.interval'),
-                  label: l.projectOverTimeInterval,
-                  unit: 's',
-                  value: t.updateInterval,
-                  hint: l.projectOverTimeIntervalAuto,
-                  optional: true,
-                  onCommit: (v) => edit(interval: () => v),
+              if (!alone) ...[
+                SizedBox(
+                  width: 220,
+                  child: SiField(
+                    key: const Key('circuit.overTime.interval'),
+                    label: l.projectOverTimeInterval,
+                    unit: 's',
+                    value: t.updateInterval,
+                    hint: l.projectOverTimeIntervalAuto,
+                    optional: true,
+                    onCommit: (v) => edit(interval: () => v),
+                  ),
                 ),
-              ),
-              SizedBox(
-                width: 220,
-                child: SiField(
-                  key: const Key('circuit.overTime.cSink'),
-                  label: l.projectOverTimeCSink,
-                  unit: 'J/K',
-                  value: t.cSink,
-                  optional: true,
-                  onCommit: (v) => edit(cSink: () => v),
+                SizedBox(
+                  width: 220,
+                  child: SiField(
+                    key: const Key('circuit.overTime.cSink'),
+                    label: l.projectOverTimeCSink,
+                    unit: 'J/K',
+                    value: t.cSink,
+                    optional: true,
+                    onCommit: (v) => edit(cSink: () => v),
+                  ),
                 ),
-              ),
+              ],
             ],
           ),
       ],
@@ -381,6 +401,33 @@ List<double> linearValues(double start, double stop, int count) {
   return [
     for (var k = 0; k < count; k++) start + (stop - start) * k / (count - 1),
   ];
+}
+
+/// Temperatures of the thermal network drawn in the schematic: the steady state, or the mean of the
+/// averaging window.
+class ThermalNodesText extends StatelessWidget {
+  const ThermalNodesText({super.key, required this.nodes, this.alone = false});
+
+  final List<ThermalNodeDto> nodes;
+
+  /// Without semiconductor: the temperatures are the steady state, whatever the end time of the run.
+  final bool alone;
+
+  @override
+  Widget build(BuildContext context) {
+    final list = [for (final n in nodes) '${n.name} ${formatCelsius(n.t)}']
+        .join(' · ');
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Text(
+        alone
+            ? context.l10n.projectThermalNodesAlone(list)
+            : context.l10n.projectThermalNodes(list),
+        key: const Key('circuit.thermalNodes'),
+        style: Theme.of(context).textTheme.bodySmall,
+      ),
+    );
+  }
 }
 
 /// Loss and junction temperature table of the devices of an own-circuit run.
@@ -549,20 +596,7 @@ class CircuitDevicesTable extends StatelessWidget {
             ],
           ),
         ),
-        if (thermalNodes.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Text(
-              context.l10n.projectThermalNodes(
-                [
-                  for (final n in thermalNodes)
-                    '${n.name} ${formatCelsius(n.t)}',
-                ].join(' · '),
-              ),
-              key: const Key('circuit.thermalNodes'),
-              style: theme.textTheme.bodySmall,
-            ),
-          ),
+        if (thermalNodes.isNotEmpty) ThermalNodesText(nodes: thermalNodes),
         if (needsRecoveryNote(devices.map((d) => d.recovery)))
           Padding(
             padding: const EdgeInsets.only(top: 8),

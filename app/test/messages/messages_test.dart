@@ -17,6 +17,21 @@ void main() {
     );
   });
 
+  test('heat sources that cool below absolute zero', () {
+    expect(
+      germanError(
+        'the heat sources would cool the thermal network to -375 °C in the steady state, below absolute zero',
+      ),
+      contains('läge bei -375 °C, unter dem absoluten Nullpunkt'),
+    );
+    expect(
+      germanError(
+        'invalid parameter: the heat sources cool node 1 below absolute zero (-280.5 °C at 3 s)',
+      ),
+      contains('unter den absoluten Nullpunkt'),
+    );
+  });
+
   test('turn-on energy that does not fit the freewheeling device', () {
     for (final (en, de) in [
       ('is too high: its E_on contains', 'sind zu hoch: '),
@@ -457,6 +472,16 @@ void main() {
         'P1: another net of the thermal network has the name "P1"',
       ),
       contains('heißt schon „P1“'),
+    );
+    const open = 'C1: pin ref is open and counts as connected to ambient';
+    expect(germanDiagnostic(open), contains('mit der Umgebung verbunden'));
+    expect(isOpenConnectionDiagnostic(open), isTrue);
+    expect(
+      germanDiagnostic(
+        'C1: a heat capacity stores heat against the surroundings: connect one of its pins to '
+        'ambient or to a fixed temperature',
+      ),
+      contains('speichert Wärme gegen die Umgebung'),
     );
   });
 }

@@ -17,7 +17,7 @@ import 'transformer.dart';
 
 // These functions are ignored because they are not marked as `pub`: `analysis_from_io`, `analysis_to_io`, `anti_params`, `anti`, `choke_core`, `circuit_document`, `circuit_key_unit`, `controller_from_json`, `controller_signal_name`, `controller_to_json`, `default_data`, `defs`, `device_dto`, `diagnostic`, `element_power_dto`, `flag`, `flag`, `from_core`, `from_io`, `from_symbol`, `gate_params`, `gate`, `get`, `grid`, `held`, `index`, `kind_from_io`, `kind_of`, `kind_to_io`, `new`, `over_time_from_io`, `over_time_to_io`, `param`, `part_defs`, `pins_of`, `point`, `prefix`, `rotation`, `run_dto`, `schematic_error`, `signals`, `study_schematic`, `sweep_unit`, `symbol_data`, `to_core`, `to_io`, `to_symbol`, `transformer_core`, `waveform_params`, `waveform`, `winding`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Params`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `hash`, `hash`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `hash`, `hash`
 
 /// An empty schematic (no title, no symbols).
 SchematicDto schematicNew() =>
@@ -144,17 +144,35 @@ double? schematicDefaultPeriod({required SchematicDto schematic}) => RustLib
 /// `PeriodicOptions::new`), with cancel and progress through `control`. Returns the waveforms,
 /// the probe signals and the average power per element over the window (transient: the last
 /// `period` if it is set and shorter than `t_stop`, else the whole run; periodic: one period).
+/// A thermal network that no semiconductor heats gives its temperatures over time at the ambient
+/// temperature `t_ambient` in °C (finite, above −273.15); it may be all there is in the schematic.
 /// Async on the Dart side. Errors: the validation errors of the schematic, invalid settings
 /// and the solver errors; "cancelled by the caller" after `control.cancel()`.
 Future<SchematicRunDto> schematicSimulate({
   required SchematicDto schematic,
   required SchematicSimDto settings,
+  required double tAmbient,
   required RunControl control,
 }) => RustLib.instance.api.crateSchematicSchematicSimulate(
   schematic: schematic,
   settings: settings,
+  tAmbient: tAmbient,
   control: control,
 );
+
+/// Proposal for the end time in s of a transient of a drawn thermal network that no semiconductor heats,
+/// long enough for the steady state (`jouleon_io::heating_end_time`). `None` for another schematic, for one
+/// with errors and without a heat capacity.
+double? schematicHeatingEndTime({required SchematicDto schematic}) => RustLib
+    .instance
+    .api
+    .crateSchematicSchematicHeatingEndTime(schematic: schematic);
+
+/// [`ThermalNetworkUse`] of `schematic`, from its symbols.
+ThermalNetworkUse schematicThermalUse({required SchematicDto schematic}) =>
+    RustLib.instance.api.crateSchematicSchematicThermalUse(
+      schematic: schematic,
+    );
 
 /// Runs the own-circuit study of `file` with its library parts (symbol `part`) and thermal
 /// setup (`jouleon_io::simulate_circuit_document`): waveforms, element powers, device losses
@@ -1361,6 +1379,20 @@ enum SourceWaveformKind {
 
   /// Piecewise linear through [`SchematicSymbolDto::pwl_t`] / [`SchematicSymbolDto::pwl_v`].
   pwl,
+}
+
+/// What the thermal symbols of a schematic need for temperatures over time.
+enum ThermalNetworkUse {
+  /// No thermal symbols.
+  none,
+
+  /// Heated by heat sources alone: a run of the editor gives the temperatures, and a run of the project
+  /// if its circuit has no library parts (with them as for [`Self::Devices`]).
+  alone,
+
+  /// Heated by semiconductors: a run of the project gives the temperatures, over time with
+  /// `junction_over_time`.
+  devices,
 }
 
 /// Temperature of a net of the drawn thermal network (mirrors `jouleon_io::CircuitNodeTemperature`).

@@ -1496,6 +1496,23 @@ Connect it through thermal resistances to the ambient. The connection is the cas
 - Losses heat the network, probes show its temperatures, for
   example `T(sink)`.
 - Wires of the circuit and of the thermal network cannot be connected; "Checks" reports it.
+- **Ambient is the ground of the thermal network.** A fixed temperature is like a voltage source against ground: it holds a point at its
+  own value, for example a water-cooled plate at 60 °C.
+- Heat capacity and heat source have two pins (since 3.17.4). Connect the second one to the ambient to close the circuit. Left
+  open, it counts as connected to the ambient. A heat source can also take its heat from another net of the network.
+
+### Thermal network without a circuit (since 3.17.4)
+
+A network that only heat sources heat needs no semiconductor and no circuit. The example "Heat sink warming up" on the start page shows it.
+
+1. Draw heat source, heat capacities, thermal resistances and ambient, and give the nets names with net labels.
+2. Press "Simulate" in the schematic editor, or "Calculate" on the project page, with the analysis "Transient". The plot shows all
+   temperatures, for example `T(sink)`.
+3. If the end time is too short, the app proposes one that reaches the steady state. The maximum step does not matter here.
+
+- The ambient temperature is that of the project. Without a project it is a field next to the end time.
+- On the project page, "Thermal" holds the start of the temperatures: ambient, steady state or a temperature of your own.
+- The power of a heat source is constant.
 
 ### Saturating inductors and voltage-dependent capacitors (since 3.16)
 

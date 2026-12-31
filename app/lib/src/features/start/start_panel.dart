@@ -48,6 +48,7 @@ class ExampleProject {
     'emc-isolated-bridge' => l.startExampleEmcIsolatedTitle,
     'mains-rectifier' => l.startExampleMainsRectifierTitle,
     'inverter-leg-temperature' => l.startExampleInverterLegTitle,
+    'heatsink-warm-up' => l.startExampleHeatsinkTitle,
     _ => id,
   };
 
@@ -73,6 +74,7 @@ class ExampleProject {
     'emc-isolated-bridge' => l.startExampleEmcIsolatedText,
     'mains-rectifier' => l.startExampleMainsRectifierText,
     'inverter-leg-temperature' => l.startExampleInverterLegText,
+    'heatsink-warm-up' => l.startExampleHeatsinkText,
     'hysteresis-buck' => l.startExampleHysteresisBuckText,
     'cllc-frequency-control' => l.startExampleCllcFrequencyText,
     'dab-phase-control' => l.startExampleDabPhaseText,
@@ -105,6 +107,7 @@ const exampleProjects = [
   ExampleProject(id: 'emc-isolated-bridge', page: AppView.emc),
   ExampleProject(id: 'mains-rectifier'),
   ExampleProject(id: 'inverter-leg-temperature'),
+  ExampleProject(id: 'heatsink-warm-up'),
   ExampleProject(id: 'hysteresis-buck'),
   ExampleProject(id: 'cllc-frequency-control'),
   ExampleProject(id: 'dab-phase-control'),

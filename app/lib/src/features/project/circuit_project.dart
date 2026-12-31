@@ -16,6 +16,7 @@ import '../report/report_export.dart';
 import '../results/results_view.dart' show RunProgressText;
 import '../schematic/circuit_controller.dart';
 import '../schematic/controller_panel.dart';
+import '../schematic/heating_time_hint.dart';
 import '../schematic/schematic_api.dart';
 import '../schematic/schematic_fields.dart';
 import '../schematic/schematic_project.dart';
@@ -185,6 +186,11 @@ class CircuitStudyForm extends ConsumerWidget {
               ),
           ],
         ),
+        HeatingTimeHint(
+          schematic: c.schematic,
+          settings: a,
+          onEndTime: (t) => set(copy(tStop: t)),
+        ),
         const SizedBox(height: 8),
         Align(
           alignment: Alignment.centerLeft,
@@ -317,7 +323,10 @@ class _CircuitProjectResultsState extends ConsumerState<CircuitProjectResults> {
                       iterations: x.thermalIterations,
                       warnings: x.warnings,
                       thermalNodes: x.thermalNodes,
-                    ),
+                    )
+                  else if (st.project case final x?
+                      when x.thermalNodes.isNotEmpty)
+                    ThermalNodesText(nodes: x.thermalNodes, alone: true),
                   if (st.project case final x? when x.passives.isNotEmpty) ...[
                     const SizedBox(height: 12),
                     PassiveLossTable(losses: x.passives),

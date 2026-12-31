@@ -622,10 +622,11 @@ class SchematicPainter extends CustomPainter {
         c.drawRect(const Rect.fromLTRB(-0.45, -1, 0.45, 1), pen);
         _wave(c, const Offset(0, 0), 0.7, pen);
       case SchematicSymbolKind.thermalCapacitor:
-        // One pin: the other side of a heat capacity is the reference of the temperature.
-        c.drawLine(const Offset(0, -1), const Offset(0, -0.2), pen);
-        c.drawLine(const Offset(-0.7, -0.2), const Offset(0.7, -0.2), pen);
-        c.drawRect(const Rect.fromLTRB(-0.7, 0.1, 0.7, 0.9), pen);
+        // A plate at the thermal net above the body that stores the heat.
+        c.drawLine(const Offset(0, -1), const Offset(0, -0.35), pen);
+        c.drawLine(const Offset(-0.7, -0.35), const Offset(0.7, -0.35), pen);
+        c.drawRect(const Rect.fromLTRB(-0.7, -0.05, 0.7, 0.55), pen);
+        c.drawLine(const Offset(0, 0.55), const Offset(0, 1), pen);
       case SchematicSymbolKind.heatSource:
         c.drawCircle(Offset.zero, 1, pen);
         _wave(c, const Offset(0, 0.1), 0.5, pen);
