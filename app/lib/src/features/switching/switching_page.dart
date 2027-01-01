@@ -4,6 +4,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../encyclopedia/encyclopedia.dart';
+import '../encyclopedia/book_button.dart';
 import '../../../l10n/l10n.dart';
 import '../../layout.dart';
 import '../../messages.dart';
@@ -614,9 +616,12 @@ class _EdgeResult extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: 16),
-        Text(
-          _edgeText(l, edge),
-          style: Theme.of(context).textTheme.titleMedium,
+        WithBook(
+          Article.switchingEdges,
+          child: Text(
+            _edgeText(l, edge),
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
         ),
         for (final n in detail.notes) _note(l, n),
         EdgePlots(curves: detail.waveforms),
@@ -679,6 +684,7 @@ class _PulseResultState extends State<_PulseResult> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: 16),
+        const CalculationSteps([Article.switchingEdges]),
         _table(
           const Key('switching.energies'),
           [

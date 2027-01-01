@@ -15,6 +15,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../encyclopedia/encyclopedia.dart';
+import '../encyclopedia/book_button.dart';
 import '../../messages.dart';
 import '../../rust/measurement.dart';
 import '../../units.dart';
@@ -583,7 +585,10 @@ class _Results extends StatelessWidget {
     final phase = Float64List.fromList([for (final p in r.response) p.phase]);
     final tEnd = x.isEmpty ? (t.isEmpty ? 1.0 : t.last) : x.last;
     return [
-      OutlineHeading(l10n.measurementFiguresHeading, level: 2),
+      WithBook(
+        Article.measurementChain,
+        child: OutlineHeading(l10n.measurementFiguresHeading, level: 2),
+      ),
       const SizedBox(height: 4),
       Table(
         key: const Key('measurement.figures'),

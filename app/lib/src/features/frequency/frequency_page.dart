@@ -3,6 +3,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../encyclopedia/encyclopedia.dart';
+import '../encyclopedia/book_button.dart';
 import '../../../l10n/l10n.dart';
 import '../../layout.dart';
 import '../../messages.dart';
@@ -69,7 +71,7 @@ class FrequencyPage extends ConsumerWidget {
         key: const Key('frequency.page'),
         padding: const EdgeInsets.all(16),
         children: [
-          Text(l.frequencyIntro),
+          WithBook(Article.frequencyResponse, child: Text(l.frequencyIntro)),
           const SizedBox(height: 12),
           if (doc.symbols.isEmpty)
             EmptyState(

@@ -8,6 +8,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../encyclopedia/encyclopedia.dart';
+import '../encyclopedia/book_button.dart';
 import '../../messages.dart';
 import '../../platform_android.dart';
 import '../../rust/api.dart';
@@ -429,7 +431,10 @@ class _ThermalInputs extends ConsumerWidget {
       key: ValueKey(s.template),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        OutlineHeading(context.l10n.field2dThermalTitle),
+        WithBook(
+          Article.fieldThermal,
+          child: OutlineHeading(context.l10n.field2dThermalTitle),
+        ),
         const SizedBox(height: 12),
         DropdownButtonFormField<ThermalTemplateKind>(
           key: const Key('thermal.template'),
@@ -616,7 +621,10 @@ class _ThermalResults extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        OutlineHeading(context.l10n.field2dThermalResultsHeading),
+        WithBook(
+          Article.fieldThermal,
+          child: OutlineHeading(context.l10n.field2dThermalResultsHeading),
+        ),
         const SizedBox(height: 8),
         if (s.error != null)
           Text(

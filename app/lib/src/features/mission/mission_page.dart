@@ -9,6 +9,8 @@ import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../encyclopedia/encyclopedia.dart';
+import '../encyclopedia/book_button.dart';
 import '../../messages.dart';
 import '../../platform_android.dart';
 import '../../rust/api.dart';
@@ -90,7 +92,10 @@ class MissionPage extends ConsumerWidget {
       key: const Key('mission.page'),
       padding: const EdgeInsets.all(16),
       children: [
-        OutlineHeading(context.l10n.missionTitle),
+        WithBook(
+          Article.missionLifetime,
+          child: OutlineHeading(context.l10n.missionTitle),
+        ),
         const SizedBox(height: 4),
         Text(context.l10n.missionIntro),
         const SizedBox(height: 12),

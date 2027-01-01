@@ -4,6 +4,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jouleon/src/features/project/lc_calculator.dart';
 import 'package:jouleon/src/rust/frb_generated.dart';
@@ -30,14 +31,16 @@ void main() {
     addTearDown(tester.view.reset);
     final applied = <double>[];
     await tester.pumpWidget(
-      l10nApp(
-        home: Scaffold(
-          body: LcCalculatorButton(
-            fieldKey: 'test',
-            unit: unit,
-            label: 'L',
-            ripple: ripple,
-            onApply: applied.add,
+      ProviderScope(
+        child: l10nApp(
+          home: Scaffold(
+            body: LcCalculatorButton(
+              fieldKey: 'test',
+              unit: unit,
+              label: 'L',
+              ripple: ripple,
+              onApply: applied.add,
+            ),
           ),
         ),
       ),

@@ -9,6 +9,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../encyclopedia/encyclopedia.dart';
+import '../encyclopedia/book_button.dart';
 import '../../device_limits.dart';
 import '../../messages.dart';
 import '../../platform.dart';
@@ -369,7 +371,10 @@ class _TransientInputs extends ConsumerWidget {
       key: ValueKey(s.template),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        OutlineHeading(context.l10n.field2dTransientTitle),
+        WithBook(
+          Article.fieldTransient,
+          child: OutlineHeading(context.l10n.field2dTransientTitle),
+        ),
         const SizedBox(height: 12),
         DropdownButtonFormField<TransientTemplateKind>(
           key: const Key('transient.template'),
@@ -568,7 +573,10 @@ class _TransientResults extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        OutlineHeading(context.l10n.field2dTransientWaveforms),
+        WithBook(
+          Article.fieldTransient,
+          child: OutlineHeading(context.l10n.field2dTransientWaveforms),
+        ),
         const SizedBox(height: 8),
         if (s.error != null)
           Text(

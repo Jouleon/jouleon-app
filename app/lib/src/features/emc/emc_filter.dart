@@ -4,6 +4,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../encyclopedia/encyclopedia.dart';
+import '../encyclopedia/book_button.dart';
 import '../../../l10n/l10n.dart';
 import '../../messages.dart';
 import '../../rust/emc.dart';
@@ -62,7 +64,10 @@ class EmcFilterAssistant extends ConsumerWidget {
       key: const Key('emc.design'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(l.emcFilterAssistantTitle, style: theme.titleSmall),
+        WithBook(
+          Article.emcFilter,
+          child: Text(l.emcFilterAssistantTitle, style: theme.titleSmall),
+        ),
         const SizedBox(height: 4),
         Text(l.emcFilterAssistantHint, style: theme.bodySmall),
         const SizedBox(height: 8),

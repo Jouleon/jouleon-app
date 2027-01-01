@@ -13,6 +13,8 @@ import 'dart:math' as math;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../encyclopedia/encyclopedia.dart';
+import '../encyclopedia/book_button.dart';
 import '../../rust/optimizer.dart';
 import '../../rust/params.dart';
 import '../../units.dart';
@@ -344,9 +346,12 @@ class _SurrogateResultCardState extends State<SurrogateResultCard> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              l.optimizerSurrogateBestHeading,
-              style: theme.textTheme.titleSmall,
+            WithBook(
+              Article.surrogate,
+              child: Text(
+                l.optimizerSurrogateBestHeading,
+                style: theme.textTheme.titleSmall,
+              ),
             ),
             for (var k = 0; k < nParams; k++)
               Text(

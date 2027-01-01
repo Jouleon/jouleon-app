@@ -8,6 +8,8 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../encyclopedia/encyclopedia.dart';
+import '../encyclopedia/book_button.dart';
 import '../../rust/api.dart';
 import '../../rust/stray.dart';
 import '../../layout.dart';
@@ -216,11 +218,15 @@ class FieldPage extends StatelessWidget {
   );
 }
 
-/// Heading of a part of a field tab, with room above; an entry of the page's outline.
-Widget fieldHeading(String title) => Padding(
-  padding: const EdgeInsets.only(top: 20, bottom: 4),
-  child: OutlineHeading(title, level: 2),
-);
+/// Heading of a part of a field tab, with room above; an entry of the page's outline. [book]: the
+/// article that explains the result below it.
+Widget fieldHeading(String title, {Article? book}) {
+  final heading = OutlineHeading(title, level: 2);
+  return Padding(
+    padding: const EdgeInsets.only(top: 20, bottom: 4),
+    child: book == null ? heading : WithBook(book, child: heading),
+  );
+}
 
 /// Two-pane layout of a field tab: [inputs] left (340 px) and [results] right on the desktop,
 /// stacked in one scrolling column below the desktop width.
@@ -273,8 +279,12 @@ class FieldTemplatesTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final eddy = ref.watch(fieldProvider.select((s) => s.info.eddy));
     final results = [
-      OutlineHeading(context.l10n.field2dFieldImageTitle),
+      WithBook(
+        eddy ? Article.fieldMagnetic : Article.fieldElectric,
+        child: OutlineHeading(context.l10n.field2dFieldImageTitle),
+      ),
       const SizedBox(height: 8),
       const _FieldImage(),
       const SizedBox(height: 24),
@@ -306,7 +316,10 @@ class _Inputs extends ConsumerWidget {
       key: ValueKey(s.template),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        OutlineHeading(context.l10n.field2dTitle),
+        WithBook(
+          Article.fieldMethod,
+          child: OutlineHeading(context.l10n.field2dTitle),
+        ),
         const SizedBox(height: 12),
         DropdownButtonFormField<FieldTemplate>(
           key: const Key('field.template'),
@@ -673,7 +686,10 @@ class _SweepResults extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        OutlineHeading(context.l10n.field2dSweepResultsTitle),
+        WithBook(
+          Article.fieldMagnetic,
+          child: OutlineHeading(context.l10n.field2dSweepResultsTitle),
+        ),
         const SizedBox(height: 8),
         if (s.sweepError != null)
           Text(

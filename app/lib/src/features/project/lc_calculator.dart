@@ -8,6 +8,8 @@ import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../encyclopedia/encyclopedia.dart';
+import '../encyclopedia/book_button.dart';
 import '../../../l10n/l10n.dart';
 import '../../messages.dart';
 import '../../rust/api.dart';
@@ -338,7 +340,10 @@ class _LcCalculatorDialogState extends State<LcCalculatorDialog> {
     final ripple = widget.ripple;
     return AlertDialog(
       key: const Key('lc.dialog'),
-      title: Text(l10n.lcCalculatorTitle(widget.label)),
+      title: WithBook(
+        Article.passiveValues,
+        child: Text(l10n.lcCalculatorTitle(widget.label)),
+      ),
       content: SizedBox(
         width: 340,
         child: SingleChildScrollView(

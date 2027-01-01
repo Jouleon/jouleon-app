@@ -3,6 +3,9 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../encyclopedia/encyclopedia.dart';
+import '../encyclopedia/book_button.dart';
+import '../encyclopedia/calculation_articles.dart';
 import '../../rust/api.dart';
 import '../../units.dart';
 import '../../widgets/outline_page.dart';
@@ -52,7 +55,10 @@ class ResultsView extends ConsumerWidget {
     final bool reportable;
     if (sim == null || sim.mode == SimulationModeDto.analytic) {
       final request = balanceRequest(project, sim);
-      balanceSection = _AnalyticBalance(request: request);
+      balanceSection = _AnalyticBalance(
+        request: request,
+        topology: project.study.topology,
+      );
       reportable = ref.watch(
         lossBalanceProvider(request).select((b) => !b.hasError),
       );
@@ -100,9 +106,10 @@ class ResultsView extends ConsumerWidget {
 }
 
 class _AnalyticBalance extends ConsumerWidget {
-  const _AnalyticBalance({required this.request});
+  const _AnalyticBalance({required this.request, required this.topology});
 
   final BalanceRequest request;
+  final Topology topology;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -120,7 +127,10 @@ class _AnalyticBalance extends ConsumerWidget {
         key: const Key('results.error'),
         style: TextStyle(color: theme.colorScheme.error),
       ),
-      data: (b) => LossBalanceView(balance: b),
+      data: (b) => LossBalanceView(
+        balance: b,
+        articles: balanceArticles(topology, SimulationModeDto.analytic, b),
+      ),
     );
   }
 }
@@ -213,6 +223,11 @@ class ModeResults extends ConsumerWidget {
         // Losses and efficiency first; the solver statistics are a collapsed section below.
         LossBalanceView(
           balance: run.balance,
+          articles: balanceArticles(
+            file.project.study.topology,
+            file.simulation.mode,
+            run.balance,
+          ),
           comparison: s.analytic,
           comparisonLabel: context.l10n.resultsComparisonAnalytic,
         ),
@@ -230,7 +245,13 @@ class ModeResults extends ConsumerWidget {
           expandedAlignment: Alignment.centerLeft,
           shape: const Border(),
           collapsedShape: const Border(),
-          title: OutlineHeading(context.l10n.resultsRunDetailsTitle, level: 2),
+          title: WithBook(
+            Article.solverAccuracy,
+            child: OutlineHeading(
+              context.l10n.resultsRunDetailsTitle,
+              level: 2,
+            ),
+          ),
           subtitle: Text(
             context.l10n.resultsRunDetailsSubtitle,
             style: theme.textTheme.bodySmall,
@@ -238,7 +259,10 @@ class ModeResults extends ConsumerWidget {
           children: [RunStatsView(run: run)],
         ),
         const SizedBox(height: 24),
-        OutlineHeading(context.l10n.resultsWaveformsTitle, level: 2),
+        WithBook(
+          Article.steadyState,
+          child: OutlineHeading(context.l10n.resultsWaveformsTitle, level: 2),
+        ),
         const SizedBox(height: 8),
         if (s.waveforms != null)
           WaveformPanel(source: s.waveforms!)
@@ -365,11 +389,15 @@ class LossBalanceView extends StatelessWidget {
   const LossBalanceView({
     super.key,
     required this.balance,
+    required this.articles,
     this.comparison,
     this.comparisonLabel = '',
   });
 
   final LossBalance balance;
+
+  /// Articles of the steps that led to [balance], shown below its totals.
+  final List<Article> articles;
 
   /// Balance of another mode of the same project (e.g. the analytic one); if given, its
   /// device totals are shown in an extra column headed [comparisonLabel].
@@ -449,6 +477,8 @@ class LossBalanceView extends StatelessWidget {
             ),
           ],
         ),
+        const SizedBox(height: 8),
+        CalculationSteps(articles),
         if (b.inductor != null) ...[
           const SizedBox(height: 20),
           InductorLossView(
@@ -642,7 +672,10 @@ class InductorLossView extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        OutlineHeading(context.l10n.resultsInductorTitle, level: 2),
+        WithBook(
+          Article.inductorLosses,
+          child: OutlineHeading(context.l10n.resultsInductorTitle, level: 2),
+        ),
         const SizedBox(height: 8),
         Wrap(
           spacing: 32,
@@ -717,7 +750,10 @@ class CapacitorView extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        OutlineHeading(l.resultsCapacitorTitle, level: 2),
+        WithBook(
+          Article.outputCapacitor,
+          child: OutlineHeading(l.resultsCapacitorTitle, level: 2),
+        ),
         const SizedBox(height: 8),
         Wrap(
           spacing: 32,

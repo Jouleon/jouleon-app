@@ -4,6 +4,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../encyclopedia/encyclopedia.dart';
+import '../encyclopedia/book_button.dart';
 import '../../../l10n/l10n.dart';
 import '../../messages.dart';
 import '../../rust/api.dart';
@@ -287,7 +289,10 @@ class PassiveLossTable extends StatelessWidget {
       key: const Key('passives.losses'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(l.passiveLossTitle, style: theme.textTheme.titleSmall),
+        WithBook(
+          Article.passiveLosses,
+          child: Text(l.passiveLossTitle, style: theme.textTheme.titleSmall),
+        ),
         HorizontalScroll(
           child: DataTable(
             headingRowHeight: 36,

@@ -7,6 +7,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../encyclopedia/encyclopedia.dart';
+import '../encyclopedia/book_button.dart';
 import '../../../l10n/l10n.dart';
 import '../../layout.dart';
 import '../../messages.dart';
@@ -352,9 +354,12 @@ class _ControllerDialogState extends ConsumerState<ControllerDialog> {
           child: Row(
             children: [
               Expanded(
-                child: Text(
-                  l.schematicControllerTitle,
-                  style: Theme.of(context).textTheme.titleLarge,
+                child: WithBook(
+                  Article.digitalControl,
+                  child: Text(
+                    l.schematicControllerTitle,
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
                 ),
               ),
               IconButton(
