@@ -709,7 +709,9 @@ class SchematicRunResults extends StatelessWidget {
     ];
     // A thermal network alone: all its temperatures.
     final signals = source.signals;
-    final thermalAlone = signals.every((s) => s.kind == SignalKind.temperature);
+    final thermalAlone =
+        signals.isNotEmpty &&
+        signals.every((s) => s.kind == SignalKind.temperature);
     if (probes.isEmpty && thermalAlone) {
       probes.addAll([for (var i = 0; i < signals.length; i++) i]);
     }
