@@ -7,6 +7,8 @@ import '../../../l10n/l10n.dart';
 import '../../rust/spectrum.dart';
 import '../../units.dart';
 import '../emc/emission_chart.dart' show limitName;
+import '../encyclopedia/book_button.dart';
+import '../encyclopedia/encyclopedia.dart';
 import 'plot_controller.dart';
 import 'plot_format.dart';
 
@@ -424,7 +426,10 @@ class PowerView extends StatelessWidget {
           Text(l.plotPowerDefinitions, style: small),
           if (limit != null) ...[
             const SizedBox(height: 8),
-            Text(harmonicLimitUse(l, limit), style: small),
+            WithBook(
+              Article.mainsHarmonics,
+              child: Text(harmonicLimitUse(l, limit), style: small),
+            ),
             Text(l.plotPowerLimitSource(limit.source), style: small),
           ],
         ],
