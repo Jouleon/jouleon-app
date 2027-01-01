@@ -12,6 +12,8 @@ import '../../rust/emc.dart';
 import '../../units.dart';
 import '../../widgets/horizontal_scroll.dart';
 import '../../widgets/line_plot.dart' show niceTicks;
+import '../encyclopedia/book_button.dart';
+import '../encyclopedia/encyclopedia.dart';
 import '../schematic/schematic_page.dart' show CommitTextField;
 import 'emc_controller.dart';
 import 'emc_filter.dart' show formatDb;
@@ -56,7 +58,10 @@ class _EmcTradeOffState extends ConsumerState<EmcTradeOff> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(l.emcTradeOffTitle, style: theme.titleSmall),
+          WithBook(
+            Article.emcFilter,
+            child: Text(l.emcTradeOffTitle, style: theme.titleSmall),
+          ),
           Text(
             l.emcTradeOffNeeds,
             key: const Key('emc.tradeOff.needs'),
@@ -98,7 +103,10 @@ class _EmcTradeOffState extends ConsumerState<EmcTradeOff> {
       key: const Key('emc.tradeOff'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(l.emcTradeOffTitle, style: theme.titleSmall),
+        WithBook(
+          Article.emcFilter,
+          child: Text(l.emcTradeOffTitle, style: theme.titleSmall),
+        ),
         const SizedBox(height: 4),
         Text(l.emcTradeOffHint, style: theme.bodySmall),
         const SizedBox(height: 8),
