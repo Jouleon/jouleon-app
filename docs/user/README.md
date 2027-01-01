@@ -270,9 +270,9 @@ changes in between, counts as one step. Opening or creating a project clears the
 page) and ends with a link to the matching section of this guide, which opens in the browser
 (if no browser can be opened, the address is copied to the clipboard).
 
-**How was this calculated?** The book symbols next to the results explain the calculation that was made.
+**How was this calculated?** (since 3.17.5) The book symbols next to the results explain the calculation that was made.
 With the mouse over a symbol you see a short description; a click (a tap on a touch screen) opens the whole
-article with the formulas, the assumptions and limits, and the sources. Below the total losses, "How it was calculated"
+article with the formulas, the assumptions and limits, and the sources. Below the total losses (for an own circuit at the top of its results), "How it was calculated"
 lists the steps that led to them. All articles, also about the solution methods, are in the help under
 "How Jouleon calculates". They are part of the application and need no network.
 
