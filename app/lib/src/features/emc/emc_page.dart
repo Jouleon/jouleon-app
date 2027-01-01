@@ -3,6 +3,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../encyclopedia/encyclopedia.dart';
+import '../encyclopedia/book_button.dart';
 import '../../../l10n/l10n.dart';
 import '../../layout.dart';
 import '../../messages.dart';
@@ -50,7 +52,7 @@ class EmcPage extends ConsumerWidget {
         key: const Key('emc.page'),
         padding: const EdgeInsets.all(16),
         children: [
-          Text(l.emcIntro),
+          WithBook(Article.conductedEmission, child: Text(l.emcIntro)),
           const SizedBox(height: 12),
           if (doc.symbols.isEmpty)
             EmptyState(
@@ -252,9 +254,12 @@ class EmcPage extends ConsumerWidget {
           ],
           if (network != null) ...[
             const SizedBox(height: 24),
-            Text(
-              l.emcFilterTitle,
-              style: Theme.of(context).textTheme.titleMedium,
+            WithBook(
+              Article.emcFilter,
+              child: Text(
+                l.emcFilterTitle,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
             ),
             const SizedBox(height: 12),
             EmcFilterAssistant(inputs: now),
@@ -867,7 +872,10 @@ class _Result extends StatelessWidget {
         Text(l.emcCalculatedOnly, key: const Key('emc.calculatedOnly')),
         if (result.margins.isNotEmpty) ...[
           const SizedBox(height: 16),
-          Text(l.emcMarginsTitle, style: theme.textTheme.titleSmall),
+          WithBook(
+            Article.conductedEmission,
+            child: Text(l.emcMarginsTitle, style: theme.textTheme.titleSmall),
+          ),
           for (final m in result.margins) ...[
             const SizedBox(height: 8),
             Text(
@@ -964,7 +972,10 @@ class _Losses extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: 16),
-        Text(l.emcLossTitle, style: theme.titleSmall),
+        WithBook(
+          Article.passiveLosses,
+          child: Text(l.emcLossTitle, style: theme.titleSmall),
+        ),
         for (final d in r.devices)
           Text(
             l.emcLossDevice(

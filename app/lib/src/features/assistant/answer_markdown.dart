@@ -160,8 +160,9 @@ class AnswerMarkdown extends ConsumerStatefulWidget {
   const AnswerMarkdown({
     super.key,
     required this.text,
-    required this.unverified,
-    required this.index,
+    this.unverified = const [],
+    this.index = 0,
+    this.onPage,
   });
 
   final String text;
@@ -171,6 +172,10 @@ class AnswerMarkdown extends ConsumerStatefulWidget {
 
   /// Index of the answer in the conversation, for the keys of the numbers.
   final int index;
+
+  /// Opens the target of a link that is no web address, e.g. another article of the
+  /// encyclopedia (`buck.md`). `null`: such a link is shown as plain text.
+  final void Function(String target)? onPage;
 
   @override
   ConsumerState<AnswerMarkdown> createState() => _AnswerMarkdownState();
@@ -390,9 +395,11 @@ class _AnswerMarkdownState extends ConsumerState<AnswerMarkdown> {
     return l == address || '$l/' == address;
   }
 
-  TapGestureRecognizer _open(String address) {
-    final r = TapGestureRecognizer()
-      ..onTap = () => ref.read(openExternalProvider)(address);
+  TapGestureRecognizer _open(String address) =>
+      _tap(() => ref.read(openExternalProvider)(address));
+
+  TapGestureRecognizer _tap(void Function() onTap) {
+    final r = TapGestureRecognizer()..onTap = onTap;
     _links.add(r);
     return r;
   }
@@ -467,7 +474,8 @@ class _Spans {
         .replaceAll(_marks, '')
         .replaceAll(_encodedMarks, '');
     final address = webAddress(target);
-    if (address == null) {
+    final onPage = _state.widget.onPage;
+    if (address == null && onPage == null) {
       for (final c in children) {
         add(c, style, null);
       }
@@ -477,6 +485,13 @@ class _Spans {
       color: Theme.of(_state.context).colorScheme.primary,
       decoration: TextDecoration.underline,
     );
+    if (address == null) {
+      final open = _state._tap(() => onPage!(target));
+      for (final c in children) {
+        add(c, s, open);
+      }
+      return;
+    }
     final open = _state._open(address);
     for (final c in children) {
       add(c, s, open);

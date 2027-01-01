@@ -6,6 +6,8 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../encyclopedia/encyclopedia.dart';
+import '../encyclopedia/book_button.dart';
 import '../../error_log.dart';
 import '../../messages.dart';
 import '../../platform_android.dart';
@@ -707,8 +709,10 @@ class SchematicRunResults extends StatelessWidget {
     ];
     // A thermal network alone: all its temperatures.
     final signals = source.signals;
-    if (probes.isEmpty &&
-        signals.every((s) => s.kind == SignalKind.temperature)) {
+    final thermalAlone =
+        signals.isNotEmpty &&
+        signals.every((s) => s.kind == SignalKind.temperature);
+    if (probes.isEmpty && thermalAlone) {
       probes.addAll([for (var i = 0; i < signals.length; i++) i]);
     }
     final residual = result.residual;
@@ -718,6 +722,16 @@ class SchematicRunResults extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: 12),
+        CalculationSteps([
+          if (thermalAlone) ...[
+            Article.thermalNetwork,
+            Article.temperatureCourse,
+          ] else ...[
+            residual == null ? Article.transient : Article.steadyState,
+            Article.solverEvents,
+            Article.kernelCircuit,
+          ],
+        ]),
         Text(
           [
             if (result.steps > BigInt.zero)
@@ -747,12 +761,15 @@ class SchematicRunResults extends StatelessWidget {
         ],
         if (result.elementPower.isNotEmpty) ...[
           const SizedBox(height: 12),
-          Text(
-            context.l10n.schematicRunPowerTitle(
-              formatSi(result.windowStart, 's'),
-              formatSi(result.windowEnd, 's'),
+          WithBook(
+            Article.solverAccuracy,
+            child: Text(
+              context.l10n.schematicRunPowerTitle(
+                formatSi(result.windowStart, 's'),
+                formatSi(result.windowEnd, 's'),
+              ),
+              style: Theme.of(context).textTheme.titleSmall,
             ),
-            style: Theme.of(context).textTheme.titleSmall,
           ),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
@@ -810,7 +827,13 @@ class _HoldOffTimes extends StatelessWidget {
       key: const Key('schematic.holdOff'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(l.schematicHoldOffTitle, style: theme.textTheme.titleSmall),
+        WithBook(
+          Article.thyristor,
+          child: Text(
+            l.schematicHoldOffTitle,
+            style: theme.textTheme.titleSmall,
+          ),
+        ),
         for (final t in times)
           Text(
             switch (t.holdOff) {

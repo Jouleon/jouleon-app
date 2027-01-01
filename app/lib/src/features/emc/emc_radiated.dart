@@ -6,6 +6,8 @@ import 'dart:math' as math;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../encyclopedia/encyclopedia.dart';
+import '../encyclopedia/book_button.dart';
 import '../../../l10n/l10n.dart';
 import '../../rust/radiated.dart';
 import '../../units.dart';
@@ -69,7 +71,10 @@ class EmcRadiated extends ConsumerWidget {
       key: const Key('emc.radiated'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(l.radTitle, style: theme.textTheme.titleMedium),
+        WithBook(
+          Article.radiatedEmission,
+          child: Text(l.radTitle, style: theme.textTheme.titleMedium),
+        ),
         const SizedBox(height: 4),
         Text(l.radIntro, style: theme.textTheme.bodySmall),
         const SizedBox(height: 12),

@@ -40,6 +40,12 @@ cargo fmt --all --check
 step "scripts/check-l10n.sh (German text outside the ARB files)"
 bash scripts/check-l10n.sh
 
+# CI checks out this repository alone; there the copy is not compared.
+if [[ -d ../jouleon-encyclopedia ]]; then
+  step "scripts/encyclopedia.sh --check (copy of the articles)"
+  bash scripts/encyclopedia.sh --check
+fi
+
 if [[ $quick -eq 0 ]]; then
   step "cargo clippy --all-targets -D warnings"
   cargo clippy --all-targets -- -D warnings

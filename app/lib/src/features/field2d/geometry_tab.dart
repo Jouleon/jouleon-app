@@ -13,6 +13,9 @@ import 'dart:ui' as ui;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../encyclopedia/encyclopedia.dart';
+import '../encyclopedia/book_button.dart';
+import '../encyclopedia/calculation_articles.dart';
 import '../../device_limits.dart';
 import '../../messages.dart';
 import '../../rust/api.dart';
@@ -256,7 +259,10 @@ class _FilesSection extends ConsumerWidget {
       key: ValueKey(s.generation),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        OutlineHeading(context.l10n.field2dGeoTitle),
+        WithBook(
+          Article.fieldMethod,
+          child: OutlineHeading(context.l10n.field2dGeoTitle),
+        ),
         const SizedBox(height: 8),
         Wrap(
           spacing: 8,
@@ -1633,7 +1639,10 @@ class _SolveSection extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        OutlineHeading(context.l10n.field2dGeoSolveHeading),
+        WithBook(
+          fieldArticle(s.solveKind),
+          child: OutlineHeading(context.l10n.field2dGeoSolveHeading),
+        ),
         const SizedBox(height: 8),
         Wrap(
           spacing: 12,
@@ -2142,7 +2151,10 @@ class _TransientSection extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        OutlineHeading(context.l10n.field2dGeoTransientHeading),
+        WithBook(
+          Article.fieldTransient,
+          child: OutlineHeading(context.l10n.field2dGeoTransientHeading),
+        ),
         const SizedBox(height: 4),
         Text(
           geo.model.axisymmetric

@@ -1,4 +1,5 @@
 // Layout of the device-loss table of an own-circuit run (no Rust needed).
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jouleon/src/features/project/circuit_parts.dart';
 import 'package:jouleon/src/rust/api.dart' show RecoveryPlace;
@@ -36,20 +37,22 @@ void main() {
         // 1440 px minus rail, the 440 px editor, divider and padding.
         const pane = 860.0;
         await tester.pumpWidget(
-          l10nApp(
-            locale: locale,
-            // The test font draws every glyph as a square of the font size, about 1.8 times
-            // as wide as a desktop sans font (DejaVu Sans about 0.6 em); scale it to about that.
-            home: MediaQuery(
-              data: const MediaQueryData(textScaler: TextScaler.linear(0.62)),
-              child: Scaffold(
-                body: Align(
-                  alignment: Alignment.topLeft,
-                  child: SizedBox(
-                    width: pane,
-                    child: CircuitDevicesTable(
-                      devices: [device('HS1', recovery: 0), device('LS1')],
-                      tAmbient: 40,
+          ProviderScope(
+            child: l10nApp(
+              locale: locale,
+              // The test font draws every glyph as a square of the font size, about 1.8 times
+              // as wide as a desktop sans font (DejaVu Sans about 0.6 em); scale it to about that.
+              home: MediaQuery(
+                data: const MediaQueryData(textScaler: TextScaler.linear(0.62)),
+                child: Scaffold(
+                  body: Align(
+                    alignment: Alignment.topLeft,
+                    child: SizedBox(
+                      width: pane,
+                      child: CircuitDevicesTable(
+                        devices: [device('HS1', recovery: 0), device('LS1')],
+                        tAmbient: 40,
+                      ),
                     ),
                   ),
                 ),
@@ -73,13 +76,15 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      l10nApp(
-        home: Scaffold(
-          body: Align(
-            alignment: Alignment.topLeft,
-            child: SizedBox(
-              width: 300,
-              child: CircuitDevicesTable(devices: [device('HS1')]),
+      ProviderScope(
+        child: l10nApp(
+          home: Scaffold(
+            body: Align(
+              alignment: Alignment.topLeft,
+              child: SizedBox(
+                width: 300,
+                child: CircuitDevicesTable(devices: [device('HS1')]),
+              ),
             ),
           ),
         ),
@@ -100,11 +105,13 @@ void main() {
   ) async {
     Future<void> pump(List<CircuitDeviceDto> devices) async {
       await tester.pumpWidget(
-        l10nApp(
-          locale: const Locale('en'),
-          home: Scaffold(
-            body: SingleChildScrollView(
-              child: CircuitDevicesTable(devices: devices, tAmbient: 40),
+        ProviderScope(
+          child: l10nApp(
+            locale: const Locale('en'),
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: CircuitDevicesTable(devices: devices, tAmbient: 40),
+              ),
             ),
           ),
         ),

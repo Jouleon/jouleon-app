@@ -12,6 +12,8 @@ import '../../rust/nonlinear.dart';
 import '../../rust/schematic.dart';
 import '../../units.dart';
 import '../../widgets/line_plot.dart';
+import '../encyclopedia/book_button.dart';
+import '../encyclopedia/encyclopedia.dart';
 import '../magnetics/magnetics_page.dart' show magneticCoresProvider;
 import '../project/project_controller.dart' show magneticMaterialsProvider;
 import 'schematic_model.dart';
@@ -384,10 +386,13 @@ class _CharacteristicDialogState extends ConsumerState<CharacteristicDialog> {
     final next = _next;
     return AlertDialog(
       key: const Key('schematic.characteristic.dialog'),
-      title: Text(
-        inductor
-            ? l.schematicSaturationTitle
-            : l.schematicVoltageDependenceTitle,
+      title: WithBook(
+        Article.nonlinearLc,
+        child: Text(
+          inductor
+              ? l.schematicSaturationTitle
+              : l.schematicVoltageDependenceTitle,
+        ),
       ),
       content: SizedBox(
         width: 560,

@@ -13,6 +13,10 @@ Owner role: `flutter-app` · Full instructions: [docs/agents/implementation/app.
 - Version = product version (`app/pubspec.yaml` = `Cargo.toml` workspace version); a new version
   on `main` is tagged by `.github/workflows/tag.yml`, and the umbrella repo builds the release
   from that tag. Do not change the version outside a release task.
+- Book symbols (`app/lib/src/features/encyclopedia/`): explain the calculation that was made. The
+  texts live in jouleon/jouleon-encyclopedia; `app/assets/encyclopedia/encyclopedia.json` is a copy
+  of its bundle, written by `scripts/encyclopedia.sh` (`--check` compares) and never edited here. A
+  new kind of result gets a `BookButton` or `CalculationSteps` with the article that describes it.
 - Test data: `app/assets/examples/` and `jouleon-ffi/tests/shared/` are copies of files in the
   umbrella repo (`examples/projects/`) and in `jouleon-io` (`tests/`); `scripts/test-data.sh` and
   `scripts/check-all.sh` in the umbrella repo check them. Never edit a copy alone.

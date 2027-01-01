@@ -12,6 +12,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../encyclopedia/encyclopedia.dart';
+import '../encyclopedia/book_button.dart';
 import '../../developer_pages.dart';
 import '../../layout.dart';
 import '../../messages.dart';
@@ -977,7 +979,7 @@ class _PlotPageState extends ConsumerState<PlotPage> {
         ],
       ],
     );
-    final mode = SegmentedButton<PlotMode>(
+    final modes = SegmentedButton<PlotMode>(
       key: const Key('plot.mode'),
       showSelectedIcon: false,
       segments: [
@@ -991,6 +993,9 @@ class _PlotPageState extends ConsumerState<PlotPage> {
       selected: {s.mode},
       onSelectionChanged: (v) => ctl.setMode(v.first),
     );
+    final mode = s.mode == PlotMode.time
+        ? modes
+        : WithBook(Article.spectrumPower, child: modes);
     if (s.mode != PlotMode.time) {
       return _analysisView(data, s, ctl, lines, shown, [
         if (narrow) _menuButton(),

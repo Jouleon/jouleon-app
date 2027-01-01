@@ -11,6 +11,8 @@ import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../encyclopedia/encyclopedia.dart';
+import '../encyclopedia/book_button.dart';
 import '../../messages.dart';
 import '../../platform_android.dart';
 import '../../rust/api.dart';
@@ -289,11 +291,14 @@ class _MagneticsPageState extends ConsumerState<MagneticsPage> {
     final ind = project.study.inductor;
     final theme = Theme.of(context);
     final children = <Widget>[
-      OutlineHeading(
-        _transformer
-            ? context.l10n.magneticsTitleTransformer
-            : context.l10n.magneticsTitle,
-        key: const Key('magnetics.title'),
+      WithBook(
+        _transformer ? Article.transformerDesign : Article.inductorDesign,
+        child: OutlineHeading(
+          _transformer
+              ? context.l10n.magneticsTitleTransformer
+              : context.l10n.magneticsTitle,
+          key: const Key('magnetics.title'),
+        ),
       ),
       const SizedBox(height: 8),
       SegmentedButton<bool>(

@@ -7,6 +7,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../encyclopedia/encyclopedia.dart';
+import '../encyclopedia/book_button.dart';
 import '../../messages.dart';
 import '../../rust/api.dart';
 import '../../rust/schematic.dart';
@@ -480,6 +482,11 @@ class CircuitDevicesTable extends StatelessWidget {
           context.l10n.projectDevicesTitle,
           style: theme.textTheme.titleSmall,
         ),
+        CalculationSteps([
+          Article.lossesFromWaveforms,
+          overTime ? Article.temperatureCourse : Article.junctionTemperature,
+          if (thermalNodes.isNotEmpty) Article.thermalNetwork,
+        ]),
         Text(
           [
             context.l10n.projectDevicesSum(formatSi(sum, 'W')),

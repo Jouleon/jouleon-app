@@ -4,6 +4,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../encyclopedia/encyclopedia.dart';
+import '../encyclopedia/book_button.dart';
 import '../../../l10n/l10n.dart';
 import '../../messages.dart';
 import '../../platform_android.dart';
@@ -179,7 +181,10 @@ class _StrayFieldCardState extends ConsumerState<StrayFieldCard> {
       key: const Key('field.stray'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        OutlineHeading(l.field2dStrayTitle),
+        WithBook(
+          Article.fieldMagnetic,
+          child: OutlineHeading(l.field2dStrayTitle),
+        ),
         const SizedBox(height: 4),
         Text(l.field2dStrayHint, style: small),
         const SizedBox(height: 12),

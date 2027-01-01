@@ -13,6 +13,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../encyclopedia/encyclopedia.dart';
+import '../encyclopedia/book_button.dart';
 import '../../rust/api.dart';
 import '../../rust/optimizer.dart';
 import '../../rust/params.dart';
@@ -162,7 +164,10 @@ class _OptimizerPageState extends ConsumerState<OptimizerPage> {
     final s = project.optimizer;
     final theme = Theme.of(context);
     final children = <Widget>[
-      OutlineHeading(context.l10n.optimizerTitle),
+      WithBook(
+        Article.optimizer,
+        child: OutlineHeading(context.l10n.optimizerTitle),
+      ),
       const SizedBox(height: 8),
     ];
     if (s == null) {
@@ -477,7 +482,13 @@ class _OptimizeSection extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        OutlineHeading(context.l10n.optimizerOptimizeHeading, level: 2),
+        WithBook(
+          Article.optimizer,
+          child: OutlineHeading(
+            context.l10n.optimizerOptimizeHeading,
+            level: 2,
+          ),
+        ),
         const SizedBox(height: 8),
         SurrogateOptionsPanel(enabled: !running),
         const SizedBox(height: 8),

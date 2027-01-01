@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../encyclopedia/encyclopedia_dialog.dart';
 import '../../../l10n/l10n.dart';
 import '../../about.dart';
 import '../../crash_report.dart' show openExternalProvider;
@@ -523,6 +524,15 @@ class HelpPage extends StatelessWidget {
             const SizedBox(height: 16),
           ],
           _GuideLink(anchor: '', label: l10n.helpGuideFullLabel),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              key: const Key('help.encyclopedia'),
+              icon: const Icon(Icons.menu_book_outlined),
+              label: Text(l10n.helpEncyclopediaButton),
+              onPressed: () => showEncyclopedia(context),
+            ),
+          ),
           const SizedBox(height: 16),
           for (final s in sections) ...[
             OutlineHeading(s.heading, level: 2),
