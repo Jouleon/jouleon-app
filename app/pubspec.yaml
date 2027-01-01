@@ -81,3 +81,6 @@ flutter:
     # Digital controller in C over Python, saved to a folder from the start page (copy of
     # examples/c_controller/ of the repo jouleon-python, compared by the same script).
     - assets/examples/c-controller/
+    # Articles about the calculations (copy of bundle/encyclopedia.json of the repo
+    # jouleon-encyclopedia, compared by scripts/encyclopedia.sh).
+    - assets/encyclopedia/
