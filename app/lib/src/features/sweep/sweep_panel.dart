@@ -14,6 +14,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../device_limits.dart';
 import '../../rust/optimizer.dart';
 import '../../units.dart';
+import '../encyclopedia/book_button.dart';
+import '../encyclopedia/encyclopedia.dart';
 import '../project/project_controller.dart';
 import '../results/results_format.dart' show resultDeviceLabel;
 import '../schematic/schematic_api.dart';
@@ -135,6 +137,9 @@ class SweepPanel extends ConsumerWidget {
               // Read the project at press time: an edit of the same frame counts.
               onPressed: () => set(null),
             ),
+            // The optimizer page has the symbol in its heading.
+            if (kind != SweepPanelKind.optimizer)
+              const BookButton(Article.optimizer),
             Text(
               l.sweepGridSize(total),
               key: const Key('sweep.total'),
