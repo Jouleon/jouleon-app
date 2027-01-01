@@ -485,6 +485,7 @@ class CircuitDevicesTable extends StatelessWidget {
         CalculationSteps([
           Article.lossesFromWaveforms,
           overTime ? Article.temperatureCourse : Article.junctionTemperature,
+          if (thermalNodes.isNotEmpty) Article.thermalNetwork,
         ]),
         Text(
           [
