@@ -127,13 +127,14 @@ installs are signed with the same key only if both come from the release workflo
 between them may need an uninstall first (the app data is removed with it, so save your
 projects outside the app before).
 
-On a phone or a narrow tablet (since 3.17.6) the **tabs** with the pages fill the screen, and the **conversation** opens from a round
+Since 3.17.6, on a phone or a narrow tablet the **tabs** with the pages fill the screen, and the **conversation** opens from a round
 button that floats above every tab. Drag the button to where it is not in the way: it moves to the
 nearer side and stays there, also after a restart. A dot on it says that the assistant asks whether
 to apply a change. A tap opens a card over the tab. It starts with
 the conversation and its input line; "Help" shows the help of the tab behind it, and "Articles" explains how Jouleon
 calculates. The cross, a tap next to the card or Android's "back" closes it. From the tabs, "back"
-leaves the app and asks first if the project has unsaved changes. "+" opens a page. The menu button
+leaves the app and asks first if the project has unsaved changes. Leaving the app this way ends a
+running calculation; the home button keeps it running. "+" opens a page. The menu button
 in the conversation opens the sidebar with "New…", "Open…", the recent projects, the conversations,
 help and settings. Until a project is open, the conversation with the start page fills the screen.
 Tablets with enough width show conversation and tabs side by side like the desktop, see
