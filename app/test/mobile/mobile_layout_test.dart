@@ -1,6 +1,6 @@
 // Phone layout (V11-APP-01, jouleon/jouleon#384): the app at 360x640 and 412x915 dp portrait and
 // 640x360 and 915x412 dp landscape. The conversation is the start page, tabs open full screen,
-// "back" returns to the conversation. All of it must work without layout overflow (an overflow
+// and the conversation floats above them as a bubble (test/shell/chat_bubble_test.dart). All of it must work without layout overflow (an overflow
 // fails the test on its own).
 // Needs the native library, see test/support/rust_library.dart (the project workspace calls
 // Rust).
@@ -218,7 +218,7 @@ void main() {
             size.width,
           );
           await scrollThrough(tester);
-          expectTouchTarget(tester, find.byKey(const Key('side.chat')));
+          expectTouchTarget(tester, find.byKey(const Key('chat.bubble')));
           expectTouchTarget(tester, find.byKey(Key('tab.${view.name}')));
           expectTouchTarget(tester, find.byKey(Key('tab.${view.name}.close')));
           await back(tester);
@@ -236,8 +236,8 @@ void main() {
         await tester.tap(showTabs);
         await tester.pumpAndSettle();
         expect(hit('view.${AppView.values.last.name}'), findsOneWidget);
-        // The first entry of the bar leads back as well.
-        await tap(tester, 'side.chat');
+        // The bubble leads back as well.
+        await tap(tester, 'chat.bubble');
         expect(hit('assistant.input'), findsOneWidget);
         // In the conversation "back" is the system's (leaves the app).
         expect(
@@ -280,7 +280,7 @@ void main() {
         expect(find.byKey(const Key('schematic.palette')), findsOneWidget);
         expect(find.byKey(const Key('schematic.touch.view')), findsOneWidget);
         // Help of the shown page, from the drawer.
-        await tap(tester, 'side.chat');
+        await tap(tester, 'chat.bubble');
         await drawer(tester, 'sidebar.help');
         expect(find.byKey(const Key('help.schematic')), findsOneWidget);
         await scrollThrough(tester);
@@ -363,8 +363,8 @@ void main() {
         await tapTab(tester, AppView.results);
         expect(find.byKey(const Key('results.totalW')), findsOne);
 
-        // A command in the conversation: the tab does not cover it.
-        await back(tester);
+        // A command in the conversation: its card stays open.
+        await tap(tester, 'chat.bubble');
         await tester.enterText(
           find.byKey(const Key('assistant.input')),
           '/iout 25',
@@ -374,7 +374,7 @@ void main() {
         await letRustRun(tester);
         await tester.pumpAndSettle();
         expect(hit('assistant.input'), findsOneWidget);
-        expect(hit('side.panel'), findsNothing);
+        expect(hit('view.results'), findsNothing);
         await scrollThrough(tester);
         final show = find.byKey(const Key('result.show'));
         await tester.ensureVisible(show);
@@ -475,7 +475,7 @@ void main() {
         // The settings of a local model fit as well.
         await openView(tester, AppView.settings);
         await scrollThrough(tester);
-        await back(tester);
+        await tap(tester, 'chat.bubble');
         // The conversation is still there (the list was scrolled to its start above).
         await tester.dragUntilVisible(
           find.byKey(const Key('assistant.answer.0')),
@@ -540,7 +540,7 @@ void main() {
       // Unsaved changes: the prompt fits as well.
       await tester.enterText(find.byKey(const Key('project.name')), 'Handy');
       await tester.pumpAndSettle();
-      await tap(tester, 'side.chat');
+      await tap(tester, 'chat.bubble');
       await menu('menu.new');
       expect(find.byKey(const Key('dialog.unsaved')), findsOneWidget);
       await tap(tester, 'dialog.unsaved.cancel');
@@ -647,8 +647,19 @@ void main() {
         await tapFieldTab(tester, tab);
         await scrollThrough(tester);
       }
-      await back(tester);
+      await tap(tester, 'chat.bubble');
       expect(hit('assistant.input'), findsOneWidget);
+      // On the small one the card covers the tab bar; "back" closes it.
+      expect(hit('side.tabs'), size.height < 400 ? findsNothing : findsOne);
+      await scrollThrough(tester);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 200 * 2.625);
+      await tester.enterText(find.byKey(const Key('assistant.input')), '/');
+      await tester.pumpAndSettle();
+      expect(hit('assistant.input'), findsOneWidget);
+      tester.view.resetViewInsets();
+      await tester.pumpAndSettle();
+      await back(tester);
+      expect(hit('view.field'), findsOneWidget);
     });
   }
 }

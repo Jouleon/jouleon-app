@@ -105,7 +105,7 @@ class _TabBar extends ConsumerWidget {
       height: shellBarHeight,
       child: Row(
         children: [
-          if (narrow)
+          if (narrow && !ref.watch(chatBubbleProvider))
             // The first tab: the conversation.
             Tooltip(
               message: l.shellShowChat,
