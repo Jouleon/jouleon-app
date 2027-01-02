@@ -4586,6 +4586,8 @@
   "@shellTabChat": {"description": "The conversation: first tab in a narrow window, and first page of the floating button (Android)."},
   "shellBubbleOpen": "Chat, Hilfe und Wissen öffnen",
   "@shellBubbleOpen": {"description": "Screen reader label of the floating button over the tabs (Android)."},
+  "shellBubbleWaiting": "Chat öffnen, eine Frage wartet auf Antwort",
+  "@shellBubbleWaiting": {"description": "Screen reader label of the floating button while the assistant asks whether to apply a change (Android)."},
   "shellBubbleClose": "Zurück zum Reiter",
   "@shellBubbleClose": {"description": "Tooltip: close the card that the floating button opened over the tab (Android)."},
   "shellBubbleEncyclopedia": "Wissen",

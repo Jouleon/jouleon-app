@@ -9,6 +9,7 @@ import '../features/encyclopedia/encyclopedia_dialog.dart';
 import '../features/help/help_page.dart';
 import '../layout.dart';
 import '../widgets/segment_label.dart';
+import 'conversation.dart';
 import 'side_panel.dart' show shellBarHeight;
 import 'side_tabs.dart';
 
@@ -32,9 +33,10 @@ class ChatBubble extends ConsumerStatefulWidget {
 
   final VoidCallback onPressed;
 
-  /// Diameter and distance from the edges in logical pixels.
+  /// Diameter and distance from the edges in logical pixels. Nearer to the left edge a drag would
+  /// open the sidebar of the phone.
   static const size = 56.0;
-  static const margin = 12.0;
+  static const margin = 20.0;
 
   @override
   ConsumerState<ChatBubble> createState() => _ChatBubbleState();
@@ -47,6 +49,15 @@ class _ChatBubbleState extends ConsumerState<ChatBubble> {
   @override
   Widget build(BuildContext context) {
     final place = ref.watch(sideTabsProvider.select((s) => s.bubble));
+    final l = context.l10n;
+    // The assistant waits for an answer: a change it may not apply by itself.
+    final waiting = ref.watch(
+      conversationProvider.select(
+        (entries) => entries.any(
+          (e) => e is ChangeEntry && e.phase == ChangePhase.pending,
+        ),
+      ),
+    );
     final scheme = Theme.of(context).colorScheme;
     const margin = ChatBubble.margin;
     return LayoutBuilder(
@@ -95,7 +106,7 @@ class _ChatBubbleState extends ConsumerState<ChatBubble> {
                 },
                 onPanCancel: () => setState(() => _drag = null),
                 child: Semantics(
-                  label: context.l10n.shellBubbleOpen,
+                  label: waiting ? l.shellBubbleWaiting : l.shellBubbleOpen,
                   button: true,
                   child: Material(
                     key: const Key('chat.bubble'),
@@ -107,9 +118,15 @@ class _ChatBubbleState extends ConsumerState<ChatBubble> {
                       onTap: widget.onPressed,
                       child: SizedBox.square(
                         dimension: ChatBubble.size,
-                        child: Icon(
-                          Icons.chat_bubble_outline,
-                          color: scheme.onPrimaryContainer,
+                        child: Center(
+                          child: Badge(
+                            key: const Key('chat.bubble.waiting'),
+                            isLabelVisible: waiting,
+                            child: Icon(
+                              Icons.chat_bubble_outline,
+                              color: scheme.onPrimaryContainer,
+                            ),
+                          ),
                         ),
                       ),
                     ),
@@ -142,8 +159,9 @@ class _BubbleCardState extends ConsumerState<BubbleCard> {
   /// Help page chosen here; `null`: the one of the shown tab.
   HelpTopic? _topic;
 
-  /// The pages opened so far; the encyclopedia keeps its article.
-  final _built = <BubblePage>{};
+  /// The pages opened so far; the encyclopedia keeps its article. The conversation is always
+  /// there: without a place it would lose what was typed.
+  final _built = {BubblePage.chat};
 
   void _close() => ref.read(sideTabsProvider.notifier).showChat(false);
 
@@ -170,10 +188,16 @@ class _BubbleCardState extends ConsumerState<BubbleCard> {
       child: Stack(
         alignment: Alignment.bottomCenter,
         children: [
-          ModalBarrier(
-            color: scheme.scrim.withValues(alpha: 0.32),
-            onDismiss: _close,
-            semanticsLabel: l.shellBubbleClose,
+          // Not a ModalBarrier, which would hide the tab bar from a screen reader.
+          GestureDetector(
+            key: const Key('bubble.scrim'),
+            behavior: HitTestBehavior.opaque,
+            excludeFromSemantics: true,
+            onTap: _close,
+            child: ColoredBox(
+              color: scheme.scrim.withValues(alpha: 0.32),
+              child: const SizedBox.expand(),
+            ),
           ),
           Padding(
             padding: EdgeInsets.only(top: h >= _tallHeight ? h * 0.1 : 0),

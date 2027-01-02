@@ -127,9 +127,10 @@ installs are signed with the same key only if both come from the release workflo
 between them may need an uninstall first (the app data is removed with it, so save your
 projects outside the app before).
 
-On a phone the **tabs** with the pages fill the screen, and the **conversation** opens from a round
+On a phone or a narrow tablet the **tabs** with the pages fill the screen, and the **conversation** opens from a round
 button that floats above every tab. Drag the button to where it is not in the way: it moves to the
-nearer side and stays there, also after a restart. A tap opens a card over the tab. It starts with
+nearer side and stays there, also after a restart. A dot on it says that the assistant asks whether
+to apply a change. A tap opens a card over the tab. It starts with
 the conversation and its input line; "Help" shows the help of the tab behind it, and "Articles" explains how Jouleon
 calculates. The cross, a tap next to the card or Android's "back" closes it. From the tabs, "back"
 leaves the app and asks first if the project has unsaved changes. "+" opens a page. The menu button
@@ -1988,8 +1989,9 @@ The assistant is **not needed**: without it everything works in the tabs and wit
 | Ctrl+Z, Ctrl+Y, Ctrl+Enter | undo, redo, calculate, while "Project" or "Results" is shown; in the input line, undo and redo are for its text |
 
 A window narrower than 840 px shows one column at a time: the button with the number of open tabs
-leads to the tabs, the speech bubble back to the conversation. Phones work the same way, with the
-sidebar behind the menu button at the top left. In the web demo the browser keeps Ctrl+T, Ctrl+W,
+leads to the tabs, the speech bubble back to the conversation. In the Android app the conversation
+opens from the floating button instead, see [section 1](#1-install). On a phone the
+sidebar is behind the menu button at the top left. In the web demo the browser keeps Ctrl+T, Ctrl+W,
 Ctrl+Tab and Ctrl+N for itself.
 
 ### Commands

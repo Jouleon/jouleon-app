@@ -17,6 +17,7 @@ import '../features/project/project_controller.dart';
 import '../features/project/project_io.dart';
 import '../features/project/project_page.dart';
 import '../features/results/results_view.dart';
+import '../features/schematic/schematic_page.dart' show confirmDiscardDrawing;
 import '../features/schematic/schematic_project.dart';
 import '../features/settings/settings_page.dart' show McpStatusIndicator;
 import '../features/start/start_panel.dart' show startVisibleProvider;
@@ -215,7 +216,12 @@ class _AssistantShellState extends ConsumerState<AssistantShell> {
     if (!overTabs) return _tabs.showChat(true);
     if (ref.read(sideTabsProvider).chatInFront) return _tabs.showChat(false);
     final confirm = ref.read(projectActionsProvider).confirmDiscard;
-    if (await confirm?.call() ?? true) await SystemNavigator.pop();
+    if (!(await confirm?.call() ?? true) || !mounted) return;
+    if (ref.read(unsavedDrawingProvider) &&
+        !await confirmDiscardDrawing(context)) {
+      return;
+    }
+    await SystemNavigator.pop();
   }
 
   Widget _columns(
@@ -311,7 +317,7 @@ class _AssistantShellState extends ConsumerState<AssistantShell> {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                SidePanel(menu: _panelMenu, narrow: narrow),
+                SidePanel(menu: _panelMenu, narrow: narrow, covered: card),
                 if (bubble && !showChat && !card)
                   Positioned.fill(
                     // The tab bar stays free.

@@ -36,6 +36,31 @@ import 'schematic_run.dart';
 import 'schematic_texts.dart';
 import 'template_schematic_view.dart';
 
+/// Asks whether the unsaved drawing of the editor may be lost; `true` if so.
+Future<bool> confirmDiscardDrawing(BuildContext context) async {
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (c) => AlertDialog(
+      key: const Key('schematic.unsaved'),
+      title: Text(c.l10n.schematicUnsavedTitle),
+      content: Text(c.l10n.schematicUnsavedMessage),
+      actions: [
+        TextButton(
+          key: const Key('schematic.unsaved.cancel'),
+          onPressed: () => Navigator.pop(c, false),
+          child: Text(c.l10n.schematicUnsavedCancel),
+        ),
+        FilledButton(
+          key: const Key('schematic.unsaved.discard'),
+          onPressed: () => Navigator.pop(c, true),
+          child: Text(c.l10n.schematicUnsavedDiscard),
+        ),
+      ],
+    ),
+  );
+  return ok ?? false;
+}
+
 class SchematicPage extends ConsumerStatefulWidget {
   const SchematicPage({super.key});
 
@@ -59,27 +84,7 @@ class SchematicPageState extends ConsumerState<SchematicPage> {
     // A linked document lives in the project; replacing it here loses nothing.
     if (ref.read(schematicLinkedProvider)) return true;
     if (!ref.read(schematicProvider).dirty) return true;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (c) => AlertDialog(
-        key: const Key('schematic.unsaved'),
-        title: Text(c.l10n.schematicUnsavedTitle),
-        content: Text(c.l10n.schematicUnsavedMessage),
-        actions: [
-          TextButton(
-            key: const Key('schematic.unsaved.cancel'),
-            onPressed: () => Navigator.pop(c, false),
-            child: Text(c.l10n.schematicUnsavedCancel),
-          ),
-          FilledButton(
-            key: const Key('schematic.unsaved.discard'),
-            onPressed: () => Navigator.pop(c, true),
-            child: Text(c.l10n.schematicUnsavedDiscard),
-          ),
-        ],
-      ),
-    );
-    return ok ?? false;
+    return confirmDiscardDrawing(context);
   }
 
   Future<void> newDocument() async {

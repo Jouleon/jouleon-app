@@ -5,8 +5,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jouleon/src/features/project/project_controller.dart';
+import 'package:jouleon/src/features/schematic/schematic_controller.dart';
 import 'package:jouleon/src/rust/frb_generated.dart';
+import 'package:jouleon/src/rust/schematic.dart' show schematicFromSpice;
 import 'package:jouleon/src/shell/app_view.dart';
+import 'package:jouleon/src/shell/chat_bubble.dart';
+import 'package:jouleon/src/shell/conversation.dart';
 import 'package:jouleon/src/shell/side_tabs.dart';
 import 'package:jouleon/src/web/web_services.dart' show webDemoProvider;
 import 'package:material_ui/material_ui.dart';
@@ -16,6 +20,7 @@ import '../support/rust_library.dart';
 import 'shell_support.dart';
 
 const phone = Size(412, 915);
+const margin = ChatBubble.margin;
 
 void main() {
   setUpAll(() async {
@@ -129,11 +134,11 @@ void main() {
     final app = await withTabs(tester);
     final bar = tester.getRect(key('side.tabs')).bottom;
     final before = tester.getRect(key('chat.bubble'));
-    expect(before.right, 412 - 12);
+    expect(before.right, 412 - margin);
     await tester.drag(key('chat.bubble'), const Offset(-250, -300));
     await tester.pumpAndSettle();
     final after = tester.getRect(key('chat.bubble'));
-    expect(after.left, 12);
+    expect(after.left, margin);
     expect(after.top, closeTo(before.top - 300, 40));
     expect(hit('assistant.input'), findsNothing, reason: 'a drag is no tap');
 
@@ -145,15 +150,15 @@ void main() {
     await tester.drag(key('chat.bubble'), const Offset(-900, -2000));
     await tester.pumpAndSettle();
     expect(tester.getRect(key('chat.bubble')).top, greaterThan(bar));
-    expect(tester.getRect(key('chat.bubble')).left, 12);
+    expect(tester.getRect(key('chat.bubble')).left, margin);
     await tester.drag(key('chat.bubble'), const Offset(900, 2000));
     await tester.pumpAndSettle();
-    expect(tester.getRect(key('chat.bubble')).bottom, 915 - 12);
+    expect(tester.getRect(key('chat.bubble')).bottom, 915 - margin);
 
     // Turned to landscape it is on the screen as well.
     setWindowSize(tester, const Size(915, 412));
     await tester.pumpAndSettle();
-    expect(tester.getRect(key('chat.bubble')).bottom, 412 - 12);
+    expect(tester.getRect(key('chat.bubble')).bottom, 412 - margin);
     await app.tap('chat.bubble');
     expect(hit('assistant.input'), findsOneWidget);
     await app.tap('bubble.close');
@@ -194,6 +199,94 @@ void main() {
     await app.tap('dialog.unsaved.discard');
     expect(calls, contains('SystemNavigator.pop'));
     expectNoFrameworkError(tester);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
+  testWidgets('what was typed survives every way out of the card', (
+    tester,
+  ) async {
+    final app = await withTabs(tester, size: const Size(800, 1280));
+    await app.tap('chat.bubble');
+    await tester.enterText(key('assistant.input'), 'draft');
+    await app.tap('bubble.page.help');
+    await app.tap('bubble.close');
+    // Turned, the tablet has both columns.
+    setWindowSize(tester, const Size(1280, 800));
+    await tester.pumpAndSettle();
+    expect(find.text('draft').hitTestable(), findsOneWidget);
+    setWindowSize(tester, const Size(800, 1280));
+    await tester.pumpAndSettle();
+    await app.tap('chat.bubble');
+    expect(find.text('draft').hitTestable(), findsOneWidget);
+    // Without a tab the conversation fills the screen.
+    await app.tap('bubble.page.help');
+    for (final v in [...app.tabs.open]) {
+      app.tabsCtl.close(v);
+    }
+    await tester.pumpAndSettle();
+    expect(find.text('draft').hitTestable(), findsOneWidget);
+    app.tabsCtl.popUp(AppView.field);
+    await tester.pumpAndSettle();
+    expect(key('bubble.card'), findsOneWidget);
+    expect(find.text('draft').hitTestable(), findsOneWidget);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
+  testWidgets('the card takes the keyboard from the tab, the tab bar stays '
+      'readable', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final app = await withTabs(tester);
+    app.tabsCtl.open(AppView.project);
+    await tester.pumpAndSettle();
+    await tester.tap(key('project.name'));
+    await tester.pumpAndSettle();
+    expect(tester.testTextInput.isVisible, isTrue);
+    expect(find.semantics.byLabel('Projekt'), findsWidgets);
+    app.tabsCtl.showChat(true);
+    await tester.pumpAndSettle();
+    expect(tester.testTextInput.isVisible, isFalse);
+    expect(find.semantics.byLabel('Projekt'), findsWidgets);
+    await tester.tapAt(const Offset(200, 80));
+    await tester.pumpAndSettle();
+    expect(key('bubble.card'), findsNothing, reason: 'a tap beside the card');
+    semantics.dispose();
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
+  testWidgets('"back" asks before an own drawing is lost', (tester) async {
+    final app = await withTabs(tester);
+    app.container
+        .read(schematicProvider.notifier)
+        .commit(schematicFromSpice(text: 'RC\nR1 a 0 1k\n.end\n'));
+    await tester.pumpAndSettle();
+    expect(await back(tester), isFalse);
+    await app.tap('schematic.unsaved.cancel');
+    expect(hit('chat.bubble'), findsOneWidget);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
+  testWidgets('a waiting question shows on the bubble; at the left side a drag '
+      'moves it, not the sidebar', (tester) async {
+    final app = await withTabs(
+      tester,
+      memory: const SideTabsMemory(bubble: (left: true, y: 0.5)),
+    );
+    bool waiting() =>
+        tester.widget<Badge>(key('chat.bubble.waiting')).isLabelVisible;
+    expect(waiting(), isFalse);
+    final chat = app.container.read(conversationProvider.notifier);
+    final id = chat.addChange(
+      const [],
+      byAssistant: true,
+      phase: ChangePhase.pending,
+    );
+    await tester.pumpAndSettle();
+    expect(waiting(), isTrue);
+    chat.changePhase(id, ChangePhase.discarded);
+    await tester.pumpAndSettle();
+    expect(waiting(), isFalse);
+
+    final at = tester.getRect(key('chat.bubble')).centerLeft;
+    await tester.dragFrom(at + const Offset(1, 0), const Offset(300, 0));
+    await tester.pumpAndSettle();
+    expect(key('shell.drawer'), findsNothing);
+    expect(app.tabs.bubble.left, isFalse);
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
   testWidgets('from the start page "back" and the bubble lead to the start '

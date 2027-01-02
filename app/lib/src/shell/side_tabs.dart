@@ -443,6 +443,7 @@ class SideTabs extends Notifier<SideTabsState> {
         news: {...state.news}..remove(view),
         closed: {...state.closed}..remove(view),
         chatInFront: false,
+        bubblePage: BubblePage.chat,
       ),
     );
     _addDueCircuitTabs(view);
@@ -500,6 +501,7 @@ class SideTabs extends Notifier<SideTabsState> {
         news: ({...state.news}..removeAll(gone))..remove(active),
         closed: {...state.closed, ...gone},
         expanded: open.isEmpty ? false : null,
+        bubblePage: open.isEmpty ? BubblePage.chat : null,
       ),
     );
   }
@@ -529,8 +531,9 @@ class SideTabs extends Notifier<SideTabsState> {
   void showChat(bool chat) => state = state.copyWith(
     chatInFront: chat,
     expanded: false,
-    // Whoever asks for the conversation must not get the help.
-    bubblePage: chat ? BubblePage.chat : null,
+    // The bubble always starts with the conversation, and whoever asks for it must not get the
+    // help.
+    bubblePage: BubblePage.chat,
   );
 
   /// Chooses the page of the bubble's card.
