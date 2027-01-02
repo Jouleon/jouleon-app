@@ -10,6 +10,7 @@ import 'src/error_log.dart';
 import 'src/features/mcp/mcp_controller.dart' show JsonMcpSettingsStore;
 import 'src/features/assistant/assistant_settings.dart';
 import 'src/features/settings/language_settings.dart';
+import 'src/features/settings/theme_settings.dart';
 import 'src/platform_android.dart';
 import 'src/rust/frb_generated.dart';
 import 'src/shell/side_tabs.dart';
@@ -36,8 +37,10 @@ Future<void> main() async {
   reporter.note(
     'app start: Jouleon ${reporter.version} · ${platformDescription()}',
   );
-  // The stored interface language is read before the first frame (no flash of the wrong one).
+  // The stored interface language and colours are read before the first frame (no flash of the
+  // wrong ones).
   final language = await const JsonLanguageStore().load();
+  final colors = await const JsonColorThemeStore().load();
   // The side tabs of each project.
   final sideTabs = await const JsonSideTabsStore().load();
   runApp(
@@ -45,6 +48,7 @@ Future<void> main() async {
       overrides: [
         if (language != null)
           initialLanguageProvider.overrideWithValue(language),
+        if (colors != null) initialColorThemeProvider.overrideWithValue(colors),
         initialSideTabsProvider.overrideWithValue(sideTabs),
       ],
       child: const JouleonApp(),

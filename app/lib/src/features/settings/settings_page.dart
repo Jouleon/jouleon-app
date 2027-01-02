@@ -1,4 +1,4 @@
-// Settings screen: the interface language (V23-APP-01), the MCP server hosted by the app
+// Settings screen: the interface language (V23-APP-01), the colour theme, the MCP server hosted by the app
 // (P3-APP-06, desktop only), the built-in assistant (P6-APP-01) with the saved conversations, and
 // the user library with the datasheet import.
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -17,6 +17,7 @@ import '../datasheet/datasheet_import.dart';
 import '../mcp/mcp_controller.dart';
 import '../workspace/workspace_card.dart';
 import 'language_settings.dart';
+import 'theme_settings.dart';
 
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
@@ -42,6 +43,8 @@ class SettingsPage extends StatelessWidget {
                 ),
                 const SizedBox(height: 16),
                 const LanguageCard(),
+                const SizedBox(height: 16),
+                const ColorThemeCard(),
                 const SizedBox(height: 16),
                 const CircuitTabsCard(),
                 const SizedBox(height: 16),
@@ -117,6 +120,59 @@ class LanguageCard extends ConsumerWidget {
             ),
             const SizedBox(height: 8),
             Text(l10n.settingsLanguageHint, style: theme.textTheme.bodySmall),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Choice of the colours: System / Light / Dark / Future. Takes effect at once.
+class ColorThemeCard extends ConsumerWidget {
+  const ColorThemeCard({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            OutlineHeading(l10n.settingsThemeLabel, level: 2),
+            const SizedBox(height: 12),
+            LayoutBuilder(
+              builder: (context, box) {
+                // On a phone the four names do not fit side by side.
+                final narrow = box.maxWidth < 480;
+                return SegmentedButton<AppColorTheme>(
+                  key: const Key('settings.theme'),
+                  showSelectedIcon: false,
+                  direction: narrow ? Axis.vertical : Axis.horizontal,
+                  // The round ends of the default shape would cut the first and the last name.
+                  style: narrow
+                      ? SegmentedButton.styleFrom(
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        )
+                      : null,
+                  segments: [
+                    for (final t in AppColorTheme.values)
+                      ButtonSegment(value: t, label: Text(t.label(l10n))),
+                  ],
+                  selected: {ref.watch(colorThemeProvider)},
+                  onSelectionChanged: (s) =>
+                      ref.read(colorThemeProvider.notifier).set(s.first),
+                );
+              },
+            ),
+            const SizedBox(height: 8),
+            Text(
+              l10n.settingsThemeHint,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
           ],
         ),
       ),

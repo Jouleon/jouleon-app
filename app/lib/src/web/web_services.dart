@@ -20,6 +20,7 @@ import '../features/plot/plot_export.dart';
 import '../features/report/report_export.dart';
 import '../features/schematic/schematic_api.dart';
 import '../features/settings/language_settings.dart';
+import '../features/settings/theme_settings.dart';
 import '../features/workspace/workspace_config.dart';
 import '../shell/app_view.dart';
 import '../shell/side_tabs.dart';
@@ -186,6 +187,15 @@ class MemoryLanguageStore implements LanguageStore {
   Future<void> save(AppLanguage language) async {}
 }
 
+/// The colours of this visit only.
+class MemoryColorThemeStore implements ColorThemeStore {
+  @override
+  Future<AppColorTheme?> load() async => null;
+
+  @override
+  Future<void> save(AppColorTheme theme) async {}
+}
+
 /// Tabs and panel width of this visit only.
 class NoSideTabsStore implements SideTabsStore {
   const NoSideTabsStore();
@@ -285,6 +295,7 @@ List<Override> webDemoOverrides({
   ),
   recentFilesStoreProvider.overrideWithValue(MemoryRecentFilesStore()),
   languageStoreProvider.overrideWithValue(MemoryLanguageStore()),
+  colorThemeStoreProvider.overrideWithValue(MemoryColorThemeStore()),
   userLibraryStoreProvider.overrideWithValue(const EmptyUserLibraryStore()),
   detailedDeviceStoreProvider.overrideWithValue(MemoryDetailedDeviceStore()),
   // No Git in the browser: never a workspace.

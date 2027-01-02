@@ -55,7 +55,7 @@ class PlotSeries {
   /// Source of the samples for a view, see [PlotDecimator].
   final PlotDecimator decimate;
 
-  /// Line colour; `null` picks one from [plotPalette].
+  /// Line colour; `null` picks one from [plotColorsOf].
   final Color? color;
 
   /// Draws a dashed line without sample dots, e.g. for a limit.
@@ -107,6 +107,29 @@ const List<Color> plotPalette = [
   Color(0xFF666666),
   Color(0xFFE7298A),
 ];
+
+/// The plot colours of a theme that has its own; [plotColorsOf] reads those of the series.
+class PlotColors extends ThemeExtension<PlotColors> {
+  const PlotColors(this.series, {required this.cursorB});
+
+  /// As many colours as [plotPalette], and each for the same purpose.
+  final List<Color> series;
+
+  /// Cursor B; cursor A has the error colour of the theme.
+  final Color cursorB;
+
+  @override
+  PlotColors copyWith({List<Color>? series, Color? cursorB}) =>
+      PlotColors(series ?? this.series, cursorB: cursorB ?? this.cursorB);
+
+  @override
+  PlotColors lerp(PlotColors? other, double t) =>
+      other == null || t < 0.5 ? this : other;
+}
+
+/// The series colours of [theme]: [plotPalette], unless it has its own.
+List<Color> plotColorsOf(ThemeData theme) =>
+    theme.extension<PlotColors>()?.series ?? plotPalette;
 
 /// Y range that fits the y extent of all [samples] plus [margin] (fraction of the extent) on
 /// each side. Non-finite extents (empty series, gaps only) are ignored. A flat line gets ±10 %
@@ -510,13 +533,16 @@ class LinePlotState extends State<LinePlot> {
     return KeyEventResult.handled;
   }
 
-  List<Color> _colors(ThemeData theme) => [
-    for (var i = 0; i < widget.series.length; i++)
-      widget.series[i].color ??
-          (widget.series.length == 1
-              ? theme.colorScheme.primary
-              : plotPalette[i % plotPalette.length]),
-  ];
+  List<Color> _colors(ThemeData theme) {
+    final palette = plotColorsOf(theme);
+    return [
+      for (var i = 0; i < widget.series.length; i++)
+        widget.series[i].color ??
+            (widget.series.length == 1
+                ? theme.colorScheme.primary
+                : palette[i % palette.length]),
+    ];
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -627,7 +653,9 @@ class LinePlotState extends State<LinePlot> {
                             cursorA: widget.cursorA,
                             cursorB: widget.cursorB,
                             cursorAColor: theme.colorScheme.error,
-                            cursorBColor: theme.colorScheme.tertiary,
+                            cursorBColor:
+                                theme.extension<PlotColors>()?.cursorB ??
+                                theme.colorScheme.tertiary,
                             marks: widget.marks,
                             markColor: theme.colorScheme.onSurface,
                             markFill: theme.colorScheme.surfaceContainerHigh,

@@ -298,6 +298,11 @@ design decisions: from your own library (see
 datasheets. The switching energies hold for the gate resistor, the gate voltages and the 25 °C that
 the description names.
 
+**Colour theme.** "Settings" → "Colour theme" offers "System", "Light", "Dark" and "Future".
+"Future" is the default: the colours of the Android app Jouleon Simple Schematic (navy, gold and
+ivory), also for the curves of the plots. With "System" Jouleon is light or dark as the operating
+system is set. The choice applies immediately and is remembered. The PDF report always has its own colours on white.
+
 **Language.** "Settings" → "Language" offers "System", "Deutsch" and
 "English". The choice applies immediately and is remembered in the settings. With "System"
 Jouleon follows the language of the operating system; if that is neither German nor English, it

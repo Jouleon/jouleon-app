@@ -3,13 +3,10 @@
 //
 // The choice feeds `MaterialApp.locale` (see app.dart), so switching needs no restart. Project
 // files are language-neutral and never store it.
-import 'dart:convert';
-import 'dart:io';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../project/project_io.dart' show jouleonConfigFile;
+import 'app_settings_file.dart';
 
 /// The user's choice of the interface language.
 enum AppLanguage {
@@ -43,42 +40,21 @@ abstract interface class LanguageStore {
   Future<void> save(AppLanguage language);
 }
 
-/// Stores the choice as JSON in [jouleonConfigFile] `app_settings.json`. Does nothing under
-/// `flutter test`, so tests never read or change the developer's own settings.
+/// Stores the choice in [AppSettingsFile].
 class JsonLanguageStore implements LanguageStore {
-  const JsonLanguageStore();
+  const JsonLanguageStore([this._file = const AppSettingsFile()]);
 
-  File? _file() => Platform.environment.containsKey('FLUTTER_TEST')
-      ? null
-      : jouleonConfigFile('app_settings.json');
+  final AppSettingsFile _file;
 
   @override
   Future<AppLanguage?> load() async {
-    try {
-      final f = _file();
-      if (f == null || !await f.exists()) return null;
-      final data = jsonDecode(await f.readAsString());
-      if (data is! Map) return null;
-      return AppLanguage.fromName(data['language']);
-    } catch (_) {
-      return null; // A broken file only loses the convenience.
-    }
+    final name = await _file.read('language');
+    return name == null ? null : AppLanguage.fromName(name);
   }
 
   @override
-  Future<void> save(AppLanguage language) async {
-    try {
-      final f = _file();
-      if (f == null) return;
-      await f.parent.create(recursive: true);
-      await f.writeAsString(
-        jsonEncode({'language': language.name}),
-        flush: true,
-      );
-    } catch (_) {
-      // Never fail the switch because the settings could not be written.
-    }
-  }
+  Future<void> save(AppLanguage language) =>
+      _file.write('language', language.name);
 }
 
 final languageStoreProvider = Provider<LanguageStore>(

@@ -13,6 +13,7 @@ import 'package:jouleon/src/features/assistant/assistant_settings.dart';
 import 'package:jouleon/src/features/mcp/mcp_controller.dart';
 import 'package:jouleon/src/features/project/project_io.dart';
 import 'package:jouleon/src/features/settings/language_settings.dart';
+import 'package:jouleon/src/features/settings/theme_settings.dart';
 import 'package:jouleon/src/features/start/start_panel.dart';
 import 'package:jouleon/src/shell/app_view.dart';
 import 'package:jouleon/src/shell/conversation.dart';
@@ -22,6 +23,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../assistant/fakes.dart';
 import '../l10n/language_switch_test.dart' show FakeLanguageStore;
+import '../settings/theme_settings_test.dart' show FakeColorThemeStore;
 import '../project/project_workspace_test.dart'
     show MemoryFileSystem, MemoryRecentStore;
 import '../settings/mcp_settings_test.dart'
@@ -99,6 +101,7 @@ class ShellApp {
         initialSideTabsProvider.overrideWithValue(memory),
         sideTabsStoreProvider.overrideWithValue(tabsStore),
         languageStoreProvider.overrideWithValue(FakeLanguageStore()),
+        colorThemeStoreProvider.overrideWithValue(FakeColorThemeStore()),
         projectFileSystemProvider.overrideWithValue(files),
         recentFilesStoreProvider.overrideWithValue(recent),
         conversationStoreProvider.overrideWithValue(chats),

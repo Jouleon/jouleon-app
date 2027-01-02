@@ -116,12 +116,13 @@ String traceName(AppLocalizations l, EmissionTrace t) => switch (t) {
   EmissionTrace.differential => l.emcTraceDifferential,
 };
 
-/// Colour of a calculated curve; the measured ones and the limits have others.
-Color traceColor(EmissionTrace t) => switch (t) {
-  EmissionTrace.line1 => plotPalette[0],
-  EmissionTrace.line2 => plotPalette[5],
-  EmissionTrace.common => plotPalette[2],
-  EmissionTrace.differential => plotPalette[3],
+/// Colour of a calculated curve out of [palette] ([plotColorsOf]); the measured ones and the limits
+/// have others.
+Color traceColor(List<Color> palette, EmissionTrace t) => switch (t) {
+  EmissionTrace.line1 => palette[0],
+  EmissionTrace.line2 => palette[5],
+  EmissionTrace.common => palette[2],
+  EmissionTrace.differential => palette[3],
 };
 
 /// Detector of the measuring receiver. They differ only for low repetition frequencies
@@ -208,7 +209,8 @@ class EmissionChart extends StatelessWidget {
       for (final f in [b?.f, r?.f, ...measured.map((m) => m.f)])
         if (f != null && f.isNotEmpty) ...[f.first, f.last],
     ];
-    Color color(List<int> of, int k) => plotPalette[of[k % of.length]];
+    final palette = plotColorsOf(Theme.of(context));
+    Color color(List<int> of, int k) => palette[of[k % of.length]];
     final lines = [
       for (final x in limits) ...[
         if (x.quasiPeak case final c?)
@@ -225,7 +227,7 @@ class EmissionChart extends StatelessWidget {
             if (traces.contains(t))
               PlotSeries(
                 label: l.emcBeforeCurve(traceName(l, t)),
-                color: traceColor(t).withValues(alpha: 0.35),
+                color: traceColor(palette, t).withValues(alpha: 0.35),
                 decimate: levelSamples(b.f, traceLevels(b, t, detector)),
               ),
         if (r != null)
@@ -233,7 +235,7 @@ class EmissionChart extends StatelessWidget {
             if (traces.contains(t))
               PlotSeries(
                 label: traceName(l, t),
-                color: traceColor(t),
+                color: traceColor(palette, t),
                 decimate: levelSamples(r.f, traceLevels(r, t, detector)),
               ),
         for (final (k, m) in measured.indexed)

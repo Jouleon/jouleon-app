@@ -802,6 +802,7 @@ class _ProfilePlotState extends State<_ProfilePlot> {
     }
     final step = p.interpolation == ProfileInterpolationDto.step;
     // Channels per unit, in order of first appearance.
+    final palette = plotColorsOf(Theme.of(context));
     final byUnit = <String, List<PlotSeries>>{};
     for (final (c, column) in widget.columns.indexed) {
       final xs = <double>[], ys = <double>[];
@@ -817,7 +818,7 @@ class _ProfilePlotState extends State<_ProfilePlot> {
       (byUnit[column.unit] ??= []).add(
         PlotSeries(
           label: column.title,
-          color: plotPalette[c % plotPalette.length],
+          color: palette[c % palette.length],
           decimate: (lo, hi, _) => samplesInRange(x, y, lo, hi),
         ),
       );
@@ -963,7 +964,7 @@ class _MissionResultsState extends ConsumerState<_MissionResults> {
           ),
           SizedBox(
             height: 260,
-            child: _seriesPlot('mission.tjPlot', r, [
+            child: _seriesPlot(plotColorsOf(theme), 'mission.tjPlot', r, [
               for (final d in r.devices) (label(d.id), d.tJ),
             ], formatCelsius),
           ),
@@ -975,7 +976,7 @@ class _MissionResultsState extends ConsumerState<_MissionResults> {
           ),
           SizedBox(
             height: 220,
-            child: _seriesPlot('mission.lossPlot', r, [
+            child: _seriesPlot(plotColorsOf(theme), 'mission.lossPlot', r, [
               for (final d in r.devices) (label(d.id), d.losses),
             ], (v) => formatSi(v, 'W')),
           ),
@@ -992,6 +993,7 @@ class _MissionResultsState extends ConsumerState<_MissionResults> {
   }
 
   static Widget _seriesPlot(
+    List<Color> palette,
     String key,
     MissionOutput r,
     List<(String, DecimatedSeries)> s,
@@ -1004,7 +1006,7 @@ class _MissionResultsState extends ConsumerState<_MissionResults> {
         for (var i = 0; i < s.length; i++)
           PlotSeries(
             label: s[i].$1,
-            color: plotPalette[i % plotPalette.length],
+            color: palette[i % palette.length],
             decimate: (lo, hi, _) =>
                 samplesInRange(s[i].$2.x, s[i].$2.y, lo, hi),
           ),
