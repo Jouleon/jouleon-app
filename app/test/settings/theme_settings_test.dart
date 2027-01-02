@@ -3,6 +3,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -23,6 +24,25 @@ class FakeColorThemeStore implements ColorThemeStore {
 
   @override
   Future<void> save(AppColorTheme theme) async => stored = theme;
+}
+
+/// A file that is there but cannot be read, as one that another program holds on Windows.
+class _LockedFile extends Fake implements File {
+  bool written = false;
+
+  @override
+  Future<bool> exists() async => true;
+
+  @override
+  Future<Uint8List> readAsBytes() async =>
+      throw const FileSystemException('locked');
+
+  /// The way to the new content goes through the folder.
+  @override
+  Directory get parent {
+    written = true;
+    return Directory.systemTemp;
+  }
 }
 
 /// Contrast ratio of WCAG 2.
@@ -131,6 +151,9 @@ void main() {
         (c.onSurface, s),
         (c.primary, s),
       ],
+      for (final s in [c.surfaceContainerLow, c.surfaceContainerHigh])
+        (c.error, s),
+      (c.tertiary, c.surfaceContainerLow),
       (c.onSurface, c.surfaceContainerHighest),
       (c.onSurfaceVariant, c.surfaceContainerHighest),
     ]) {
@@ -140,6 +163,8 @@ void main() {
         reason: '$on $back',
       );
     }
+    // A switch that is off: its thumb on its track.
+    expect(contrast(c.outline, c.surfaceContainerHighest), greaterThan(3));
     expect(futurePlotPalette.toSet(), hasLength(plotPalette.length));
     for (final line in futurePlotPalette) {
       expect(contrast(line, c.surfaceContainerLow), greaterThan(3));
@@ -173,6 +198,14 @@ void main() {
         'language': 'de',
         'theme': 'future',
       });
+    });
+
+    test('a file that cannot be read now is not replaced', () async {
+      final locked = _LockedFile();
+      final settings = AppSettingsFile(locked);
+      expect(await settings.read('theme'), isNull);
+      await settings.write('theme', 'dark');
+      expect(locked.written, isFalse);
     });
 
     test('a broken file or an unknown name gives no choice', () async {

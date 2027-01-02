@@ -24,15 +24,24 @@ class AppSettingsFile {
           : jouleonConfigFile('app_settings.json'));
 
   /// The value of [key]; `null` if there is none or the file is not readable.
-  Future<Object?> read(String key) async => (await _readAll())[key];
-
-  Future<Map<String, Object?>> _readAll() async {
+  Future<Object?> read(String key) async {
     try {
-      final f = _file;
-      if (f == null || !await f.exists()) return {};
-      final data = jsonDecode(await f.readAsString());
-      return data is Map<String, Object?> ? data : {};
+      return (await _readAll())[key];
     } catch (_) {
+      return null;
+    }
+  }
+
+  /// All keys; none if the file is missing or broken. Throws if it cannot be read now (e.g. locked by
+  /// another program), so that [write] does not replace it without its other keys.
+  Future<Map<String, Object?>> _readAll() async {
+    final f = _file;
+    if (f == null || !await f.exists()) return {};
+    final bytes = await f.readAsBytes();
+    try {
+      final data = jsonDecode(utf8.decode(bytes));
+      return data is Map<String, Object?> ? data : {};
+    } on FormatException {
       return {}; // A broken file only loses the convenience.
     }
   }

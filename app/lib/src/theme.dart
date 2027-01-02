@@ -26,8 +26,8 @@ ThemeData futureTheme(
   List<String>? fontFamilyFallback,
 ) => _theme(futureColorScheme, fontFamilyFallback).copyWith(
   extensions: const [
-    // MatrixEmerald: the two cursors are easy to tell apart.
-    PlotColors(futurePlotPalette, cursorB: Color(0xFF009E73)),
+    // TextPrimary: no curve has this colour.
+    PlotColors(futurePlotPalette, cursorB: Color(0xFFF5F1E6)),
   ],
   // The chosen segment is filled with gold, as the tabs of jouleon-android are.
   segmentedButtonTheme: SegmentedButtonThemeData(
@@ -67,7 +67,9 @@ const ColorScheme futureColorScheme = ColorScheme(
   onTertiary: Color(0xFF141926), // VoidBg
   tertiaryContainer: Color(0xFF5A331F),
   onTertiaryContainer: Color(0xFFFFDCCB),
-  error: Color(0xFFE5534B), // ErrorRed
+  // Lighter and pinker than ErrorRed (#E5534B), which is too dark for the error texts on cards and
+  // dialogs and too close to the orange of the notices.
+  error: Color(0xFFFF7A85),
   onError: Color(0xFF141926), // VoidBg
   errorContainer: Color(0xFF5A2322),
   onErrorContainer: Color(0xFFFFD9D5),
@@ -81,7 +83,8 @@ const ColorScheme futureColorScheme = ColorScheme(
   surfaceContainer: Color(0xFF1C2233), // PanelSurface
   surfaceContainerHigh: Color(0xFF242B3E),
   surfaceContainerHighest: Color(0xFF2C3449), // PanelElevated
-  outline: Color(0xFF425172), // BorderGlow
+  // Lighter than BorderGlow (#425172): switches, line numbers and points of charts are drawn in it.
+  outline: Color(0xFF7885A1),
   outlineVariant: Color(0xFF394664), // GridMajor
   inverseSurface: Color(0xFFF5F1E6), // TextPrimary
   onInverseSurface: Color(0xFF141926), // VoidBg

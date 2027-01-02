@@ -457,13 +457,25 @@ class _PinNets extends ConsumerWidget {
         for (final p in view.pins)
           Row(
             children: [
-              Icon(
-                p.net == null ? Icons.circle_outlined : Icons.circle,
-                size: 12,
-                color: p.net == null
-                    ? Theme.of(context).colorScheme.error
-                    : netColor(p.net!),
-              ),
+              if (p.net case final net?)
+                // The colours are made for the photo; the ring shows the dark ones on a dark panel.
+                Container(
+                  width: 12,
+                  height: 12,
+                  decoration: BoxDecoration(
+                    color: netColor(net),
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                )
+              else
+                Icon(
+                  Icons.circle_outlined,
+                  size: 12,
+                  color: Theme.of(context).colorScheme.error,
+                ),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
