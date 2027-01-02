@@ -295,7 +295,8 @@ void main() {
     },
   );
 
-  testWidgets('narrow window: one column at a time', (tester) async {
+  testWidgets('narrow window: one column at a time (not Android, which has the '
+      'bubble)', (tester) async {
     final app = ShellApp(tester);
     await app.pump(size: const Size(700, 900));
     await app.waitForResult(() => app.tapOnly('start.example.buck-inductor'));
@@ -311,7 +312,7 @@ void main() {
     await app.tap('result.show');
     expect(find.byKey(const Key('view.results')), findsOneWidget);
     expectNoFrameworkError(tester);
-  });
+  }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 
   for (final lang in ['de', 'en']) {
     for (final size in const [
