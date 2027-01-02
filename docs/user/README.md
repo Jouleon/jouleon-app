@@ -127,7 +127,7 @@ installs are signed with the same key only if both come from the release workflo
 between them may need an uninstall first (the app data is removed with it, so save your
 projects outside the app before).
 
-On a phone or a narrow tablet the **tabs** with the pages fill the screen, and the **conversation** opens from a round
+On a phone or a narrow tablet (since 3.17.6) the **tabs** with the pages fill the screen, and the **conversation** opens from a round
 button that floats above every tab. Drag the button to where it is not in the way: it moves to the
 nearer side and stays there, also after a restart. A dot on it says that the assistant asks whether
 to apply a change. A tap opens a card over the tab. It starts with
@@ -298,7 +298,7 @@ design decisions: from your own library (see
 datasheets. The switching energies hold for the gate resistor, the gate voltages and the 25 °C that
 the description names.
 
-**Colour theme.** "Settings" → "Colour theme" offers "System", "Light", "Dark" and "Future".
+**Colour theme.** (since 3.17.6) "Settings" → "Colour theme" offers "System", "Light", "Dark" and "Future".
 "Future" is the default: the colours of the Android app Jouleon Simple Schematic (navy, gold and
 ivory), also for the curves of the plots. With "System" Jouleon is light or dark as the operating
 system is set. The choice applies immediately and is remembered. The PDF report always has its own
