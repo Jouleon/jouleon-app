@@ -883,7 +883,8 @@ class RadiatedChart extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = context.l10n;
     double log(double f) => math.log(f) / math.ln10;
-    Color color(List<int> of, int k) => plotPalette[of[k % of.length]];
+    final palette = plotColorsOf(Theme.of(context));
+    Color color(List<int> of, int k) => palette[of[k % of.length]];
     final allowed = view == RadiatedView.allowed;
     final calculated = view == RadiatedView.current ? result.calculated : null;
     final f = switch (view) {

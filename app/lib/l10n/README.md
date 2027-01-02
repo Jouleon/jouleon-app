@@ -99,6 +99,7 @@ Rules:
 * **The language itself** is a setting (System / Deutsch / English) stored in
   `app_settings.json` in the config folder; `languageProvider` feeds `MaterialApp.locale`.
   System: German if the system language is German, English for every other language.
+  The same file holds the colour theme (`theme_settings.dart`), which is not part of the language.
 
 ## Adding a language
 

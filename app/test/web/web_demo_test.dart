@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jouleon/src/app.dart';
+import 'package:jouleon/src/theme.dart';
 import 'package:jouleon/src/features/schematic/schematic_api.dart';
 import 'package:jouleon/src/features/schematic/schematic_canvas.dart';
 import 'package:jouleon/src/features/schematic/schematic_controller.dart';
@@ -296,6 +297,23 @@ void main() {
       expect(find.byKey(const Key('start.panel')), findsOneWidget);
       expect(find.byKey(const Key('webDemo.language')), findsOneWidget);
       expect(find.byKey(const Key('webDemo.about')), findsOneWidget);
+      expect(
+        Theme.of(tester.element(find.byKey(const Key('start.panel')))),
+        isA<ThemeData>().having(
+          (t) => t.colorScheme,
+          'colours',
+          futureColorScheme,
+        ),
+      );
+      await tester.tap(find.byKey(const Key('webDemo.theme')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Hell'));
+      await tester.pumpAndSettle();
+      expect(
+        Theme.of(tester.element(find.byKey(const Key('start.panel'))))
+            .brightness,
+        Brightness.light,
+      );
       // No assistant to set up and no settings; the VM has no language model
       // (browser_model_test.dart).
       expect(find.textContaining('Befehle gehen auch ohne'), findsOneWidget);

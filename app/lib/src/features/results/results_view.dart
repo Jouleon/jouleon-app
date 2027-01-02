@@ -12,6 +12,7 @@ import '../../widgets/outline_page.dart';
 import '../../widgets/stacked_bar_chart.dart';
 import '../report/report_export.dart';
 import '../sweep/sweep_model.dart';
+import '../../widgets/line_plot.dart' show plotColorsOf;
 import '../sweep/sweep_panel.dart';
 import 'junction_temperature.dart';
 import 'recovery.dart';
@@ -25,11 +26,10 @@ import '../../messages.dart';
 import '../../../l10n/l10n.dart';
 
 /// Colours of the loss components: conduction, switching, reverse recovery.
-const lossComponentColors = [
-  Color(0xFF0072B2),
-  Color(0xFFE69F00),
-  Color(0xFFCC79A7),
-];
+List<Color> lossComponentColors(ThemeData theme) {
+  final palette = plotColorsOf(theme);
+  return [palette[0], palette[1], palette[3]];
+}
 
 /// Results of a project: loss balance at the operating point (totals, stacked bars, table per
 /// device) and a parameter sweep. In the switching / shooting modes the balance comes from a
@@ -633,7 +633,7 @@ class LossBalanceBars extends StatelessWidget {
       context.l10n.resultsTableSwitching,
       context.l10n.resultsBarsReverseRecovery,
     ],
-    colors: lossComponentColors,
+    colors: lossComponentColors(Theme.of(context)),
     format: (v) => formatSi(v, 'W'),
   );
 }

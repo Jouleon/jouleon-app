@@ -28,7 +28,9 @@ class BodePlot extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final style = Theme.of(context).textTheme.labelLarge;
+    final theme = Theme.of(context);
+    final style = theme.textTheme.labelLarge;
+    final palette = plotColorsOf(theme);
     final ohm = run.curves.every((c) => c.unit == 'Ω');
     final loop = run.margins != null;
     return Column(
@@ -38,6 +40,7 @@ class BodePlot extends StatelessWidget {
         SizedBox(
           height: height,
           child: _plot(
+            palette: palette,
             key: const Key('frequency.magnitude'),
             values: (c) => ohm ? [for (final v in c.db) v / 20] : c.db.toList(),
             format: ohm
@@ -52,6 +55,7 @@ class BodePlot extends StatelessWidget {
         SizedBox(
           height: height,
           child: _plot(
+            palette: palette,
             key: const Key('frequency.phase'),
             values: (c) => c.phase.toList(),
             format: formatDegrees,
@@ -64,6 +68,7 @@ class BodePlot extends StatelessWidget {
 
   LinePlot _plot({
     required Key key,
+    required List<Color> palette,
     required List<double> Function(FrequencyCurveDto) values,
     required String Function(double) format,
     double? reference,
@@ -74,7 +79,7 @@ class BodePlot extends StatelessWidget {
       for (final (k, c) in run.curves.indexed)
         PlotSeries(
           label: curveLabel(c),
-          color: plotPalette[k % plotPalette.length],
+          color: palette[k % palette.length],
           // A magnitude of 0 has no place on this axis: a gap.
           decimate: curveSamples(run.f, [
             for (final v in values(c)) v.isFinite ? v : double.nan,
@@ -83,7 +88,7 @@ class BodePlot extends StatelessWidget {
       if (reference != null)
         PlotSeries(
           label: format(reference),
-          color: plotPalette[10],
+          color: palette[10],
           dashed: true,
           decimate: curveSamples(
             [run.f.first, run.f.last],

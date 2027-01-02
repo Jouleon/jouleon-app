@@ -186,7 +186,8 @@ class _PlotPageState extends ConsumerState<PlotPage> {
   List<_Line> _lines(PlotDataSource data, PlotSettings s) {
     final lines = <_Line>[];
     var k = 0;
-    Color color() => plotPalette[k++ % plotPalette.length];
+    final palette = plotColorsOf(Theme.of(context));
+    Color color() => palette[k++ % palette.length];
     for (final (i, sig) in data.signals.indexed) {
       lines.add(
         _Line(

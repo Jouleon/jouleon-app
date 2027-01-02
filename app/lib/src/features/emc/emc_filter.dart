@@ -415,6 +415,7 @@ class EmcFilterResponse extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
     final theme = Theme.of(context).textTheme;
+    final palette = plotColorsOf(Theme.of(context));
     final s = ref.watch(emcProvider);
     final ctl = ref.read(emcProvider.notifier);
     final marked = ref.watch(emcSettingsProvider.select((x) => x.filter));
@@ -510,10 +511,14 @@ class EmcFilterResponse extends ConsumerWidget {
               key: const Key('emc.filter.loss'),
               f: r.f,
               curves: [
-                (l.emcTraceCommon, traceColor(EmissionTrace.common), r.common),
+                (
+                  l.emcTraceCommon,
+                  traceColor(palette, EmissionTrace.common),
+                  r.common,
+                ),
                 (
                   l.emcTraceDifferential,
-                  traceColor(EmissionTrace.differential),
+                  traceColor(palette, EmissionTrace.differential),
                   r.differential,
                 ),
               ],
@@ -527,7 +532,7 @@ class EmcFilterResponse extends ConsumerWidget {
             child: logFrequencyPlot(
               key: const Key('emc.filter.impedance'),
               f: r.zF,
-              curves: [(l.emcResponseImpedance, plotPalette[0], r.z)],
+              curves: [(l.emcResponseImpedance, palette[0], r.z)],
               yFormat: (y) => formatSi(y, 'Ω', digits: 3),
               yLog: true,
             ),

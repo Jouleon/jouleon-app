@@ -57,6 +57,7 @@ class SweepPlots extends StatelessWidget {
     }
 
     final devices = ok.first.balance!.devices;
+    final palette = plotColorsOf(theme);
     final lossSeries = [
       series(
         context.l10n.resultsSweepSeriesTotal,
@@ -67,7 +68,7 @@ class SweepPlots extends StatelessWidget {
         series(
           roleLabel(devices[i].role),
           ys((b) => byId(b, devices[i].id, (d) => d.totalW)),
-          plotPalette[i % plotPalette.length],
+          palette[i % palette.length],
         ),
     ];
     final tjSeries = [
@@ -75,7 +76,7 @@ class SweepPlots extends StatelessWidget {
         series(
           roleLabel(devices[i].role),
           ys((b) => byId(b, devices[i].id, (d) => d.tJ)),
-          plotPalette[i % plotPalette.length],
+          palette[i % palette.length],
         ),
     ];
     final xLabel = param.unit.isEmpty

@@ -12,6 +12,7 @@ import '../features/project/project_controller.dart';
 import '../features/schematic/schematic_project.dart'
     show unsavedDrawingProvider;
 import '../features/settings/language_settings.dart';
+import '../features/settings/theme_settings.dart';
 import '../shell/assistant_shell.dart';
 import 'browser_file.dart';
 import 'web_model_offer.dart';
@@ -91,6 +92,7 @@ class _WebDemoShellState extends ConsumerState<WebDemoShell> {
             sidebarActions: [
               WebDemoModelRemove(),
               _LanguageMenu(),
+              _ColorThemeMenu(),
               _AboutButton(),
             ],
           ),
@@ -246,6 +248,27 @@ class _LanguageMenu extends ConsumerWidget {
           value: AppLanguage.en,
           child: Text(l10n.settingsLanguageEn),
         ),
+      ],
+    );
+  }
+}
+
+/// Colours of this visit (System / Light / Dark / Future).
+class _ColorThemeMenu extends ConsumerWidget {
+  const _ColorThemeMenu();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    return PopupMenuButton<AppColorTheme>(
+      key: const Key('webDemo.theme'),
+      tooltip: l10n.settingsThemeLabel,
+      icon: const Icon(Icons.palette_outlined),
+      initialValue: ref.watch(colorThemeProvider),
+      onSelected: ref.read(colorThemeProvider.notifier).set,
+      itemBuilder: (context) => [
+        for (final t in AppColorTheme.values)
+          PopupMenuItem(value: t, child: Text(t.label(l10n))),
       ],
     );
   }

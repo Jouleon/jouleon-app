@@ -136,6 +136,7 @@ class _SweepResultViewState extends State<SweepResultView> {
         Text(context.l10n.sweepTooFewPoints, key: const Key('sweep.tooFew')),
       ];
     }
+    final palette = plotColorsOf(theme);
     final byUnit = <String, List<String>>{};
     for (final k in selected) {
       final unit = out.outputs[_output(k)].unit;
@@ -156,7 +157,7 @@ class _SweepResultViewState extends State<SweepResultView> {
                   ]);
                   return PlotSeries(
                     label: widget.outputLabel(key),
-                    color: plotPalette[color++ % plotPalette.length],
+                    color: palette[color++ % palette.length],
                     decimate: (lo, hi, _) => samplesInRange(x, y, lo, hi),
                   );
                 }(),
@@ -181,6 +182,7 @@ class _SweepResultViewState extends State<SweepResultView> {
   /// value of axis 2) and its curve family over axis 0, one curve per value of axis 1.
   List<Widget> _grid(BuildContext context, List<String> selected) {
     final theme = Theme.of(context);
+    final palette = plotColorsOf(theme);
     final axes = out.axisValues;
     if (axes.length < 2) return const [];
     final nx = axes[0].length, ny = axes[1].length;
@@ -252,7 +254,7 @@ class _SweepResultViewState extends State<SweepResultView> {
                   ]);
                   return PlotSeries(
                     label: '${ty.label} = ${ty.format(axes[1][j])}',
-                    color: plotPalette[(j ~/ step) % plotPalette.length],
+                    color: palette[(j ~/ step) % palette.length],
                     decimate: (lo, hi, _) => samplesInRange(x, y, lo, hi),
                   );
                 }(),
