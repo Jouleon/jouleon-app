@@ -24,6 +24,7 @@ class SidePanel extends ConsumerStatefulWidget {
     super.key,
     required this.menu,
     required this.narrow,
+    this.covered = false,
     this.buildView = buildAppView,
   });
 
@@ -33,6 +34,9 @@ class SidePanel extends ConsumerStatefulWidget {
   /// One column at a time: the bar leads back to the conversation instead of offering
   /// "Expand".
   final bool narrow;
+
+  /// The card of the bubble lies over the view: no keyboard and no screen reader in there.
+  final bool covered;
 
   /// Builds a view's content; tests of the tab rules use light stand-ins.
   final Widget Function(AppView view) buildView;
@@ -69,19 +73,25 @@ class _SidePanelState extends ConsumerState<SidePanel> {
           _TabBar(menu: widget.menu, narrow: widget.narrow),
           const Divider(height: 1),
           Expanded(
-            child: IndexedStack(
-              sizing: StackFit.expand,
-              index: active == null ? null : views.indexOf(active),
-              children: [
-                for (final v in views)
-                  Pane(
-                    key: ValueKey(v),
-                    child: KeyedSubtree(
-                      key: Key('view.${v.name}'),
-                      child: widget.buildView(v),
-                    ),
-                  ),
-              ],
+            child: ExcludeFocus(
+              excluding: widget.covered,
+              child: ExcludeSemantics(
+                excluding: widget.covered,
+                child: IndexedStack(
+                  sizing: StackFit.expand,
+                  index: active == null ? null : views.indexOf(active),
+                  children: [
+                    for (final v in views)
+                      Pane(
+                        key: ValueKey(v),
+                        child: KeyedSubtree(
+                          key: Key('view.${v.name}'),
+                          child: widget.buildView(v),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
             ),
           ),
         ],
@@ -105,7 +115,7 @@ class _TabBar extends ConsumerWidget {
       height: shellBarHeight,
       child: Row(
         children: [
-          if (narrow)
+          if (narrow && !ref.watch(chatBubbleProvider))
             // The first tab: the conversation.
             Tooltip(
               message: l.shellShowChat,

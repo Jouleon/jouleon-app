@@ -1,7 +1,7 @@
 // App shell (v3.3.0, jouleon/jouleon#379): sidebar, conversation and the
 // side panel with the views as tabs. On a phone (#384) one of the two fills the screen and the
-// sidebar is a drawer. Concept: docs/roadmap/assistant-first-ui.md in the umbrella
-// repository.
+// sidebar is a drawer; on Android the conversation opens from a bubble over the tabs
+// (`chat_bubble.dart`). Concept: docs/roadmap/assistant-first-ui.md in the umbrella repository.
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
@@ -17,8 +17,10 @@ import '../features/project/project_controller.dart';
 import '../features/project/project_io.dart';
 import '../features/project/project_page.dart';
 import '../features/results/results_view.dart';
+import '../features/schematic/schematic_page.dart' show confirmDiscardDrawing;
 import '../features/schematic/schematic_project.dart';
 import '../features/settings/settings_page.dart' show McpStatusIndicator;
+import '../features/start/start_panel.dart' show startVisibleProvider;
 import '../features/workspace/sync_status_chip.dart';
 import '../layout.dart';
 import '../platform_android.dart' show displayPath;
@@ -27,6 +29,7 @@ import '../web/web_services.dart' show webDemoProvider;
 import 'app_actions.dart';
 import 'app_view.dart';
 import 'app_view_builder.dart';
+import 'chat_bubble.dart';
 import 'conversation.dart';
 import 'conversation_store.dart';
 import 'conversation_view.dart';
@@ -69,6 +72,9 @@ class _AssistantShellState extends ConsumerState<AssistantShell> {
   final _panelMenu = MenuController();
   final _chatMenu = MenuController();
   final _scaffold = GlobalKey<ScaffoldState>();
+
+  /// The conversation moves between its column and the card of the bubble.
+  final _conversation = GlobalKey();
 
   /// Panel width at the start of a drag of the divider plus the way dragged.
   double _drag = 0;
@@ -140,7 +146,7 @@ class _AssistantShellState extends ConsumerState<AssistantShell> {
     final phone =
         isPhone(context) || MediaQuery.sizeOf(context).width < compactWidth;
     final body = LayoutBuilder(
-      builder: (context, c) => _columns(context, s, c.maxWidth, phone: phone),
+      builder: (context, c) => _columns(context, s, c.biggest, phone: phone),
     );
     return ViewHost(
       open: _tabs.open,
@@ -202,19 +208,29 @@ class _AssistantShellState extends ConsumerState<AssistantShell> {
   void _closeDrawer() => _scaffold.currentState?.closeDrawer();
 
   /// The system's "back" (Android) while the tabs cover the conversation: what lies on top
-  /// closes first, then the conversation comes back.
-  void _back() {
+  /// closes first, then the conversation comes back. With [overTabs] (the bubble) the tabs are
+  /// the ground instead: the card closes, and from the tabs "back" leaves the app.
+  Future<void> _back({required bool overTabs}) async {
     if (_scaffold.currentState?.isDrawerOpen ?? false) return _closeDrawer();
     if (_panelMenu.isOpen) return _panelMenu.close();
-    _tabs.showChat(true);
+    if (!overTabs) return _tabs.showChat(true);
+    if (ref.read(sideTabsProvider).chatInFront) return _tabs.showChat(false);
+    final confirm = ref.read(projectActionsProvider).confirmDiscard;
+    if (!(await confirm?.call() ?? true) || !mounted) return;
+    if (ref.read(unsavedDrawingProvider) &&
+        !await confirmDiscardDrawing(context)) {
+      return;
+    }
+    await SystemNavigator.pop();
   }
 
   Widget _columns(
     BuildContext context,
     SideTabsState s,
-    double width, {
+    Size size, {
     required bool phone,
   }) {
+    final width = size.width;
     // A phone in landscape is wide enough for two columns, but too low for them.
     final narrow = phone || width < expandedWidth;
     final hasTabs = s.open.isNotEmpty;
@@ -226,9 +242,14 @@ class _AssistantShellState extends ConsumerState<AssistantShell> {
         ? _sidebarCollapsedWidth
         : _sidebarWidth;
     final room = width - sidebar;
-    final showPanel = hasTabs && !(narrow && s.chatInFront);
+    final bubble = ref.watch(chatBubbleProvider);
+    // The bubble opens a card over the tabs. Without a project the start page is the ground.
+    final overTabs =
+        bubble && narrow && hasTabs && !ref.watch(startVisibleProvider);
+    final card = overTabs && s.chatInFront;
+    final showPanel = hasTabs && (overTabs || !(narrow && s.chatInFront));
     final showChat = !expanded && !(narrow && showPanel);
-    _panelVisible = showPanel;
+    _panelVisible = showPanel && !(card && !bubbleCardShowsTabBar(size.height));
 
     final double panel;
     if (!showPanel) {
@@ -242,6 +263,13 @@ class _AssistantShellState extends ConsumerState<AssistantShell> {
     final both = showPanel && showChat;
     final chat = !showChat ? 0.0 : room - panel - (both ? _gripWidth : 0);
 
+    final conversation = ConversationView(
+      key: _conversation,
+      inputFocus: _input,
+      menu: _chatMenu,
+      panelVisible: _panelVisible,
+      onMenu: phone ? () => _scaffold.currentState?.openDrawer() : null,
+    );
     final columns = Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -262,15 +290,7 @@ class _AssistantShellState extends ConsumerState<AssistantShell> {
           key: const ValueKey('slot.chat'),
           visible: showChat,
           maintainState: true,
-          child: SizedBox(
-            width: chat,
-            child: ConversationView(
-              inputFocus: _input,
-              menu: _chatMenu,
-              panelVisible: showPanel,
-              onMenu: phone ? () => _scaffold.currentState?.openDrawer() : null,
-            ),
-          ),
+          child: SizedBox(width: chat, child: overTabs ? null : conversation),
         ),
         Visibility(
           key: const ValueKey('slot.grip'),
@@ -294,7 +314,25 @@ class _AssistantShellState extends ConsumerState<AssistantShell> {
           maintainState: true,
           child: SizedBox(
             width: panel,
-            child: SidePanel(menu: _panelMenu, narrow: narrow),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                SidePanel(menu: _panelMenu, narrow: narrow, covered: card),
+                if (bubble && !showChat && !card)
+                  Positioned.fill(
+                    // The tab bar stays free.
+                    top: shellBarHeight + 1,
+                    child: ChatBubble(onPressed: () => _tabs.showChat(true)),
+                  ),
+                if (overTabs)
+                  Visibility(
+                    key: const ValueKey('slot.card'),
+                    visible: card,
+                    maintainState: true,
+                    child: BubbleCard(height: size.height, chat: conversation),
+                  ),
+              ],
+            ),
           ),
         ),
       ],
@@ -302,7 +340,7 @@ class _AssistantShellState extends ConsumerState<AssistantShell> {
     return PopScope(
       canPop: showChat,
       onPopInvokedWithResult: (popped, _) {
-        if (!popped) _back();
+        if (!popped) _back(overTabs: overTabs);
       },
       child: columns,
     );

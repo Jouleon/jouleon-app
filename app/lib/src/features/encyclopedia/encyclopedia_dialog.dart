@@ -1,5 +1,5 @@
-// Reader of the encyclopedia: one article or the list of all of them, in a dialog above the page so
-// that the result stays where it is. On a phone it fills the screen.
+// Reader of the encyclopedia: one article or the list of all of them. Usually in a dialog above the
+// page so that the result stays where it is; on a phone it fills the screen.
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -15,17 +15,48 @@ Future<void> showEncyclopedia(BuildContext context, {String? article}) =>
       builder: (_) => EncyclopediaDialog(article: article),
     );
 
-class EncyclopediaDialog extends ConsumerStatefulWidget {
+class EncyclopediaDialog extends StatelessWidget {
   const EncyclopediaDialog({super.key, this.article});
 
   /// Id of the first article; `null`: the contents.
   final String? article;
 
   @override
-  ConsumerState<EncyclopediaDialog> createState() => _EncyclopediaDialogState();
+  Widget build(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    final content = EncyclopediaReader(
+      article: article,
+      onClose: () => Navigator.of(context).pop(),
+    );
+    return size.width < compactWidth
+        ? Dialog.fullscreen(child: SafeArea(child: content))
+        : Dialog(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: 760,
+                maxHeight: size.height * 0.85,
+              ),
+              child: content,
+            ),
+          );
+  }
 }
 
-class _EncyclopediaDialogState extends ConsumerState<EncyclopediaDialog> {
+/// The reader itself; fills the room it gets.
+class EncyclopediaReader extends ConsumerStatefulWidget {
+  const EncyclopediaReader({super.key, this.article, this.onClose});
+
+  /// Id of the first article; `null`: the contents.
+  final String? article;
+
+  /// Closes what the reader is shown in; `null`: no button for it.
+  final VoidCallback? onClose;
+
+  @override
+  ConsumerState<EncyclopediaReader> createState() => _EncyclopediaReaderState();
+}
+
+class _EncyclopediaReaderState extends ConsumerState<EncyclopediaReader> {
   /// The pages shown so far, the current one last; `null` is the contents.
   late final List<String?> _pages = [widget.article];
 
@@ -37,13 +68,11 @@ class _EncyclopediaDialogState extends ConsumerState<EncyclopediaDialog> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final theme = Theme.of(context);
-    final size = MediaQuery.sizeOf(context);
-    final phone = size.width < compactWidth;
     final page = _pages.last;
     final loaded = ref.watch(encyclopediaProvider);
     final book = loaded.value;
     final text = page == null ? null : book?.text(page, l.localeName);
-    final content = Column(
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
@@ -79,12 +108,13 @@ class _EncyclopediaDialogState extends ConsumerState<EncyclopediaDialog> {
                   icon: const Icon(Icons.toc),
                   onPressed: () => _go(null),
                 ),
-              IconButton(
-                key: const Key('encyclopedia.close'),
-                tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
-                icon: const Icon(Icons.close),
-                onPressed: () => Navigator.of(context).pop(),
-              ),
+              if (widget.onClose case final onClose?)
+                IconButton(
+                  key: const Key('encyclopedia.close'),
+                  tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+                  icon: const Icon(Icons.close),
+                  onPressed: onClose,
+                ),
             ],
           ),
         ),
@@ -111,17 +141,6 @@ class _EncyclopediaDialogState extends ConsumerState<EncyclopediaDialog> {
         ),
       ],
     );
-    return phone
-        ? Dialog.fullscreen(child: SafeArea(child: content))
-        : Dialog(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                maxWidth: 760,
-                maxHeight: size.height * 0.85,
-              ),
-              child: content,
-            ),
-          );
   }
 }
 

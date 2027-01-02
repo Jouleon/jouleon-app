@@ -35,6 +35,14 @@ class NavigationRequests extends Notifier<NavigationRequest?> {
   void show(AppView view) => state = (view: view, seq: ++_seq);
 }
 
+/// Whether the editor holds unsaved changes of a drawing that is not part of a project. One that
+/// was linked belongs to its project, also after that was replaced.
+final unsavedDrawingProvider = Provider<bool>(
+  (ref) => ref.watch(
+    schematicProvider.select((s) => s.dirty && s.linkedGeneration == null),
+  ),
+);
+
 /// Workspace actions that other pages call (registered by the project workspace while it
 /// exists): save the project, and ask before the open project is replaced.
 class ProjectActions {

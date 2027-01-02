@@ -4,6 +4,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -16,8 +17,25 @@ import '../features/schematic/schematic_project.dart'
 import '../features/schematic/schematic_controller.dart' show schematicProvider;
 import '../features/start/start_panel.dart' show startVisibleProvider;
 import '../rust/schematic.dart' show SchematicSymbolKind;
+import '../web/web_services.dart' show webDemoProvider;
 import 'app_view.dart';
 import 'side_panel.dart' show SidePanel;
+
+/// Whether the conversation opens from a bubble over the tabs (`chat_bubble.dart`) where it has
+/// no column of its own: in the Android app.
+final chatBubbleProvider = Provider<bool>(
+  (ref) =>
+      defaultTargetPlatform == TargetPlatform.android &&
+      !ref.watch(webDemoProvider),
+);
+
+/// What the bubble opens; it always starts with the conversation.
+enum BubblePage { chat, help, encyclopedia }
+
+/// Resting place of the bubble: at which side, and how far down (0 top, 1 bottom).
+typedef BubblePlace = ({bool left, double y});
+
+const _defaultBubble = (left: false, y: 0.75);
 
 /// The tabs of the side panel.
 @immutable
@@ -32,6 +50,8 @@ class SideTabsState {
     this.width,
     this.sidebarCollapsed = false,
     this.circuitTabs = true,
+    this.bubble = _defaultBubble,
+    this.bubblePage = BubblePage.chat,
   });
 
   /// Open views in tab order.
@@ -62,6 +82,11 @@ class SideTabsState {
   /// (setting "Open schematic and plot with every project").
   final bool circuitTabs;
 
+  final BubblePlace bubble;
+
+  /// Page of the bubble's card, which is open while [chatInFront].
+  final BubblePage bubblePage;
+
   SideTabsState copyWith({
     List<AppView>? open,
     AppView? Function()? active,
@@ -72,6 +97,8 @@ class SideTabsState {
     double? Function()? width,
     bool? sidebarCollapsed,
     bool? circuitTabs,
+    BubblePlace? bubble,
+    BubblePage? bubblePage,
   }) => SideTabsState(
     open: open ?? this.open,
     active: active != null ? active() : this.active,
@@ -82,6 +109,8 @@ class SideTabsState {
     width: width != null ? width() : this.width,
     sidebarCollapsed: sidebarCollapsed ?? this.sidebarCollapsed,
     circuitTabs: circuitTabs ?? this.circuitTabs,
+    bubble: bubble ?? this.bubble,
+    bubblePage: bubblePage ?? this.bubblePage,
   );
 }
 
@@ -100,6 +129,7 @@ class SideTabsMemory {
     this.width,
     this.sidebarCollapsed = false,
     this.circuitTabs = true,
+    this.bubble = _defaultBubble,
   });
 
   /// Tabs by project file, the most recently used one last.
@@ -107,6 +137,7 @@ class SideTabsMemory {
   final double? width;
   final bool sidebarCollapsed;
   final bool circuitTabs;
+  final BubblePlace bubble;
 
   /// Projects kept in the file.
   static const maxProjects = 50;
@@ -115,6 +146,7 @@ class SideTabsMemory {
     'width': ?width,
     'sidebarCollapsed': sidebarCollapsed,
     'circuitTabs': circuitTabs,
+    'bubble': {'left': bubble.left, 'y': bubble.y},
     'projects': {
       for (final MapEntry(key: path, value: t) in projects.entries)
         path: {
@@ -133,10 +165,15 @@ class SideTabsMemory {
         : {for (final n in names) ?AppView.fromName(n)}.toList();
     final projects = json['projects'];
     final width = json['width'];
+    final bubble = json['bubble'];
+    final y = bubble is Map ? bubble['y'] : null;
     return SideTabsMemory(
       width: width is num && width.isFinite ? width.toDouble() : null,
       sidebarCollapsed: json['sidebarCollapsed'] == true,
       circuitTabs: json['circuitTabs'] != false,
+      bubble: y is num && y.isFinite
+          ? (left: bubble['left'] == true, y: y.toDouble().clamp(0, 1))
+          : _defaultBubble,
       projects: {
         if (projects is Map)
           for (final MapEntry(key: path, value: t) in projects.entries)
@@ -285,6 +322,7 @@ class SideTabs extends Notifier<SideTabsState> {
       width: _memory.width,
       sidebarCollapsed: _memory.sidebarCollapsed,
       circuitTabs: _memory.circuitTabs,
+      bubble: _memory.bubble,
     );
   }
 
@@ -386,6 +424,7 @@ class SideTabs extends Notifier<SideTabsState> {
       width: state.width,
       sidebarCollapsed: state.sidebarCollapsed,
       circuitTabs: state.circuitTabs,
+      bubble: state.bubble,
     );
     ref.read(sideTabsStoreProvider).save(_memory);
   }
@@ -404,6 +443,7 @@ class SideTabs extends Notifier<SideTabsState> {
         news: {...state.news}..remove(view),
         closed: {...state.closed}..remove(view),
         chatInFront: false,
+        bubblePage: BubblePage.chat,
       ),
     );
     _addDueCircuitTabs(view);
@@ -461,6 +501,7 @@ class SideTabs extends Notifier<SideTabsState> {
         news: ({...state.news}..removeAll(gone))..remove(active),
         closed: {...state.closed, ...gone},
         expanded: open.isEmpty ? false : null,
+        bubblePage: open.isEmpty ? BubblePage.chat : null,
       ),
     );
   }
@@ -487,8 +528,20 @@ class SideTabs extends Notifier<SideTabsState> {
   );
 
   /// Narrow window: shows the conversation or the panel.
-  void showChat(bool chat) =>
-      state = state.copyWith(chatInFront: chat, expanded: false);
+  void showChat(bool chat) => state = state.copyWith(
+    chatInFront: chat,
+    expanded: false,
+    // The bubble always starts with the conversation, and whoever asks for it must not get the
+    // help.
+    bubblePage: BubblePage.chat,
+  );
+
+  /// Chooses the page of the bubble's card.
+  void showBubblePage(BubblePage page) =>
+      state = state.copyWith(bubblePage: page);
+
+  /// The bubble was dragged to [place].
+  void setBubble(BubblePlace place) => _set(state.copyWith(bubble: place));
 
   /// Panel width while the divider is dragged; [store] at the end of the drag.
   void setWidth(double? width, {bool store = false}) {

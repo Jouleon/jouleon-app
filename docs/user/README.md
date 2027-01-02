@@ -127,11 +127,15 @@ installs are signed with the same key only if both come from the release workflo
 between them may need an uninstall first (the app data is removed with it, so save your
 projects outside the app before).
 
-On a phone the app shows one thing at a time (since 3.5.0; before, there was a navigation bar at
-the bottom): the **conversation** with the input line, or the **tabs** with the pages. "+" opens a
-page, the button with the number of open tabs leads to the tabs, and the speech bubble or
-Android's "back" leads to the conversation again. The menu button at the top left opens the
-sidebar with "New…", "Open…", the recent projects, the conversations, help and settings.
+On a phone or a narrow tablet the **tabs** with the pages fill the screen, and the **conversation** opens from a round
+button that floats above every tab. Drag the button to where it is not in the way: it moves to the
+nearer side and stays there, also after a restart. A dot on it says that the assistant asks whether
+to apply a change. A tap opens a card over the tab. It starts with
+the conversation and its input line; "Help" shows the help of the tab behind it, and "Articles" explains how Jouleon
+calculates. The cross, a tap next to the card or Android's "back" closes it. From the tabs, "back"
+leaves the app and asks first if the project has unsaved changes. "+" opens a page. The menu button
+in the conversation opens the sidebar with "New…", "Open…", the recent projects, the conversations,
+help and settings. Until a project is open, the conversation with the start page fills the screen.
 Tablets with enough width show conversation and tabs side by side like the desktop, see
 [section 20](#20-conversation-side-tabs-and-commands). The MCP server and choosing your own model
 file are desktop features.
@@ -205,7 +209,7 @@ once the desktop application is finished (version 4.0, not yet scheduled).
 
 When Jouleon starts, the conversation shows the start page ("Welcome to Jouleon") with example
 projects and the steps of a project. As soon as a project is open, its inputs and results are tabs
-next to the conversation (on a phone: in place of it); how tabs and conversation work is in
+next to the conversation (on a phone: behind it); how tabs and conversation work is in
 [section 20](#20-conversation-side-tabs-and-commands).
 
 | Example | What it shows |
@@ -1985,8 +1989,9 @@ The assistant is **not needed**: without it everything works in the tabs and wit
 | Ctrl+Z, Ctrl+Y, Ctrl+Enter | undo, redo, calculate, while "Project" or "Results" is shown; in the input line, undo and redo are for its text |
 
 A window narrower than 840 px shows one column at a time: the button with the number of open tabs
-leads to the tabs, the speech bubble back to the conversation. Phones work the same way, with the
-sidebar behind the menu button at the top left. In the web demo the browser keeps Ctrl+T, Ctrl+W,
+leads to the tabs, the speech bubble back to the conversation. In the Android app the conversation
+opens from the floating button instead, see [section 1](#1-install). On a phone the
+sidebar is behind the menu button at the top left. In the web demo the browser keeps Ctrl+T, Ctrl+W,
 Ctrl+Tab and Ctrl+N for itself.
 
 ### Commands
